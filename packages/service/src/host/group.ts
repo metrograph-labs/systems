@@ -171,7 +171,22 @@ export interface GroupSpec {
 export interface GroupOptions {
   /** This function gives a number in [0, 1) for the jitter of the backoff. The default is `Math.random`. */
   readonly random?: (() => number) | undefined;
+  /**
+   * This value is `true` when the supervisor also writes each of its lines about a program into the log of that program.
+   * The form of each line is `supervisorNote()`. Then the end of the log tells why the supervisor stopped the program. The default is `false`.
+   */
+  readonly notesInLog?: boolean | undefined;
 }
+
+/** This text starts the message of each line of the supervisor in the log of a program. */
+export const SUPERVISOR_NOTE: string = "The supervisor: ";
+
+/**
+ * This function gives one line of the supervisor for the log of a program. The line has the wall time in the format of
+ * `Date.prototype.toISOString`, a space and `SUPERVISOR_NOTE`. Then it has the level, a colon and the message.
+ */
+export const supervisorNote = (at: number, level: LogLevel, message: string): string =>
+  `${new Date(at).toISOString()} ${SUPERVISOR_NOTE}${level}: ${message.replace(/[\r\n]+/gu, " ")}\n`;
 
 /**
  * A program phase tells where a program of a group is.
@@ -423,6 +438,8 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     } catch {
       // the supervisor does not depend on its logger
     }
+    // A line about a program also goes into the log of that program. The writes of the log occur in sequence with its output.
+    if (options.notesInLog === true && typeof fields["program"] === "string") units.get(fields["program"])?.log?.write(supervisorNote(ports.wall(), level, message));
   };
 
   const units = new Map<string, Unit>();

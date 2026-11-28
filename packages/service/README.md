@@ -857,6 +857,7 @@ Each effect goes through a port (`HostPorts`): the commands, the files, the proc
 - **A program that hangs.** A hung program does not exit, thus only a probe finds it. With `alive`, the supervisor uses a liveness probe each `interval` after the program is ready. After `failures` failures in sequence, it stops the program in stages and starts it again after the backoff. A pass sets the count to 0. Without `alive`, only an exit starts a program again.
 - **One instance of each program.** Each program has its own lock. The supervisor holds the lock for its child, thus a second supervisor of the same group gets `held` and starts nothing.
 - **The files of a program.** Its output goes to `<stateDir>/logs/<name>.log`, which rotates at its size. Its environment is the host, then its env file, then its `env`. It also gets its own `cwd`.
+- **The notes in the log.** With the option `notesInLog`, each line of the supervisor about a program also goes into the log of that program, in the form of `supervisorNote()`. Thus the end of the log tells why the program stopped.
 - **The staged stop.** The supervisor stops the programs in the reverse sequence. A program with an IPC channel gets the message `"shutdown"`, which `svc.trigger("ipc-message", …)` matches. Else Linux sends SIGTERM, and Windows starts `taskkill /T /PID` without `/F`.
 - **The stop of the tree.** After the grace, Windows starts `taskkill /T /F /PID <pid>`. Linux sends SIGKILL to the process group of the child. The host does not stop a process by its name or its command line at any time.
 

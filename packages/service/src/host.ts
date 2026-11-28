@@ -25,6 +25,6 @@ export { parseEnvFile } from "./host/env.ts";
 export type { LogSpec, RotatingLog } from "./host/logs.ts";
 export { rotatingLog } from "./host/logs.ts";
 export type { AliveSpec, AliveStall, GroupOptions, GroupSpec, GroupSupervisor, ProgramPhase, ProgramRestart, ProgramSpec, ProgramState, ReadyGrowth, ReadyMeasure, ReadySpec, ReadyWindow, StopSpec } from "./host/group.ts";
-export { DEFAULT_RESTART, groupProblems, nextReadyWindow, readyTimesPath, startOrder, superviseGroup } from "./host/group.ts";
+export { DEFAULT_RESTART, groupProblems, nextReadyWindow, readyTimesPath, startOrder, SUPERVISOR_NOTE, superviseGroup, supervisorNote } from "./host/group.ts";
 export type { NodeHostOptions } from "./host/node.ts";
 export { nodeHostPorts } from "./host/node.ts";
