@@ -184,7 +184,6 @@ SLIDING_WINDOW_MACHINE: build/limiter/machine.d.ts#SLIDING_WINDOW_MACHINE
 STAGES: build/lifecycle.d.ts#STAGES
 STOPS: build/stops.d.ts#STOPS
 STOP_RULE: build/stops.d.ts#STOP_RULE
-SUPERVISOR_NOTE: build/host/group.d.ts#SUPERVISOR_NOTE
 type Scenario: build/lint.d.ts#Scenario
 type ScenarioValue: build/lint.d.ts#ScenarioValue
 type Scope: build/scope.d.ts#Scope
@@ -986,6 +985,7 @@ type ReadyWindow: build/host/group.d.ts#ReadyWindow
 type RestartPolicy: build/host/render.d.ts#RestartPolicy
 type RotatingLog: build/host/logs.d.ts#RotatingLog
 START_MARGIN_MS: build/host/processes.d.ts#START_MARGIN_MS
+SUPERVISOR_NOTE: build/host/group.d.ts#SUPERVISOR_NOTE
 type ServiceOutcome: build/host/install.d.ts#ServiceOutcome
 type ServicePaths: build/host/install.d.ts#ServicePaths
 type ServiceSpec: build/host/render.d.ts#ServiceSpec
