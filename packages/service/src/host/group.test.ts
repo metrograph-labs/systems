@@ -4,7 +4,7 @@ import { testLogger } from "../testing.ts";
 import type { FakeHost } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";
 import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec } from "./group.ts";
-import { groupProblems, nextReadyWindow, readyTimesPath, startOrder, superviseGroup } from "./group.ts";
+import { groupProblems, nextReadyWindow, readyTimesPath, startOrder, SUPERVISOR_NOTE, superviseGroup, supervisorNote } from "./group.ts";
 import { lockText, parseLockOwner } from "./lock.ts";
 import type { HostPorts } from "./ports.ts";
 
@@ -158,6 +158,34 @@ describe("superviseGroup starts each program after its programs are ready", () =
 });
 
 describe("superviseGroup starts a program again after it stops", () => {
+  it("writes its lines about a program into the log of that program with notesInLog, thus the end of the log tells the stop", async () => {
+    const at = new Date(1_000_000_000_000).toISOString();
+    const host = fakeHost();
+    const group = superviseGroup(one({ name: "worker", program: "/bin/worker", restart: quick }), host.ports, { notesInLog: true });
+    group.start();
+    await host.settle();
+    host.children[0]?.output("stdout", "worker up\n");
+    host.children[0]?.exit(1);
+    await host.settle();
+    const lines = host.text("/state/logs/worker.log")?.split("\n") ?? [];
+    expect(lines).toContain("worker up");
+    expect(lines).toContain(`${at} ${SUPERVISOR_NOTE}warn: worker stopped: it exited with the code 1`);
+    expect(lines.at(-2)).toBe(`${at} ${SUPERVISOR_NOTE}info: worker starts again in 1000 ms`);
+    // The default writes only the output of the program.
+    const plain = fakeHost();
+    const quiet = superviseGroup(one({ name: "worker", program: "/bin/worker", restart: quick }), plain.ports);
+    quiet.start();
+    await plain.settle();
+    plain.children[0]?.output("stdout", "worker up\n");
+    plain.children[0]?.exit(1);
+    await plain.settle();
+    expect(plain.text("/state/logs/worker.log")).toBe("worker up\n");
+  });
+
+  it("gives a note of one line, also for a message with line breaks", () => {
+    expect(supervisorNote(0, "warn", "a\r\nb\nc")).toBe(`1970-01-01T00:00:00.000Z ${SUPERVISOR_NOTE}warn: a b c\n`);
+  });
+
   it("waits the backoff of the retrier, and resets it after the program is ready for resetAfter", async () => {
     const logger = testLogger();
     const host = fakeHost({ logger });

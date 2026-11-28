@@ -184,6 +184,7 @@ SLIDING_WINDOW_MACHINE: build/limiter/machine.d.ts#SLIDING_WINDOW_MACHINE
 STAGES: build/lifecycle.d.ts#STAGES
 STOPS: build/stops.d.ts#STOPS
 STOP_RULE: build/stops.d.ts#STOP_RULE
+SUPERVISOR_NOTE: build/host/group.d.ts#SUPERVISOR_NOTE
 type Scenario: build/lint.d.ts#Scenario
 type ScenarioValue: build/lint.d.ts#ScenarioValue
 type Scope: build/scope.d.ts#Scope
@@ -1033,6 +1034,7 @@ startService: build/host/install.d.ts#startService
 stopService: build/host/install.d.ts#stopService
 stopTree: build/host/processes.d.ts#stopTree
 superviseGroup: build/host/group.d.ts#superviseGroup
+supervisorNote: build/host/group.d.ts#supervisorNote
 systemdArg: build/host/render.d.ts#systemdArg
 uninstallService: build/host/install.d.ts#uninstallService
 utf16le: build/host/render.d.ts#utf16le
@@ -2121,6 +2123,7 @@ export declare const DEFAULT_RESTART: ProgramRestart;
 ### build/host/group.d.ts#GroupOptions
 export interface GroupOptions {
   readonly random?: (() => number) | undefined;
+  readonly notesInLog?: boolean | undefined;
 }
 
 ### build/host/group.d.ts#GroupSpec
@@ -2208,6 +2211,9 @@ export interface ReadyWindow {
   readonly problem: string | null;
 }
 
+### build/host/group.d.ts#SUPERVISOR_NOTE
+export declare const SUPERVISOR_NOTE: string;
+
 ### build/host/group.d.ts#StopSpec
 export interface StopSpec {
   readonly grace: Quantity;
@@ -2229,6 +2235,9 @@ export declare const startOrder: (spec: GroupSpec) => string[][];
 
 ### build/host/group.d.ts#superviseGroup
 export declare const superviseGroup: (spec: GroupSpec, ports: HostPorts, options?: GroupOptions) => GroupSupervisor;
+
+### build/host/group.d.ts#supervisorNote
+export declare const supervisorNote: (at: number, level: LogLevel, message: string) => string;
 
 ### build/host/install.d.ts#CommandRecord
 export interface CommandRecord {
