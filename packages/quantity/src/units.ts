@@ -51,6 +51,11 @@ export const ATOMS: readonly Atom[] = [
   atom("kg", "kilogram", M, r("1000"), { aliases: ["kgs", "kilogram", "kilograms"] }),
   atom("oz", "ounce", M, r("28.349523125"), { aliases: ["ounce", "ounces", "[oz_av]"] }),
   atom("lb", "pound", M, r("453.59237"), { aliases: ["lbs", "pound", "pounds", "[lb_av]"] }),
+  // the US (short) hundredweight is 100 lb exactly, the unit of the crop yields of USDA NASS (cwt/acre)
+  atom("cwt", "hundredweight (US)", M, r("45359.237"), { aliases: ["hundredweight", "hundredweights", "[scwt_av]"] }),
+  // area: the international acre is 4840 square yards (0.9144 m each) exactly, and the hectare is 10000 square metres
+  atom("acre", "acre", { length: 2 }, r("4046.8564224"), { aliases: ["acres", "ac"] }),
+  atom("ha", "hectare", { length: 2 }, r("10000"), { aliases: ["hectare", "hectares", "har"] }),
   // volume (US customary for the kitchen measures)
   atom("mL", "millilitre", V, r("1e-6"), { aliases: ["ml", "milliliter", "milliliters"] }),
   atom("L", "litre", V, r("0.001"), { aliases: ["l", "liter", "liters", "litre", "litres"] }),

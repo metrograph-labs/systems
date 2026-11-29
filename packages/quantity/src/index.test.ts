@@ -34,6 +34,11 @@ describe("units", () => {
     expect(convert(quantity(1, "cup"), "mL").value).toBe(236.5882365);
     expect(convert(quantity(3, "tsp"), "tbsp").value).toBe(1);
     expect(convert(quantity(1, "lb"), "g").value).toBe(453.59237);
+    expect(convert(quantity(1, "cwt"), "lb").value).toBe(100);
+    expect(convert(quantity(1, "acre"), "yd^2").value).toBe(4840);
+    expect(convert(quantity(1, "ha"), "m^2").value).toBe(10_000);
+    // a yield of USDA NASS: 1 cwt/acre is 45359.237 g in 4046.8564224 m^2
+    expect(convert(quantity(4046.8564224, "cwt/acre"), "g/m^2").value).toBe(45359.237);
     expect(convert(quantity(1, "KiB"), "B").value).toBe(1024);
     expect(convert(quantity(1, "kB"), "B").value).toBe(1000);
     expect(convert(quantity(1, "Gbit/s"), "MB/s").value).toBe(125);
