@@ -88,9 +88,21 @@ export interface WhyOptions {
 /** This form is the finding of a run whose time is outside the band. */
 const OFF_BAND = /^-?[\d.]+ s is outside \[/;
 
+/**
+ * These texts are the findings that the harness gives for any cell (observe.ts and driver.ts), as the page tells them.
+ * A page can give its own text of a finding in WhyOptions.findings: the page's texts come first.
+ */
+export const COMMON_FINDINGS: ReadonlyArray<readonly [RegExp, (match: RegExpExecArray) => string]> = [
+  [/^nothing detected it: (.+) never fired$/, (match) => `nothing detected the fault: the timer ${match[1]} did not fire`],
+  [/^detected after ([\d.]+) s, where it should recover$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has a recovery`],
+  [/^detected after ([\d.]+) s, where the reply should come$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has a reply`],
+  [/^detected after ([\d.]+) s, where nothing should$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has no detection`],
+  [/^it ended without its reference event \((.+)\)$/, (match) => `the run ended without its reference event (${match[1]})`],
+];
+
 /** This function gives the text of a finding for the page, or it stops at a finding with no text for the page. */
-const findingOf = (why: string, options: WhyOptions): string => {
-  for (const [form, text] of options.findings ?? []) {
+export const findingOf = (why: string, options: WhyOptions = {}): string => {
+  for (const [form, text] of [...(options.findings ?? []), ...COMMON_FINDINGS]) {
     const match = form.exec(why);
     if (match !== null) return text(match);
   }
