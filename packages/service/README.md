@@ -858,6 +858,8 @@ Each effect goes through a port (`HostPorts`): the commands, the files, the proc
 - **One instance of each program.** Each program has its own lock. The supervisor holds the lock for its child, thus a second supervisor of the same group gets `held` and starts nothing.
 - **The files of a program.** Its output goes to `<stateDir>/logs/<name>.log`, which rotates at its size. Its environment is the host, then its env file, then its `env`. It also gets its own `cwd`.
 - **The notes in the log.** With the option `notesInLog`, each line of the supervisor about a program also goes into the log of that program, in the form of `supervisorNote()`. Thus the end of the log tells why the program stopped.
+- **The hook before a start.** The supervisor awaits the option `beforeStart` before each spawn of a program, after it takes the lock. The hook gets the count of starts again, the last exit and a signal of the stop. Thus a caller can put back the last good code after repeated stops, before the next start.
+- **A bad hook.** A hook that throws gives a warning, and the program starts. With `beforeStartLimit`, a hook that does not end in that time gives a warning, and the program starts. A stop of the group during the hook starts nothing.
 - **The staged stop.** The supervisor stops the programs in the reverse sequence. A program with an IPC channel gets the message `"shutdown"`, which `svc.trigger("ipc-message", …)` matches. Else Linux sends SIGTERM, and Windows starts `taskkill /T /PID` without `/F`.
 - **The stop of the tree.** After the grace, Windows starts `taskkill /T /F /PID <pid>`. Linux sends SIGKILL to the process group of the child. The host does not stop a process by its name or its command line at any time.
 
