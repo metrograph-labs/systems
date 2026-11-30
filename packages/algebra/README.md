@@ -69,13 +69,38 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
 - **Each instance on its own.** Each instance starts in the state that its first transition leaves. Each transition must leave the state where the replay of its instance is.
 - **The document permits each transition.** The document must have a transition from that state, on that event, to that state. The state `"*"` is each state that is not final.
 - **Open names.** Each program names its own machines, states and events. `options.machine` selects the transitions of one machine in a trace of many machines.
-- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay, in less than 0.5 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
+- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay and the record of a trace, in approximately 2 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
 
 ```ts
 import { replay } from "@mark1russell7/algebra/replay";
 
 const problems = replay(CONNECTION_MACHINE, recorded, { machine: CONNECTION_MACHINE.id });
 // for example ["c1: app.machine.connection has no transition from OPEN on open to OPEN"]
+```
+
+### The record of a trace
+
+`recordTrace(options)` makes the trace of a running client that knows nothing of its document. The recorder gets two kinds of records:
+
+- **An event.** `recorder.event(on)` records an event of the client, or a call of the application.
+- **A change.** `recorder.change(value)` records a new runtime value. The view gives the state of each value. It is the `states` of one view of `observe` in the document.
+
+`watchFields(object, fields, changed)` sends each write of the fields of an object to `changed`. Thus a test sees each change of state of a client with no change to the client.
+
+The records of one task (the synchronous run until the next microtask) give the transitions of that task:
+
+- The last change before an event goes to that event, because a client usually sets its state and then emits the event.
+- Each other change goes to the event before it. A change before the first event of a task goes to the first event.
+- A task with a change and no event gives a transition on `NO_EVENT`. The replay refuses it.
+
+```ts
+import { recordTrace, replay, watchFields } from "@mark1russell7/algebra/replay";
+
+const view = ENGINEIO_CLIENT.observe!.readyState!.states;
+const recorder = recordTrace({ instance: "s1", view, start: watchFields(socket, ["readyState", "upgrading"], (value) => recorder.change(value)) });
+socket.on("open", () => recorder.event("open"));
+// later
+replay(ENGINEIO_CLIENT, recorder.transitions()); // []
 ```
 
 ## The run

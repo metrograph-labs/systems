@@ -53,3 +53,123 @@ export const replay = (doc: Replayable, transitions: readonly Transition[], opti
   }
   return problems;
 };
+
+/** These options make a recorder of the trace of one running machine. */
+export interface TraceOptions {
+  /** This name identifies one machine among others of its kind. */
+  readonly instance: string;
+  /** This name identifies the machine. Each transition of the trace has it. */
+  readonly machine?: string | undefined;
+  /** This map gives the state of each runtime value: the `states` of one view of `observe` in a document. A value with no state stays as it is. */
+  readonly view: Readonly<Record<string, string>>;
+  /** This value is the runtime value at the start of the trace. */
+  readonly start: string;
+  /** This function gives the time of an event, in milliseconds. */
+  readonly now?: (() => number) | undefined;
+  /** This function starts its argument at the end of the current task. The default is `queueMicrotask`. */
+  readonly defer?: ((run: () => void) => void) | undefined;
+}
+
+/** This text is the event of a transition that no event of its task caused. */
+export const NO_EVENT = "(no event)";
+
+/**
+ * A trace recorder makes the transitions of a running machine. It reads two kinds of records: the
+ * events of the machine and the changes of its runtime value.
+ */
+export interface TraceRecorder {
+  /** This method records an event: an event that the runtime emits, or a call of the application. */
+  event(on: string): void;
+  /** This method records a new runtime value. A value with the same state as the last value changes nothing. */
+  change(value: string): void;
+  /** This method gives the transitions of the trace, in order. It ends the current task first. */
+  transitions(): readonly Transition[];
+}
+
+type Entry = { readonly kind: "event"; readonly on: string; readonly at: number | undefined } | { readonly kind: "change"; readonly state: string };
+
+/**
+ * This function makes a trace recorder. The records of one task (the synchronous run until the next
+ * microtask) give the transitions of that task. In a task, the last change before an event goes to
+ * that event, because a runtime usually sets its state and then emits the event. Each other change
+ * goes to the event before it, and a change before the first event goes to the first event. A task
+ * with changes and no event gives one transition on `NO_EVENT`, which a replay refuses.
+ */
+export const recordTrace = (options: TraceOptions): TraceRecorder => {
+  const stateOf = (value: string): string => options.view[value] ?? value;
+  const defer = options.defer ?? queueMicrotask;
+  const out: Transition[] = [];
+  let state = stateOf(options.start);
+  let latest = state;
+  let task: Entry[] = [];
+  const close = (): void => {
+    if (task.length === 0) return;
+    const entries = task;
+    task = [];
+    const events = entries.flatMap((entry, index) => (entry.kind === "event" ? [{ entry, index }] : []));
+    const base = { ...(options.machine === undefined ? {} : { machine: options.machine }), instance: options.instance };
+    if (events.length === 0) {
+      out.push({ ...base, from: state, on: NO_EVENT, to: latest });
+      state = latest;
+      return;
+    }
+    // Event k owns the entries from starts[k] up to starts[k + 1]: the change just before it, and the changes after it.
+    const starts = events.map(({ index }, k) => (k === 0 ? 0 : entries[index - 1]?.kind === "change" ? index - 1 : index));
+    events.forEach(({ entry }, k) => {
+      if (entry.kind !== "event") return;
+      const end = k + 1 < events.length ? starts[k + 1]! : entries.length;
+      let to = state;
+      for (const each of entries.slice(starts[k], end)) if (each.kind === "change") to = each.state;
+      out.push({ ...base, from: state, on: entry.on, to, ...(entry.at === undefined ? {} : { at: entry.at }) });
+      state = to;
+    });
+  };
+  const open = (entry: Entry): void => {
+    if (task.length === 0) defer(close);
+    task.push(entry);
+  };
+  return {
+    event: (on) => open({ kind: "event", on, at: options.now?.() }),
+    change: (value) => {
+      const next = stateOf(value);
+      if (next === latest) return;
+      latest = next;
+      open({ kind: "change", state: next });
+    },
+    transitions: () => {
+      close();
+      return [...out];
+    },
+  };
+};
+
+/**
+ * This function watches fields of an object. Each write of a field sends to `changed` the value of
+ * the fields, joined by a space. A field whose value is `false`, `undefined` or `null` is not in the
+ * value. A field whose value is `true` gives its own name. The function gives the value of the fields
+ * at the time of the call.
+ */
+export const watchFields = (target: object, fields: readonly string[], changed: (value: string) => void): string => {
+  const values = new Map<string, unknown>();
+  const valueOf = (): string =>
+    fields
+      .flatMap((field) => {
+        const value = values.get(field);
+        if (value === true) return [field];
+        return value === false || value === undefined || value === null ? [] : [String(value)];
+      })
+      .join(" ");
+  for (const field of fields) {
+    values.set(field, (target as Record<string, unknown>)[field]);
+    Object.defineProperty(target, field, {
+      configurable: true,
+      enumerable: true,
+      get: () => values.get(field),
+      set: (value: unknown) => {
+        values.set(field, value);
+        changed(valueOf());
+      },
+    });
+  }
+  return valueOf();
+};
