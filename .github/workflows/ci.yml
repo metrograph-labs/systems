@@ -127,11 +127,34 @@ jobs:
           alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62
           sh -c 'apk add --no-cache rust cargo > /dev/null && cargo test --locked'
 
+  # The kernel program of the prober compiles against the BTF of the runner kernel, on each runner image of the labs.
+  # A new kernel can declare a kfunc that libbpf also declares. The bpf stage of the image of the prober has the same
+  # Alpine, the same packages and the same command as the image of the harness.
+  bpf:
+    name: BPF program (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the kernel program
+        run: |
+          echo "kernel: $(uname -r)"
+          docker build --target bpf -f packages/prober/image/Dockerfile packages/prober
+
   # The required check of main (the ruleset ci-required). Its name stays "ci". It fails when a job
   # fails or stops. The job pack can be skipped only in a release run.
   ci:
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native]
+    needs: [checks, pack, site, checker, native, bpf]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -143,13 +166,15 @@ jobs:
           SITE: ${{ needs.site.result }}
           CHECKER: ${{ needs.checker.result }}
           NATIVE: ${{ needs.native.result }}
+          BPF: ${{ needs.bpf.result }}
           WORKFLOW: ${{ github.workflow }}
         run: |
-          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE"
+          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF"
           test "$CHECKS" = success
           test "$SITE" = success
           test "$CHECKER" = success
           test "$NATIVE" = success
+          test "$BPF" = success
           if [ "$WORKFLOW" = CI ]; then test "$PACK" = success; else test "$PACK" = skipped; fi
 
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
@@ -164,7 +189,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native, ci, site-check]
+    needs: [checks, pack, site, checker, native, bpf, ci, site-check]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

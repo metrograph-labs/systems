@@ -9,8 +9,10 @@ FROM alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff
 RUN apk add --no-cache clang llvm bpftool libbpf-dev linux-headers
 WORKDIR /src
 COPY bpf/ bpf/
+# BPF_NO_KFUNC_PROTOTYPES: bpftool also writes the kfunc prototypes of the kernel into vmlinux.h. On a new kernel
+# (ubuntu-26.04), bpf_stream_vprintk there conflicts with the one of bpf_helpers.h. The program uses no kfunc.
 RUN bpftool btf dump file /sys/kernel/btf/vmlinux format c > bpf/vmlinux.h \
- && clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -Ibpf -c bpf/prober.bpf.c -o prober.bpf.o
+ && clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -DBPF_NO_KFUNC_PROTOTYPES -Ibpf -c bpf/prober.bpf.c -o prober.bpf.o
 
 # --- Rust, on libbpf-rs (the collector the harness runs) ----------------------------------------
 FROM alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62 AS rust
