@@ -66,9 +66,28 @@ jobs:
       # tarballs in an empty project, as an application gets them.
       after-pack: node scripts/smoke.mjs "$RELEASE_DIR"
 
+  # Changesets wait: open or update the pull request "Version the packages", and publish nothing. The
+  # merge of that pull request removes the changesets, so the run of the merge publishes.
+  version:
+    name: Version pull request
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.mode == 'version' }}
+    uses: mark1russell7/template/.github/workflows/reusable-release-version.yml@5d70553c6998c5f6f0fed13dc4528f6a207f2f4a # main
+    permissions:
+      # The branch changeset-release/main and the pull request
+      contents: write
+      pull-requests: write
+    # The version App: its push of the version pull request starts the checks with no approval. With no
+    # variable, app-id is empty, and the job uses the workflow token.
+    with:
+      app-id: ${{ vars.VERSION_PR_APP_ID }}
+    secrets:
+      app-key: ${{ secrets.VERSION_PR_APP_KEY }}
+
   publish:
     name: Publish to npm
     needs: build
+    if: ${{ success() && needs.build.outputs.mode != 'version' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -90,7 +109,7 @@ jobs:
     name: Git tag and GitHub release
     needs: [build, publish]
     # Also after a failed publish: each version that it published before the failure gets its tag.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.mode != 'version' }}
     uses: mark1russell7/template/.github/workflows/reusable-release-tag.yml@5d70553c6998c5f6f0fed13dc4528f6a207f2f4a # main
     permissions:
       contents: write
