@@ -11,6 +11,7 @@ ATEN_DETECTOR: build/index.d.ts#ATEN_DETECTOR
 CADDY_HTTP2: build/index.d.ts#CADDY_HTTP2
 DEADLINE_CALL: build/index.d.ts#DEADLINE_CALL
 DOCKER_PROXY_LINK: build/index.d.ts#DOCKER_PROXY_LINK
+ENGINEIO_CLIENT: build/index.d.ts#ENGINEIO_CLIENT
 ENVOY_HTTP2: build/index.d.ts#ENVOY_HTTP2
 ETCD_SERVER: build/index.d.ts#ETCD_SERVER
 GO_TRANSPORT: build/index.d.ts#GO_TRANSPORT
@@ -84,6 +85,9 @@ export declare const DEADLINE_CALL: Machine;
 
 ### build/index.d.ts#DOCKER_PROXY_LINK
 export declare const DOCKER_PROXY_LINK: Machine;
+
+### build/index.d.ts#ENGINEIO_CLIENT
+export declare const ENGINEIO_CLIENT: Machine;
 
 ### build/index.d.ts#ENVOY_HTTP2
 export declare const ENVOY_HTTP2: Machine;

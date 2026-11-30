@@ -21,6 +21,7 @@ type Manifestation: build/run.chunk.d.ts#Manifestation
 type MemcgLevel: build/index.d.ts#MemcgLevel
 type MemcgSleepBounds: build/index.d.ts#MemcgSleepBounds
 type MemcgThrottle: build/index.d.ts#MemcgThrottle
+NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 type NetemQueue: build/index.d.ts#NetemQueue
 type NetemRate: build/index.d.ts#NetemRate
 type Node: build/run.chunk.d.ts#Node
@@ -42,6 +43,8 @@ type TbfPeak: build/index.d.ts#TbfPeak
 type TbfQueue: build/index.d.ts#TbfQueue
 type Timer: build/machine.chunk.d.ts#Timer
 type TimerBounds: build/run.chunk.d.ts#TimerBounds
+type TraceOptions: build/replay.chunk.d.ts#TraceOptions
+type TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
 type Transition: build/replay.chunk.d.ts#Transition
 type TransitionDef: build/machine.chunk.d.ts#TransitionDef
 type Unit: build/machine.chunk.d.ts#Unit
@@ -80,6 +83,7 @@ pschedLengthTime: build/index.d.ts#pschedLengthTime
 readsFired: build/machine.chunk.d.ts#readsFired
 realizationKnobs: build/run.chunk.d.ts#realizationKnobs
 realizationOf: build/run.chunk.d.ts#realizationOf
+recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
 runMachine: build/run.chunk.d.ts#runMachine
@@ -92,6 +96,7 @@ timerOf: build/run.chunk.d.ts#timerOf
 timerUnder: build/run.chunk.d.ts#timerUnder
 transitionOn: build/run.chunk.d.ts#transitionOn
 udpFrameLength: build/index.d.ts#udpFrameLength
+watchFields: build/replay.chunk.d.ts#watchFields
 
 ## ./availability (build/availability.d.ts): names
 
@@ -156,10 +161,15 @@ windowProblems: build/clock.chunk.d.ts#windowProblems
 
 ## ./replay (build/replay.d.ts): names
 
+NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
 Replayable: build/replay.chunk.d.ts#Replayable
+TraceOptions: build/replay.chunk.d.ts#TraceOptions
+TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
 Transition: build/replay.chunk.d.ts#Transition
+recordTrace: build/replay.chunk.d.ts#recordTrace
 replay: build/replay.chunk.d.ts#replay
+watchFields: build/replay.chunk.d.ts#watchFields
 
 ## ./run (build/run.d.ts): names
 
@@ -717,6 +727,9 @@ declare const machineProblems: (m: Machine) => string[];
 ### build/machine.chunk.d.ts#readsFired
 declare const readsFired: (e: Expr) => boolean;
 
+### build/replay.chunk.d.ts#NO_EVENT
+declare const NO_EVENT = "(no event)";
+
 ### build/replay.chunk.d.ts#ReplayOptions
 interface ReplayOptions {
   readonly machine?: string | undefined;
@@ -724,6 +737,23 @@ interface ReplayOptions {
 
 ### build/replay.chunk.d.ts#Replayable
 type Replayable = Pick<Machine, "id" | "states" | "transitions">;
+
+### build/replay.chunk.d.ts#TraceOptions
+interface TraceOptions {
+  readonly instance: string;
+  readonly machine?: string | undefined;
+  readonly view: Readonly<Record<string, string>>;
+  readonly start: string;
+  readonly now?: (() => number) | undefined;
+  readonly defer?: ((run: () => void) => void) | undefined;
+}
+
+### build/replay.chunk.d.ts#TraceRecorder
+interface TraceRecorder {
+  event(on: string): void;
+  change(value: string): void;
+  transitions(): readonly Transition[];
+}
 
 ### build/replay.chunk.d.ts#Transition
 interface Transition {
@@ -735,8 +765,14 @@ interface Transition {
   readonly at?: number | undefined;
 }
 
+### build/replay.chunk.d.ts#recordTrace
+declare const recordTrace: (options: TraceOptions) => TraceRecorder;
+
 ### build/replay.chunk.d.ts#replay
 declare const replay: (doc: Replayable, transitions: readonly Transition[], options?: ReplayOptions) => string[];
+
+### build/replay.chunk.d.ts#watchFields
+declare const watchFields: (target: object, fields: readonly string[], changed: (value: string) => void) => string;
 
 ### build/run.chunk.d.ts#Band
 interface Band {
