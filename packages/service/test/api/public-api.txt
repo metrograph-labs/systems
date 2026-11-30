@@ -972,9 +972,11 @@ PROBE_BODY_LIMIT: build/host/probes.d.ts#PROBE_BODY_LIMIT
 type ProbeResult: build/host/probes.d.ts#ProbeResult
 type ProcessMark: build/host/ports.d.ts#ProcessMark
 type ProcessesPort: build/host/ports.d.ts#ProcessesPort
+type ProgramExit: build/host/group.d.ts#ProgramExit
 type ProgramPhase: build/host/group.d.ts#ProgramPhase
 type ProgramRestart: build/host/group.d.ts#ProgramRestart
 type ProgramSpec: build/host/group.d.ts#ProgramSpec
+type ProgramStart: build/host/group.d.ts#ProgramStart
 type ProgramState: build/host/group.d.ts#ProgramState
 type ReadDiscoveryOptions: build/host/discovery.d.ts#ReadDiscoveryOptions
 type ReadyGrowth: build/host/group.d.ts#ReadyGrowth
@@ -2124,6 +2126,8 @@ export declare const DEFAULT_RESTART: ProgramRestart;
 export interface GroupOptions {
   readonly random?: (() => number) | undefined;
   readonly notesInLog?: boolean | undefined;
+  readonly beforeStart?: ((start: ProgramStart) => void | Promise<void>) | undefined;
+  readonly beforeStartLimit?: Quantity | undefined;
 }
 
 ### build/host/group.d.ts#GroupSpec
@@ -2138,6 +2142,12 @@ export interface GroupSupervisor {
   start(): void;
   stop(): Promise<void>;
   states(): readonly ProgramState[];
+}
+
+### build/host/group.d.ts#ProgramExit
+export interface ProgramExit {
+  readonly code: number | null;
+  readonly signal: string | null;
 }
 
 ### build/host/group.d.ts#ProgramPhase
@@ -2168,6 +2178,17 @@ export interface ProgramSpec {
     readonly port?: number | null | undefined;
     readonly url?: string | null | undefined;
   } | undefined;
+}
+
+### build/host/group.d.ts#ProgramStart
+export interface ProgramStart {
+  readonly group: string;
+  readonly program: string;
+  readonly restarts: number;
+  readonly attempt: number;
+  readonly exit: ProgramExit | null;
+  readonly detail: string | null;
+  readonly signal: AbortSignal;
 }
 
 ### build/host/group.d.ts#ProgramState
