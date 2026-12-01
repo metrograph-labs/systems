@@ -4147,6 +4147,33 @@ The test:
 - For 48 rules, `nextOccurrence` agrees with a scan of `occurrence` near each date.
 - `until`, `count`, the limit of the dates and each problem of a bad rule.
 
+### SYS-150 · Schedules and the opening hours of OpenStreetMap
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:** SYS-147
+- **Started:** 2026-12-01
+- **Shipped:**
+- **Links:**
+
+A trip planner needs to know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The strategist put the model in the clock entry and the parser in a new entry.
+
+The change adds these names to `@mark1russell7/algebra/clock`:
+
+- `Schedule`, a list of rules in a time zone, as data. A rule selects dates by a date range, a day of the week and a named calendar. It gives open spans, or closes with `off`.
+- `inSchedule`, `nextScheduleBoundary`, `scheduleSpans` and `scheduleProblems`. Public holidays and school holidays are calendars of dates that the caller gives.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The new entry `@mark1russell7/algebra/opening-hours` gives `parseOpeningHours(text, zone)`. It is a pure function, and it does not throw. It skips each rule that it cannot read, with a problem.
+
+The release is a PATCH of the state-machine package before 1.0: new exports.
+
+The test:
+
+- An example of the OpenStreetMap wiki for each kind of rule, and the problem of each part that the parser skips.
+- Spans across midnight, after `24:00`, and across the two changes of the clock of 2026 in Berlin.
+- The order of the rules: replace, add, and `off` with spans. Holidays with `holidays` and with `during`.
+
 ### SYS-134 · One scope for each request, job and loop round
 
 - **Status:** in progress
