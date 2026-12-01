@@ -11,6 +11,7 @@ import {
   LINUX_TCP,
   MACHINES,
   MANIFESTATIONS,
+  MQTTJS_CLIENT,
   PGPOOL_SESSION,
   PROCEDURES_WS_SERVER,
   SUPAVISOR_CLIENT,
@@ -30,7 +31,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(49);
+    expect(documents.length).toBe(50);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -125,6 +126,27 @@ describe("the machine documents", () => {
     // the server socket has no keepalive: keepidle has no bound
     expect(values("keepalive_idle")).toEqual({ value: "infinite", unit: "s" });
     expect(server.over?.states["connecting"]).toBe("SYN_SENT");
+  });
+
+  it("gives MQTT.js a PINGREQ after the keepalive, a drop after 1.5 keepalives, and a state for each set of marks", () => {
+    const doc = MQTTJS_CLIENT;
+    const values = defaults(doc);
+    // one tick is half of the keepalive of 60 s: two ticks write PINGREQ, three ticks destroy the stream
+    expect(timerOf(doc, "ping", values).duration).toEqual({ value: 60000, unit: "ms" });
+    expect(timerOf(doc, "keepalive", values).duration).toEqual({ value: 90000, unit: "ms" });
+    const odd = (name: string) => (name === "keepalive" ? { value: 5, unit: "s" } : values(name));
+    expect(timerOf(doc, "keepalive", odd).duration).toEqual({ value: 7500, unit: "ms" });
+    expect(timerOf(doc, "reconnect", values).duration).toEqual({ value: 1000, unit: "ms" });
+    // the view has each subset of the five marks, in their order, and the first rule that applies gives the state
+    const view = doc.observe?.["marks"]?.states ?? {};
+    expect(Object.keys(view)).toHaveLength(32);
+    expect(view[""]).toBe("DISCONNECTED");
+    expect(view["stream"]).toBe("CONNECTING");
+    expect(view["stream connected"]).toBe("CONNECTED");
+    expect(view["closing connected timer"]).toBe("CLOSING");
+    expect(view["timer"]).toBe("RECONNECTING");
+    expect(view["ending closing stream connected timer"]).toBe("DISCONNECTING");
+    for (const state of Object.values(view)) expect(doc.states[state], state).toBeDefined();
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {

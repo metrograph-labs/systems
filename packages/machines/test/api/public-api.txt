@@ -32,6 +32,7 @@ MANIFESTATIONS: build/index.d.ts#MANIFESTATIONS
 MONGODB_NODE: build/index.d.ts#MONGODB_NODE
 MONGOD_REPL: build/index.d.ts#MONGOD_REPL
 MONGOD_SESSION: build/index.d.ts#MONGOD_SESSION
+MQTTJS_CLIENT: build/index.d.ts#MQTTJS_CLIENT
 NF_CONNTRACK_TCP: build/index.d.ts#NF_CONNTRACK_TCP
 NGINX_GRPC: build/index.d.ts#NGINX_GRPC
 NODE_HTTP_AGENT: build/index.d.ts#NODE_HTTP_AGENT
@@ -148,6 +149,9 @@ export declare const MONGOD_REPL: Machine;
 
 ### build/index.d.ts#MONGOD_SESSION
 export declare const MONGOD_SESSION: Machine;
+
+### build/index.d.ts#MQTTJS_CLIENT
+export declare const MQTTJS_CLIENT: Machine;
 
 ### build/index.d.ts#NF_CONNTRACK_TCP
 export declare const NF_CONNTRACK_TCP: Machine;
