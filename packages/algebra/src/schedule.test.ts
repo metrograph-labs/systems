@@ -182,6 +182,7 @@ describe("scheduleProblems", () => {
         { dates: [{ from: "12-24", to: "2026-12-31" }] },
         { dates: [{ from: "2026-12-31", to: "2026-12-24" }] },
         { dates: [] },
+        { dates: [{ from: 1, to: "12-31" }] },
         { days: [7] },
         { days: [] },
         { holidays: [""] },
@@ -193,10 +194,11 @@ describe("scheduleProblems", () => {
       ],
     } as unknown as Schedule;
     const problems = scheduleProblems(bad);
-    expect(problems).toHaveLength(16);
+    expect(problems).toHaveLength(17);
     expect(problems[0]).toBe('"Mars/Base" is not the IANA name of a time zone.');
     expect(problems).toContain("Rule 3: the range 2026-12-31 to 2026-12-24 ends before it starts.");
-    expect(problems).toContain("Rule 12 is not an object.");
+    expect(problems).toContain("Rule 5: the range 1 to 12-31 is not two dates MM-DD or two dates YYYY-MM-DD.");
+    expect(problems).toContain("Rule 13 is not an object.");
   });
 
   it("makes each function give undefined for a bad schedule, a bad instant or a bad range", () => {

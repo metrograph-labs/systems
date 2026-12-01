@@ -109,6 +109,13 @@ describe("parseOpeningHours: the parts that it skips", () => {
       ["Mo 10:00-49:00", '"49:00" is not a time from 00:00 to 48:00 here'],
       ['"call us"', "a rule with only a comment gives no hours"],
       ["Mo-Fr 10:00-12:00 maybe", '"maybe" is not a part that the parser reads here'],
+      ["Mo 10:60-12:00", '"10:60" is not a time from 00:00 to 23:59 here'],
+      ["Mo 10:00-", "the span has no end"],
+      ["Mo 10:00-sunset", 'a time from the sun ("sunset") is not supported'],
+      ["Dec 24-2027 Jan 02 off", "a year on the end of a range only"],
+      ["Jan-15 off", "a range from a month to a day"],
+      ["2026 Dec 24-2025 Dec 26 off", "the range 2026-12-24 to 2025-12-26 ends before it starts"],
+      [",Mo off", "the rule is empty"],
     ];
     for (const [text, reason] of reasons) {
       expect(skipped(text).problems, text).toEqual([`Rule 1 "${text}": ${reason}. The parser skipped it.`]);
