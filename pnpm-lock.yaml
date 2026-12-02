@@ -175,7 +175,7 @@ importers:
         version: 0.5.30
       '@mark1russell7/conventions':
         specifier: ^0.61.0
-        version: 0.61.0
+        version: 0.61.1
       '@mark1russell7/cue':
         specifier: github:mark1russell7/cue#e737619231ee976251a0a2d5ff61aec113d22a10
         version: https://codeload.github.com/mark1russell7/cue/tar.gz/e737619231ee976251a0a2d5ff61aec113d22a10
@@ -1533,8 +1533,8 @@ packages:
     resolution: {integrity: sha512-s2DyC8i8JhP0Ue6oG+dLUHrjwvUjz+UQrrSIViLkDdU0t+LhLChLrkRpcwr/eof62ffOSPXifLVYuzM7alEEPw==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.61.0':
-    resolution: {integrity: sha512-TfCK6g+tEF9hlNLdEflmYSswSKa+heurLKeoZtl1HmGzZUW9XFWGaF+95tf5B/ZZXwlOkzDJtqvdagokmKpUvw==}
+  '@mark1russell7/conventions@0.61.1':
+    resolution: {integrity: sha512-B8W9qFzJ3xHmTgpEwwI05AHahZirJFZ9ey78mED4Wvl3EuV49z9u6r/HiVXUdyD6pd+4HdCQZwtA0Ym3orkgwA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -5368,7 +5368,7 @@ snapshots:
 
   '@mark1russell7/api-report@0.5.30':
     dependencies:
-      '@mark1russell7/conventions': 0.61.0
+      '@mark1russell7/conventions': 0.61.1
 
   '@mark1russell7/code-shape@0.0.2': {}
 
@@ -5395,7 +5395,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.61.0':
+  '@mark1russell7/conventions@0.61.1':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.29
