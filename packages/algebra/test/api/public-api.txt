@@ -11,6 +11,7 @@ type Detection: build/run.chunk.d.ts#Detection
 type Detector: build/run.chunk.d.ts#Detector
 type EgressOutcome: build/index.d.ts#EgressOutcome
 type EgressPacket: build/index.d.ts#EgressPacket
+type EventKind: build/replay.chunk.d.ts#EventKind
 type Expr: build/machine.chunk.d.ts#Expr
 FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
@@ -21,6 +22,7 @@ type Manifestation: build/run.chunk.d.ts#Manifestation
 type MemcgLevel: build/index.d.ts#MemcgLevel
 type MemcgSleepBounds: build/index.d.ts#MemcgSleepBounds
 type MemcgThrottle: build/index.d.ts#MemcgThrottle
+NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 type NetemQueue: build/index.d.ts#NetemQueue
 type NetemRate: build/index.d.ts#NetemRate
 type Node: build/run.chunk.d.ts#Node
@@ -42,6 +44,8 @@ type TbfPeak: build/index.d.ts#TbfPeak
 type TbfQueue: build/index.d.ts#TbfQueue
 type Timer: build/machine.chunk.d.ts#Timer
 type TimerBounds: build/run.chunk.d.ts#TimerBounds
+type TraceOptions: build/replay.chunk.d.ts#TraceOptions
+type TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
 type Transition: build/replay.chunk.d.ts#Transition
 type TransitionDef: build/machine.chunk.d.ts#TransitionDef
 type Unit: build/machine.chunk.d.ts#Unit
@@ -80,6 +84,7 @@ pschedLengthTime: build/index.d.ts#pschedLengthTime
 readsFired: build/machine.chunk.d.ts#readsFired
 realizationKnobs: build/run.chunk.d.ts#realizationKnobs
 realizationOf: build/run.chunk.d.ts#realizationOf
+recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
 runMachine: build/run.chunk.d.ts#runMachine
@@ -92,6 +97,7 @@ timerOf: build/run.chunk.d.ts#timerOf
 timerUnder: build/run.chunk.d.ts#timerUnder
 transitionOn: build/run.chunk.d.ts#transitionOn
 udpFrameLength: build/index.d.ts#udpFrameLength
+watchFields: build/replay.chunk.d.ts#watchFields
 
 ## ./availability (build/availability.d.ts): names
 
@@ -109,9 +115,11 @@ sendChance: build/availability.d.ts#sendChance
 
 ## ./clock (build/clock.d.ts): names
 
+Calendars: build/clock.chunk.d.ts#Calendars
 Cancel: build/clock.chunk.d.ts#Cancel
 CivilDate: build/clock.chunk.d.ts#CivilDate
 Clock: build/clock.chunk.d.ts#Clock
+DateRange: build/clock.chunk.d.ts#DateRange
 FRAME_DRIFT_LIMIT: build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
 FakeClock: build/clock.chunk.d.ts#FakeClock
 FakeWallClock: build/clock.chunk.d.ts#FakeWallClock
@@ -119,9 +127,14 @@ FrameClock: build/clock.chunk.d.ts#FrameClock
 FrameClockOptions: build/clock.chunk.d.ts#FrameClockOptions
 LocalMonth: build/clock.chunk.d.ts#LocalMonth
 LocalTime: build/clock.chunk.d.ts#LocalTime
+OpenSpan: build/clock.chunk.d.ts#OpenSpan
 PlatformClockOptions: build/clock.chunk.d.ts#PlatformClockOptions
 Recurrence: build/clock.chunk.d.ts#Recurrence
+SCHEDULE_DAYS_MAX: build/clock.chunk.d.ts#SCHEDULE_DAYS_MAX
+Schedule: build/clock.chunk.d.ts#Schedule
+ScheduleRule: build/clock.chunk.d.ts#ScheduleRule
 SyncFakeClock: build/clock.chunk.d.ts#SyncFakeClock
+TimeSpan: build/clock.chunk.d.ts#TimeSpan
 TimeWindow: build/clock.chunk.d.ts#TimeWindow
 WallClock: build/clock.chunk.d.ts#WallClock
 WindowBoundary: build/clock.chunk.d.ts#WindowBoundary
@@ -136,6 +149,7 @@ fakeClock: build/clock.chunk.d.ts#fakeClock
 fakeWallClock: build/clock.chunk.d.ts#fakeWallClock
 firstInstantOf: build/clock.chunk.d.ts#firstInstantOf
 frameClock: build/clock.chunk.d.ts#frameClock
+inSchedule: build/clock.chunk.d.ts#inSchedule
 inWindow: build/clock.chunk.d.ts#inWindow
 instantsOf: build/clock.chunk.d.ts#instantsOf
 isFrameClock: build/clock.chunk.d.ts#isFrameClock
@@ -143,23 +157,37 @@ localTime: build/clock.chunk.d.ts#localTime
 monthOf: build/clock.chunk.d.ts#monthOf
 nextBoundary: build/clock.chunk.d.ts#nextBoundary
 nextOccurrence: build/clock.chunk.d.ts#nextOccurrence
+nextScheduleBoundary: build/clock.chunk.d.ts#nextScheduleBoundary
 occurrence: build/clock.chunk.d.ts#occurrence
 occurrencesBetween: build/clock.chunk.d.ts#occurrencesBetween
 offsetChanges: build/clock.chunk.d.ts#offsetChanges
 platformClock: build/clock.chunk.d.ts#platformClock
 realClock: build/clock.chunk.d.ts#realClock
 recurrenceProblems: build/clock.chunk.d.ts#recurrenceProblems
+scheduleProblems: build/clock.chunk.d.ts#scheduleProblems
+scheduleSpans: build/clock.chunk.d.ts#scheduleSpans
 unrefClock: build/clock.chunk.d.ts#unrefClock
 wallClock: build/clock.chunk.d.ts#wallClock
 weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
 windowProblems: build/clock.chunk.d.ts#windowProblems
 
+## ./opening-hours (build/opening-hours.d.ts): names
+
+OpeningHoursResult: build/opening-hours.d.ts#OpeningHoursResult
+parseOpeningHours: build/opening-hours.d.ts#parseOpeningHours
+
 ## ./replay (build/replay.d.ts): names
 
+EventKind: build/replay.chunk.d.ts#EventKind
+NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
 Replayable: build/replay.chunk.d.ts#Replayable
+TraceOptions: build/replay.chunk.d.ts#TraceOptions
+TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
 Transition: build/replay.chunk.d.ts#Transition
+recordTrace: build/replay.chunk.d.ts#recordTrace
 replay: build/replay.chunk.d.ts#replay
+watchFields: build/replay.chunk.d.ts#watchFields
 
 ## ./run (build/run.d.ts): names
 
@@ -232,6 +260,9 @@ export declare const placementProblems: (placement: Placement) => string[];
 ### build/availability.d.ts#sendChance
 export declare const sendChance: (placement: Placement, query?: SendQuery) => ChanceInterval;
 
+### build/clock.chunk.d.ts#Calendars
+type Calendars = Readonly<Record<string, readonly CivilDate[]>>;
+
 ### build/clock.chunk.d.ts#Cancel
 type Cancel = (() => void) & {
   readonly unref?: (() => void) | undefined;
@@ -245,6 +276,12 @@ interface Clock {
   readonly time?: "monotonic" | undefined;
   now(): number;
   after(ms: number, run: () => void): Cancel;
+}
+
+### build/clock.chunk.d.ts#DateRange
+interface DateRange {
+  readonly from: string;
+  readonly to: string;
 }
 
 ### build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
@@ -294,6 +331,12 @@ interface LocalTime {
   readonly offset: number;
 }
 
+### build/clock.chunk.d.ts#OpenSpan
+interface OpenSpan {
+  readonly from: number;
+  readonly to: number;
+}
+
 ### build/clock.chunk.d.ts#PlatformClockOptions
 interface PlatformClockOptions {
   readonly unref?: boolean | undefined;
@@ -310,9 +353,36 @@ interface Recurrence {
   readonly count?: number | undefined;
 }
 
+### build/clock.chunk.d.ts#SCHEDULE_DAYS_MAX
+declare const SCHEDULE_DAYS_MAX = 3660;
+
+### build/clock.chunk.d.ts#Schedule
+interface Schedule {
+  readonly zone: string;
+  readonly rules: readonly ScheduleRule[];
+}
+
+### build/clock.chunk.d.ts#ScheduleRule
+interface ScheduleRule {
+  readonly dates?: readonly DateRange[] | undefined;
+  readonly days?: readonly number[] | undefined;
+  readonly holidays?: readonly string[] | undefined;
+  readonly during?: readonly string[] | undefined;
+  readonly times?: readonly TimeSpan[] | undefined;
+  readonly off?: boolean | undefined;
+  readonly add?: boolean | undefined;
+  readonly comment?: string | undefined;
+}
+
 ### build/clock.chunk.d.ts#SyncFakeClock
 interface SyncFakeClock extends FakeClock {
   tick(ms: number): void;
+}
+
+### build/clock.chunk.d.ts#TimeSpan
+interface TimeSpan {
+  readonly start: string;
+  readonly end: string;
 }
 
 ### build/clock.chunk.d.ts#TimeWindow
@@ -369,6 +439,9 @@ declare function firstInstantOf(wall: number, zone: string): number | undefined;
 ### build/clock.chunk.d.ts#frameClock
 declare function frameClock(wall: WallClock, monotonic: Pick<Clock, "now">, options?: FrameClockOptions): FrameClock;
 
+### build/clock.chunk.d.ts#inSchedule
+declare function inSchedule(instant: number, schedule: Schedule, calendars?: Calendars): boolean | undefined;
+
 ### build/clock.chunk.d.ts#inWindow
 declare function inWindow(instant: number, window: TimeWindow): boolean;
 
@@ -390,6 +463,9 @@ declare function nextBoundary(instant: number, window: TimeWindow): WindowBounda
 ### build/clock.chunk.d.ts#nextOccurrence
 declare function nextOccurrence(rule: Recurrence, date: CivilDate): CivilDate | undefined;
 
+### build/clock.chunk.d.ts#nextScheduleBoundary
+declare function nextScheduleBoundary(instant: number, schedule: Schedule, calendars?: Calendars, days?: number): WindowBoundary | undefined;
+
 ### build/clock.chunk.d.ts#occurrence
 declare function occurrence(rule: Recurrence, n: number): CivilDate | undefined;
 
@@ -407,6 +483,12 @@ declare const realClock: Clock;
 
 ### build/clock.chunk.d.ts#recurrenceProblems
 declare function recurrenceProblems(rule: Recurrence): string[];
+
+### build/clock.chunk.d.ts#scheduleProblems
+declare function scheduleProblems(schedule: Schedule): string[];
+
+### build/clock.chunk.d.ts#scheduleSpans
+declare function scheduleSpans(from: number, to: number, schedule: Schedule, calendars?: Calendars): OpenSpan[] | undefined;
 
 ### build/clock.chunk.d.ts#unrefClock
 declare function unrefClock(clock: Clock): Clock;
@@ -717,6 +799,21 @@ declare const machineProblems: (m: Machine) => string[];
 ### build/machine.chunk.d.ts#readsFired
 declare const readsFired: (e: Expr) => boolean;
 
+### build/opening-hours.d.ts#OpeningHoursResult
+export interface OpeningHoursResult {
+  readonly schedule: Schedule;
+  readonly problems: readonly string[];
+}
+
+### build/opening-hours.d.ts#parseOpeningHours
+export declare function parseOpeningHours(text: string, zone: string): OpeningHoursResult;
+
+### build/replay.chunk.d.ts#EventKind
+type EventKind = "emit" | "cause";
+
+### build/replay.chunk.d.ts#NO_EVENT
+declare const NO_EVENT = "(no event)";
+
 ### build/replay.chunk.d.ts#ReplayOptions
 interface ReplayOptions {
   readonly machine?: string | undefined;
@@ -724,6 +821,23 @@ interface ReplayOptions {
 
 ### build/replay.chunk.d.ts#Replayable
 type Replayable = Pick<Machine, "id" | "states" | "transitions">;
+
+### build/replay.chunk.d.ts#TraceOptions
+interface TraceOptions {
+  readonly instance: string;
+  readonly machine?: string | undefined;
+  readonly view: Readonly<Record<string, string>>;
+  readonly start: string;
+  readonly now?: (() => number) | undefined;
+  readonly defer?: ((run: () => void) => void) | undefined;
+}
+
+### build/replay.chunk.d.ts#TraceRecorder
+interface TraceRecorder {
+  event(on: string, kind?: EventKind): void;
+  change(value: string): void;
+  transitions(): readonly Transition[];
+}
 
 ### build/replay.chunk.d.ts#Transition
 interface Transition {
@@ -735,8 +849,14 @@ interface Transition {
   readonly at?: number | undefined;
 }
 
+### build/replay.chunk.d.ts#recordTrace
+declare const recordTrace: (options: TraceOptions) => TraceRecorder;
+
 ### build/replay.chunk.d.ts#replay
 declare const replay: (doc: Replayable, transitions: readonly Transition[], options?: ReplayOptions) => string[];
+
+### build/replay.chunk.d.ts#watchFields
+declare const watchFields: (target: object, fields: readonly string[], changed: (value: string) => void) => string;
 
 ### build/run.chunk.d.ts#Band
 interface Band {

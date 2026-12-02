@@ -102,6 +102,8 @@ export const ATOMS: readonly Atom[] = [
   atom("transfer", "transfer", NONE, ONE, { counts: "transfer", aliases: ["transfers"] }),
   atom("MT", "megatransfer", NONE, r("1e6"), { counts: "transfer" }),
   atom("GT", "gigatransfer", NONE, r("1e9"), { counts: "transfer" }),
+  // risk: a micromort is a chance of one in a million of a death (R. A. Howard, 1980). It counts deaths, thus it converts to {death}.
+  atom("micromort", "micromort", NONE, r("1e-6"), { counts: "death", aliases: ["micromorts"] }),
   // energy and power
   atom("J", "joule", E, JOULE, { aliases: ["joule", "joules"] }),
   atom("kJ", "kilojoule", E, mul(JOULE, r("1000"))),

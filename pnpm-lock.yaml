@@ -172,10 +172,10 @@ importers:
     devDependencies:
       '@mark1russell7/api-report':
         specifier: ^0.5.0
-        version: 0.5.28
+        version: 0.5.29
       '@mark1russell7/conventions':
-        specifier: ^0.59.0
-        version: 0.59.0
+        specifier: ^0.60.0
+        version: 0.60.0
       '@mark1russell7/cue':
         specifier: github:mark1russell7/cue#e737619231ee976251a0a2d5ff61aec113d22a10
         version: https://codeload.github.com/mark1russell7/cue/tar.gz/e737619231ee976251a0a2d5ff61aec113d22a10
@@ -184,7 +184,7 @@ importers:
         version: 0.9.0
       '@mark1russell7/template-cli':
         specifier: ^0.1.2
-        version: 0.1.13
+        version: 0.1.15
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -302,14 +302,17 @@ importers:
         specifier: ^0.2.10
         version: 0.2.39(esbuild@0.28.2)
       '@mark1russell7/rigor-chaos':
-        specifier: ^0.3.3
-        version: 0.3.3
+        specifier: ^0.5.0
+        version: 0.5.0
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.1
         version: 0.2.2
       '@mark1russell7/rigor-testkit':
         specifier: ^0.1.14
-        version: 0.1.14(@mark1russell7/rigor-chaos@0.3.3)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
+        version: 0.1.14(@mark1russell7/rigor-chaos@0.5.0)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
+      '@mark1russell7/text':
+        specifier: ^0.0.28
+        version: 0.0.28
       semver:
         specifier: ^7.8.5
         version: 7.8.5
@@ -552,8 +555,8 @@ importers:
         specifier: workspace:^
         version: link:../harness
       '@mark1russell7/otel-ts':
-        specifier: ^0.11.2
-        version: 0.11.2(829f46af36c17521ddc2392609d52e40)
+        specifier: ^0.12.6
+        version: 0.12.6(87bc914c120d776fc2d8d6a920931cf7)
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
@@ -665,7 +668,7 @@ importers:
         version: https://codeload.github.com/mark1russell7/cue/tar.gz/9c99ad65d51cefcba5a8b6dc89358d7a94758ca7
       '@mark1russell7/site-pages':
         specifier: ^0.8.0
-        version: 0.8.10
+        version: 0.8.11
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1504,8 +1507,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/api-report@0.5.28':
-    resolution: {integrity: sha512-YTtqBG6whqKcmpCNfwseCJ4maANljkxDy5AV70EjBsbPpEs1NznxgUh2VXaEtGTLcMSdL1mmxC/sKgxf/NDWJg==}
+  '@mark1russell7/api-report@0.5.29':
+    resolution: {integrity: sha512-sBPLqnUFfzSTt4+i6ggqibYvoAyOY3HCp9vOrnijX/sOlc8Zn8jFhGGeAlWQlfBk+wt1L0xwbbzHxz5j//3Cow==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1524,8 +1527,8 @@ packages:
     resolution: {integrity: sha512-s2DyC8i8JhP0Ue6oG+dLUHrjwvUjz+UQrrSIViLkDdU0t+LhLChLrkRpcwr/eof62ffOSPXifLVYuzM7alEEPw==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.59.0':
-    resolution: {integrity: sha512-LYn7CDE8P0mMyrc+sx1gnTiHKEdOCLcSrQ7YjfILhaltlZeZflDCazjgX2y9WrtruftRK3EUdqtfNgbJCN/uoQ==}
+  '@mark1russell7/conventions@0.60.0':
+    resolution: {integrity: sha512-737tvELBXguXTBb+yhLZ9YNfeH+rEbHgi3qawBbhWC5aeQ4HvN5bDBVzl+Fy28kjwmjH70zMF0OzQ2kh/yBSOA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1563,8 +1566,8 @@ packages:
     resolution: {integrity: sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/otel-ts@0.11.2':
-    resolution: {integrity: sha512-3K4KWGMghShagQNyL31GZk33M01jsteLcyNUxskhso3uG+rmQGAJSZINb9aYN6DhBqcxiS8EA31lXmTg8XVVPg==}
+  '@mark1russell7/otel-ts@0.12.6':
+    resolution: {integrity: sha512-1BM4AAeIWN9mJ8p3lqMRord2S/EViCtAcn80oRv9ulnv1fO++PltpNm60Rvsr48q4IwaBdjZZ70jhVpcNB+daQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@grafana/faro-web-sdk': ^2.13.0
@@ -1581,6 +1584,7 @@ packages:
       '@opentelemetry/exporter-trace-otlp-proto': ^0.301.2
       '@opentelemetry/instrumentation': ^0.301.2
       '@opentelemetry/instrumentation-long-task': ^0.69.0
+      '@opentelemetry/instrumentation-runtime-node': ^0.38.0
       '@opentelemetry/resources': ^3.1.1
       '@opentelemetry/sdk-logs': ^3.1.1
       '@opentelemetry/sdk-metrics': ^3.1.1
@@ -1617,6 +1621,8 @@ packages:
       '@opentelemetry/instrumentation':
         optional: true
       '@opentelemetry/instrumentation-long-task':
+        optional: true
+      '@opentelemetry/instrumentation-runtime-node':
         optional: true
       '@opentelemetry/resources':
         optional: true
@@ -1666,6 +1672,10 @@ packages:
     resolution: {integrity: sha512-WTorL63sH1NK2chbDCHmYOEGSoeZBCxWBeDrqA531iFcf8gua/C4ZwFAhY57Y0J/OKFOhrRTGgECGA5Zj3kkIQ==}
     engines: {node: '>=22'}
 
+  '@mark1russell7/rigor-chaos@0.5.0':
+    resolution: {integrity: sha512-rwH41uKjDGiXWzw1+EbDPwF9ThGvCW/3KkL9RVjMolTo6GuwPU7U4NYT+P0RucbBz9yYDWLwgLBryp0QL6tFHA==}
+    engines: {node: '>=22'}
+
   '@mark1russell7/rigor-generators@0.1.16':
     resolution: {integrity: sha512-C94Q4C31aZ8UXx1R0JSBV7DiQFl5tVpbFxHxHzHaSqr3dTgmCkEvLrvlUV8/0/GZqPhQYG9cbX6GOlqfRj/h4g==}
     engines: {node: '>=22'}
@@ -1676,6 +1686,10 @@ packages:
 
   '@mark1russell7/rigor-generators@0.2.0':
     resolution: {integrity: sha512-eTyJhK4Nowx1KQ3QrsQqLiAlhFoL+8m1OT6He+X0Lf0G/0f9OyQC8ponQLViQKRkP/ef10B6oACFjtjnKErobg==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/rigor-generators@0.2.10':
+    resolution: {integrity: sha512-/exYn3Jxc2+8QyE9e6/ZC4NJt29gnFI/dgg8hrPQ32eleHoye4eDsWNIWEYXPCUisyZC08jhG8uT/s0QMbNrJQ==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-statistics@0.1.29':
@@ -1690,8 +1704,8 @@ packages:
     resolution: {integrity: sha512-DBcPP7mt0LsUFIVk8luMICkwbrt/JRCIosHCfpn/F/IM5PYbUKHrCvyzKfwglw4M7lKa7oO70vpcQ2jZZxqKeA==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/rigor-statistics@0.2.8':
-    resolution: {integrity: sha512-wPRQe/5351Xr16MIzgHTJyUYeaMh4ScadJ2AHCHZDf5NQdEDD6pG8zhWc0UPKbApTPWU/f7tDqnotSoyWmCqMQ==}
+  '@mark1russell7/rigor-statistics@0.2.42':
+    resolution: {integrity: sha512-u/C8EoqbIQk0lbb79lFaVOL0LzdvTo/T2BoPc+gwfMQsshsZ6dXDiCcyTjMC1CanpZEByV5ocNeaWaiE+z1wtA==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-testkit@0.1.14':
@@ -1757,8 +1771,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.8.10':
-    resolution: {integrity: sha512-FWY5x3byJCL6JzvgWNtBfrIl0cYtGL0AszJeZ3FRGu4s9djx34+sHe6kjsdmYZ/6rdJugrUHVNhMoFhISPOKvQ==}
+  '@mark1russell7/site-pages@0.8.11':
+    resolution: {integrity: sha512-luVTPitir51SIA0h/nwtepofwaRH+ZCKUP0GGcHvh1pcTMiHZeB42iYA935iYUp0/hHqdf2Y3q1I/ndBpVzPoQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1767,13 +1781,13 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/template-cli@0.1.13':
-    resolution: {integrity: sha512-NrJXTHNj4Pixaxdg+uqsT0bYHg/kV99bsztQgwX2jraoS9lTZnO8YP3OQC6DOQTaEM3GOxSyHMyoap5SbA+FjA==}
+  '@mark1russell7/template-cli@0.1.15':
+    resolution: {integrity: sha512-7OLktkqEkdnCQq/MkxVwZ87Ioni5xqPDNJicZApgRabQAjP0ZGeHR1o+cJWh01NEi92P+ia0rybLEsS2y2H7UA==}
     engines: {node: '>=22.12'}
     hasBin: true
 
-  '@mark1russell7/text@0.0.20':
-    resolution: {integrity: sha512-HrjBak4BE0fDC+bLzFi/c4NDCHqiUm7VhYR5YhJmkApRSB8mUOao4bFiO9Jy3xwpsCGJCj4echVDCUxXjV+3NA==}
+  '@mark1russell7/text@0.0.21':
+    resolution: {integrity: sha512-Y0ZNBrHHeIo9LPJc0dWJrhjQUoK+PQHgotitEaJo3J6xppYPIBqJ0AXQBHjzpdoL7xUWYCqriFNe+WA/4S15KQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.28':
@@ -5325,9 +5339,9 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/api-report@0.5.28':
+  '@mark1russell7/api-report@0.5.29':
     dependencies:
-      '@mark1russell7/conventions': 0.59.0
+      '@mark1russell7/conventions': 0.60.0
 
   '@mark1russell7/code-shape@0.0.2': {}
 
@@ -5354,7 +5368,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.59.0':
+  '@mark1russell7/conventions@0.60.0':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.28
@@ -5374,9 +5388,9 @@ snapshots:
 
   '@mark1russell7/optional@1.2.0': {}
 
-  '@mark1russell7/otel-ts@0.11.2(829f46af36c17521ddc2392609d52e40)':
+  '@mark1russell7/otel-ts@0.12.6(87bc914c120d776fc2d8d6a920931cf7)':
     dependencies:
-      '@mark1russell7/text': 0.0.20
+      '@mark1russell7/text': 0.0.21
       '@opentelemetry/api': 1.10.0
     optionalDependencies:
       '@grafana/faro-web-sdk': 2.13.0
@@ -5392,6 +5406,7 @@ snapshots:
       '@opentelemetry/exporter-trace-otlp-proto': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-long-task': 0.69.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/instrumentation-runtime-node': 0.38.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-logs': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
@@ -5425,13 +5440,21 @@ snapshots:
   '@mark1russell7/rigor-chaos@0.3.3':
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
-      '@mark1russell7/rigor-statistics': 0.2.8
+      '@mark1russell7/rigor-statistics': 0.2.42
+    optional: true
+
+  '@mark1russell7/rigor-chaos@0.5.0':
+    dependencies:
+      '@mark1russell7/rigor-generators': 0.2.10
+      '@mark1russell7/rigor-statistics': 0.2.42
 
   '@mark1russell7/rigor-generators@0.1.16': {}
 
   '@mark1russell7/rigor-generators@0.1.19': {}
 
   '@mark1russell7/rigor-generators@0.2.0': {}
+
+  '@mark1russell7/rigor-generators@0.2.10': {}
 
   '@mark1russell7/rigor-statistics@0.1.29':
     dependencies:
@@ -5445,13 +5468,13 @@ snapshots:
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
 
-  '@mark1russell7/rigor-statistics@0.2.8':
+  '@mark1russell7/rigor-statistics@0.2.42':
     dependencies:
-      '@mark1russell7/rigor-generators': 0.1.19
+      '@mark1russell7/rigor-generators': 0.2.10
 
-  '@mark1russell7/rigor-testkit@0.1.14(@mark1russell7/rigor-chaos@0.3.3)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(fast-check@4.10.2)':
+  '@mark1russell7/rigor-testkit@0.1.14(@mark1russell7/rigor-chaos@0.5.0)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(fast-check@4.10.2)':
     optionalDependencies:
-      '@mark1russell7/rigor-chaos': 0.3.3
+      '@mark1russell7/rigor-chaos': 0.5.0
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/api-logs': 0.223.0
       '@opentelemetry/sdk-logs': 3.1.1(@opentelemetry/api@1.10.0)
@@ -5470,7 +5493,7 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.8.10':
+  '@mark1russell7/site-pages@0.8.11':
     dependencies:
       '@mark1russell7/rigor-statistics': 0.2.11
 
@@ -5479,11 +5502,11 @@ snapshots:
       '@mark1russell7/files': 0.0.9
       typescript: 6.0.3
 
-  '@mark1russell7/template-cli@0.1.13':
+  '@mark1russell7/template-cli@0.1.15':
     dependencies:
       '@clack/prompts': 1.8.1
 
-  '@mark1russell7/text@0.0.20': {}
+  '@mark1russell7/text@0.0.21': {}
 
   '@mark1russell7/text@0.0.28': {}
 

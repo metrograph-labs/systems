@@ -69,13 +69,38 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
 - **Each instance on its own.** Each instance starts in the state that its first transition leaves. Each transition must leave the state where the replay of its instance is.
 - **The document permits each transition.** The document must have a transition from that state, on that event, to that state. The state `"*"` is each state that is not final.
 - **Open names.** Each program names its own machines, states and events. `options.machine` selects the transitions of one machine in a trace of many machines.
-- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay, in less than 0.5 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
+- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay and the record of a trace, in approximately 2 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
 
 ```ts
 import { replay } from "@mark1russell7/algebra/replay";
 
 const problems = replay(CONNECTION_MACHINE, recorded, { machine: CONNECTION_MACHINE.id });
 // for example ["c1: app.machine.connection has no transition from OPEN on open to OPEN"]
+```
+
+### The record of a trace
+
+`recordTrace(options)` makes the trace of a running client that knows nothing of its document. The recorder gets two kinds of records:
+
+- **An event.** `recorder.event(on)` records an event of the client, or a call of the application.
+- **A change.** `recorder.change(value)` records a new runtime value. The view gives the state of each value. It is the `states` of one view of `observe` in the document.
+
+`watchFields(object, fields, changed)` sends each write of the fields of an object to `changed`. Thus a test sees each change of state of a client with no change to the client.
+
+The records of one task (the synchronous run until the next microtask) give the transitions of that task:
+
+- The last change before an event goes to that event, because a client usually sets its state and then emits the event.
+- Each other change goes to the event before it. A change before the first event of a task goes to the first event.
+- A task with a change and no event gives a transition on `NO_EVENT`. The replay refuses it.
+
+```ts
+import { recordTrace, replay, watchFields } from "@mark1russell7/algebra/replay";
+
+const view = ENGINEIO_CLIENT.observe!.readyState!.states;
+const recorder = recordTrace({ instance: "s1", view, start: watchFields(socket, ["readyState", "upgrading"], (value) => recorder.change(value)) });
+socket.on("open", () => recorder.event("open"));
+// later
+replay(ENGINEIO_CLIENT, recorder.transitions()); // []
 ```
 
 ## The run
@@ -260,6 +285,39 @@ const today = dateOf(Date.now(), "America/New_York") ?? "2026-12-01";
 const check = { start: "2026-12-01", every: 6, unit: "month" } as const; // a check two times each year
 nextOccurrence(check, today); // "2026-12-01", then "2027-06-01" after that day
 addDays("2026-12-01", 15); // "2026-12-16"
+```
+
+### Schedules and opening hours
+
+A schedule is the opening hours of a shop, as data: `{ zone, rules }`. Each rule selects dates, and gives the open spans of local time on each date that it selects.
+
+| Name | What it does |
+| --- | --- |
+| `ScheduleRule` | A rule: `{ dates?, days?, holidays?, during?, times?, off?, add?, comment? }`. With no `times` and no `off`, it opens the full day. |
+| `inSchedule(instant, schedule, calendars?)` | It tells if the schedule is open at the instant. |
+| `nextScheduleBoundary(instant, schedule, calendars?, days?)` | It gives the next instant at which the schedule opens or closes, as `{ at, opens }`. It looks 366 days ahead when `days` is absent. |
+| `scheduleSpans(from, to, schedule, calendars?)` | It gives the open spans from `from` to `to`, as `{ from, to }` instants, with no overlap. |
+| `scheduleProblems(schedule)` | It gives the problems of a schedule. A bad schedule makes each function give `undefined`. |
+
+These rules apply to a schedule:
+
+- A rule selects a date when each selector that it has selects the date. `dates` are ranges of `MM-DD` for each year, or of `YYYY-MM-DD`.
+- The date is in `days` or in a calendar of `holidays`. `during` names calendars, and the date is in one of them.
+- A calendar is a list of dates that the caller gives, for example `{ PH: ["2026-12-25"] }` for the public holidays.
+- The rules apply in order. A rule replaces the spans of the earlier rules on its dates. A rule with `add` adds to them.
+- `off` closes the spans of the rule, or the full date when the rule has no `times`.
+- An end at or before the start is on the next day. That part stays open, also when a rule changes the next day.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The entry `@mark1russell7/algebra/opening-hours` gives `parseOpeningHours(text, zone)`. It reads the `opening_hours` text of OpenStreetMap into a schedule. It does not throw. It skips each rule that it cannot read, and gives a problem for each one. It reads days, dates, months, `PH`, `SH`, spans across midnight, `24/7`, `off` and comments. It skips a fallback rule after `||`, an open end `18:00+`, `Mo[1]`, week numbers and `sunrise`.
+
+```ts
+import { nextScheduleBoundary } from "@mark1russell7/algebra/clock";
+import { parseOpeningHours } from "@mark1russell7/algebra/opening-hours";
+
+const { schedule, problems } = parseOpeningHours("Mo-Fr 09:00-18:00; PH off", "Europe/Berlin");
+const holidays = { PH: ["2026-12-25"] };
+nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
 ```
 
 ## The availability of copies
