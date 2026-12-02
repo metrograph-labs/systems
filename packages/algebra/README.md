@@ -287,6 +287,39 @@ nextOccurrence(check, today); // "2026-12-01", then "2027-06-01" after that day
 addDays("2026-12-01", 15); // "2026-12-16"
 ```
 
+### Schedules and opening hours
+
+A schedule is the opening hours of a shop, as data: `{ zone, rules }`. Each rule selects dates, and gives the open spans of local time on each date that it selects.
+
+| Name | What it does |
+| --- | --- |
+| `ScheduleRule` | A rule: `{ dates?, days?, holidays?, during?, times?, off?, add?, comment? }`. With no `times` and no `off`, it opens the full day. |
+| `inSchedule(instant, schedule, calendars?)` | It tells if the schedule is open at the instant. |
+| `nextScheduleBoundary(instant, schedule, calendars?, days?)` | It gives the next instant at which the schedule opens or closes, as `{ at, opens }`. It looks 366 days ahead when `days` is absent. |
+| `scheduleSpans(from, to, schedule, calendars?)` | It gives the open spans from `from` to `to`, as `{ from, to }` instants, with no overlap. |
+| `scheduleProblems(schedule)` | It gives the problems of a schedule. A bad schedule makes each function give `undefined`. |
+
+These rules apply to a schedule:
+
+- A rule selects a date when each selector that it has selects the date. `dates` are ranges of `MM-DD` for each year, or of `YYYY-MM-DD`.
+- The date is in `days` or in a calendar of `holidays`. `during` names calendars, and the date is in one of them.
+- A calendar is a list of dates that the caller gives, for example `{ PH: ["2026-12-25"] }` for the public holidays.
+- The rules apply in order. A rule replaces the spans of the earlier rules on its dates. A rule with `add` adds to them.
+- `off` closes the spans of the rule, or the full date when the rule has no `times`.
+- An end at or before the start is on the next day. That part stays open, also when a rule changes the next day.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The entry `@mark1russell7/algebra/opening-hours` gives `parseOpeningHours(text, zone)`. It reads the `opening_hours` text of OpenStreetMap into a schedule. It does not throw. It skips each rule that it cannot read, and gives a problem for each one. It reads days, dates, months, `PH`, `SH`, spans across midnight, `24/7`, `off` and comments. It skips a fallback rule after `||`, an open end `18:00+`, `Mo[1]`, week numbers and `sunrise`.
+
+```ts
+import { nextScheduleBoundary } from "@mark1russell7/algebra/clock";
+import { parseOpeningHours } from "@mark1russell7/algebra/opening-hours";
+
+const { schedule, problems } = parseOpeningHours("Mo-Fr 09:00-18:00; PH off", "Europe/Berlin");
+const holidays = { PH: ["2026-12-25"] };
+nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
+```
+
 ## The availability of copies
 
 The entry `@mark1russell7/algebra/availability` gives the chance that copies of a service send in time, when the copies share causes of failure. Examples of causes are a provider, a region, a power feed, a network and a channel of delivery.
