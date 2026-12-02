@@ -1,0 +1,326 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { valueIn } from "@mark1russell7/quantity";
+import type { Cell, KernelRecord, ProbeEvent, Run } from "./cell.ts";
+import { measure } from "./observe.ts";
+import type { Substrate } from "./substrate.ts";
+import { VM_BOOT_FORMAT, bootFileOf, type VmBoot } from "./vm.ts";
+import { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord } from "./vm-tier.ts";
+
+/**
+ * The gate of the VM tier, opt-in: `HARNESS_VM=1`. It needs KVM and QEMU, thus only the workflow `vm.yml` starts it,
+ * after its arm `e4`. `HARNESS_VM_RECORDS` names the folder of the records of the arms, and `HARNESS_VM_ARM` names the arm.
+ */
+const RUN = process.env["HARNESS_VM"] === "1";
+const RECORDS = process.env["HARNESS_VM_RECORDS"] ?? "";
+const ARM = process.env["HARNESS_VM_ARM"] || "1-e4";
+
+/** The pinned kernel of the guest: one file pins it for the workflows and for this gate. */
+const PINNED = (JSON.parse(readFileSync(fileURLToPath(new URL("../vm/linux.json", import.meta.url)), "utf8")) as { readonly version: string }).version;
+
+const IDLE_BLACKHOLE = "T01 client idle, blackhole";
+const INFLIGHT_BLACKHOLE = "T01 client in flight, blackhole, tcp_retries2 = 3";
+const STALL = "T01 client in flight, a 1 s stall";
+
+/**
+ * The self-test as data. The cells of T01 operate in the guest with their own sysctls. Eight runs of `vm.yml` on hosted
+ * runners measured the values in each reason. Each bound keeps a margin on the two sides of the measured range.
+ */
+const SELF_TEST: readonly VmCase[] = [
+  {
+    kind: "control",
+    name: "the control: the pinned kernel, a boot to Docker of 30 s or less, and a steal of 0.01 or less",
+    kernel: PINNED,
+    // Eight runs booted to Docker in 7 s. The command `arm` stops at 180 s. 30 s is four times the measured boot.
+    bootMaxMs: 30_000,
+    // Eight runs measured a steal of 0.0009 or less. A steal over 0.01 tells that the host took the CPUs of the guest.
+    stealMax: 0.01,
+  },
+  {
+    kind: "fault",
+    name: "an idle blackhole: the keepalive gives ETIMEDOUT, with a median of 11.0 s to 12.0 s",
+    cell: IDLE_BLACKHOLE,
+    fault: "blackhole",
+    outcome: "error",
+    errno: "ETIMEDOUT",
+    // The cell operates 11 runs. Nine counted runs permit two void runs.
+    runsMin: 9,
+    // The keepalive time is 5 s, then 3 probes at 2 s: 11 s from the last segment. No run detects before 11 s. The timer
+    // wheel rounds a timer of 5 s up by as much as 512 ms. The runs measured 11.16 s to 11.65 s.
+    median: [11.0, 12.0],
+  },
+  {
+    kind: "fault",
+    name: "an in-flight blackhole with tcp_retries2 = 3: ETIMEDOUT in 5.9 s to 6.5 s",
+    cell: INFLIGHT_BLACKHOLE,
+    fault: "blackhole",
+    outcome: "error",
+    errno: "ETIMEDOUT",
+    runsMin: 9,
+    // With tcp_retries2 = 3, the limit is 3 s. The RTO doubles from 201 ms, thus the kernel gives up at the fourth firing
+    // after the first retransmission, at 6.03 s. The runs measured 6.14 s to 6.20 s. A run that gave up at the firing
+    // before it (2.8 s) or after it (12.5 s) is out of the range.
+    each: [5.9, 6.5],
+  },
+  {
+    kind: "fault",
+    name: "a stall of 1 s: the reply comes in 1.5 s to 1.9 s",
+    cell: STALL,
+    fault: "stall",
+    outcome: "answered",
+    runsMin: 9,
+    // The loss probe fires at 0.2 s after the send, then the RTO fires at 0.4 s, 0.8 s and 1.6 s. The stall ends at 1 s,
+    // thus the third RTO firing, at 1.6 s, gets the reply. The firing before it (0.8 s) is in the stall, and the firing
+    // after it is at 3.2 s. The runs measured 1.625 s to 1.689 s. A stall that did nothing gives a reply in some ms.
+    each: [1.5, 1.9],
+  },
+];
+
+const s = (value: number) => ({ value, unit: "s" });
+const NETNS = 4026532583;
+const LOCAL = "172.21.0.3:59222";
+const T = 321_053_839_197_766;
+const SENT = T + 300_000_000;
+
+const base = {
+  target: { image: "redis:7.4", port: 6379, ready: "Ready to accept connections" },
+  sysctls: {},
+  runs: 11,
+  environments: 2,
+} as const;
+const CELLS: Readonly<Record<string, Cell>> = {
+  [IDLE_BLACKHOLE]: {
+    ...base,
+    name: IDLE_BLACKHOLE,
+    probe: { mode: "idle", keepalive: true },
+    fault: "blackhole",
+    prediction: { detects: true, timer: "keepalive", errno: "ETIMEDOUT", from: "last-received", low: s(10.999), high: s(11.704) },
+  },
+  [INFLIGHT_BLACKHOLE]: {
+    ...base,
+    name: INFLIGHT_BLACKHOLE,
+    probe: { mode: "inflight", keepalive: true },
+    fault: "blackhole",
+    prediction: { detects: true, timer: "retrans_giveup", errno: "ETIMEDOUT", from: "first-retransmission", low: s(3), high: s(6.416) },
+  },
+  [STALL]: {
+    ...base,
+    name: STALL,
+    probe: { mode: "inflight", keepalive: true },
+    fault: "stall",
+    stall: s(1),
+    prediction: { detects: false, window: s(20), recovers: { firing: 3, low: s(1.604), high: s(1.697), heal: { low: s(0.828), high: s(1.604) } } },
+  },
+};
+
+/** a kernel record on the socket of the client, as the prober writes it */
+const k = (ev: string, mono: number, more: Partial<KernelRecord> = {}): KernelRecord => ({
+  ev,
+  mono,
+  cookie: 2747400,
+  netns: NETNS,
+  src: LOCAL,
+  dst: "172.21.0.2:6379",
+  err: 0,
+  ...more,
+});
+const retrans = (mono: number, why: "tlp" | "rto", retransmits: number) =>
+  k("retrans", mono, {
+    why,
+    tcp: { retransmits, pending: why === "tlp" ? 5 : 0, backoff: retransmits, probes_out: 0, rto: { value: 201 * 2 ** retransmits, unit: "jiffy" }, srtt: { value: 116, unit: "us" } },
+  });
+const client: ProbeEvent[] = [
+  { ev: "connected", t: T - 2_000_000, local: LOCAL },
+  { ev: "sent", t: T - 1_500_000 },
+  { ev: "ready", t: T, reply: "+PONG\r\n" },
+];
+const reply = [k("rx", T - 1_400_000), k("rx", T - 50_000, { seg: { seq: 1, len: { value: 7, unit: "B" } } })];
+const FAULT = { t0: T + 125e6, t1: T + 129e6 };
+const runOf = (events: readonly ProbeEvent[], kernel: readonly KernelRecord[], more: Partial<Run> = {}): Run => ({
+  environment: 0,
+  index: 0,
+  events,
+  fault: FAULT,
+  kernel,
+  netns: NETNS,
+  targetNetns: NETNS + 1,
+  lost: 0,
+  steal: 0.0002,
+  ...more,
+});
+
+/** The runs of each cell as the guest gives them, and the runs of a fault that did nothing. */
+const RUNS: Readonly<Record<string, { readonly real: Run; readonly noOp: Run }>> = {
+  [IDLE_BLACKHOLE]: {
+    // three keepalive probes with no answer, then ETIMEDOUT 11.06 s after the last segment
+    real: runOf(
+      [...client, { ev: "error", t: T + 11_061_100_000, errno: "ETIMEDOUT" }],
+      [
+        ...reply,
+        k("probe", T + 5_013_000_000, { what: "keepalive" }),
+        k("probe", T + 7_029_000_000, { what: "keepalive" }),
+        k("probe", T + 9_045_000_000, { what: "keepalive" }),
+        k("error", T + 11_061_000_000, { err: 110 }),
+      ],
+    ),
+    // the peer answers each probe, and the connection stays up
+    noOp: runOf(client, [...reply, k("probe", T + 5_013_000_000, { what: "keepalive" }), k("rx", T + 5_013_200_000), k("probe", T + 10_026_000_000, { what: "keepalive" }), k("rx", T + 10_026_200_000)]),
+  },
+  [INFLIGHT_BLACKHOLE]: {
+    // the loss probe, four RTO firings, then ETIMEDOUT 6.16 s after the first firing
+    real: runOf(
+      [...client, { ev: "sent", t: SENT }, { ev: "error", t: SENT + 6_574_500_000, errno: "ETIMEDOUT" }],
+      [
+        ...reply,
+        retrans(SENT + 205_600_000, "tlp", 0),
+        retrans(SENT + 414_400_000, "rto", 1),
+        retrans(SENT + 816_400_000, "rto", 2),
+        retrans(SENT + 1_620_400_000, "rto", 3),
+        retrans(SENT + 3_228_400_000, "rto", 4),
+        k("error", SENT + 6_574_400_000, { err: 110 }),
+      ],
+    ),
+    // the reply comes at once, and nothing retransmits
+    noOp: runOf([...client, { ev: "sent", t: SENT }, { ev: "data", t: SENT + 300_000, n: 7 }], [...reply, k("rx", SENT + 200_000, { seg: { seq: 8, len: { value: 7, unit: "B" } } })]),
+  },
+  [STALL]: {
+    // the third RTO firing after the end of the stall gets the reply, 1.66 s after the send
+    real: runOf(
+      [...client, { ev: "sent", t: SENT }, { ev: "data", t: SENT + 1_664_500_000, n: 7 }],
+      [
+        ...reply,
+        retrans(SENT + 208_000_000, "tlp", 0),
+        retrans(SENT + 416_000_000, "rto", 1),
+        retrans(SENT + 832_000_000, "rto", 2),
+        retrans(SENT + 1_664_000_000, "rto", 3),
+        k("rx", SENT + 1_664_300_000, { seg: { seq: 8, len: { value: 7, unit: "B" } } }),
+      ],
+      { heal: { t0: SENT + 1_000_000_000, t1: SENT + 1_002_500_000 } },
+    ),
+    // the reply comes at once: the stall held nothing
+    noOp: runOf([...client, { ev: "sent", t: SENT }, { ev: "data", t: SENT + 300_000, n: 7 }], [...reply, k("rx", SENT + 200_000, { seg: { seq: 8, len: { value: 7, unit: "B" } } })], {
+      heal: { t0: SENT + 1_000_000_000, t1: SENT + 1_002_500_000 },
+    }),
+  },
+};
+
+const SUBSTRATE = { layer: "E4", cloud: "aws", kernel: PINNED, hz: 1000, vendor: "Amazon EC2", kvm: true, image: "ubuntu24" } as unknown as Substrate;
+const recordOf = (name: string, run: Run, count = 11): VmCellRecord => ({
+  format: CELL_RECORD_FORMAT,
+  cell: CELLS[name]!,
+  manifests: [{ kernel: PINNED, substrate: SUBSTRATE }],
+  runs: Array.from({ length: count }, (_, index) => ({ ...run, index })),
+});
+const BOOT: VmBoot = { format: VM_BOOT_FORMAT, ms: 7_000, kernel: PINNED };
+const armOf = (noOp: string | null = null): VmArm => ({
+  boot: BOOT,
+  records: Object.entries(RUNS).map(([name, runs]) => recordOf(name, name === noOp ? runs.noOp : runs.real)),
+});
+const caseOf = (name: string): VmCase => SELF_TEST.find((each) => each.kind === "fault" && each.cell === name)!;
+const CONTROL = SELF_TEST[0]!;
+
+describe("the gate of the VM tier", () => {
+  it("takes the records of an arm that the guest gives", () => {
+    expect(vmArmProblems(armOf(), SELF_TEST)).toEqual([]);
+  });
+
+  // A fault that does nothing must fail the gate: each fault case has a result that only a real fault gives.
+  it.each([IDLE_BLACKHOLE, INFLIGHT_BLACKHOLE, STALL])("refuses a fault that does nothing for the cell %s", (name) => {
+    const problems = vmArmProblems(armOf(name), [caseOf(name)]);
+    expect(problems.length).toBeGreaterThan(0);
+    expect(vmArmProblems(armOf(name), SELF_TEST.filter((each) => each !== caseOf(name)))).toEqual([]);
+  });
+
+  it("refuses a void arm: no boot record, or no record of a cell", () => {
+    expect(vmArmProblems({ boot: null, records: [] }, SELF_TEST)).toEqual([
+      `${CONTROL.name}: the arm has no boot record: the guest did not boot`,
+      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of the cell ${(each as { readonly cell: string }).cell}`),
+    ]);
+  });
+
+  it("refuses a guest of another kernel, a slow boot, a record of the runner and a high steal", () => {
+    const arm = armOf();
+    const [first, ...rest] = arm.records;
+    const runner: VmCellRecord = { ...first!, manifests: [{ kernel: "7.0.0-1014-aws", substrate: { ...SUBSTRATE, layer: "E1" } }] };
+    const stolen: VmCellRecord = { ...rest[0]!, runs: rest[0]!.runs.map((run, index) => (index === 3 ? { ...run, steal: 0.02 } : run)) };
+    expect(vmArmProblems({ boot: { ...BOOT, ms: 31_000, kernel: "6.18.59" }, records: [runner, stolen, rest[1]!] }, [CONTROL])).toEqual([
+      `${CONTROL.name}: the guest booted the kernel 6.18.59, not the pinned kernel ${PINNED}`,
+      `${CONTROL.name}: the boot to Docker took 31000 ms, not 30000 ms or less`,
+      `${CONTROL.name}: the record of ${IDLE_BLACKHOLE} operated on the kernel 7.0.0-1014-aws, not ${PINNED}`,
+      `${CONTROL.name}: the record of ${IDLE_BLACKHOLE} is of the layer E1, not E4`,
+      `${CONTROL.name}: the steal of the run 0.3 of ${INFLIGHT_BLACKHOLE} is 0.02, not 0.01 or less`,
+    ]);
+  });
+
+  it("refuses a cell with too few counted runs, and a time out of its range", () => {
+    const few = { ...armOf(), records: [recordOf(STALL, RUNS[STALL]!.real, 8)] };
+    expect(vmArmProblems(few, [caseOf(STALL)])).toEqual([`${caseOf(STALL).name}: the cell ${STALL} has 8 runs that are not void, not 9 or more`]);
+    const late = runOf(RUNS[INFLIGHT_BLACKHOLE]!.real.events, [...RUNS[INFLIGHT_BLACKHOLE]!.real.kernel.slice(0, -1), k("error", SENT + 6_964_400_000, { err: 110 })]);
+    expect(vmArmProblems({ ...armOf(), records: [recordOf(INFLIGHT_BLACKHOLE, late)] }, [caseOf(INFLIGHT_BLACKHOLE)])).toContain(
+      `${caseOf(INFLIGHT_BLACKHOLE).name}: the run 0.0 took 6.55 s, not 5.9 s to 6.5 s`,
+    );
+  });
+
+  // The rig map of rigor names a fault of the VM tier with the words of its dimensions: `blackhole` and `stall` on the
+  // layer `L3`, in the environment `vm`. The rig `systems.vm` of `docs/rigs.json` thus names each kind of the gate.
+  it("the rig systems.vm of docs/rigs.json names each kind of the gate, and the planned rig names none of them", () => {
+    const text = readFileSync(fileURLToPath(new URL("../../../docs/rigs.json", import.meta.url)), "utf8");
+    type Rig = { readonly id: string; readonly runs?: readonly string[]; readonly gated: boolean; readonly state: string; readonly cells: readonly Readonly<Record<string, readonly string[]>>[] };
+    const rigs = (JSON.parse(text) as { readonly rigs: readonly Rig[] }).rigs;
+    const pairsOf = (rig: Rig | undefined): string[] =>
+      [...new Set((rig?.cells ?? []).flatMap((cell) => (cell["fault"] ?? []).flatMap((fault) => (cell["layer"] ?? []).map((layer) => `${fault}@${layer}`))))].sort();
+    const rig = rigs.find((each) => each.id === "systems.vm");
+    expect(rig).toMatchObject({ state: "built", gated: true, runs: ["ci:vm.yml"] });
+    expect(pairsOf(rig)).toEqual(VM_TIER_FAULTS.map((kind) => `${kind}@L3`).sort());
+    expect([...new Set((rig?.cells ?? []).flatMap((cell) => cell["env"] ?? []))]).toEqual(["vm"]);
+    const planned = pairsOf(rigs.find((each) => each.id === "systems.vm-next"));
+    for (const pair of pairsOf(rig)) expect(planned).not.toContain(pair);
+  });
+
+  // The workflow `vm.yml` selects the cells of the arm with one regular expression. Each fault case needs its cell there.
+  it("the cells of vm.yml hold the cell of each fault case", () => {
+    const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/vm.yml", import.meta.url)), "utf8");
+    const only = /^\s*GATE_ONLY: "(.+)"$/m.exec(workflow)?.[1];
+    expect(only).toBeDefined();
+    const pattern = new RegExp(only!);
+    for (const each of SELF_TEST) if (each.kind === "fault") expect(each.cell).toMatch(pattern);
+  });
+});
+
+/** This function reads the records of one arm: its boot record and the record of each cell. */
+const armAt = (records: string, name: string): VmArm => {
+  const file = bootFileOf(records, name);
+  const folder = join(records, name);
+  const cells = existsSync(folder)
+    ? readdirSync(folder)
+        .filter((each) => each.endsWith(".json"))
+        .map((each) => JSON.parse(readFileSync(join(folder, each), "utf8")) as VmCellRecord)
+        .filter((record) => record.format === CELL_RECORD_FORMAT)
+    : [];
+  return { boot: existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as VmBoot) : null, records: cells };
+};
+
+describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNESS_VM=1)", () => {
+  const arm = RECORDS === "" ? { boot: null, records: [] } : armAt(RECORDS, ARM);
+
+  it("has the folder of the records", () => {
+    expect(RECORDS, "HARNESS_VM_RECORDS names no folder").not.toBe("");
+  });
+
+  for (const each of SELF_TEST) {
+    it(each.name, () => {
+      // the log of the job keeps the measured values of each case
+      if (each.kind === "control") {
+        const steal = Math.max(0, ...arm.records.flatMap((record) => record.runs.map((run) => run.steal ?? Number.NaN)));
+        console.log(`${each.name}: kernel ${String(arm.boot?.kernel)}, boot ${String(arm.boot?.ms)} ms, steal at most ${steal}`);
+      } else {
+        const record = arm.records.find((candidate) => candidate.cell.name === each.cell);
+        const times = (record?.runs ?? []).map((run) => measure(record!.cell, run)).map((read) => (read.void !== null ? "void" : read.elapsed === null ? read.outcome.kind : `${valueIn(read.elapsed, "s")}`));
+        console.log(`${each.name}: ${times.join(", ") || "no runs"}`);
+      }
+      expect(vmArmProblems(arm, [each])).toEqual([]);
+    });
+  }
+});

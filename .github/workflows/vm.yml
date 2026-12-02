@@ -1,14 +1,20 @@
 # Runs a set of cells in a guest of QEMU, layer E4 of docs/S7.md, and on the runner beside it.
 #
-#   kvm     A udev rule gives the runner's user /dev/kvm. A runner with no KVM ends here as void: a
-#           missing capability is not a failure (rule 8), and the rule of one re-dispatch applies.
+#   kvm     A udev rule gives the runner's user /dev/kvm. In a dispatch, a runner with no KVM ends here as
+#           void: a missing capability is not a failure (rule 8), and the rule of one re-dispatch applies.
+#           In the gate, a runner with no KVM fails: a void run is not a pass.
 #   kernel  Builds the pinned kernel at the HZ of the input, and checks each option of
 #           packages/harness/vm/kernel.config before the build. The cache keeps the result.
 #   root    Writes the guest's disk from packages/harness/vm/Dockerfile.
 #   arms    Operates each arm of the input in turn, in one job: rule 3, the bridge. The VM is off in an
 #           arm of the runner, thus the host is quiet. The pair e4 e4 gives the noise of the layer.
+#   gate    A pull request or a push operates one arm e4. Then src/vm-tier.test.ts reads its records
+#           (HARNESS_VM=1) and compares them with each case of the self-test. The arm writes a boot
+#           record first, thus a guest that did not boot fails the gate.
 #
-# Start it with: gh workflow run vm.yml -R metrograph-labs/systems --ref <branch>
+# A pull request that changes the VM tier starts the gate. A push to main on the same files keeps the
+# kernel in the cache. Start the study of four arms by hand with:
+#   gh workflow run vm.yml -R metrograph-labs/systems --ref <branch>
 # It uploads each record, runner.txt with the boot times and the serial console of the guest.
 name: VM
 
@@ -16,9 +22,9 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: Regular expression of the names of the cells. The default is the bridge of T01.
+        description: Regular expression of the names of the cells. Empty gives the bridge of T01, the cells of the gate.
         type: string
-        default: "^T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$"
+        default: ""
       arms:
         description: The arms in order. Each is e1 or e4.
         type: string
@@ -28,9 +34,24 @@ on:
         type: choice
         options: ["100", "250", "1000"]
         default: "1000"
+  # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
+  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vm.yml"
+      - "packages/harness/src/vm.ts"
+      - "packages/harness/src/vm-tier.ts"
+      - "packages/harness/src/vm-tier.test.ts"
+      - "packages/harness/vm/**"
 
 permissions:
   contents: read
+
+env:
+  # The cells of the gate: the bridge of T01, an idle blackhole, an in-flight blackhole and a stall of 1 s
+  GATE_ONLY: "^T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$"
 
 # With no shell key, a step has no pipefail: `cmd | tee file` passes when cmd fails.
 defaults:
@@ -42,10 +63,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/vm.yml
+            packages/harness/src/vm.ts
+            packages/harness/src/vm-tier.ts
+            packages/harness/src/vm-tier.test.ts
+            packages/harness/vm/**
+
   vm:
     name: VM
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # A dispatch operates four arms. The gate operates one arm, and a miss of the kernel cache adds 11 to 13 minutes.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 150 || 45 }}
+    env:
+      ONLY: ${{ inputs.only || '' }}
+      ARMS: ${{ github.event_name == 'workflow_dispatch' && inputs.arms || 'e4' }}
+      HZ: ${{ inputs.hz || '1000' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,8 +129,13 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "void: this runner has no KVM" | tee -a "$VM/runner.txt"
-            echo "::notice::void: this runner has no KVM"
             echo "present=false" >> "$GITHUB_OUTPUT"
+            # a gate that ends green with no guest is no gate
+            if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+              echo "::error::the gate of the VM tier needs /dev/kvm, and this runner has none: a void run is not a pass"
+              exit 1
+            fi
+            echo "::notice::void: this runner has no KVM"
           fi
       - name: The tools of the host
         if: steps.kvm.outputs.present == 'true'
@@ -109,11 +161,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vm/kernel
-          key: kernel-${{ env.LINUX_VERSION }}-hz${{ inputs.hz }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/src/vm.ts') }}
+          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/src/vm.ts') }}
       - name: The pinned kernel
         if: steps.kvm.outputs.present == 'true' && steps.kernel.outputs.cache-hit != 'true'
-        env:
-          HZ: ${{ inputs.hz }}
         run: |
           started="$(date +%s)"
           node packages/harness/src/vm.ts kernel "$VM/kernel" "$LINUX_VERSION" "$LINUX_SHA256" "$HZ"
@@ -139,10 +189,8 @@ jobs:
           echo 16384 | sudo tee /sys/module/nf_conntrack/parameters/hashsize >/dev/null
       - name: The arms
         if: steps.kvm.outputs.present == 'true'
-        env:
-          ONLY: ${{ inputs.only }}
-          ARMS: ${{ inputs.arms }}
         run: |
+          only="${ONLY:-$GATE_ONLY}"
           index=0
           status=0
           for layer in $ARMS; do
@@ -150,11 +198,19 @@ jobs:
             started="$(date +%s)"
             # the line of each arm gives its own exit code, and the step exits with the last code that is not 0
             code=0
-            node packages/harness/src/vm.ts arm "$VM" "$layer" "$index-$layer" "$ONLY" || code=$?
+            node packages/harness/src/vm.ts arm "$VM" "$layer" "$index-$layer" "$only" || code=$?
             echo "arm $index, $layer: $(($(date +%s) - started)) s, status $code" | tee -a "$VM/runner.txt"
             if [ "$code" -ne 0 ]; then status=$code; fi
           done
           exit "$status"
+      # The arm 1-e4 of a pull request or a push. A guest that did not boot gives no boot record, thus the gate fails.
+      - name: The gate of the VM tier
+        if: ${{ !cancelled() && steps.kvm.outputs.present == 'true' && github.event_name != 'workflow_dispatch' }}
+        env:
+          HARNESS_VM: "1"
+          HARNESS_VM_RECORDS: ${{ runner.temp }}/vm/records
+          HARNESS_VM_ARM: 1-e4
+        run: pnpm --filter @mark1russell7/harness exec vitest run src/vm-tier.test.ts
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -167,3 +223,15 @@ jobs:
             ${{ runner.temp }}/vm/config
           if-no-files-found: warn
           retention-days: 30
+
+  vm-ok:
+    name: VM OK
+    if: ${{ !cancelled() }}
+    needs: [changes, vm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}
