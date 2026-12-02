@@ -234,8 +234,8 @@ export {
   sessionsOf,
   topologyOf,
 } from "./fabric.ts";
-export type { Layer, LayerFacts, LayerState, Limit } from "./layers.ts";
-export { LAYERS, LAYER_FACTS, LIMITS, layerOf, limitsOf } from "./layers.ts";
+export type { Layer, LayerFacts, LayerState, Limit, RigTerm, RigTermCell } from "./layers.ts";
+export { LAYERS, LAYER_FACTS, LAYER_RIG_ENV, LIMITS, RIG_TERMS, TOXIC_RIG_TERMS, layerOf, limitsOf, rigTermsOf } from "./layers.ts";
 export type { Cloud, Host, Substrate, SubstrateSource } from "./substrate.ts";
 export { AWS_FROM, CLOUDS, CPU_STATES, cloudOf, comparable, cpuShares, readCpu, readCpus, readHost, runCpusOf, stealShare, substrateHere, substrateKey, substrateOf, substrateOn, unpoolable } from "./substrate.ts";
 export type { CpuLists, CpuState, CpuStates } from "./substrate.ts";

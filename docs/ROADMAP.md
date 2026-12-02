@@ -4931,12 +4931,12 @@ A new optional option is a feature, thus the release of service is a PATCH befor
 
 ### SYS-151 · The disk tier applies a torn write
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:**
 - **Started:** 2026-12-01
-- **Shipped:**
-- **Links:**
+- **Shipped:** 2026-12-01
+- **Links:** [#727](https://github.com/metrograph-labs/systems/pull/727)
 
 rigor-chaos `0.5.0` has four new disk kinds: `torn-write`, `fsync-error`, `full` and `slow`. The disk tier applied only `lose-unsynced`.
 
@@ -4957,6 +4957,21 @@ The new option `tornFile` and the new kind are features, thus the release of har
 - **Links:**
 
 LazyFS cannot fail an fsync, fill the disk or slow a write. The tier gets a second FUSE layer that injects errors and delays, armed at the point of the fault. A candidate is unreliablefs. Then the tier applies `fsync-error`, `full` and `slow`, and `DISK_TIER_KINDS` holds each kind of rigor-chaos.
+
+### SYS-153 · The rig records follow the cells of each layer
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:**
+- **Started:** 2026-12-01
+- **Shipped:**
+- **Links:**
+
+The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor. A person wrote them by hand, thus they can go away from the cells. They left out four pairs of E1 and the torn write of the disk tier.
+
+- `RIG_TERMS` of the entry `layers` gives each fault of the labs its pairs of the rig map. A pair is a fault and its layer. The terms of `netem` and of `toxic` come from the settings of the cell.
+- A test of the cells holds the rigs of E1, E2 and E3 equal to the pairs of their cells. A test of the disk tier holds `systems.disk` equal to `DISK_TIER_KINDS`.
+- Some faults have no word in the rig map at this time. Examples are a stop with its grace, a failover, a drain and an ICMP unreachable. Their terms are empty until the map has the words.
 
 ## Decisions for Mark
 
