@@ -280,7 +280,7 @@ describe("the machine documents", () => {
     expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
   });
 
-  it("replays the traces of the main cases of the WebSocket-Node client, and refuses a frame after a close frame of the server", () => {
+  it("replays the traces of the main cases of the WebSocket-Node client, and the frames that run after a close frame of the server", () => {
     /** This function replays the steps of one trace, each `from on to`, against the document. */
     const problems = (steps: readonly string[]) =>
       replay(
@@ -308,9 +308,12 @@ describe("the machine documents", () => {
       "a socket error in OPEN": ["CONNECTING rx.upgrade OPEN", "OPEN socket-error CLOSED", "CLOSED socket-close CLOSED", "CLOSED closed CLOSED"],
     };
     for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
-    // after a close frame of the server, connected is false, and the connection reads no more frames
-    expect(problems(["PEER_REQUESTED_CLOSE rx.message PEER_REQUESTED_CLOSE"])).toEqual([
-      "websocket 1: websocket-node-client has no transition from PEER_REQUESTED_CLOSE on rx.message to PEER_REQUESTED_CLOSE",
+    // a frame that the connection parsed before the close frame ran comes after it (the Autobahn cases of the wirelab gate)
+    const late = ["CONNECTING rx.upgrade OPEN", "OPEN rx.close PEER_REQUESTED_CLOSE", "PEER_REQUESTED_CLOSE rx.ping PEER_REQUESTED_CLOSE"];
+    expect(problems([...late, "PEER_REQUESTED_CLOSE rx.message PEER_REQUESTED_CLOSE", "PEER_REQUESTED_CLOSE rx.close PEER_REQUESTED_CLOSE"])).toEqual([]);
+    // no frame opens the connection again
+    expect(problems(["PEER_REQUESTED_CLOSE rx.message OPEN"])).toEqual([
+      "websocket 1: websocket-node-client has no transition from PEER_REQUESTED_CLOSE on rx.message to OPEN",
     ]);
     // the close of the socket, not its end, sets CLOSED
     expect(problems(["OPEN socket-end CLOSED"])).toEqual(["websocket 1: websocket-node-client has no transition from OPEN on socket-end to CLOSED"]);
