@@ -156,6 +156,24 @@ describe("the trace recorder", () => {
     expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["OPEN close CLOSED", "CLOSED lock LOCKED"]);
   });
 
+  it("gives a cause event only the changes after it, also when a second event follows in the same task", () => {
+    // A runtime reads two frames in one task: the first opens the door, the second changes nothing.
+    const { recorder } = doorRecorder();
+    recorder.event("open", "cause");
+    recorder.change("open");
+    recorder.event("knock", "cause");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["CLOSED open OPEN", "OPEN knock OPEN"]);
+  });
+
+  it("gives the change before an emitted event to that event, after a cause event in the same task", () => {
+    const { recorder } = doorRecorder("open");
+    recorder.event("close", "cause");
+    recorder.change("closed");
+    recorder.change("locked");
+    recorder.event("lock");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["OPEN close CLOSED", "CLOSED lock LOCKED"]);
+  });
+
   it("gives an event with no change of its own a transition to the same state", () => {
     const { recorder } = doorRecorder();
     recorder.event("unlock");

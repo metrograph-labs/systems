@@ -11,6 +11,7 @@ type Detection: build/run.chunk.d.ts#Detection
 type Detector: build/run.chunk.d.ts#Detector
 type EgressOutcome: build/index.d.ts#EgressOutcome
 type EgressPacket: build/index.d.ts#EgressPacket
+type EventKind: build/replay.chunk.d.ts#EventKind
 type Expr: build/machine.chunk.d.ts#Expr
 FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
@@ -177,6 +178,7 @@ parseOpeningHours: build/opening-hours.d.ts#parseOpeningHours
 
 ## ./replay (build/replay.d.ts): names
 
+EventKind: build/replay.chunk.d.ts#EventKind
 NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
 Replayable: build/replay.chunk.d.ts#Replayable
@@ -806,6 +808,9 @@ export interface OpeningHoursResult {
 ### build/opening-hours.d.ts#parseOpeningHours
 export declare function parseOpeningHours(text: string, zone: string): OpeningHoursResult;
 
+### build/replay.chunk.d.ts#EventKind
+type EventKind = "emit" | "cause";
+
 ### build/replay.chunk.d.ts#NO_EVENT
 declare const NO_EVENT = "(no event)";
 
@@ -829,7 +834,7 @@ interface TraceOptions {
 
 ### build/replay.chunk.d.ts#TraceRecorder
 interface TraceRecorder {
-  event(on: string): void;
+  event(on: string, kind?: EventKind): void;
   change(value: string): void;
   transitions(): readonly Transition[];
 }

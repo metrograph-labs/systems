@@ -4156,7 +4156,7 @@ The test:
 - **Shipped:** 2026-12-01
 - **Links:** [#726](https://github.com/metrograph-labs/systems/pull/726), [the release run](https://github.com/metrograph-labs/systems/actions/runs/46781988908), [algebra 0.9.14 on npm](https://www.npmjs.com/package/@mark1russell7/algebra/v/0.9.14)
 
-A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The strategist put the model in the clock entry and the parser in a new entry.
+A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The model went in the clock entry and the parser in a new entry.
 
 The change adds these names to `@mark1russell7/algebra/clock`:
 
@@ -4943,20 +4943,27 @@ rigor-chaos `0.5.0` has four new disk kinds: `torn-write`, `fsync-error`, `full`
 - The tier applies `torn-write` with the command `lazyfs::torn-op` of LazyFS. At a step, the writer pauses itself with `SIGSTOP`. The tier arms LazyFS, waits for its answer, and continues the writer.
 - The next write to the file `tornFile` of the subject keeps its first `floor(keep × 8)` eighths, and LazyFS ends. A part under 1/8 ends LazyFS before the write.
 - The image writes each answer of LazyFS to a file, and keeps the container after an armed end of LazyFS.
-- The tier refuses `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-152.
+- The tier refused `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-152.
 
 The new option `tornFile` and the new kind are features, thus the release of harness is a PATCH before 1.0: 0.16.29. The test: two new cases of the self-test tear `synced.log` after the step 3. With 3/8, the file has the 4 synced lines and a part of the next line. With 0, it has the 4 lines and no more bytes.
 
 ### SYS-152 · The disk tier applies the kinds that let the process run on
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-151
-- **Started:**
+- **Started:** 2026-12-01
 - **Shipped:**
 - **Links:**
 
-LazyFS cannot fail an fsync, fill the disk or slow a write. The tier gets a second FUSE layer that injects errors and delays, armed at the point of the fault. A candidate is unreliablefs. Then the tier applies `fsync-error`, `full` and `slow`, and `DISK_TIER_KINDS` holds each kind of rigor-chaos.
+LazyFS cannot fail an fsync, fill the disk or slow a write. unreliablefs does not fit: it gives a random error for each operation. Thus the image gets a fault layer of its own, `faultfs`: a passthrough FUSE file system in C above LazyFS.
+
+- The tier arms the layer at the point of a fault through a FIFO, as it arms LazyFS. The layer answers each command in a file, and writes each operation that the fault changed to a second file.
+- `fsync-error` fails the next fsync with `EIO`. The layer keeps the old bytes of each write after the last good fsync, and writes them back at the error. This is the rule of Linux: a retry of the fsync passes, but the writes are lost. With `keepDirty`, the layer keeps the writes.
+- `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+- `DISK_TIER_KINDS` holds each kind of rigor-chaos. The record has the new field `layer`, and `diskLayerCommand` gives the command of a fault.
+
+The new kinds and the new export are features, thus the release of harness is a PATCH before 1.0: 0.16.31. The test: five new cases of the self-test. A failed fsync stops the writer with 4 synced lines. A retry of it passes, but the disk lost the line 4 and kept the lines 5 to 7. With `keepDirty`, the disk keeps the 8 lines. A full disk stops the writer with 4 lines. A slow disk slows 12 operations, and the writer takes 1200 ms or more.
 
 ### SYS-153 · The rig records follow the cells of each layer
 
@@ -4972,6 +4979,27 @@ The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor.
 - `RIG_TERMS` of the entry `layers` gives each fault of the labs its pairs of the rig map. A pair is a fault and its layer. The terms of `netem` and of `toxic` come from the settings of the cell.
 - A test of the cells holds the rigs of E1, E2 and E3 equal to the pairs of their cells. A test of the disk tier holds `systems.disk` equal to `DISK_TIER_KINDS`.
 - Some faults have no word in the rig map at this time. Examples are a stop with its grace, a failover, a drain and an ICMP unreachable. Their terms are empty until the map has the words.
+
+### SYS-154 · A gate on the fabric tier
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:** SYS-77
+- **Started:** 2026-12-02
+- **Shipped:** 2026-12-02
+- **Links:** [PR #737](https://github.com/metrograph-labs/systems/pull/737)
+
+The fabric of SYS-77 had no gate. No cell on a fabric operated in CI, thus nobody knew if containerlab deploys on a hosted runner. The fabric tier gives the fabric a gate in the form of the disk tier.
+
+containerlab deploys on a hosted runner. The four cases passed in the first workflow. Their times are 4.3 s for the control, 5.3 s for the stall, 8.1 s for the blackhole and 14.6 s for the route flap.
+
+- `openFabricLab` opens the fabric with the BGP timers 2 s and 6 s and no BFD. A client sends a numbered UDP datagram through spine1 each 50 ms.
+- `runFabricFault` applies `stall`, `blackhole` or `route-flap` with the silence of spine1, and gives a record `harness-fabric/1`.
+- The workflow `fabric.yml` installs the pinned containerlab and operates four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+- The rig `systems.fabric-tier` of `docs/rigs.json` names the three kinds. A test holds it equal to `FABRIC_TIER_FAULTS`.
+- The fault type is local to the harness. SYS-92 moves it to `@mark1russell7/rigor-chaos`.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.32.
 
 ## Decisions for Mark
 

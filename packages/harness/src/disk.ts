@@ -27,7 +27,19 @@ import { substrateHere, type Substrate } from "./substrate.ts";
  * A fault of the kind `torn-write` arms LazyFS at its point. At a step, the writer pauses itself with `SIGSTOP`. The tier
  * sends the command `lazyfs::torn-op` for the file `tornFile` of the subject, waits for the answer of LazyFS, and then
  * continues the writer. The next write to the file keeps only its first parts on the disk, and LazyFS ends: a power cut
- * in that write. The tier refuses `fsync-error`, `full` and `slow`: LazyFS cannot apply them.
+ * in that write.
+ *
+ * LazyFS cannot fail an fsync, fill the disk or slow a write. Thus the image has a second FUSE layer, `faultfs`, above
+ * LazyFS: the writer writes in its mount. The tier arms it at the point of a fault, as it arms LazyFS for a torn write:
+ *
+ * - `fsync-error` fails the next fsync with `EIO`. The layer writes back the old bytes of each write after the last
+ *   good fsync. Linux also drops the dirty pages after a failed writeback. Thus a retry of the fsync passes, but
+ *   the writes are lost. With `keepDirty`, the layer keeps the writes, and a later good fsync makes them durable.
+ * - `full` fails each write from the point with `ENOSPC`.
+ * - `slow` adds `ms` to each write and each fsync from the point.
+ *
+ * The writer of these kinds runs on after the point. After its end, the tier cuts the power as for `lose-unsynced`, and
+ * the check reads what the disk kept. The record keeps each operation that the fault changed.
  *
  * The container is privileged: it needs `/dev/fuse` and a mount. The AppArmor profile of Docker refuses a FUSE mount in
  * a container that is not privileged. Thus the tier operates only in CI, in the workflow `disk.yml`.
@@ -63,9 +75,17 @@ const WRITER_MS = 60_000;
 const CLEAR_S = 30;
 /** The output of the writer in a record holds this number of the last characters. */
 const OUTPUT_LIMIT = 4_000;
+/** The FIFO of the commands of the fault layer `faultfs`. */
+const LAYER_COMMANDS = "/run/faultfs/commands.fifo";
+/** The fault layer writes one answer to each command to this file: `ok <command>` or `error <command>`. */
+const LAYER_ACKS = "/run/faultfs/acks";
+/** The fault layer writes one line to this file for each operation that a fault changed. */
+const LAYER_HITS = "/run/faultfs/hits";
+/** A record keeps this number of the first lines of `LAYER_HITS`. */
+const HITS_LIMIT = 20;
 
 /** The kinds of `@mark1russell7/rigor-chaos` that the disk tier applies. The tier refuses a fault of each other kind. */
-export const DISK_TIER_KINDS: readonly DiskFaultKind[] = ["lose-unsynced", "torn-write"];
+export const DISK_TIER_KINDS: readonly DiskFaultKind[] = ["lose-unsynced", "torn-write", "fsync-error", "full", "slow"];
 
 /** The subject of the disk tier: a folder with a writer and a check. */
 export interface DiskSubject {
@@ -143,6 +163,18 @@ export interface DiskTornRecord {
   readonly exit: string | null;
 }
 
+/** The record of the arm of the fault layer for an `fsync-error`, a `full` or a `slow`. */
+export interface DiskLayerRecord {
+  /** The command that the tier sent to the fault layer. */
+  readonly command: string;
+  /** This value is `true` when the tier sent the command. A writer that ends before the point gives `false`. */
+  readonly armed: boolean;
+  /** The count of the operations that the fault changed: a write or an fsync that failed, or a slow one. */
+  readonly hits: number;
+  /** The first operations that the fault changed, as `<op> <result> <path>`. An example is `fsync EIO /synced.log`. */
+  readonly first: readonly string[];
+}
+
 /** The record of one fault of a disk plan. */
 export interface DiskRecord {
   readonly format: typeof DISK_RECORD_FORMAT;
@@ -155,6 +187,8 @@ export interface DiskRecord {
   readonly writer: DiskWriterRecord;
   /** The arm of LazyFS. Only a `torn-write` has it. */
   readonly torn?: DiskTornRecord;
+  /** The arm of the fault layer. Only an `fsync-error`, a `full` and a `slow` have it. */
+  readonly layer?: DiskLayerRecord;
   /** The JSON value that the check wrote: what the disk kept. */
   readonly persisted: unknown;
   /** The time when `runDiskFault` started the fault, in ISO 8601. */
@@ -205,6 +239,23 @@ export const diskTornCommand = (file: string, keep: number): string => {
   return `lazyfs::torn-op::file=${path}::parts=${TORN_PARTS}::persist=${persist}::occurrence=1`;
 };
 
+/**
+ * This function gives the command of the fault layer for a fault of the kind `fsync-error`, `full` or `slow`. It gives
+ * `undefined` for each other kind.
+ */
+export const diskLayerCommand = (fault: DiskFault): string | undefined => {
+  switch (fault.kind) {
+    case "fsync-error":
+      return fault.keepDirty === true ? "fsync-error keep-dirty" : "fsync-error";
+    case "full":
+      return "full";
+    case "slow":
+      return `slow ${String(fault.ms)}`;
+    default:
+      return undefined;
+  }
+};
+
 /** This function gives the sha256 of the path and the content of each file under a folder, in a stable sequence. */
 export const folderDigest = (folder: string): string => {
   const root = resolve(folder);
@@ -245,7 +296,7 @@ const tail = (text: string): string => text.slice(-OUTPUT_LIMIT);
  * cut also covers the write of the command to LazyFS: that write waits when LazyFS did not start.
  *
  * It also throws a `RangeError` for a kind that is not in `DISK_TIER_KINDS`, and for a `torn-write` of a subject with
- * no `tornFile`. The promise rejects when LazyFS refuses the command of a torn write, or does not answer it.
+ * no `tornFile`. The promise rejects when LazyFS or the fault layer refuses the command of a fault, or does not answer it.
  */
 export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<DiskRecord> => {
   const problems = checkDiskFault(fault);
@@ -256,6 +307,13 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
   const tornFile = lab.subject.tornFile;
   if (fault.kind === "torn-write" && tornFile === undefined) throw new RangeError("runDiskFault: a torn-write needs the tornFile of the subject.");
   const command = fault.kind === "torn-write" ? diskTornCommand(tornFile!, fault.keep) : undefined;
+  const layerCommand = diskLayerCommand(fault);
+  const arm: Arm | undefined =
+    command !== undefined
+      ? { name: "LazyFS", command, fifo: FAULTS, acks: ACKS }
+      : layerCommand !== undefined
+        ? { name: "the fault layer", command: layerCommand, fifo: LAYER_COMMANDS, acks: LAYER_ACKS }
+        : undefined;
   const trigger = stopTriggerOf(fault.at);
   if (trigger === undefined) throw new RangeError(`runDiskFault: the point of the fault is not a step or a time.`);
   const at = new Date().toISOString();
@@ -272,13 +330,13 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
     const env = lab.subject.env ?? {};
 
     // A step goes into the order, and the writer stops itself. A time is the limit of `timeout`, which sends SIGKILL.
-    // A torn write at a step pauses the writer with SIGSTOP. A torn write at a time does not stop the writer: the tier arms
-    // LazyFS at the time, and the writer runs on.
+    // A fault with an arm at a step pauses the writer with SIGSTOP. A fault with an arm at a time does not stop the writer:
+    // the tier arms LazyFS or the fault layer at the time, and the writer runs on.
     const order =
-      command !== undefined && trigger.measure === "step"
+      arm !== undefined && trigger.measure === "step"
         ? { progress: PROGRESS, step: trigger.value, signal: "SIGSTOP" }
         : stopOrderOf({ at: fault.at, signal: "SIGKILL" }, PROGRESS);
-    const limitMs = trigger.measure === "ms" && command === undefined ? trigger.value : (lab.subject.timeoutMs ?? WRITER_MS);
+    const limitMs = trigger.measure === "ms" && arm === undefined ? trigger.value : (lab.subject.timeoutMs ?? WRITER_MS);
     if (command !== undefined) await container.exec(["touch", ARMED]);
     const started = performance.now();
     let ended = false;
@@ -292,7 +350,7 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
       });
     // A failed arm stops the container in `finally`. Then the exec of the writer rejects, and nothing reads it.
     writing.catch(() => undefined);
-    const armed = command === undefined ? false : await armLazyFs(container, trigger, command, () => ended);
+    const armed = arm === undefined ? false : await armLayer(container, trigger, arm, () => ended);
     const write = await writing;
     const ms = performance.now() - started;
 
@@ -300,6 +358,12 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
     if (command !== undefined) {
       const exit = armed ? await lazyFsExit(container) : null;
       torn = { command, armed, crashed: exit !== null, exit };
+    }
+    let layer: DiskLayerRecord | undefined;
+    if (layerCommand !== undefined) {
+      const hits = await container.exec(["cat", LAYER_HITS]);
+      const lines = hits.exitCode === 0 ? hits.stdout.split("\n").filter((line) => line.length > 0) : [];
+      layer = { command: layerCommand, armed, hits: lines.length, first: lines.slice(0, HITS_LIMIT) };
     }
 
     // The power cut: LazyFS loses each write after the last fsync, then writes its answer to the second FIFO. The limit
@@ -327,9 +391,15 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
     }
 
     // `timeout` gives 137 when it sends SIGKILL, and the code of the writer when the writer ends first. A torn write at a
-    // time stops the writer when LazyFS ends.
+    // time stops the writer when LazyFS ends. A fault of the fault layer at a time gets to its point when the tier arms it.
     const stopped =
-      trigger.measure === "step" ? lines.some((line) => line.stop === true) : torn === undefined ? write.exitCode === 137 : torn.crashed;
+      trigger.measure === "step"
+        ? lines.some((line) => line.stop === true)
+        : torn !== undefined
+          ? torn.crashed
+          : layer !== undefined
+            ? layer.armed
+            : write.exitCode === 137;
     return {
       format: DISK_RECORD_FORMAT,
       fault,
@@ -347,6 +417,7 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
         output: tail(write.output),
       },
       ...(torn === undefined ? {} : { torn }),
+      ...(layer === undefined ? {} : { layer }),
       persisted,
       at,
     };
@@ -358,17 +429,26 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
 /** The point of a fault as a measure and a value. */
 type Trigger = NonNullable<ReturnType<typeof stopTriggerOf>>;
 
+/** The arm of a fault: the layer that applies it, its command, the FIFO of the command and the file of the answers. */
+interface Arm {
+  readonly name: string;
+  readonly command: string;
+  readonly fifo: string;
+  readonly acks: string;
+}
+
 /** The parts of a container of Testcontainers that the arm of LazyFS uses. */
 interface Exec {
   exec(command: string[]): Promise<{ readonly exitCode: number; readonly stdout: string; readonly output: string }>;
 }
 
 /**
- * This function arms LazyFS at the point of a fault, and gives `true` when it sent the command. It gives `false` when the
- * writer ended before the point. At a step, it waits for the pause of the writer, and continues the writer after the
- * answer of LazyFS. It throws when LazyFS refuses the command or does not answer it in time.
+ * This function arms LazyFS or the fault layer at the point of a fault, and gives `true` when it sent the command. It
+ * gives `false` when the writer ended before the point. At a step, it waits for the pause of the writer, and continues
+ * the writer after the answer of the layer. It throws when the layer refuses the command or does not answer it in time.
  */
-const armLazyFs = async (container: Exec, trigger: Trigger, command: string, ended: () => boolean): Promise<boolean> => {
+const armLayer = async (container: Exec, trigger: Trigger, arm: Arm, ended: () => boolean): Promise<boolean> => {
+  const { name, command } = arm;
   if (trigger.measure === "ms") {
     await sleep(trigger.value);
     if (ended()) return false;
@@ -381,15 +461,15 @@ const armLazyFs = async (container: Exec, trigger: Trigger, command: string, end
     }
   }
   // LazyFS reads one command in each read of the FIFO, thus each command has its own write.
-  const sent = await container.exec(["timeout", String(CLEAR_S), "sh", "-c", `printf '%s\\n' "$1" > ${FAULTS}`, "sh", command]);
-  if (sent.exitCode !== 0) throw new Error(`runDiskFault: the command did not go to LazyFS (exit ${sent.exitCode}): ${tail(sent.output.trim())}`);
+  const sent = await container.exec(["timeout", String(CLEAR_S), "sh", "-c", `printf '%s\\n' "$1" > ${arm.fifo}`, "sh", command]);
+  if (sent.exitCode !== 0) throw new Error(`runDiskFault: the command did not go to ${name} (exit ${sent.exitCode}): ${tail(sent.output.trim())}`);
   const deadline = performance.now() + CLEAR_S * 1_000;
   for (;;) {
-    const acks = await container.exec(["cat", ACKS]);
+    const acks = await container.exec(["cat", arm.acks]);
     const answer = acks.exitCode === 0 ? acks.stdout.split("\n").find((line) => line.length > 0) : undefined;
     if (answer?.startsWith("ok ") === true) break;
-    if (answer !== undefined) throw new Error(`runDiskFault: LazyFS refused the command ${command}: ${answer}`);
-    if (performance.now() > deadline) throw new Error(`runDiskFault: LazyFS did not answer the command ${command} in ${CLEAR_S} s.`);
+    if (answer !== undefined) throw new Error(`runDiskFault: ${name} refused the command ${command}: ${answer}`);
+    if (performance.now() > deadline) throw new Error(`runDiskFault: ${name} did not answer the command ${command} in ${CLEAR_S} s.`);
     await sleep(POLL_MS);
   }
   // A shell sends SIGCONT to each process that it can signal. The signal does not change a process that runs.
