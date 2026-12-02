@@ -5,13 +5,13 @@
 #
 # The check itself stays in redis.yml, http.yml and process.yml. This workflow is not a required check.
 # A pull request that changes a fault site or a test of a bound starts it, and a weekly run shows a rot.
-# Start it with: gh workflow run flip.yml -R mark1russell7/systems
+# Start it with: gh workflow run flip.yml -R metrograph-labs/systems
 name: Flip
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "43 6 * * 1"
+    - cron: "51 6 * * 1"
   pull_request:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           paths: |
             .github/workflows/flip.yml
@@ -435,6 +435,6 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           needs: ${{ toJSON(needs) }}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/algebra",
-  "version": "0.9.4",
+  "version": "0.9.15",
   "description": "State machines as data, and the timer algebra over them: closed forms for a machine's timers in exact rationals, detection as the first live timer, recovery after a stall, and the replay of a trace.",
   "keywords": [
     "state-machine",
@@ -13,14 +13,14 @@
     "timeouts",
     "rational"
   ],
-  "homepage": "https://mark1russell7.github.io/systems/",
+  "homepage": "https://metrograph-labs.github.io/systems/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mark1russell7/systems.git",
+    "url": "git+https://github.com/metrograph-labs/systems.git",
     "directory": "packages/algebra"
   },
   "bugs": {
-    "url": "https://github.com/mark1russell7/systems/issues"
+    "url": "https://github.com/metrograph-labs/systems/issues"
   },
   "license": "MIT",
   "author": "Mark Russell (https://github.com/mark1russell7)",
@@ -30,7 +30,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./availability": "./src/availability.ts",
     "./clock": "./src/clock.ts",
+    "./opening-hours": "./src/opening-hours.ts",
     "./replay": "./src/replay.ts",
     "./run": "./src/run.ts",
     "./schema": "./src/schema.ts",
@@ -52,7 +54,8 @@
     "prepublishOnly": "node ../../scripts/publish-guard.mjs && pnpm build"
   },
   "dependencies": {
-    "@mark1russell7/quantity": "workspace:^"
+    "@mark1russell7/quantity": "workspace:^",
+    "@mark1russell7/rigor-statistics": "^0.2.11"
   },
   "peerDependencies": {
     "zod": "^4.1.0"
@@ -80,9 +83,17 @@
         "types": "./build/index.d.ts",
         "default": "./build/index.js"
       },
+      "./availability": {
+        "types": "./build/availability.d.ts",
+        "default": "./build/availability.js"
+      },
       "./clock": {
         "types": "./build/clock.d.ts",
         "default": "./build/clock.js"
+      },
+      "./opening-hours": {
+        "types": "./build/opening-hours.d.ts",
+        "default": "./build/opening-hours.js"
       },
       "./replay": {
         "types": "./build/replay.d.ts",

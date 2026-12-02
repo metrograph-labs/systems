@@ -18,7 +18,11 @@ import type { ChildHandle, HostPorts } from "./ports.ts";
 import { joinPath } from "./ports.ts";
 import type { ReadyProbe } from "./probes.ts";
 import { probeOnce, probeProblems } from "./probes.ts";
+import type { StallMark } from "./pressure.ts";
+import { readStallMark, stalledShare } from "./pressure.ts";
 import { stopTree } from "./processes.ts";
+import type { ReadyTime, WindowRule } from "./ready-times.ts";
+import { addReadyTime, measuredWindowMs, parseReadyTimes, readyTimesText } from "./ready-times.ts";
 import { isTime } from "./render.ts";
 
 /** A ready spec tells how the supervisor finds that a program is ready. */
@@ -28,8 +32,54 @@ export interface ReadySpec {
   readonly interval: Quantity;
   /** This time is the most that one use of the probe can take. */
   readonly timeout: Quantity;
-  /** This time is the most that the program can take to be ready. After it, the supervisor stops the program and starts it again. */
+  /**
+   * This time is the most that the program can take to be ready. After it, the supervisor stops the program and starts it again.
+   * With `measured`, it is the window of the starts before the program has measured ready times.
+   */
   readonly within: Quantity;
+  /**
+   * This growth makes the window longer after each start that is not ready in its window. Without it, each start
+   * has the window `within`. A slow host can need more time than `within`. Then each start stops at the same time, and
+   * the program does not get ready.
+   */
+  readonly grow?: ReadyGrowth | undefined;
+  /**
+   * This measure gives the window of each start from the ready times of the starts before it, on this host. A ready spec
+   * has `grow` or `measured`, not the two.
+   */
+  readonly measured?: ReadyMeasure | undefined;
+}
+
+/**
+ * A ready measure tells how the supervisor makes the window of a start from measured ready times. A ready time goes from
+ * the spawn of the child to the first pass of its probe, on the clock of the ports. The supervisor keeps the times in the
+ * file `<stateDir>/<name>.ready.json`, thus a new supervisor keeps them.
+ * - Before `after` ready times, the window is `within`.
+ * - Then the window is the worst of the last `keep` ready times, plus the worst minus the best.
+ * - A start that is not ready in its window makes the next window at least two times longer.
+ * - The window is not shorter than `floor` and not longer than `cap`.
+ */
+export interface ReadyMeasure {
+  /** This count of ready times gives the first measured window: a whole number of 1 or more. */
+  readonly after: number;
+  /** This count is the most ready times that the window uses: a whole number of `after` or more. */
+  readonly keep: number;
+  /** This time is the shortest window. */
+  readonly floor: Quantity;
+  /** This time is the longest window. It is not shorter than `floor` or `within`. */
+  readonly cap: Quantity;
+}
+
+/**
+ * A ready growth tells how the window of a start grows. The count `missed` is the count of starts in sequence that were not
+ * ready in their window. The window of a start is `within` times `factor` to the power of `missed`, and not more than `cap`.
+ * A ready start sets the count to 0.
+ */
+export interface ReadyGrowth {
+  /** This number multiplies the window after each start that is not ready in it: a finite number above 1. */
+  readonly factor: number;
+  /** This time is the longest window. It is not shorter than `within`. */
+  readonly cap: Quantity;
 }
 
 /**
@@ -45,6 +95,21 @@ export interface AliveSpec {
   readonly timeout: Quantity;
   /** This count of failures in sequence stops the program: a whole number of 1 or more. A pass sets the count to 0. */
   readonly failures: number;
+  /** This excuse lets a failure in a full stall of the host not count. Without it, each failure counts. */
+  readonly stall?: AliveStall | undefined;
+}
+
+/**
+ * A stall excuse tells when a failure of the liveness probe does not count. In a full stall of memory or IO, each task of
+ * the host waits. A program in such a stall does not answer, but it does not hang. The supervisor reads the full stall times of
+ * a Linux host (`/proc/pressure`) at each use of the probe. On other hosts, each failure counts. The log record of each
+ * failure has the measured share in the field `stalledShare`, also for a failure that counts.
+ */
+export interface AliveStall {
+  /** This share of the span of a failure in a full stall excuses the failure: a number above 0 and not above 1. */
+  readonly share: number;
+  /** This count is the most excused failures in sequence: a whole number of 1 or more. A pass sets the count to 0. */
+  readonly most: number;
 }
 
 /** A program restart tells how the supervisor starts a program again after it stops. */
@@ -106,7 +171,57 @@ export interface GroupSpec {
 export interface GroupOptions {
   /** This function gives a number in [0, 1) for the jitter of the backoff. The default is `Math.random`. */
   readonly random?: (() => number) | undefined;
+  /**
+   * This value is `true` when the supervisor also writes each of its lines about a program into the log of that program.
+   * The form of each line is `supervisorNote()`. Then the end of the log tells why the supervisor stopped the program. The default is `false`.
+   */
+  readonly notesInLog?: boolean | undefined;
+  /**
+   * This hook comes before each spawn of a program, the first start too. The supervisor awaits it after it takes the lock and
+   * before it reads the env file. Thus a caller can change the files of the program between a stop and the next start.
+   * A hook that throws or rejects gives a warning, and the program starts. The stop of the group ends the wait, and the program does not start.
+   */
+  readonly beforeStart?: ((start: ProgramStart) => void | Promise<void>) | undefined;
+  /**
+   * This time is the most time that the supervisor awaits `beforeStart`. After it, the supervisor gives a warning, and the
+   * program starts. The default is no limit. It is a time above zero.
+   */
+  readonly beforeStartLimit?: Quantity | undefined;
 }
+
+/** A program exit tells how the child of a program ended. A child that did not start has a null code and a null signal. */
+export interface ProgramExit {
+  readonly code: number | null;
+  readonly signal: string | null;
+}
+
+/** A program start tells the hook `beforeStart` about the next start of a program. */
+export interface ProgramStart {
+  /** This name is the name of the group. */
+  readonly group: string;
+  /** This name is the name of the program in the group. */
+  readonly program: string;
+  /** This count is the number of starts again since the start of the group. It is 0 at the first start. */
+  readonly restarts: number;
+  /** This count is the tries of the backoff since its last reset, as `retrier` counts them. A ready time of `resetAfter` sets it to 0. */
+  readonly attempt: number;
+  /** This exit is the last exit of the program, or null before its first exit. */
+  readonly exit: ProgramExit | null;
+  /** This text tells why the program stopped the last time, or it is null. */
+  readonly detail: string | null;
+  /** This signal aborts at the stop of the group. A hook can give it to its own work. */
+  readonly signal: AbortSignal;
+}
+
+/** This text starts the message of each line of the supervisor in the log of a program. */
+export const SUPERVISOR_NOTE: string = "The supervisor: ";
+
+/**
+ * This function gives one line of the supervisor for the log of a program. The line has the wall time in the format of
+ * `Date.prototype.toISOString`, a space and `SUPERVISOR_NOTE`. Then it has the level, a colon and the message.
+ */
+export const supervisorNote = (at: number, level: LogLevel, message: string): string =>
+  `${new Date(at).toISOString()} ${SUPERVISOR_NOTE}${level}: ${message.replace(/[\r\n]+/gu, " ")}\n`;
 
 /**
  * A program phase tells where a program of a group is.
@@ -180,6 +295,66 @@ export const startOrder = (spec: GroupSpec): string[][] => {
 const isTimeAtLeast = (value: unknown, floor: number, strict: boolean): boolean =>
   isTime(value) && (strict ? ms(value) > floor : ms(value) >= floor);
 
+/** This function gives the window of a start in milliseconds, after `missed` starts in sequence that were not ready in their window. */
+const readyWindowMs = (ready: ReadySpec, missed: number): number => {
+  const within = ms(ready.within);
+  if (ready.grow === undefined || missed === 0) return within;
+  return Math.min(ms(ready.grow.cap), Math.round(within * ready.grow.factor ** missed));
+};
+
+/** This function gives the problems of the measure of a ready spec. */
+const measureProblems = (ready: ReadySpec): string[] => {
+  const measure = ready.measured;
+  if (measure === undefined) return [];
+  const problems: string[] = [];
+  if (ready.grow !== undefined) problems.push("the ready spec has a growth and a measure, but it can have only one of them");
+  if (!(Number.isInteger(measure.after) && measure.after >= 1)) problems.push("the after of the ready measure is not a whole number of 1 or more");
+  if (!(Number.isInteger(measure.keep) && measure.keep >= 1)) problems.push("the keep of the ready measure is not a whole number of 1 or more");
+  else if (Number.isInteger(measure.after) && measure.keep < measure.after) problems.push("the keep of the ready measure is less than its after");
+  for (const field of ["floor", "cap"] as const)
+    if (!isTimeAtLeast(measure[field], 0, true)) problems.push(`the ${field} of the ready measure is not a time above zero`);
+  if (isTime(measure.cap)) {
+    if (isTime(measure.floor) && ms(measure.cap) < ms(measure.floor)) problems.push("the cap of the ready measure is shorter than its floor");
+    if (isTime(ready.within) && ms(measure.cap) < ms(ready.within)) problems.push("the cap of the ready measure is shorter than the within of the probe");
+  }
+  return problems;
+};
+
+/** This function gives the window rule of a ready measure in milliseconds. */
+const windowRule = (ready: ReadySpec, measure: ReadyMeasure): WindowRule => ({
+  firstMs: ms(ready.within),
+  after: measure.after,
+  keep: measure.keep,
+  floorMs: ms(measure.floor),
+  capMs: ms(measure.cap),
+});
+
+/** A ready window is the window of the next start of a program, with the times that gave it. */
+export interface ReadyWindow {
+  /** This number is the window in milliseconds. */
+  readonly ms: number;
+  /** This count is the ready times that the window uses. It is 0 without a measure. */
+  readonly measured: number;
+  /** This count is the missed starts after the last ready start. It is 0 without a measure. */
+  readonly missed: number;
+  /** This text tells why the supervisor cannot use the file of the ready times, or it is null. */
+  readonly problem: string | null;
+}
+
+/** This function gives the path of the file of the ready times of a program: `<stateDir>/<name>.ready.json`. */
+export const readyTimesPath = (platform: string, stateDir: string, name: string): string => joinPath(platform, stateDir, `${name}.ready.json`);
+
+/**
+ * This function gives the window of the next start of a program. It gets the ready spec and the text of the file of the
+ * ready times, or null when the file does not exist. A spec without a measure gives `within`. An app can use it to tell how
+ * long the next start can take.
+ */
+export const nextReadyWindow = (ready: ReadySpec, text: string | null): ReadyWindow => {
+  if (ready.measured === undefined) return { ms: ms(ready.within), measured: 0, missed: 0, problem: null };
+  const read = parseReadyTimes(text);
+  return { ...measuredWindowMs(read.times, windowRule(ready, ready.measured)), problem: read.problem };
+};
+
 /** This function gives the problems of a group spec: each value that the supervisor cannot use. */
 export const groupProblems = (spec: GroupSpec): string[] => {
   const problems: string[] = [];
@@ -203,6 +378,13 @@ export const groupProblems = (spec: GroupSpec): string[] => {
       problems.push(...probeProblems(program.ready.probe).map((problem) => `${of}: ${problem}`));
       for (const field of ["interval", "timeout", "within"] as const)
         if (!isTimeAtLeast(program.ready[field], 0, true)) problems.push(`${of}: the ${field} of the probe is not a time above zero`);
+      const grow = program.ready.grow;
+      if (grow !== undefined) {
+        if (!(Number.isFinite(grow.factor) && grow.factor > 1)) problems.push(`${of}: the factor of the ready growth is not a finite number above 1`);
+        if (!isTimeAtLeast(grow.cap, 0, true)) problems.push(`${of}: the cap of the ready growth is not a time above zero`);
+        else if (isTime(program.ready.within) && ms(grow.cap) < ms(program.ready.within)) problems.push(`${of}: the cap of the ready growth is shorter than the within of the probe`);
+      }
+      problems.push(...measureProblems(program.ready).map((problem) => `${of}: ${problem}`));
     }
     if (program.alive !== undefined) {
       problems.push(...probeProblems(program.alive.probe).map((problem) => `${of}: the liveness probe: ${problem}`));
@@ -210,6 +392,12 @@ export const groupProblems = (spec: GroupSpec): string[] => {
         if (!isTimeAtLeast(program.alive[field], 0, true)) problems.push(`${of}: the ${field} of the liveness probe is not a time above zero`);
       if (!(Number.isInteger(program.alive.failures) && program.alive.failures >= 1))
         problems.push(`${of}: the failures of the liveness probe is not a whole number of 1 or more`);
+      const stall = program.alive.stall;
+      if (stall !== undefined) {
+        if (!(typeof stall.share === "number" && stall.share > 0 && stall.share <= 1))
+          problems.push(`${of}: the share of the stall excuse is not a number above 0 and not above 1`);
+        if (!(Number.isInteger(stall.most) && stall.most >= 1)) problems.push(`${of}: the most of the stall excuse is not a whole number of 1 or more`);
+      }
     }
     if (program.restart !== undefined && program.restart !== null) {
       problems.push(...backoffProblems(program.restart.backoff).map((problem) => `${of}: ${problem}`));
@@ -242,6 +430,8 @@ interface Unit {
   readonly spec: ProgramSpec;
   readonly lockPath: string;
   readonly discoveryPath: string;
+  /** This file keeps the measured ready times of the program. */
+  readonly readyPath: string;
   readonly log: RotatingLog | null;
   readonly retry: Retrier | null;
   phase: ProgramPhase;
@@ -251,9 +441,13 @@ interface Unit {
   /** This cancel stops the next use of the liveness probe. It is one timer, thus a long life adds no timers. */
   watch: Cancel | null;
   restarts: number;
+  /** This count tells the starts in sequence that were not ready in their window. A ready start sets it to 0. */
+  missed: number;
   detail: string | null;
   /** This text tells why the supervisor stopped the child, or it is null. */
   reason: string | null;
+  /** This exit is the last exit of the child, or null before its first exit. */
+  exit: ProgramExit | null;
   waiters: Array<() => void>;
 }
 
@@ -268,6 +462,8 @@ interface Unit {
  */
 export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: GroupOptions = {}): GroupSupervisor => {
   const problems = groupProblems(spec);
+  const limit = options.beforeStartLimit;
+  if (limit !== undefined && !isTimeAtLeast(limit, 0, true)) problems.push("the beforeStartLimit of the options is not a time above zero");
   if (problems.length > 0) throw new Error(`the group ${spec.name} has problems: ${problems.join("; ")}`);
   const abort = new AbortController();
   const layers = startOrder(spec);
@@ -281,6 +477,8 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     } catch {
       // the supervisor does not depend on its logger
     }
+    // A line about a program also goes into the log of that program. The writes of the log occur in sequence with its output.
+    if (options.notesInLog === true && typeof fields["program"] === "string") units.get(fields["program"])?.log?.write(supervisorNote(ports.wall(), level, message));
   };
 
   const units = new Map<string, Unit>();
@@ -294,6 +492,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       spec: program,
       lockPath: joinPath(ports.platform, spec.stateDir, `${program.name}.lock`),
       discoveryPath: joinPath(ports.platform, spec.stateDir, `${program.name}.json`),
+      readyPath: readyTimesPath(ports.platform, spec.stateDir, program.name),
       log: logSpec === null ? null : rotatingLog(logSpec, ports.files),
       retry:
         restart === null
@@ -305,8 +504,10 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       timers: [],
       watch: null,
       restarts: 0,
+      missed: 0,
       detail: null,
       reason: null,
+      exit: null,
       waiters: [],
     });
   }
@@ -369,6 +570,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     if (unit.child !== child || stopping) return;
     unit.phase = "ready";
     unit.detail = null;
+    unit.missed = 0;
     say("info", `${unit.spec.name} is ready`, { program: unit.spec.name, pid: child.pid });
     const restart = unit.spec.restart === undefined ? DEFAULT_RESTART : unit.spec.restart;
     if (unit.retry !== null && restart !== null) {
@@ -386,6 +588,9 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
   /** This function uses the liveness probe of a ready program each interval, and stops the program after `failures` failures in sequence. */
   const watch = (unit: Unit, child: ChildHandle, alive: AliveSpec): void => {
     let failures = 0;
+    let excused = 0;
+    let mark: StallMark | null = null;
+    const markNow = async (): Promise<StallMark | null> => (alive.stall === undefined ? null : readStallMark(ports));
     const current = (): boolean => unit.child === child && unit.phase === "ready" && !stopping;
     const next = (): void => {
       unit.watch = ports.clock.after(ms(alive.interval), () => {
@@ -398,44 +603,121 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     const check = async (): Promise<void> => {
       if (!current()) return;
       const result = await probeOnce(alive.probe, ms(alive.timeout), ports);
+      const before = mark;
+      mark = await markNow();
       if (!current()) return;
       if (result.ok) {
-        if (failures > 0) say("info", `${unit.spec.name} is alive again`, { program: unit.spec.name, pid: child.pid, failures });
+        if (failures > 0 || excused > 0) say("info", `${unit.spec.name} is alive again`, { program: unit.spec.name, pid: child.pid, failures, excused });
         failures = 0;
+        excused = 0;
         unit.detail = null;
         next();
         return;
       }
+      const share = alive.stall === undefined || before === null || mark === null ? null : stalledShare(before, mark);
+      if (alive.stall !== undefined && share !== null && share >= alive.stall.share && excused < alive.stall.most) {
+        excused += 1;
+        const percent = Math.round(share * 100);
+        unit.detail = `the liveness probe failed in a full stall of the host for ${percent}% of its span, thus the failure does not count (${excused} of ${alive.stall.most} excused, ${result.why})`;
+        say("warn", `${unit.spec.name}: ${unit.detail}`, { program: unit.spec.name, pid: child.pid, why: result.why, stalledShare: share });
+        next();
+        return;
+      }
       failures += 1;
+      // A counted failure also logs its measured share of the stall, thus a fit can set the share of the excuse.
+      const measured = share === null ? {} : { stalledShare: share };
       unit.detail = `the liveness probe failed ${failures} of ${alive.failures} times in sequence (${result.why})`;
       if (failures < alive.failures) {
-        say("warn", `${unit.spec.name}: ${unit.detail}`, { program: unit.spec.name, pid: child.pid, why: result.why });
+        say("warn", `${unit.spec.name}: ${unit.detail}`, { program: unit.spec.name, pid: child.pid, why: result.why, ...measured });
         next();
         return;
       }
       unit.reason = `its liveness probe failed ${failures} times in sequence (${result.why})`;
       unit.detail = unit.reason;
-      say("warn", `${unit.spec.name} is not alive, thus it stops`, { program: unit.spec.name, pid: child.pid, why: result.why });
+      say("warn", `${unit.spec.name} is not alive, thus it stops`, { program: unit.spec.name, pid: child.pid, why: result.why, ...measured });
       void stagedStop(unit, child);
     };
-    next();
+    if (alive.stall === undefined) next();
+    else
+      void markNow().then((first) => {
+        mark = first;
+        if (current()) next();
+      });
   };
 
-  const probe = (unit: Unit, child: ChildHandle, ready: ReadySpec): void => {
-    const deadline = ports.clock.now() + ms(ready.within);
+  /**
+   * This function reads the measured ready times of a program. A file that does not exist gives no times. A file that the
+   * supervisor cannot read or use gives no times and one warning.
+   */
+  const readyTimes = async (unit: Unit): Promise<readonly ReadyTime[]> => {
+    const name = unit.spec.name;
+    let text: string | null = null;
+    try {
+      text = await ports.files.read(unit.readyPath);
+    } catch (error) {
+      say("warn", `the read of the ready times of ${name} failed, thus the window uses no times`, { program: name, file: unit.readyPath, error });
+      return [];
+    }
+    const read = parseReadyTimes(text);
+    if (read.problem !== null) say("warn", `the ready times of ${name} are not used: ${read.problem}`, { program: name, file: unit.readyPath });
+    return read.times;
+  };
+
+  /** This function adds one ready time to the file of a program. A failed write gives a warning, and the program continues. */
+  const recordTime = async (unit: Unit, times: readonly ReadyTime[], time: ReadyTime, keep: number): Promise<void> => {
+    try {
+      await ports.files.write(unit.readyPath, readyTimesText(addReadyTime(times, time, keep)));
+    } catch (error) {
+      say("warn", `the ready time of ${unit.spec.name} was not written`, { program: unit.spec.name, file: unit.readyPath, error });
+    }
+  };
+
+  const probe = async (unit: Unit, child: ChildHandle, ready: ReadySpec, spawnedAt: number): Promise<void> => {
+    const measure = ready.measured;
+    const rule = measure === undefined ? null : windowRule(ready, measure);
+    const times = rule === null ? [] : await readyTimes(unit);
+    if (unit.child !== child || stopping) return;
+    let windowMs = readyWindowMs(ready, unit.missed);
+    if (rule !== null) {
+      const window = measuredWindowMs(times, rule);
+      windowMs = window.ms;
+      say("info", `${unit.spec.name} has a ready window of ${windowMs} ms, from ${window.measured} ready times and ${window.missed} missed starts`, {
+        program: unit.spec.name,
+        pid: child.pid,
+        window: { value: windowMs, unit: "ms" },
+        measured: window.measured,
+        missed: window.missed,
+      });
+    }
+    const deadline = ports.clock.now() + windowMs;
     const attempt = async (): Promise<void> => {
       if (unit.child !== child || stopping) return;
       const result = await probeOnce(ready.probe, ms(ready.timeout), ports);
       if (unit.child !== child || stopping) return;
       if (result.ok) {
+        if (rule !== null) void recordTime(unit, times, { at: new Date(ports.wall()).toISOString(), ms: ports.clock.now() - spawnedAt }, rule.keep);
         markReady(unit, child);
         return;
       }
       unit.detail = result.why;
       if (ports.clock.now() >= deadline) {
-        unit.reason = `it was not ready in ${ms(ready.within)} ms (${result.why})`;
+        unit.missed += 1;
+        let next = readyWindowMs(ready, unit.missed);
+        if (rule !== null) {
+          // the start needed more time than its window, thus its time is its window or more
+          const missed: ReadyTime = { at: new Date(ports.wall()).toISOString(), ms: Math.max(windowMs, ports.clock.now() - spawnedAt), missed: true };
+          next = measuredWindowMs(addReadyTime(times, missed, rule.keep), rule).ms;
+          void recordTime(unit, times, missed, rule.keep);
+        }
+        unit.reason = `it was not ready in ${windowMs} ms (${result.why})`;
         unit.detail = unit.reason;
-        say("warn", `${unit.spec.name} is not ready in its time, thus it stops`, { program: unit.spec.name, pid: child.pid, why: result.why });
+        say("warn", `${unit.spec.name} is not ready in its time, thus it stops`, {
+          program: unit.spec.name,
+          pid: child.pid,
+          why: result.why,
+          window: { value: windowMs, unit: "ms" },
+          next: { value: next, unit: "ms" },
+        });
         void stagedStop(unit, child);
         return;
       }
@@ -451,6 +733,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     if (unit.child !== child) return;
     clearTimers(unit);
     unit.child = null;
+    unit.exit = { code, signal };
     for (const waiter of unit.waiters.splice(0)) waiter();
     if (child.pid !== null) void removeDiscovery(unit.discoveryPath, ports, child.pid);
     void unit.lock?.update(null).catch(() => {});
@@ -465,8 +748,53 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     later(unit, "backoff");
   };
 
+  /**
+   * This function awaits the hook `beforeStart` of the options. A hook that throws or rejects gives a warning. A hook that
+   * passes `beforeStartLimit` gives a warning. The stop of the group ends the wait at once.
+   */
+  const beforeStart = async (unit: Unit, detail: string | null): Promise<void> => {
+    const hook = options.beforeStart;
+    if (hook === undefined) return;
+    const name = unit.spec.name;
+    const start: ProgramStart = {
+      group: spec.name,
+      program: name,
+      restarts: unit.restarts,
+      attempt: unit.retry?.attempts ?? 0,
+      exit: unit.exit,
+      detail,
+      signal: abort.signal,
+    };
+    const cancels: Cancel[] = [];
+    const outcome = await Promise.race<"done" | "late" | "stop">([
+      (async () => {
+        try {
+          await hook(start);
+        } catch (error) {
+          say("warn", `the hook before the start of ${name} failed, thus ${name} starts`, { program: name, error });
+        }
+        return "done" as const;
+      })(),
+      new Promise<"late">((resolve) => {
+        // the start awaits this limit, thus it keeps the process alive
+        if (limit !== undefined) cancels.push(ports.clock.after(ms(limit), () => resolve("late")));
+      }),
+      new Promise<"stop">((resolve) => {
+        const onAbort = (): void => resolve("stop");
+        if (abort.signal.aborted) resolve("stop");
+        abort.signal.addEventListener("abort", onAbort, { once: true });
+        // a long life of restarts adds no listeners to the signal
+        cancels.push(() => abort.signal.removeEventListener("abort", onAbort));
+      }),
+    ]);
+    for (const cancel of cancels) cancel();
+    if (outcome === "late" && limit !== undefined)
+      say("warn", `the hook before the start of ${name} did not end in ${ms(limit)} ms, thus ${name} starts`, { program: name, limit: { value: ms(limit), unit: "ms" } });
+  };
+
   const launch = async (unit: Unit): Promise<void> => {
     unit.phase = "starting";
+    const before = unit.detail;
     unit.detail = null;
     const name = unit.spec.name;
     if (unit.lock === null) {
@@ -484,6 +812,15 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       unit.lock = taken.lock;
     }
     const lock = unit.lock;
+    // without a hook, the start keeps its sequence of awaits
+    if (options.beforeStart !== undefined) {
+      await beforeStart(unit, before);
+      if (stopping) {
+        await lock.release();
+        unit.lock = null;
+        return;
+      }
+    }
     const env = await environment(unit);
     if (stopping) {
       await lock.release();
@@ -491,6 +828,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       return;
     }
     const child = ports.processes.spawn({ program: unit.spec.program, args: unit.spec.args ?? [], cwd: unit.spec.cwd, env, ipc: unit.spec.ipc ?? false });
+    const spawnedAt = ports.clock.now();
     const startedAt = ports.wall();
     unit.child = child;
     child.onOutput((_stream, chunk) => unit.log?.write(chunk));
@@ -513,7 +851,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     if (unit.child !== child) await removeDiscovery(unit.discoveryPath, ports, pid);
     if (unit.child !== child || stopping) return;
     if (unit.spec.ready === undefined) markReady(unit, child);
-    else probe(unit, child, unit.spec.ready);
+    else await probe(unit, child, unit.spec.ready, spawnedAt);
   };
 
   /** This function waits for the end of a child, for at most `wait` milliseconds. It tells if the child ended. */

@@ -1,20 +1,24 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { type AddressInfo, connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { templated } from "@mark1russell7/harness";
+import { schedule } from "@mark1russell7/rigor-chaos";
 import { RUNS } from "./catalog.ts";
 import {
   LADDER_CELLS,
   REFERENCE_BUILD,
+  REFERENCE_FILES,
   RUNGS,
+  VOID_MARGIN,
   activeOf,
   decidingCount,
   durationOf,
   ladderStreams,
+  plannedOf,
   procedureRequest,
   referenceHop,
   tenantName,
@@ -31,13 +35,19 @@ describe("the rungs of the ladder", () => {
     expect(RUNGS.map(activeOf)).toEqual([1, 1, 10, 100]);
   });
 
-  it("gives each rung enough arrivals in its counted runs to decide, and runs of 5 s at least", () => {
+  it("gives each rung enough planned arrivals to decide with 2 void runs, and runs of 5 s at least", () => {
     for (const rung of RUNGS) {
-      const arrivals = RUNS * activeOf(rung) * 10 * (durationOf(rung) / 1000);
-      expect(arrivals).toBeGreaterThanOrEqual(decidingCount(1 - rung.availability));
+      // the arrivals of one run, from the schedules that the client of the harness follows
+      const each = ladderStreams(rung).reduce((sum, stream) => sum + schedule(stream.plan.profile, stream.plan.options).times.length, 0);
+      expect(each).toBe(plannedOf(rung, durationOf(rung)));
+      expect((RUNS - VOID_MARGIN) * each).toBeGreaterThanOrEqual(decidingCount(1 - rung.availability));
       expect(durationOf(rung)).toBeGreaterThanOrEqual(5_000);
+      // a run 1 s shorter does not hold the count, unless the run is at its shortest
+      if (durationOf(rung) > 5_000) expect((RUNS - VOID_MARGIN) * plannedOf(rung, durationOf(rung) - 1_000)).toBeLessThan(decidingCount(1 - rung.availability));
     }
-    expect(RUNGS.map(durationOf)).toEqual([5_000, 7_000, 5_000, 5_000]);
+    expect(VOID_MARGIN).toBe(2);
+    // the first records of the ladder planned 58, 483 and 5,051 arrivals at 5 s (SYS-93)
+    expect([RUNGS[0]!, RUNGS[2]!, RUNGS[3]!].map((each) => plannedOf(each, 5_000))).toEqual([58, 483, 5_051]);
   });
 
   it("gives one stream for each active tenant, each with its own seed, at 10 requests each second", () => {
@@ -58,6 +68,22 @@ describe("the hop of the reference service", () => {
   it("builds from the reference package, with a lockfile beside the manifest", () => {
     expect(REFERENCE_BUILD).toMatchObject({ kind: "build", dockerfile: "image/Dockerfile" });
     expect(REFERENCE_BUILD.files).toEqual(expect.arrayContaining(["image/package.json", "image/npm-lock.json", "src/main.ts"]));
+  });
+
+  // the image copies named files: the cells of SYS-93 needed service.ts, which the first list did not have
+  it("copies each source that main.ts imports, and the Dockerfile copies the same sources", () => {
+    const sources = new Set<string>();
+    const visit = (file: string) => {
+      if (sources.has(file)) return;
+      sources.add(file);
+      const text = readFileSync(fileURLToPath(new URL(`../../reference/${file}`, import.meta.url)), "utf8");
+      for (const match of text.matchAll(/from "\.\/([\w-]+\.ts)"/g)) visit(`src/${match[1]}`);
+    };
+    visit("src/main.ts");
+    expect(REFERENCE_FILES.filter((file) => file.startsWith("src/")).sort()).toEqual([...sources].sort());
+    const dockerfile = readFileSync(fileURLToPath(new URL("../../reference/image/Dockerfile", import.meta.url)), "utf8");
+    const copied = /^COPY (src\/.+) \.\/src\/$/m.exec(dockerfile)?.[1]?.split(" ") ?? [];
+    expect(copied.sort()).toEqual([...sources].sort());
   });
 
   it("writes the address of the replica set and each tenant of the rung into its files", () => {

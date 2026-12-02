@@ -10,14 +10,16 @@ import { laterMove } from "./fabric.ts";
 import { groupOnce, openGroupLab } from "./group.ts";
 import type { FaultOptions, Lab, Manifest, Probe } from "./lab.ts";
 import { openLab } from "./lab.ts";
-import { LOAD_PATH, SCHEDULE_PATH, loadPlanOf } from "./load.ts";
+import { LOAD_PATH, SCHEDULE_PATH, loadEnds, loadPlanOf } from "./load.ts";
 import type { Measured } from "./observe.ts";
 import { jitterOf, measure, socketOf } from "./observe.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
+import type { ResourceReader, ResourceReading } from "./resources.ts";
 import { clusterOnce, openClusterLab } from "./cluster.ts";
 import { kafkaOnce, kafkaPauseOnce, openKafkaLab } from "./kafka.ts";
 import { openStandby, pairOnce } from "./standby.ts";
-import { readCpu, stealShare } from "./substrate.ts";
+import { readCpu, readCpus, runCpusOf, stealShare } from "./substrate.ts";
+import type { CpuLists, CpuStates } from "./substrate.ts";
 import type { Verdict } from "./verdict.ts";
 import { STEPS, noiseOf, verdictOf } from "./verdict.ts";
 
@@ -285,7 +287,7 @@ const beforeOnce = async (lab: Lab, cell: Cell, environment: number, index: numb
   const fault = await lab.fault(kind, faultAt, options);
   let probe: Probe | undefined;
   try {
-    probe = await lab.probe(probeArgs(cell, lab));
+    probe = await lab.probe(probeArgs(cell, lab), undefined, cell.cgroup);
     const started = probe;
     // the topology too: a band can be on the socket that a hop opens toward the target
     const current = (): Run => ({
@@ -409,7 +411,7 @@ const once = async (
     ...(plan === undefined ? [] : [{ content: JSON.stringify(plan), target: SCHEDULE_PATH }]),
     ...(load === undefined ? [] : [{ content: load.content, target: LOAD_PATH }]),
   ];
-  const probe = await lab.probe(probeArgs(cell, lab), files.length === 0 ? undefined : files);
+  const probe = await lab.probe(probeArgs(cell, lab), files.length === 0 ? undefined : files, cell.cgroup, cell.clientLimits);
   const server = cell.observer === "server";
   const peer = server
     ? { freeze: () => probe.freeze(), thaw: () => probe.thaw() }
@@ -446,8 +448,21 @@ const once = async (
   // a target with a named process freezes by SIGSTOP, with stamps, and a hold thaws it at its instant
   const signalled = !server && cell.target.program !== undefined;
   let thawing: Promise<{ t0: number; t1: number }> | null = null;
+  // the readings of the target bracket the work of the run: the client is ready, and it sent nothing
+  let reader: ResourceReader | undefined;
+  let start: ResourceReading | undefined;
+  let end: ResourceReading | undefined;
+  // the states of the CPUs at the two readings give the CPU shares in the window of the readings
+  const lists = cpuListsOf(cell);
+  let cpusAtStart: ReadonlyMap<number, CpuStates> | null = null;
+  let cpusAtEnd: ReadonlyMap<number, CpuStates> | null = null;
   try {
     await probe.until(["ready"], 15_000);
+    if (cell.resources !== undefined) {
+      reader = await lab.resources(cell.resources);
+      start = await reader.read();
+      cpusAtStart = readCpusFor(lists);
+    }
     if (dry) {
       if (cell.probe.mode !== "idle") await go();
       await sleep(500);
@@ -656,9 +671,9 @@ const once = async (
           const moved = laterMove(fabricOf().routes.slice(routesFrom), fault?.t0 ?? 0);
           heal = moved === null ? null : { t0: moved, t1: moved };
         } else if (prediction.detects === null) {
-          // a distribution: the stream ends by itself, or the connection does
+          // a distribution: the client ends by itself, or its one connection does when it has no streams
           const window = valueIn(prediction.window, "s") * 1_000;
-          await probe.until(["done", "error", "eof", "deadline"], window).catch(() => undefined);
+          await probe.until(loadEnds(cell.probe.streams), window).catch(() => undefined);
         } else if (prediction.detects) {
           // a band whose reference can come late ends later: the run waits for its latest end
           const within = latestEndOf(prediction) * 2_000 + 10_000;
@@ -704,12 +719,18 @@ const once = async (
         await sleep(TAIL_MS);
       }
     }
+    if (reader !== undefined) {
+      end = await reader.read();
+      cpusAtEnd = readCpusFor(lists);
+    }
   } finally {
     await probe.stop();
+    await reader?.stop();
   }
   // the prober drains its ring each 20 ms. Its next clock line closes the records of the run
   const settled = await lab.settle();
   const lost = settled === null ? null : settled - lostBefore;
+  const cpus = runCpusOf(lists, cpusAtStart, cpusAtEnd);
   return {
     environment,
     index,
@@ -726,6 +747,9 @@ const once = async (
     ...(lab.fabric === undefined || sessions === undefined
       ? {}
       : { fabric: { routes: lab.fabric.routes.slice(routesFrom), established: { before: sessions, after: await lab.fabric.sessions() } } }),
+    ...(reader === undefined || start === undefined || end === undefined
+      ? {}
+      : { resources: { start, end, series: [...reader.series], ...(cpus === null ? {} : { cpus }) } }),
   };
 };
 
@@ -757,13 +781,30 @@ const line = (cell: Cell, run: Run, read: Measured): string =>
   `${read.elapsed === null ? "" : ` ${read.elapsed.value} s`}` +
   `${read.void === null ? "" : ` (void: ${read.void})`}`;
 
-/** This function adds to a run the share of the CPU that the host took while the run operated. */
-const withSteal = async (work: () => Promise<Run>): Promise<Run> => {
+/** This function gives the `cpuset` lists of the target and of the client of a cell. */
+const cpuListsOf = (cell: Cell): CpuLists => ({
+  ...(cell.target.limits?.cpuset === undefined ? {} : { target: cell.target.limits.cpuset }),
+  ...(cell.clientLimits?.cpuset === undefined ? {} : { client: cell.clientLimits.cpuset }),
+});
+
+/** This function reads the states of each CPU, only for a cell with a `cpuset` list. */
+const readCpusFor = (lists: CpuLists): ReadonlyMap<number, CpuStates> | null =>
+  lists.target === undefined && lists.client === undefined ? null : readCpus();
+
+/**
+ * This function adds to a run the share of the CPU that the host took while the run operated. It also
+ * adds the CPU shares of the CPU sets of the target and of the client (`RunCpus`).
+ */
+const withCpu = async (cell: Cell, work: () => Promise<Run>): Promise<Run> => {
+  const lists = cpuListsOf(cell);
   const before = readCpu();
+  const first = readCpusFor(lists);
   const run = await work();
   const after = readCpu();
+  const last = readCpusFor(lists);
   const steal = before === null || after === null ? null : stealShare(before, after);
-  return steal === null ? run : { ...run, steal };
+  const cpus = runCpusOf(lists, first, last);
+  return { ...run, ...(steal === null ? {} : { steal }), ...(cpus === null ? {} : { cpus }) };
 };
 
 /**
@@ -783,12 +824,12 @@ const inEnvironment = async (
   if (cell.cluster !== undefined) return inClusterEnvironment(cell, environment, count, say);
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
-  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology);
+  // the setup of the target comes before the hops: a hop can connect to the target at its start
+  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup);
   try {
     // the settings of the target first: Redis applies tcp-keepalive to a client when it accepts it
     const settings = await lab.configure(cell.targetSettings ?? {});
     const targetSysctls = await lab.targetSysctl(cell.targetSysctls ?? {});
-    if (cell.targetSetup !== undefined) await lab.setup(cell.targetSetup);
     // netem and a length match act on segments only when TSO, GSO and GRO are off on the two ends,
     // and on the hop that the fault is at
     if (cell.fault === "mtu-blackhole" || cell.fault === "netem") {
@@ -812,12 +853,12 @@ const inEnvironment = async (
       );
     // each run records the jitter of its program, which sets the window of its pairings
     const timed = (run: Run): Run => ({ ...run, jitter: jitterOf(cell, run), ...(missing === undefined ? {} : { missing }) });
-    const warmed = timed(await withSteal(() => once(lab, cell, environment, -1, endsEnvironment(cell))));
+    const warmed = timed(await withCpu(cell, () => once(lab, cell, environment, -1, endsEnvironment(cell))));
     const warmup: Run = { ...warmed, warmup: true };
     say(line(cell, warmup, measure(cell, warmup)));
     const runs: Run[] = [];
     for (let index = 0; index < count; index += 1) {
-      const run = timed(await withSteal(() => once(lab, cell, environment, index)));
+      const run = timed(await withCpu(cell, () => once(lab, cell, environment, index)));
       runs.push(run);
       say(line(cell, run, measure(cell, run)));
     }

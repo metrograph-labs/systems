@@ -2,6 +2,9 @@ import type { KernelRecord } from "@mark1russell7/prober";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Profile, Schedule, ScheduleOptions } from "@mark1russell7/rigor-chaos";
+import { connectionsProblems } from "./load.ts";
+import type { ResourceOptions, ResourceReading } from "./resources.ts";
+import { limitsProblems } from "./resources.ts";
 
 export type { KernelRecord };
 
@@ -937,12 +940,132 @@ export type Prediction =
       readonly pause?: PausePrediction;
       /** These are the limits of an open-loop cell (`Cell.probe.plan`). Without them, its load is a measurement. */
       readonly load?: LoadPrediction;
+      /**
+       * This record is the law of the memory controller of the client cgroup: its throttle above
+       * `memory.high`, or the victim of its OOM killer. A value outside it is a finding of its run.
+       */
+      readonly memory?: MemoryPrediction;
+      /**
+       * This record is the law of the qdisc at the root of the interface of the client. It gives the
+       * time that each datagram leaves the qdisc, or its drop. A value outside it is a finding of its run.
+       */
+      readonly egress?: EgressPrediction;
     };
 
 /** A queue band is a time from one line of a queue cell to another line, with its two bounds. */
 export interface QueueBand {
   readonly low: Quantity;
   readonly high: Quantity;
+}
+
+/** These are the limits of the cgroup of a memory cell, in pages. A null limit reads `max`. */
+export interface MemoryLimits {
+  readonly high: number | null;
+  readonly max: number | null;
+  /** This count is `memory.swap.max` in pages. */
+  readonly swap: number;
+  /** This count is the bytes of one page. */
+  readonly page: number;
+}
+
+/** This entry gives the band of a step whose charge leaves the usage of the cgroup at `usage` pages. It also gives the events `high` of that charge. */
+export interface MemoryStep {
+  readonly usage: number;
+  readonly band: QueueBand;
+  readonly high: number;
+}
+
+/**
+ * This prediction is the throttle of one task that grows above `memory.high`. It reads the lines of
+ * the memory client. Each step touches one batch of pages, thus it charges one batch, and the task
+ * pays the debt of that charge in the step.
+ */
+export interface MemoryThrottlePrediction {
+  readonly kind: "throttle";
+  readonly limits: MemoryLimits;
+  /** This count is the HZ of the kernel that the bands are for. A run on another HZ is void. */
+  readonly hz: number;
+  /** This count is the pages of one charge, and of one step. */
+  readonly batch: number;
+  /** This usage is where the growth ends, in pages. */
+  readonly until: number;
+  /** This usage is the lowest whose charge sleeps. */
+  readonly sleepFrom: number;
+  /** This usage is the lowest whose sleep is the cap of 2 s. */
+  readonly capFrom: number;
+  /** This count is the pages that the usage at a charge can be above the usage after its step. */
+  readonly drift: number;
+  /** This band is a step whose charge does not leave the usage above `memory.high`. */
+  readonly quiet: QueueBand;
+  /**
+   * These entries are the steps from the first usage above `memory.high` to `capFrom`, one each
+   * `batch` pages. A step above the last entry has the band of the last entry.
+   */
+  readonly steps: readonly MemoryStep[];
+  /** This share is the least part of the steps above `memory.high` that the judge reads. A run with less is void. */
+  readonly read: number;
+}
+
+/** This task is one process of an OOM cell: its name, the pages that it touches, its `oom_score_adj`, and its end. */
+export interface MemoryOomTask {
+  readonly name: string;
+  readonly pages: number;
+  readonly adj: number;
+  readonly outcome: "held" | "killed";
+}
+
+/**
+ * This prediction is the victim of the OOM killer of one cgroup. The memory client starts each task
+ * in order, and each task touches its pages. The last task takes the usage to `memory.max`.
+ */
+export interface MemoryOomPrediction {
+  readonly kind: "oom";
+  readonly limits: MemoryLimits;
+  readonly tasks: readonly MemoryOomTask[];
+  /** This count is the rise of the event `oom_kill` of the cgroup. */
+  readonly kills: number;
+}
+
+/** This prediction is the law of the memory controller of one cgroup. */
+export type MemoryPrediction = MemoryThrottlePrediction | MemoryOomPrediction;
+
+/** This burst is one group of datagrams of an egress cell, which the client sends back to back. */
+export interface EgressBurst {
+  /** This time is the start of the burst after the start of the first burst. */
+  readonly at: Quantity;
+  readonly count: number;
+  /** This count is the bytes of the UDP payload of each datagram. An IPv4 frame has 42 bytes more. */
+  readonly payload: number;
+}
+
+/**
+ * This law is the end of one datagram in the qdisc. A datagram that leaves has a band from the first
+ * arrival of its burst in the qdisc. A dropped datagram names the limit that drops it.
+ */
+export type EgressPacketLaw =
+  | { readonly kind: "sent"; readonly left: QueueBand }
+  | { readonly kind: "dropped"; readonly why: "limit" | "size" };
+
+/**
+ * This prediction is the law of the qdisc at the root of the interface of the client. It reads the
+ * lines of the egress client. The client sets the qdisc with `tc`, and it sends bursts of UDP datagrams to
+ * the sink of the target. The kernel stamps each datagram when the qdisc takes it (SCHED) and when
+ * the device takes it from the qdisc (SND).
+ */
+export interface EgressPrediction {
+  /** These words set the qdisc, as `tc qdisc replace dev eth0 root` takes them. */
+  readonly qdisc: string;
+  /** This name is the kind of qdisc that `tc` reads back. A run with another kind is void. */
+  readonly kind: string;
+  readonly bursts: readonly EgressBurst[];
+  /** These laws are one for each datagram, in the order of the sends. */
+  readonly packets: readonly EgressPacketLaw[];
+  /** This time is the most that the arrivals of one burst spread. A run with a wider burst is void. */
+  readonly spread: Quantity;
+  /** This time is the most that a later burst starts off its time. A run with a burst further off is void. */
+  readonly jitter: Quantity;
+  /** This share is the least part of the departures that the judge reads. A run with less is void. */
+  readonly read: number;
 }
 
 /** This prediction tells how one connection of a queue cell ends. */
@@ -1078,9 +1201,24 @@ export interface LoadPlan {
 }
 
 /**
- * A load stream is one connection of the client `load`: its key, its schedule and its requests.
- * Arrival i sends request i modulo the count of requests. Each stream has its own connection, thus
- * a slow stream does not delay the arrivals of another stream.
+ * Load connections tell how the client `load` sends the arrivals of one stream to the server.
+ * - `pipeline` is the default. The stream has one connection, and each arrival goes at its time,
+ *   also when the replies before it are not in. The server can read the requests of a connection
+ *   one at a time, and one read can hold several requests.
+ * - `pool` keeps `size` connections, each with one request in flight at most. A due arrival with no
+ *   idle connection waits for one. That wait is not a lag of the client.
+ * - `fresh` opens a new connection for each arrival at its time, and closes it after the reply.
+ *   The time of the connect is not a lag of the client.
+ */
+export type LoadConnections =
+  | { readonly mode: "pipeline" }
+  | { readonly mode: "pool"; readonly size: number }
+  | { readonly mode: "fresh" };
+
+/**
+ * A load stream is one stream of arrivals of the client `load`: its key, its schedule and its
+ * requests. Arrival i sends request i modulo the count of requests. Each stream has its own
+ * connections, thus a slow stream does not delay the arrivals of another stream.
  */
 export interface LoadStream {
   /** This text names the stream in each line of the client (`k`). Two streams of a cell do not have the same key. */
@@ -1088,6 +1226,8 @@ export interface LoadStream {
   readonly plan: LoadPlan;
   /** These texts are whole HTTP/1.1 requests, each with its head and its body. */
   readonly requests: readonly string[];
+  /** These connections carry the arrivals of the stream. With no value, the stream is a pipeline on one connection. */
+  readonly connections?: LoadConnections;
 }
 
 /** A run stream is the schedule that one stream of the client `load` had in a run. */
@@ -1162,6 +1302,65 @@ export interface Target {
    * and the script of its server.
    */
   readonly subject?: ImageSource;
+  /**
+   * These are the limits of the container of the target: its CPU quota, its CPUs and its memory.
+   * Without them, the target has no limit.
+   */
+  readonly limits?: ContainerLimits;
+}
+
+/**
+ * The CPU shares of a set of CPUs are the shares of each state of its CPU time between two readings of
+ * `/proc/stat` (`cpuShares`). Each share goes from 0 to 1, and the sum of the eight states is 1.
+ */
+export interface CpuShares {
+  /** This list is the CPUs of the set, as `cpuset.cpus` takes it, for example `0` or `1-3`. */
+  readonly cpus: string;
+  /** This count is the number of CPUs in the set. */
+  readonly count: number;
+  /** This count is the busy cores of the set: the count times the share of the states that are not `idle` or `iowait`. */
+  readonly busy: number;
+  /** This share is the time of processes in user mode, with the time of guests. */
+  readonly user: number;
+  /** This share is the time of processes with a low priority in user mode. */
+  readonly nice: number;
+  /** This share is the time of processes in kernel mode. */
+  readonly system: number;
+  /** This share is the time with no work. */
+  readonly idle: number;
+  /** This share is the time with no work while a read or a write of a disk waited. */
+  readonly iowait: number;
+  /** This share is the time of hardware interrupts. */
+  readonly irq: number;
+  /** This share is the time of software interrupts, for example the packets of the network. */
+  readonly softirq: number;
+  /** This share is the time that the host gave to another guest while this one had work. */
+  readonly steal: number;
+}
+
+/**
+ * The run CPUs are the CPU shares of the CPU set of the target and of the client in one run. The time of
+ * a CPU outside the cgroup of its container is in them too, for example `softirq` and other processes.
+ */
+export interface RunCpus {
+  /** These are the shares of the CPUs of `Target.limits.cpuset`. */
+  readonly target?: CpuShares;
+  /** These are the shares of the CPUs of `Cell.clientLimits.cpuset`. */
+  readonly client?: CpuShares;
+}
+
+/**
+ * These are the limits of one container of a lab, as Docker writes them into the cgroup of the
+ * container. A measurement of the cost of a server gives the server a CPU limit and a memory
+ * limit. It keeps the client on other CPUs.
+ */
+export interface ContainerLimits {
+  /** This count is the CPUs that the container can use, for example 1 or 0.5. It becomes the quota of `cpu.max`. */
+  readonly cpus?: number;
+  /** This list is the CPUs that the kernel puts the container on, as `cpuset.cpus` takes it: `0`, `2-3` or `0,2`. */
+  readonly cpuset?: string;
+  /** This amount is the memory limit of the container (`memory.max`), for example 512 MiB. The container gets no swap. */
+  readonly memory?: Quantity;
 }
 
 /**
@@ -1169,6 +1368,7 @@ export interface Target {
  * package of the harness, and in the package of the prober for `harness`. `grpc-go` is a server of
  * grpc-go and `etcd` is etcd on Alpine: each is a subject of a target (`Target.subject`).
  * `docker-proxy` is the userland proxy of Docker Engine 29.1.5, the program of a proxy hop.
+ * `lazyfs` is the FUSE file system LazyFS with Node.js 24, the image of the disk tier (`openDiskLab`).
  */
 export type Shipped =
   | "harness"
@@ -1186,7 +1386,8 @@ export type Shipped =
   | "router"
   | "pgbouncer"
   | "pgpool"
-  | "docker-proxy";
+  | "docker-proxy"
+  | "lazyfs";
 
 /**
  * An image source tells where an image comes from, as data. The harness resolves each kind to an
@@ -1327,13 +1528,15 @@ export interface ClientImage {
   readonly command: readonly string[];
   /**
    * These capabilities are added to the default set of the container of the client. A read of the
-   * statistics of conntrack over netlink needs NET_ADMIN in the namespace of the client.
+   * statistics of conntrack over netlink needs NET_ADMIN in the namespace of the client. A task that
+   * lowers its own `oom_score_adj` needs SYS_RESOURCE. A lock of more pages than `RLIMIT_MEMLOCK`
+   * needs IPC_LOCK.
    */
   readonly capabilities?: readonly ClientCapability[] | undefined;
 }
 
 /** These are the capabilities that a client image can get. */
-export const CLIENT_CAPABILITIES = ["NET_ADMIN"] as const;
+export const CLIENT_CAPABILITIES = ["IPC_LOCK", "NET_ADMIN", "SYS_RESOURCE"] as const;
 export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
 
 /**
@@ -1456,6 +1659,24 @@ export interface Cell {
    * not have one makes the cell void (rule 8 of the environments).
    */
   readonly hostSysctls?: readonly HostSysctl[];
+  /**
+   * These are the files of the client cgroup by name, with the value that each one reads after its
+   * write: for example `memory.high` in bytes. The harness writes them after
+   * the container starts, and then it makes the file `/tmp/cgroup` in it.
+   */
+  readonly cgroup?: Readonly<Record<string, string>>;
+  /**
+   * These are the limits of the container of the client in each run: its CPU quota, its CPUs and its
+   * memory. A measurement of the cost of a target puts the client on other CPUs than the target.
+   * Without them, the client has no limit.
+   */
+  readonly clientLimits?: ContainerLimits;
+  /**
+   * These options start a reader of the resources of the target in each run (`Lab.resources`). The
+   * run then keeps a reading when its client is ready, a reading at its end, and the series of the
+   * reader (`Run.resources`). Without them, a run reads no resources.
+   */
+  readonly resources?: ResourceOptions;
   readonly prediction: Prediction;
   /** This side is the side whose detection the cell measures. Without it, the side is the client. */
   readonly observer?: Observer;
@@ -1584,11 +1805,18 @@ export const isHopPlace = (place: FaultPlace | undefined): place is HopPlace =>
  * environments of the cell can operate. A value of the host is the same for each environment of the
  * host. Thus a cell with sysctls of the host operates one environment at a time. Otherwise, a lab
  * reads the value of a different lab as its value before, and the restore does not give back the host.
+ * A bad value of the connections of a load stream is also a problem, before a lab opens.
  */
-export const environmentProblems = (cell: Cell): string[] =>
-  (cell.hostSysctls?.length ?? 0) > 0 && (cell.concurrency ?? 1) > 1
+export const environmentProblems = (cell: Cell): string[] => [
+  ...((cell.hostSysctls?.length ?? 0) > 0 && (cell.concurrency ?? 1) > 1
     ? [`${cell.name}: a cell with sysctls of the host operates one environment at a time, not ${cell.concurrency}`]
-    : [];
+    : []),
+  ...(cell.target.limits === undefined ? [] : limitsProblems(cell.target.limits).map((problem) => `${cell.name}: the target: ${problem}`)),
+  ...(cell.clientLimits === undefined ? [] : limitsProblems(cell.clientLimits).map((problem) => `${cell.name}: the client: ${problem}`)),
+  ...(cell.probe.streams ?? []).flatMap((stream) =>
+    stream.connections === undefined ? [] : connectionsProblems(stream.connections).map((problem) => `${cell.name}: the stream ${stream.key}: ${problem}`),
+  ),
+];
 
 /**
  * This function tells if the request of a client goes before the fault of its cell. That is so for a
@@ -1673,6 +1901,14 @@ export interface Run {
    * writes it with its first cell on layer E4.
    */
   readonly steal?: number;
+  /**
+   * These are the CPU shares of the CPUs of the target and of the client in the run, from `/proc/stat`
+   * (`cpuShares`). A run of a plain cell writes the shares of each container with a `cpuset`.
+   *
+   * - The window starts before the client starts, and it ends after the client stops.
+   * - `RunResources.cpus` has the shares in the window of the readings of the resources.
+   */
+  readonly cpus?: RunCpus;
   /** These are the addresses and the namespaces of a topology, which the measurement of a run reads. */
   readonly topology?: RunTopology;
   /** These are the lines of the routers of a topology from the start to the end of the run. */
@@ -1691,6 +1927,25 @@ export interface Run {
   readonly schedule?: Schedule;
   /** These schedules are the ones that the streams of the client `load` had. */
   readonly streams?: readonly RunStream[];
+  /** These are the readings of the resources of the target in a run of a cell with `Cell.resources`. */
+  readonly resources?: RunResources;
+}
+
+/**
+ * These are the readings of the resources of the target in one run. The two readings bracket the
+ * work of the run. The reading `start` comes after the client is ready and before it sends. The
+ * reading `end` comes after the run ended. `resourceChange(start, end)` gives what the target used.
+ */
+export interface RunResources {
+  readonly start: ResourceReading;
+  readonly end: ResourceReading;
+  /** These are the readings of the series of the reader, from its start to its stop. A reader with no period has none. */
+  readonly series: readonly ResourceReading[];
+  /**
+   * These are the CPU shares of the CPUs of the target and of the client between the readings `start`
+   * and `end`. They come from `/proc/stat` (`runCpusOf`). A cell with a `cpuset` writes them.
+   */
+  readonly cpus?: RunCpus;
 }
 
 /** A run route is one change of a route at a leaf of a fabric, on the monotonic clock. */

@@ -5,7 +5,11 @@
 // Sentinels, a replica set whose members elect their own primary, or a cluster of RabbitMQ whose
 // quorum queue elects its leader. A program with its own
 // detector, a WebSocket heartbeat, writes lines that the kernel stamps. The subject of a cell is
-// data: an image pinned by digest, a build context, or an image that the harness ships.
+// data: an image pinned by digest, a build context, or an image that the harness ships. The disk
+// tier applies a disk plan to the files of a program on LazyFS: a power cut loses each write after
+// the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
+// slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
+// fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
 
 export type {
   BuildImage,
@@ -53,11 +57,23 @@ export type {
   KernelRecord,
   Prediction,
   ConntrackPrediction,
+  ContainerLimits,
+  CpuShares,
   HostSysctl,
   LoadBand,
+  LoadConnections,
   LoadPlan,
   LoadStream,
   LoadPrediction,
+  MemoryLimits,
+  MemoryOomPrediction,
+  MemoryOomTask,
+  MemoryPrediction,
+  MemoryStep,
+  MemoryThrottlePrediction,
+  EgressBurst,
+  EgressPacketLaw,
+  EgressPrediction,
   PortsPrediction,
   ProbeEvent,
   ProxyHop,
@@ -80,9 +96,11 @@ export type {
   RunBackup,
   RunDrill,
   DrillRoom,
+  RunCpus,
   RunGroup,
   RunPart,
   RunFabric,
+  RunResources,
   RunRoute,
   RunStream,
   RunTopology,
@@ -119,13 +137,48 @@ export {
 export type { DeliveryReading, DeliveryStream } from "./delivery.ts";
 export { deliveryFinding, deliveryOf, streamEnded, streamOf } from "./delivery.ts";
 export type { EstimateVerdict, LoadJudgement, LoadSpread, LoadVerdict, RunEstimate, RunLoad } from "./load.ts";
-export { CLOSED_TOLERANCE, LOAD_FORMAT, LOAD_PATH, SCHEDULE_PATH, estimateOf, estimateVerdict, loadOf, loadPlanOf, loadVerdict, poolOf, streamsLoadOf } from "./load.ts";
+export { CLOSED_TOLERANCE, LOAD_FORMAT, LOAD_PATH, LOAD_POOL_LIMIT, SCHEDULE_PATH, connectionsProblems, estimateOf, estimateVerdict, loadOf, loadPlanOf, loadVerdict, poolOf, streamsLoadOf } from "./load.ts";
 export type { Crossings, Measured, Outcome, Reordering, RequestReading, SocketPlace } from "./observe.ts";
 export { crossingsOf, jitterOf, measure, reorderingOf, requestOf, socketOf } from "./observe.ts";
 export type { ConntrackReading, StallReading } from "./conntrack.ts";
 export { measureConntrack } from "./conntrack.ts";
-export type { PortsReading } from "./ports.ts";
+export type { MemoryReading, MemoryStepReading, MemoryTaskReading } from "./memory.ts";
+export { measureMemory, stepBand } from "./memory.ts";
+export type { EgressPacketReading, EgressReading } from "./egress.ts";
+export { measureEgress } from "./egress.ts";
+export type { PortsReading, StackChange } from "./ports.ts";
 export { measurePorts } from "./ports.ts";
+export type {
+  HostLimits,
+  ResourceChange,
+  ResourceCpu,
+  ResourceDevice,
+  ResourceLimits,
+  ResourceMemory,
+  ResourceNetwork,
+  ResourceOptions,
+  ResourceReader,
+  ResourceReading,
+  ResourceTraffic,
+} from "./resources.ts";
+export {
+  RESOURCES_EVENT,
+  RESOURCES_PROGRAM,
+  cgroupKeyed,
+  cgroupLimit,
+  cgroupNumber,
+  cpuMaxOf,
+  cpuStatOf,
+  cpusOfList,
+  hostLimitsOf,
+  limitsProblems,
+  memoryStatOf,
+  networkOf,
+  resourceArgs,
+  resourceChange,
+  resourceReadingIn,
+  resourceReadingOf,
+} from "./resources.ts";
 export type { QueueConnectionReading, QueueReading } from "./queue.ts";
 export { measureQueue } from "./queue.ts";
 export type { DriverSocket, DriverStepTime } from "./driver.ts";
@@ -164,9 +217,9 @@ export {
   verdictOf,
 } from "./verdict.ts";
 export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, Manifest, ManifestHop, NetworkFault, Probe, Sibling } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, deviceOf, endpointAfter, harnessRecord, hzOf, openLab, routesOf, shippedClientRecord, templated, toxicBody } from "./lab.ts";
+export { LISTING, PUMP, PUMP_SLACK, buildOf, deviceOf, endpointAfter, harnessRecord, hzOf, openLab, resourceReader, routesOf, shippedClientRecord, templated, toxicBody } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
-export type { ClockPair, FabricLab, FabricParts, LeafViews, RouteLine } from "./fabric.ts";
+export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, SilenceDrops, Spine } from "./fabric.ts";
 export {
   DAEMONS,
   FABRIC_CLIENT,
@@ -177,19 +230,58 @@ export {
   frrConf,
   laterMove,
   leafLacks,
+  leafRouteAfter,
   monotonicAt,
   openFabric,
   routeLine,
   sessionsOf,
+  silenceDrops,
   topologyOf,
 } from "./fabric.ts";
-export type { Cloud, Host, Layer, Substrate, SubstrateSource } from "./substrate.ts";
-export { AWS_FROM, CLOUDS, LAYERS, cloudOf, comparable, readCpu, readHost, stealShare, substrateHere, substrateKey, substrateOf, substrateOn, unpoolable } from "./substrate.ts";
+export type {
+  FabricArrival,
+  FabricControl,
+  FabricFault,
+  FabricFaultKind,
+  FabricGap,
+  FabricImage,
+  FabricLabOptions,
+  FabricLeafRecord,
+  FabricPinnable,
+  FabricRecord,
+  FabricRouteRecord,
+  FabricStamp,
+  FabricStreamRecord,
+  FabricTierLab,
+} from "./fabric-tier.ts";
+export {
+  FABRIC_RECORD_FORMAT,
+  FABRIC_SINK_SCRIPT,
+  FABRIC_STREAM_IMAGE,
+  FABRIC_STREAM_INTERVAL_MS,
+  FABRIC_STREAM_PORT,
+  FABRIC_STREAM_SCRIPT,
+  FABRIC_TIER_FAULTS,
+  FABRIC_TIER_TIMERS,
+  arrivalOf,
+  fabricFaultProblems,
+  fabricRecordProblems,
+  fabricStreamOf,
+  openFabricLab,
+  runFabricFault,
+} from "./fabric-tier.ts";
+export type { Layer, LayerFacts, LayerState, Limit, RigTerm, RigTermCell } from "./layers.ts";
+export { LAYERS, LAYER_FACTS, LAYER_RIG_ENV, LIMITS, RIG_TERMS, TOXIC_RIG_TERMS, layerOf, limitsOf, rigTermsOf } from "./layers.ts";
+export type { Cloud, Host, Substrate, SubstrateSource } from "./substrate.ts";
+export { AWS_FROM, CLOUDS, CPU_STATES, cloudOf, comparable, cpuShares, readCpu, readCpus, readHost, runCpusOf, stealShare, substrateHere, substrateKey, substrateOf, substrateOn, unpoolable } from "./substrate.ts";
+export type { CpuLists, CpuState, CpuStates } from "./substrate.ts";
 export type { BuildRecord, ImagePlan } from "./image.ts";
 export type { ContextFile } from "./locks.ts";
-export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmVersions, versionsOf } from "./locks.ts";
+export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { testLogger } from "../testing.ts";
 import type { FakeHost } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";
-import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec } from "./group.ts";
-import { groupProblems, startOrder, superviseGroup } from "./group.ts";
+import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec, ProgramStart } from "./group.ts";
+import { groupProblems, nextReadyWindow, readyTimesPath, startOrder, SUPERVISOR_NOTE, superviseGroup, supervisorNote } from "./group.ts";
 import { lockText, parseLockOwner } from "./lock.ts";
 import type { HostPorts } from "./ports.ts";
 
@@ -158,6 +158,34 @@ describe("superviseGroup starts each program after its programs are ready", () =
 });
 
 describe("superviseGroup starts a program again after it stops", () => {
+  it("writes its lines about a program into the log of that program with notesInLog, thus the end of the log tells the stop", async () => {
+    const at = new Date(1_000_000_000_000).toISOString();
+    const host = fakeHost();
+    const group = superviseGroup(one({ name: "worker", program: "/bin/worker", restart: quick }), host.ports, { notesInLog: true });
+    group.start();
+    await host.settle();
+    host.children[0]?.output("stdout", "worker up\n");
+    host.children[0]?.exit(1);
+    await host.settle();
+    const lines = host.text("/state/logs/worker.log")?.split("\n") ?? [];
+    expect(lines).toContain("worker up");
+    expect(lines).toContain(`${at} ${SUPERVISOR_NOTE}warn: worker stopped: it exited with the code 1`);
+    expect(lines.at(-2)).toBe(`${at} ${SUPERVISOR_NOTE}info: worker starts again in 1000 ms`);
+    // The default writes only the output of the program.
+    const plain = fakeHost();
+    const quiet = superviseGroup(one({ name: "worker", program: "/bin/worker", restart: quick }), plain.ports);
+    quiet.start();
+    await plain.settle();
+    plain.children[0]?.output("stdout", "worker up\n");
+    plain.children[0]?.exit(1);
+    await plain.settle();
+    expect(plain.text("/state/logs/worker.log")).toBe("worker up\n");
+  });
+
+  it("gives a note of one line, also for a message with line breaks", () => {
+    expect(supervisorNote(0, "warn", "a\r\nb\nc")).toBe(`1970-01-01T00:00:00.000Z ${SUPERVISOR_NOTE}warn: a b c\n`);
+  });
+
   it("waits the backoff of the retrier, and resets it after the program is ready for resetAfter", async () => {
     const logger = testLogger();
     const host = fakeHost({ logger });
@@ -242,6 +270,216 @@ describe("superviseGroup starts a program again after it stops", () => {
     });
   });
 
+  /** This function moves the clock in steps of 100 ms until the host has `count` signals, or 100 s go by. */
+  const untilSignals = async (host: FakeHost, count: number): Promise<void> => {
+    for (let steps = 0; steps < 1000 && host.signals.length < count; steps += 1) await step(host, 100);
+  };
+  const slowReady = { probe: { kind: "tcp", port: 9000 }, interval: ms(100), timeout: ms(50), within: ms(300) } as const;
+  const missedIn = (window: number): string => `it was not ready in ${window} ms (no TCP connection to 127.0.0.1:9000 in 50 ms), then it exited with the code 0`;
+
+  it("makes the ready window longer after each start that is not ready in it, to its cap, and a ready start sets it back", async () => {
+    const host = fakeHost();
+    host.polite = true;
+    const group = superviseGroup(
+      one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, grow: { factor: 2, cap: ms(1000) } }, restart: quick }),
+      host.ports,
+    );
+    group.start();
+    await host.settle();
+    const details: Array<string | null> = [];
+    for (let stops = 1; stops <= 4; stops += 1) {
+      await untilSignals(host, stops);
+      details.push(group.states()[0]!.detail);
+    }
+    expect(details).toEqual([missedIn(300), missedIn(600), missedIn(1000), missedIn(1000)]);
+    host.tcp.add("127.0.0.1:9000");
+    for (let steps = 0; steps < 1000 && phases(group)["slow"] !== "ready"; steps += 1) await step(host, 100);
+    expect(phases(group)).toEqual({ slow: "ready" });
+    host.tcp.delete("127.0.0.1:9000");
+    host.children.at(-1)?.exit(1);
+    await host.settle();
+    await untilSignals(host, 5);
+    expect(group.states()[0]!.detail).toBe(missedIn(300));
+  });
+
+  it("keeps the ready window of each start without a growth", async () => {
+    const host = fakeHost();
+    host.polite = true;
+    const group = superviseGroup(one({ name: "slow", program: "/bin/slow", ready: slowReady, restart: quick }), host.ports);
+    group.start();
+    await host.settle();
+    await untilSignals(host, 1);
+    expect(group.states()[0]!.detail).toBe(missedIn(300));
+    await untilSignals(host, 2);
+    expect(group.states()[0]!.detail).toBe(missedIn(300));
+  });
+
+  it("refuses a ready growth with a factor of 1 or less, or a cap that is not a time of `within` or more", () => {
+    const of = 'the program "slow"';
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, grow: { factor: 1, cap: ms(200) } } }))).toEqual([
+      `${of}: the factor of the ready growth is not a finite number above 1`,
+      `${of}: the cap of the ready growth is shorter than the within of the probe`,
+    ]);
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, grow: { factor: Number.NaN, cap: { value: 1, unit: "MB" } } } }))).toEqual([
+      `${of}: the factor of the ready growth is not a finite number above 1`,
+      `${of}: the cap of the ready growth is not a time above zero`,
+    ]);
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, grow: { factor: 1.5, cap: ms(300) } } }))).toEqual([]);
+  });
+
+  const READY_FILE = "/state/slow.ready.json";
+  const ADDRESS = "127.0.0.1:9000";
+  const s = (value: number): Quantity => ({ value, unit: "s" });
+  const timesOf = (host: FakeHost): Array<{ ms: number; missed?: true }> => (JSON.parse(host.text(READY_FILE) ?? "null") as { times: Array<{ ms: number; missed?: true }> }).times;
+  const windowLines = (logger: ReturnType<typeof testLogger>): string[] => logger.messages("info").filter((message) => message.includes("ready window"));
+
+  /**
+   * This function runs one start on a slow host: the program is ready `need` ms after its spawn. It moves the clock until
+   * the program is ready, and it gives the count of the stops before it.
+   */
+  const startReadyAfter = async (host: FakeHost, group: GroupSupervisor, need: number): Promise<number> => {
+    const signals = host.signals.length;
+    let count = host.children.length;
+    let spawned = host.clock.now();
+    for (let steps = 0; steps < 2000 && phases(group)["slow"] !== "ready"; steps += 1) {
+      if (host.children.length !== count) {
+        count = host.children.length;
+        spawned = host.clock.now();
+      }
+      if (host.clock.now() - spawned >= need) host.tcp.add(ADDRESS);
+      else host.tcp.delete(ADDRESS);
+      await step(host, 250);
+    }
+    return host.signals.length - signals;
+  };
+  /** This function keeps the program ready past its resetAfter, then ends it, thus the next start comes after the first backoff. */
+  const endReadyStart = async (host: FakeHost): Promise<void> => {
+    await step(host, 6000);
+    host.tcp.delete(ADDRESS);
+    host.children.at(-1)?.exit(1);
+    await host.settle();
+  };
+
+  it("measures the ready time of each start, thus starts of 24 to 50 s get ready with no restart loop, also under a new supervisor", async () => {
+    const logger = testLogger();
+    const host = fakeHost({ logger });
+    host.polite = true;
+    const spec = one({
+      name: "slow",
+      program: "/bin/slow",
+      ready: { probe: { kind: "tcp", port: 9000 }, interval: ms(250), timeout: ms(50), within: s(30), measured: { after: 3, keep: 5, floor: s(10), cap: s(300) } },
+      restart: quick,
+    });
+    const group = superviseGroup(spec, host.ports);
+    group.start();
+    await host.settle();
+    const stops: number[] = [];
+    for (const need of [24_000, 50_000, 31_000, 45_000, 28_000, 50_000, 40_000, 26_000]) {
+      stops.push(await startReadyAfter(host, group, need));
+      expect(phases(group)).toEqual({ slow: "ready" });
+      await endReadyStart(host);
+    }
+    // the second start misses the first window, and the next window is two times longer: 50 s fits in it.
+    // The third start misses the first window too, because 2 ready times are fewer than `after`. Then the window is measured.
+    expect(stops).toEqual([0, 1, 1, 0, 0, 0, 0, 0]);
+    expect(windowLines(logger)[0]).toBe("slow has a ready window of 30000 ms, from 0 ready times and 0 missed starts");
+    const times = timesOf(host);
+    expect(times).toHaveLength(5);
+    expect(times.every((time) => time.missed === undefined)).toBe(true);
+    await group.stop();
+
+    // a new supervisor of the same state folder starts with the measured window
+    logger.clear();
+    const again = superviseGroup(spec, host.ports);
+    again.start();
+    await host.settle();
+    expect(windowLines(logger)[0]).toMatch(/^slow has a ready window of \d+ ms, from 5 ready times and 0 missed starts$/);
+    expect(await startReadyAfter(host, again, 50_000)).toBe(0);
+    await again.stop();
+  });
+
+  it("makes the window two times longer after a missed start, to the cap, and a ready start gives the measured window", async () => {
+    const host = fakeHost();
+    host.polite = true;
+    const measured = { after: 1, keep: 5, floor: ms(100), cap: ms(1000) };
+    const ready = { ...slowReady, measured };
+    const group = superviseGroup(one({ name: "slow", program: "/bin/slow", ready, restart: quick }), host.ports);
+    group.start();
+    await host.settle();
+    const details: Array<string | null> = [];
+    for (let stops = 1; stops <= 4; stops += 1) {
+      await untilSignals(host, stops);
+      details.push(group.states()[0]!.detail);
+    }
+    expect(details).toEqual([missedIn(300), missedIn(600), missedIn(1000), missedIn(1000)]);
+    expect(timesOf(host).map((time) => [time.ms, time.missed])).toEqual([
+      [300, true],
+      [600, true],
+      [1000, true],
+      [1000, true],
+    ]);
+    // an app reads the same window from the file
+    expect(nextReadyWindow(ready, host.text(READY_FILE))).toEqual({ ms: 1000, measured: 0, missed: 4, problem: null });
+    // the next start is ready at its spawn: its time is 0 ms, thus the next window is the floor
+    host.tcp.add(ADDRESS);
+    for (let steps = 0; steps < 1000 && phases(group)["slow"] !== "ready"; steps += 1) await step(host, 100);
+    expect(timesOf(host)).toEqual([{ at: expect.any(String) as string, ms: 0 }]);
+    host.tcp.delete(ADDRESS);
+    host.children.at(-1)?.exit(1);
+    await host.settle();
+    await untilSignals(host, 5);
+    expect(group.states()[0]!.detail).toBe(missedIn(100));
+  });
+
+  it("uses no times from a bad file, with one warning, and continues when it cannot write the file", async () => {
+    const logger = testLogger();
+    const host = fakeHost({ logger, files: { [READY_FILE]: "{" } });
+    host.polite = true;
+    const measured = { after: 1, keep: 5, floor: ms(100), cap: ms(1000) };
+    const group = superviseGroup(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, measured }, restart: quick }), host.ports);
+    group.start();
+    await host.settle();
+    await untilSignals(host, 1);
+    expect(group.states()[0]!.detail).toBe(missedIn(300));
+    expect(logger.messages("warn").filter((message) => message.includes("ready times"))).toEqual(["the ready times of slow are not used: the file is not JSON"]);
+    // the write replaces the bad file with a good file
+    expect(timesOf(host)).toEqual([{ at: expect.any(String) as string, ms: 300, missed: true }]);
+
+    host.failFiles = (operation, path) => path === READY_FILE && operation !== "read";
+    host.tcp.add(ADDRESS);
+    for (let steps = 0; steps < 1000 && phases(group)["slow"] !== "ready"; steps += 1) await step(host, 100);
+    expect(phases(group)).toEqual({ slow: "ready" });
+    expect(logger.messages("warn")).toContain("the ready time of slow was not written");
+    expect(timesOf(host)).toHaveLength(1);
+  });
+
+  it("gives the window of the next start to an app, from the text of the file of the ready times", () => {
+    const ready = { ...slowReady, measured: { after: 1, keep: 5, floor: ms(100), cap: ms(1000) } };
+    expect(readyTimesPath("linux", "/state", "slow")).toBe(READY_FILE);
+    expect(nextReadyWindow(slowReady, "{")).toEqual({ ms: 300, measured: 0, missed: 0, problem: null });
+    expect(nextReadyWindow(ready, null)).toEqual({ ms: 300, measured: 0, missed: 0, problem: null });
+    expect(nextReadyWindow(ready, "{")).toEqual({ ms: 300, measured: 0, missed: 0, problem: "the file is not JSON" });
+  });
+
+  it("names each bad value of a ready measure", () => {
+    const of = 'the program "slow"';
+    const bad = { after: 0.5, keep: 0, floor: { value: 1, unit: "MB" }, cap: ms(0) };
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, measured: bad } }))).toEqual([
+      `${of}: the after of the ready measure is not a whole number of 1 or more`,
+      `${of}: the keep of the ready measure is not a whole number of 1 or more`,
+      `${of}: the floor of the ready measure is not a time above zero`,
+      `${of}: the cap of the ready measure is not a time above zero`,
+      `${of}: the cap of the ready measure is shorter than the within of the probe`,
+    ]);
+    const short = { after: 3, keep: 2, floor: ms(500), cap: ms(400) };
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, grow: { factor: 2, cap: ms(600) }, measured: short } }))).toEqual([
+      `${of}: the ready spec has a growth and a measure, but it can have only one of them`,
+      `${of}: the keep of the ready measure is less than its after`,
+      `${of}: the cap of the ready measure is shorter than its floor`,
+    ]);
+    expect(groupProblems(one({ name: "slow", program: "/bin/slow", ready: { ...slowReady, measured: { after: 3, keep: 3, floor: ms(100), cap: ms(300) } } }))).toEqual([]);
+  });
+
   it("does not start a program again without a restart, and frees its lock", async () => {
     const host = fakeHost();
     const group = superviseGroup(one({ name: "once", program: "/bin/once", restart: null }), host.ports);
@@ -266,6 +504,193 @@ describe("superviseGroup starts a program again after it stops", () => {
     host.failSpawn = null;
     await step(host, 1000);
     expect(group.states()[0]).toMatchObject({ phase: "ready", pid: 1000 });
+  });
+});
+
+describe("superviseGroup awaits the hook beforeStart before each spawn", () => {
+  const worker = (): GroupSpec => one({ name: "worker", program: "/bin/worker", restart: quick });
+
+  it("waits for a slow hook before the start again, and gives it the count of starts again and the last exit", async () => {
+    const starts: ProgramStart[] = [];
+    const ends: Array<() => void> = [];
+    const host = fakeHost();
+    const group = superviseGroup(worker(), host.ports, {
+      beforeStart: (start) => {
+        starts.push(start);
+        if (start.restarts === 0) return undefined;
+        return new Promise<void>((resolve) => ends.push(resolve));
+      },
+    });
+    group.start();
+    await host.settle();
+    expect(host.children).toHaveLength(1);
+    expect(starts[0]).toMatchObject({ group: "demo", program: "worker", restarts: 0, attempt: 0, exit: null, detail: null });
+    expect(starts[0]?.signal.aborted).toBe(false);
+
+    host.children[0]?.exit(1);
+    await host.settle();
+    await step(host, 1000);
+    expect(starts).toHaveLength(2);
+    expect(starts[1]).toMatchObject({ restarts: 1, attempt: 1, exit: { code: 1, signal: null }, detail: "it exited with the code 1" });
+    // the spawn waits for the hook, also after a long time
+    await step(host, 60_000);
+    expect(host.children).toHaveLength(1);
+    expect(group.states()[0]).toMatchObject({ phase: "starting", pid: null });
+    ends[0]?.();
+    await host.settle();
+    expect(host.children).toHaveLength(2);
+    expect(group.states()[0]).toMatchObject({ phase: "ready", restarts: 1 });
+  });
+
+  it("starts the program after a hook that throws or rejects, with a warning", async () => {
+    for (const hook of [
+      (): void => {
+        throw new Error("bad hook");
+      },
+      (): Promise<void> => Promise.reject(new Error("bad hook")),
+    ]) {
+      const logger = testLogger();
+      const host = fakeHost({ logger });
+      superviseGroup(worker(), host.ports, { beforeStart: hook }).start();
+      await host.settle();
+      expect(host.children).toHaveLength(1);
+      expect(logger.messages("warn")).toEqual(["the hook before the start of worker failed, thus worker starts"]);
+    }
+  });
+
+  it("starts the program after beforeStartLimit when the hook does not end, with a warning", async () => {
+    const logger = testLogger();
+    const host = fakeHost({ logger });
+    superviseGroup(worker(), host.ports, { beforeStart: () => new Promise<void>(() => {}), beforeStartLimit: { value: 5, unit: "s" } }).start();
+    await host.settle();
+    await step(host, 4999);
+    expect(host.children).toHaveLength(0);
+    await step(host, 1);
+    expect(host.children).toHaveLength(1);
+    expect(logger.messages("warn")).toEqual(["the hook before the start of worker did not end in 5000 ms, thus worker starts"]);
+  });
+
+  it("starts nothing when the group stops during the hook, and the stop does not wait for the hook", async () => {
+    const signals: AbortSignal[] = [];
+    const host = fakeHost();
+    const group = superviseGroup(worker(), host.ports, {
+      beforeStart: (start) => {
+        signals.push(start.signal);
+        return new Promise<void>(() => {});
+      },
+    });
+    group.start();
+    await host.settle();
+    expect(host.text("/state/worker.lock")).not.toBeNull();
+    await group.stop();
+    await host.settle();
+    expect(signals[0]?.aborted).toBe(true);
+    await step(host, 60_000);
+    expect(host.children).toHaveLength(0);
+    expect(phases(group)).toEqual({ worker: "stopped" });
+    expect(host.text("/state/worker.lock")).toBeNull();
+  });
+
+  it("refuses a beforeStartLimit that is not a time above zero", () => {
+    expect(() => superviseGroup(worker(), fakeHost().ports, { beforeStartLimit: ms(0) })).toThrow("the beforeStartLimit of the options is not a time above zero");
+    expect(() => superviseGroup(worker(), fakeHost().ports, { beforeStartLimit: { value: 1, unit: "MB" } })).toThrow("not a time above zero");
+  });
+});
+
+describe("superviseGroup does not count a liveness failure in a full stall of the host", () => {
+  const ALIVE = "http://127.0.0.1:8080/liveness";
+  const MEMORY = "/proc/pressure/memory";
+  const IO = "/proc/pressure/io";
+  const psi = (full: number): string => `some avg10=0.00 avg60=0.00 avg300=0.00 total=${full}\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=${full}\n`;
+  const stalled = (failures = 3): GroupSpec =>
+    one({
+      name: "api",
+      program: "/bin/api",
+      alive: { probe: { kind: "http", url: ALIVE }, interval: ms(1000), timeout: ms(100), failures, stall: { share: 0.5, most: 2 } },
+      stop: { grace: ms(500) },
+      restart: quick,
+    });
+
+  it("names each bad value of the stall excuse", () => {
+    const program = stalled().programs[0]!;
+    const spec = one({ ...program, alive: { ...program.alive!, stall: { share: 0, most: 0.5 } } });
+    expect(groupProblems(spec)).toEqual([
+      'the program "api": the share of the stall excuse is not a number above 0 and not above 1',
+      'the program "api": the most of the stall excuse is not a whole number of 1 or more',
+    ]);
+  });
+
+  it("excuses at most the count most of failures in a stall, then each failure counts", async () => {
+    const host = fakeHost({ files: { [MEMORY]: psi(0), [IO]: psi(0) } });
+    host.http.set(ALIVE, 200);
+    const group = superviseGroup(stalled(), host.ports);
+    group.start();
+    await host.settle();
+    expect(phases(group)).toEqual({ api: "ready" });
+    host.http.delete(ALIVE);
+    let total = 0;
+    const stallStep = async (): Promise<void> => {
+      total += 2_000_000;
+      host.files.set(IO, psi(total));
+      await step(host, 1000);
+    };
+    await stallStep();
+    await stallStep();
+    expect(group.states()[0]!.detail).toMatch(/^the liveness probe failed in a full stall of the host for 100% of its span, thus the failure does not count \(2 of 2 excused, /);
+    await stallStep();
+    await stallStep();
+    expect(host.signals).toEqual([]);
+    await stallStep();
+    expect(host.signals).toEqual([{ pid: 1000, signal: "SIGTERM", group: false }]);
+  });
+
+  it("counts each failure when the host is not in a stall, and logs the measured share of each", async () => {
+    const logger = testLogger();
+    const host = fakeHost({ logger, files: { [MEMORY]: psi(0), [IO]: psi(0) } });
+    host.http.set(ALIVE, 200);
+    const group = superviseGroup(stalled(), host.ports);
+    group.start();
+    await host.settle();
+    host.http.delete(ALIVE);
+    await step(host, 1000);
+    await step(host, 1000);
+    expect(host.signals).toEqual([]);
+    await step(host, 1000);
+    expect(host.signals).toEqual([{ pid: 1000, signal: "SIGTERM", group: false }]);
+    const failed = logger.entries.filter((entry) => entry.level === "warn" && entry.message.startsWith("api"));
+    expect(failed.map((entry) => entry.fields["stalledShare"])).toEqual([0, 0, 0]);
+  });
+
+  it("counts each failure on a host with no pressure files", async () => {
+    const host = fakeHost();
+    host.http.set(ALIVE, 200);
+    const group = superviseGroup(stalled(1), host.ports);
+    group.start();
+    await host.settle();
+    host.http.delete(ALIVE);
+    await step(host, 1000);
+    expect(host.signals).toEqual([{ pid: 1000, signal: "SIGTERM", group: false }]);
+  });
+
+  it("sets the count of excused failures to 0 after a pass", async () => {
+    const host = fakeHost({ files: { [MEMORY]: psi(0), [IO]: psi(0) } });
+    host.http.set(ALIVE, 200);
+    const group = superviseGroup(stalled(1), host.ports);
+    group.start();
+    await host.settle();
+    let total = 0;
+    for (let round = 0; round < 3; round += 1) {
+      host.http.delete(ALIVE);
+      for (let excuse = 0; excuse < 2; excuse += 1) {
+        total += 2_000_000;
+        host.files.set(MEMORY, psi(total));
+        await step(host, 1000);
+      }
+      host.http.set(ALIVE, 200);
+      await step(host, 1000);
+      expect(group.states()[0]).toMatchObject({ phase: "ready", detail: null });
+    }
+    expect(host.signals).toEqual([]);
   });
 });
 

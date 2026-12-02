@@ -3,6 +3,8 @@ import { ACCEPT_QUEUE_CELLS, SERVICE_QUEUE_CELLS } from "./accept-queue.ts";
 import { CAL_CELLS } from "./calibration.ts";
 import { CELLS } from "./catalog.ts";
 import { CONNTRACK_CELLS } from "./conntrack.ts";
+import { EGRESS_CELLS } from "./egress.ts";
+import { MEMORY_CELLS } from "./memory.ts";
 import { T01_GRPC } from "./grpc/t01.ts";
 import { T02_GRPC } from "./grpc/t02.ts";
 import { T03_GRPC } from "./grpc/t03.ts";
@@ -64,7 +66,8 @@ export interface Subjects {
  * the confirms come next, then the gRPC cells of T01, T03 and T02. The cells of the keyed limiter
  * (O29 and O30) and of a pool at its limit come next. The cells of the accept queue, of the port
  * range, of conntrack and of the routed fabric are after them. The retry count of T14 (O08) follows. The recovery
- * drills follow, then the open-loop cells and the cells of the border of a stable system. The ladder is last.
+ * drills follow, then the open-loop cells and the cells of the border of a stable system. The ladder
+ * follows them, and the cells of the memory controller of a cgroup are last.
  */
 export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
   const subjects: Subjects = { procedures: PROCEDURES, ...given };
@@ -114,6 +117,8 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...OPEN_LOOP_CELLS,
     ...BORDER_CELLS,
     ...LADDER_CELLS,
+    ...MEMORY_CELLS,
+    ...EGRESS_CELLS,
   ];
 };
 
@@ -122,14 +127,15 @@ export const ALL: readonly Cell[] = catalogs();
 
 /**
  * These are the selections of the scheduled runs of the workflow Cells, by name. The read of the
- * records takes a name and not a regular expression. The name `night` selects the nightly run. The
- * name `drills` selects the Sunday run. The names `refresh-0` to `refresh-3` select the rounds of the
- * refresh of the studies, each Wednesday (refresh.ts).
+ * records takes a name and not a regular expression. The name `night` selects the cells of each
+ * night: the WS cells and the rungs of the ladder (SYS-93). The nightly records of the rungs give the runs that
+ * set the budgets of their latency. The name `drills` selects the Sunday run. The names `refresh-0`
+ * to `refresh-3` select the rounds of the refresh of the studies, each Wednesday (refresh.ts).
  *
  * The Sunday run does not hold the drill of 8 GB (SYS-97) yet. First, a run of `^RD[.]` on one
  * shard measures the time of the job with it. The job has a limit of 340 minutes.
  */
-export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^WS/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS };
+export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS };
 
 /**
  * This function gives the selection of a run: a scheduled selection by its name, or the regular
@@ -152,3 +158,18 @@ export const needsContainerlab = (cell: Cell): boolean => cell.topology?.fabric 
  */
 export const selectedOf = (source: readonly Cell[], only: RegExp, shard: number, of: number): readonly Cell[] =>
   source.filter((each) => only.test(each.name)).filter((_, at) => at % of === shard);
+
+/** This count is the most runs that CELLS_RUNS can give a cell: 25 times the 4 runs of most cells. */
+export const MOST_RUNS = 100;
+
+/**
+ * This function gives each cell the count of runs in `text`, the variable CELLS_RUNS. The rate of a
+ * rare outcome needs more runs than its cell has (SYS-121). The record of each cell holds its count.
+ * Empty text keeps the count of each cell.
+ */
+export const withRuns = (cells: readonly Cell[], text: string | undefined): readonly Cell[] => {
+  if (text === undefined || text === "") return cells;
+  const runs = Number(text);
+  if (!Number.isInteger(runs) || runs < 1 || runs > MOST_RUNS) throw new Error(`CELLS_RUNS is ${text}: give a whole count of runs from 1 to ${MOST_RUNS}`);
+  return cells.map((cell) => ({ ...cell, runs }));
+};

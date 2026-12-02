@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { Extent } from "./index.ts";
 import {
+  atomAbove,
   ATOMS,
   add,
   canonicalUnit,
   compare,
   convert,
+  convertible,
   format,
   formatDuration,
   isCanonicalUnit,
   kindOf,
   mean,
+  parseUnit,
   min,
   quantity,
   round,
   sum,
   toNanoseconds,
   unbounded,
+  UnitError,
   valueIn,
   whyNotConvertible,
 } from "./index.ts";
@@ -30,6 +34,11 @@ describe("units", () => {
     expect(convert(quantity(1, "cup"), "mL").value).toBe(236.5882365);
     expect(convert(quantity(3, "tsp"), "tbsp").value).toBe(1);
     expect(convert(quantity(1, "lb"), "g").value).toBe(453.59237);
+    expect(convert(quantity(1, "cwt"), "lb").value).toBe(100);
+    expect(convert(quantity(1, "acre"), "yd^2").value).toBe(4840);
+    expect(convert(quantity(1, "ha"), "m^2").value).toBe(10_000);
+    // a yield of USDA NASS: 1 cwt/acre is 45359.237 g in 4046.8564224 m^2
+    expect(convert(quantity(4046.8564224, "cwt/acre"), "g/m^2").value).toBe(45359.237);
     expect(convert(quantity(1, "KiB"), "B").value).toBe(1024);
     expect(convert(quantity(1, "kB"), "B").value).toBe(1000);
     expect(convert(quantity(1, "Gbit/s"), "MB/s").value).toBe(125);
@@ -105,6 +114,16 @@ describe("units", () => {
     expect(whyNotConvertible("{rep}", "count")).toMatch(/counts rep/);
     expect(whyNotConvertible("%{1RM}", "%")).toMatch(/of 1RM/);
     expect(whyNotConvertible("kg", "s")).toBe("kg is a mass and s is a time");
+  });
+
+  it("gives a reason, not an error, for a spelling that names no unit", () => {
+    expect(whyNotConvertible("can", "kg")).toBe("can names no unit");
+    expect(whyNotConvertible("kg", "can")).toBe("can names no unit");
+    expect(convertible("can", "lb")).toBe(false);
+    expect(convertible("lb", "can")).toBe(false);
+    expect(convertible("lb", "kg")).toBe(true);
+    // A conversion with a spelling that names no unit still gives a UnitError.
+    expect(() => convert(quantity(1, "can"), "kg")).toThrow(UnitError);
     expect(convert(quantity(3, "{set}/wk"), "{set}/d").value).toBeCloseTo(3 / 7, 12);
   });
 
@@ -248,5 +267,21 @@ describe("schemas", () => {
 
   it("reads a value in the unit a reader computes in", () => {
     expect(valueIn(quantity(2, "h"), "min")).toBe(120);
+  });
+});
+
+describe("atomAbove", () => {
+  it("gives the one atom above the slash when its dimension is the base alone", () => {
+    for (const [unit, symbol] of [["USD/wk", "USD"], ["USD/{each}", "USD"], ["USD", "USD"], ["EUR/kg", "EUR"], ["USD/(lb·wk)", "USD"]] as const) {
+      expect(atomAbove(unit, "money"), unit).toBe(symbol);
+    }
+    expect(atomAbove("kg/d", "mass")).toBe("kg");
+    expect(atomAbove(parseUnit("GBP/mo"), "money")).toBe("GBP");
+  });
+
+  it("gives undefined for a power, two factors above, a count on the atom, a different base, and a spelling that does not parse", () => {
+    for (const unit of ["USD^2", "USD·kg/lb", "{each}/USD", "/wk", "kg/wk", "L/d", "foo", ""]) expect(atomAbove(unit, "money"), unit).toBeUndefined();
+    expect(atomAbove("L", "length")).toBeUndefined();
+    expect(atomAbove("USD{tip}/wk", "money")).toBeUndefined();
   });
 });

@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "57 5 * * 1"
+    - cron: "36 5 * * 1"
   workflow_dispatch:
 
 permissions: {}
@@ -33,4 +33,4 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: mark1russell7/template/.github/actions/security-scan@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+      - uses: mark1russell7/template/.github/actions/security-scan@4605cac4db7763867688c1461973008a85002fa6 # main

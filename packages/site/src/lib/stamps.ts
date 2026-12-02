@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { DATA_STAMP_SCHEMA, renderDataStamp } from "@mark1russell7/site-pages";
 import type { DataLimit, DataRun, DataStamps, NoAgeLimit, PageStamp } from "@mark1russell7/site-pages";
 
-const DATA_URL = "https://github.com/mark1russell7/systems/blob/main/packages/site/src/data";
+const DATA_URL = "https://github.com/metrograph-labs/systems/blob/main/packages/site/src/data";
 
 /** The records of the lab name no kernel. The pages of these records name Linux 6.6, on one machine with no CI run. */
 const LAB_KERNEL = "6.6";
@@ -30,7 +30,7 @@ const lab = (name: string, target?: string): Source => ({
 });
 
 /** The public ruling of the age limit of 30 days (SYS-101). A limit over 14 days needs it. */
-export const LIMIT_RULING = "https://github.com/mark1russell7/systems/issues/368";
+export const LIMIT_RULING = "https://github.com/metrograph-labs/systems/issues/368";
 
 /**
  * The age rule and the commit rule of each limit start on this day, the last start that the package accepts. The
@@ -49,6 +49,7 @@ const PINNED = limit("The engine has a pinned version, but the driver, the probe
 const CALIBRATION = limit("Stage 0 of the calibration occurs again after each change of the harness.");
 const TIMERS = limit("The rule for a void run is in the current harness.");
 const BAND = limit("The band comes from the current algebra at each build.");
+const KERNEL = limit("The subject is the kernel of the runner, and GitHub updates it. The driver, the prober and the bands are code of this repository.");
 
 /** The pages of the lab machine. Their Q cells are not in the catalog, thus no run of the current code can reproduce them. */
 const HISTORY: NoAgeLimit = {
@@ -84,6 +85,7 @@ const STUDIES: Readonly<Record<string, Study>> = {
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-10-19.json")),
   "results/grpc": study(PINNED, file("grpc-2026-10-20.json")),
   "results/mesh": study(PINNED, file("t15-2026-10-25.json")),
+  "results/port-range": study(KERNEL, file("port-range-2026-11-17.json")),
 };
 
 /**

@@ -6,7 +6,7 @@
 #        injector of @mark1russell7/harness makes the network faults.
 #
 # A pull request that changes the Redis client, the core of the clients, the timers of the service
-# or this file runs both. Start it with: gh workflow run redis.yml -R mark1russell7/systems
+# or this file runs both. Start it with: gh workflow run redis.yml -R metrograph-labs/systems
 name: Redis
 
 on:
@@ -33,7 +33,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           paths: |
             .github/workflows/redis.yml
@@ -97,6 +97,6 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           needs: ${{ toJSON(needs) }}

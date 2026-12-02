@@ -33,6 +33,7 @@ A **cell** (`cell.ts`) is all that one measurement needs, as data:
 - An injector sidecar in the namespace of the target, with NET_ADMIN. Thus the image of the target stays stock.
 - The manifest of each environment gives the HZ of its kernel, from /proc/config.gz. A host without that file (a hosted runner) gets HZ from two readings of /proc/timer_list, one second apart: its jiffies against the time of the kernel (`hzOf`). `hzFrom` tells which.
 - The manifest of each environment holds a `substrate` block (`substrate.ts`). It gives the layer, the cloud, the vendor, the kernel, HZ, KVM and the image of the runner. GitHub can schedule one image on Azure or on AWS. Thus the cloud comes from the DMI vendor, not from the name of the kernel. No statistic pools two substrates (`comparable`). A record from before the block reads through `substrateOf`, and nothing rewrites it.
+- The layers ([`docs/S7.md`](../../docs/S7.md)) are data in the entry `@mark1russell7/harness/layers`, which imports no `node:` module. `LAYER_FACTS` gives each layer its texts from the table of S7, the faults that its cells inject and the limits that their load fills. The faults of E2 are the triggers of `@mark1russell7/kind`. `layerOf` gives the layer of a lab from its topology. `rigTermsOf` gives the pairs of the rig map of rigor that a cell applies (`RIG_TERMS`). A test holds `docs/rigs.json` equal to them.
 - The prober ([`@mark1russell7/prober`](https://www.npmjs.com/package/@mark1russell7/prober)): a privileged container that loads the kernel program. It watches the namespace of the client, of the target and of each hop. Each run keeps its records from its start to its end. A run whose records the prober lost is void.
 
 Each command is an argv array.
@@ -42,6 +43,10 @@ Each command is an argv array.
 The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on.
 
 `runCells` in that file is the one command of the cells for the runner and for a guest. Rule 3 of that document pairs the two in one job. A guest cannot read its runner, thus the runner gives its host in `LAB_RUNNER`. `substrateHere` writes E4 with that cloud and image, and with the kernel and HZ of the guest. A run also records `steal`, the share of the CPU that the host took (`stealShare`). A guest sees only the host above it, thus this number does not show the layer below a hosted runner.
+
+The command `run` of `src/vm.ts` and the workflow `vm-run.yml` operate one command of another repository in the guest (SYS-136). The guest copies a folder of the caller to `/work`, with no `node_modules`, and installs it from its lockfile. The argv starts in `/work` when Docker is ready. It writes its output to `/out`, and `/out` comes back to the runner, also after a failure.
+
+After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`.
 
 ## The topologies
 
@@ -177,6 +182,80 @@ A Kafka group (`Kafka`, `Cell.kafka`) is a group of Kafka brokers in KRaft mode 
 - **A target from the image of a subject** (`Target.subject`). The target operates the image of a subject in place of its stock image. `Target.image` is then the stock base of that image, and the manifest names both. The procedures server is a program in the image of the WebSocket client (`server-ws.mjs`). Thus the client and the server use one release of the package.
 - **An agent** (`lab.agent(image, command, { pid })`) is a container in the network namespace of the target. With `pid`, it also shares the process namespace of the target, thus it can signal the server process. Its JSON lines and its `exec` stay available to the caller.
 
+## The memory of a client
+
+A cell can set the limits of the memory controller of cgroup v2 for its client (`Cell.cgroup`, SYS-123). The law of those limits is in `@mark1russell7/algebra` (`memcg.ts`), from the sources of Linux.
+
+- **The files of the cgroup.** `Cell.cgroup` maps a file of the client cgroup to its value, for example `memory.high` in bytes. An admin container in the host cgroup namespace writes each file before the client starts. It reads each file back, and a value that the kernel changed stops the run.
+- **The memory client** is `/opt/harness/memory` of the image `harness`. It has two commands:
+  - `grow` touches memory in steps of `--step` pages until `memory.current` reaches `--until-pages`. Before the map of that memory, it locks its own pages, thus a reclaim frees none of them. The lock needs the capability `IPC_LOCK` of the client.
+  - `oom` starts one task for each `--task name:pages:adj`, in order. Each task sets its `oom_score_adj`, then touches its pages. An adj below the adj of the parent needs `SYS_RESOURCE`.
+- **The lines of the memory client.** The `ready` line gives the limits as the cgroup prints them, the usage, the page size and the lock. `grow` writes a `step` line for each step: its time, the usage after it and the count of the event `high`. `oom` writes a `task` line for each task: `held`, `killed` or `ended`, with its signal. Both commands end with the counts of `memory.events`, and `grow` also gives the stall of `memory.pressure`.
+- **The law of a throttle** (`MemoryThrottlePrediction`) has one entry for each batch of 64 pages above `memory.high`. An entry is the time band of a step and its events `high`. The judge (`measureMemory`) compares each step with the entries at its usage and at its usage plus the drift (`stepBand`). It also compares the stall of `memory.pressure` with the sum of the low ends of the bands.
+- **The law of the OOM killer** (`MemoryOomPrediction`) gives the outcome of each task and the count of the event `oom_kill` of the cgroup.
+- **A void run.** A run is void when the cgroup reads other limits than the cell, or when the client stops before its end. A throttle run is also void when the client did not lock its pages, or on a kernel with another HZ. It is void too when the judge reads less than the share `read` of the steps above the high. The judge does not read a step whose usage rose by more or less than one batch, outside the drift.
+
+## The egress qdisc of a client
+
+A cell can put a qdisc at the root of the interface of its client, and judge the time that each datagram leaves it (`EgressPrediction`, SYS-124). The law of netem and tbf is in `@mark1russell7/algebra` (`egress.ts`), from the sources of Linux.
+
+- **The egress client** is `/opt/harness/egress` of the image `harness`. It has two commands:
+  - `sink PORT` binds a UDP socket and reads each datagram. The target of an egress cell is this sink.
+  - `send` puts the qdisc of `--qdisc` at the root of `eth0` with `tc qdisc replace`. Then it sends each `--burst AT_MS:COUNT:PAYLOAD` of UDP datagrams to the target. The qdisc and the pin of the neighbour need the capability `NET_ADMIN` of the client.
+- **The stamps of the kernel.** The client sets `SO_TIMESTAMPING` with the stamps `SCHED` and `SOFTWARE`. The kernel gives a stamp when the qdisc takes a datagram and a stamp when the device takes it from the qdisc. The client moves each stamp from `CLOCK_REALTIME` to `CLOCK_MONOTONIC`. A drop of the qdisc is a send that gives `ENOBUFS`.
+- **No other traffic.** Before the qdisc, the client pins the neighbour of the target as `PERMANENT`, thus no ARP packet goes through the qdisc. It reads the counts of the root qdisc before and after the bursts.
+- **The lines of the egress client.** The `ready` line gives the MTU, the root qdisc as `tc` reads it and the neighbour. A `packet` line gives each datagram: its key, its burst, its errno and its two stamps. The client ends with the counts of the qdisc (`stats`), the step of the clock (`clock`) and `done`.
+- **The law of a datagram** (`EgressPacketLaw`) is `sent` or `dropped`. A sent datagram has a time band after the first arrival of its burst. A drop is at the `limit` of the queue, or at the `size` of the burst of tbf. The judge (`measureEgress`) compares each datagram with its law.
+- **A void run.** A run is void when the client stops before its end or when the root qdisc is of another kind. A neighbour that is not permanent voids a run too. It is void too when a send fails with another error. A burst that spreads more than `spread`, or that starts more than `jitter` off its time, voids its run. The counts of the qdisc void a run when other traffic went through it. A step of the clock above 100 µs voids a run, and a read of less than the share `read` of the departures voids it too.
+
+## The resources of a container
+
+A lab reads the resources that a container used: its CPU time, its memory and the traffic of its devices. Each reading has its stamps on CLOCK_MONOTONIC, the clock of each line of a lab. Thus a load test puts the resources of its server next to the times of the `load` client.
+
+```ts
+import { quantity } from "@mark1russell7/quantity";
+import { constant } from "@mark1russell7/rigor-chaos";
+import { LOAD_PATH, loadPlanOf, openLab, resourceChange } from "@mark1russell7/harness";
+
+// the server has 1 CPU and 512 MiB on CPU 0. The client and the reader have the CPUs 2 and 3.
+const lab = await openLab({ ...target, limits: { cpus: 1, cpuset: "0", memory: quantity(512, "MiB") } }, "load");
+const reader = await lab.resources({ period: quantity(1, "s"), cpuset: "2-3" });
+const get = "GET / HTTP/1.1\r\nHost: target\r\n\r\n";
+const load = loadPlanOf([{ key: "get", plan: { profile: constant(200, 30_000), options: { arrivals: "uniform" } }, requests: [get] }]);
+const args = [lab.targetIp, String(lab.targetPort), "--plan", LOAD_PATH];
+const probe = await lab.probe(args, [{ content: load.content, target: LOAD_PATH }], undefined, { cpuset: "2-3" });
+await probe.until(["ready"], 15_000);
+const before = await reader.read();
+await probe.go();
+await probe.until(["done", "deadline", "fail"], 60_000);
+const used = resourceChange(before, await reader.read());
+console.log(used.cpu?.total, used.network?.tx.bytes, used.memory.peak, reader.series.length);
+```
+
+- **The limits of a container** (`ContainerLimits`). `Target.limits` gives the limits of the target of `openLab`. The fourth argument of `lab.probe` gives the limits of a client.
+  - `cpus` is the CPU quota, `cpuset` is the list of CPUs, and `memory` is the memory limit. The container gets no swap.
+  - `hostLimitsOf` gives the limits as Docker takes them: `NanoCpus`, `CpusetCpus`, `Memory` and `MemorySwap`. Limits with a problem (`limitsProblems`) stop the lab before the container starts.
+- **The reader** is `/opt/harness/resources` of the image `harness`, in a privileged sidecar (`resourceReader`). `lab.resources()` reads the target, and `probe.resources()` reads a client.
+  - The sidecar is in the network namespace of the container and in the cgroup namespace of the host. It is not in the cgroup of the container. Thus its own CPU time and memory are not in the readings.
+  - `ResourceOptions.cpuset` keeps the reader on the CPUs that it names, for example the CPUs of the client.
+- **A reading** (`ResourceReading`) has the counters of one moment, between its two stamps (`t0`, `t1`):
+  - `cpu.stat`: the CPU time (`usage`, `user`, `system`), the periods of the CPU limit, and the count and the time of its stops.
+  - `memory.current`, `memory.peak`, and `anon`, `file`, `kernel` and `sock` of `memory.stat`. The counts of `memory.events` include `oom_kill`: the tasks that the kernel stopped at the memory limit.
+  - `pids.current`, and the bytes and the packets of each device of `/proc/net/dev` without `lo`, with their sums.
+  - The limits as the kernel prints them: `cpu.max`, `memory.max` and `cpuset.cpus.effective`.
+- **The two uses of a reader.** `read()` gives one reading at a named moment, for example before and after a schedule. With `period`, the reader also writes a series (`series`), one reading each period, from its start to its stop.
+- **The change between two readings** (`resourceChange`) gives the CPU time (total, user and system) and the time that the CPU limit stopped the container. It also gives the bytes and the packets of each direction, the last memory and the peak.
+  - A counter that went down, as after a restart of the container, is in `resets`, and its part is null. The function does not give a negative amount.
+- **No read is not a zero.** A file that the reader cannot read gives null for its values. An example is `memory.peak` on a kernel before Linux 5.19.
+  - Docker removes the cgroup of a client when its program ends. After that, a `read()` throws, and each reading of a series has null for the values of the cgroup.
+  - The traffic of a client is the traffic of the namespace that the clients of the lab share.
+- **The parse is in TypeScript.** The reader writes the text of each file in one JSON line. `resourceReadingOf` reads that line with `cpuStatOf`, `memoryStatOf`, `cpuMaxOf`, `networkOf`, `cgroupNumber`, `cgroupLimit` and `cgroupKeyed`.
+- **The readings of a cell** (from 0.16.16). A cell can measure the cost of its target in each run, with `runCell`:
+  - `Cell.clientLimits` gives the limits of the client in each run, for example other CPUs than the target.
+  - `Cell.resources` starts a reader of the target in each run, with these options. The reader stops at the end of the run.
+  - Each run then keeps `Run.resources`. It has a reading when the client is ready and before it sends (`start`). It also has a reading after the run ended (`end`), and the series of the reader.
+  - `environmentProblems` names each problem of the limits of the target and of the client, before a lab opens. It also names each bad value of the connections of a load stream.
+
 ## The subjects
 
 A subject (`Subject`, `image.ts`) is the program under test, as data. The harness does not import the program. It starts the image of the program. Thus another repository can give its own subject, with its own release in it.
@@ -196,6 +275,7 @@ These rules keep a build the same in each run:
 - A pinned image names its digest. A tag alone can move.
 - Each `FROM` of the Dockerfile of a build names a digest, an earlier stage, or `scratch`.
 - Each `package.json` and `Cargo.toml` of a build has a lockfile in its folder or in a folder above it.
+- The npm lockfile in the folder of each `package.json` satisfies it: the lock holds each direct dependency, at a version in its range. `npm ci` refuses a pair that does not agree, thus the plan refuses it first and names each dependency. `npmDrift(manifest, lock)` gives the same lines.
 - Each path of a build stays in its context.
 - The tag of a build is its name, then 12 digits of a sha256. The sha256 reads the path of the Dockerfile, and the path and the content of each file. Thus a changed program cannot operate as an old one.
 
@@ -205,7 +285,7 @@ The entry `@mark1russell7/harness/schema` has the zod schemas of a source (`imag
 
 ## The images
 
-The harness ships sixteen images, each as a shipped source (`ImageSource`). The tag of each image comes from the path of its Dockerfile and the content of all the files that its Dockerfile reads. The harness copies these files into a new build context, from its own package and from the prober package. Thus the build works in a workspace and from npm.
+The harness ships seventeen images, each as a shipped source (`ImageSource`). The tag of each image comes from the path of its Dockerfile and the content of all the files that its Dockerfile reads. The harness copies these files into a new build context, from its own package and from the prober package. Thus the build works in a workspace and from npm.
 
 From 0.11.20, the harness builds each image with the CLI of Docker (`docker build`), thus with BuildKit where the CLI has it. Testcontainers reads nothing of the output of a build, and its error is "Failed to build image" only. The error of a failed build holds each line of its output that names an error, and its last 15 lines (`buildFailure`). Thus the host of a lab needs the CLI of Docker and its daemon.
 
@@ -213,7 +293,15 @@ From 0.11.20, the harness builds each image with the CLI of Docker (`docker buil
   - the kernel program of the prober, compiled against the BTF of the kernel that builds it, and its Rust collector.
   - `client`, the TCP client of a cell. Rust's `std::net` sets no socket option by itself, thus the measurement gets the timers of the namespace. The client also samples `TCP_INFO` each 2 ms, a second vantage on its socket. It waits in `poll()`, which does not lock the socket. A keepalive timer that finds its socket held tries again HZ/20 later.
   - In a stream, a reply of the `client` is whole at its CRLF, or after the length of a bulk string. The client then writes a `replied` line.
-  - `load`, the open-loop driver of an HTTP/1.1 server (SYS-93). Its plan (`systems-load/1`) is a list of streams, each with a key, a schedule (`rigor-schedule/1`) and its requests. Each stream has its own connection, thus a slow reply delays only its own stream. A send does not wait for a reply. A response is whole after its `Content-Length` or its last chunk. The `sent` and `replied` lines name the stream (`k`) and the arrival (`i`), and a `replied` line names the status.
+  - `load`, the open-loop driver of an HTTP/1.1 server (SYS-93). Its plan (`systems-load/1`) is a list of streams, each with a key, a schedule (`rigor-schedule/1`) and its requests. Each stream has its own connections, thus a slow reply delays only its own stream. A send does not wait for a reply. A response is whole after its `Content-Length` or its last chunk. The `sent` and `replied` lines name the stream (`k`) and the arrival (`i`), and a `replied` line names the status.
+  - The field `connections` of a stream (`LoadConnections`) sets how its arrivals go to the server. A plan with no such field gives the same lines as before.
+    - `{ mode: "pipeline" }` is the default. The stream has one connection, and each arrival goes at its time also when the replies before it are not in. The replies come in the order of the requests. Thus a slow reply delays each reply after it on the stream.
+    - `{ mode: "pool", size }` keeps `size` connections, from 1 to 1024, each with one request in flight at most. The driver opens them before `ready`. A due arrival takes the connection that is idle for the longest time. With no idle connection, it waits in a queue of its stream.
+    - `{ mode: "fresh" }` opens a new connection for each arrival at its time, and closes it after the reply. The connect does not block the other streams. A failed connect is an `error` line of that arrival only, and the stream goes on.
+    - A run of a cell with a pool or a fresh stream ends at `done` or at the deadline (`loadEnds`). An `error` or an `eof` of one connection does not end it.
+    - In a pool and in a fresh stream, each `replied` line names the arrival of its own connection. Thus the replies can come out of order. The `sent` line comes at the write and gives the wait for the connection in ns (`wait`). That wait is not a lag of the driver: `streamsLoadOf` takes it out of the lag. The latency still counts from the planned time.
+    - A fresh stream leaves each closed connection in TIME_WAIT on the client, thus a high rate can use all the local ports. A pool needs a keep-alive time of the server above the idle time of each connection.
+  - `resources`, the reader of the resources of a container. `read` prints one JSON line with the text of each file of a cgroup and of `/proc/net/dev`, between two monotonic stamps. `watch` prints one line each period. Each line of a series has its place on the clock from the start of the series. Thus a slow reading does not move the later ones.
   - `inject`, which applies a fault in one `iptables-restore` commit, with monotonic stamps around the commit. Thus the start of a fault is known in the VM. A `docker exec` from Windows comes 190 ms late at the median. With `--via DEV`, the rules go in the FORWARD chain, on the device toward one side. `--protocol` and `--handshake pass` change the match of a rule, and `inject silence` drops each packet of its namespace.
   - `inject` also sends a signal to a process by its name (`signal`), and one command to a server of the Redis protocol (`resp`). Stamps bracket each.
 - **The Node client image** (`image/node`) is a driver client: ioredis 6.0.0 on Node 24.21.0. The digest of the image and an npm lockfile pin them. `client-ioredis.mjs` prints the lines of the TCP client on the same clock, and it adds the status changes of ioredis as `status` lines. The same image holds the client of a group in Sentinel mode (`client-sentinel.mjs`) and the observer of its Sentinels (`observer.mjs`).
@@ -259,9 +347,13 @@ From 0.11.20, the harness builds each image with the CLI of Docker (`docker buil
   - A cell gives its configuration as files of the hop (`ProxyHop.files`): `/etc/pgbouncer/pgbouncer.ini` and `/etc/pgbouncer/userlist.txt`. In them, `{{next.host}}` and `{{next.port}}` are the host and the port of the server.
   - PgBouncer does not start as root, thus it operates as its own user.
 - **The Pgpool-II image** (`image/pgpool`) is Pgpool-II 4.7.3, a pooler hop, on a digest-pinned Alpine. The build gets the source of the tag V4_7_3 from GitHub and checks its SHA-256 before it builds. The tree of git holds no `configure`, thus the build runs autoreconf, and bison and flex make the parser.
-- **The docker-proxy image** (`image/docker-proxy`) is docker-proxy of Docker Engine 29.1.5, the userland proxy of a published port, as a proxy hop. The build gets the static bundle of Docker 29.1.5 and checks its SHA-256. The proxy writes its status to fd 3, the pipe of its parent in Docker. Thus a cell starts it with `3>/dev/null`.
   - A hop takes the image as a shipped source: `{ kind: "shipped", name: "pgpool" }`.
   - A cell gives its configuration as one file of the hop: `/etc/pgpool/pgpool.conf`. Each other file that Pgpool-II reads is empty in the image. Pgpool-II operates in the foreground as its own user.
+- **The docker-proxy image** (`image/docker-proxy`) is docker-proxy of Docker Engine 29.1.5, the userland proxy of a published port, as a proxy hop. The build gets the static bundle of Docker 29.1.5 and checks its SHA-256. The proxy writes its status to fd 3, the pipe of its parent in Docker. Thus a cell starts it with `3>/dev/null`.
+- **The LazyFS image** (`image/lazyfs`) is LazyFS of the commit 3edad01 with Node.js 24.21.0, on a digest-pinned Debian. It is the image of the disk tier.
+  - The image also builds the fault layer `faultfs` (`image/lazyfs/faultfs.c`) on libfuse 3. It mounts `/mnt/disk` above the mount of LazyFS, `/mnt/lazy`.
+  - LazyFS is a FUSE file system that keeps each write in its cache until an fsync. The command `lazyfs::clear-cache` loses each write of data after the last fsync. It keeps each directory entry: LazyFS applies each new file, each rename and each unlink at once. This is the rule of the kind `lose-unsynced`.
+  - The build gets the tarball of the commit, toml11 v3.7.1 and spdlog v1.10.0. It checks the SHA-256 of each before it builds.
 
 The build does the `cargo test` of the two crates. Thus the record decoder passes its tests before an image exists. Each amount that the native programs print is a quantity in a canonical unit. For example, an RTO is in `jiffy`, a round trip in `us`, and a segment in `B`.
 
@@ -427,6 +519,9 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
   - Each later band (`then`) has its own reference and line. A later band outside its band, or absent, is a finding. So is a line that the prediction names as quiet, after the fault.
   - For a silent prediction, a flow of an open socket of the driver that a router forgot is a finding.
   - A silent prediction can give a band for the forget of the flow of the socket of the driver (`Prediction.middlebox`). The band counts from the last segment that the socket got before the fault. A forget of another socket of the driver is still a finding.
+- **A port cell** (`measurePorts`). The `round` lines of the client give each search, and the prober gives the retransmissions of the client.
+  - The client writes two `stack` lines before its first round and two after its last round. Each line has the counters of the network stack of one end: snmp, netstat and the devices of its namespace, and softnet_stat of the host.
+  - The reading gives the change of each counter that moved, by end (`PortsReading.stack`). A finding of a retransmission names each counter of a drop, a skip, a reset or a retransmission that moved. Thus a lost ACK tells where it went.
 
 ## The verdict
 
@@ -456,6 +551,78 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
 - **The socket after a drop** (`Verdict.left`). The verdict gives the spread of the time from a drop to the close of its socket by the program. It also counts the runs where the program did not close it. For the runs where the socket stayed open until the end of the client process, it gives the spread of that end (`exited`).
 
 The distribution test needs a simulator, which does not exist at this time.
+
+## The disk tier
+
+The disk tier applies a disk plan of `@mark1russell7/rigor-chaos` to the files of a program. A fault of the kind `lose-unsynced` is a power cut. The process stops at its point, and the disk loses each write after the last fsync. Then a check reads the files that the disk kept. An example is the data loss of each synchronous setting of a database.
+
+A fault of the kind `torn-write` is a power cut in a write. The disk keeps the first parts of the next write to the file `tornFile` of the subject. A fault layer above LazyFS applies `fsync-error`, `full` and `slow`. With these kinds, the process runs on after the point. `DISK_TIER_KINDS` names the kinds that the tier applies.
+
+```ts
+import { diskPlanOf } from "@mark1russell7/rigor-chaos";
+import { openDiskLab, runDiskFault } from "@mark1russell7/harness";
+
+const lab = await openDiskLab({
+  subject: { name: "wal", folder: "./subject", writer: ["node", "/opt/subject/writer.mts"], check: ["node", "/opt/subject/check.mts"] },
+  code: { commit, dirty: false },
+});
+const plan = diskPlanOf([{ kind: "lose-unsynced", at: { step: 40 } }, { kind: "lose-unsynced", at: { ms: 1500 } }]);
+for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).persisted);
+```
+
+- **The subject** is a folder with a writer and a check, each an argv with no shell. The tier copies the folder to `/opt/subject` in each container.
+  - The writer operates in the mount of the fault layer, `/mnt/disk`, above LazyFS. The check operates in the folder below the mount, `/var/disk`, and writes one JSON value.
+- **A fault at a step** uses the stop points of `@mark1russell7/rigor-testkit/stop`. The tier puts the order in `RIGOR_STOP`, and the writer stops itself at the step with `SIGKILL`.
+  - The protocol is data: an environment variable and one JSON line for each stop point. Thus a writer in each language can speak it.
+- **A fault at a time** stops the writer with `SIGKILL` after that time from its start, through `timeout -s KILL`.
+- **Each fault has a new container.** After the stop, the tier sends `lazyfs::clear-cache` to LazyFS, and waits for its answer. Then the check starts.
+- **A torn write** arms LazyFS at its point. At a step, the writer pauses itself with `SIGSTOP`, and the tier sends the command of `diskTornCommand`. At a time, the writer runs on.
+  - The command `lazyfs::torn-op` divides the next write to the file into 8 parts. The disk keeps the first `floor(keep × 8)` parts, and LazyFS ends. A smaller part ends LazyFS before the write.
+  - LazyFS answers only `lazyfs::clear-cache`. Thus the image reads the log of LazyFS, and writes each answer to a file. The tier continues the writer after the answer.
+  - The image keeps the container after LazyFS ends, for the check. The record holds the command and the exit of LazyFS (`torn`).
+  - When the writer writes no more to the file, LazyFS does not end. Then the tier cuts the power with `lazyfs::clear-cache`.
+- **The fault layer** (`faultfs`) is a passthrough FUSE file system above LazyFS. The writer writes in its mount. The tier arms it at the point of a fault, as for a torn write, with the command of `diskLayerCommand`.
+  - `fsync-error` fails the next fsync with `EIO`. The layer writes back the old bytes of each write after the last good fsync, as Linux drops the dirty pages. Thus a retry passes, but the writes are lost.
+  - With `keepDirty`, the layer keeps the writes, and a later good fsync makes them durable.
+  - `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+  - After the end of the writer, the tier cuts the power. The record holds the command and each operation that the fault changed (`layer`).
+- **The record** (`harness-disk/1`) holds the fault and the digest of the subject folder. It also holds the image with its build record and id, and the commit of the code.
+  - It also holds the substrate (layer E1), the exit and the stop points of the writer, and the value of the check (`persisted`).
+  - `diskRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
+- **The container is privileged.** LazyFS needs `/dev/fuse` and a mount. Testcontainers 12 has no option for one device. The AppArmor profile of Docker refuses a FUSE mount in a container that is not privileged.
+  - Thus the tier operates only in CI, in the workflow `disk.yml`.
+- **The self-test** (`HARNESS_DISK=1`) has a writer that writes each line to one file with an fsync, and to a second file with none. Each case holds its expected result as data.
+  - Its torn writes tear `synced.log`. The check gives the size of the file, and a case expects whole lines or a part of the next line.
+  - With `DISK_RETRY=1`, the writer does a failed fsync again. The check gives the last line of `synced.log`, thus a case sees a lost line before later lines.
+
+## The fabric tier
+
+The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s and no BFD. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms.
+
+```ts
+import { openFabricLab, runFabricFault } from "@mark1russell7/harness";
+
+const lab = await openFabricLab({ code: { commit, dirty: false } });
+const record = await runFabricFault(lab, { kind: "blackhole" });
+console.log(record.leaves, record.stream.gaps);
+await lab.close();
+```
+
+- **The faults** use the silence of `fabric.ts`: spine1 drops each packet, and its links stay up. `FABRIC_TIER_FAULTS` names the kinds.
+  - `stall` silences spine1 for `ms`. Under the hold time, no route changes.
+  - `blackhole` silences spine1 until each leaf moves its route to spine2.
+  - `route-flap` is a blackhole, then the clear, until each leaf is back on spine1.
+  - The control `none` applies no fault for `ms`.
+- **The fault type is local to the harness at this time.** SYS-92 moves the faults of a topology to `@mark1russell7/rigor-chaos`.
+- **The stream** operates in two containers of Node.js, pinned by digest. The target writes the number of each datagram and its time on CLOCK_MONOTONIC.
+- **The record** (`harness-fabric/1`) holds the fault, the stamps of the injector and the drops of the three rules of the silence.
+  - It also holds the move and the return of each leaf in ms, the routes in the window, and the BGP sessions before and after.
+  - It also holds the gaps of the stream, the FRR image with its digest, the version of containerlab, the substrate (layer E3) and the commit.
+  - `fabricRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
+- **containerlab needs Docker and sudo.** Thus the tier operates only in CI, in the workflow `fabric.yml`.
+- **The self-test** (`HARNESS_FABRIC=1`) has four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+  - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
+  - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
 ## Runs
 
@@ -516,5 +683,24 @@ The cells themselves need Docker and privileged containers. CI does not start th
 In the lab tests, each HTTP client sends two requests on one connection to a Node server, from a script in the stock Node image. The procedures WebSocket client drops a silent connection on its heartbeat, and it connects again to the procedures server. With the global `WebSocket`, the drop writes a close frame. With the `WebSocket` of ws, the socket leaves ESTABLISHED at once. The subject of that test is the procedures subject of a checkout of the client repository (`HARNESS_PROCEDURES`). Without the checkout, that test waits.
 
 The lab tests also step a replica set of three members of MongoDB 9.0.4 down, and they write the free memory of the machine. They also reset a write of the MongoDB driver in flight to a set of one member. They move the leadership of a quorum queue of a cluster of three nodes of RabbitMQ 4.3.6.
+
+The tests of `resources.ts` read recorded texts of the files of a cgroup and of `/proc/net/dev`. They test the change between two readings, a counter that went down, a file with no read, and the limits of a container.
+
+`HARNESS_RESOURCES=1` starts the proof of the readings on real containers, in the workflow `resources.yml`. A Node server has a quota of 0.5 CPUs on CPU 0 and a memory limit of 256 MiB. The client `load` and the readers have another CPU.
+
+- The server burns 2 s of CPU time by its own count. The CPU time of the readings is from 3 % less to 25 % more than that count. With the quota of 0.5 CPUs, the burn takes 3.8 s or more, and the limit stops the server in 20 periods or more.
+- The server holds 64 MiB, and the anonymous memory of the readings rises by that amount, from 10 % less to 100 % more.
+- The server sends 24 bodies of 1 MiB, and its devices sent those bytes, with 8 % more at most.
+- The series has a reading each second, within 25 %, and the server used 0.5 CPUs between two readings of the burn, within 0.1 CPUs.
+- The readings of the client are the control. Its CPU time is less than half of the burn, and its namespace sent less than 10 % of the bytes. Thus a reader of the wrong container fails the test.
+- After the end of the client, a reading of its series has null for each value of its cgroup, and a `read()` throws.
+
+`HARNESS_LOAD=1` starts the proof of the connection modes of the client `load` on real containers, in the workflow `load.yml`. A Node server numbers each connection and counts the requests in its handlers on each connection. Six streams each send 40 arrivals, 50 ms apart.
+
+- Each stream sends each arrival and gets each reply, and it keeps its schedule within 50 ms. The server starts each request after its `sent` line and ends it before its `replied` line.
+- A pipeline with a wait of 100 ms has one connection with two requests or more in flight. Node runs the handlers of pipelined requests at the same time, thus the 90th percentile of the latency stays below 200 ms.
+- A pool of 8 has one request at most on each connection, and the 90th percentile of the latency is below 200 ms. A fresh stream has 40 connections and a `wait` from 0 to 50 ms for each.
+- A pool of 1 makes a queue: the last latency is 1.5 s or more, and the median service time is from 100 to 150 ms. The send of the last arrivals is 1 s late or more, but the lag without the wait stays below 50 ms.
+- Two streams send a slow request of 300 ms and a fast request of 10 ms in turn. On a pipeline, the median latency of the fast requests is 200 ms or more. On a pool of 8, it is below 100 ms, and some fast replies come before the slow reply before them.
 
 `pnpm --filter @mark1russell7/harness build` writes the package for npm into `build/`.

@@ -38,6 +38,12 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `ioredis.retry-base`: the reconnect delay of ioredis 6, min(2^(times − 1) × 50, 5000) ms.
   - `linux.rto-wait-reverted` and `linux.retrans-step-reverted`: the retransmissions when each one gets an ICMP host or net unreachable. The revert of RFC 6069 (`tcp_ld_RTO_revert`) takes back each doubling, thus each wait is one RTO.
 - **The accept queue.** `acceptQueueLimit` gives the limit of the accept queue of a listener: the backlog of listen(2), with `somaxconn` as its cap. A negative backlog gives `somaxconn`. `acceptQueueHeld` gives the count of connections that the queue holds. This count is the limit plus one, because the kernel finds the queue full only above its limit.
+- **The egress queue of a device.** These functions follow the qdiscs of Linux 7.0. A length is the qdisc length in bytes, with the link header. A time is in nanoseconds, and a rate is in bytes per second.
+  - `udpFrameLength` gives the qdisc length of a UDP datagram on Ethernet. `gsoQdiscLength` adds the headers of each segment of a GSO packet.
+  - `netemPacketTime` gives the time of a packet at the rate of netem, with its overhead and its cells. `netemSchedule` gives the time that each packet leaves netem, or its drop at the limit. The limit counts the packets of the delay too. Thus a delay of 100 ms at 1,000 packets per second fills a limit of 100.
+  - `pschedFactor` and `pschedLengthTime` give the time of a length at a rate of tbf. The kernel multiplies by a factor of 32 bits. Thus a time can be 1 ns short.
+  - `tbfBuckets` gives the depths of the buckets of tbf. `tbfSchedule` gives the time that each packet leaves tbf, or its drop. The drop is at the size of the burst or at the bytes of the limit.
+  - `fifoDefaultLimit` gives the limit of a pfifo or a bfifo from `txqueuelen`.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.
@@ -63,13 +69,38 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
 - **Each instance on its own.** Each instance starts in the state that its first transition leaves. Each transition must leave the state where the replay of its instance is.
 - **The document permits each transition.** The document must have a transition from that state, on that event, to that state. The state `"*"` is each state that is not final.
 - **Open names.** Each program names its own machines, states and events. `options.machine` selects the transitions of one machine in a trace of many machines.
-- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay, in less than 0.5 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
+- **A small entry.** `@mark1russell7/algebra/replay` gives only the replay and the record of a trace, in approximately 2 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
 
 ```ts
 import { replay } from "@mark1russell7/algebra/replay";
 
 const problems = replay(CONNECTION_MACHINE, recorded, { machine: CONNECTION_MACHINE.id });
 // for example ["c1: app.machine.connection has no transition from OPEN on open to OPEN"]
+```
+
+### The record of a trace
+
+`recordTrace(options)` makes the trace of a running client that knows nothing of its document. The recorder gets two kinds of records:
+
+- **An event.** `recorder.event(on)` records an event of the client, or a call of the application.
+- **A change.** `recorder.change(value)` records a new runtime value. The view gives the state of each value. It is the `states` of one view of `observe` in the document.
+
+`watchFields(object, fields, changed)` sends each write of the fields of an object to `changed`. Thus a test sees each change of state of a client with no change to the client.
+
+The records of one task (the synchronous run until the next microtask) give the transitions of that task:
+
+- The last change before an event goes to that event, because a client usually sets its state and then emits the event.
+- Each other change goes to the event before it. A change before the first event of a task goes to the first event.
+- A task with a change and no event gives a transition on `NO_EVENT`. The replay refuses it.
+
+```ts
+import { recordTrace, replay, watchFields } from "@mark1russell7/algebra/replay";
+
+const view = ENGINEIO_CLIENT.observe!.readyState!.states;
+const recorder = recordTrace({ instance: "s1", view, start: watchFields(socket, ["readyState", "upgrading"], (value) => recorder.change(value)) });
+socket.on("open", () => recorder.event("open"));
+// later
+replay(ENGINEIO_CLIENT, recorder.transitions()); // []
 ```
 
 ## The run
@@ -139,8 +170,9 @@ An app gives `realClock` of `@mark1russell7/algebra/clock` in place of the fake 
 | `realClock` | `platformClock()`: its timers keep a Node process alive, as `setTimeout` does. |
 | `unrefClock(clock)` | A clock with the time of `clock`, whose timers do not keep a Node process alive. A wall clock stays a wall clock. |
 | `wallClock({ unref, speed, start })` | A `WallClock`: `now()` gives the instant of `Date.now()`, and its timers are the timers of `platformClock`. With a speed or a start, the clock is scaled. |
-| `fakeClock(start)` | A clock that moves only on `advance(ms)`. `block(ms)` moves it and starts no timer, as a blocked event loop does. `pending` counts the live timers. |
+| `fakeClock(start)` | A clock that moves only on `advance(ms)`. `block(ms)` moves it and starts no timer, as a blocked event loop does. `tick(ms)` moves it and starts each timer that comes due in one synchronous step, for a model test. `pending` counts the live timers. |
 | `fakeWallClock(start, monotonic?)` | A fake `WallClock`. `set(instant)` steps its instant forward or back, and no timer moves. With a `fakeClock` as `monotonic`, the two clocks share one queue of timers. |
+| `frameClock(wall, monotonic, { driftLimit })` | A `FrameClock`: a wall clock in frames. In a frame, the time does not go back. `step()` gives the step of the wall clock since `mark()`. |
 | `delay(clock, ms, signal?)` | A promise that resolves after `ms` on a `Clock` or a `WallClock`. An abort of the signal stops the timer and rejects with the reason of the signal. |
 
 ```ts
@@ -192,6 +224,8 @@ The entry also gives civil time: the time on the wall of a time zone at an insta
 | --- | --- |
 | `localTime(instant, zone)` | It gives the year, the month, the day, the hour, the minute, the second, the day of the week and the offset of the zone, or `undefined` for a bad zone. |
 | `instantsOf(wall, zone)` | The inverse of `localTime`: the instants at which the clock of the zone shows the wall-clock time `wall`, in order. A gap gives none, and an hour that occurs two times gives two. The caller chooses the rule for these two cases. |
+| `firstInstantOf(wall, zone)` | It gives the first instant at which the clock of the zone shows `wall` or a later time. A time in a gap gives the end of the gap, and an hour that occurs two times gives its first instant. |
+| `monthOf(at, zone)` | It gives the calendar month of the instant on the clock of the zone, as `{ start, end }`. The start is the first instant of the 1st at 00:00, or the end of a gap at 00:00. The end is the start of the next month. |
 | `offsetChanges(from, to, zone)` | It gives the instants in `(from, to]` at which the offset of the zone changes, exact to the millisecond. |
 | `TimeWindow` | A window as data: `{ zone, start, end, days? }`. The start and the end are local times `HH:MM`. |
 | `inWindow(instant, window)` | It tells if the instant is in the window. A bad window gives `false`. |
@@ -224,19 +258,117 @@ const next = nextBoundary(Date.now(), night); // { at, opens }: the next change 
 if (next !== undefined) realClock.after(next.at - Date.now(), () => console.log(next.opens ? "quiet" : "loud"));
 ```
 
+### Calendar dates and recurrence rules
+
+A calendar date is a text `YYYY-MM-DD` with no time and no zone, for example a due date. The arithmetic counts whole days from 1970-01-01. Thus a change of the clock has no effect on it.
+
+| Name | What it does |
+| --- | --- |
+| `CivilDate` | A calendar date `YYYY-MM-DD`, from `0001-01-01` to `9999-12-31`. |
+| `dayNumber(date)`, `dateOfDay(day)` | The count of days from 1970-01-01, and its inverse. A text that is not a real date gives `undefined`. |
+| `addDays(date, days)`, `daysBetween(from, to)` | They add whole days to a date, and give the days from one date to another. |
+| `addMonths(date, months)` | It adds whole months. A day past the end of the new month goes to its last day: `2027-01-31` plus 1 month is `2027-02-28`. |
+| `weekdayOfDate(date)` | The day of the week, from 0 (Sunday) to 6. |
+| `dateOf(instant, zone)` | The calendar date of an instant on the clock of a zone. |
+| `Recurrence` | A rule as data: `{ start, every, unit, until?, count? }`, with the unit `day`, `week`, `month` or `year`. |
+| `occurrence(rule, n)` | The date of occurrence `n`, from 0. Each date comes from `start`, thus a monthly rule from the 31st comes back to the 31st. |
+| `nextOccurrence(rule, date)` | The first date of the rule on or after the date. |
+| `occurrencesBetween(rule, from, to, limit?)` | The dates of the rule from `from` to `to`, with the two ends. |
+| `recurrenceProblems(rule)` | The problems of a rule. A bad rule gives no date. |
+
+A bad date, count or rule gives `undefined` or no date. No function throws.
+
+```ts
+import { addDays, dateOf, nextOccurrence } from "@mark1russell7/algebra/clock";
+
+const today = dateOf(Date.now(), "America/New_York") ?? "2026-12-01";
+const check = { start: "2026-12-01", every: 6, unit: "month" } as const; // a check two times each year
+nextOccurrence(check, today); // "2026-12-01", then "2027-06-01" after that day
+addDays("2026-12-01", 15); // "2026-12-16"
+```
+
+### Schedules and opening hours
+
+A schedule is the opening hours of a shop, as data: `{ zone, rules }`. Each rule selects dates, and gives the open spans of local time on each date that it selects.
+
+| Name | What it does |
+| --- | --- |
+| `ScheduleRule` | A rule: `{ dates?, days?, holidays?, during?, times?, off?, add?, comment? }`. With no `times` and no `off`, it opens the full day. |
+| `inSchedule(instant, schedule, calendars?)` | It tells if the schedule is open at the instant. |
+| `nextScheduleBoundary(instant, schedule, calendars?, days?)` | It gives the next instant at which the schedule opens or closes, as `{ at, opens }`. It looks 366 days ahead when `days` is absent. |
+| `scheduleSpans(from, to, schedule, calendars?)` | It gives the open spans from `from` to `to`, as `{ from, to }` instants, with no overlap. |
+| `scheduleProblems(schedule)` | It gives the problems of a schedule. A bad schedule makes each function give `undefined`. |
+
+These rules apply to a schedule:
+
+- A rule selects a date when each selector that it has selects the date. `dates` are ranges of `MM-DD` for each year, or of `YYYY-MM-DD`.
+- The date is in `days` or in a calendar of `holidays`. `during` names calendars, and the date is in one of them.
+- A calendar is a list of dates that the caller gives, for example `{ PH: ["2026-12-25"] }` for the public holidays.
+- The rules apply in order. A rule replaces the spans of the earlier rules on its dates. A rule with `add` adds to them.
+- `off` closes the spans of the rule, or the full date when the rule has no `times`.
+- An end at or before the start is on the next day. That part stays open, also when a rule changes the next day.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The entry `@mark1russell7/algebra/opening-hours` gives `parseOpeningHours(text, zone)`. It reads the `opening_hours` text of OpenStreetMap into a schedule. It does not throw. It skips each rule that it cannot read, and gives a problem for each one. It reads days, dates, months, `PH`, `SH`, spans across midnight, `24/7`, `off` and comments. It skips a fallback rule after `||`, an open end `18:00+`, `Mo[1]`, week numbers and `sunrise`.
+
+```ts
+import { nextScheduleBoundary } from "@mark1russell7/algebra/clock";
+import { parseOpeningHours } from "@mark1russell7/algebra/opening-hours";
+
+const { schedule, problems } = parseOpeningHours("Mo-Fr 09:00-18:00; PH off", "Europe/Berlin");
+const holidays = { PH: ["2026-12-25"] };
+nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
+```
+
+## The availability of copies
+
+The entry `@mark1russell7/algebra/availability` gives the chance that copies of a service send in time, when the copies share causes of failure. Examples of causes are a provider, a region, a power feed, a network and a channel of delivery.
+
+- **Causes in order.** A placement has a list of causes and a list of copies. A cause can be in other causes: a region is in its provider. Each cause names only causes before it, thus the causes have no cycle.
+- **Shared failure.** A copy needs causes. When a cause fails, each cause in it and each copy that needs it fail too. Each cause and each copy also fails on its own, independently of the others.
+- **Time.** A copy waits for its rank, then it sends after a delay. The points of a CDF give the distribution of the delay. Between two points, the model uses the chance of the lower point. Thus the result is a lower bound.
+- **At least k copies.** `sendChance(placement, { atLeast, within })` gives the chance that `atLeast` copies or more send within `within` seconds. It conditions on each cause that two or more copies share. Then the Poisson binomial law of [`@mark1russell7/rigor-statistics`](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) gives the count of the copies that send.
+- **Intervals.** A chance can be an interval `{ lo, hi }`, for example a Wilson interval of a measured rate. The result is then an interval. The model is coherent: a smaller chance of failure does not make the result smaller.
+- **The limit of more copies.** `neverDownChances` gives the chance when one cause or one copy does not fail on its own. A shared cause with a large gap limits the gain of more copies.
+- **Problems.** `placementProblems` gives each problem of a placement. `sendChance` refuses a placement with a problem.
+- **One shared core.** With `atLeast` 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the path sets of a graph. The probability core of the two functions moves to `@mark1russell7/rigor-statistics`. Then each package uses that core, and its tests stay the same.
+
+The model has no shared cause of delay: the delays are independent when the state of each cause is known. The time grows with 2 to the count of the causes that two or more copies share in part. A cause that each copy shares costs one step.
+
+```ts
+import { neverDownChances, sendChance } from "@mark1russell7/algebra/availability";
+
+const placement = {
+  causes: [
+    { id: "cloud", down: 0.001 },
+    { id: "cloud/west", down: 0.002, within: ["cloud"] },
+    { id: "grid", down: 0.01 },
+    { id: "push", down: { lo: 0.0005, hi: 0.002 } },
+  ],
+  copies: [
+    { id: "a", needs: ["cloud/west", "push"], down: 0.01, delay: [{ within: 5, chance: 0.9 }, { within: 30, chance: 0.99 }] },
+    { id: "b", needs: ["grid", "push"], down: 0.05, wait: 30 },
+  ],
+};
+
+sendChance(placement, { within: 60 }); // { lo: 0.9966, hi: 0.9981 }
+neverDownChances(placement, { within: 60 })[3]; // the cause push: { lo: 0.9986, hi: 0.9986 }, the largest gain
+```
+
 ## Installation
 
 ```sh
 pnpm add @mark1russell7/algebra zod
 ```
 
-The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount.
+The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount. The entry of the availability uses `@mark1russell7/rigor-statistics` for the Poisson binomial law.
 
 The root entry has the machine types, the consistency checks and the algebra. It does not import `zod`.
 
 | Entry | What it has | `zod` |
 | --- | --- | --- |
 | `@mark1russell7/algebra` | The machine types, the consistency checks, the algebra, `replay` and `runMachine` | No |
+| `@mark1russell7/algebra/availability` | The chance that copies with shared causes of failure send in time | No |
 | `@mark1russell7/algebra/clock` | The clock of a runtime, a fake clock for tests, and civil time | No |
 | `@mark1russell7/algebra/replay` | The replay of a trace against a machine document | No |
 | `@mark1russell7/algebra/run` | The run of a live instance of a machine document | No |
@@ -271,6 +403,8 @@ detection(tcp, idle, { name: "blackhole", passes: [] }, values).first?.timer; //
 `pnpm --filter @mark1russell7/algebra test` starts the tests. Each test writes its own small machines. The machines are a socket with the timers of a kernel's TCP, a server over the socket, and a driver with a backoff. The tests compute each model at the defaults of Linux 6.6, and the rounding of the timer wheel. They also compute the backoff waits, recovery after a stall, and detection for each fault.
 
 The replay tests use a machine with its own names, and they hold the entry of the replay without zod. The tests of the run use a lock, a call with a backoff and a connection with a keepalive, on the fake clock. Each run of the lock with 4 steps or fewer replays against its document with no problem. A test of the root entry fails if the root imports zod.
+
+The tests of the availability compare `sendChance` with the sum over each state. They do this for each structure of 3 causes and 3 copies, and for 5 causes and 5 copies with waits and delays.
 
 The tests of the algebra on the real documents are in `@mark1russell7/machines`.
 

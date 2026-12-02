@@ -3,14 +3,16 @@
 #
 #   verify    The gates of ci.yml.
 #   build     reusable-release-build.yml of the template: stops when the commit is not on main,
-#             builds and packs each published package (scripts/release/pack.mjs), and tests the
+#             builds and packs each published package (scripts/release/pack.ts of the template), writes
+#             the plan of the tags (scripts/release/tags.ts of the template), and tests the
 #             tarballs as an application installs them (scripts/smoke.mjs, the input after-pack).
 #   publish   The npm-publish action of the template: publishes each tarball whose version npm does
 #             not have. Only this job holds "id-token: write", and it runs no code of the
 #             repository: no checkout, no install, no build.
 #
-# This repository makes no git tags and no GitHub releases: this file has no tag job. The build job
-# still writes the plan of the tags (scripts/release/tags.mjs), so a tag job can come later.
+#   tag       reusable-release-tag.yml of the template: a git tag and a GitHub release for each
+#             version that the publish job published, from the plan of the build job. Only this
+#             job holds "contents: write", and it runs no code of the repository.
 #
 # The publish job stays in this file. Only its steps are shared (the npm-publish action). npm
 # trusted publishing matches the OIDC token of the run to the trusted publisher of each package:
@@ -56,7 +58,7 @@ jobs:
   build:
     name: Build, pack and test
     needs: verify
-    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@4605cac4db7763867688c1461973008a85002fa6 # main
     permissions:
       contents: read
     with:
@@ -64,9 +66,28 @@ jobs:
       # tarballs in an empty project, as an application gets them.
       after-pack: node scripts/smoke.mjs "$RELEASE_DIR"
 
+  # Changesets wait: open or update the pull request "Version the packages", and publish nothing. The
+  # merge of that pull request removes the changesets, so the run of the merge publishes.
+  version:
+    name: Version pull request
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.mode == 'version' }}
+    uses: mark1russell7/template/.github/workflows/reusable-release-version.yml@4605cac4db7763867688c1461973008a85002fa6 # main
+    permissions:
+      # The branch changeset-release/main and the pull request
+      contents: write
+      pull-requests: write
+    # The version App: its push of the version pull request starts the checks with no approval. With no
+    # variable, app-id is empty, and the job uses the workflow token.
+    with:
+      app-id: ${{ vars.VERSION_PR_APP_ID }}
+    secrets:
+      app-key: ${{ secrets.VERSION_PR_APP_KEY }}
+
   publish:
     name: Publish to npm
     needs: build
+    if: ${{ success() && needs.build.outputs.mode != 'version' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -79,7 +100,18 @@ jobs:
       # this repository and release.yml. It downloads the artifact "release" and publishes each
       # version that npm does not have, with provenance (.github/actions/npm-publish of the template).
       - id: publish
-        uses: mark1russell7/template/.github/actions/npm-publish@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+        uses: mark1russell7/template/.github/actions/npm-publish@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           # A package that is not on npm gets a warning, and the run does not fail.
           new-packages: warning
+
+  tag:
+    name: Git tag and GitHub release
+    needs: [build, publish]
+    # Also after a failed publish: each version that it published before the failure gets its tag.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.mode != 'version' }}
+    uses: mark1russell7/template/.github/workflows/reusable-release-tag.yml@4605cac4db7763867688c1461973008a85002fa6 # main
+    permissions:
+      contents: write
+    with:
+      published: ${{ needs.publish.outputs.published }}

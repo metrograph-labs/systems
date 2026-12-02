@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +13,15 @@ import * as heartbeatEntry from "./heartbeat.ts";
 import * as hostEntry from "./host.ts";
 import * as httpEntry from "./http.ts";
 import * as httpClientEntry from "./http-client.ts";
+import * as httpFolderEntry from "./http-folder.ts";
 import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
+import * as loopEntry from "./loop.ts";
 import * as otelEntry from "./otel.ts";
 import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
 import * as rulesEntry from "./rules.ts";
+import * as scopeEntry from "./scope.ts";
 import * as wsEntry from "./websocket.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,13 +52,25 @@ const reach = (entry: string): { files: string[]; packages: string[] } => {
 const SCOPE = "@mark1russell7/";
 
 /**
+ * This function gives the manifest of a package from the folders that Node searches from the file `from`. The
+ * exports of a package from npm can omit `./package.json`, thus the function does not resolve that subpath.
+ */
+const manifestOf = (pkg: string, from: string): string => {
+  for (const folder of createRequire(from).resolve.paths(pkg) ?? []) {
+    const manifest = join(folder, pkg, "package.json");
+    if (existsSync(manifest)) return manifest;
+  }
+  throw new Error(`${pkg} has no manifest in the folders of ${from}`);
+};
+
+/**
  * This function gives the file of a specifier of the scope, from the exports of its manifest. It resolves the
  * specifier from the file `from`. A package of this repository exports its source. A package from npm exports its
  * build, and the function takes its `default` or its `import` target.
  */
 const sourceOf = (specifier: string, from: string = fileURLToPath(import.meta.url)): string => {
   const [scope, name, ...rest] = specifier.split("/");
-  const manifest = createRequire(from).resolve(`${scope}/${name}/package.json`);
+  const manifest = manifestOf(`${scope}/${name}`, from);
   type Target = string | { default?: string; import?: string };
   const exports = (JSON.parse(readFileSync(manifest, "utf8")) as { exports: Record<string, Target> }).exports;
   const entry = exports[rest.length === 0 ? "." : `./${rest.join("/")}`];
@@ -90,7 +105,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -101,15 +116,17 @@ describe("zod is an optional peer: no entry of the service loads it (SYS-12)", (
     expect(reachAll(schema.slice(dirname(schema).length + 1), dirname(schema))).toContain("zod");
   });
 
-  it("marks zod optional in the manifest, beside @grpc/grpc-js, amqplib, ioredis, pg, mongodb and ws", () => {
+  it("marks zod optional in the manifest, beside @grpc/grpc-js, otel-ts, the runtime metrics, amqplib, ioredis, pg, mongodb and ws", () => {
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
       peerDependencies: Record<string, string>;
       peerDependenciesMeta: Record<string, { optional?: boolean }>;
     };
-    expect(Object.keys(manifest.peerDependencies).sort()).toEqual(["@grpc/grpc-js", "@opentelemetry/api", "amqplib", "ioredis", "mongodb", "pg", "ws", "zod"]);
+    expect(Object.keys(manifest.peerDependencies).sort()).toEqual(["@grpc/grpc-js", "@mark1russell7/otel-ts", "@opentelemetry/api", "@opentelemetry/instrumentation-runtime-node", "amqplib", "ioredis", "mongodb", "pg", "ws", "zod"]);
     expect(manifest.peerDependenciesMeta).toEqual({
       "@grpc/grpc-js": { optional: true },
+      "@mark1russell7/otel-ts": { optional: true },
       "@opentelemetry/api": { optional: true },
+      "@opentelemetry/instrumentation-runtime-node": { optional: true },
       amqplib: { optional: true },
       ioredis: { optional: true },
       mongodb: { optional: true },
@@ -123,10 +140,19 @@ describe("zod is an optional peer: no entry of the service loads it (SYS-12)", (
 describe("the timer entries: a client in a browser can import them", () => {
   it("load only the clock of the algebra, which loads nothing: no node: module, no zod, no quantity", () => {
     expect(reach("clock.ts")).toEqual({ files: ["clock.ts"], packages: ["@mark1russell7/algebra/clock"] });
-    expect(reach("heartbeat.ts")).toEqual({ files: ["clock.ts", "heartbeat.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    // the heartbeat operates on the kernel of the loop core, which loads only the clock, the scope and the backoff
+    const kernel = ["backoff.ts", "clock.ts", "loop-kernel.ts", "scope.ts"];
+    expect(reach("loop-kernel.ts")).toEqual({ files: kernel, packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("heartbeat.ts")).toEqual({ files: [...kernel, "heartbeat.ts"].sort(), packages: ["@mark1russell7/algebra/clock"] });
     expect(reach("backoff.ts")).toEqual({ files: ["backoff.ts"], packages: [] });
     // the search follows the clock into the algebra, and it finds no package and no node: module there
-    for (const entry of ["clock.ts", "heartbeat.ts", "backoff.ts"]) expect(reachAll(entry), entry).toEqual([]);
+    for (const entry of ["clock.ts", "heartbeat.ts", "backoff.ts", "loop-kernel.ts"]) expect(reachAll(entry), entry).toEqual([]);
+  });
+
+  it("name the machine of the loop by its id, thus the kernel does not load the machine documents", async () => {
+    const { LOOP_MACHINE_ID } = await import("./loop-kernel.ts");
+    const { LOOP_MACHINE } = await import("./machines.ts");
+    expect(LOOP_MACHINE_ID).toBe(LOOP_MACHINE.id);
   });
 
   it("give the clock of the algebra itself, thus a clock of either entry is the same clock", async () => {
@@ -141,7 +167,7 @@ describe("the timer entries: a client in a browser can import them", () => {
   it("give their functions, and the root gives them too", () => {
     expect(Object.keys(clockEntry).sort()).toEqual(["platformClock", "realClock", "unrefClock"]);
     expect(Object.keys(heartbeatEntry).sort()).toEqual(["detectionTime", "heartbeat"]);
-    expect(Object.keys(backoffEntry).sort()).toEqual(["backoffBand", "backoffDelay", "backoffProblems"]);
+    expect(Object.keys(backoffEntry).sort()).toEqual(["backoffBand", "backoffDelay", "backoffProblems", "doublingBackoff"]);
     for (const name of [...Object.keys(clockEntry), ...Object.keys(heartbeatEntry), ...Object.keys(backoffEntry)])
       expect(root, name).toHaveProperty(name);
   });
@@ -320,9 +346,40 @@ describe("the http entry: Node only, on node:http and node:net", () => {
   });
 });
 
+describe("the http-folder entry: the files of a folder for the edge, on node:fs, node:path and files", () => {
+  it("loads node:fs/promises and node:path, and of the packages only files and what the transport loads", () => {
+    expect(reach("http-folder.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/files", "@mark1russell7/quantity", "node:fs/promises", "node:path"]);
+  });
+
+  it("does not load the fakes of its tests", () => {
+    expect(reach("http-folder.ts").files.filter((file) => file.includes("fake"))).toEqual([]);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./http-folder"]).toBe("./src/http-folder.ts");
+    expect(manifest.publishConfig.exports["./http-folder"]).toEqual({ types: "./build/http-folder.d.ts", default: "./build/http-folder.js" });
+  });
+
+  it("gives its functions, and the root and the server edge do not give them", () => {
+    expect(Object.keys(httpFolderEntry).sort()).toEqual(["FOLDER_CONTENT_SECURITY_POLICY", "UNKNOWN_CONTENT_TYPE", "WEB_CONTENT_TYPES", "contentTypeOf", "folderHandler"]);
+    for (const name of Object.keys(httpFolderEntry)) {
+      expect(root, name).not.toHaveProperty(name);
+      expect(httpEntry, name).not.toHaveProperty(name);
+    }
+  });
+});
+
 describe("the channel entry: a client in a browser can import it (collections C26)", () => {
-  it("loads only the clock and collections: no node: module and no zod", () => {
-    expect(reach("channel.ts")).toEqual({ files: ["channel.ts", "clock.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/collections"] });
+  it("loads only the clock, the kernel of the loop core and collections: no node: module and no zod", () => {
+    // the ticker operates on the kernel of the loop core
+    expect(reach("channel.ts")).toEqual({
+      files: ["backoff.ts", "channel.ts", "clock.ts", "loop-kernel.ts", "scope.ts"],
+      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/collections"],
+    });
     expect(reachAll("channel.ts")).toEqual([]);
   });
 
@@ -370,6 +427,7 @@ describe("the limiter entry: a client in a browser can import it (SYS-28)", () =
 
   it("gives its functions, and the root gives them too", () => {
     expect(Object.keys(limiterEntry).sort()).toEqual([
+      "IN_FLIGHT_MACHINE",
       "SLIDING_WINDOW_MACHINE",
       "TOKEN_BUCKET_MACHINE",
       "capacityOf",
@@ -389,6 +447,7 @@ describe("the limiter entry: a client in a browser can import it (SYS-28)", () =
       "quotaProblems",
       "quotaRule",
       "quotaStep",
+      "releaseLease",
       "retryAfterSeconds",
       "takeQuotas",
       "unitsOf",
@@ -443,6 +502,7 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
       "DEFAULT_VERDICT",
       "PROBE_BODY_LIMIT",
       "START_MARGIN_MS",
+      "SUPERVISOR_NOTE",
       "acquireInstanceLock",
       "discoveryOf",
       "groupProblems",
@@ -450,6 +510,7 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
       "installService",
       "joinPath",
       "lockText",
+      "nextReadyWindow",
       "nodeHostPorts",
       "parseDiscovery",
       "parseEnvFile",
@@ -457,6 +518,7 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
       "probeOnce",
       "probeProblems",
       "readDiscovery",
+      "readyTimesPath",
       "removeDiscovery",
       "renderSystemdTimer",
       "renderSystemdUnit",
@@ -471,6 +533,7 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
       "stopService",
       "stopTree",
       "superviseGroup",
+      "supervisorNote",
       "systemdArg",
       "uninstallService",
       "utf16le",
@@ -493,15 +556,16 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 });
 
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
-  it("loads only @opentelemetry/api, and no node: module", () => {
-    expect(reach("otel.ts")).toEqual({ files: ["otel.ts"], packages: ["@opentelemetry/api"] });
+  it("loads only @opentelemetry/api, the context entry of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
+    // the loop metrics take only the types of the loop core: the entry does not load the core
+    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@opentelemetry/api"] });
+    // the context entry of otel-ts loads only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
   });
 
-  it("gives the source of the trace ids and the call context, and the root gives neither", () => {
-    expect(Object.keys(otelEntry)).toEqual(["traceIds", "callContext"]);
-    expect(root).not.toHaveProperty("traceIds");
-    expect(root).not.toHaveProperty("callContext");
+  it("gives the source of the trace ids, the call context, the scope functions and the loop metrics, and the root gives none of them", () => {
+    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "callContext", "currentScope", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf"]);
+    for (const name of Object.keys(otelEntry)) expect(root, name).not.toHaveProperty(name);
   });
 
   it("is in the manifest, for the source and for npm", () => {
@@ -511,6 +575,60 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     };
     expect(manifest.exports["./otel"]).toBe("./src/otel.ts");
     expect(manifest.publishConfig.exports["./otel"]).toEqual({ types: "./build/otel.d.ts", default: "./build/otel.js" });
+  });
+});
+
+describe("the scope entry: a client in a browser can import it (SYS-134)", () => {
+  it("loads only the clock of the algebra: no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("scope.ts")).toEqual({ files: ["clock.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("scope.ts")).toEqual([]);
+  });
+
+  it("gives the scopes, their keys and the header of the remaining time, and the root gives none of them", () => {
+    expect(Object.keys(scopeEntry).sort()).toEqual([
+      "DEADLINE",
+      "SCOPE_RANK",
+      "ScopeCloseError",
+      "ScopeError",
+      "TIMEOUT_HEADER",
+      "bind",
+      "readTimeout",
+      "rootScope",
+      "scopeKey",
+      "timeoutHeaders",
+    ]);
+    for (const name of Object.keys(scopeEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./scope"]).toBe("./src/scope.ts");
+    expect(manifest.publishConfig.exports["./scope"]).toEqual({ types: "./build/scope.d.ts", default: "./build/scope.js" });
+  });
+});
+
+describe("the loop entry: a client in a browser can import it (SYS-138)", () => {
+  it("loads only quantity and the clock of the algebra: no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("loop.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    expect(reachAll("loop.ts")).toEqual([]);
+  });
+
+  it("gives the core, its schedule and its three settings, and the root gives only the machine document", () => {
+    expect(Object.keys(loopEntry).sort()).toEqual(["LOOP_MACHINE", "loop", "pollSchedule", "scheduleProblems", "streamSchedule", "workerSchedule"]);
+    expect(root.LOOP_MACHINE).toBe(loopEntry.LOOP_MACHINE);
+    for (const name of Object.keys(loopEntry)) if (name !== "LOOP_MACHINE") expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
+    expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
   });
 });
 

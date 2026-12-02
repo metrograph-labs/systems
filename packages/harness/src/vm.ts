@@ -1,6 +1,6 @@
 import { spawn, spawnSync, type ChildProcess, type StdioOptions } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, release, tmpdir } from "node:os";
+import { closeSync, constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism, constants as osConstants, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,10 @@ import { fileURLToPath } from "node:url";
  * the Dockerfile of the folder `vm`. The command `arm` operates the cells on the runner or in the
  * guest, and keeps their records. The command `guest-cells` is the side of `arm` in the guest.
  *
+ * The command `run` operates one command of another repository in the guest (SYS-136). It copies a
+ * folder of the runner into the guest, and the output of the command comes back. The command
+ * `guest-run` is the side of `run` in the guest.
+ *
  * This tier has one guest, and it holds the whole lab. A fault that needs a second kernel adds a
  * second node, on its own overlay of the disk.
  */
@@ -28,6 +32,16 @@ const GUEST_MEMORY = "12G";
 const BOOT_LIMIT_MS = 180_000;
 const BOOT_POLL_MS = 2_000;
 const POWEROFF_LIMIT_MS = 60_000;
+/** The install of the folder of a run gets this time, before the time limit of its argv starts. */
+const INSTALL_LIMIT_MS = 900_000;
+/** The guest copies the folder of a run to this folder, and the argv starts in it. */
+export const GUEST_WORK = "/work";
+/** The argv of a run writes its output to this folder. The folder comes back to the runner, also after a failure. */
+export const GUEST_OUT = "/out";
+/** A run that passes its time limit gives this exit code, as `timeout` of coreutils does. */
+export const LIMIT_STATUS = 124;
+/** At the time limit, the processes of a run get SIGTERM. After this time, the processes that remain get SIGKILL. */
+export const GRACE_MS = 10_000;
 /** The cells workflow gives the runner this size of the conntrack table, thus each layer has one size. */
 const KERNEL_LINE = "console=ttyS0 root=/dev/vda rw net.ifnames=0 panic=1 nf_conntrack.hashsize=16384";
 
@@ -122,24 +136,148 @@ export const cellsEnv = (only: string, out: string, hz: string, base: NodeJS.Pro
 /** A command with its arguments, for one side of a pipe. */
 export type Command = readonly [string, ...string[]];
 
-/** This function pipes the output of one command to the input of another. It rejects if either side fails. */
-export const pipeTo = async (from: Command, to: Command): Promise<void> => {
+/** The inputs of a run in a guest. They go on the standard input of ssh, thus no shell reads them. */
+export interface GuestRun {
+  readonly argv: Command;
+  readonly limitMs: number;
+}
+
+/**
+ * This type tells why a run ended. `exit` and `signal` are the end of the argv. `limit` is the
+ * time limit. `error` is an argv that did not start. `install` is a failed install of the folder.
+ */
+export type RunEnded = "exit" | "signal" | "limit" | "error" | "install";
+
+/** The end of a run: why it ended, and its exit code. */
+export interface RunEnd {
+  readonly ended: RunEnded;
+  readonly status: number;
+}
+
+/** The record of a run. The guest writes it to the file `run.json` of `GUEST_OUT`. */
+export interface RunRecord extends RunEnd {
+  readonly argv: Command;
+  /** This text is the release of the kernel of the guest, thus the record shows where the argv operated. */
+  readonly kernel: string;
+  /** This number is the time of the install of the folder, in milliseconds. */
+  readonly installMs: number;
+  /** This number is the time of the argv, in milliseconds. */
+  readonly ms: number;
+}
+
+/** This function reads the argv of a run from its JSON text. The argv is a list of one string or more. */
+export const argvOf = (text: string): Command => {
+  const value: unknown = JSON.parse(text);
+  if (!Array.isArray(value) || value.length === 0 || !value.every((each) => typeof each === "string")) {
+    throw new Error("the argv of a run is a JSON list of strings, with one string or more");
+  }
+  return value as unknown as Command;
+};
+
+/** This function reads the time limit of a run, in seconds, and gives it in milliseconds. */
+export const limitOf = (text: string): number => {
+  const seconds = Number(text);
+  if (!Number.isSafeInteger(seconds) || seconds < 1) throw new Error(`the time limit of a run is a count of seconds, not ${text}`);
+  return seconds * 1000;
+};
+
+/** This function gives the argv of the install of a folder from its lockfile, or null if the folder has no lockfile. */
+export const installArgs = (files: readonly string[]): Command | null => {
+  if (files.includes("pnpm-lock.yaml")) return ["pnpm", "install", "--frozen-lockfile"];
+  if (files.includes("package-lock.json")) return ["npm", "ci"];
+  return null;
+};
+
+/** This function gives the end of a run from the exit of its argv, with the codes of a shell for a signal. */
+export const endOf = (code: number | null, signal: NodeJS.Signals | null, limited: boolean): RunEnd => {
+  if (limited) return { ended: "limit", status: LIMIT_STATUS };
+  if (signal !== null) return { ended: "signal", status: 128 + (osConstants.signals[signal] ?? 0) };
+  return { ended: "exit", status: code ?? 1 };
+};
+
+/** This function gives the end of an argv that did not start, with the codes of a shell: 127 for a missing file. */
+export const startErrorOf = (error: NodeJS.ErrnoException): RunEnd => ({ ended: "error", status: error.code === "ENOENT" ? 127 : 126 });
+
+/**
+ * This function gives the failure of one side of a pipe when it ends, or `undefined` for no failure. The pipe
+ * does not stop a child or send it a message, thus an `error` event means that the child did not start.
+ * A source that ends by SIGPIPE is not a failure, because the sink ended first and names its own failure.
+ */
+const sideEnded = (child: ChildProcess, name: string, side: "source" | "sink"): Promise<string | undefined> =>
+  new Promise((resolve) => {
+    child.once("error", (error) => resolve(`${name} did not start: ${error.message}`));
+    child.once("close", (code, signal) => {
+      if (code === 0 || (side === "source" && signal === "SIGPIPE")) resolve(undefined);
+      else resolve(code === null ? `${name} ended by ${String(signal)}` : `${name} gave status ${String(code)}`);
+    });
+  });
+
+/**
+ * This function gives the two ends of a FIFO, a pipe of the kernel. The stdio pipes of Node are pairs of
+ * sockets. A write to a socket fails with ECONNRESET, not SIGPIPE, after its reader closes with bytes in its
+ * queue. Thus `yes` gives status 1 there. The writer of a FIFO gets SIGPIPE, as in a shell.
+ *
+ * Linux and macOS open a FIFO in the mode O_RDWR with no wait. That end is a writer while the read end
+ * opens, and the read end is a reader while the write end opens. The FIFO has no name after this function.
+ */
+const kernelPipe = (): { readonly read: number; readonly write: number } => {
+  const folder = mkdtempSync(join(tmpdir(), "harness-pipe-"));
+  try {
+    const fifo = join(folder, "pipe");
+    const made = spawnSync("mkfifo", [fifo], { stdio: "ignore" });
+    if (made.status !== 0) throw new Error(`mkfifo gave status ${String(made.status)}: ${made.error?.message ?? "no error"}`);
+    const hold = openSync(fifo, constants.O_RDWR);
+    try {
+      const read = openSync(fifo, constants.O_RDONLY);
+      try {
+        return { read, write: openSync(fifo, constants.O_WRONLY) };
+      } catch (error) {
+        closeSync(read);
+        throw error;
+      }
+    } finally {
+      closeSync(hold);
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+/**
+ * This function starts the two sides of a pipe. Each side has its own copy of its end, and the parent
+ * closes its copies. A copy in the parent keeps the pipe open after a side ends. Windows has no FIFO
+ * and no SIGPIPE, thus there the sink reads the stdio pipe of the source.
+ */
+const startSides = (from: Command, to: Command): readonly [ChildProcess, ChildProcess] => {
   const [fromFile, ...fromArgs] = from;
   const [toFile, ...toArgs] = to;
-  const source = spawn(fromFile, fromArgs, { stdio: ["ignore", "pipe", "inherit"] });
-  const sink = spawn(toFile, toArgs, { stdio: ["pipe", "inherit", "inherit"] });
-  source.stdout.pipe(sink.stdin);
-  // a sink that stops early gives this error, and the status of the sink names the failure
-  sink.stdin.on("error", () => undefined);
-  const ended = (child: ChildProcess, name: string): Promise<void> =>
-    new Promise((resolve, reject) => {
-      child.once("error", reject);
-      child.once("close", (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`${name} gave status ${String(code)}`));
-      });
-    });
-  await Promise.all([ended(source, fromFile), ended(sink, toFile)]);
+  if (process.platform === "win32") {
+    const source = spawn(fromFile, fromArgs, { stdio: ["ignore", "pipe", "inherit"] });
+    const sink = spawn(toFile, toArgs, { stdio: [source.stdout, "inherit", "inherit"] });
+    source.stdout.destroy();
+    return [source, sink];
+  }
+  const pipe = kernelPipe();
+  try {
+    const source = spawn(fromFile, fromArgs, { stdio: ["ignore", pipe.write, "inherit"] });
+    return [source, spawn(toFile, toArgs, { stdio: [pipe.read, "inherit", "inherit"] })];
+  } finally {
+    closeSync(pipe.read);
+    closeSync(pipe.write);
+  }
+};
+
+/**
+ * This function pipes the output of one command to the input of another, as a shell pipe does. The pipe
+ * is a FIFO, and the parent keeps no end of it. Thus a sink that ends early stops the source with SIGPIPE,
+ * as in a shell. The promise settles after both commands end, thus no process stays after it. It rejects
+ * with each failure, also a failure of the source, which a shell pipe does not say.
+ */
+export const pipeTo = async (from: Command, to: Command): Promise<void> => {
+  const [source, sink] = startSides(from, to);
+  const failures = await Promise.all([sideEnded(source, from[0], "source"), sideEnded(sink, to[0], "sink")]);
+  const failed = failures.filter((failure) => failure !== undefined);
+  if (failed.length > 0) throw new Error(failed.join(", and "));
 };
 
 interface StepOptions {
@@ -260,6 +398,86 @@ const stopGuest = async (out: string): Promise<void> => {
   rmSync(file, { force: true });
 };
 
+/** This function sends a signal to each process of a group. The group can be empty already. */
+const signalGroup = (pid: number | undefined, signal: NodeJS.Signals): void => {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    // the group has no process
+  }
+};
+
+/**
+ * This function operates an argv in its own process group, in a time limit. At the limit, the group gets
+ * SIGTERM, and SIGKILL after `GRACE_MS`. At the end, each process of the group stops. A process that
+ * keeps the output of ssh open thus does not keep ssh open.
+ */
+const runArgv = (argv: Command, limitMs: number, env: NodeJS.ProcessEnv): Promise<RunEnd> =>
+  new Promise((resolve) => {
+    const [file, ...args] = argv;
+    const child = spawn(file, args, { cwd: GUEST_WORK, env, stdio: ["ignore", "inherit", "inherit"], detached: true });
+    let limited = false;
+    let done = false;
+    let grace: NodeJS.Timeout | undefined;
+    const finish = (end: RunEnd): void => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearTimeout(grace);
+      signalGroup(child.pid, "SIGKILL");
+      resolve(end);
+    };
+    // the run awaits these timers, thus they keep the process alive
+    const timer = setTimeout(() => {
+      limited = true;
+      signalGroup(child.pid, "SIGTERM");
+      grace = setTimeout(() => signalGroup(child.pid, "SIGKILL"), GRACE_MS);
+    }, limitMs);
+    child.once("error", (error) => finish(startErrorOf(error)));
+    child.once("exit", (code, signal) => finish(endOf(code, signal, limited)));
+  });
+
+/** This function is the side of `run` in the guest. It installs the folder, operates the argv and writes the record. */
+const runInGuest = async (input: GuestRun): Promise<number> => {
+  mkdirSync(GUEST_OUT, { recursive: true });
+  const env: NodeJS.ProcessEnv = { ...process.env, CI: "true", VM_OUT: GUEST_OUT };
+  const started = Date.now();
+  const record = (end: RunEnd, installMs: number): number => {
+    const value: RunRecord = { ...end, argv: input.argv, kernel: release(), installMs, ms: Date.now() - started - installMs };
+    writeFileSync(join(GUEST_OUT, "run.json"), `${JSON.stringify(value, null, 2)}\n`);
+    process.stdout.write(`run: ${end.ended}, status ${end.status}, kernel ${value.kernel}\n`);
+    return end.status;
+  };
+  const install = installArgs(readdirSync(GUEST_WORK));
+  if (install !== null) {
+    const end = await runArgv(install, INSTALL_LIMIT_MS, env);
+    if (end.ended !== "exit" || end.status !== 0) return record({ ended: "install", status: end.status === 0 ? 1 : end.status }, Date.now() - started);
+  }
+  const installMs = Date.now() - started;
+  return record(await runArgv(input.argv, input.limitMs, env), installMs);
+};
+
+/**
+ * This function boots the guest, copies a folder of the runner into it and operates one argv there.
+ * The output folder of the guest comes back first, thus a failed run keeps what it wrote.
+ */
+const runCommand = async (out: string, folder: string, limitMs: number, output: string, argv: Command): Promise<number> => {
+  mkdirSync(output, { recursive: true });
+  try {
+    await startGuest(out);
+    mustRun("ssh", sshArgs(out, ["mkdir", "-p", GUEST_WORK, GUEST_OUT]));
+    // the guest installs the folder from its lockfile, thus the modules of the runner stay out
+    await pipeTo(["tar", "-C", folder, "--exclude=node_modules", "-cf", "-", "."], ["ssh", ...sshArgs(out, ["tar", "-C", GUEST_WORK, "-xf", "-"])]);
+    const input: GuestRun = { argv, limitMs };
+    const status = statusOf("ssh", sshArgs(out, ["node", "/lab/packages/harness/src/vm.ts", "guest-run"]), { input: JSON.stringify(input) });
+    await pipeTo(["ssh", ...sshArgs(out, ["tar", "-C", GUEST_OUT, "-cf", "-", "."])], ["tar", "-xf", "-", "-C", output]);
+    return status;
+  } finally {
+    await stopGuest(out);
+  }
+};
+
 /** The catalogs' bands read the HZ of the kernel that the lab operates on. */
 const runCells = (only: string, out: string, base: NodeJS.ProcessEnv): number => {
   const hz = hzOf(readFileSync(`/boot/config-${release()}`, "utf8"));
@@ -309,6 +527,14 @@ const main = async (args: readonly string[]): Promise<number> => {
     case "guest-cells": {
       const input = JSON.parse(readFileSync(0, "utf8")) as GuestCells;
       return runCells(input.only, input.out, { ...process.env, LAB_RUNNER: input.runner });
+    }
+    case "run": {
+      const [out, folder, limit, output, argv] = inputs(5) as readonly [string, string, string, string, string];
+      return runCommand(out, folder, limitOf(limit), output, argvOf(argv));
+    }
+    case "guest-run": {
+      const input = JSON.parse(readFileSync(0, "utf8")) as GuestRun;
+      return runInGuest({ argv: argvOf(JSON.stringify(input.argv)), limitMs: input.limitMs });
     }
     default:
       throw new Error(`no command ${String(command)}`);

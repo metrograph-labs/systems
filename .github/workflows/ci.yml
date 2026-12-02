@@ -32,7 +32,7 @@ jobs:
     # (queue.yml, SYS-118), its job pull finds the pull request of the branch. Then check:conventions
     # examines the change of the pull request against the newest main (template#350). The release
     # build keeps the pin of release.yml.
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@3dafd3e93b105b2d0baea11f62a55c4e3d6e5915 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@4605cac4db7763867688c1461973008a85002fa6 # main
     permissions:
       contents: read
     with:
@@ -53,7 +53,7 @@ jobs:
   # this job runs only in a run of CI itself: two jobs of one run cannot upload the artifact "release".
   pack:
     if: github.workflow == 'CI'
-    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@4605cac4db7763867688c1461973008a85002fa6 # main
     permissions:
       contents: read
     with:
@@ -127,11 +127,34 @@ jobs:
           alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62
           sh -c 'apk add --no-cache rust cargo > /dev/null && cargo test --locked'
 
+  # The kernel program of the prober compiles against the BTF of the runner kernel, on each runner image of the labs.
+  # A new kernel can declare a kfunc that libbpf also declares. The bpf stage of the image of the prober has the same
+  # Alpine, the same packages and the same command as the image of the harness.
+  bpf:
+    name: BPF program (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the kernel program
+        run: |
+          echo "kernel: $(uname -r)"
+          docker build --target bpf -f packages/prober/image/Dockerfile packages/prober
+
   # The required check of main (the ruleset ci-required). Its name stays "ci". It fails when a job
   # fails or stops. The job pack can be skipped only in a release run.
   ci:
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native]
+    needs: [checks, pack, site, checker, native, bpf]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -143,11 +166,36 @@ jobs:
           SITE: ${{ needs.site.result }}
           CHECKER: ${{ needs.checker.result }}
           NATIVE: ${{ needs.native.result }}
+          BPF: ${{ needs.bpf.result }}
           WORKFLOW: ${{ github.workflow }}
         run: |
-          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE"
+          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF"
           test "$CHECKS" = success
           test "$SITE" = success
           test "$CHECKER" = success
           test "$NATIVE" = success
+          test "$BPF" = success
           if [ "$WORKFLOW" = CI ]; then test "$PACK" = success; else test "$PACK" = skipped; fi
+
+  # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
+  # template, "The site config"). The Pages workflow deploys the same site from main.
+  site-check:
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@4605cac4db7763867688c1461973008a85002fa6 # main
+    permissions:
+      contents: read
+
+  # The summary check of the ruleset of main: each job passed (CI.md of the template, "The check of the
+  # ruleset").
+  ci-ok:
+    name: CI OK
+    if: ${{ !cancelled() }}
+    needs: [checks, pack, site, checker, native, bpf, ci, site-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}
+          # The jobs that their own if can skip. Each other job must pass.
+          allow-skip: "pack ci"

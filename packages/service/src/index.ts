@@ -45,15 +45,17 @@ export { platformClock, realClock, unrefClock } from "./clock.ts";
 export type { Heartbeat, HeartbeatOptions } from "./heartbeat.ts";
 export { detectionTime, heartbeat } from "./heartbeat.ts";
 export type { Backoff, DelayBand, Jitter } from "./backoff.ts";
-export { backoffBand, backoffDelay, backoffProblems } from "./backoff.ts";
+export { backoffBand, backoffDelay, backoffProblems, doublingBackoff } from "./backoff.ts";
 export type { Retrier, RetrierOptions, RetryOptions } from "./retrier.ts";
 export { retrier, retry, retryAfterDelay } from "./retrier.ts";
 export type {
   Allowed,
   CapacityRefused,
   Decision,
+  InFlightBound,
   KeyState,
   KeyedLimiter,
+  Lease,
   LimitPolicy,
   LimitRule,
   Limiter,
@@ -66,6 +68,7 @@ export type {
   MemoryStore,
   RefusalCause,
   Refused,
+  ReleaseRequest,
   SlidingWindow,
   StoreFailure,
   TakeStep,
@@ -102,6 +105,7 @@ export type {
 } from "./limiter.ts";
 export { keyedQuota, memoryQuotaStore, quotaProblems, quotaRule, quotaStep, takeQuotas } from "./limiter.ts";
 export {
+  IN_FLIGHT_MACHINE,
   SLIDING_WINDOW_MACHINE,
   TOKEN_BUCKET_MACHINE,
   capacityOf,
@@ -116,6 +120,7 @@ export {
   longestRetryAfter,
   memoryStore,
   overCapacity,
+  releaseLease,
   retryAfterSeconds,
   unitsOf,
 } from "./limiter.ts";
@@ -134,6 +139,7 @@ export { DURATION_FRACTIONS, EPISODES_KEPT, redact } from "./metrics.ts";
 export type { LifecycleEvent, MachineName, Recorder } from "./events.ts";
 export type { ConsoleLoggerOptions, ConsoleTarget, LogEntry, LogFields, LogFormat, LogLevel, Logger, TraceIds, TraceIdsSource } from "./logger.ts";
 export type { CallContext, IncomingHeaders } from "./call-context.ts";
+export type { Principal, Scope, ScopeKind } from "./scope.ts";
 export { LOG_LEVELS, atLeast, consoleLogger, logEvents } from "./logger.ts";
 export type {
   DependencyHandle,
@@ -148,6 +154,7 @@ export type {
   TransportImpl,
   UncaughtOptions,
 } from "./lifecycle.ts";
+export { RUNTIME_METRICS, type TelemetryOptions } from "./telemetry.ts";
 export { STAGES, cooperativeAbortAt, stageRank } from "./lifecycle.ts";
 export type {
   EmbeddedProcess,
@@ -198,6 +205,7 @@ export {
   EXIT_MACHINE,
   GATE_MACHINE,
   LATCH_MACHINE,
+  LOOP_MACHINE,
   MACHINES,
   POLLER_MACHINE,
   WATCHDOG_MACHINE,

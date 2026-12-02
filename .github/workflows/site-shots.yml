@@ -3,7 +3,7 @@
 # elements that make it wider, and each error of a page. The visual checks of the site run here and not
 # on a local machine, because the shared machine has little free memory.
 #
-# Start it with: gh workflow run site-shots.yml -R mark1russell7/systems --ref <branch>
+# Start it with: gh workflow run site-shots.yml -R metrograph-labs/systems --ref <branch>
 name: Site shots
 
 on:
@@ -30,7 +30,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           paths: |
             packages/site/**
@@ -82,6 +82,6 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@eb7f3517aa8614e338a46acd37ab0c49395be5f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           needs: ${{ toJSON(needs) }}

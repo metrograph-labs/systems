@@ -12,7 +12,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import { say, type LaneNames } from "../model/lens.ts";
 import { DATAPLANES, DEFAULTS, PRESETS, lensOf, requestPath, type Fault, type LayerId, type PathResult, type Settings } from "../model/request.ts";
-import { Choice, CountKnob, LensKnobs, OptionalTimeKnob, TimeKnob, type KnobRegistry } from "./Knobs.tsx";
+import { Choice, CountKnob, LensKnobs, OptionalTimeKnob, TimeKnob, hzKnob, mtuKnob, rttKnob, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, scaleCaption, usePlayer, type FaultSpan, type Scale } from "./Lens.tsx";
 import Term, { type TermName } from "./Term.tsx";
 
@@ -50,8 +50,8 @@ export const PATH_KNOBS: KnobRegistry<Settings> = {
   keepcnt: (value, set) => <CountKnob label="Probes" value={value} min={1} max={9} onChange={set} />,
   retries2: (value, set) => <CountKnob label={<Term name="tcp_retries2" />} value={value} min={1} max={15} onChange={set} />,
   userTimeout: (value, set) => <OptionalTimeKnob label={<Term name="TCP_USER_TIMEOUT" />} name="TCP_USER_TIMEOUT" value={value} unit="ms" min={1000} max={1_800_000} onValue={30_000} onChange={set} />,
-  rtt: (value, set) => <TimeKnob label="Round trip" value={value} unit="ms" min={0.1} max={300} onChange={set} />,
-  hz: (value, set) => <Choice label={<Term name="HZ">Kernel clock, HZ</Term>} name="Kernel clock" options={[100, 250, 300, 1000].map((hz) => ({ id: hz, label: String(hz) }))} value={value} onChange={set} />,
+  rtt: rttKnob,
+  hz: hzKnob,
   // Kubernetes
   dataplane: (value, set) => <Choice label={<Term name="kube-proxy">Dataplane</Term>} name="Dataplane" options={DATAPLANES.map((id) => ({ id, label: id }))} value={value} onChange={set} />,
   period: (value, set) => <TimeKnob label={<Term name="readiness probe">Probe period</Term>} value={value} unit="s" min={1} max={60} onChange={set} />,
@@ -63,7 +63,7 @@ export const PATH_KNOBS: KnobRegistry<Settings> = {
   rate: (value, set) => (
     <Choice label="Link rate" name="Link rate" options={[1, 10, 25, 100].map((rate) => ({ id: rate, label: `${rate} Gbit/s` }))} value={valueIn(value, "Gbit/s")} onChange={(rate) => set(quantity(rate, "Gbit/s"))} />
   ),
-  mtu: (value, set) => <Choice label={<Term name="MTU" />} name="MTU" options={[1500, 9000].map((mtu) => ({ id: mtu, label: `${mtu} B` }))} value={valueIn(value, "B")} onChange={(mtu) => set(quantity(mtu, "B"))} />,
+  mtu: mtuKnob,
 };
 
 /** This function gives the fault of the timeline: from 0 to the heal of a partition, or to the end of the axis. */
@@ -71,6 +71,44 @@ const faultSpanOf = (settings: Settings, result: PathResult): FaultSpan => ({
   label: result.heal === null ? (settings.fault === "stall" ? "The peer stalls at 0 s" : "The black hole starts at 0 s") : `Partition, healed at ${say(result.heal)}`,
   end: result.heal,
 });
+
+/** The knobs of the fault, on each page that shows the path of one request. */
+type FaultKnobs = Pick<Settings, "fault" | "inFlight" | "heal">;
+
+/** The controls of the fault: its kind, a request in flight or an idle connection, and the time of a partition. A change plays the story again. */
+export function FaultControls(props: { readonly settings: FaultKnobs; readonly change: (next: Partial<FaultKnobs>) => void; readonly restart: () => void }): ReactElement {
+  const { settings, change, restart } = props;
+  const set = (next: Partial<FaultKnobs>): void => {
+    change(next);
+    restart();
+  };
+  return (
+    <>
+      <div className="sy-knob">
+        <span>The fault</span>
+        <span className="sy-switch" role="group" aria-label="The fault">
+          {FAULTS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={settings.fault === f.id} onClick={() => set({ fault: f.id })}>
+              {f.label}
+            </button>
+          ))}
+        </span>
+      </div>
+      <div className="sy-knob">
+        <span>The request</span>
+        <span className="sy-switch" role="group" aria-label="The request">
+          <button type="button" aria-pressed={settings.inFlight} onClick={() => set({ inFlight: true })}>
+            In flight
+          </button>
+          <button type="button" aria-pressed={!settings.inFlight} onClick={() => set({ inFlight: false })}>
+            Idle connection
+          </button>
+        </span>
+      </div>
+      {settings.fault === "partition" ? <TimeKnob label="The partition lasts" value={settings.heal} unit="s" min={0.2} max={120} onChange={(heal) => change({ heal })} /> : null}
+    </>
+  );
+}
 
 export default function RequestPath(): ReactElement {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
@@ -112,50 +150,7 @@ export default function RequestPath(): ReactElement {
         </header>
 
         <div className="rp-controls">
-          <div className="sy-knob">
-            <span>The fault</span>
-            <span className="sy-switch" role="group" aria-label="The fault">
-              {FAULTS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={settings.fault === f.id}
-                  onClick={() => {
-                    change({ fault: f.id });
-                    player.restart();
-                  }}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </span>
-          </div>
-          <div className="sy-knob">
-            <span>The request</span>
-            <span className="sy-switch" role="group" aria-label="The request">
-              <button
-                type="button"
-                aria-pressed={settings.inFlight}
-                onClick={() => {
-                  change({ inFlight: true });
-                  player.restart();
-                }}
-              >
-                In flight
-              </button>
-              <button
-                type="button"
-                aria-pressed={!settings.inFlight}
-                onClick={() => {
-                  change({ inFlight: false });
-                  player.restart();
-                }}
-              >
-                Idle connection
-              </button>
-            </span>
-          </div>
-          {settings.fault === "partition" ? <TimeKnob label="The partition lasts" value={settings.heal} unit="s" min={0.2} max={120} onChange={(heal) => change({ heal })} /> : null}
+          <FaultControls settings={settings} change={change} restart={player.restart} />
         </div>
 
         <div className="rp-headline" aria-live="polite">
