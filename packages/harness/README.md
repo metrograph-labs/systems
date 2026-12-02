@@ -351,6 +351,7 @@ From 0.11.20, the harness builds each image with the CLI of Docker (`docker buil
   - A cell gives its configuration as one file of the hop: `/etc/pgpool/pgpool.conf`. Each other file that Pgpool-II reads is empty in the image. Pgpool-II operates in the foreground as its own user.
 - **The docker-proxy image** (`image/docker-proxy`) is docker-proxy of Docker Engine 29.1.5, the userland proxy of a published port, as a proxy hop. The build gets the static bundle of Docker 29.1.5 and checks its SHA-256. The proxy writes its status to fd 3, the pipe of its parent in Docker. Thus a cell starts it with `3>/dev/null`.
 - **The LazyFS image** (`image/lazyfs`) is LazyFS of the commit 3edad01 with Node.js 24.21.0, on a digest-pinned Debian. It is the image of the disk tier.
+  - The image also builds the fault layer `faultfs` (`image/lazyfs/faultfs.c`) on libfuse 3. It mounts `/mnt/disk` above the mount of LazyFS, `/mnt/lazy`.
   - LazyFS is a FUSE file system that keeps each write in its cache until an fsync. The command `lazyfs::clear-cache` loses each write of data after the last fsync. It keeps each directory entry: LazyFS applies each new file, each rename and each unlink at once. This is the rule of the kind `lose-unsynced`.
   - The build gets the tarball of the commit, toml11 v3.7.1 and spdlog v1.10.0. It checks the SHA-256 of each before it builds.
 
@@ -555,7 +556,7 @@ The distribution test needs a simulator, which does not exist at this time.
 
 The disk tier applies a disk plan of `@mark1russell7/rigor-chaos` to the files of a program. A fault of the kind `lose-unsynced` is a power cut. The process stops at its point, and the disk loses each write after the last fsync. Then a check reads the files that the disk kept. An example is the data loss of each synchronous setting of a database.
 
-A fault of the kind `torn-write` is a power cut in a write. The disk keeps the first parts of the next write to the file `tornFile` of the subject. The tier refuses `fsync-error`, `full` and `slow`: LazyFS cannot apply them. `DISK_TIER_KINDS` names the kinds that the tier applies.
+A fault of the kind `torn-write` is a power cut in a write. The disk keeps the first parts of the next write to the file `tornFile` of the subject. A fault layer above LazyFS applies `fsync-error`, `full` and `slow`. With these kinds, the process runs on after the point. `DISK_TIER_KINDS` names the kinds that the tier applies.
 
 ```ts
 import { diskPlanOf } from "@mark1russell7/rigor-chaos";
@@ -570,7 +571,7 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
 ```
 
 - **The subject** is a folder with a writer and a check, each an argv with no shell. The tier copies the folder to `/opt/subject` in each container.
-  - The writer operates in the mount of LazyFS, `/mnt/disk`. The check operates in the folder below the mount, `/var/disk`, and writes one JSON value.
+  - The writer operates in the mount of the fault layer, `/mnt/disk`, above LazyFS. The check operates in the folder below the mount, `/var/disk`, and writes one JSON value.
 - **A fault at a step** uses the stop points of `@mark1russell7/rigor-testkit/stop`. The tier puts the order in `RIGOR_STOP`, and the writer stops itself at the step with `SIGKILL`.
   - The protocol is data: an environment variable and one JSON line for each stop point. Thus a writer in each language can speak it.
 - **A fault at a time** stops the writer with `SIGKILL` after that time from its start, through `timeout -s KILL`.
@@ -580,6 +581,11 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
   - LazyFS answers only `lazyfs::clear-cache`. Thus the image reads the log of LazyFS, and writes each answer to a file. The tier continues the writer after the answer.
   - The image keeps the container after LazyFS ends, for the check. The record holds the command and the exit of LazyFS (`torn`).
   - When the writer writes no more to the file, LazyFS does not end. Then the tier cuts the power with `lazyfs::clear-cache`.
+- **The fault layer** (`faultfs`) is a passthrough FUSE file system above LazyFS. The writer writes in its mount. The tier arms it at the point of a fault, as for a torn write, with the command of `diskLayerCommand`.
+  - `fsync-error` fails the next fsync with `EIO`. The layer writes back the old bytes of each write after the last good fsync, as Linux drops the dirty pages. Thus a retry passes, but the writes are lost.
+  - With `keepDirty`, the layer keeps the writes, and a later good fsync makes them durable.
+  - `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+  - After the end of the writer, the tier cuts the power. The record holds the command and each operation that the fault changed (`layer`).
 - **The record** (`harness-disk/1`) holds the fault and the digest of the subject folder. It also holds the image with its build record and id, and the commit of the code.
   - It also holds the substrate (layer E1), the exit and the stop points of the writer, and the value of the check (`persisted`).
   - `diskRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
@@ -587,6 +593,7 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
   - Thus the tier operates only in CI, in the workflow `disk.yml`.
 - **The self-test** (`HARNESS_DISK=1`) has a writer that writes each line to one file with an fsync, and to a second file with none. Each case holds its expected result as data.
   - Its torn writes tear `synced.log`. The check gives the size of the file, and a case expects whole lines or a part of the next line.
+  - With `DISK_RETRY=1`, the writer does a failed fsync again. The check gives the last line of `synced.log`, thus a case sees a lost line before later lines.
 
 ## Runs
 

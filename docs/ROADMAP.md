@@ -4943,20 +4943,27 @@ rigor-chaos `0.5.0` has four new disk kinds: `torn-write`, `fsync-error`, `full`
 - The tier applies `torn-write` with the command `lazyfs::torn-op` of LazyFS. At a step, the writer pauses itself with `SIGSTOP`. The tier arms LazyFS, waits for its answer, and continues the writer.
 - The next write to the file `tornFile` of the subject keeps its first `floor(keep × 8)` eighths, and LazyFS ends. A part under 1/8 ends LazyFS before the write.
 - The image writes each answer of LazyFS to a file, and keeps the container after an armed end of LazyFS.
-- The tier refuses `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-152.
+- The tier refused `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-152.
 
 The new option `tornFile` and the new kind are features, thus the release of harness is a PATCH before 1.0: 0.16.29. The test: two new cases of the self-test tear `synced.log` after the step 3. With 3/8, the file has the 4 synced lines and a part of the next line. With 0, it has the 4 lines and no more bytes.
 
 ### SYS-152 · The disk tier applies the kinds that let the process run on
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-151
-- **Started:**
+- **Started:** 2026-12-01
 - **Shipped:**
 - **Links:**
 
-LazyFS cannot fail an fsync, fill the disk or slow a write. The tier gets a second FUSE layer that injects errors and delays, armed at the point of the fault. A candidate is unreliablefs. Then the tier applies `fsync-error`, `full` and `slow`, and `DISK_TIER_KINDS` holds each kind of rigor-chaos.
+LazyFS cannot fail an fsync, fill the disk or slow a write. unreliablefs does not fit: it gives a random error for each operation. Thus the image gets a fault layer of its own, `faultfs`: a passthrough FUSE file system in C above LazyFS.
+
+- The tier arms the layer at the point of a fault through a FIFO, as it arms LazyFS. The layer answers each command in a file, and writes each operation that the fault changed to a second file.
+- `fsync-error` fails the next fsync with `EIO`. The layer keeps the old bytes of each write after the last good fsync, and writes them back at the error. This is the rule of Linux: a retry of the fsync passes, but the writes are lost. With `keepDirty`, the layer keeps the writes.
+- `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+- `DISK_TIER_KINDS` holds each kind of rigor-chaos. The record has the new field `layer`, and `diskLayerCommand` gives the command of a fault.
+
+The new kinds and the new export are features, thus the release of harness is a PATCH before 1.0: 0.16.31. The test: five new cases of the self-test. A failed fsync stops the writer with 4 synced lines. A retry of it passes, but the disk lost the line 4 and kept the lines 5 to 7. With `keepDirty`, the disk keeps the 8 lines. A full disk stops the writer with 4 lines. A slow disk slows 12 operations, and the writer takes 1200 ms or more.
 
 ### SYS-153 · The rig records follow the cells of each layer
 

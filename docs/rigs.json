@@ -14,7 +14,7 @@
     {
       "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write"], "layer": ["disk"], "load": ["idle"] }
+        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"], "layer": ["disk"], "load": ["idle"] }
       ]
     },
     {
