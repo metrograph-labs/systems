@@ -124,6 +124,7 @@ type KafkaPause: build/cell.chunk.d.ts#KafkaPause
 type KernelRecord: @mark1russell7/prober#KernelRecord (external)
 LAYERS: build/layers.d.ts#LAYERS
 LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
+LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
 LIMITS: build/layers.d.ts#LIMITS
 LINGER_MS: build/index.d.ts#LINGER_MS
 LISTING: build/index.d.ts#LISTING
@@ -209,6 +210,7 @@ REPOSITORY: build/index.d.ts#REPOSITORY
 RESOURCES_EVENT: build/cell.chunk.d.ts#RESOURCES_EVENT
 RESOURCES_PROGRAM: build/cell.chunk.d.ts#RESOURCES_PROGRAM
 RESTART: build/index.d.ts#RESTART
+RIG_TERMS: build/layers.d.ts#RIG_TERMS
 ROUTERS: build/index.d.ts#ROUTERS
 type ReconnectReading: build/index.d.ts#ReconnectReading
 type ReconnectVerdict: build/index.d.ts#ReconnectVerdict
@@ -234,6 +236,8 @@ type ResourceOptions: build/cell.chunk.d.ts#ResourceOptions
 type ResourceReader: build/cell.chunk.d.ts#ResourceReader
 type ResourceReading: build/cell.chunk.d.ts#ResourceReading
 type ResourceTraffic: build/cell.chunk.d.ts#ResourceTraffic
+type RigTerm: build/layers.d.ts#RigTerm
+type RigTermCell: build/layers.d.ts#RigTermCell
 type RouteLine: build/index.d.ts#RouteLine
 type RouterHop: build/cell.chunk.d.ts#RouterHop
 type RttRange: build/cell.chunk.d.ts#RttRange
@@ -278,6 +282,7 @@ type StatusRow: build/index.d.ts#StatusRow
 type Subject: build/cell.chunk.d.ts#Subject
 type Substrate: build/index.d.ts#Substrate
 type SubstrateSource: build/index.d.ts#SubstrateSource
+TOXIC_RIG_TERMS: build/layers.d.ts#TOXIC_RIG_TERMS
 type Target: build/cell.chunk.d.ts#Target
 type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
@@ -468,6 +473,7 @@ resourceReader: build/index.d.ts#resourceReader
 resourceReadingIn: build/cell.chunk.d.ts#resourceReadingIn
 resourceReadingOf: build/cell.chunk.d.ts#resourceReadingOf
 restamped: build/index.d.ts#restamped
+rigTermsOf: build/layers.d.ts#rigTermsOf
 roomNeeded: build/index.d.ts#roomNeeded
 roomVoidOf: build/index.d.ts#roomVoidOf
 routeLine: build/index.d.ts#routeLine
@@ -530,13 +536,19 @@ subjectSchema: build/schema.d.ts#subjectSchema
 
 LAYERS: build/layers.d.ts#LAYERS
 LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
+LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
 LIMITS: build/layers.d.ts#LIMITS
 Layer: build/layers.d.ts#Layer
 LayerFacts: build/layers.d.ts#LayerFacts
 LayerState: build/layers.d.ts#LayerState
 Limit: build/layers.d.ts#Limit
+RIG_TERMS: build/layers.d.ts#RIG_TERMS
+RigTerm: build/layers.d.ts#RigTerm
+RigTermCell: build/layers.d.ts#RigTermCell
+TOXIC_RIG_TERMS: build/layers.d.ts#TOXIC_RIG_TERMS
 layerOf: build/layers.d.ts#layerOf
 limitsOf: build/layers.d.ts#limitsOf
+rigTermsOf: build/layers.d.ts#rigTermsOf
 
 ## Declarations
 
@@ -3795,6 +3807,9 @@ export declare const LAYERS: readonly ["E0", "E1", "E2", "E3", "E4", "E5", "E6"]
 ### build/layers.d.ts#LAYER_FACTS
 export declare const LAYER_FACTS: Readonly<Record<Layer, LayerFacts>>;
 
+### build/layers.d.ts#LAYER_RIG_ENV
+export declare const LAYER_RIG_ENV: Readonly<Record<Layer, string | undefined>>;
+
 ### build/layers.d.ts#LIMITS
 export declare const LIMITS: readonly ["queue", "ports", "conntrack", "memory", "egress"];
 
@@ -3818,6 +3833,27 @@ export type LayerState = "today" | "new" | "later" | "waiting";
 ### build/layers.d.ts#Limit
 export type Limit = (typeof LIMITS)[number];
 
+### build/layers.d.ts#RIG_TERMS
+export declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
+
+### build/layers.d.ts#RigTerm
+export interface RigTerm {
+  readonly fault: string;
+  readonly layer: string;
+}
+
+### build/layers.d.ts#RigTermCell
+export interface RigTermCell {
+  readonly fault: string;
+  readonly toxic?: {
+    readonly type: string;
+  } | undefined;
+  readonly netem?: string | undefined;
+}
+
+### build/layers.d.ts#TOXIC_RIG_TERMS
+export declare const TOXIC_RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
+
 ### build/layers.d.ts#layerOf
 export declare const layerOf: (topology: Topology | undefined) => Layer;
 
@@ -3825,6 +3861,9 @@ export declare const layerOf: (topology: Topology | undefined) => Layer;
 export declare const limitsOf: (cell: {
   readonly prediction: object;
 }) => readonly Limit[];
+
+### build/layers.d.ts#rigTermsOf
+export declare function rigTermsOf(cell: RigTermCell): readonly RigTerm[];
 
 ### build/schema.d.ts#clientImageSchema
 export declare const clientImageSchema: z.ZodType<ClientImage>;

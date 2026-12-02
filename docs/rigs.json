@@ -4,16 +4,17 @@
     {
       "id": "systems.harness", "title": "The labs of harness on one kernel (E1)", "path": "packages/harness", "runs": ["ci:cells.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["container"], "fault": ["blackhole", "partition", "mtu", "loss", "duplicate", "reorder", "corrupt", "delay"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["reset", "stall", "cut", "delay"], "layer": ["L4"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["stall", "cut"], "layer": ["L7"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["freeze"], "layer": ["process"], "load": ["idle", "constant"] }
+        { "env": ["container"], "fault": ["blackhole", "partition", "mtu", "loss", "duplicate", "reorder", "corrupt", "delay", "stall"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["reset", "stall", "cut", "delay", "loss"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["stall", "cut", "split-frame"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["freeze"], "layer": ["process"], "load": ["idle", "constant"] },
+        { "env": ["container"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }
       ]
     },
     {
       "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["container"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }
+        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write"], "layer": ["disk"], "load": ["idle"] }
       ]
     },
     {

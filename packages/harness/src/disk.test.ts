@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -157,6 +157,16 @@ describe("a fault of the disk tier", () => {
     await expect(runDiskFault({ ...lab, subject: plain }, { kind: "torn-write", at: { step: 1 }, keep: 0.5 })).rejects.toThrow(
       new RangeError("runDiskFault: a torn-write needs the tornFile of the subject."),
     );
+  });
+
+  // The rig map of rigor names each disk fault as `disk-<kind>` on the layer `disk`. The rig `systems.disk` of
+  // `docs/rigs.json` thus names each kind of the tier, and a new kind changes the record in the same change.
+  it("the rig systems.disk of docs/rigs.json names each kind of the tier, and nothing else", () => {
+    const text = readFileSync(fileURLToPath(new URL("../../../docs/rigs.json", import.meta.url)), "utf8");
+    const rigs = (JSON.parse(text) as { readonly rigs: readonly { readonly id: string; readonly cells: readonly Readonly<Record<string, readonly string[]>>[] }[] }).rigs;
+    const cells = rigs.find((rig) => rig.id === "systems.disk")?.cells ?? [];
+    const pairs = cells.flatMap((cell) => (cell["fault"] ?? []).flatMap((fault) => (cell["layer"] ?? []).map((layer) => `${fault}@${layer}`)));
+    expect([...new Set(pairs)].sort()).toEqual(DISK_TIER_KINDS.map((kind) => `disk-${kind}@disk`).sort());
   });
 });
 
