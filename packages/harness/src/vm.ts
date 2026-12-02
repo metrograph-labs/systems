@@ -45,6 +45,21 @@ export const GRACE_MS = 10_000;
 /** The cells workflow gives the runner this size of the conntrack table, thus each layer has one size. */
 const KERNEL_LINE = "console=ttyS0 root=/dev/vda rw net.ifnames=0 panic=1 nf_conntrack.hashsize=16384";
 
+/** The format of the boot record of an arm in a guest. The gate of the tier reads it (`vm-tier.ts`). */
+export const VM_BOOT_FORMAT: VmBoot["format"] = "harness-vm-boot/1";
+
+/** The boot record of an arm in a guest. The command `arm` writes it before the cells start. */
+export interface VmBoot {
+  readonly format: "harness-vm-boot/1";
+  /** This number is the time from the start of QEMU to the first reply of Docker in the guest, in milliseconds. */
+  readonly ms: number;
+  /** This text is the release of the kernel of the guest, as `uname -r` gives it. */
+  readonly kernel: string;
+}
+
+/** This function gives the file of the boot record of an arm, beside the folder of its cell records. */
+export const bootFileOf = (records: string, name: string): string => join(records, `${name}.boot.json`);
+
 /** This function gives the address of the source of a kernel. */
 export const kernelUrl = (version: string): string => `https://cdn.kernel.org/pub/linux/kernel/v${version.split(".")[0]}.x/linux-${version}.tar.xz`;
 
@@ -357,7 +372,7 @@ const buildDisk = async (out: string): Promise<void> => {
   mustRun("qemu-img", ["create", "-q", "-f", "qcow2", "-b", join(out, "root.img"), "-F", "raw", join(out, "node0.qcow2")]);
 };
 
-const startGuest = async (out: string): Promise<void> => {
+const startGuest = async (out: string): Promise<VmBoot> => {
   mustRun("qemu-system-x86_64", qemuArgs(out, availableParallelism()));
   const started = Date.now();
   // the time to the first ssh reply and to Docker is the boot time of this layer
@@ -369,8 +384,10 @@ const startGuest = async (out: string): Promise<void> => {
     }
     await sleep(BOOT_POLL_MS);
   }
-  const seconds = Math.round((Date.now() - started) / 1000);
-  process.stdout.write(`boot: ${seconds} s to Docker, kernel ${outputOf("ssh", sshArgs(out, ["uname", "-r"]))}\n`);
+  const ms = Date.now() - started;
+  const kernel = outputOf("ssh", sshArgs(out, ["uname", "-r"]));
+  process.stdout.write(`boot: ${Math.round(ms / 1000)} s to Docker, kernel ${kernel}\n`);
+  return { format: VM_BOOT_FORMAT, ms, kernel };
 };
 
 const isAlive = (pid: number): boolean => {
@@ -492,7 +509,9 @@ const runArm = async (out: string, layer: string, name: string, only: string): P
   if (layer === "e1") return runCells(only, join(records, name), process.env);
   if (layer !== "e4") throw new Error(`an arm is e1 or e4, not ${layer}`);
   try {
-    await startGuest(out);
+    // the boot record comes first: the gate of the tier reads it, also when a cell fails
+    const boot = await startGuest(out);
+    writeFileSync(bootFileOf(records, name), `${JSON.stringify(boot, null, 2)}\n`);
     const input: GuestCells = { only, out: `/out/${name}`, runner: readFileSync(join(out, "runner.json"), "utf8").trim() };
     const status = statusOf("ssh", sshArgs(out, ["node", "/lab/packages/harness/src/vm.ts", "guest-cells"]), { input: JSON.stringify(input) });
     // the records come back first: a failed arm keeps what it measured

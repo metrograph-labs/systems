@@ -48,6 +48,19 @@ The command `run` of `src/vm.ts` and the workflow `vm-run.yml` operate one comma
 
 After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`.
 
+### The gate of the VM tier
+
+A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow operates one arm `e4` with the cells of the bridge of T01. Then `src/vm-tier.test.ts` reads the records of that arm, with `HARNESS_VM=1`. `vmArmProblems` in `src/vm-tier.ts` gives each difference from the cases of the self-test, as data:
+
+| Case | The result that the case expects |
+| --- | --- |
+| control | The guest operates the kernel of `vm/linux.json`. The boot to Docker takes 30 s or less. The steal of each run is 0.01 or less. |
+| idle blackhole | Each run ends with `ETIMEDOUT`. The median of the times is from 11.0 s to 12.0 s. |
+| in-flight blackhole | Each run ends with `ETIMEDOUT` from 5.9 s to 6.5 s after the fault. |
+| stall of 1 s | Each run gets its answer from 1.5 s to 1.9 s after the fault. |
+
+A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` names the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
+
 ## The topologies
 
 A topology (`Topology`) is the chain of hops from the client to the target, as data. Each hop is on two networks, one for each side. Network j joins element j and element j + 1: the client is element 0, and the target is the last element.

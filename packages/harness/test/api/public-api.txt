@@ -10,6 +10,7 @@ AWS_FROM: build/index.d.ts#AWS_FROM
 type Agent: build/index.d.ts#Agent
 type BuildImage: build/cell.chunk.d.ts#BuildImage
 type BuildRecord: build/index.d.ts#BuildRecord
+CELL_RECORD_FORMAT: build/index.d.ts#CELL_RECORD_FORMAT
 CLIENT_CAPABILITIES: build/cell.chunk.d.ts#CLIENT_CAPABILITIES
 CLIENT_NAMES: build/index.d.ts#CLIENT_NAMES
 CLOSED_TOLERANCE: build/index.d.ts#CLOSED_TOLERANCE
@@ -313,7 +314,15 @@ type Target: build/cell.chunk.d.ts#Target
 type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
 type Toxic: build/cell.chunk.d.ts#Toxic
+VM_TIER_FAULTS: build/index.d.ts#VM_TIER_FAULTS
 type Verdict: build/index.d.ts#Verdict
+type VmArm: build/index.d.ts#VmArm
+type VmBoot: build/index.d.ts#VmBoot
+type VmCase: build/index.d.ts#VmCase
+type VmCellRecord: build/index.d.ts#VmCellRecord
+type VmControlCase: build/index.d.ts#VmControlCase
+type VmFaultCase: build/index.d.ts#VmFaultCase
+type VmFaultKind: build/index.d.ts#VmFaultKind
 type WallStamp: build/index.d.ts#WallStamp
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
@@ -558,6 +567,7 @@ unpoolable: build/index.d.ts#unpoolable
 verdictOf: build/index.d.ts#verdictOf
 versionsOf: build/index.d.ts#versionsOf
 viewOf: build/index.d.ts#viewOf
+vmArmProblems: build/index.d.ts#vmArmProblems
 writesOf: build/index.d.ts#writesOf
 
 ## ./schema (build/schema.d.ts): names
@@ -1813,6 +1823,9 @@ interface BuildRecord {
   readonly locks: Readonly<Record<string, string>>;
   readonly versions: Readonly<Record<string, string>>;
 }
+
+### build/index.d.ts#CELL_RECORD_FORMAT
+export declare const CELL_RECORD_FORMAT = "loom.cell-record/1";
 
 ### build/index.d.ts#CLIENT_NAMES
 export declare const CLIENT_NAMES: readonly [Client, ...Client[]];
@@ -3270,6 +3283,9 @@ interface TimeFromFault {
   readonly high: Quantity;
 }
 
+### build/index.d.ts#VM_TIER_FAULTS
+export declare const VM_TIER_FAULTS: readonly VmFaultKind[];
+
 ### build/index.d.ts#Verdict
 interface Verdict {
   readonly decision: Decision;
@@ -3302,6 +3318,55 @@ interface Verdict {
   };
   readonly why: string;
 }
+
+### build/index.d.ts#VmArm
+interface VmArm {
+  readonly boot: VmBoot | null;
+  readonly records: readonly VmCellRecord[];
+}
+
+### build/index.d.ts#VmBoot
+interface VmBoot {
+  readonly format: "harness-vm-boot/1";
+  readonly ms: number;
+  readonly kernel: string;
+}
+
+### build/index.d.ts#VmCase
+type VmCase = VmControlCase | VmFaultCase;
+
+### build/index.d.ts#VmCellRecord
+interface VmCellRecord {
+  readonly format: string;
+  readonly cell: Cell;
+  readonly manifests: readonly Pick<Manifest, "kernel" | "substrate">[];
+  readonly runs: readonly Run[];
+}
+
+### build/index.d.ts#VmControlCase
+interface VmControlCase {
+  readonly kind: "control";
+  readonly name: string;
+  readonly kernel: string;
+  readonly bootMaxMs: number;
+  readonly stealMax: number;
+}
+
+### build/index.d.ts#VmFaultCase
+interface VmFaultCase {
+  readonly kind: "fault";
+  readonly name: string;
+  readonly cell: string;
+  readonly fault: VmFaultKind;
+  readonly outcome: "error" | "answered";
+  readonly errno?: string;
+  readonly runsMin: number;
+  readonly median?: readonly [number, number];
+  readonly each?: readonly [number, number];
+}
+
+### build/index.d.ts#VmFaultKind
+type VmFaultKind = "blackhole" | "stall";
 
 ### build/index.d.ts#WallStamp
 interface WallStamp {
@@ -4047,6 +4112,9 @@ export declare const viewOf: (group: Group, ips: Readonly<Record<string, string>
   readonly master: Record<string, string>;
   readonly replicas: ReadonlyArray<Record<string, string>>;
 }>, members: Readonly<Record<string, Record<string, string>>>) => GroupView;
+
+### build/index.d.ts#vmArmProblems
+export declare const vmArmProblems: (arm: VmArm, cases: readonly VmCase[]) => string[];
 
 ### build/index.d.ts#writesOf
 export declare const writesOf: (run: Run, after: number, primary: string) => Writes;

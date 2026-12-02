@@ -46,9 +46,15 @@
       ]
     },
     {
-      "id": "systems.vm-next", "title": "Faults in the VM tier (SYS-146, SYS-83, SYS-84)", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The VM tier boots (vm.yml), but it has no fault yet.",
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01 in a guest of QEMU (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["vm"], "fault": ["delay", "loss", "blackhole", "partition"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.vm-next", "title": "More faults in the VM tier (SYS-83, SYS-84)", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole and a stall. These faults are not in a gate at this time.",
+      "cells": [
+        { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] },
         { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
         { "env": ["vm"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }
       ]

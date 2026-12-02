@@ -12,9 +12,8 @@ At most three items are in progress at one time. A score puts the items in order
 2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client.
 3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 starts with the metrics of the loops (#622), and the five loops follow on the core.
 
-SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-146** (P1): the harness image builds in the guest of the VM tier. The guest kernel gets transparent huge pages, and the test of the tier builds the image. The E4 job of a consumer waits on it.
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
@@ -135,7 +134,7 @@ VMs with a kernel for each node, the failover of a host, block storage and share
 
 Mark's decision of 2026-10-19: the VM tier runs on the hosted Linux runners of GitHub. Their KVM lets QEMU start one VM for each node. systems is public, thus its CI is free. The tier needs no hardware from Mark. The SR-IOV NIC and a cloud account wait until S4 starts. HW-1 holds that choice.
 
-The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. GitHub calls nested virtualization unsupported, thus S7 treats a runner with no KVM as a void run.
+The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. A hosted runner of GitHub gives `/dev/kvm`: 8 runs of `vm.yml` logged `kvm: yes`, for example run 43821694330. A dispatch treats a runner with no KVM as a void run. The gate of SYS-155 fails on it.
 
 ### HW-1 · The lab for the NIC and the cloud parts of S4
 
@@ -3690,12 +3689,12 @@ The weekly Cells run of 2026-11-22 failed on `RD.100.restore`: 3 of 4 runs held,
 
 ### SYS-146 · The harness image builds in the guest of the VM tier
 
-- **Status:** active
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-136
 - **Started:** 2026-11-19
-- **Shipped:**
-- **Links:**
+- **Shipped:** 2026-11-19
+- **Links:** [PR #631](https://github.com/metrograph-labs/systems/pull/631)
 
 In the guest of the VM tier, the build of the harness image stopped at one test of the bin `memory`: `a_region_takes_a_touch_of_each_of_its_pages`. Each of the 40 rounds of the first E4 run of a consumer gave 3 passed and 1 failed. The same build passes on the runner. `Region::map` asks for `MADV_NOHUGEPAGE`, and Linux gives `EINVAL` for that advice when the kernel has no transparent huge pages. The guest kernel did not set `CONFIG_TRANSPARENT_HUGEPAGE`.
 
@@ -5000,6 +4999,25 @@ containerlab deploys on a hosted runner. The four cases passed in the first work
 - The fault type is local to the harness. SYS-92 moves it to `@mark1russell7/rigor-chaos`.
 
 The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.32.
+
+### SYS-155 · A gate on the VM tier
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:** SYS-81, SYS-146
+- **Started:** 2026-12-02
+- **Shipped:** 2026-12-02
+- **Links:** [PR #741](https://github.com/metrograph-labs/systems/pull/741)
+
+The VM tier of SYS-81 had no gate. The workflow `vm.yml` started only by hand, and a run with no KVM ended green as void. The VM tier gets a gate in the form of the fabric tier.
+
+- **The arm.** A pull request or a push that changes the tier operates one arm `e4` with the bridge of T01. The arm writes its boot record before the cells.
+- **The cases.** `vmArmProblems` of `src/vm-tier.ts` compares the records with four cases, as data. The control case holds the pinned kernel, a boot of 30 s or less and a steal of 0.01 or less. An idle blackhole gives `ETIMEDOUT` with a median from 11.0 s to 12.0 s. An in-flight blackhole gives `ETIMEDOUT` from 5.9 s to 6.5 s. A stall of 1 s gives the answer from 1.5 s to 1.9 s.
+- **The bounds.** The bounds come from the records of run 43821694330: 11.16 s to 11.65 s, 6.15 s to 6.18 s and 1.63 s to 1.69 s. The highest steal was 0.00085.
+- **A void run.** A runner with no `/dev/kvm` fails the gate. A guest that did not boot has no boot record, thus the control case fails.
+- **The rig.** The rig `systems.vm` of `docs/rigs.json` names the blackhole and the stall. A test holds it equal to `VM_TIER_FAULTS`.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.33.
 
 ## Decisions for Mark
 
