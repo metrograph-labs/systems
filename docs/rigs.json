@@ -1,0 +1,88 @@
+{
+  "format": "rigor-rig-records/1",
+  "rigs": [
+    {
+      "id": "systems.harness", "title": "The labs of harness on one kernel (E1)", "path": "packages/harness", "runs": ["ci:cells.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["container"], "fault": ["blackhole", "partition", "mtu", "loss", "duplicate", "reorder", "corrupt", "delay", "stall"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["reset", "stall", "cut", "delay", "loss"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["stall", "cut", "split-frame"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["freeze"], "layer": ["process"], "load": ["idle", "constant"] },
+        { "env": ["container"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"], "layer": ["disk"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["kind"], "fault": ["node-loss", "kill", "freeze", "cpu"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["blackhole", "delay"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["stall", "dns"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["cert-bad"], "layer": ["TLS"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "SYS-77 is in progress. A gate on these cells is not confirmed.",
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under BGP (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall", "route-flap"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric-next", "title": "A failed ECMP path and three sites (SYS-78, SYS-80)", "state": "planned", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.vm-next", "title": "Faults in the VM tier (SYS-146, SYS-83, SYS-84)", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The VM tier boots (vm.yml), but it has no fault yet.",
+      "cells": [
+        { "env": ["vm"], "fault": ["delay", "loss", "blackhole", "partition"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.k3s", "title": "k3s on VMs, the loss of a node (SYS-85)", "state": "planned", "gated": true,
+      "cells": [
+        { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.vendor", "title": "Vendor routers in vrnetlab (SYS-90)", "state": "planned", "gated": true,
+      "cells": [
+        { "env": ["vendor"], "fault": ["route-flap"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.hardware", "title": "Real hardware and cloud zones (S4, HW-1)", "state": "planned", "gated": true, "note": "It waits on a decision about hardware.",
+      "cells": [
+        { "env": ["hardware"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["hardware"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.process", "title": "Real child processes on Linux and Windows", "path": ".github/workflows/process.yml", "runs": ["ci:process.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["process"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/algebra", "runs": ["local", "ci"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
+      ]
+    }
+  ]
+}

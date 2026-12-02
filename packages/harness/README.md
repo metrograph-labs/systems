@@ -33,7 +33,7 @@ A **cell** (`cell.ts`) is all that one measurement needs, as data:
 - An injector sidecar in the namespace of the target, with NET_ADMIN. Thus the image of the target stays stock.
 - The manifest of each environment gives the HZ of its kernel, from /proc/config.gz. A host without that file (a hosted runner) gets HZ from two readings of /proc/timer_list, one second apart: its jiffies against the time of the kernel (`hzOf`). `hzFrom` tells which.
 - The manifest of each environment holds a `substrate` block (`substrate.ts`). It gives the layer, the cloud, the vendor, the kernel, HZ, KVM and the image of the runner. GitHub can schedule one image on Azure or on AWS. Thus the cloud comes from the DMI vendor, not from the name of the kernel. No statistic pools two substrates (`comparable`). A record from before the block reads through `substrateOf`, and nothing rewrites it.
-- The layers ([`docs/S7.md`](../../docs/S7.md)) are data in the entry `@mark1russell7/harness/layers`, which imports no `node:` module. `LAYER_FACTS` gives each layer its texts from the table of S7, the faults that its cells inject and the limits that their load fills. The faults of E2 are the triggers of `@mark1russell7/kind`. `layerOf` gives the layer of a lab from its topology.
+- The layers ([`docs/S7.md`](../../docs/S7.md)) are data in the entry `@mark1russell7/harness/layers`, which imports no `node:` module. `LAYER_FACTS` gives each layer its texts from the table of S7, the faults that its cells inject and the limits that their load fills. The faults of E2 are the triggers of `@mark1russell7/kind`. `layerOf` gives the layer of a lab from its topology. `rigTermsOf` gives the pairs of the rig map of rigor that a cell applies (`RIG_TERMS`). A test holds `docs/rigs.json` equal to them.
 - The prober ([`@mark1russell7/prober`](https://www.npmjs.com/package/@mark1russell7/prober)): a privileged container that loads the kernel program. It watches the namespace of the client, of the target and of each hop. Each run keeps its records from its start to its end. A run whose records the prober lost is void.
 
 Each command is an argv array.
@@ -351,6 +351,7 @@ From 0.11.20, the harness builds each image with the CLI of Docker (`docker buil
   - A cell gives its configuration as one file of the hop: `/etc/pgpool/pgpool.conf`. Each other file that Pgpool-II reads is empty in the image. Pgpool-II operates in the foreground as its own user.
 - **The docker-proxy image** (`image/docker-proxy`) is docker-proxy of Docker Engine 29.1.5, the userland proxy of a published port, as a proxy hop. The build gets the static bundle of Docker 29.1.5 and checks its SHA-256. The proxy writes its status to fd 3, the pipe of its parent in Docker. Thus a cell starts it with `3>/dev/null`.
 - **The LazyFS image** (`image/lazyfs`) is LazyFS of the commit 3edad01 with Node.js 24.21.0, on a digest-pinned Debian. It is the image of the disk tier.
+  - The image also builds the fault layer `faultfs` (`image/lazyfs/faultfs.c`) on libfuse 3. It mounts `/mnt/disk` above the mount of LazyFS, `/mnt/lazy`.
   - LazyFS is a FUSE file system that keeps each write in its cache until an fsync. The command `lazyfs::clear-cache` loses each write of data after the last fsync. It keeps each directory entry: LazyFS applies each new file, each rename and each unlink at once. This is the rule of the kind `lose-unsynced`.
   - The build gets the tarball of the commit, toml11 v3.7.1 and spdlog v1.10.0. It checks the SHA-256 of each before it builds.
 
@@ -555,6 +556,8 @@ The distribution test needs a simulator, which does not exist at this time.
 
 The disk tier applies a disk plan of `@mark1russell7/rigor-chaos` to the files of a program. A fault of the kind `lose-unsynced` is a power cut. The process stops at its point, and the disk loses each write after the last fsync. Then a check reads the files that the disk kept. An example is the data loss of each synchronous setting of a database.
 
+A fault of the kind `torn-write` is a power cut in a write. The disk keeps the first parts of the next write to the file `tornFile` of the subject. A fault layer above LazyFS applies `fsync-error`, `full` and `slow`. With these kinds, the process runs on after the point. `DISK_TIER_KINDS` names the kinds that the tier applies.
+
 ```ts
 import { diskPlanOf } from "@mark1russell7/rigor-chaos";
 import { openDiskLab, runDiskFault } from "@mark1russell7/harness";
@@ -568,17 +571,58 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
 ```
 
 - **The subject** is a folder with a writer and a check, each an argv with no shell. The tier copies the folder to `/opt/subject` in each container.
-  - The writer operates in the mount of LazyFS, `/mnt/disk`. The check operates in the folder below the mount, `/var/disk`, and writes one JSON value.
+  - The writer operates in the mount of the fault layer, `/mnt/disk`, above LazyFS. The check operates in the folder below the mount, `/var/disk`, and writes one JSON value.
 - **A fault at a step** uses the stop points of `@mark1russell7/rigor-testkit/stop`. The tier puts the order in `RIGOR_STOP`, and the writer stops itself at the step with `SIGKILL`.
   - The protocol is data: an environment variable and one JSON line for each stop point. Thus a writer in each language can speak it.
 - **A fault at a time** stops the writer with `SIGKILL` after that time from its start, through `timeout -s KILL`.
 - **Each fault has a new container.** After the stop, the tier sends `lazyfs::clear-cache` to LazyFS, and waits for its answer. Then the check starts.
+- **A torn write** arms LazyFS at its point. At a step, the writer pauses itself with `SIGSTOP`, and the tier sends the command of `diskTornCommand`. At a time, the writer runs on.
+  - The command `lazyfs::torn-op` divides the next write to the file into 8 parts. The disk keeps the first `floor(keep × 8)` parts, and LazyFS ends. A smaller part ends LazyFS before the write.
+  - LazyFS answers only `lazyfs::clear-cache`. Thus the image reads the log of LazyFS, and writes each answer to a file. The tier continues the writer after the answer.
+  - The image keeps the container after LazyFS ends, for the check. The record holds the command and the exit of LazyFS (`torn`).
+  - When the writer writes no more to the file, LazyFS does not end. Then the tier cuts the power with `lazyfs::clear-cache`.
+- **The fault layer** (`faultfs`) is a passthrough FUSE file system above LazyFS. The writer writes in its mount. The tier arms it at the point of a fault, as for a torn write, with the command of `diskLayerCommand`.
+  - `fsync-error` fails the next fsync with `EIO`. The layer writes back the old bytes of each write after the last good fsync, as Linux drops the dirty pages. Thus a retry passes, but the writes are lost.
+  - With `keepDirty`, the layer keeps the writes, and a later good fsync makes them durable.
+  - `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+  - After the end of the writer, the tier cuts the power. The record holds the command and each operation that the fault changed (`layer`).
 - **The record** (`harness-disk/1`) holds the fault and the digest of the subject folder. It also holds the image with its build record and id, and the commit of the code.
   - It also holds the substrate (layer E1), the exit and the stop points of the writer, and the value of the check (`persisted`).
   - `diskRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
 - **The container is privileged.** LazyFS needs `/dev/fuse` and a mount. Testcontainers 12 has no option for one device. The AppArmor profile of Docker refuses a FUSE mount in a container that is not privileged.
   - Thus the tier operates only in CI, in the workflow `disk.yml`.
 - **The self-test** (`HARNESS_DISK=1`) has a writer that writes each line to one file with an fsync, and to a second file with none. Each case holds its expected result as data.
+  - Its torn writes tear `synced.log`. The check gives the size of the file, and a case expects whole lines or a part of the next line.
+  - With `DISK_RETRY=1`, the writer does a failed fsync again. The check gives the last line of `synced.log`, thus a case sees a lost line before later lines.
+
+## The fabric tier
+
+The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s and no BFD. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms.
+
+```ts
+import { openFabricLab, runFabricFault } from "@mark1russell7/harness";
+
+const lab = await openFabricLab({ code: { commit, dirty: false } });
+const record = await runFabricFault(lab, { kind: "blackhole" });
+console.log(record.leaves, record.stream.gaps);
+await lab.close();
+```
+
+- **The faults** use the silence of `fabric.ts`: spine1 drops each packet, and its links stay up. `FABRIC_TIER_FAULTS` names the kinds.
+  - `stall` silences spine1 for `ms`. Under the hold time, no route changes.
+  - `blackhole` silences spine1 until each leaf moves its route to spine2.
+  - `route-flap` is a blackhole, then the clear, until each leaf is back on spine1.
+  - The control `none` applies no fault for `ms`.
+- **The fault type is local to the harness at this time.** SYS-92 moves the faults of a topology to `@mark1russell7/rigor-chaos`.
+- **The stream** operates in two containers of Node.js, pinned by digest. The target writes the number of each datagram and its time on CLOCK_MONOTONIC.
+- **The record** (`harness-fabric/1`) holds the fault, the stamps of the injector and the drops of the three rules of the silence.
+  - It also holds the move and the return of each leaf in ms, the routes in the window, and the BGP sessions before and after.
+  - It also holds the gaps of the stream, the FRR image with its digest, the version of containerlab, the substrate (layer E3) and the commit.
+  - `fabricRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
+- **containerlab needs Docker and sudo.** Thus the tier operates only in CI, in the workflow `fabric.yml`.
+- **The self-test** (`HARNESS_FABRIC=1`) has four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+  - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
+  - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
 ## Runs
 
