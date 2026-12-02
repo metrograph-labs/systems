@@ -1,0 +1,105 @@
+# Starts the self-test of the fabric tier of the harness (HARNESS_FABRIC=1) on GitHub's runners. The tier deploys four
+# routers of FRRouting, two leaves and two spines, under containerlab with eBGP (layer E3). A client sends a numbered UDP
+# stream through spine1 to a target. Each fault silences spine1, and the record holds the moves of the routes and the
+# gaps of the stream. containerlab needs Docker and sudo, thus the tier operates only here.
+#
+# The job installs the pinned containerlab, builds the image of the harness, applies each case of
+# src/fabric-tier.test.ts, and uploads the record of each case (harness-fabric/1) as the artifact fabric-records. Each case
+# holds its expected result as data, and the test compares it.
+#
+# A pull request that changes the fabric tier or this file starts it. Start it by hand with:
+#   gh workflow run fabric.yml -R metrograph-labs/systems --ref <branch>
+name: Fabric
+
+on:
+  workflow_dispatch:
+  # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
+  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fabric.yml"
+      - "packages/harness/src/fabric.ts"
+      - "packages/harness/src/fabric-tier.ts"
+      - "packages/harness/src/fabric-tier.test.ts"
+      - "packages/harness/image/native/src/bin/inject.rs"
+
+permissions:
+  contents: read
+
+# A pull request and a dispatch share a group with the later workflows of their ref. A later one cancels an earlier one.
+# A push to main cancels nothing.
+concurrency:
+  group: fabric-${{ github.event_name != 'push' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/fabric.yml
+            packages/harness/src/fabric.ts
+            packages/harness/src/fabric-tier.ts
+            packages/harness/src/fabric-tier.test.ts
+            packages/harness/image/native/src/bin/inject.rs
+
+  fabric:
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The same version and checksum as the routers of the cells of layer E3 (cells.yml)
+      - name: The pinned containerlab
+        run: |
+          deb=containerlab_0.82.0_linux_amd64.deb
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
+          echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
+          sudo apt-get install -y -qq "$RUNNER_TEMP/$deb"
+          echo "containerlab: $(containerlab version | sed -n 's/^ *version: *//p')"
+      # The image of the harness builds once in the step. One lab serves each case.
+      - name: The self-test of the fabric tier
+        env:
+          HARNESS_FABRIC: "1"
+          HARNESS_FABRIC_OUT: ${{ runner.temp }}/fabric-records
+        run: pnpm --filter @mark1russell7/harness exec vitest run src/fabric-tier.test.ts
+      - name: The records of the cases
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fabric-records
+          path: ${{ runner.temp }}/fabric-records
+          if-no-files-found: warn
+
+  fabric-ok:
+    name: Fabric OK
+    if: ${{ !cancelled() }}
+    needs: [changes, fabric]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}

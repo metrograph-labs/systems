@@ -4980,6 +4980,25 @@ The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor.
 - A test of the cells holds the rigs of E1, E2 and E3 equal to the pairs of their cells. A test of the disk tier holds `systems.disk` equal to `DISK_TIER_KINDS`.
 - Some faults have no word in the rig map at this time. Examples are a stop with its grace, a failover, a drain and an ICMP unreachable. Their terms are empty until the map has the words.
 
+### SYS-154 · A gate on the fabric tier
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:** SYS-77
+- **Started:** 2026-12-02
+- **Shipped:**
+- **Links:**
+
+The fabric of SYS-77 had no gate. No cell on a fabric operated in CI, thus nobody knew if containerlab deploys on a hosted runner. The fabric tier gives the fabric a gate in the form of the disk tier.
+
+- `openFabricLab` opens the fabric with the BGP timers 2 s and 6 s and no BFD. A client sends a numbered UDP datagram through spine1 each 50 ms.
+- `runFabricFault` applies `stall`, `blackhole` or `route-flap` with the silence of spine1, and gives a record `harness-fabric/1`.
+- The workflow `fabric.yml` installs the pinned containerlab and operates four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+- The rig `systems.fabric-tier` of `docs/rigs.json` names the three kinds. A test holds it equal to `FABRIC_TIER_FAULTS`.
+- The fault type is local to the harness. SYS-92 moves it to `@mark1russell7/rigor-chaos`.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.32.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions
