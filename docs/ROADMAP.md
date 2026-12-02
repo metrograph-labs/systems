@@ -5007,7 +5007,7 @@ The new exports are features, thus the release of harness is a PATCH before 1.0:
 - **Depends on:** SYS-81, SYS-146
 - **Started:** 2026-12-02
 - **Shipped:** 2026-12-02
-- **Links:**
+- **Links:** [PR #741](https://github.com/metrograph-labs/systems/pull/741)
 
 The VM tier of SYS-81 had no gate. The workflow `vm.yml` started only by hand, and a run with no KVM ended green as void. The VM tier gets a gate in the form of the fabric tier.
 
