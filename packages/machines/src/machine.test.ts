@@ -20,6 +20,7 @@ import {
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   UNDICI_RETRY,
+  WEBSOCKET_NODE_CLIENT,
   WS_CLIENT,
 } from "./index.ts";
 
@@ -35,7 +36,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(53);
+    expect(documents.length).toBe(54);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -252,6 +253,67 @@ describe("the machine documents", () => {
     expect(problems(["CONNECTING rx.close CLOSING"])).toEqual(["faye 1: faye-client has no transition from CONNECTING on rx.close to CLOSING"]);
     // _finalizeClose, not the end of the socket, sets CLOSED
     expect(problems(["OPEN socket-end CLOSED"])).toEqual(["faye 1: faye-client has no transition from OPEN on socket-end to CLOSED"]);
+  });
+
+  it("gives the WebSocket-Node client a close timer of 5 s, no handshake timer, and a state for each value of the field state", () => {
+    const doc = WEBSOCKET_NODE_CLIENT;
+    // the close timer is the option closeTimeout of the client, and only close() in OPEN arms it
+    expect(timerOf(doc, "close", defaults(doc)).duration).toEqual({ value: 5000, unit: "ms" });
+    expect(doc.timers["close"]).toMatchObject({ arms: ["close"], fires: "close-timeout" });
+    expect(Object.keys(doc.timers)).toEqual(["close"]);
+    // a reply 101 makes the connection, and each other end of the handshake gives no connection
+    expect(transitionOn(doc, "CONNECTING", "rx.upgrade")).toMatchObject({ to: "OPEN" });
+    for (const on of ["rx.response", "connect-error", "abort"]) expect(transitionOn(doc, "CONNECTING", on), on).toMatchObject({ to: "CLOSED" });
+    expect(transitionOn(doc, "OPEN", "close")).toMatchObject({ to: "ENDING" });
+    expect(transitionOn(doc, "OPEN", "rx.close")).toMatchObject({ to: "PEER_REQUESTED_CLOSE" });
+    // a socket error, the close timer and the answer to close() set CLOSED before the event close
+    for (const state of ["OPEN", "PEER_REQUESTED_CLOSE", "ENDING"]) expect(transitionOn(doc, state, "socket-error"), state).toMatchObject({ to: "CLOSED" });
+    expect(transitionOn(doc, "ENDING", "close-timeout")).toMatchObject({ to: "CLOSED", timer: "close" });
+    expect(transitionOn(doc, "ENDING", "rx.close")).toMatchObject({ to: "CLOSED" });
+    // drop() and the close of the socket give the event close in the same call: the event closed holds the change
+    for (const state of ["OPEN", "PEER_REQUESTED_CLOSE", "ENDING", "CLOSED"]) {
+      expect(transitionOn(doc, state, "closed"), state).toMatchObject({ to: "CLOSED" });
+      for (const on of ["drop", "socket-close", "socket-end"]) expect(transitionOn(doc, state, on), `${state} ${on}`).toMatchObject({ to: state });
+    }
+    const view = doc.observe?.["state"]?.states ?? {};
+    expect(view).toEqual({ connecting: "CONNECTING", open: "OPEN", peer_requested_close: "PEER_REQUESTED_CLOSE", ending: "ENDING", closed: "CLOSED" });
+    expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
+  });
+
+  it("replays the traces of the main cases of the WebSocket-Node client, and refuses a frame after a close frame of the server", () => {
+    /** This function replays the steps of one trace, each `from on to`, against the document. */
+    const problems = (steps: readonly string[]) =>
+      replay(
+        WEBSOCKET_NODE_CLIENT,
+        steps.map((step) => {
+          const [from = "", on = "", to = ""] = step.split(" ");
+          return { instance: "websocket 1", from, on, to };
+        }),
+      );
+    const cases: Record<string, readonly string[]> = {
+      // the server sends a message and a close frame: the connection answers it, then the socket closes
+      "a server close": ["CONNECTING rx.upgrade OPEN", "OPEN rx.message OPEN", "OPEN rx.close PEER_REQUESTED_CLOSE", "PEER_REQUESTED_CLOSE socket-close PEER_REQUESTED_CLOSE", "PEER_REQUESTED_CLOSE closed CLOSED"],
+      // close() sends a close frame and reads no more frames: the close of the socket by the server ends it
+      "a client close": ["CONNECTING rx.upgrade OPEN", "OPEN close ENDING", "ENDING socket-end ENDING", "ENDING socket-close ENDING", "ENDING closed CLOSED"],
+      // no FIN came back in 5 s: the close timer sets CLOSED, then the socket closes
+      "a close at the time limit": ["CONNECTING rx.upgrade OPEN", "OPEN close ENDING", "ENDING close-timeout CLOSED", "CLOSED socket-close CLOSED", "CLOSED closed CLOSED"],
+      "a handshake refused": ["CONNECTING rx.response CLOSED"],
+      "a connect error": ["CONNECTING connect-error CLOSED"],
+      "an abort in CONNECTING": ["CONNECTING abort CLOSED"],
+      // drop() sends a close frame, sets CLOSED and gives the event close in one call
+      "a frame that the connection refuses": ["CONNECTING rx.upgrade OPEN", "OPEN rx.error OPEN", "OPEN closed CLOSED", "CLOSED socket-close CLOSED"],
+      // the connection ends its side, then the socket closes
+      "an end of the socket in OPEN": ["CONNECTING rx.upgrade OPEN", "OPEN socket-end OPEN", "OPEN socket-close OPEN", "OPEN closed CLOSED"],
+      // a reset sets CLOSED at once, and the event close comes at the close of the socket
+      "a socket error in OPEN": ["CONNECTING rx.upgrade OPEN", "OPEN socket-error CLOSED", "CLOSED socket-close CLOSED", "CLOSED closed CLOSED"],
+    };
+    for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
+    // after a close frame of the server, connected is false, and the connection reads no more frames
+    expect(problems(["PEER_REQUESTED_CLOSE rx.message PEER_REQUESTED_CLOSE"])).toEqual([
+      "websocket 1: websocket-node-client has no transition from PEER_REQUESTED_CLOSE on rx.message to PEER_REQUESTED_CLOSE",
+    ]);
+    // the close of the socket, not its end, sets CLOSED
+    expect(problems(["OPEN socket-end CLOSED"])).toEqual(["websocket 1: websocket-node-client has no transition from OPEN on socket-end to CLOSED"]);
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {
