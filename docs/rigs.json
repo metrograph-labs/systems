@@ -18,7 +18,7 @@
       ]
     },
     {
-      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": true,
+      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": false, "note": "The gate of a pull request runs only the T07 propagation cell, not these faults. A dispatch with only=. runs them.",
       "cells": [
         { "env": ["kind"], "fault": ["node-loss", "kill", "freeze", "cpu"], "layer": ["process"], "load": ["idle"] },
         { "env": ["kind"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] },
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/algebra", "runs": ["local", "ci"], "state": "built", "gated": true,
+      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/algebra", "runs": ["local", "ci:ci.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
       ]
