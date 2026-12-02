@@ -1,10 +1,12 @@
 import type { Machine } from "@mark1russell7/algebra";
 import { algebraProblems, detection, machineProblems, realizationOf, timerOf, transitionOn } from "@mark1russell7/algebra";
 import { machineSchema } from "@mark1russell7/algebra/schema";
+import { replay } from "@mark1russell7/algebra/replay";
 import { describe, expect, it } from "vitest";
 import * as root from "./index.ts";
 import {
   DEADLINE_CALL,
+  FAYE_CLIENT,
   HAPROXY_TCP,
   IOREDIS_STATUS,
   KUBELET_READINESS,
@@ -33,7 +35,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(52);
+    expect(documents.length).toBe(53);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -196,6 +198,60 @@ describe("the machine documents", () => {
     const view = doc.observe?.["readyState"]?.states ?? {};
     expect(view).toEqual({ "0": "CONNECTING", "1": "OPEN", "2": "CLOSING", "3": "CLOSED" });
     expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
+  });
+
+  it("gives the faye client a close timer of 30 s, no handshake timer, and a state for each value of readyState", () => {
+    const doc = FAYE_CLIENT;
+    // the close timer is the field API.CLOSE_TIMEOUT, and only _finalizeClose clears it
+    expect(timerOf(doc, "close", defaults(doc)).duration).toEqual({ value: 30000, unit: "ms" });
+    expect(doc.timers["close"]).toMatchObject({ arms: ["close"], cancels: ["closed"], fires: "close-timeout" });
+    expect(Object.keys(doc.timers)).toEqual(["close"]);
+    // a reply 101 opens the socket, and each other end of the handshake starts the close
+    expect(transitionOn(doc, "CONNECTING", "rx.upgrade")).toMatchObject({ to: "OPEN" });
+    for (const on of ["rx.response", "close"]) expect(transitionOn(doc, "CONNECTING", on), on).toMatchObject({ to: "CLOSING" });
+    for (const on of ["close", "rx.close", "rx.error"]) expect(transitionOn(doc, "OPEN", on), on).toMatchObject({ to: "CLOSING" });
+    // _finalizeClose sets CLOSED from each state, and the socket events tell no change of their own
+    for (const state of ["CONNECTING", "OPEN", "CLOSING"]) {
+      expect(transitionOn(doc, state, "closed"), state).toMatchObject({ to: "CLOSED" });
+      for (const on of ["socket-end", "socket-error", "socket-close"]) expect(transitionOn(doc, state, on), `${state} ${on}`).toMatchObject({ to: state });
+    }
+    expect(transitionOn(doc, "CLOSING", "close-timeout")).toMatchObject({ to: "CLOSING", timer: "close" });
+    const view = doc.observe?.["readyState"]?.states ?? {};
+    expect(view).toEqual({ "0": "CONNECTING", "1": "OPEN", "2": "CLOSING", "3": "CLOSED" });
+    expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
+  });
+
+  it("replays the traces of the main cases of the faye client, and refuses a close frame before the open", () => {
+    /** This function replays the steps of one trace, each `from on to`, against the document. */
+    const problems = (steps: readonly string[]) =>
+      replay(
+        FAYE_CLIENT,
+        steps.map((step) => {
+          const [from = "", on = "", to = ""] = step.split(" ");
+          return { instance: "faye 1", from, on, to };
+        }),
+      );
+    const cases: Record<string, readonly string[]> = {
+      // the server sends a message and a close frame: the driver answers it, and _beginClose destroys the socket in the same task
+      "a server close": ["CONNECTING rx.upgrade OPEN", "OPEN rx.message OPEN", "OPEN rx.close CLOSING", "CLOSING closed CLOSED"],
+      // close() sends a close frame, and the close frame of the server ends the close
+      "a client close": ["CONNECTING rx.upgrade OPEN", "OPEN close CLOSING", "CLOSING rx.close CLOSING", "CLOSING closed CLOSED"],
+      // the driver gives error, then close, for a reply that is not 101
+      "a handshake refused": ["CONNECTING rx.response CLOSING", "CLOSING closed CLOSED"],
+      // an error of the socket calls _finalizeClose, which sets CLOSED with no CLOSING
+      "a connect error": ["CONNECTING socket-error CONNECTING", "CONNECTING closed CLOSED"],
+      // the driver gives close at once in close(), and _beginClose destroys the socket
+      "a close in CONNECTING": ["CONNECTING close CLOSING", "CLOSING closed CLOSED"],
+      // close() at the time limit of a session, then the close timer ends: no close frame came back
+      "a close at the time limit": ["CONNECTING rx.upgrade OPEN", "OPEN close CLOSING", "CLOSING close-timeout CLOSING", "CLOSING closed CLOSED"],
+      "a frame that the driver refuses": ["CONNECTING rx.upgrade OPEN", "OPEN rx.error CLOSING", "CLOSING closed CLOSED"],
+      "an end of the socket in OPEN": ["CONNECTING rx.upgrade OPEN", "OPEN socket-end OPEN", "OPEN closed CLOSED"],
+    };
+    for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
+    // the driver reads frames only after the open, and close() in CONNECTING gives no close frame
+    expect(problems(["CONNECTING rx.close CLOSING"])).toEqual(["faye 1: faye-client has no transition from CONNECTING on rx.close to CLOSING"]);
+    // _finalizeClose, not the end of the socket, sets CLOSED
+    expect(problems(["OPEN socket-end CLOSED"])).toEqual(["faye 1: faye-client has no transition from OPEN on socket-end to CLOSED"]);
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {

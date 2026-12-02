@@ -14,6 +14,7 @@ DOCKER_PROXY_LINK: build/index.d.ts#DOCKER_PROXY_LINK
 ENGINEIO_CLIENT: build/index.d.ts#ENGINEIO_CLIENT
 ENVOY_HTTP2: build/index.d.ts#ENVOY_HTTP2
 ETCD_SERVER: build/index.d.ts#ETCD_SERVER
+FAYE_CLIENT: build/index.d.ts#FAYE_CLIENT
 GO_TRANSPORT: build/index.d.ts#GO_TRANSPORT
 GRPC_GO_SERVER: build/index.d.ts#GRPC_GO_SERVER
 GRPC_JS: build/index.d.ts#GRPC_JS
@@ -97,6 +98,9 @@ export declare const ENVOY_HTTP2: Machine;
 
 ### build/index.d.ts#ETCD_SERVER
 export declare const ETCD_SERVER: Machine;
+
+### build/index.d.ts#FAYE_CLIENT
+export declare const FAYE_CLIENT: Machine;
 
 ### build/index.d.ts#GO_TRANSPORT
 export declare const GO_TRANSPORT: Machine;
