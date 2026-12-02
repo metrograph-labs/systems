@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
  * `guest-run` is the side of `run` in the guest.
  *
  * This tier has one guest, and it holds the whole lab. A fault that needs a second kernel adds a
- * second node, on its own overlay of the disk.
+ * second node, on its own overlay of the disk (`GuestNode`). The k3s rung (`k3s.ts`) has two nodes.
  */
 
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
@@ -78,17 +78,52 @@ export const missingOptions = (fragment: readonly string[], config: string): rea
 /** This function gives `CONFIG_HZ` from the configuration of a kernel, or null if the file has no value. */
 export const hzOf = (config: string): string | null => /^CONFIG_HZ=(\d+)$/m.exec(config)?.[1] ?? null;
 
-/** This function gives the argv of QEMU for the one guest. */
-export const qemuArgs = (out: string, cpus: number): readonly string[] => [
+/**
+ * The second network of a guest: a link of QEMU to the link of one other guest, with no root on the runner. The two
+ * QEMU processes join on a TCP port of the runner, and the frames of the two NICs go on that connection.
+ */
+export interface GuestLink {
+  /** `listen` waits for the other guest on the port, and `connect` joins it. Start the listener first. */
+  readonly mode: "listen" | "connect";
+  readonly port: number;
+  /** This text is the MAC address of the NIC. QEMU gives the same default address to the first NIC of each process. */
+  readonly mac: string;
+}
+
+/** One guest of QEMU: its name, its files in the folder of the tier, its memory and its networks. */
+export interface GuestNode {
+  readonly name: string;
+  /** This text is the file of the disk of the guest, an overlay of `root.img`. */
+  readonly drive: string;
+  /** This text is the file of the serial console. */
+  readonly console: string;
+  /** This text is the file of the process ID of QEMU. A power-off of the guest sends SIGKILL to that process. */
+  readonly pid: string;
+  readonly memory: string;
+  /** This port of the runner goes to port 22 of the guest. */
+  readonly sshPort: number;
+  /** Each pair is a port of the runner and the port of the guest that it goes to. */
+  readonly forwards?: readonly (readonly [number, number])[];
+  readonly link?: GuestLink;
+}
+
+/** The one guest of the VM tier. Its argv is the argv of the tier before a guest had a second network. */
+export const NODE0: GuestNode = { name: "node0", drive: "node0.qcow2", console: "console.log", pid: "qemu.pid", memory: GUEST_MEMORY, sshPort: GUEST_PORT };
+
+const linkArgs = (link: GuestLink | undefined): readonly string[] =>
+  link === undefined ? [] : ["-netdev", `socket,id=net1,${link.mode}=127.0.0.1:${link.port}`, "-device", `virtio-net-pci,netdev=net1,mac=${link.mac}`];
+
+/** This function gives the argv of QEMU for one guest. With no node, it gives the one guest of the VM tier. */
+export const qemuArgs = (out: string, cpus: number, node: GuestNode = NODE0): readonly string[] => [
   "-name",
-  "node0",
+  node.name,
   "-enable-kvm",
   "-cpu",
   "host",
   "-smp",
   String(cpus),
   "-m",
-  GUEST_MEMORY,
+  node.memory,
   "-display",
   "none",
   "-kernel",
@@ -96,25 +131,26 @@ export const qemuArgs = (out: string, cpus: number): readonly string[] => [
   "-append",
   KERNEL_LINE,
   "-drive",
-  `file=${join(out, "node0.qcow2")},if=virtio,format=qcow2,cache=none`,
+  `file=${join(out, node.drive)},if=virtio,format=qcow2,cache=none`,
   "-netdev",
-  `user,id=net0,hostfwd=tcp:127.0.0.1:${GUEST_PORT}-:22`,
+  `user,id=net0,${[[node.sshPort, 22] as const, ...(node.forwards ?? [])].map(([from, to]) => `hostfwd=tcp:127.0.0.1:${from}-:${to}`).join(",")}`,
   "-device",
   "virtio-net-pci,netdev=net0",
+  ...linkArgs(node.link),
   "-serial",
-  `file:${join(out, "console.log")}`,
+  `file:${join(out, node.console)}`,
   "-pidfile",
-  join(out, "qemu.pid"),
+  join(out, node.pid),
   "-daemonize",
 ];
 
-/** This function gives the argv of ssh for one command in the guest. */
-export const sshArgs = (out: string, remote: readonly string[]): readonly string[] => [
+/** This function gives the argv of ssh for one command in the guest. With no port, it gives the one guest of the VM tier. */
+export const sshArgs = (out: string, remote: readonly string[], port: number = GUEST_PORT): readonly string[] => [
   "-q",
   "-i",
   join(out, "key"),
   "-p",
-  String(GUEST_PORT),
+  String(port),
   "-o",
   "StrictHostKeyChecking=no",
   "-o",
@@ -295,7 +331,8 @@ export const pipeTo = async (from: Command, to: Command): Promise<void> => {
   if (failed.length > 0) throw new Error(failed.join(", and "));
 };
 
-interface StepOptions {
+/** The options of a command on the runner. */
+export interface StepOptions {
   readonly cwd?: string;
   readonly input?: string;
   readonly env?: NodeJS.ProcessEnv;
@@ -305,18 +342,21 @@ interface StepOptions {
   readonly silent?: boolean;
 }
 
-const statusOf = (file: string, args: readonly string[], options: StepOptions = {}): number => {
+/** This function operates a command and gives its exit code. A command that did not start gives 1. */
+export const statusOf = (file: string, args: readonly string[], options: StepOptions = {}): number => {
   const hideOutput = options.quiet === true || options.silent === true;
   const stdio: StdioOptions = [options.input === undefined ? "ignore" : "pipe", hideOutput ? "ignore" : "inherit", options.silent === true ? "ignore" : "inherit"];
   return spawnSync(file, args, { cwd: options.cwd, input: options.input, env: options.env, stdio }).status ?? 1;
 };
 
-const mustRun = (file: string, args: readonly string[], options: StepOptions = {}): void => {
+/** This function operates a command, and throws when its exit code is not 0. */
+export const mustRun = (file: string, args: readonly string[], options: StepOptions = {}): void => {
   const status = statusOf(file, args, options);
   if (status !== 0) throw new Error(`${file} ${args[0] ?? ""} gave status ${status}`);
 };
 
-const outputOf = (file: string, args: readonly string[], cwd?: string): string => {
+/** This function operates a command and gives its output with no white space at the two ends. */
+export const outputOf = (file: string, args: readonly string[], cwd?: string): string => {
   const result = spawnSync(file, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
   if (result.status !== 0) throw new Error(`${file} ${args[0] ?? ""} gave status ${String(result.status)}`);
   return result.stdout.trim();
@@ -390,7 +430,8 @@ const startGuest = async (out: string): Promise<VmBoot> => {
   return { format: VM_BOOT_FORMAT, ms, kernel };
 };
 
-const isAlive = (pid: number): boolean => {
+/** This function tells if a process with this ID exists. */
+export const isAlive = (pid: number): boolean => {
   try {
     process.kill(pid, 0);
     return true;

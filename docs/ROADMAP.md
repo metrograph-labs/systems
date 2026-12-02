@@ -3471,14 +3471,18 @@ Each VM has its own clock, thus a cell can step one clock forward or back. The c
 
 ### SYS-85 · k3s on VMs: the loss of a node
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-02
 - **Shipped:**
 - **Links:**
 
 Three VMs run k3s, thus each node has a kernel. A power-off gives the first real loss of a node. The cells repeat the zone-loss cells of S2, and they test the claim that a blocked container stands for a lost node.
+
+The first rung has two VMs, not three: a k3s server and a k3s agent. A hosted runner has 4 CPUs and approximately 16 GB of memory. Two guests of 2 CPUs and 5 GB fit in it, and three guests do not. The loss of one agent needs only one server. The workflow `k3s.yml` powers off the agent five times, and `src/k3s-tier.ts` gates each loss and each return. A third VM comes with a lost zone that has more than one node.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.34.
 
 ### SYS-86 · k3d against kind: one cell on two distributions
 

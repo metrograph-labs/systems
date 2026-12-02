@@ -60,7 +60,7 @@
       ]
     },
     {
-      "id": "systems.k3s", "title": "k3s on VMs, the loss of a node (SYS-85)", "state": "planned", "gated": true,
+      "id": "systems.k3s", "title": "The k3s rung of harness: a power-off of a k3s agent in a guest of QEMU (SYS-85)", "path": "packages/harness/src/k3s-tier.ts", "runs": ["ci:k3s.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
       ]
