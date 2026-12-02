@@ -7,7 +7,9 @@
 // detector, a WebSocket heartbeat, writes lines that the kernel stamps. The subject of a cell is
 // data: an image pinned by digest, a build context, or an image that the harness ships. The disk
 // tier applies a disk plan to the files of a program on LazyFS: a power cut loses each write after
-// the last fsync, or a part of one write (`openDiskLab`, `runDiskFault`).
+// the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
+// slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
+// fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
 
 export type {
   BuildImage,
@@ -217,7 +219,7 @@ export {
 export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, Manifest, ManifestHop, NetworkFault, Probe, Sibling } from "./lab.ts";
 export { LISTING, PUMP, PUMP_SLACK, buildOf, deviceOf, endpointAfter, harnessRecord, hzOf, openLab, resourceReader, routesOf, shippedClientRecord, templated, toxicBody } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
-export type { ClockPair, FabricLab, FabricParts, LeafViews, RouteLine } from "./fabric.ts";
+export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, SilenceDrops, Spine } from "./fabric.ts";
 export {
   DAEMONS,
   FABRIC_CLIENT,
@@ -228,12 +230,46 @@ export {
   frrConf,
   laterMove,
   leafLacks,
+  leafRouteAfter,
   monotonicAt,
   openFabric,
   routeLine,
   sessionsOf,
+  silenceDrops,
   topologyOf,
 } from "./fabric.ts";
+export type {
+  FabricArrival,
+  FabricControl,
+  FabricFault,
+  FabricFaultKind,
+  FabricGap,
+  FabricImage,
+  FabricLabOptions,
+  FabricLeafRecord,
+  FabricPinnable,
+  FabricRecord,
+  FabricRouteRecord,
+  FabricStamp,
+  FabricStreamRecord,
+  FabricTierLab,
+} from "./fabric-tier.ts";
+export {
+  FABRIC_RECORD_FORMAT,
+  FABRIC_SINK_SCRIPT,
+  FABRIC_STREAM_IMAGE,
+  FABRIC_STREAM_INTERVAL_MS,
+  FABRIC_STREAM_PORT,
+  FABRIC_STREAM_SCRIPT,
+  FABRIC_TIER_FAULTS,
+  FABRIC_TIER_TIMERS,
+  arrivalOf,
+  fabricFaultProblems,
+  fabricRecordProblems,
+  fabricStreamOf,
+  openFabricLab,
+  runFabricFault,
+} from "./fabric-tier.ts";
 export type { Layer, LayerFacts, LayerState, Limit, RigTerm, RigTermCell } from "./layers.ts";
 export { LAYERS, LAYER_FACTS, LAYER_RIG_ENV, LIMITS, RIG_TERMS, TOXIC_RIG_TERMS, layerOf, limitsOf, rigTermsOf } from "./layers.ts";
 export type { Cloud, Host, Substrate, SubstrateSource } from "./substrate.ts";
@@ -244,8 +280,8 @@ export type { ContextFile } from "./locks.ts";
 export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
-export type { DiskImage, DiskLab, DiskLabOptions, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
-export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,

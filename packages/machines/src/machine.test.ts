@@ -14,6 +14,7 @@ import {
   MQTTJS_CLIENT,
   PGPOOL_SESSION,
   PROCEDURES_WS_SERVER,
+  SOCKJS_CLIENT,
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   UNDICI_RETRY,
@@ -31,7 +32,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(50);
+    expect(documents.length).toBe(51);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -147,6 +148,31 @@ describe("the machine documents", () => {
     expect(view["timer"]).toBe("RECONNECTING");
     expect(view["ending closing stream connected timer"]).toBe("DISCONNECTING");
     for (const state of Object.values(view)) expect(doc.states[state], state).toBeDefined();
+  });
+
+  it("gives sockjs-client a time limit of 8 s for /info, a time limit for each transport from the RTO, and a state for each value of the marks", () => {
+    const doc = SOCKJS_CLIENT;
+    const at = (rtt: number, timeout = 0) => (name: string) =>
+      name === "rtt" ? { value: rtt, unit: "ms" } : name === "timeout" ? { value: timeout, unit: "ms" } : defaults(doc)(name);
+    // the request of /info starts in a timer of 0 ms (1 ms on Node), then its own timer of 8 s
+    expect(timerOf(doc, "info", at(10)).duration).toEqual({ value: 8001, unit: "ms" });
+    // the RTO is 300 + rtt up to 100 ms, and 4 * rtt above it, times 2 round trips
+    expect(timerOf(doc, "transport", at(10)).duration).toEqual({ value: 620, unit: "ms" });
+    expect(timerOf(doc, "transport", at(100)).duration).toEqual({ value: 800, unit: "ms" });
+    expect(timerOf(doc, "transport", at(250)).duration).toEqual({ value: 2000, unit: "ms" });
+    // the option timeout is the smallest time limit
+    expect(timerOf(doc, "transport", at(10, 5000)).duration).toEqual({ value: 5000, unit: "ms" });
+    // a failure of a transport in OPENING starts the next one, and the last failure closes the socket
+    expect(doc.transitions.filter((t) => t.from === "OPENING" && t.on.includes("transport-close")).map((t) => t.to).sort()).toEqual(["CLOSING", "OPENING"]);
+    expect(transitionOn(doc, "OPENING", "rx.open")).toMatchObject({ to: "OPEN" });
+    expect(transitionOn(doc, "OPEN", "rx.open")).toMatchObject({ to: "CLOSING" });
+    expect(transitionOn(doc, "CLOSING", "closed")).toMatchObject({ to: "CLOSED" });
+    // the client has no heartbeat timer, and only the open frame clears a transport timer
+    expect(Object.keys(doc.timers).sort()).toEqual(["info", "transport"]);
+    expect(doc.timers["transport"]?.cancels).toEqual(["rx.open"]);
+    const view = doc.observe?.["marks"]?.states ?? {};
+    expect(view).toEqual({ "connecting info": "INFO", "connecting transport": "OPENING", "open transport": "OPEN", closing: "CLOSING", closed: "CLOSED" });
+    expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {

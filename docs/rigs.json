@@ -14,7 +14,7 @@
     {
       "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write"], "layer": ["disk"], "load": ["idle"] }
+        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"], "layer": ["disk"], "load": ["idle"] }
       ]
     },
     {
@@ -31,6 +31,12 @@
       "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "SYS-77 is in progress. A gate on these cells is not confirmed.",
       "cells": [
         { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under BGP (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall", "route-flap"], "layer": ["L3"], "load": ["idle"] }
       ]
     },
     {
