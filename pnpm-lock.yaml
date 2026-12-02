@@ -555,8 +555,8 @@ importers:
         specifier: workspace:^
         version: link:../harness
       '@mark1russell7/otel-ts':
-        specifier: ^0.11.2
-        version: 0.11.2(829f46af36c17521ddc2392609d52e40)
+        specifier: ^0.12.6
+        version: 0.12.6(87bc914c120d776fc2d8d6a920931cf7)
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
@@ -1572,8 +1572,8 @@ packages:
     resolution: {integrity: sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/otel-ts@0.11.2':
-    resolution: {integrity: sha512-3K4KWGMghShagQNyL31GZk33M01jsteLcyNUxskhso3uG+rmQGAJSZINb9aYN6DhBqcxiS8EA31lXmTg8XVVPg==}
+  '@mark1russell7/otel-ts@0.12.6':
+    resolution: {integrity: sha512-1BM4AAeIWN9mJ8p3lqMRord2S/EViCtAcn80oRv9ulnv1fO++PltpNm60Rvsr48q4IwaBdjZZ70jhVpcNB+daQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@grafana/faro-web-sdk': ^2.13.0
@@ -1590,6 +1590,7 @@ packages:
       '@opentelemetry/exporter-trace-otlp-proto': ^0.301.2
       '@opentelemetry/instrumentation': ^0.301.2
       '@opentelemetry/instrumentation-long-task': ^0.69.0
+      '@opentelemetry/instrumentation-runtime-node': ^0.38.0
       '@opentelemetry/resources': ^3.1.1
       '@opentelemetry/sdk-logs': ^3.1.1
       '@opentelemetry/sdk-metrics': ^3.1.1
@@ -1626,6 +1627,8 @@ packages:
       '@opentelemetry/instrumentation':
         optional: true
       '@opentelemetry/instrumentation-long-task':
+        optional: true
+      '@opentelemetry/instrumentation-runtime-node':
         optional: true
       '@opentelemetry/resources':
         optional: true
@@ -1789,8 +1792,8 @@ packages:
     engines: {node: '>=22.12'}
     hasBin: true
 
-  '@mark1russell7/text@0.0.20':
-    resolution: {integrity: sha512-HrjBak4BE0fDC+bLzFi/c4NDCHqiUm7VhYR5YhJmkApRSB8mUOao4bFiO9Jy3xwpsCGJCj4echVDCUxXjV+3NA==}
+  '@mark1russell7/text@0.0.21':
+    resolution: {integrity: sha512-Y0ZNBrHHeIo9LPJc0dWJrhjQUoK+PQHgotitEaJo3J6xppYPIBqJ0AXQBHjzpdoL7xUWYCqriFNe+WA/4S15KQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.28':
@@ -5408,9 +5411,9 @@ snapshots:
 
   '@mark1russell7/optional@1.2.0': {}
 
-  '@mark1russell7/otel-ts@0.11.2(829f46af36c17521ddc2392609d52e40)':
+  '@mark1russell7/otel-ts@0.12.6(87bc914c120d776fc2d8d6a920931cf7)':
     dependencies:
-      '@mark1russell7/text': 0.0.20
+      '@mark1russell7/text': 0.0.21
       '@opentelemetry/api': 1.10.0
     optionalDependencies:
       '@grafana/faro-web-sdk': 2.13.0
@@ -5426,6 +5429,7 @@ snapshots:
       '@opentelemetry/exporter-trace-otlp-proto': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-long-task': 0.69.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/instrumentation-runtime-node': 0.38.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-logs': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
@@ -5459,7 +5463,7 @@ snapshots:
   '@mark1russell7/rigor-chaos@0.3.3':
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
-      '@mark1russell7/rigor-statistics': 0.2.11
+      '@mark1russell7/rigor-statistics': 0.2.42
     optional: true
 
   '@mark1russell7/rigor-chaos@0.5.0':
@@ -5525,7 +5529,7 @@ snapshots:
     dependencies:
       '@clack/prompts': 1.8.1
 
-  '@mark1russell7/text@0.0.20': {}
+  '@mark1russell7/text@0.0.21': {}
 
   '@mark1russell7/text@0.0.28': {}
 
