@@ -55,8 +55,7 @@ if (lazyfs.stdout !== null) watch(lazyfs.stdout, process.stdout);
 if (lazyfs.stderr !== null) watch(lazyfs.stderr, process.stderr);
 
 /** This function tells if a folder is a mount point, from the mounts of this process. The fifth field is the mount point. */
-const mounted = (folder: string): boolean => readFileSync("/proc/self/mountinfo", "utf8").split("
-").some((line) => line.split(" ")[4] === folder);
+const mounted = (folder: string): boolean => readFileSync("/proc/self/mountinfo", "utf8").split("\n").some((line) => line.split(" ")[4] === folder);
 
 // The fault layer opens its lower folder at its start. Thus it starts after the mount of LazyFS, else it holds the folder below it.
 let faultfs: ReturnType<typeof spawn> | undefined;

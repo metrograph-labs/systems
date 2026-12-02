@@ -162,6 +162,16 @@ describe("a fault of the disk tier", () => {
   });
 });
 
+describe("the scripts that the image starts with no build", () => {
+  // The containers run these files on Node.js with no build or typecheck. A file that does not parse stops each container
+  // at its start, and only the Docker cases of disk.yml see it. This check sees it in each run of the tests.
+  const files = ["../image/lazyfs/start.mts", "disk-subject/writer.mts", "disk-subject/check.mts"];
+  it.each(files)("%s parses on Node.js", (file) => {
+    const path = fileURLToPath(new URL(file, import.meta.url));
+    expect(() => execFileSync(process.execPath, ["--check", path], { stdio: "pipe" })).not.toThrow();
+  });
+});
+
 describe("the command of the fault layer", () => {
   it("fails the next fsync, fills the disk or slows each write and fsync, and has no command for a kind of LazyFS", () => {
     expect(diskLayerCommand({ kind: "fsync-error", at: { step: 1 } })).toBe("fsync-error");
