@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/algebra",
-  "version": "0.9.13",
+  "version": "0.9.14",
   "description": "State machines as data, and the timer algebra over them: closed forms for a machine's timers in exact rationals, detection as the first live timer, recovery after a stall, and the replay of a trace.",
   "keywords": [
     "state-machine",
@@ -32,6 +32,7 @@
     ".": "./src/index.ts",
     "./availability": "./src/availability.ts",
     "./clock": "./src/clock.ts",
+    "./opening-hours": "./src/opening-hours.ts",
     "./replay": "./src/replay.ts",
     "./run": "./src/run.ts",
     "./schema": "./src/schema.ts",
@@ -89,6 +90,10 @@
       "./clock": {
         "types": "./build/clock.d.ts",
         "default": "./build/clock.js"
+      },
+      "./opening-hours": {
+        "types": "./build/opening-hours.d.ts",
+        "default": "./build/opening-hours.js"
       },
       "./replay": {
         "types": "./build/replay.d.ts",
