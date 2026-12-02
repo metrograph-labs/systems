@@ -34,7 +34,8 @@ const stays = (id: string, states: readonly string[], on: readonly string[], not
  * - A reply 101 with good headers makes the `WebSocketConnection` in OPEN. Each other end of the handshake gives
  *   `connectFailed` and no connection.
  * - `close()` in OPEN sends a close frame, ends the TCP socket for writes, arms the close timer of 5 s and sets ENDING.
- * - The connection reads frames only while `connected` is true. `close()` and a close frame of the server set it to false.
+ * - The connection parses a frame only while `connected` is true, and runs the frame in a later tick. `close()` and a close
+ *   frame of the server set it to false. A frame that it parsed before that step still runs after it.
  * - `drop()`, a socket error, the close timer and the close frame that answers `close()` set CLOSED with no close step.
  * - `drop()` and the close of the TCP socket give the event close. Thus the event close can come after the change to CLOSED.
  * - The client sets no keepalive, so the connection has no keepalive timer.
@@ -162,7 +163,7 @@ export const WEBSOCKET_NODE_CLIENT: Machine = machineSchema.parse({
       to: "PEER_REQUESTED_CLOSE",
       guard: "no reason, or a reason in good UTF-8",
       source: `${CONNECTION}:663-707, :835-854`,
-      note: "the connection sends its close frame, ends the socket and reads no more frames",
+      note: "the connection sends its close frame, ends the socket and parses no more frames",
     },
     {
       id: "wsn.answer",
@@ -193,7 +194,18 @@ export const WEBSOCKET_NODE_CLIENT: Machine = machineSchema.parse({
     ...stays("wsn.socket-end", [...CONNECTED], ["socket-end"], "in OPEN the connection ends the socket. In the other states it does nothing"),
     ...stays("wsn.socket-error-closed", ["CLOSED"], ["socket-error"], "handleSocketError does nothing in closed"),
     ...stays("wsn.no-op-close", ["PEER_REQUESTED_CLOSE", "ENDING", "CLOSED"], ["close"], "connected is false, so close() does nothing"),
-    ...stays("wsn.data", ["OPEN", "ENDING"], DATA_EVENTS, "a message, a ping or a pong. In ENDING, only a frame that the connection read before close()"),
+    ...stays(
+      "wsn.data",
+      [...LIVE],
+      DATA_EVENTS,
+      "a message, a ping or a pong. In PEER_REQUESTED_CLOSE and ENDING, only a frame that the connection parsed before the close frame or close() ran",
+    ),
+    ...stays(
+      "wsn.late-close",
+      ["PEER_REQUESTED_CLOSE"],
+      ["rx.close"],
+      "a second close frame that the connection parsed before the first one ran: it sends one more close frame and ends the socket again. A reason in bad UTF-8 gives drop(), and the event closed tells the change",
+    ),
   ],
   observe: {
     state: {
