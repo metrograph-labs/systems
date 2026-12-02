@@ -4156,7 +4156,7 @@ The test:
 - **Shipped:**
 - **Links:**
 
-A trip planner needs to know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The strategist put the model in the clock entry and the parser in a new entry.
+A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The strategist put the model in the clock entry and the parser in a new entry.
 
 The change adds these names to `@mark1russell7/algebra/clock`:
 

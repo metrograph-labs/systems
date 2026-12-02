@@ -974,13 +974,13 @@ export interface ScheduleRule {
 }
 
 /**
- * A schedule as data. The rules apply in order to each date:
+ * A schedule as data. The rules apply to each date, one after the other:
  *
  * - A rule that selects a date replaces the spans of the earlier rules on that date. A rule with `add` adds its spans.
  * - A rule with `off` closes its spans, or the full date when it has no `times`.
  * - The part of a span on the next day stays open, also when a rule changes the next day.
  * - The spans follow the time on the wall when the clock changes, as a `TimeWindow` does. A start or an end in a gap
- *   moves to the end of the gap, and an hour that occurs two times is open two times.
+ *   moves to the end of the gap. An hour that occurs two times is open two times.
  *
  * With no rule, the schedule does not open.
  */
@@ -1046,7 +1046,9 @@ const rangeProblem = (range: DateRange): string | undefined => {
 };
 
 const ruleProblems = (rule: ScheduleRule, at: string): string[] => {
-  if (!isRecordValue(rule)) return [`${at} is not an object.`];
+  // The check is on a copy of type unknown, thus `rule` keeps its fields for the reads below.
+  const value: unknown = rule;
+  if (!isRecordValue(value)) return [`${at} is not an object.`];
   const problems: string[] = [];
   if (rule.dates !== undefined) {
     if (!Array.isArray(rule.dates) || rule.dates.length === 0) problems.push(`${at}: the dates are not a list of 1 or more ranges.`);

@@ -4,7 +4,7 @@
  *
  * The parser reads these parts of the syntax (https://wiki.openstreetmap.org/wiki/Key:opening_hours/specification):
  *
- * - Rules with `;` between them, and additional rules after `,`.
+ * - Rules with `;` between them, and more rules after `,` that add to the rules before them.
  * - Months, dates and their ranges, with a year or with no year: `Jan-Mar`, `Dec 24-26`, `Dec 24-Jan 02`, `2026 Dec 24`.
  * - Days of the week and their ranges: `Mo-Fr`, `Sa,Su`, `Fr-Mo`.
  * - The calendars `PH` (public holidays) and `SH` (school holidays). `Mo-Fr,PH` selects either. `SH Mo-Fr` selects both.
