@@ -62,6 +62,7 @@ TRAEFIK_HTTP2: build/index.d.ts#TRAEFIK_HTTP2
 UNDICI_CLIENT: build/index.d.ts#UNDICI_CLIENT
 UNDICI_RETRY: build/index.d.ts#UNDICI_RETRY
 UNDICI_TICK_MS: build/index.d.ts#UNDICI_TICK_MS
+WEBSOCKET_NODE_CLIENT: build/index.d.ts#WEBSOCKET_NODE_CLIENT
 WS_CLIENT: build/index.d.ts#WS_CLIENT
 ZTUNNEL_HBONE: build/index.d.ts#ZTUNNEL_HBONE
 goLateSeconds: build/index.d.ts#goLateSeconds
@@ -242,6 +243,9 @@ export declare const UNDICI_RETRY: Machine;
 
 ### build/index.d.ts#UNDICI_TICK_MS
 export declare const UNDICI_TICK_MS = 499;
+
+### build/index.d.ts#WEBSOCKET_NODE_CLIENT
+export declare const WEBSOCKET_NODE_CLIENT: Machine;
 
 ### build/index.d.ts#WS_CLIENT
 export declare const WS_CLIENT: Machine;
