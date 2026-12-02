@@ -4991,7 +4991,7 @@ The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor.
 
 The fabric of SYS-77 had no gate. No cell on a fabric operated in CI, thus nobody knew if containerlab deploys on a hosted runner. The fabric tier gives the fabric a gate in the form of the disk tier.
 
-containerlab deploys on a hosted runner. In the first run, the four cases passed: the control in 4.3 s, the stall in 5.3 s, the blackhole in 8.1 s and the route flap in 14.6 s.
+containerlab deploys on a hosted runner. The four cases passed in the first workflow. Their times are 4.3 s for the control, 5.3 s for the stall, 8.1 s for the blackhole and 14.6 s for the route flap.
 
 - `openFabricLab` opens the fabric with the BGP timers 2 s and 6 s and no BFD. A client sends a numbered UDP datagram through spine1 each 50 ms.
 - `runFabricFault` applies `stall`, `blackhole` or `route-flap` with the silence of spine1, and gives a record `harness-fabric/1`.
