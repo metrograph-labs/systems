@@ -174,7 +174,7 @@ describe("the gate of the k3s rung", () => {
     const [major, minor] = minors.reduce((best, each) => (each[0] > best[0] || (each[0] === best[0] && each[1] > best[1]) ? each : best));
     expect(PIN.version).toMatch(new RegExp(`^v${major}\\.${minor}\\.\\d+\\+k3s\\d+$`));
     expect(PIN.sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(k3sUrl(PIN.version)).toBe(`https://github.com/k3s-io/k3s/releases/download/${PIN.version.replace("+", "%2B")}/k3s`);
+    expect(k3sUrl("v1.37.2+k3s1")).toBe("https://github.com/k3s-io/k3s/releases/download/v1.37.2%2Bk3s1/k3s");
   });
 
   it("gives each node its address on the link, and puts the workload only on the agent", () => {
