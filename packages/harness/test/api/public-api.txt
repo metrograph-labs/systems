@@ -56,6 +56,7 @@ type DeliveryStream: build/index.d.ts#DeliveryStream
 type DiskImage: build/index.d.ts#DiskImage
 type DiskLab: build/index.d.ts#DiskLab
 type DiskLabOptions: build/index.d.ts#DiskLabOptions
+type DiskLayerRecord: build/index.d.ts#DiskLayerRecord
 type DiskPinnable: build/index.d.ts#DiskPinnable
 type DiskRecord: build/index.d.ts#DiskRecord
 type DiskSubject: build/index.d.ts#DiskSubject
@@ -329,6 +330,7 @@ delayVoids: build/index.d.ts#delayVoids
 deliveryFinding: build/index.d.ts#deliveryFinding
 deliveryOf: build/index.d.ts#deliveryOf
 deviceOf: build/index.d.ts#deviceOf
+diskLayerCommand: build/index.d.ts#diskLayerCommand
 diskRecordProblems: build/index.d.ts#diskRecordProblems
 diskSubjectProblems: build/index.d.ts#diskSubjectProblems
 diskTornCommand: build/index.d.ts#diskTornCommand
@@ -1968,6 +1970,14 @@ interface DiskLabOptions {
   readonly code: RecordCode;
 }
 
+### build/index.d.ts#DiskLayerRecord
+interface DiskLayerRecord {
+  readonly command: string;
+  readonly armed: boolean;
+  readonly hits: number;
+  readonly first: readonly string[];
+}
+
 ### build/index.d.ts#DiskPinnable
 interface DiskPinnable {
   readonly code?: RecordCode | undefined;
@@ -1989,6 +1999,7 @@ interface DiskRecord {
   readonly substrate: Substrate;
   readonly writer: DiskWriterRecord;
   readonly torn?: DiskTornRecord;
+  readonly layer?: DiskLayerRecord;
   readonly persisted: unknown;
   readonly at: string;
 }
@@ -3197,6 +3208,9 @@ export declare const deliveryOf: (run: Run, stream: DeliveryStream) => DeliveryR
 
 ### build/index.d.ts#deviceOf
 export declare const deviceOf: (route: string) => string;
+
+### build/index.d.ts#diskLayerCommand
+export declare const diskLayerCommand: (fault: DiskFault) => string | undefined;
 
 ### build/index.d.ts#diskRecordProblems
 export declare const diskRecordProblems: (record: DiskPinnable) => string[];

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DISK_RECORD_FORMAT,
   DISK_TIER_KINDS,
+  diskLayerCommand,
   diskRecordProblems,
   diskSubjectProblems,
   diskTornCommand,
@@ -135,7 +136,7 @@ describe("a fault of the disk tier", () => {
     await expect(runDiskFault(lab, { kind: "torn" as never, at: { step: 1 } })).rejects.toThrow(RangeError);
   });
 
-  it("refuses each kind that LazyFS cannot apply, and a torn write of a subject with no torn file", async () => {
+  it("applies each kind of rigor-chaos, and refuses a torn write of a subject with no torn file", async () => {
     const lab: DiskLab = {
       subject: SUBJECT,
       digest: folderDigest(FOLDER),
@@ -143,16 +144,7 @@ describe("a fault of the disk tier", () => {
       code: { commit: COMMIT, dirty: false },
       substrate: {} as DiskLab["substrate"],
     };
-    expect(DISK_TIER_KINDS).toEqual(["lose-unsynced", "torn-write"]);
-    for (const fault of [
-      { kind: "fsync-error", at: { step: 1 } },
-      { kind: "full", at: { step: 1 } },
-      { kind: "slow", at: { step: 1 }, ms: 10 },
-    ] as const) {
-      await expect(runDiskFault(lab, fault)).rejects.toThrow(
-        new RangeError(`runDiskFault: the disk tier does not apply the kind ${fault.kind}. It applies lose-unsynced and torn-write.`),
-      );
-    }
+    expect(DISK_TIER_KINDS).toEqual(["lose-unsynced", "torn-write", "fsync-error", "full", "slow"]);
     const { tornFile: _, ...plain } = SUBJECT;
     await expect(runDiskFault({ ...lab, subject: plain }, { kind: "torn-write", at: { step: 1 }, keep: 0.5 })).rejects.toThrow(
       new RangeError("runDiskFault: a torn-write needs the tornFile of the subject."),
@@ -167,6 +159,18 @@ describe("a fault of the disk tier", () => {
     const cells = rigs.find((rig) => rig.id === "systems.disk")?.cells ?? [];
     const pairs = cells.flatMap((cell) => (cell["fault"] ?? []).flatMap((fault) => (cell["layer"] ?? []).map((layer) => `${fault}@${layer}`)));
     expect([...new Set(pairs)].sort()).toEqual(DISK_TIER_KINDS.map((kind) => `disk-${kind}@disk`).sort());
+  });
+});
+
+describe("the command of the fault layer", () => {
+  it("fails the next fsync, fills the disk or slows each write and fsync, and has no command for a kind of LazyFS", () => {
+    expect(diskLayerCommand({ kind: "fsync-error", at: { step: 1 } })).toBe("fsync-error");
+    expect(diskLayerCommand({ kind: "fsync-error", at: { step: 1 }, keepDirty: false })).toBe("fsync-error");
+    expect(diskLayerCommand({ kind: "fsync-error", at: { step: 1 }, keepDirty: true })).toBe("fsync-error keep-dirty");
+    expect(diskLayerCommand({ kind: "full", at: { ms: 10 } })).toBe("full");
+    expect(diskLayerCommand({ kind: "slow", at: { step: 1 }, ms: 250 })).toBe("slow 250");
+    expect(diskLayerCommand({ kind: "lose-unsynced", at: { step: 1 } })).toBeUndefined();
+    expect(diskLayerCommand({ kind: "torn-write", at: { step: 1 }, keep: 0.5 })).toBeUndefined();
   });
 });
 
@@ -203,6 +207,12 @@ interface SelfTest {
   readonly bytes?: "whole" | "torn";
   /** For a torn write, this value is `true` when LazyFS must end after the arm: the write tore. */
   readonly crashed?: boolean;
+  /** The index of the last whole line of `synced.log`. More than `synced` less one is a lost line before later lines. */
+  readonly syncedLast?: number;
+  /** For a fault of the fault layer, the count of the operations that the fault changed. */
+  readonly hits?: number;
+  /** The least time in ms of the writer: a slow disk adds its time to each write and fsync after the point. */
+  readonly minMs?: number;
 }
 
 /** The self-test as data. The writer writes 8 steps by default, and the check counts the lines that the disk kept. */
@@ -249,11 +259,64 @@ const SELF_TEST: readonly SelfTest[] = [
     bytes: "whole",
     crashed: true,
   },
+  {
+    name: "a failed fsync after the step 3 stops the writer, and the disk keeps the 4 synced lines",
+    fault: { kind: "fsync-error", at: { step: 3 } },
+    writer: { exit: 1, stopped: true, steps: 4, lastStep: 3 },
+    synced: 4,
+    unsynced: 0,
+    syncedLast: 3,
+    hits: 1,
+  },
+  {
+    name: "a retry of a failed fsync passes, but the disk lost the line of the failed fsync and kept the later lines",
+    fault: { kind: "fsync-error", at: { step: 3 } },
+    env: { DISK_RETRY: "1" },
+    writer: { exit: 0, stopped: true, steps: 8, lastStep: 7 },
+    synced: 4,
+    unsynced: 0,
+    syncedLast: 7,
+    hits: 1,
+  },
+  {
+    name: "a failed fsync that keeps the writes: the retry makes the line durable, and the disk keeps the 8 synced lines",
+    fault: { kind: "fsync-error", at: { step: 3 }, keepDirty: true },
+    env: { DISK_RETRY: "1" },
+    writer: { exit: 0, stopped: true, steps: 8, lastStep: 7 },
+    synced: 8,
+    unsynced: 0,
+    syncedLast: 7,
+    hits: 1,
+  },
+  {
+    name: "a full disk after the step 3 fails the next write, and the disk keeps the 4 synced lines",
+    fault: { kind: "full", at: { step: 3 } },
+    writer: { exit: 1, stopped: true, steps: 4, lastStep: 3 },
+    synced: 4,
+    unsynced: 0,
+    syncedLast: 3,
+    hits: 1,
+  },
+  {
+    name: "a slow disk after the step 3 slows the 12 later writes and fsyncs, and the disk keeps the 8 synced lines",
+    fault: { kind: "slow", at: { step: 3 }, ms: 100 },
+    writer: { exit: 0, stopped: true, steps: 8, lastStep: 7 },
+    synced: 8,
+    unsynced: 0,
+    syncedLast: 7,
+    hits: 12,
+    minMs: 1200,
+  },
 ];
 
 /** This function gives each difference between the record of a case and the result that the case expects. */
 const selfTestProblems = (record: DiskRecord, expected: SelfTest): string[] => {
-  const persisted = record.persisted as { readonly synced: number | null; readonly unsynced: number | null; readonly syncedBytes: number | null };
+  const persisted = record.persisted as {
+    readonly synced: number | null;
+    readonly unsynced: number | null;
+    readonly syncedBytes: number | null;
+    readonly syncedLast: number | null;
+  };
   const { writer } = record;
   const problems: string[] = [];
   if (writer.exit !== expected.writer.exit) problems.push(`the writer ended with ${writer.exit}, not ${expected.writer.exit}`);
@@ -275,6 +338,14 @@ const selfTestProblems = (record: DiskRecord, expected: SelfTest): string[] => {
   if (expected.crashed !== undefined && record.torn?.crashed !== expected.crashed) {
     problems.push(`LazyFS ended after the arm: ${String(record.torn?.crashed)}, not ${expected.crashed}`);
   }
+  if (expected.syncedLast !== undefined && persisted.syncedLast !== expected.syncedLast) {
+    problems.push(`the last whole line of synced.log is ${persisted.syncedLast}, not ${expected.syncedLast}`);
+  }
+  if (expected.hits !== undefined) {
+    if (record.layer?.armed !== true) problems.push("the tier did not arm the fault layer");
+    if (record.layer?.hits !== expected.hits) problems.push(`the fault changed ${String(record.layer?.hits)} operations, not ${expected.hits}: ${JSON.stringify(record.layer?.first)}`);
+  }
+  if (expected.minMs !== undefined && !(writer.ms >= expected.minMs)) problems.push(`the writer took ${Math.round(writer.ms)} ms, not ${expected.minMs} ms or more`);
   return problems;
 };
 

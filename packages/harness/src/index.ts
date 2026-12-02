@@ -7,7 +7,8 @@
 // detector, a WebSocket heartbeat, writes lines that the kernel stamps. The subject of a cell is
 // data: an image pinned by digest, a build context, or an image that the harness ships. The disk
 // tier applies a disk plan to the files of a program on LazyFS: a power cut loses each write after
-// the last fsync, or a part of one write (`openDiskLab`, `runDiskFault`).
+// the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
+// slows each write and fsync (`openDiskLab`, `runDiskFault`).
 
 export type {
   BuildImage,
@@ -244,8 +245,8 @@ export type { ContextFile } from "./locks.ts";
 export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
-export type { DiskImage, DiskLab, DiskLabOptions, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
-export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,
