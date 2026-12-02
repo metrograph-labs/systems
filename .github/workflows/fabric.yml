@@ -34,6 +34,11 @@ concurrency:
   group: fabric-${{ github.event_name != 'push' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
+# Bash with pipefail: a step with a pipe fails when a command on the left of the pipe fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   changes:
     runs-on: ubuntu-latest
