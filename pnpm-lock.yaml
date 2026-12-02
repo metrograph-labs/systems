@@ -668,7 +668,7 @@ importers:
         version: https://codeload.github.com/mark1russell7/cue/tar.gz/9c99ad65d51cefcba5a8b6dc89358d7a94758ca7
       '@mark1russell7/site-pages':
         specifier: ^0.8.0
-        version: 0.8.12
+        version: 0.8.13
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1777,8 +1777,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.8.12':
-    resolution: {integrity: sha512-ZVyd/pvCUoT59z1rimeQWL7Rn/W2SuArTx+PxHo8m67lZYYzdtI8wBIJiiODObjVu90+i9NvmQXso0gR96yyaQ==}
+  '@mark1russell7/site-pages@0.8.13':
+    resolution: {integrity: sha512-QGIaOFO6IdNde2X8/2FH4YAIwQLXqwqDkxxYGCMUdAIChjlFYoSdAyJuyO3L2C/v+hrLYqxrKo/CP324PdtY/Q==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -5520,7 +5520,7 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.8.12':
+  '@mark1russell7/site-pages@0.8.13':
     dependencies:
       '@mark1russell7/rigor-statistics': 0.2.42
 
