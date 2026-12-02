@@ -47,6 +47,7 @@ DISK_MOUNT: build/index.d.ts#DISK_MOUNT
 DISK_RECORD_FORMAT: build/index.d.ts#DISK_RECORD_FORMAT
 DISK_ROOT: build/index.d.ts#DISK_ROOT
 DISK_SUBJECT: build/index.d.ts#DISK_SUBJECT
+DISK_TIER_KINDS: build/index.d.ts#DISK_TIER_KINDS
 DROP_HANDLING: build/index.d.ts#DROP_HANDLING
 type Decision: build/index.d.ts#Decision
 type DeliveryPrediction: build/cell.chunk.d.ts#DeliveryPrediction
@@ -58,6 +59,7 @@ type DiskLabOptions: build/index.d.ts#DiskLabOptions
 type DiskPinnable: build/index.d.ts#DiskPinnable
 type DiskRecord: build/index.d.ts#DiskRecord
 type DiskSubject: build/index.d.ts#DiskSubject
+type DiskTornRecord: build/index.d.ts#DiskTornRecord
 type DiskWriterRecord: build/index.d.ts#DiskWriterRecord
 type Drill: build/cell.chunk.d.ts#Drill
 type DrillRoom: build/cell.chunk.d.ts#DrillRoom
@@ -324,6 +326,7 @@ deliveryOf: build/index.d.ts#deliveryOf
 deviceOf: build/index.d.ts#deviceOf
 diskRecordProblems: build/index.d.ts#diskRecordProblems
 diskSubjectProblems: build/index.d.ts#diskSubjectProblems
+diskTornCommand: build/index.d.ts#diskTornCommand
 drillOnce: build/index.d.ts#drillOnce
 drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
@@ -1906,6 +1909,9 @@ export declare const DISK_ROOT = "/var/disk";
 ### build/index.d.ts#DISK_SUBJECT
 export declare const DISK_SUBJECT = "/opt/subject";
 
+### build/index.d.ts#DISK_TIER_KINDS
+export declare const DISK_TIER_KINDS: readonly DiskFaultKind[];
+
 ### build/index.d.ts#DROP_HANDLING
 export declare const DROP_HANDLING: Quantity;
 
@@ -1970,6 +1976,7 @@ interface DiskRecord {
   readonly code: RecordCode;
   readonly substrate: Substrate;
   readonly writer: DiskWriterRecord;
+  readonly torn?: DiskTornRecord;
   readonly persisted: unknown;
   readonly at: string;
 }
@@ -1982,6 +1989,15 @@ interface DiskSubject {
   readonly check: readonly [string, ...string[]];
   readonly env?: Readonly<Record<string, string>>;
   readonly timeoutMs?: number;
+  readonly tornFile?: string;
+}
+
+### build/index.d.ts#DiskTornRecord
+interface DiskTornRecord {
+  readonly command: string;
+  readonly armed: boolean;
+  readonly crashed: boolean;
+  readonly exit: string | null;
 }
 
 ### build/index.d.ts#DiskWriterRecord
@@ -3175,6 +3191,9 @@ export declare const diskRecordProblems: (record: DiskPinnable) => string[];
 
 ### build/index.d.ts#diskSubjectProblems
 export declare const diskSubjectProblems: (subject: DiskSubject) => string[];
+
+### build/index.d.ts#diskTornCommand
+export declare const diskTornCommand: (file: string, keep: number) => string;
 
 ### build/index.d.ts#drillOnce
 export declare const drillOnce: (lab: ReplicaSetLab, cell: Cell, environment: number, index: number) => Promise<Run>;

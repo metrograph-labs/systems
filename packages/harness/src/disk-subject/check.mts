@@ -1,9 +1,13 @@
 /**
  * The check of the self-test of the disk tier (`disk.test.ts`). It operates in the folder below the mount of LazyFS,
  * after the fault. It writes one JSON value: for each file of the writer, the count of the lines that the disk kept in
- * their sequence. A file that the disk did not keep gives `null`.
+ * their sequence. A file that the disk did not keep gives `null`. It also writes the size in bytes of `synced.log`: a torn
+ * write leaves a part of a line after the whole lines.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+
+/** This function tells if a line is the line of an index, with or without the padding of `DISK_PAD`. */
+const isLine = (line: string | undefined, index: number): boolean => line === `line ${index}` || line?.startsWith(`line ${index} `) === true;
 
 /** This function gives the count of the whole lines `line 0`, `line 1` and the next lines at the start of a file. */
 const kept = (file: string): number | null => {
@@ -16,8 +20,9 @@ const kept = (file: string): number | null => {
   }
   const lines = text.split("\n");
   let count = 0;
-  while (count < lines.length - 1 && lines[count] === `line ${count}`) count += 1;
+  while (count < lines.length - 1 && isLine(lines[count], count)) count += 1;
   return count;
 };
 
-process.stdout.write(`${JSON.stringify({ synced: kept("synced.log"), unsynced: kept("unsynced.log") })}\n`);
+const syncedBytes = statSync("synced.log", { throwIfNoEntry: false })?.size ?? null;
+process.stdout.write(`${JSON.stringify({ synced: kept("synced.log"), unsynced: kept("unsynced.log"), syncedBytes })}\n`);
