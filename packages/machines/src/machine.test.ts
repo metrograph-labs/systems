@@ -18,6 +18,7 @@ import {
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   UNDICI_RETRY,
+  WS_CLIENT,
 } from "./index.ts";
 
 /** This function gives the values of the knobs of a document at its defaults. A knob at its off value has no bound. */
@@ -32,7 +33,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(51);
+    expect(documents.length).toBe(52);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -172,6 +173,28 @@ describe("the machine documents", () => {
     expect(doc.timers["transport"]?.cancels).toEqual(["rx.open"]);
     const view = doc.observe?.["marks"]?.states ?? {};
     expect(view).toEqual({ "connecting info": "INFO", "connecting transport": "OPENING", "open transport": "OPEN", closing: "CLOSING", closed: "CLOSED" });
+    expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
+  });
+
+  it("gives the ws client a close timer of 30 s, no handshake timer by default, and a state for each value of readyState", () => {
+    const doc = WS_CLIENT;
+    // the close timer is the option closeTimeout, 30000 ms by default, and only the close of the socket clears it
+    expect(timerOf(doc, "close", defaults(doc)).duration).toEqual({ value: 30000, unit: "ms" });
+    expect(doc.timers["close"]?.cancels).toEqual(["socket-close"]);
+    // the handshake has a timer only with the option handshakeTimeout
+    expect(doc.knobs["handshake_timeout"]).toMatchObject({ default: null, off: 0 });
+    expect(timerOf(doc, "handshake", (name) => (name === "handshake_timeout" ? { value: 5000, unit: "ms" } : defaults(doc)(name))).duration).toEqual({ value: 5000, unit: "ms" });
+    // a reply 101 opens the socket or aborts it, and each other end of the handshake aborts it
+    expect(doc.transitions.filter((t) => t.from === "CONNECTING" && t.on.includes("rx.upgrade")).map((t) => t.to).sort()).toEqual(["CLOSING", "OPEN"]);
+    for (const on of ["rx.response", "connect-error", "handshake-timeout", "close", "terminate"]) expect(transitionOn(doc, "CONNECTING", on), on).toMatchObject({ to: "CLOSING" });
+    for (const on of ["close", "rx.close", "socket-close", "tx-error"]) {
+      expect(transitionOn(doc, "OPEN", on), on).toMatchObject({ to: "CLOSING" });
+      expect(transitionOn(doc, "CLOSING", on), on).toMatchObject({ to: "CLOSING" });
+    }
+    expect(transitionOn(doc, "OPEN", "rx.message")).toMatchObject({ to: "OPEN" });
+    expect(transitionOn(doc, "CLOSING", "closed")).toMatchObject({ to: "CLOSED" });
+    const view = doc.observe?.["readyState"]?.states ?? {};
+    expect(view).toEqual({ "0": "CONNECTING", "1": "OPEN", "2": "CLOSING", "3": "CLOSED" });
     expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
   });
 
