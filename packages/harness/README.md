@@ -555,6 +555,8 @@ The distribution test needs a simulator, which does not exist at this time.
 
 The disk tier applies a disk plan of `@mark1russell7/rigor-chaos` to the files of a program. A fault of the kind `lose-unsynced` is a power cut. The process stops at its point, and the disk loses each write after the last fsync. Then a check reads the files that the disk kept. An example is the data loss of each synchronous setting of a database.
 
+A fault of the kind `torn-write` is a power cut in a write. The disk keeps the first parts of the next write to the file `tornFile` of the subject. The tier refuses `fsync-error`, `full` and `slow`: LazyFS cannot apply them. `DISK_TIER_KINDS` names the kinds that the tier applies.
+
 ```ts
 import { diskPlanOf } from "@mark1russell7/rigor-chaos";
 import { openDiskLab, runDiskFault } from "@mark1russell7/harness";
@@ -573,12 +575,18 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
   - The protocol is data: an environment variable and one JSON line for each stop point. Thus a writer in each language can speak it.
 - **A fault at a time** stops the writer with `SIGKILL` after that time from its start, through `timeout -s KILL`.
 - **Each fault has a new container.** After the stop, the tier sends `lazyfs::clear-cache` to LazyFS, and waits for its answer. Then the check starts.
+- **A torn write** arms LazyFS at its point. At a step, the writer pauses itself with `SIGSTOP`, and the tier sends the command of `diskTornCommand`. At a time, the writer runs on.
+  - The command `lazyfs::torn-op` divides the next write to the file into 8 parts. The disk keeps the first `floor(keep × 8)` parts, and LazyFS ends. A smaller part ends LazyFS before the write.
+  - LazyFS answers only `lazyfs::clear-cache`. Thus the image reads the log of LazyFS, and writes each answer to a file. The tier continues the writer after the answer.
+  - The image keeps the container after LazyFS ends, for the check. The record holds the command and the exit of LazyFS (`torn`).
+  - When the writer writes no more to the file, LazyFS does not end. Then the tier cuts the power with `lazyfs::clear-cache`.
 - **The record** (`harness-disk/1`) holds the fault and the digest of the subject folder. It also holds the image with its build record and id, and the commit of the code.
   - It also holds the substrate (layer E1), the exit and the stop points of the writer, and the value of the check (`persisted`).
   - `diskRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
 - **The container is privileged.** LazyFS needs `/dev/fuse` and a mount. Testcontainers 12 has no option for one device. The AppArmor profile of Docker refuses a FUSE mount in a container that is not privileged.
   - Thus the tier operates only in CI, in the workflow `disk.yml`.
 - **The self-test** (`HARNESS_DISK=1`) has a writer that writes each line to one file with an fsync, and to a second file with none. Each case holds its expected result as data.
+  - Its torn writes tear `synced.log`. The check gives the size of the file, and a case expects whole lines or a part of the next line.
 
 ## Runs
 

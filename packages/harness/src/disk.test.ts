@@ -7,8 +7,10 @@ import type { DiskFault } from "@mark1russell7/rigor-chaos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DISK_RECORD_FORMAT,
+  DISK_TIER_KINDS,
   diskRecordProblems,
   diskSubjectProblems,
+  diskTornCommand,
   folderDigest,
   openDiskLab,
   runDiskFault,
@@ -33,6 +35,7 @@ const SUBJECT: DiskSubject = {
   folder: FOLDER,
   writer: ["node", "/opt/subject/writer.mts"],
   check: ["node", "/opt/subject/check.mts"],
+  tornFile: "synced.log",
 };
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
@@ -69,6 +72,15 @@ describe("the subject of the disk tier", () => {
       "the check is not an argv: a list of one or more texts",
       "the timeoutMs of the subject is a positive number of ms, not 0",
     ]);
+  });
+
+  it("takes a torn file that is a path in the disk, and names each other torn file", () => {
+    expect(diskSubjectProblems({ ...SUBJECT, tornFile: "data/wal.log" })).toEqual([]);
+    for (const tornFile of ["", "/var/disk/x", "../x", "a/../b", "a//b", "./a", "a::b", "a\nb", "a\\b"]) {
+      expect(diskSubjectProblems({ ...SUBJECT, tornFile })).toEqual([
+        `the tornFile of the subject is a path in the disk with no "..", no "::" and no line break, not ${JSON.stringify(tornFile)}`,
+      ]);
+    }
   });
 
   it("refuses a subject with problems before it builds an image", async () => {
@@ -122,6 +134,46 @@ describe("a fault of the disk tier", () => {
     await expect(runDiskFault(lab, { kind: "lose-unsynced", at: { step: -1 } })).rejects.toThrow(RangeError);
     await expect(runDiskFault(lab, { kind: "torn" as never, at: { step: 1 } })).rejects.toThrow(RangeError);
   });
+
+  it("refuses each kind that LazyFS cannot apply, and a torn write of a subject with no torn file", async () => {
+    const lab: DiskLab = {
+      subject: SUBJECT,
+      digest: folderDigest(FOLDER),
+      image: { tag: TAG, build: BUILD },
+      code: { commit: COMMIT, dirty: false },
+      substrate: {} as DiskLab["substrate"],
+    };
+    expect(DISK_TIER_KINDS).toEqual(["lose-unsynced", "torn-write"]);
+    for (const fault of [
+      { kind: "fsync-error", at: { step: 1 } },
+      { kind: "full", at: { step: 1 } },
+      { kind: "slow", at: { step: 1 }, ms: 10 },
+    ] as const) {
+      await expect(runDiskFault(lab, fault)).rejects.toThrow(
+        new RangeError(`runDiskFault: the disk tier does not apply the kind ${fault.kind}. It applies lose-unsynced and torn-write.`),
+      );
+    }
+    const { tornFile: _, ...plain } = SUBJECT;
+    await expect(runDiskFault({ ...lab, subject: plain }, { kind: "torn-write", at: { step: 1 }, keep: 0.5 })).rejects.toThrow(
+      new RangeError("runDiskFault: a torn-write needs the tornFile of the subject."),
+    );
+  });
+});
+
+describe("the command of a torn write", () => {
+  it("tears the next write into eighths and keeps the first parts, or crashes LazyFS before a write that keeps none", () => {
+    expect(diskTornCommand("synced.log", 3 / 8)).toBe("lazyfs::torn-op::file=/var/disk/synced.log::parts=8::persist=1,2,3::occurrence=1");
+    expect(diskTornCommand("data/wal.log", 0.99)).toBe("lazyfs::torn-op::file=/var/disk/data/wal.log::parts=8::persist=1,2,3,4,5,6,7::occurrence=1");
+    expect(diskTornCommand("synced.log", 0.2)).toBe("lazyfs::torn-op::file=/var/disk/synced.log::parts=8::persist=1::occurrence=1");
+    expect(diskTornCommand("synced.log", 0)).toBe(String.raw`lazyfs::crash::timing=before::op=write::from_rgx=^/var/disk/synced\.log$`);
+    expect(diskTornCommand("synced.log", 0.1)).toBe(diskTornCommand("synced.log", 0));
+  });
+
+  it("refuses a file that is not a path in the disk, and a part that is not from 0 to less than 1", () => {
+    expect(() => diskTornCommand("../x", 0.5)).toThrow(RangeError);
+    expect(() => diskTornCommand("a::b", 0.5)).toThrow(RangeError);
+    for (const keep of [1, -0.1, Number.NaN]) expect(() => diskTornCommand("x", keep)).toThrow(RangeError);
+  });
 });
 
 /** One case of the self-test: a fault, the environment of the writer, and the result that the gate expects. */
@@ -134,6 +186,13 @@ interface SelfTest {
   readonly synced: number | "steps";
   /** The count of the lines that the disk kept of `unsynced.log`. The writer made none of them durable. */
   readonly unsynced: number;
+  /**
+   * The size of `synced.log` after its whole lines. `whole` is no more bytes. `torn` is a part of the next line: more than
+   * none and less than all of it. Each line before the tear is `line <n>` with the padding of `DISK_PAD`.
+   */
+  readonly bytes?: "whole" | "torn";
+  /** For a torn write, this value is `true` when LazyFS must end after the arm: the write tore. */
+  readonly crashed?: boolean;
 }
 
 /** The self-test as data. The writer writes 8 steps by default, and the check counts the lines that the disk kept. */
@@ -160,11 +219,31 @@ const SELF_TEST: readonly SelfTest[] = [
     synced: "steps",
     unsynced: 0,
   },
+  {
+    name: "a torn write after the step 3 keeps the 4 synced lines and 3 eighths of the next line, and none with no fsync",
+    fault: { kind: "torn-write", at: { step: 3 }, keep: 3 / 8 },
+    env: { DISK_PAD: "120" },
+    writer: { exit: 1, stopped: true, steps: 4, lastStep: 3 },
+    synced: 4,
+    unsynced: 0,
+    bytes: "torn",
+    crashed: true,
+  },
+  {
+    name: "a torn write that keeps no part: LazyFS ends before the write, and the disk keeps only the 4 synced lines",
+    fault: { kind: "torn-write", at: { step: 3 }, keep: 0 },
+    env: { DISK_PAD: "120" },
+    writer: { exit: 1, stopped: true, steps: 4, lastStep: 3 },
+    synced: 4,
+    unsynced: 0,
+    bytes: "whole",
+    crashed: true,
+  },
 ];
 
 /** This function gives each difference between the record of a case and the result that the case expects. */
 const selfTestProblems = (record: DiskRecord, expected: SelfTest): string[] => {
-  const persisted = record.persisted as { readonly synced: number | null; readonly unsynced: number | null };
+  const persisted = record.persisted as { readonly synced: number | null; readonly unsynced: number | null; readonly syncedBytes: number | null };
   const { writer } = record;
   const problems: string[] = [];
   if (writer.exit !== expected.writer.exit) problems.push(`the writer ended with ${writer.exit}, not ${expected.writer.exit}`);
@@ -175,6 +254,17 @@ const selfTestProblems = (record: DiskRecord, expected: SelfTest): string[] => {
   const syncedOk = expected.synced === "steps" ? synced !== null && synced >= writer.steps && synced <= writer.steps + 1 && writer.steps > 0 : synced === expected.synced;
   if (!syncedOk) problems.push(`the disk kept ${synced} synced lines, not ${expected.synced === "steps" ? `${writer.steps} or ${writer.steps + 1}` : expected.synced}`);
   if (persisted.unsynced !== expected.unsynced) problems.push(`the disk kept ${persisted.unsynced} lines with no fsync, not ${expected.unsynced}`);
+  if (expected.bytes !== undefined && typeof expected.synced === "number") {
+    // A line with an index of one digit is "line 4", a space, the padding and a line break.
+    const line = 8 + Number(expected.env?.["DISK_PAD"] ?? "0");
+    const whole = expected.synced * line;
+    const bytes = persisted.syncedBytes;
+    const bytesOk = expected.bytes === "whole" ? bytes === whole : bytes !== null && bytes > whole && bytes < whole + line;
+    if (!bytesOk) problems.push(`synced.log has ${bytes} bytes, not ${expected.bytes === "whole" ? whole : `more than ${whole} and less than ${whole + line}`}`);
+  }
+  if (expected.crashed !== undefined && record.torn?.crashed !== expected.crashed) {
+    problems.push(`LazyFS ended after the arm: ${String(record.torn?.crashed)}, not ${expected.crashed}`);
+  }
   return problems;
 };
 

@@ -4902,6 +4902,35 @@ A program on a small machine wrote its lines with no time. The journal of the sy
 
 A new optional option is a feature, thus the release of service is a PATCH before 1.0: 0.11.7. The test: a fake wall clock gives the time of each line in the two formats, and a step of the clock moves it. A logger with no clock writes the old lines.
 
+### SYS-150 · The disk tier applies a torn write
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:**
+- **Started:** 2026-12-01
+- **Shipped:**
+- **Links:**
+
+rigor-chaos `0.5.0` has four new disk kinds: `torn-write`, `fsync-error`, `full` and `slow`. The disk tier applied only `lose-unsynced`.
+
+- The tier applies `torn-write` with the command `lazyfs::torn-op` of LazyFS. At a step, the writer pauses itself with `SIGSTOP`. The tier arms LazyFS, waits for its answer, and continues the writer.
+- The next write to the file `tornFile` of the subject keeps its first `floor(keep × 8)` eighths, and LazyFS ends. A part under 1/8 ends LazyFS before the write.
+- The image writes each answer of LazyFS to a file, and keeps the container after an armed end of LazyFS.
+- The tier refuses `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-151.
+
+The new option `tornFile` and the new kind are features, thus the release of harness is a PATCH before 1.0: 0.16.29. The test: two new cases of the self-test tear `synced.log` after the step 3. With 3/8, the file has the 4 synced lines and a part of the next line. With 0, it has the 4 lines and no more bytes.
+
+### SYS-151 · The disk tier applies the kinds that let the process run on
+
+- **Status:** later
+- **Area:** engines
+- **Depends on:** SYS-150
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+LazyFS cannot fail an fsync, fill the disk or slow a write. The tier gets a second FUSE layer that injects errors and delays, armed at the point of the fault. A candidate is unreliablefs. Then the tier applies `fsync-error`, `full` and `slow`, and `DISK_TIER_KINDS` holds each kind of rigor-chaos.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions
