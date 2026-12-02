@@ -78,22 +78,29 @@ export const NO_EVENT = "(no event)";
  * events of the machine and the changes of its runtime value.
  */
 export interface TraceRecorder {
-  /** This method records an event: an event that the runtime emits, or a call of the application. */
-  event(on: string): void;
+  /**
+   * This method records an event. The kind `emit` (the default) is an event that the runtime emits after it sets its state.
+   * The kind `cause` comes before the runtime acts: a call of the application, or a frame before the runtime reads it.
+   */
+  event(on: string, kind?: EventKind): void;
   /** This method records a new runtime value. A value with the same state as the last value changes nothing. */
   change(value: string): void;
   /** This method gives the transitions of the trace, in order. It ends the current task first. */
   transitions(): readonly Transition[];
 }
 
-type Entry = { readonly kind: "event"; readonly on: string; readonly at: number | undefined } | { readonly kind: "change"; readonly state: string };
+/** The kind of an event: `emit` comes after the change that it tells, and `cause` comes before the changes that it causes. */
+export type EventKind = "emit" | "cause";
+
+type Entry = { readonly kind: "event"; readonly on: string; readonly at: number | undefined; readonly cause: boolean } | { readonly kind: "change"; readonly state: string };
 
 /**
  * This function makes a trace recorder. The records of one task (the synchronous run until the next
- * microtask) give the transitions of that task. In a task, the last change before an event goes to
- * that event, because a runtime usually sets its state and then emits the event. Each other change
- * goes to the event before it, and a change before the first event goes to the first event. A task
- * with changes and no event gives one transition on `NO_EVENT`, which a replay refuses.
+ * microtask) give the transitions of that task. In a task, the last change before an `emit` event goes
+ * to that event. A runtime usually sets its state and then emits the event. An
+ * event of the kind `cause` gets only the changes after it. Each other change goes to the event before
+ * it, and a change before the first event goes to the first event. A task with changes and no event
+ * gives one transition on `NO_EVENT`, which a replay refuses.
  */
 export const recordTrace = (options: TraceOptions): TraceRecorder => {
   const stateOf = (value: string): string => options.view[value] ?? value;
@@ -113,8 +120,8 @@ export const recordTrace = (options: TraceOptions): TraceRecorder => {
       state = latest;
       return;
     }
-    // Event k owns the entries from starts[k] up to starts[k + 1]: the change just before it, and the changes after it.
-    const starts = events.map(({ index }, k) => (k === 0 ? 0 : entries[index - 1]?.kind === "change" ? index - 1 : index));
+    // Event k owns the entries from starts[k] up to starts[k + 1]: the changes after it, and the change just before an emit.
+    const starts = events.map(({ entry, index }, k) => (k === 0 ? 0 : entry.kind === "event" && !entry.cause && entries[index - 1]?.kind === "change" ? index - 1 : index));
     events.forEach(({ entry }, k) => {
       if (entry.kind !== "event") return;
       const end = k + 1 < events.length ? starts[k + 1]! : entries.length;
@@ -129,7 +136,7 @@ export const recordTrace = (options: TraceOptions): TraceRecorder => {
     task.push(entry);
   };
   return {
-    event: (on) => open({ kind: "event", on, at: options.now?.() }),
+    event: (on, kind = "emit") => open({ kind: "event", on, at: options.now?.(), cause: kind === "cause" }),
     change: (value) => {
       const next = stateOf(value);
       if (next === latest) return;
