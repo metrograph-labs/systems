@@ -207,7 +207,7 @@ const RUNS: Readonly<Record<string, { readonly real: Run; readonly noOp: Run }>>
 };
 
 const SUBSTRATE = { layer: "E4", cloud: "aws", kernel: PINNED, hz: 1000, vendor: "Amazon EC2", kvm: true, image: "ubuntu24" } as unknown as Substrate;
-const recordOf = (name: string, run: Run, count = 11): VmCellRecord => ({
+const cellRecordFixture = (name: string, run: Run, count = 11): VmCellRecord => ({
   format: CELL_RECORD_FORMAT,
   cell: CELLS[name]!,
   manifests: [{ kernel: PINNED, substrate: SUBSTRATE }],
@@ -216,7 +216,7 @@ const recordOf = (name: string, run: Run, count = 11): VmCellRecord => ({
 const BOOT: VmBoot = { format: VM_BOOT_FORMAT, ms: 7_000, kernel: PINNED };
 const armOf = (noOp: string | null = null): VmArm => ({
   boot: BOOT,
-  records: Object.entries(RUNS).map(([name, runs]) => recordOf(name, name === noOp ? runs.noOp : runs.real)),
+  records: Object.entries(RUNS).map(([name, runs]) => cellRecordFixture(name, name === noOp ? runs.noOp : runs.real)),
 });
 const caseOf = (name: string): VmCase => SELF_TEST.find((each) => each.kind === "fault" && each.cell === name)!;
 const CONTROL = SELF_TEST[0]!;
@@ -255,10 +255,10 @@ describe("the gate of the VM tier", () => {
   });
 
   it("refuses a cell with too few counted runs, and a time out of its range", () => {
-    const few = { ...armOf(), records: [recordOf(STALL, RUNS[STALL]!.real, 8)] };
+    const few = { ...armOf(), records: [cellRecordFixture(STALL, RUNS[STALL]!.real, 8)] };
     expect(vmArmProblems(few, [caseOf(STALL)])).toEqual([`${caseOf(STALL).name}: the cell ${STALL} has 8 runs that are not void, not 9 or more`]);
     const late = runOf(RUNS[INFLIGHT_BLACKHOLE]!.real.events, [...RUNS[INFLIGHT_BLACKHOLE]!.real.kernel.slice(0, -1), k("error", SENT + 6_964_400_000, { err: 110 })]);
-    expect(vmArmProblems({ ...armOf(), records: [recordOf(INFLIGHT_BLACKHOLE, late)] }, [caseOf(INFLIGHT_BLACKHOLE)])).toContain(
+    expect(vmArmProblems({ ...armOf(), records: [cellRecordFixture(INFLIGHT_BLACKHOLE, late)] }, [caseOf(INFLIGHT_BLACKHOLE)])).toContain(
       `${caseOf(INFLIGHT_BLACKHOLE).name}: the run 0.0 took 6.55 s, not 5.9 s to 6.5 s`,
     );
   });
