@@ -113,6 +113,7 @@ jobs:
         with:
           paths: |
             .github/workflows/cells.yml
+            packages/harness/**
 
   probe:
     needs: changes
