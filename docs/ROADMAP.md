@@ -4156,7 +4156,7 @@ The test:
 - **Shipped:** 2026-12-01
 - **Links:** [#726](https://github.com/metrograph-labs/systems/pull/726), [the release run](https://github.com/metrograph-labs/systems/actions/runs/46781988908), [algebra 0.9.14 on npm](https://www.npmjs.com/package/@mark1russell7/algebra/v/0.9.14)
 
-A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The strategist put the model in the clock entry and the parser in a new entry.
+A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The model went in the clock entry and the parser in a new entry.
 
 The change adds these names to `@mark1russell7/algebra/clock`:
 
