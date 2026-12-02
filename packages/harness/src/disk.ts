@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { checkDiskFault, stopTriggerOf, type DiskFault, type DiskFaultKind, type StopTrigger } from "@mark1russell7/rigor-chaos";
+import { checkDiskFault, stopTriggerOf, type DiskFault, type DiskFaultKind } from "@mark1russell7/rigor-chaos";
 import { STOP_ENV, parseProgress, stopOrderOf } from "@mark1russell7/rigor-testkit/stop";
 import { escapeRegExp } from "@mark1russell7/text";
 import { buildRecordOf, imageOf, shippedSource, sources, type BuildRecord } from "./image.ts";
@@ -355,6 +355,9 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
   }
 };
 
+/** The point of a fault as a measure and a value. */
+type Trigger = NonNullable<ReturnType<typeof stopTriggerOf>>;
+
 /** The parts of a container of Testcontainers that the arm of LazyFS uses. */
 interface Exec {
   exec(command: string[]): Promise<{ readonly exitCode: number; readonly stdout: string; readonly output: string }>;
@@ -365,7 +368,7 @@ interface Exec {
  * writer ended before the point. At a step, it waits for the pause of the writer, and continues the writer after the
  * answer of LazyFS. It throws when LazyFS refuses the command or does not answer it in time.
  */
-const armLazyFs = async (container: Exec, trigger: StopTrigger, command: string, ended: () => boolean): Promise<boolean> => {
+const armLazyFs = async (container: Exec, trigger: Trigger, command: string, ended: () => boolean): Promise<boolean> => {
   if (trigger.measure === "ms") {
     await sleep(trigger.value);
     if (ended()) return false;
