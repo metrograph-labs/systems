@@ -107,6 +107,7 @@
     "image/lazyfs/Dockerfile",
     "image/lazyfs/config.toml",
     "image/lazyfs/start.mts",
+    "image/lazyfs/faultfs.c",
     "README.md",
     "LICENSE"
   ],
