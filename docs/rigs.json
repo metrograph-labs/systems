@@ -34,6 +34,12 @@
       ]
     },
     {
+      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under BGP (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall", "route-flap"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
       "id": "systems.fabric-next", "title": "A failed ECMP path and three sites (SYS-78, SYS-80)", "state": "planned", "gated": true,
       "cells": [
         { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }

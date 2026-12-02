@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Fabric, RunRoute } from "./cell.ts";
-import { DAEMONS, FRR_IMAGE, ROUTERS, frrConf, laterMove, leafLacks, monotonicAt, routeLine, sessionsOf, topologyOf } from "./fabric.ts";
+import { DAEMONS, FRR_IMAGE, ROUTERS, frrConf, laterMove, leafLacks, leafRouteAfter, monotonicAt, routeLine, sessionsOf, silenceDrops, topologyOf } from "./fabric.ts";
 
 const BGP: Fabric = { keepalive: { value: 2, unit: "s" }, hold: { value: 6, unit: "s" }, bfd: null };
 const BFD: Fabric = { ...BGP, bfd: { interval: { value: 240, unit: "ms" }, multiplier: 3 } };
@@ -138,6 +138,34 @@ describe("the later move", () => {
         5,
       ),
     ).toBe(10);
+  });
+
+  it("gives the first route of one leaf through spine2 after an instant, and the first route back through spine1", () => {
+    const routes = [
+      route("leaf1", 4, far.leaf1, "eth2"),
+      route("leaf1", 10, far.leaf1, "eth2"),
+      route("leaf1", 12, far.leaf1, "eth1", true),
+      route("leaf1", 15, far.leaf1, "eth1"),
+      route("leaf2", 11, far.leaf2, "eth2"),
+    ];
+    expect(leafRouteAfter(routes, "leaf1", 5, "spine2")).toBe(10);
+    expect(leafRouteAfter(routes, "leaf1", 5, "spine1")).toBe(15);
+    expect(leafRouteAfter(routes, "leaf2", 5, "spine1")).toBeNull();
+    expect(leafRouteAfter(routes, "spine1", 0, "spine2")).toBeNull();
+  });
+});
+
+describe("the drops of a silence", () => {
+  const save = (input: string, output: string, forward: string) =>
+    ["*filter", ":INPUT ACCEPT [0:0]", `${input} -A INPUT -j DROP`, `${output} -A OUTPUT -j DROP`, `${forward} -A FORWARD -j DROP`, "COMMIT", ""].join("\n");
+
+  it("reads the packets of the three rules of a silence from iptables-save -c", () => {
+    expect(silenceDrops(save("[12:960]", "[3:180]", "[40:2400]"))).toEqual({ input: 12, output: 3, forward: 40 });
+  });
+
+  it("gives null when a chain has no rule of a silence, and does not count a rule with a match", () => {
+    expect(silenceDrops("*filter\nCOMMIT\n")).toBeNull();
+    expect(silenceDrops(save("[1:1]", "[1:1]", "[1:1]").replace("-A FORWARD -j DROP", "-A FORWARD -s 10.0.0.2/32 -j DROP"))).toBeNull();
   });
 });
 
