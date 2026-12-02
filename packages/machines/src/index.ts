@@ -47,6 +47,7 @@ import { ENGINEIO_CLIENT } from "./engineio.ts";
 import { MQTTJS_CLIENT } from "./mqttjs.ts";
 import { SOCKJS_CLIENT } from "./sockjs.ts";
 import { SOCKETIO_CLIENT, SOCKETIO_SERVER } from "./socketio.ts";
+import { WS_CLIENT } from "./ws.ts";
 
 export {
   AMQPLIB,
@@ -93,6 +94,7 @@ export {
   SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  WS_CLIENT,
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   TOXIPROXY_LINK,
@@ -149,6 +151,7 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  WS_CLIENT,
   MONGODB_NODE,
   MONGOD_REPL,
   MONGOD_SESSION,
