@@ -864,6 +864,37 @@ export function utcText(instant: number, form: UtcForm = "rfc3339"): string | un
   return undefined;
 }
 
+/** The options of `dayText`. The zone is necessary. Each flag adds one part to the text of the day. */
+export interface DayTextOptions {
+  /** The IANA name of the zone of the reader, for example `America/New_York`. The function does not read the zone of the host. */
+  readonly zone: string;
+  /** True adds the year: `Dec 3, 2026`. */
+  readonly year?: boolean | undefined;
+  /** True adds the day of the week before the date: `Thu, Dec 3`. */
+  readonly weekday?: boolean | undefined;
+  /** True adds the time on a clock of 12 hours: `Dec 3, 2:05 PM`. */
+  readonly clock?: boolean | undefined;
+}
+
+/**
+ * This function gives the en-US text of the day of `instant` on the wall clock of `options.zone`, for example `Dec 3`.
+ * The options add the day of the week, the year and the time: `Thu, Dec 3, 2026, 2:05 PM`.
+ *
+ * - The text comes from `localTime` and fixed names. It does not come from the text of `Intl`, so each host gives the same text.
+ *   For example, a new ICU puts a narrow space (U+202F) before `PM`, and this function puts a space.
+ * - A local time that occurs two times gives the same text two times.
+ * - A bad zone, an instant that is not a date, or a year out of 1 to 9999 gives `undefined`.
+ */
+export function dayText(instant: number, options: DayTextOptions): string | undefined {
+  const local = localTime(instant, options.zone);
+  if (local === undefined || local.year < 1 || local.year > 9999) return undefined;
+  const parts = [`${MONTH_NAMES[local.month - 1] ?? ""} ${String(local.day)}`];
+  if (options.weekday === true) parts.unshift(WEEKDAY_NAMES[local.weekday] ?? "");
+  if (options.year === true) parts.push(String(local.year));
+  if (options.clock === true) parts.push(`${String(local.hour % 12 === 0 ? 12 : local.hour % 12)}:${pad(local.minute, 2)} ${local.hour < 12 ? "AM" : "PM"}`);
+  return parts.join(", ");
+}
+
 /**
  * A rule that repeats on calendar dates, as data: each `every` days, weeks, months or years from `start`.
  *
