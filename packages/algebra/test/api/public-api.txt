@@ -154,6 +154,7 @@ firstInstantOf: build/clock.chunk.d.ts#firstInstantOf
 frameClock: build/clock.chunk.d.ts#frameClock
 inSchedule: build/clock.chunk.d.ts#inSchedule
 inWindow: build/clock.chunk.d.ts#inWindow
+instantNanos: build/clock.chunk.d.ts#instantNanos
 instantsOf: build/clock.chunk.d.ts#instantsOf
 isFrameClock: build/clock.chunk.d.ts#isFrameClock
 localTime: build/clock.chunk.d.ts#localTime
@@ -462,6 +463,9 @@ declare function inSchedule(instant: number, schedule: Schedule, calendars?: Cal
 
 ### build/clock.chunk.d.ts#inWindow
 declare function inWindow(instant: number, window: TimeWindow): boolean;
+
+### build/clock.chunk.d.ts#instantNanos
+declare function instantNanos(text: string): bigint | undefined;
 
 ### build/clock.chunk.d.ts#instantsOf
 declare function instantsOf(wall: number, zone: string): number[] | undefined;

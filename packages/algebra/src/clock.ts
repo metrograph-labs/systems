@@ -895,6 +895,38 @@ export function dayText(instant: number, options: DayTextOptions): string | unde
   return parts.join(", ");
 }
 
+const RFC3339_TIME = /^(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
+
+/**
+ * This function gives the instant of an RFC 3339 text in nanoseconds from 1970-01-01T00:00:00Z, for example
+ * `2026-12-03T10:04:05.000000001-05:00`. Two instants compare exactly as bigints, also in different offsets.
+ * These texts give `undefined`:
+ *
+ * - a text that is not in the form of RFC 3339 (section 5.6), or that is not a real date from the years 1 to 9999.
+ * - a fraction of a second with more than 9 digits, because the unit is the nanosecond.
+ * - a leap second (`:60`), because the count of nanoseconds has no leap seconds.
+ */
+export function instantNanos(text: string): bigint | undefined {
+  const match = typeof text === "string" ? RFC3339_TIME.exec(text) : null;
+  if (match === null) return undefined;
+  const [, date = "", hours, minutes, seconds, fraction = "", sign, offsetHours, offsetMinutes] = match;
+  const day = dayNumber(date);
+  const hour = Number(hours);
+  const minute = Number(minutes);
+  const second = Number(seconds);
+  if (day === undefined || hour > 23 || minute > 59 || second > 59) return undefined;
+  let offset = 0;
+  if (sign !== undefined) {
+    const offsetHour = Number(offsetHours);
+    const offsetMinute = Number(offsetMinutes);
+    if (offsetHour > 23 || offsetMinute > 59) return undefined;
+    offset = (sign === "-" ? -1 : 1) * (offsetHour * 60 + offsetMinute);
+  }
+  // The local time is the UTC time plus the offset
+  const whole = day * 86_400 + hour * 3600 + (minute - offset) * 60 + second;
+  return BigInt(whole) * 1_000_000_000n + BigInt(fraction.padEnd(9, "0"));
+}
+
 /**
  * A rule that repeats on calendar dates, as data: each `every` days, weeks, months or years from `start`.
  *
