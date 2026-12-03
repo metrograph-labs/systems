@@ -11,6 +11,7 @@ import {
   occurrence,
   occurrencesBetween,
   recurrenceProblems,
+  utcText,
   weekdayOfDate,
 } from "./clock.ts";
 
@@ -153,5 +154,50 @@ describe("recurrence rules", () => {
   it("gives no date past the year 9999", () => {
     expect(nextOccurrence({ start: "9999-06-01", every: 1, unit: "year" }, "9999-07-01")).toBeUndefined();
     expect(occurrencesBetween({ start: "9999-12-30", every: 1, unit: "day" }, "9999-12-01", "9999-12-31")).toEqual(["9999-12-30", "9999-12-31"]);
+  });
+});
+
+describe("the UTC text of an instant", () => {
+  const at = Date.UTC(2026, 11, 3, 15, 4, 5, 123);
+
+  it("gives each form, and RFC 3339 to the second by default", () => {
+    expect(utcText(at)).toBe("2026-12-03T15:04:05Z");
+    expect(utcText(at, "rfc3339")).toBe("2026-12-03T15:04:05Z");
+    expect(utcText(at, "rfc3339-ms")).toBe("2026-12-03T15:04:05.123Z");
+    expect(utcText(at, "rfc5322")).toBe("Thu, 03 Dec 2026 15:04:05 +0000");
+  });
+
+  it("goes down to the start of the second, also before 1970 and for a part of a millisecond", () => {
+    expect(utcText(-1)).toBe("1969-12-31T23:59:59Z");
+    expect(utcText(-0.5, "rfc3339-ms")).toBe("1969-12-31T23:59:59.999Z");
+    expect(utcText(999.9, "rfc3339-ms")).toBe("1970-01-01T00:00:00.999Z");
+  });
+
+  it("agrees with the text of the platform on a sweep of instants, and the text reads back to its second", () => {
+    const step = 7_919_917_301; // a prime count of milliseconds, about 92 days
+    for (let instant = Date.UTC(1900, 0, 1); instant < Date.UTC(2200, 0, 1); instant += step) {
+      const second = Math.floor(instant / 1000) * 1000;
+      expect(utcText(instant, "rfc3339-ms")).toBe(new Date(instant).toISOString());
+      expect(Date.parse(utcText(instant) ?? "")).toBe(second);
+      expect(utcText(instant, "rfc5322")).toBe(new Date(instant).toUTCString().replace(/GMT$/, "+0000"));
+      expect(Date.parse(utcText(instant, "rfc5322") ?? "")).toBe(second);
+    }
+  });
+
+  it("gives the years 1 to 9999 with four digits, and no text out of them", () => {
+    // Date.UTC gives the years 0 to 99 as 1900 to 1999, thus the year 1 comes from setUTCFullYear.
+    const yearOne = new Date(0).setUTCFullYear(1, 0, 1);
+    expect(utcText(yearOne)).toBe("0001-01-01T00:00:00Z");
+    expect(utcText(Date.UTC(9999, 11, 31, 23, 59, 59, 999))).toBe("9999-12-31T23:59:59Z");
+    expect(utcText(yearOne - 1)).toBeUndefined();
+    expect(utcText(Date.UTC(10000, 0, 1))).toBeUndefined();
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 8.64e15 + 1]) expect(utcText(bad)).toBeUndefined();
+  });
+
+  it("gives no mail date before the year 1900, and no text for a form that it does not know", () => {
+    expect(utcText(Date.UTC(1900, 0, 1), "rfc5322")).toBe("Mon, 01 Jan 1900 00:00:00 +0000");
+    expect(utcText(Date.UTC(1900, 0, 1) - 1, "rfc5322")).toBeUndefined();
+    expect(utcText(Date.UTC(1899, 11, 31))).toBe("1899-12-31T00:00:00Z");
+    expect(utcText(at, "iso" as never)).toBeUndefined();
   });
 });

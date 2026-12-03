@@ -270,6 +270,7 @@ A calendar date is a text `YYYY-MM-DD` with no time and no zone, for example a d
 | `addMonths(date, months)` | It adds whole months. A day past the end of the new month goes to its last day: `2027-01-31` plus 1 month is `2027-02-28`. |
 | `weekdayOfDate(date)` | The day of the week, from 0 (Sunday) to 6. |
 | `dateOf(instant, zone)` | The calendar date of an instant on the clock of a zone. |
+| `utcText(instant, form)` | The UTC text of an instant: RFC 3339 to the second (the default) or to the millisecond, or the date of a mail header (RFC 5322). |
 | `Recurrence` | A rule as data: `{ start, every, unit, until?, count? }`, with the unit `day`, `week`, `month` or `year`. |
 | `occurrence(rule, n)` | The date of occurrence `n`, from 0. Each date comes from `start`, thus a monthly rule from the 31st comes back to the 31st. |
 | `nextOccurrence(rule, date)` | The first date of the rule on or after the date. |

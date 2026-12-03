@@ -831,6 +831,40 @@ export function dateOf(instant: number, zone: string): CivilDate | undefined {
 }
 
 /**
+ * A text form of an instant in UTC:
+ *
+ * - `rfc3339`: the instant to the second, for example `2026-12-03T15:04:05Z` (RFC 3339).
+ * - `rfc3339-ms`: the instant to the millisecond, for example `2026-12-03T15:04:05.123Z`.
+ * - `rfc5322`: the date of a mail header, for example `Thu, 03 Dec 2026 15:04:05 +0000` (RFC 5322).
+ */
+export type UtcForm = "rfc3339" | "rfc3339-ms" | "rfc5322";
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/**
+ * This function gives the text of `instant` in UTC, in the form `form` (`rfc3339` when it is absent). The text goes down
+ * to the start of its second or millisecond. These instants give `undefined`:
+ *
+ * - an instant that is not finite, or that is not in the years 1 to 9999.
+ * - in the form `rfc5322`, an instant before the year 1900, because RFC 5322 has no earlier year.
+ */
+export function utcText(instant: number, form: UtcForm = "rfc3339"): string | undefined {
+  if (!Number.isFinite(instant)) return undefined;
+  const wall = new Date(Math.floor(instant));
+  const year = wall.getUTCFullYear();
+  if (!(year >= 1 && year <= 9999)) return undefined;
+  const time = `${pad(wall.getUTCHours(), 2)}:${pad(wall.getUTCMinutes(), 2)}:${pad(wall.getUTCSeconds(), 2)}`;
+  const date = `${pad(year, 4)}-${pad(wall.getUTCMonth() + 1, 2)}-${pad(wall.getUTCDate(), 2)}`;
+  if (form === "rfc3339") return `${date}T${time}Z`;
+  if (form === "rfc3339-ms") return `${date}T${time}.${pad(wall.getUTCMilliseconds(), 3)}Z`;
+  if (form === "rfc5322" && year >= 1900) {
+    return `${WEEKDAY_NAMES[wall.getUTCDay()] ?? ""}, ${pad(wall.getUTCDate(), 2)} ${MONTH_NAMES[wall.getUTCMonth()] ?? ""} ${pad(year, 4)} ${time} +0000`;
+  }
+  return undefined;
+}
+
+/**
  * A rule that repeats on calendar dates, as data: each `every` days, weeks, months or years from `start`.
  *
  * - Each date comes from `start`, not from the date before it. Thus a monthly rule from the 31st gives the 28th
