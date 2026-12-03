@@ -136,6 +136,7 @@ ScheduleRule: build/clock.chunk.d.ts#ScheduleRule
 SyncFakeClock: build/clock.chunk.d.ts#SyncFakeClock
 TimeSpan: build/clock.chunk.d.ts#TimeSpan
 TimeWindow: build/clock.chunk.d.ts#TimeWindow
+UtcForm: build/clock.chunk.d.ts#UtcForm
 WallClock: build/clock.chunk.d.ts#WallClock
 WindowBoundary: build/clock.chunk.d.ts#WindowBoundary
 addDays: build/clock.chunk.d.ts#addDays
@@ -167,6 +168,7 @@ recurrenceProblems: build/clock.chunk.d.ts#recurrenceProblems
 scheduleProblems: build/clock.chunk.d.ts#scheduleProblems
 scheduleSpans: build/clock.chunk.d.ts#scheduleSpans
 unrefClock: build/clock.chunk.d.ts#unrefClock
+utcText: build/clock.chunk.d.ts#utcText
 wallClock: build/clock.chunk.d.ts#wallClock
 weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
 windowProblems: build/clock.chunk.d.ts#windowProblems
@@ -393,6 +395,9 @@ interface TimeWindow {
   readonly days?: readonly number[] | undefined;
 }
 
+### build/clock.chunk.d.ts#UtcForm
+type UtcForm = "rfc3339" | "rfc3339-ms" | "rfc5322";
+
 ### build/clock.chunk.d.ts#WallClock
 interface WallClock {
   readonly time: "wall";
@@ -493,6 +498,9 @@ declare function scheduleSpans(from: number, to: number, schedule: Schedule, cal
 ### build/clock.chunk.d.ts#unrefClock
 declare function unrefClock(clock: Clock): Clock;
 declare function unrefClock(clock: WallClock): WallClock;
+
+### build/clock.chunk.d.ts#utcText
+declare function utcText(instant: number, form?: UtcForm): string | undefined;
 
 ### build/clock.chunk.d.ts#wallClock
 declare const wallClock: (options?: PlatformClockOptions) => WallClock;
