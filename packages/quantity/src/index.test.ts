@@ -225,6 +225,17 @@ describe("format", () => {
     expect(format(quantity(2.5, "min"), { signed: true })).toBe("+2.5 min");
   });
 
+  it("gives no sign to an amount that shows as 0", () => {
+    expect(format(quantity(-0.001, "USD"), { digits: 2 })).toBe("$0.00");
+    expect(format(quantity(-0.4, "USD"), { digits: 0 })).toBe("$0");
+    expect(format(quantity(-0.004, "CHF"), { digits: 2 })).toBe("0.00 CHF");
+    expect(format(quantity(-0.001, "s"))).toBe("0 s");
+    expect(format(quantity(-0.001, "count"))).toBe("0");
+    expect(format(quantity(0.001, "min"), { signed: true })).toBe("0 min");
+    expect(format(quantity(-0.005, "USD"), { digits: 2 })).toBe("-$0.01");
+    expect(format(quantity(-0.01, "s"))).toBe("-0.01 s");
+  });
+
   it("says a time in the units people use, rounding the smallest", () => {
     expect(formatDuration(quantity(7875, "s"))).toBe("2 h 11 min 15 s");
     expect(formatDuration(quantity(45, "min"))).toBe("45 min");
