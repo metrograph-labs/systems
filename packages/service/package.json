@@ -124,7 +124,7 @@
   },
   "devDependencies": {
     "@grpc/grpc-js": "1.14.7",
-    "@mark1russell7/cue": "github:mark1russell7/cue#da04dd56699a2ae806ab64da5b1d677476afe69e",
+    "@mark1russell7/cue": "^2.1.5",
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/otel-ts": "^0.12.6",
     "@mark1russell7/rigor-testkit": "^0.2.0",
