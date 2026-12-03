@@ -114,6 +114,16 @@ describe("the signalled targets", () => {
     expect(signalled.some((each) => each.name.startsWith("OL.freeze"))).toBe(true);
     for (const each of signalled) expect(each.target.command, each.name).toBeDefined();
   });
+
+  it("run each hop that gets a STOP under a shell: the inject refuses a STOP to the first process (T02.defaults.34)", () => {
+    const stopped = ALL.filter((each) => each.event !== undefined && "signal" in each.event && each.event.signal === "STOP");
+    expect(stopped.some((each) => each.name.startsWith("T02.defaults.34 "))).toBe(true);
+    for (const each of stopped) {
+      const hop = each.topology?.hops.find((h) => h.name === each.event?.hop);
+      expect(hop?.kind, each.name).toBe("proxy");
+      expect(hop?.kind === "proxy" ? hop.command?.[0] : undefined, each.name).toBe("sh");
+    }
+  });
 });
 
 describe("the count of runs for a rate", () => {
