@@ -18,12 +18,16 @@ export type PgServerMode = "up" | "refuse" | "silent" | "frozen" | "stall";
 
 /** A database error, as pg-protocol gives an ErrorResponse. */
 export class DatabaseError extends Error {
+  readonly code: string;
+  readonly severity: "ERROR" | "FATAL";
   constructor(
     text: string,
-    readonly code: string,
-    readonly severity: "ERROR" | "FATAL" = "ERROR",
+    code: string,
+    severity: "ERROR" | "FATAL" = "ERROR",
   ) {
     super(text);
+    this.code = code;
+    this.severity = severity;
   }
 }
 
