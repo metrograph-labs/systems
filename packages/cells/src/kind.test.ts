@@ -5,12 +5,15 @@ import type { Judged, KindCell, KindCellRecord, KindCellRecordV1 } from "@mark1r
 import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, runKindCells, shardOf, upgrade } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
 import { codeHere } from "./commit.ts";
+import { KIND_GATE_NAME, kindGateCells } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 
 /**
  * The runner of the kind catalogs, T07, T15 and T18. It starts only with KIND_LAB=1, because it makes
  * kind clusters in Docker. CI starts it on GitHub's runners (.github/workflows/kind.yml).
- * - KIND_ONLY selects the cells whose names match a regular expression.
+ * - KIND_ONLY selects the cells whose names match a regular expression. The name `gate` selects the gate
+ *   of a pull request (`kind-gate.ts`), each cell with its runs of the gate. Then each cell of a fault must
+ *   hold, each calibration must count a run, and no cell waits.
  * - KIND_SHARD=i/n takes the i-th of n equal shares of the estimated time, the cells of one mode together.
  * - KIND_OUT is the folder of the raw records and of summary.ndjson (the default is out/kind/).
  * - KIND_WORK is the folder of the run folder of each cluster, outside the output: a kubeconfig holds credentials.
@@ -29,7 +32,8 @@ import { KIND_CATALOG } from "./kinds.ts";
  */
 const RUN = process.env["KIND_LAB"] === "1";
 const JUDGE = process.env["KIND_JUDGE"];
-const ONLY = new RegExp(process.env["KIND_ONLY"] ?? ".");
+const GATE = process.env["KIND_ONLY"] === KIND_GATE_NAME;
+const ONLY = new RegExp(GATE ? "." : (process.env["KIND_ONLY"] ?? "."));
 const OUT = process.env["KIND_OUT"] ?? fileURLToPath(new URL("../out/kind/", import.meta.url));
 const ENVIRONMENTS = Number(process.env["KIND_ENVIRONMENTS"] ?? 2);
 const RUNS = process.env["KIND_RUNS"] === undefined || process.env["KIND_RUNS"] === "" ? null : Number(process.env["KIND_RUNS"]);
@@ -37,11 +41,9 @@ const MODES = (process.env["KIND_MODES"] ?? "iptables,ipvs,nftables,cilium").spl
 const [shard, of] = (process.env["KIND_SHARD"] ?? "0/1").split("/").map(Number) as [number, number];
 
 const CATALOG: readonly KindCell[] = KIND_CATALOG;
-const chosen: KindCell[] = shardOf(
-  CATALOG.filter((cell) => ONLY.test(cell.name)),
-  shard,
-  of,
-).map((cell) => (RUNS === null ? cell : { ...cell, runs: RUNS }));
+const chosen: KindCell[] = shardOf(GATE ? kindGateCells(CATALOG) : CATALOG.filter((cell) => ONLY.test(cell.name)), shard, of).map((cell) =>
+  RUNS === null || GATE ? cell : { ...cell, runs: RUNS },
+);
 const AMBIENT_WAITING = process.env["KIND_AMBIENT_WAITING"] ?? "";
 /** This function gives why the runner cannot do a cell, or null when it can. */
 const whyWaiting = (cell: KindCell): string | null => {
@@ -76,6 +78,12 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
     });
     for (const result of results) console.log(`${result.cell.name}: ${result.verdict.decision}, ${result.verdict.why}`);
     expect(results.length).toBe(selected.length);
+    if (GATE) {
+      // the gate holds the rig: each cell runs, each fault holds its prediction, and each calibration counts a run
+      expect(waiting.map((cell) => cell.name)).toEqual([]);
+      const wrong = results.filter(({ cell, verdict }) => (cell.calibrates ? verdict.counted === 0 : verdict.decision !== "holds"));
+      expect(wrong.map(({ cell, verdict }) => `${cell.name}: ${verdict.decision}, ${verdict.why}`)).toEqual([]);
+    }
   });
 });
 

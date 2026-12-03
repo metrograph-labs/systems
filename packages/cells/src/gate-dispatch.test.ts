@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { KIND_GATE_MINUTES, KIND_GATE_NAME, KIND_GATE_SHARDS } from "./kind-gate.ts";
 
 /**
  * The queue of the template merges main into each pull request that is behind it. Then it dispatches
@@ -21,7 +22,7 @@ const NAMES_CELLS = "(inputs.only != '' || inputs.selection != '' || inputs.pair
 /** A dispatch of Cells that names no cells: the gate of a pull request. */
 const GATE_CELLS =
   "(github.event_name == 'workflow_dispatch' && inputs.only == '' && inputs.selection == '' && inputs.pair == '' && inputs.file == '')";
-/** A pull request, or a dispatch of Kind with no only: both get the smoke. */
+/** A pull request, or a dispatch of Kind with no only: both get the gate. */
 const GATE_KIND = "(github.event_name != 'workflow_dispatch' || inputs.only == '')";
 
 describe("the workflow Cells, on a dispatch with no inputs", () => {
@@ -48,19 +49,31 @@ describe("the workflow Kind, on a dispatch with no inputs", () => {
     expect(defaultOf(kind, "only")).toBe("");
   });
 
-  it("runs the smoke of a pull request: one shard, 36 minutes, the calibration of each mode, 2 runs, one cluster", () => {
-    for (const [name, smoke, input] of [
-      ["SHARDS", "'1'", "shards"],
-      ["MINUTES", "'36'", "minutes"],
-      ["KIND_ONLY", "'^T07 (iptables|ipvs|nftables), the propagation'", "only"],
-      ["KIND_RUNS", "'2'", "runs"],
+  it("runs the gate of a pull request: the shards and the bound of kind-gate.ts, the cells of the gate with their runs, one cluster", () => {
+    for (const [name, gate, input] of [
+      ["SHARDS", `'${KIND_GATE_SHARDS}'`, "shards"],
+      ["MINUTES", `'${KIND_GATE_MINUTES}'`, "minutes"],
+      ["KIND_ONLY", `'${KIND_GATE_NAME}'`, "only"],
       ["KIND_ENVIRONMENTS", "'1'", "environments"],
     ] as const) {
-      expect(kind).toContain(`${name}: \${{ ${GATE_KIND} && ${smoke} || inputs.${input} }}\n`);
+      expect(kind).toContain(`${name}: \${{ ${GATE_KIND} && ${gate} || inputs.${input} }}\n`);
     }
-    expect(kind).toContain(`timeout-minutes: \${{ fromJSON(${GATE_KIND} && '36' || inputs.minutes) }}\n`);
+    // the runner ignores KIND_RUNS for the gate, thus the input goes through as it is
+    expect(kind).toContain("KIND_RUNS: ${{ inputs.runs }}\n");
+    expect(kind).toContain(`timeout-minutes: \${{ fromJSON(${GATE_KIND} && '${KIND_GATE_MINUTES}' || inputs.minutes) }}\n`);
     // the old form gave the inputs of each dispatch, thus the defaults ran each cell of the catalogs
     expect(kind).not.toMatch(/github\.event_name == 'workflow_dispatch' && inputs\.(only|shards|minutes|runs|environments) \|\|/);
+  });
+
+  it("starts the gate on a change of packages/kind and of each module of the kind catalogs", () => {
+    const block = /\n {10}paths: \|\n((?: {12}[^\n]+\n)+)/.exec(kind)?.[1] ?? "";
+    const paths = block.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+    expect(paths).toContain("packages/kind/**");
+    expect(paths).toContain("packages/cells/src/kind*.ts");
+    const kinds = readFileSync(new URL("./kinds.ts", import.meta.url), "utf8");
+    const modules = [...kinds.matchAll(/from "\.\/([^"]+)"/g)].map((match) => `packages/cells/src/${match[1] ?? ""}`);
+    expect(modules.length).toBeGreaterThan(0);
+    expect(modules.filter((one) => !paths.includes(one))).toEqual([]);
   });
 
   it("captures the services of Cilium, as a pull request does", () => {
