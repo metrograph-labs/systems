@@ -120,8 +120,8 @@ describe("the signalled targets", () => {
     expect(stopped.some((each) => each.name.startsWith("T02.defaults.34 "))).toBe(true);
     for (const each of stopped) {
       const hop = each.topology?.hops.find((h) => h.name === each.event?.hop);
-      expect(hop, each.name).toBeDefined();
-      expect(hop?.command?.[0], each.name).toBe("sh");
+      expect(hop?.kind, each.name).toBe("proxy");
+      expect(hop?.kind === "proxy" ? hop.command?.[0] : undefined, each.name).toBe("sh");
     }
   });
 });
