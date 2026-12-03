@@ -155,6 +155,7 @@ frameClock: build/clock.chunk.d.ts#frameClock
 inSchedule: build/clock.chunk.d.ts#inSchedule
 inWindow: build/clock.chunk.d.ts#inWindow
 instantNanos: build/clock.chunk.d.ts#instantNanos
+instantText: build/clock.chunk.d.ts#instantText
 instantsOf: build/clock.chunk.d.ts#instantsOf
 isFrameClock: build/clock.chunk.d.ts#isFrameClock
 localTime: build/clock.chunk.d.ts#localTime
@@ -466,6 +467,9 @@ declare function inWindow(instant: number, window: TimeWindow): boolean;
 
 ### build/clock.chunk.d.ts#instantNanos
 declare function instantNanos(text: string): bigint | undefined;
+
+### build/clock.chunk.d.ts#instantText
+declare function instantText(nanos: bigint, offsetMinutes?: number): string | undefined;
 
 ### build/clock.chunk.d.ts#instantsOf
 declare function instantsOf(wall: number, zone: string): number[] | undefined;

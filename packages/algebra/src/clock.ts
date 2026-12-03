@@ -928,6 +928,31 @@ export function instantNanos(text: string): bigint | undefined {
 }
 
 /**
+ * This function gives the RFC 3339 text of an instant in nanoseconds from 1970-01-01T00:00:00Z, on the clock of an offset
+ * of `offsetMinutes` from UTC. It is the inverse of `instantNanos`: `instantNanos(instantText(n, m))` is `n`.
+ *
+ * - The fraction of the second has no zero at its end. A whole second has no fraction.
+ * - The offset 0 gives `Z`. Another offset gives `+hh:mm` or `-hh:mm`.
+ * - An offset that is not an integer from -1439 to 1439 gives `undefined`. A local date out of the years 1 to 9999 also gives `undefined`.
+ */
+export function instantText(nanos: bigint, offsetMinutes = 0): string | undefined {
+  if (typeof nanos !== "bigint" || !Number.isInteger(offsetMinutes) || Math.abs(offsetMinutes) > 1439) return undefined;
+  const local = nanos + BigInt(offsetMinutes) * 60_000_000_000n;
+  // A bigint division goes to zero, so an instant before 1970 takes one second from its whole part
+  const rest = ((local % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n;
+  const whole = Number((local - rest) / 1_000_000_000n);
+  const day = Math.floor(whole / 86_400);
+  const date = dateOfDay(day);
+  if (date === undefined) return undefined;
+  const second = whole - day * 86_400;
+  const time = `${pad(Math.floor(second / 3600), 2)}:${pad(Math.floor(second / 60) % 60, 2)}:${pad(second % 60, 2)}`;
+  const fraction = rest === 0n ? "" : `.${rest.toString().padStart(9, "0").replace(/0+$/, "")}`;
+  const size = Math.abs(offsetMinutes);
+  const zone = offsetMinutes === 0 ? "Z" : `${offsetMinutes < 0 ? "-" : "+"}${pad(Math.floor(size / 60), 2)}:${pad(size % 60, 2)}`;
+  return `${date}T${time}${fraction}${zone}`;
+}
+
+/**
  * A rule that repeats on calendar dates, as data: each `every` days, weeks, months or years from `start`.
  *
  * - Each date comes from `start`, not from the date before it. Thus a monthly rule from the 31st gives the 28th
