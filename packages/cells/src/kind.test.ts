@@ -5,7 +5,7 @@ import type { Judged, KindCell, KindCellRecord, KindCellRecordV1 } from "@mark1r
 import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, runKindCells, shardOf, upgrade } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
 import { codeHere } from "./commit.ts";
-import { KIND_GATE_NAME, kindGateCells } from "./kind-gate.ts";
+import { KIND_GATE_NAME, gateDecision, kindGateCells } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 
 /**
@@ -79,9 +79,9 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
     for (const result of results) console.log(`${result.cell.name}: ${result.verdict.decision}, ${result.verdict.why}`);
     expect(results.length).toBe(selected.length);
     if (GATE) {
-      // the gate holds the rig: each cell runs, each fault holds its prediction, and each calibration counts a run
+      // the gate holds the rig: each cell runs, counts a run and gives the decision of its prediction (gateDecision)
       expect(waiting.map((cell) => cell.name)).toEqual([]);
-      const wrong = results.filter(({ cell, verdict }) => (cell.calibrates ? verdict.counted === 0 : verdict.decision !== "holds"));
+      const wrong = results.filter(({ cell, verdict }) => verdict.counted === 0 || verdict.decision !== gateDecision(cell));
       expect(wrong.map(({ cell, verdict }) => `${cell.name}: ${verdict.decision}, ${verdict.why}`)).toEqual([]);
     }
   });

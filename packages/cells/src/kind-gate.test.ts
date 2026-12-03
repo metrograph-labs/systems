@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { KindCell } from "@mark1russell7/kind";
 import { estimatedTime, shardOf } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
-import { KIND_GATE, KIND_GATE_MINUTES, KIND_GATE_SHARDS, RIG_FAULT_TRIGGERS, kindGateCells, shardMinutes } from "./kind-gate.ts";
+import { KIND_GATE, KIND_GATE_MINUTES, KIND_GATE_SHARDS, RIG_FAULT_TRIGGERS, gateDecision, kindGateCells, shardMinutes } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 
 /** These are the faults of the rig `systems.kind` of `docs/rigs.json`. */
@@ -48,6 +48,14 @@ describe("the gate of a pull request in kind.yml", () => {
       return shortestIds.includes(cell.id) ? [] : [`${cell.id} (${cell.trigger.kind}): the shortest is ${shortestIds.join(" or ")}, ${String(Math.round(shortest))} s`];
     });
     expect(longer).toEqual([]);
+  });
+
+  it("expects measured only of the cells with no bound, crash and cpu-throttle, and holds of each other fault", () => {
+    const decisions = gate.map((cell) => `${cell.trigger.kind}: ${gateDecision(cell)}`);
+    expect(decisions.filter((one) => one.endsWith("calibration"))).toHaveLength(3);
+    expect(decisions.filter((one) => one.endsWith("measured")).sort()).toEqual(["cpu-throttle: measured", "crash: measured"]);
+    // the first run of the gate in CI (systems#757) gave measured for these two cells, and holds for each other fault
+    expect(decisions.filter((one) => one.endsWith("holds"))).toHaveLength(KIND_GATE.length - 5);
   });
 
   it("gives each shard an estimate of at most 80 % of the bound of the step The cells", () => {

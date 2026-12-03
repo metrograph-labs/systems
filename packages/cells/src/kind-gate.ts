@@ -66,5 +66,16 @@ export const kindGateCells = (catalog: readonly KindCell[]): KindCell[] =>
     return { ...cell, runs: one.runs };
   });
 
+/** A decision that a cell of the gate must give. */
+export type GateDecision = "calibration" | "measured" | "holds";
+
+/**
+ * This function gives the decision that a cell of the gate must give, from its catalog record. A calibration gives
+ * `calibration`. A cell with no bound (the prediction `measured`) gives `measured`. Each other cell holds its bound.
+ * The fault kinds `crash` and `cpu-throttle` have no short cell with a bound, thus their cells give `measured`.
+ */
+export const gateDecision = (cell: KindCell): GateDecision =>
+  cell.calibrates ? "calibration" : cell.prediction.kind === "measured" ? "measured" : "holds";
+
 /** This function gives the estimate of the cells of a shard in minutes, with one cluster for each group of cells. */
 export const shardMinutes = (cells: readonly KindCell[]): number => cells.reduce((sum, cell) => sum + valueIn(estimatedTime(cell, 1), "s"), 0) / 60;
