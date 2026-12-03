@@ -18,7 +18,7 @@
       ]
     },
     {
-      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": false, "note": "The gate of a pull request runs only the T07 propagation cell, not these faults. A dispatch with only=. runs them.",
+      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": true, "note": "The gate of a pull request runs one short cell of each fault (kind-gate.ts of the cells package). A dispatch with only=. runs each cell.",
       "cells": [
         { "env": ["kind"], "fault": ["node-loss", "kill", "freeze", "cpu"], "layer": ["process"], "load": ["idle"] },
         { "env": ["kind"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] },
