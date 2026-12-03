@@ -120,6 +120,7 @@ Cancel: build/clock.chunk.d.ts#Cancel
 CivilDate: build/clock.chunk.d.ts#CivilDate
 Clock: build/clock.chunk.d.ts#Clock
 DateRange: build/clock.chunk.d.ts#DateRange
+DayTextOptions: build/clock.chunk.d.ts#DayTextOptions
 FRAME_DRIFT_LIMIT: build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
 FakeClock: build/clock.chunk.d.ts#FakeClock
 FakeWallClock: build/clock.chunk.d.ts#FakeWallClock
@@ -144,6 +145,7 @@ addMonths: build/clock.chunk.d.ts#addMonths
 dateOf: build/clock.chunk.d.ts#dateOf
 dateOfDay: build/clock.chunk.d.ts#dateOfDay
 dayNumber: build/clock.chunk.d.ts#dayNumber
+dayText: build/clock.chunk.d.ts#dayText
 daysBetween: build/clock.chunk.d.ts#daysBetween
 delay: build/clock.chunk.d.ts#delay
 fakeClock: build/clock.chunk.d.ts#fakeClock
@@ -286,6 +288,14 @@ interface DateRange {
   readonly to: string;
 }
 
+### build/clock.chunk.d.ts#DayTextOptions
+interface DayTextOptions {
+  readonly zone: string;
+  readonly year?: boolean | undefined;
+  readonly weekday?: boolean | undefined;
+  readonly clock?: boolean | undefined;
+}
+
 ### build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
 declare const FRAME_DRIFT_LIMIT = 1e3;
 
@@ -425,6 +435,9 @@ declare function dateOfDay(day: number): CivilDate | undefined;
 
 ### build/clock.chunk.d.ts#dayNumber
 declare function dayNumber(date: CivilDate): number | undefined;
+
+### build/clock.chunk.d.ts#dayText
+declare function dayText(instant: number, options: DayTextOptions): string | undefined;
 
 ### build/clock.chunk.d.ts#daysBetween
 declare function daysBetween(from: CivilDate, to: CivilDate): number | undefined;
