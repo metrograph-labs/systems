@@ -11,6 +11,7 @@
 // slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
 // fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
 // The gate of the VM tier compares the records of one arm in a guest of QEMU with the cases of its self-test (`vmArmProblems`).
+// The gate of the k3s rung compares the record of two guests, a k3s server and an agent that loses its power, with its cases (`k3sArmProblems`).
 
 export type {
   BuildImage,
@@ -274,6 +275,9 @@ export {
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind } from "./vm-tier.ts";
 export { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
 export type { VmBoot } from "./vm.ts";
+export type { K3sCase, K3sControlCase, K3sFaultKind, K3sLossCase, K3sReturnCase } from "./k3s-tier.ts";
+export { K3S_TIER_FAULTS, k3sArmProblems } from "./k3s-tier.ts";
+export type { K3sBoot, K3sHold, K3sPin, K3sPod, K3sPowerOff, K3sRecord } from "./k3s.ts";
 export type { Layer, LayerFacts, LayerState, Limit, RigTerm, RigTermCell } from "./layers.ts";
 export { LAYERS, LAYER_FACTS, LAYER_RIG_ENV, LIMITS, RIG_TERMS, TOXIC_RIG_TERMS, layerOf, limitsOf, rigTermsOf } from "./layers.ts";
 export type { Cloud, Host, Substrate, SubstrateSource } from "./substrate.ts";

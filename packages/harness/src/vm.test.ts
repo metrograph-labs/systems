@@ -13,9 +13,11 @@ import {
   LIMIT_STATUS,
   limitOf,
   missingOptions,
+  NODE0,
   pipeTo,
   qemuArgs,
   sshArgs,
+  type GuestNode,
   startErrorOf,
 } from "./vm.ts";
 
@@ -58,10 +60,48 @@ describe("the guest", () => {
     expect(args[args.indexOf("-netdev") + 1]).toContain("hostfwd=tcp:127.0.0.1:2222-:22");
   });
 
+  // The one guest of the VM tier keeps its argv from before the nodes of the k3s rung, word for word.
+  it("keeps the argv of the one guest of the VM tier", () => {
+    const line = "console=ttyS0 root=/dev/vda rw net.ifnames=0 panic=1 nf_conntrack.hashsize=16384";
+    const old = [
+      ...["-name", "node0", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "12G", "-display", "none"],
+      ...["-kernel", join("/vm", "bzImage"), "-append", line],
+      ...["-drive", `file=${join("/vm", "node0.qcow2")},if=virtio,format=qcow2,cache=none`],
+      ...["-netdev", "user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22", "-device", "virtio-net-pci,netdev=net0"],
+      ...["-serial", `file:${join("/vm", "console.log")}`, "-pidfile", join("/vm", "qemu.pid"), "-daemonize"],
+    ];
+    expect(qemuArgs("/vm", 4)).toEqual(old);
+    expect(qemuArgs("/vm", 4, NODE0)).toEqual(old);
+  });
+
+  it("gives a node its own files, forwards and link, with its own MAC address", () => {
+    const node: GuestNode = {
+      name: "agent",
+      drive: "agent.qcow2",
+      console: "agent.console.log",
+      pid: "agent.pid",
+      memory: "5G",
+      sshPort: 2224,
+      forwards: [[16443, 6443]],
+      link: { mode: "connect", port: 47001, mac: "52:54:00:00:01:02" },
+    };
+    const args = qemuArgs("/vm", 2, node);
+    expect(args.slice(0, 2)).toEqual(["-name", "agent"]);
+    expect(args[args.indexOf("-m") + 1]).toBe("5G");
+    expect(args[args.indexOf("-drive") + 1]).toContain("agent.qcow2");
+    expect(args.filter((_, index) => args[index - 1] === "-netdev")).toEqual([
+      "user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:16443-:6443",
+      "socket,id=net1,connect=127.0.0.1:47001",
+    ]);
+    expect(args.filter((_, index) => args[index - 1] === "-device")).toEqual(["virtio-net-pci,netdev=net0", "virtio-net-pci,netdev=net1,mac=52:54:00:00:01:02"]);
+    expect(args[args.indexOf("-pidfile") + 1]).toBe(join("/vm", "agent.pid"));
+  });
+
   it("gets its command after the host, as separate words", () => {
     const args = sshArgs("/vm", ["docker", "info"]);
     expect(args.slice(-3)).toEqual(["root@127.0.0.1", "docker", "info"]);
     expect(args[args.indexOf("-p") + 1]).toBe("2222");
+    expect(sshArgs("/vm", ["true"], 2223)[sshArgs("/vm", ["true"], 2223).indexOf("-p") + 1]).toBe("2223");
   });
 });
 

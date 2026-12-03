@@ -139,6 +139,18 @@ type ImagePlan: build/index.d.ts#ImagePlan
 type ImageSource: build/cell.chunk.d.ts#ImageSource
 type Interval: build/index.d.ts#Interval
 type Jitter: build/cell.chunk.d.ts#Jitter
+K3S_TIER_FAULTS: build/index.d.ts#K3S_TIER_FAULTS
+type K3sBoot: build/index.d.ts#K3sBoot
+type K3sCase: build/index.d.ts#K3sCase
+type K3sControlCase: build/index.d.ts#K3sControlCase
+type K3sFaultKind: build/index.d.ts#K3sFaultKind
+type K3sHold: build/index.d.ts#K3sHold
+type K3sLossCase: build/index.d.ts#K3sLossCase
+type K3sPin: build/index.d.ts#K3sPin
+type K3sPod: build/index.d.ts#K3sPod
+type K3sPowerOff: build/index.d.ts#K3sPowerOff
+type K3sRecord: build/index.d.ts#K3sRecord
+type K3sReturnCase: build/index.d.ts#K3sReturnCase
 KAFKA_TAIL_MS: build/index.d.ts#KAFKA_TAIL_MS
 KEPT: build/index.d.ts#KEPT
 type Kafka: build/cell.chunk.d.ts#Kafka
@@ -414,6 +426,7 @@ jarVersions: build/index.d.ts#jarVersions
 jitterOf: build/index.d.ts#jitterOf
 jitterOfLines: build/index.d.ts#jitterOfLines
 judge: build/index.d.ts#judge
+k3sArmProblems: build/index.d.ts#k3sArmProblems
 kafkaArgs: build/index.d.ts#kafkaArgs
 kafkaClientImage: build/index.d.ts#kafkaClientImage
 kafkaCutOf: build/index.d.ts#kafkaCutOf
@@ -2511,6 +2524,97 @@ interface Interval {
   readonly high: Quantity;
 }
 
+### build/index.d.ts#K3S_TIER_FAULTS
+export declare const K3S_TIER_FAULTS: readonly K3sFaultKind[];
+
+### build/index.d.ts#K3sBoot
+interface K3sBoot {
+  readonly node: string;
+  readonly ms: number;
+  readonly kernel: string;
+}
+
+### build/index.d.ts#K3sCase
+type K3sCase = K3sControlCase | K3sLossCase | K3sReturnCase;
+
+### build/index.d.ts#K3sControlCase
+interface K3sControlCase {
+  readonly kind: "control";
+  readonly name: string;
+  readonly kernel: string;
+  readonly k3s: string;
+  readonly bootMaxMs: number;
+  readonly readyMaxMs: number;
+  readonly holdMinMs: number;
+}
+
+### build/index.d.ts#K3sFaultKind
+type K3sFaultKind = "node-loss";
+
+### build/index.d.ts#K3sHold
+interface K3sHold {
+  readonly ms: number;
+  readonly polls: number;
+  readonly changes: number;
+}
+
+### build/index.d.ts#K3sLossCase
+interface K3sLossCase {
+  readonly kind: "loss";
+  readonly name: string;
+  readonly fault: K3sFaultKind;
+  readonly runsMin: number;
+  readonly unknown: readonly [number, number];
+}
+
+### build/index.d.ts#K3sPin
+interface K3sPin {
+  readonly version: string;
+  readonly sha256: string;
+}
+
+### build/index.d.ts#K3sPod
+interface K3sPod {
+  readonly uid: string;
+  readonly restarts: number;
+  readonly container: string;
+  readonly sandbox: string;
+}
+
+### build/index.d.ts#K3sPowerOff
+interface K3sPowerOff {
+  readonly index: number;
+  readonly void: string | null;
+  readonly killedAt: number | null;
+  readonly lastReadyAt: number | null;
+  readonly unknownAt: number | null;
+  readonly transition: string | null;
+  readonly bootMs: number | null;
+  readonly readyAt: number | null;
+  readonly before: K3sPod | null;
+  readonly after: K3sPod | null;
+}
+
+### build/index.d.ts#K3sRecord
+interface K3sRecord {
+  readonly format: "harness-k3s/1";
+  readonly k3s: string;
+  readonly kubernetes: string | null;
+  readonly boots: readonly K3sBoot[];
+  readonly readyMs: number | null;
+  readonly hold: K3sHold | null;
+  readonly runs: readonly K3sPowerOff[];
+  readonly error: string | null;
+}
+
+### build/index.d.ts#K3sReturnCase
+interface K3sReturnCase {
+  readonly kind: "return";
+  readonly name: string;
+  readonly fault: K3sFaultKind;
+  readonly runsMin: number;
+}
+
 ### build/index.d.ts#KAFKA_TAIL_MS
 export declare const KAFKA_TAIL_MS = 1e4;
 
@@ -3644,6 +3748,9 @@ export declare const judge: (cell: Cell, runs: readonly Run[]) => {
   measured: Measured[];
   verdict: Verdict;
 };
+
+### build/index.d.ts#k3sArmProblems
+export declare const k3sArmProblems: (record: K3sRecord | null, cases: readonly K3sCase[]) => string[];
 
 ### build/index.d.ts#kafkaArgs
 export declare const kafkaArgs: (cell: Cell, topic: string) => string[];

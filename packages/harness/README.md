@@ -61,6 +61,20 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 
 A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` names the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
 
+### The k3s rung
+
+The file `src/k3s.ts` and the workflow `k3s.yml` operate two guests of QEMU on the pinned kernel (SYS-85). One guest is a k3s server, and the other is a k3s agent. Each guest has its own kernel and its own overlay of the disk. A link of QEMU joins their second NICs on a TCP port of the runner, with no root. The file `vm/k3s.json` pins the k3s binary and its SHA-256, on the Kubernetes minor of the newest node image of kind.
+
+The fault is a power-off of the agent: SIGKILL to its QEMU process. The kernel of the agent stops with its pods. A frozen container in kind keeps its kernel, thus this rung tests the claim that a frozen container stands for a lost node. After each loss, the agent boots again on the same disk. The record `k3s.json` (format `harness-k3s/1`) keeps the time of each step. `k3sArmProblems` in `src/k3s-tier.ts` compares it with the cases of the self-test:
+
+| Case | The result that the case expects |
+| --- | --- |
+| control | Each guest operates the kernel of `vm/linux.json`, and its boot to ssh takes 30 s or less. The two nodes are Ready in 300 s or less. A hold of 70 s gives no change of the Ready condition. |
+| loss | Four or more of five power-offs are counted. The Ready condition of the agent goes to `Unknown` from 39.6 s to 56.0 s after the power-off. |
+| return | After the agent boots again, its pod has a new sandbox or a higher restart count. |
+
+A run that starts before the agent is Ready with no taint of the controller is void. A void arm does not pass. `K3S_TIER_FAULTS` names the fault of the gate, and the rig `systems.k3s` of `docs/rigs.json` names the same fault.
+
 ## The topologies
 
 A topology (`Topology`) is the chain of hops from the client to the target, as data. Each hop is on two networks, one for each side. Network j joins element j and element j + 1: the client is element 0, and the target is the last element.

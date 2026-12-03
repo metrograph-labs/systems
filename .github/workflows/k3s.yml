@@ -1,0 +1,179 @@
+# The k3s rung of layer E4 (SYS-85): two guests of QEMU, a k3s server and a k3s agent, each with its own kernel.
+#
+#   kvm     A udev rule gives the runner's user /dev/kvm. A runner with no KVM fails: a void run is not a pass.
+#   kernel  The pinned kernel of the VM tier, with the cache key of vm.yml. Thus the two workflows share one build.
+#   root    Writes the disk of the guests from packages/harness/vm/Dockerfile. Each guest boots on its own overlay.
+#   arm     src/k3s.ts boots the two guests, joins them on a link of QEMU and installs the k3s of vm/k3s.json. It holds
+#           the two nodes for 70 s, then it powers off the agent five times (SIGKILL to its QEMU) and boots it again.
+#   gate    src/k3s-tier.test.ts reads the record (HARNESS_K3S=1) and compares it with each case of the self-test.
+#
+# A pull request that changes the rung starts the gate. A push to main on the same files keeps the kernel in the cache.
+# Start a run by hand with:
+#   gh workflow run k3s.yml -R metrograph-labs/systems --ref <branch>
+# It uploads the record, runner.txt and the serial console of each boot of each guest.
+name: k3s
+
+on:
+  workflow_dispatch:
+  # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
+  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/k3s.yml"
+      - "packages/harness/src/k3s*.ts"
+      - "packages/harness/src/vm.ts"
+      - "packages/harness/vm/**"
+
+permissions:
+  contents: read
+
+env:
+  # Five power-offs. The loss case counts four or more.
+  POWER_OFFS: "5"
+  HZ: "1000"
+
+# With no shell key, a step has no pipefail: `cmd | tee file` passes when cmd fails.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: k3s-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/k3s.yml
+            packages/harness/src/k3s*.ts
+            packages/harness/src/vm.ts
+            packages/harness/vm/**
+
+  k3s:
+    name: k3s
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    runs-on: ubuntu-24.04
+    # A miss of the kernel cache adds 11 to 13 minutes. The arm takes approximately 15 minutes.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # one file pins the kernel of the guests, for vm.yml, vm-run.yml and this workflow
+      - name: The pin of the kernel
+        run: |
+          echo "LINUX_VERSION=$(jq -r .version packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
+          echo "LINUX_SHA256=$(jq -r .sha256 packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
+      - name: The runner, beside the record
+        run: |
+          VM="$RUNNER_TEMP/vm"
+          echo "VM=$VM" >> "$GITHUB_ENV"
+          mkdir -p "$VM/records"
+          {
+            echo "kernel: $(uname -r)"
+            echo "vendor: $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null || echo unknown)"
+            echo "cpus: $(nproc)"
+            echo "cpu: $(lscpu | sed -n 's/^Model name: *//p' | head -n 1)"
+            echo "memory: $(free -m | awk '/^Mem:/ {print $2}') MiB"
+            echo "image: $ImageOS $ImageVersion"
+            df -h / "$RUNNER_TEMP"
+          } | tee "$VM/runner.txt"
+      - name: The KVM of the runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sleep 1
+          if [ ! -w /dev/kvm ]; then
+            echo "void: this runner has no KVM" | tee -a "$VM/runner.txt"
+            # a gate that ends green with no guest is no gate
+            echo "::error::the k3s rung needs /dev/kvm, and this runner has none: a void run is not a pass"
+            exit 1
+          fi
+          echo "kvm: yes" | tee -a "$VM/runner.txt"
+      - name: The tools of the host
+        uses: ./.github/actions/apt-install
+        with:
+          packages: qemu-system-x86 qemu-utils flex bison bc libelf-dev libssl-dev dwarves
+          update: "true"
+      - name: The version of qemu
+        run: |
+          echo "qemu: $(qemu-system-x86_64 --version | head -n 1)" | tee -a "$VM/runner.txt"
+      # Node 26 runs the tools of this rung with no build
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      # the key of vm.yml: a kernel that one of the two workflows builds serves the other
+      - name: The kernel from the cache
+        id: kernel
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vm/kernel
+          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/src/vm.ts') }}
+      - name: The pinned kernel
+        if: steps.kernel.outputs.cache-hit != 'true'
+        run: |
+          started="$(date +%s)"
+          node packages/harness/src/vm.ts kernel "$VM/kernel" "$LINUX_VERSION" "$LINUX_SHA256" "$HZ"
+          echo "kernel build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
+      - name: The disk of the guests
+        run: |
+          cp "$VM/kernel/bzImage" "$VM/kernel/config" "$VM/kernel/release" "$VM/"
+          started="$(date +%s)"
+          node packages/harness/src/vm.ts root "$VM"
+          echo "disk build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
+      # the gate reads the record with vitest: this install comes after the disk, thus no node_modules go in that image
+      - run: pnpm install --frozen-lockfile
+      - name: The arm
+        run: |
+          started="$(date +%s)"
+          code=0
+          node packages/harness/src/k3s.ts arm "$VM" "$POWER_OFFS" || code=$?
+          echo "arm: $(($(date +%s) - started)) s, status $code" | tee -a "$VM/runner.txt"
+          exit "$code"
+      # The arm writes its record after each step. A guest that did not boot gives no boot, thus the gate fails.
+      - name: The gate of the k3s rung
+        if: ${{ !cancelled() }}
+        env:
+          HARNESS_K3S: "1"
+          HARNESS_K3S_RECORDS: ${{ runner.temp }}/vm/records
+        run: pnpm --filter @mark1russell7/harness exec vitest run src/k3s-tier.test.ts
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: k3s
+          path: |
+            ${{ runner.temp }}/vm/records/
+            ${{ runner.temp }}/vm/runner.txt
+            ${{ runner.temp }}/vm/*.console.log
+            ${{ runner.temp }}/vm/config
+          if-no-files-found: warn
+          retention-days: 30
+
+  k3s-ok:
+    name: k3s OK
+    if: ${{ !cancelled() }}
+    needs: [changes, k3s]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}
