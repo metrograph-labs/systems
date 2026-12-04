@@ -668,7 +668,7 @@ importers:
         version: 2.1.5
       '@mark1russell7/site-pages':
         specifier: ^0.9.0
-        version: 0.9.1(@types/react@19.3.0)(react@19.3.1)
+        version: 0.9.2(@types/react@19.3.0)(react@19.3.1)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1772,8 +1772,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.9.1':
-    resolution: {integrity: sha512-nu/UfL18pL90AcEnPb1NdtG64qOZGyTE5w7tCg4i6R9RMqkaAn4tGfyxAaK/PX1iMSpELN1Bp3VSPnVFBhEFoQ==}
+  '@mark1russell7/site-pages@0.9.2':
+    resolution: {integrity: sha512-Ly0KakfgjqgRSPPYDaZtQjUxrnCzQchLK12EuoBGjmZF+Ry7ZKdBSL47RAh24+e/hTM6htYhc2QnF0wyPf7bvA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -5525,7 +5525,7 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.9.1(@types/react@19.3.0)(react@19.3.1)':
+  '@mark1russell7/site-pages@0.9.2(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@mark1russell7/files': 0.0.12
       '@mark1russell7/optional': 1.6.0
