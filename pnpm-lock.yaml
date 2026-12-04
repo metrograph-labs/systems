@@ -448,7 +448,7 @@ importers:
     dependencies:
       '@mark1russell7/rational':
         specifier: ^0.1.2
-        version: 0.1.3
+        version: 0.1.4
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
@@ -525,7 +525,7 @@ importers:
         version: link:../quantity
       '@mark1russell7/rational':
         specifier: ^0.1.2
-        version: 0.1.3
+        version: 0.1.4
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.19
         version: 0.1.19
@@ -668,7 +668,7 @@ importers:
         version: 2.1.5
       '@mark1russell7/site-pages':
         specifier: ^0.9.0
-        version: 0.9.0(@types/react@19.3.0)(react@19.3.1)
+        version: 0.9.1(@types/react@19.3.0)(react@19.3.1)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1555,6 +1555,10 @@ packages:
     resolution: {integrity: sha512-FiiKK/sAbp39ypGv+2XzYRc+s911pdCtu97UQ4LiKmQKHjqPiyocGO48r2YObucxUkQhnm9mCdkiQxW6rFjiAg==}
     engines: {node: '>=22'}
 
+  '@mark1russell7/integer@0.1.1':
+    resolution: {integrity: sha512-3Xs4Jo1uReE28UNXHir5fNh5cd+jQMcAKjwUu/bInWNS6llcxx3eM+1rH1I8WbgPvNA/ffMOY7a/PIvP33rXMg==}
+    engines: {node: '>=22'}
+
   '@mark1russell7/optional@1.2.0':
     resolution: {integrity: sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==}
     engines: {node: '>=22.12'}
@@ -1647,8 +1651,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/rational@0.1.3':
-    resolution: {integrity: sha512-S28nfQFfRax40wbV9UTw711ZwnVB3rCW/SPpAuJtyKBh/zFbQx69+qnAeLF7u2B9GccaY75nIMZtN8mvgSRA1Q==}
+  '@mark1russell7/rational@0.1.4':
+    resolution: {integrity: sha512-FecYjpfdsm8GoPzz0mboFrMWATUk5pUjkQDMos1VG1h5JPL6xaVp393SF4NSd3OYdPDTSwKoYUigvx/rXsZz1Q==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-bench@0.2.39':
@@ -1768,8 +1772,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.9.0':
-    resolution: {integrity: sha512-/FbG4hFcsP7cOOcI6DUePpL/EzngMTy7P7EvoNyeIaBaOnt1dvSrvkvt4AB37vX6o3PoYVE69MB/tVS5jrpyAw==}
+  '@mark1russell7/site-pages@0.9.1':
+    resolution: {integrity: sha512-nu/UfL18pL90AcEnPb1NdtG64qOZGyTE5w7tCg4i6R9RMqkaAn4tGfyxAaK/PX1iMSpELN1Bp3VSPnVFBhEFoQ==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -1801,6 +1805,10 @@ packages:
 
   '@mark1russell7/text@0.0.32':
     resolution: {integrity: sha512-4y7tHHvGDLDIOlhBj+WY0c0PuIPemCiE0wC4bTdjMokrXLHAt69urBLzodHNPOrMUu++fH+0n1o4BITgs3GpNg==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.33':
+    resolution: {integrity: sha512-784yCnN1oA7XnqfE1k0ZEiXG+MeYvLgS8nP05nZxMBdYqIgaKkOKC7DrSmYduWIZYKpbeg9aPUN126nQNvSnUg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.6':
@@ -5408,6 +5416,8 @@ snapshots:
 
   '@mark1russell7/files@0.0.3': {}
 
+  '@mark1russell7/integer@0.1.1': {}
+
   '@mark1russell7/optional@1.2.0': {}
 
   '@mark1russell7/optional@1.6.0': {}
@@ -5442,11 +5452,13 @@ snapshots:
 
   '@mark1russell7/quantity@0.3.0(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/rational': 0.1.3
+      '@mark1russell7/rational': 0.1.4
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/rational@0.1.3': {}
+  '@mark1russell7/rational@0.1.4':
+    dependencies:
+      '@mark1russell7/integer': 0.1.1
 
   '@mark1russell7/rigor-bench@0.2.39(esbuild@0.28.2)':
     dependencies:
@@ -5517,11 +5529,12 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.9.0(@types/react@19.3.0)(react@19.3.1)':
+  '@mark1russell7/site-pages@0.9.1(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
+      '@mark1russell7/files': 0.0.12
       '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.42
-      '@mark1russell7/text': 0.0.32
+      '@mark1russell7/text': 0.0.33
     optionalDependencies:
       '@types/react': 19.3.0
       react: 19.3.1
@@ -5540,6 +5553,8 @@ snapshots:
   '@mark1russell7/text@0.0.28': {}
 
   '@mark1russell7/text@0.0.32': {}
+
+  '@mark1russell7/text@0.0.33': {}
 
   '@mark1russell7/text@0.0.6': {}
 
