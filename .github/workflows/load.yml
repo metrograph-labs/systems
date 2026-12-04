@@ -39,7 +39,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -101,7 +101,7 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, load]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
       - uses: mark1russell7/template/.github/actions/gate-summary@06a1dbe50d3ef51e5f2187f0aa2158c2f3ae151a # main

@@ -172,10 +172,10 @@ importers:
     devDependencies:
       '@mark1russell7/api-report':
         specifier: ^0.5.0
-        version: 0.5.33
+        version: 0.5.34
       '@mark1russell7/conventions':
         specifier: ^0.64.0
-        version: 0.64.2
+        version: 0.64.4
       '@mark1russell7/cue':
         specifier: ^2.1.5
         version: 2.1.5
@@ -668,7 +668,7 @@ importers:
         version: 2.1.5
       '@mark1russell7/site-pages':
         specifier: ^0.8.0
-        version: 0.8.14
+        version: 0.8.17(@types/react@19.3.0)(react@19.3.1)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1513,8 +1513,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/api-report@0.5.33':
-    resolution: {integrity: sha512-sKhOjKpOUH9FLblmTmv+6FKNbbvVc1cum7T4kLttgtIt12oVyibg7dNz90rMhxBcRbLYXRjeyg8a8yw1Ad1T3A==}
+  '@mark1russell7/api-report@0.5.34':
+    resolution: {integrity: sha512-qkYmHxd0+oKn2akUMPp/oD+1kOOwDg47ai+VIrgxywv9951Y1aDm5XK//8qWe05ey1VVXXuzfv7ABlq43NLSnw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1533,8 +1533,8 @@ packages:
     resolution: {integrity: sha512-s2DyC8i8JhP0Ue6oG+dLUHrjwvUjz+UQrrSIViLkDdU0t+LhLChLrkRpcwr/eof62ffOSPXifLVYuzM7alEEPw==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.64.2':
-    resolution: {integrity: sha512-t5gzRfCG1boeGa1tQWL/nQIj1GZSFnEYJSOd6HdAlRRYiVhkr81GNjwY+00W54zJ6SpDrqxXUOCp51nscUQf3w==}
+  '@mark1russell7/conventions@0.64.4':
+    resolution: {integrity: sha512-RGFmT6/TJ0yutoiCfWrDBP+so+n+9RS9g13CGxnnACQu2YX4njjtfRNP8cSAD/7TplVoE9yEUkEzPQs9uJkBIg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1557,6 +1557,10 @@ packages:
 
   '@mark1russell7/optional@1.2.0':
     resolution: {integrity: sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/optional@1.6.0':
+    resolution: {integrity: sha512-IODICW4PK5rOYNA0WOOhHEWsjauGbEk95zBcq8jJdidoCmzQbORTvOXF2P8YiRW0gaQf2LndeBm5k2lrWc9zKg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/otel-ts@0.12.6':
@@ -1764,10 +1768,18 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.8.14':
-    resolution: {integrity: sha512-anPTKTWBR/jkgwkZnXGSEPkMyy+fEzKnridy4ztaRR4M2TOdFmpC35VZc4xQSVbVuFSjztDCkpt9HE7ltoevNw==}
+  '@mark1russell7/site-pages@0.8.17':
+    resolution: {integrity: sha512-NdIWRo9pF6P5eM8V1ocX/3wv7SaP/EjZQ+/JTQDlqj/WP9Ig0JdSIebdsvaNTwlf7GCm9VAgCl7ObwPOLg+c2Q==}
     engines: {node: '>=22'}
     hasBin: true
+    peerDependencies:
+      '@types/react': ^19.0.0
+      react: ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
 
   '@mark1russell7/ste-lint@0.10.0':
     resolution: {integrity: sha512-YbyLUvpeFrxTbzexnQnbaqXQTUxhFdRSI//jByjBK5fQ2MMGuxhutsiOlkEItwKB+9aoiyUBkWQkpywbt0eqow==}
@@ -5353,9 +5365,9 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/api-report@0.5.33':
+  '@mark1russell7/api-report@0.5.34':
     dependencies:
-      '@mark1russell7/conventions': 0.64.2
+      '@mark1russell7/conventions': 0.64.4
 
   '@mark1russell7/code-shape@0.0.2': {}
 
@@ -5382,7 +5394,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.64.2':
+  '@mark1russell7/conventions@0.64.4':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.32
@@ -5397,6 +5409,8 @@ snapshots:
   '@mark1russell7/files@0.0.3': {}
 
   '@mark1russell7/optional@1.2.0': {}
+
+  '@mark1russell7/optional@1.6.0': {}
 
   '@mark1russell7/otel-ts@0.12.6(87bc914c120d776fc2d8d6a920931cf7)':
     dependencies:
@@ -5503,9 +5517,13 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.8.14':
+  '@mark1russell7/site-pages@0.8.17(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.42
+    optionalDependencies:
+      '@types/react': 19.3.0
+      react: 19.3.1
 
   '@mark1russell7/ste-lint@0.10.0':
     dependencies:
