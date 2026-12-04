@@ -24,7 +24,7 @@
     "@mark1russell7/api-report": "^0.5.0",
     "@mark1russell7/conventions": "^0.64.0",
     "@mark1russell7/cue": "^2.1.5",
-    "@mark1russell7/ste-lint": "^0.10.0",
+    "@mark1russell7/ste-lint": "^0.11.0",
     "@mark1russell7/template-cli": "^0.1.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

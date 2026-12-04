@@ -180,8 +180,8 @@ importers:
         specifier: ^2.1.5
         version: 2.1.5
       '@mark1russell7/ste-lint':
-        specifier: ^0.10.0
-        version: 0.10.0
+        specifier: ^0.11.0
+        version: 0.11.0
       '@mark1russell7/template-cli':
         specifier: ^0.1.2
         version: 0.1.16
@@ -667,8 +667,8 @@ importers:
         specifier: ^2.1.5
         version: 2.1.5
       '@mark1russell7/site-pages':
-        specifier: ^0.8.0
-        version: 0.8.17(@types/react@19.3.0)(react@19.3.1)
+        specifier: ^0.9.0
+        version: 0.9.0(@types/react@19.3.0)(react@19.3.1)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1543,8 +1543,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/files@0.0.11':
-    resolution: {integrity: sha512-PWanvoQwMSepETux0fEBtbcadtwsqkUJmkhaeIfGuL+jI7DbprBi0Q0uk5hWgiDms9DoSLgIvoiRCSq9dmKjLA==}
+  '@mark1russell7/files@0.0.12':
+    resolution: {integrity: sha512-u/aUPKB5CCJNiEskNRLnF004Yf6ykdcQX0SW9lPBPMsb2BcQNUTslKxLMoXrM2GFf65MvAdlNfV34+4IiRM3fg==}
     engines: {node: '>=22'}
 
   '@mark1russell7/files@0.0.2':
@@ -1768,8 +1768,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.8.17':
-    resolution: {integrity: sha512-NdIWRo9pF6P5eM8V1ocX/3wv7SaP/EjZQ+/JTQDlqj/WP9Ig0JdSIebdsvaNTwlf7GCm9VAgCl7ObwPOLg+c2Q==}
+  '@mark1russell7/site-pages@0.9.0':
+    resolution: {integrity: sha512-/FbG4hFcsP7cOOcI6DUePpL/EzngMTy7P7EvoNyeIaBaOnt1dvSrvkvt4AB37vX6o3PoYVE69MB/tVS5jrpyAw==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -1781,8 +1781,8 @@ packages:
       react:
         optional: true
 
-  '@mark1russell7/ste-lint@0.10.0':
-    resolution: {integrity: sha512-YbyLUvpeFrxTbzexnQnbaqXQTUxhFdRSI//jByjBK5fQ2MMGuxhutsiOlkEItwKB+9aoiyUBkWQkpywbt0eqow==}
+  '@mark1russell7/ste-lint@0.11.0':
+    resolution: {integrity: sha512-rn5VROHd9sKjWGBDeAzLmE2RO5Dyl1g5rbU8RgNfH9aGmSgxAxt57cq4nerRcI71dhbh3OgmwjZZevAC3HEWng==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -5402,7 +5402,7 @@ snapshots:
 
   '@mark1russell7/cue@2.1.5': {}
 
-  '@mark1russell7/files@0.0.11': {}
+  '@mark1russell7/files@0.0.12': {}
 
   '@mark1russell7/files@0.0.2': {}
 
@@ -5517,17 +5517,18 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.8.17(@types/react@19.3.0)(react@19.3.1)':
+  '@mark1russell7/site-pages@0.9.0(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.42
+      '@mark1russell7/text': 0.0.32
     optionalDependencies:
       '@types/react': 19.3.0
       react: 19.3.1
 
-  '@mark1russell7/ste-lint@0.10.0':
+  '@mark1russell7/ste-lint@0.11.0':
     dependencies:
-      '@mark1russell7/files': 0.0.11
+      '@mark1russell7/files': 0.0.12
       typescript: 6.0.3
 
   '@mark1russell7/template-cli@0.1.16':
