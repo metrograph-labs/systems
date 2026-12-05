@@ -26,6 +26,14 @@ const ARMED = "/run/lazyfs/armed";
 const EXIT = "/run/lazyfs/exit";
 const ACKS = "/run/lazyfs/acks";
 const COMMANDS = "/run/faultfs/commands.fifo";
+/**
+ * This function writes a line to the log of the container: stderr of PID 1. The image has no packages, so the script
+ * imports no logger.
+ */
+const logLine = (line: string): void => {
+  process.stderr.write(`${line}
+`);
+};
 /** The time in ms between two reads of the mounts while LazyFS starts. */
 const MOUNT_POLL_MS = 50;
 
@@ -64,11 +72,11 @@ const waitForLazyFs = setInterval(() => {
   clearInterval(waitForLazyFs);
   faultfs = spawn("/usr/local/bin/faultfs", ["/mnt/lazy", "/mnt/disk", "-f", "-o", "allow_other"], { stdio: "inherit" });
   faultfs.on("error", (error) => {
-    console.error(`faultfs did not start: ${error.message}`);
+    logLine(`faultfs did not start: ${error.message}`);
     lazyfs.kill("SIGTERM");
   });
   faultfs.on("exit", (code, signal) => {
-    if (!ended) console.error(`faultfs ended: ${signal === null ? `code=${String(code)}` : `signal=${signal}`}`);
+    if (!ended) logLine(`faultfs ended: ${signal === null ? `code=${String(code)}` : `signal=${signal}`}`);
   });
 }, MOUNT_POLL_MS);
 
@@ -81,7 +89,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   });
 }
 lazyfs.on("error", (error) => {
-  console.error(`LazyFS did not start: ${error.message}`);
+  logLine(`LazyFS did not start: ${error.message}`);
   process.exit(1);
 });
 lazyfs.on("exit", (code, signal) => {
