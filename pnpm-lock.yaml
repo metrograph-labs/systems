@@ -287,8 +287,8 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
       ws:
-        specifier: 8.21.3
-        version: 8.21.3
+        specifier: 8.23.0
+        version: 8.23.0
 
   packages/harness:
     dependencies:
@@ -543,7 +543,7 @@ importers:
         version: 8.23.1
       ws:
         specifier: ^8.22.0
-        version: 8.22.0
+        version: 8.23.0
     devDependencies:
       '@grpc/grpc-js':
         specifier: 1.14.7
@@ -4508,8 +4508,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5962,7 +5962,7 @@ snapshots:
       '@mark1russell7/service': link:packages/service
       '@opentelemetry/api': 1.10.0
       '@types/ws': 8.18.2
-      ws: 8.22.0
+      ws: 8.23.0
       zod: 4.6.7
     transitivePeerDependencies:
       - bufferutil
@@ -8425,7 +8425,7 @@ snapshots:
 
   ws@8.21.3: {}
 
-  ws@8.22.0: {}
+  ws@8.23.0: {}
 
   xmlhttprequest-ssl@2.1.2: {}
 
