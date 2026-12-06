@@ -1,5 +1,5 @@
 import { contextOwner } from "@mark1russell7/otel-ts/context";
-import { context, isSpanContextValid, propagation, trace } from "@opentelemetry/api";
+import { context, isSpanContextValid, logs, propagation, SeverityNumber, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import type { Resource } from "@opentelemetry/resources";
 import { MeterProvider, MetricReader } from "@opentelemetry/sdk-metrics";
@@ -11,6 +11,7 @@ afterEach(() => {
   trace.disable();
   context.disable();
   propagation.disable();
+  logs.disable();
   // a test that leaves the context of otel-ts started fails here, not in the tests after it
   expect(contextOwner(), "a test left a context of otel-ts started").toBeUndefined();
 });
@@ -182,6 +183,79 @@ describe("the metrics of startTelemetry", () => {
     } finally {
       await started.shutdown();
     }
+  });
+});
+
+/** The fields of an exported log record that the tests read */
+interface CaughtRecord {
+  readonly body: unknown;
+  readonly severityNumber?: number;
+  readonly severityText?: string;
+  readonly spanContext?: { readonly traceId: string; readonly spanId: string };
+  readonly resource: { readonly attributes: Readonly<Record<string, unknown>> };
+}
+
+describe("the log records of startTelemetry", () => {
+  const env = { OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" };
+
+  it("gives the logger provider of otel-ts to the context, and none when otel-ts gives none or has no exportLoggerProvider()", () => {
+    const withLogs = (provider: string | undefined) => {
+      const otel = fakeOtel();
+      const load: Load = (specifier) =>
+        specifier === "@mark1russell7/otel-ts/node/export" ? { exportSpanProcessors: () => [], exportLoggerProvider: () => provider } : otel.load(specifier);
+      startTelemetry("api", { env }, load);
+      return otel.starts;
+    };
+    expect(withLogs("the logger provider")).toEqual([{ serviceName: "api", env, spanProcessors: [], loggerProvider: "the logger provider" }]);
+    // OTEL_LOGS_EXPORTER=none: otel-ts gives undefined, and the context gets no option loggerProvider
+    expect(withLogs(undefined)).toEqual([{ serviceName: "api", env, spanProcessors: [] }]);
+    // otel-ts before 0.12.1 has no exportLoggerProvider()
+    const old = fakeOtel();
+    startTelemetry("api", { env }, old.load);
+    expect(old.starts).toEqual([{ serviceName: "api", env, spanProcessors: [{ exporterOf: env }] }]);
+  });
+
+  it("exports a log record of the API with its severity, the ids of the active span and the service name, with the real packages", async () => {
+    const real = nodeLoad();
+    if (real === undefined) throw new Error("no loader in Node");
+    const caught: CaughtRecord[] = [];
+    // the exporter keeps its records after its shutdown: the in-memory exporter of the SDK clears them
+    const exporter = {
+      export: (records: readonly CaughtRecord[], done: (result: { code: number }) => void): void => {
+        caught.push(...records);
+        done({ code: 0 });
+      },
+      shutdown: async (): Promise<void> => {},
+    };
+    const load: Load = (specifier) => {
+      if (specifier !== "@mark1russell7/otel-ts/node/export") return real(specifier);
+      const entry = real(specifier) as { exportLoggerProvider(options: { env: object; exporter: unknown }): unknown };
+      return { exportSpanProcessors: () => [], exportLoggerProvider: ({ env: given }: { env: object }) => entry.exportLoggerProvider({ env: given, exporter }) };
+    };
+    const started = startTelemetry("api", { env }, load);
+    if (typeof started === "string") throw new Error(started);
+    let span = { traceId: "", spanId: "" };
+    try {
+      trace.getTracer("test").startActiveSpan("work", (active) => {
+        span = active.spanContext();
+        logs.getLogger("a library").emit({ severityNumber: SeverityNumber.WARN, severityText: "WARN", body: "the cache is cold" });
+        active.end();
+      });
+    } finally {
+      // the shutdown flushes the batch of the log records
+      await started.shutdown();
+    }
+    expect(isSpanContextValid({ ...span, traceFlags: 1 })).toBe(true);
+    expect(
+      caught.map((record) => ({
+        body: record.body,
+        severityNumber: record.severityNumber,
+        severityText: record.severityText,
+        traceId: record.spanContext?.traceId,
+        spanId: record.spanContext?.spanId,
+        service: record.resource.attributes["service.name"],
+      })),
+    ).toEqual([{ body: "the cache is cold", severityNumber: SeverityNumber.WARN, severityText: "WARN", traceId: span.traceId, spanId: span.spanId, service: "api" }]);
   });
 });
 

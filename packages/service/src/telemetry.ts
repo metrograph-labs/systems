@@ -7,7 +7,7 @@
 export interface TelemetryOptions {
   /**
    * This environment gives `OTEL_EXPORTER_OTLP_ENDPOINT` and the variables of the exporters. The default is
-   * `process.env`. Without an endpoint, no span and no metric leaves the process, and the exporters do not load.
+   * `process.env`. Without an endpoint, no span, no metric and no log record leaves the process, and the exporters do not load.
    */
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   /** This text is the version of the service: the resource attribute `service.version`. */
@@ -16,7 +16,7 @@ export interface TelemetryOptions {
 
 /** The telemetry that `startTelemetry` started: the lifecycle stops it in the phase `flush the output`. */
 export interface StartedTelemetry {
-  /** This method flushes the spans and the metrics, and removes the registration of the context. A second call does nothing. */
+  /** This method flushes the spans, the metrics and the log records, and removes the registration of the context. A second call does nothing. */
   shutdown(): Promise<void>;
 }
 
@@ -37,6 +37,7 @@ interface NodeContextEntry {
     readonly spanProcessors: readonly unknown[];
     readonly resourceAttributes?: Readonly<Record<string, string>>;
     readonly meterProvider?: unknown;
+    readonly loggerProvider?: unknown;
   }) => StartedTelemetry;
 }
 
@@ -44,6 +45,8 @@ interface ExportEntry {
   readonly exportSpanProcessors: (options: { readonly env: Readonly<Record<string, string | undefined>> }) => readonly unknown[];
   /** otel-ts 0.11.2 and later: the factory of the meter provider, or undefined when no metric exporter is set */
   readonly exportMeterProvider?: (options: { readonly env: Readonly<Record<string, string | undefined>> }) => unknown;
+  /** otel-ts 0.12.1 and later: the factory of the logger provider, or undefined when no log exporter is set */
+  readonly exportLoggerProvider?: (options: { readonly env: Readonly<Record<string, string | undefined>> }) => unknown;
 }
 
 /** The entry of @opentelemetry/instrumentation-runtime-node: a new instrumentation is enabled at once. */
@@ -89,7 +92,9 @@ export const nodeLoad = (node: NodeProcess | undefined = (globalThis as { proces
  *   (`"owned"`). The service then uses that context.
  *
  * With `OTEL_EXPORTER_OTLP_ENDPOINT`, the spans go to the exporters of `exportSpanProcessors()` of otel-ts. The
- * metrics go to the meter provider of `exportMeterProvider()` of otel-ts 0.11.2 and later. With that meter provider
+ * metrics go to the meter provider of `exportMeterProvider()` of otel-ts 0.11.2 and later. The log records of the API
+ * go to the logger provider of `exportLoggerProvider()` of otel-ts 0.12.1 and later. Each record has the trace id
+ * and the span id of the active span. For example, `diagnostics()` of otel-ts writes to that provider. With that meter provider
  * and the package `RUNTIME_METRICS`, the service also records the metrics of the Node runtime, for example
  * `nodejs.eventloop.delay.p99`. The shutdown stops them before it flushes the meter provider.
  */
@@ -116,11 +121,13 @@ export const startTelemetry = (
   // the exporters load only with an endpoint: without it, nothing leaves the process
   const exporting = env["OTEL_EXPORTER_OTLP_ENDPOINT"] ? (load("@mark1russell7/otel-ts/node/export") as ExportEntry) : undefined;
   const meterProvider = exporting?.exportMeterProvider?.({ env });
+  const loggerProvider = exporting?.exportLoggerProvider?.({ env });
   const started = node.startNodeContext({
     serviceName,
     env,
     spanProcessors: exporting?.exportSpanProcessors({ env }) ?? [],
     ...(meterProvider === undefined ? {} : { meterProvider }),
+    ...(loggerProvider === undefined ? {} : { loggerProvider }),
     ...(options?.version === undefined ? {} : { resourceAttributes: { "service.version": options.version } }),
   });
   if (meterProvider === undefined) return started;
