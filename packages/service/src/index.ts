@@ -169,6 +169,7 @@ export type {
 } from "./process.ts";
 export {
   EXIT_SIGNALS,
+  PARENT_POLL_MS,
   PROCESS_TRIGGERS,
   UNCAUGHT_ORIGINS,
   embeddedProcess,
