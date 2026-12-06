@@ -93,8 +93,8 @@ export const nodeLoad = (node: NodeProcess | undefined = (globalThis as { proces
  *
  * With `OTEL_EXPORTER_OTLP_ENDPOINT`, the spans go to the exporters of `exportSpanProcessors()` of otel-ts. The
  * metrics go to the meter provider of `exportMeterProvider()` of otel-ts 0.11.2 and later. The log records of the API
- * go to the logger provider of `exportLoggerProvider()` of otel-ts 0.12.1 and later, with the trace id and the span
- * id of the active span. For example, `diagnostics()` of otel-ts writes to that provider. With that meter provider
+ * go to the logger provider of `exportLoggerProvider()` of otel-ts 0.12.1 and later. Each record has the trace id
+ * and the span id of the active span. For example, `diagnostics()` of otel-ts writes to that provider. With that meter provider
  * and the package `RUNTIME_METRICS`, the service also records the metrics of the Node runtime, for example
  * `nodejs.eventloop.delay.p99`. The shutdown stops them before it flushes the meter provider.
  */
