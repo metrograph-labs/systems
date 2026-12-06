@@ -116,6 +116,7 @@ O16: build/rules.d.ts#O16
 type Operation: build/operation.d.ts#Operation
 type OperationOf: build/routes.d.ts#OperationOf
 type Outcome: build/latch.d.ts#Outcome
+PARENT_POLL_MS: build/process.d.ts#PARENT_POLL_MS
 PLATFORM_MARKS: build/lint.d.ts#PLATFORM_MARKS
 POLLER_MACHINE: build/machines.d.ts#POLLER_MACHINE
 PROCESS_TRIGGERS: build/process.d.ts#PROCESS_TRIGGERS
@@ -4471,6 +4472,9 @@ export type MessageShape = string | number | boolean | null | readonly MessageSh
   readonly [field: string]: MessageShape;
 };
 
+### build/process.d.ts#PARENT_POLL_MS
+export declare const PARENT_POLL_MS = 1e3;
+
 ### build/process.d.ts#PROCESS_TRIGGERS
 export declare const PROCESS_TRIGGERS: readonly ProcessTrigger[];
 
@@ -4479,6 +4483,8 @@ export interface ProcessHost {
   on(signal: string, handler: (message?: unknown) => void): unknown;
   off(signal: string, handler: (message?: unknown) => void): unknown;
   exit(code: number): unknown;
+  readonly ppid?: number | undefined;
+  kill?(pid: number, signal: 0): unknown;
   readonly stdin?: HostStream | undefined;
   readonly stdout?: HostStream | undefined;
   readonly stderr?: HostStream | undefined;
@@ -4494,7 +4500,7 @@ export interface ProcessPort {
 }
 
 ### build/process.d.ts#ProcessTrigger
-export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message";
+export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message" | "parent-exit";
 
 ### build/process.d.ts#UNCAUGHT_ORIGINS
 export declare const UNCAUGHT_ORIGINS: readonly UncaughtOrigin[];
