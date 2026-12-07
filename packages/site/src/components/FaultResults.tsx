@@ -5,7 +5,7 @@
  * median and the slowest reply of each run.
  */
 import type { ReactElement } from "react";
-import faults from "../data/faults-2026-10-17.json";
+import faults from "../data/faults-2026-12-07.json";
 import { duration } from "../lib/format.ts";
 import CellFrame, { code, joined, setting, sysctl } from "./CellFrame.tsx";
 
