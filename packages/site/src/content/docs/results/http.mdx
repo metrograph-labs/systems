@@ -40,10 +40,10 @@ The agent and undici take C from the hint of the server, less a buffer. The hint
 - **A crossing needs a long round trip.** With 100 ms of latency, a GET 5.95 s after the reply meets the FIN of the server in flight. Go sends the GET again on a new connection, and it gets its reply. A POST gets the end of file, because Go does not send a POST again.
 - **The borders of O01 hold for each client.** A GET 50 ms before C goes on the same connection, and a GET 50 ms after C goes on a new one. Each pool closes its connection before the server does, thus no request meets a FIN. The plan gives O01 a margin of 0.26 s at S = 6 s. The documents give a margin of a few milliseconds, and the cells agree with the documents.
 - **The pools of Node close a few milliseconds after the reply, in their bands.** The agent and undici start the idle timer after they handle the reply. Each band includes the time of handling that the calibration of the pool measured:
-  - the agent at `keepAliveTimeout 1500`, whose hint of 1 s gives C = 0, closes at 2.5 ms. Its band ends at 7.73 ms.
-  - undici at `keepAliveTimeout 2500`, whose hint of 2 s gives C = 0, closes at 5.62 ms. Its band ends at 12.18 ms.
-  - undici between C (3 s) and S (6 s) closes at 3.0078 s, and its band ends at 3.0172 s.
-  - undici at `keepAliveTimeoutThreshold 100` closes at 5.9126 s, and its band ends at 5.9201 s.
+  - the agent at `keepAliveTimeout 1500`, whose hint of 1 s gives C = 0, closes at 2.3 ms. Its band ends at 10.73 ms.
+  - undici at `keepAliveTimeout 2500`, whose hint of 2 s gives C = 0, closes at 3.61 ms. Its band ends at 15.18 ms.
+  - undici between C (3 s) and S (6 s) closes at 3.0076 s, and its band ends at 3.0202 s.
+  - undici at `keepAliveTimeoutThreshold 100` closes at 5.9104 s, and its band ends at 5.9231 s.
 
   In the first run, these 4 cells failed by 3 ms to 8 ms, because their bands had no time of handling.
 - **Go sends a GET again after a failure on a reused connection.** Its new try then meets the fault. A reset ends the request at 234 µs with `ECONNRESET`, and the new try gets `ECONNREFUSED`. An unreachable host ends the request at 3.12 s with `EHOSTUNREACH`, and the new try gets `EHOSTUNREACH` too. Behind a black hole at the router, the retransmissions give up at 6.16 s, and the dial of the new try times out at `DialTimeout`.
