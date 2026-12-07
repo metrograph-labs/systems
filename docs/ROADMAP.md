@@ -2515,7 +2515,7 @@ Each week, one round makes the site and the tracker easier to read, with a visua
 
 - **Status:** later
 - **Area:** site
-- **Depends on:** SYS-119, SYS-120, SYS-121, SYS-122, SYS-123, SYS-124
+- **Depends on:** SYS-119, SYS-120, SYS-121, SYS-122, SYS-123, SYS-124, SYS-156, SYS-157, SYS-158, SYS-159, SYS-160, SYS-161, SYS-162
 - **Waiting on:**
 - **Started:** 2026-11-02
 - **Shipped:**
@@ -2560,6 +2560,23 @@ Each step is an item, in this order:
 - SYS-120 to SYS-124 use the contract of today until the move.
 
 The next steps: SYS-120 part 2 (#567), SYS-121 part 2 (#566), SYS-122 (#569) and SYS-123 part 2 (#571) shipped on 2026-11-16. SYS-124 part 1 is the law of the egress queue. The measured values of the accept queue shipped on 2026-11-16 (#581). The measured values of the port range and the memory come next.
+
+**The atlas (Mark, 2026-12-06).** Mark asks for one visual of each concept, test, idea and part of a network. Each visual is interactive and animated, in 2D and in 3D. The visuals compose into one picture at each level, and they also show a real configuration. The levels:
+
+- The physical layer and each kind of NIC.
+- The path in the host: the ALU, the caches, MMIO, DMA and the bus master.
+- The network stack of Linux: the driver, TCP and netfilter.
+- The virtual and offloaded paths: SR-IOV, smart NICs on FPGA and the fallback of the hypervisor.
+
+Each step is an item, in this order:
+
+1. SYS-156: the atlas, its part records and its gauge of coverage.
+2. SYS-157: the physical layer and the kinds of NIC.
+3. SYS-158: the path in the host.
+4. SYS-159: the network stack of Linux.
+5. SYS-160: the virtual and offloaded paths.
+6. SYS-161: the cells, the faults and the ideas as visuals.
+7. SYS-162: real configurations.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2738,6 +2755,126 @@ Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/
 - A chart under the timeline has one row for each datagram, from its send to its departure, and what the qdisc holds at each time.
 - The presets are the settings of `EQ.1` to `EQ.7`. A test holds each outcome and each departure of the page inside the law of its cell.
 - The measured values come with the copy of the first records of the cells.
+
+### SYS-156 · The atlas: one visual for each part of a network, composed from records
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-119, SYS-122
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts.
+
+- **The levels.** The levels come from the one catalog of the layers of the stack, which the network diagnosis also uses. The atlas adds no second list of layers.
+- **The part records.** Each kind of part has one record: its level, its ports, its states and its facts, each with its source. Examples are a cable, a PHY, a ring of descriptors, a bus, a hook of netfilter, a socket and a virtual function.
+- **The marks.** Each kind of part has a 2D mark and a 3D mark on the stage of `@mark1russell7/visuals`. The two views show the same records. The 2D view is for a phone and for print. The 3D view stacks the levels.
+- **The motion.** A packet, a descriptor or an interrupt is a token that moves along the links of the parts. The tokens move on the one shared timeline of SYS-119. Thus each lens of the site plays together with the atlas.
+- **The zoom.** A reader opens a part into the parts of the next level. For example, a NIC opens into its queues, its rings and its DMA engine.
+- **The gauge of coverage.** Each concept of the docs, each cell, each fault of the labs and each part of the repository gets a visual. The gauge shows each gap, and a test holds the gauge.
+
+The general parts go to `@mark1russell7/visuals`: the marks of a part, the tokens on a path and the zoom between levels. This repository keeps the part records of the network, and their laws stay in `@mark1russell7/algebra` and `@mark1russell7/machines`.
+
+### SYS-157 · The physical layer and the kinds of NIC
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The bottom level of the atlas shows how a frame goes on a wire, and how each kind of NIC holds it.
+
+- **The media.** The media are copper, fiber, direct-attach cables and radio. The parts are the transceiver, the PHY, the SerDes lanes, the MAC and the port of a switch.
+- **The kinds of NIC.** The catalog has an onboard NIC, a PCIe NIC with many queues, an RDMA NIC, a smart NIC and a DPU. It also has the virtual NICs of Linux: virtio-net, veth, tun and tap, a bridge, macvlan, ipvlan and a bond.
+- **The features.** Each kind of NIC is one record with its features: the count of queues, RSS, the offloads and the timestamps. The same record shows a real NIC (SYS-162).
+- **The animation.** A frame becomes symbols on the wire, and the far end makes the frame again. The link negotiation sets the speed and the duplex.
+- **The faults.** The faults are a cut, errors on the line, a flap of the link and two ends with different speeds.
+
+### SYS-158 · The path in the host: the ALU, the caches, MMIO, DMA and the bus master
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156, SYS-157
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+This level shows how the data of a program goes from the memory to the NIC, and back.
+
+- **The parts.** The parts are the cores with their ALU and registers, the caches, the memory controller and the main memory. The root complex of PCIe, the BARs of the NIC in the MMIO space and the IOMMU are also parts.
+- **One send.** The program writes the data. The driver writes a descriptor into the ring, then it writes the doorbell of the NIC by MMIO. The NIC is the bus master: it reads the descriptor and the data by DMA. The NIC sends the frame and writes the completion. An MSI-X interrupt goes to a core, and NAPI frees the buffers.
+- **One receive.** The steps go in the opposite direction. The NIC writes the frame into a buffer of the ring by DMA, and NAPI gives it to the stack.
+- **The knobs.** The knobs are the size of the ring, the coalescing of the interrupts, the affinity of each IRQ and the NUMA node of the NIC.
+- **The lanes.** A lane shows the time of each step, each copy of the data and each cross between two NUMA nodes.
+
+### SYS-159 · The network stack of Linux: from the driver to the socket
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156, SYS-158, SYS-120, SYS-121, SYS-124
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+This level shows the path of a packet through the kernel, with each decision of each subsystem.
+
+- **The path in.** The parts are the driver and NAPI, GRO, XDP, the ingress hook of tc, the routing tables and the neighbour table.
+- **Netfilter.** The parts are the five hooks (prerouting, input, forward, output and postrouting), conntrack and its states, NAT, and the tables and chains of nftables and iptables. A packet token stops at each rule that it meets, and it shows the verdict.
+- **The socket.** The parts are the socket layer, the state machine of TCP and its timers, the buffers, epoll and the call of the program. The accept queue (SYS-120) and the port range (SYS-121) are lenses of this level.
+- **The path out.** The parts are GSO, the queue disciplines (SYS-124), the egress hook of tc and the driver.
+- **A real rule set.** The output of `nft -j list ruleset` becomes the chain records. Then the token follows the rules of a real host (SYS-162).
+
+### SYS-160 · The virtual and offloaded paths: SR-IOV, smart NICs on FPGA and the fallback of the hypervisor
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156, SYS-158, SYS-159
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+This level shows the paths of a guest and of a container, and the work that a NIC does in place of the host.
+
+- **SR-IOV.** The parts are the physical function, the virtual functions and the switch inside the NIC. A virtual function goes to a guest, and its traffic does not go through the hypervisor.
+- **The paths of a guest.** The paths are virtio-net, vhost, vhost-user and a virtual function.
+- **The fallback.** A guest has a virtual function and a virtio-net device in one failover device. When the virtual function goes away, the traffic goes through the hypervisor. A live migration and a reset of the NIC are two examples. When the virtual function comes back, the traffic goes back to it.
+- **Smart NICs on FPGA and DPUs.** The parts are the pipeline of match and action, the offloaded flow tables of Open vSwitch or tc, and the cores of the card. The card can also do the work of eBPF programs in place of the host. A flow that the card does not hold goes to the host on the slow path.
+- **The dataplanes of Kubernetes.** The path of one request gets these levels under its NIC layer.
+
+### SYS-161 · The cells, the faults and the ideas as visuals
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+Each test and each idea of this repository gets a place in the atlas.
+
+- **The cells.** Each cell shows the parts that it uses and its fault on the parts that the fault cuts. Its measured values stand next to the band of its law.
+- **The faults.** Each fault plan of the harness plays on the parts that it touches: a netem queue, an iptables rule or a cut link.
+- **The ideas.** An idea of the roadmap can start as a sketch: a composition of part records with no law. The page marks it as a sketch.
+
+### SYS-162 · Real configurations in the atlas
+
+- **Status:** later
+- **Area:** site
+- **Depends on:** SYS-156, SYS-159
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The atlas shows a real host or a real cluster from its records, with the same visuals as the samples.
+
+- **The inputs.** The inputs are the outputs of `ip -j link`, `ip -j route`, `ethtool --json`, `lspci -vmm`, `/sys/class/net` and `nft -j list ruleset`. The records of a cluster are inputs too.
+- **The readers.** Each reader is a pure parser of the output of one command, with no process. The probes of `@mark1russell7/netdiag` run the commands and give the facts. The records of a cluster come from the planned package `@procedures/kube`.
+- **The demo.** A recorded sample of a host and of a kind cluster gives the demo. The page operates in the browser with no server.
+- **Privacy.** The records hold no secret. The user gives the records of a host as input data, and the repository holds only samples.
+- **The test.** The composition of the sample host shows each NIC, each queue and each chain of the sample.
 
 ## The items of S3
 
