@@ -77,6 +77,11 @@ jobs:
         env:
           PROCESS_IT: "1"
         run: pnpm --filter @mark1russell7/service exec vitest run src/process-it.test.ts
+      # A holder forks HTTP workers under run() and swaps them during a keep-alive load: no request fails
+      - name: The handover of ports between real processes
+        env:
+          PROCESS_IT: "1"
+        run: pnpm --filter @mark1russell7/service exec vitest run src/handover/handover-it.test.ts
       # The install test of SYS-47 needs a systemd user manager. Linger starts it for the user of the runner.
       - name: A systemd user manager for the install test (Linux)
         if: runner.os == 'Linux'

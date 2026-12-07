@@ -1665,6 +1665,34 @@ The 4 counted runs give 4, 3, 4 and 4 false deaths of 5 pauses. This holds the l
 
 Each death comes 1.57 s to 2.40 s after the stop. 9 of the 14 claims of the prediction hit, with a Brier score of 0.1589. The miss same-four put a fixed count on the pause in the open band. The next band of a count gives a range for that pause.
 
+### SYS-156 · The handover of ports across a restart of the worker
+
+- **Status:** in progress
+- **Area:** service
+- **Depends on:** none
+- **Started:** 2026-12-07
+
+A restart of a service process refused connections for some seconds. The old process closed its port at the stop of its intake. The new process opened the port only after its start. A service that restarts for each new version of its code thus refuses connections at each release.
+
+The entry `/handover` of service `0.13.10` closes this gap:
+
+- A holder process opens each port with `pauseOnConnect`, and it gives each socket to the live worker on the IPC channel. The worker thus sees the real address of each client.
+- A swap starts the new worker first. The new worker gets the new connections after its ready message. Then the old worker gets the stop message, which the runner reads as SIGTERM.
+- After an exit of the live worker, the holder starts a new worker with a backoff. The sockets wait in a queue with a limit.
+- The holder tells the live worker when no other worker runs (`whenAlone`). A job that permits one copy only starts at that message.
+- The transport option `handover` keeps the open connections through the stop. Each later answer closes its connection, and the drain waits for each open connection.
+
+The evidence:
+
+- A first prototype on Windows gave 3 resets at the swap. The close of the server closed the idle keep-alive connections (Node 19 and later). With the option `handover`, the transport does not close an idle connection.
+- `src/handover/handover-it.test.ts` forks real workers under `run()`, with 8 keep-alive clients and two swaps. It gives 0 failed requests, and three workers answer. `process.yml` starts it on Linux and on Windows.
+
+The case against, and the answers:
+
+- A front proxy is simpler. But it hides the address of each client from the worker. The handover of the socket keeps the address.
+- The option `reusePort` of Node lets two processes open one port. But it works only on Linux and BSD, not on Windows.
+- The cluster module of Node gives sockets to its workers. But its primary process owns the life of each worker, and it has no swap with a ready message. The holder is a small part with one job.
+
 ## The systems of S1
 
 ### REDIS · Redis and R3's compiled queue
