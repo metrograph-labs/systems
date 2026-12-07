@@ -13,7 +13,7 @@ import { PORT_SEARCH_CHAIN_LARGEST, portSearchShares, portSearchSpan, timerOf } 
 import { LINUX_TCP } from "@mark1russell7/machines";
 import { format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { median } from "@mark1russell7/rigor-statistics";
-import copy from "../../data/port-range-2026-11-17.json";
+import copy from "../../data/port-range-2026-11-18.json";
 import { bandOf, memo, say, sayBand, type Band, type Fact, type Lens, type Lane, type Mark, type Measured, type Verdict } from "../lens.ts";
 import { ZERO, bandOfTimer, count, linuxTcpValues, ms, s } from "../path.ts";
 
