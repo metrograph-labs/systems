@@ -39,8 +39,8 @@ describe("the ledger of the results", () => {
   });
 
   it("counts the runs of each page as the text of the page gives them", () => {
-    // mongodb: "The cells have 638 counted runs, and no run is void"
-    expect([entryOf("mongodb").counted, entryOf("mongodb").voided]).toEqual([638, 0]);
+    // mongodb: "The cells have 637 counted runs, and 1 run is void"
+    expect([entryOf("mongodb").counted, entryOf("mongodb").voided]).toEqual([637, 1]);
     // pg: "The cells have 825 counted runs, and no run is void"
     expect([entryOf("pg").counted, entryOf("pg").voided]).toEqual([825, 0]);
     // rabbitmq: "The cells have 231 counted runs, and no run is void"
@@ -62,7 +62,7 @@ describe("the ledger of the results", () => {
 
   it("gives the kernel, the clock and the catalogs of each page", () => {
     // the gRPC page: its T03 run met the rollout of Linux 7.0 on the runners
-    expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "6.17 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 1000", "6.17 1000", "7.0 1000", "6.17 and 7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
+    expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 1000", "7.0 1000", "6.17 and 7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
     expect(entryOf("pg").tags).toEqual(["T01", "T03", "T10"]);
     expect(entryOf("rabbitmq").tags).toEqual(["T01", "T11"]);
     expect(entryOf("grpc").tags).toEqual(["T01", "T03", "T02"]);
@@ -78,6 +78,6 @@ describe("the ledger of the results", () => {
     expect([TOTAL.pages, TOTAL.cells]).toEqual([14, 541]);
     expect(TOTAL.tally).toEqual({ holds: 507, fails: 1, measured: 28, calibration: 5 });
     expect(TOTAL.tally.holds + TOTAL.tally.fails + TOTAL.tally.measured + TOTAL.tally.calibration).toBe(TOTAL.cells);
-    expect([TOTAL.first, TOTAL.last]).toEqual(["2026-10-13", "2026-11-18"]);
+    expect([TOTAL.first, TOTAL.last]).toEqual(["2026-10-13", "2026-12-07"]);
   });
 });

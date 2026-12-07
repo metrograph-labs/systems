@@ -90,7 +90,7 @@ describe("the stamps of the site", () => {
 
   it("names the study of a page in plain words", () => {
     const stamp = stampOfPage(DATA, "results/faults");
-    expect(stamp === undefined ? "" : renderDataStamp(stamp)).toContain("The measured numbers of this page are a study of redis 7.4 and kernel 6.17.0.");
+    expect(stamp === undefined ? "" : renderDataStamp(stamp)).toContain("The measured numbers of this page are a study of redis 7.4 and kernel 7.0.0.");
     expect(stampOfPage(DATA, "thesis")).toBeUndefined();
   });
 
