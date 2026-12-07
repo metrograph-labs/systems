@@ -177,6 +177,19 @@ wallClock: build/clock.chunk.d.ts#wallClock
 weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
 windowProblems: build/clock.chunk.d.ts#windowProblems
 
+## ./cron (build/cron.d.ts): names
+
+Cron: build/cron.d.ts#Cron
+CronFieldName: build/cron.d.ts#CronFieldName
+CronOptions: build/cron.d.ts#CronOptions
+CronParsed: build/cron.d.ts#CronParsed
+CronRefused: build/cron.d.ts#CronRefused
+CronResult: build/cron.d.ts#CronResult
+FireTimesOptions: build/cron.d.ts#FireTimesOptions
+fireTimes: build/cron.d.ts#fireTimes
+nextFire: build/cron.d.ts#nextFire
+parseCron: build/cron.d.ts#parseCron
+
 ## ./opening-hours (build/opening-hours.d.ts): names
 
 OpeningHoursResult: build/opening-hours.d.ts#OpeningHoursResult
@@ -531,6 +544,54 @@ declare function weekdayOfDate(date: CivilDate): number | undefined;
 
 ### build/clock.chunk.d.ts#windowProblems
 declare function windowProblems(window: TimeWindow): string[];
+
+### build/cron.d.ts#Cron
+export interface Cron {
+  readonly minutes: readonly number[];
+  readonly hours: readonly number[];
+  readonly days: readonly number[];
+  readonly months: readonly number[];
+  readonly weekdays: readonly number[];
+  readonly stars: readonly CronFieldName[];
+}
+
+### build/cron.d.ts#CronFieldName
+export type CronFieldName = "minute" | "hour" | "day" | "month" | "weekday";
+
+### build/cron.d.ts#CronOptions
+export interface CronOptions {
+  readonly zone?: string | undefined;
+}
+
+### build/cron.d.ts#CronParsed
+export interface CronParsed {
+  readonly ok: true;
+  readonly cron: Cron;
+}
+
+### build/cron.d.ts#CronRefused
+export interface CronRefused {
+  readonly ok: false;
+  readonly why: string;
+  readonly at?: number | undefined;
+}
+
+### build/cron.d.ts#CronResult
+export type CronResult = CronParsed | CronRefused;
+
+### build/cron.d.ts#FireTimesOptions
+export interface FireTimesOptions extends CronOptions {
+  readonly limit?: number | undefined;
+}
+
+### build/cron.d.ts#fireTimes
+export declare function fireTimes(cron: Cron, from: number, until: number, options?: FireTimesOptions): number[];
+
+### build/cron.d.ts#nextFire
+export declare function nextFire(cron: Cron, after: number, options?: CronOptions): number | undefined;
+
+### build/cron.d.ts#parseCron
+export declare function parseCron(text: string): CronResult;
 
 ### build/index.d.ts#EgressOutcome
 type EgressOutcome = {

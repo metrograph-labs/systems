@@ -324,6 +324,50 @@ const holidays = { PH: ["2026-12-25"] };
 nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
 ```
 
+### Cron schedules
+
+The entry `@mark1russell7/algebra/cron` reads a cron expression, and gives the fire times of its schedule. It imports only the clock entry. No function throws.
+
+| Name | What it does |
+| --- | --- |
+| `parseCron(text)` | It reads an expression of 5 fields, or a macro. It gives `{ ok: true, cron }`, or `{ ok: false, why, at }` with the reason and the index of the bad part. |
+| `Cron` | A schedule as data: the lists `minutes`, `hours`, `days`, `months` and `weekdays`, and `stars`, the fields that start with `*`. |
+| `nextFire(cron, after, { zone }?)` | It gives the first fire time after the instant, in milliseconds from 1970. A schedule with no date gives `undefined`. |
+| `fireTimes(cron, from, until, { zone, limit }?)` | It gives the fire times from `from` to `until`, without `until`. It gives at most `limit` instants, 1,000 by default. |
+
+These rules apply to an expression:
+
+- An expression has 5 fields, as in POSIX and Vixie cron. They are the minute, the hour, the day of the month, the month and the day of the week.
+- A field is `*`, a value, a range `a-b`, or a list of them with `,`. A step `/n` goes after `*` or after a range.
+- A month is `1` to `12` or `JAN` to `DEC`. A day of the week is `0` to `7` or `SUN` to `SAT`. `0` and `7` are Sunday.
+- The macros are `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight` and `@hourly`.
+- The parser refuses a field of seconds or of years, and the Quartz forms `?`, `L`, `W` and `#`.
+
+These rules apply to the fire times:
+
+- The day follows the rule of Vixie cron. With no star in the two day fields, a day in one of them is sufficient.
+- Thus `0 0 1,15 * 5` fires on the 1st, on the 15th and on each Friday.
+- With a star in one of the two day fields, the day must be in the two. A star with a step, for example `*/2`, is also a star.
+- Without `zone`, the fields are in UTC. With an IANA zone, they are the time on the wall of that zone.
+- A schedule with a star in its minute field or its hour field follows the wall clock. It does not fire at a time that the clock skips.
+- Such a schedule fires two times at a time that the clock shows two times.
+- Each other schedule has fixed times. A time that the clock skips fires at the end of the gap, one time for the gap.
+- A fixed time that the clock shows two times fires only the first time.
+- The search steps from month to day to hour to minute. A schedule with no date, for example `0 0 31 2 *`, gives `undefined`.
+
+```ts
+import { fireTimes, nextFire, parseCron } from "@mark1russell7/algebra/cron";
+
+const parsed = parseCron("30 9 * * MON-FRI");
+if (parsed.ok) {
+  // 15:00Z is 10:00 on a Friday in New York: the next fire time is Monday 2026-12-07 at 14:30Z
+  nextFire(parsed.cron, Date.parse("2026-12-04T15:00:00Z"), { zone: "America/New_York" });
+  // In UTC: 09:30Z on 2026-12-07 and on 2026-12-08
+  fireTimes(parsed.cron, Date.parse("2026-12-07T00:00:00Z"), Date.parse("2026-12-09T00:00:00Z"));
+}
+parseCron("0 0 L * *"); // { ok: false, why: 'The day of the month field has "L". The Quartz forms ...', at: 4 }
+```
+
 ## The availability of copies
 
 The entry `@mark1russell7/algebra/availability` gives the chance that copies of a service send in time, when the copies share causes of failure. Examples of causes are a provider, a region, a power feed, a network and a channel of delivery.
@@ -374,6 +418,8 @@ The root entry has the machine types, the consistency checks and the algebra. It
 | `@mark1russell7/algebra` | The machine types, the consistency checks, the algebra, `replay` and `runMachine` | No |
 | `@mark1russell7/algebra/availability` | The chance that copies with shared causes of failure send in time | No |
 | `@mark1russell7/algebra/clock` | The clock of a runtime, a fake clock for tests, and civil time | No |
+| `@mark1russell7/algebra/cron` | The parser of a cron expression, and the fire times of its schedule | No |
+| `@mark1russell7/algebra/opening-hours` | The parser of the `opening_hours` text of OpenStreetMap | No |
 | `@mark1russell7/algebra/replay` | The replay of a trace against a machine document | No |
 | `@mark1russell7/algebra/run` | The run of a live instance of a machine document | No |
 | `@mark1russell7/algebra/schema` | `machineSchema`, the schema of a machine document | Yes |
