@@ -411,6 +411,46 @@ const response = await retry(
 );
 ```
 
+## The handover of ports
+
+`@mark1russell7/service/handover` keeps the ports of a service open across a restart of its worker process. Before it, each restart refused connections for some seconds. The entry loads only `node:net` and the clock.
+
+- A holder process opens each port with `pauseOnConnect`. It gives each accepted socket to the live worker on the IPC channel. Thus the worker sees the real address of each client.
+- A swap starts the new worker first. The new worker gets the new connections after its ready message. Then the old worker gets the stop message.
+- After an exit of the live worker, the holder starts a new worker with a backoff. The sockets wait in a queue with a limit.
+- The holder tells the live worker when no other worker runs. A job that permits one copy only starts at that message (`whenAlone`).
+- The option `handover` of `httpTransport` keeps the open connections through the stop. Each later answer closes its connection. Thus a client of an idle connection does not get a reset.
+
+| Import | Gives |
+| --- | --- |
+| `@mark1russell7/service/handover` | `portHolder`, `heldListen`, `handoverReady`, `whenAlone`, `askSwap`, `HANDOVER_STOP`, `HANDOVER_KIND`, `isHandoverMessage` and their types |
+
+```ts
+// the holder process
+import { fork } from "node:child_process";
+import { portHolder } from "@mark1russell7/service/handover";
+
+const holder = portHolder({
+  listeners: { web: { host: "127.0.0.1", port: 8080 } },
+  spawn: () => fork("worker.ts"),
+  readyWithin: 120_000,
+  stopWithin: 45_000,
+});
+await holder.start();
+// later, for new code on the disk
+await holder.swap("new code");
+```
+
+```ts
+// the worker process, under run()
+import { HANDOVER_STOP, handoverReady, heldListen } from "@mark1russell7/service/handover";
+import { httpTransport } from "@mark1russell7/service/http";
+
+const web = httpTransport(createServer(), knobs, { listen: heldListen("web"), handover: true });
+// declare .trigger("ipc-message", { match: HANDOVER_STOP, as: "SIGTERM" }), then send the ready message after the start
+handoverReady();
+```
+
 ## The loop
 
 `@mark1russell7/service/loop` is the one loop core of the service. A loop starts rounds on a schedule, on a clock, with a scope for each round. The entry imports only the quantity package and the clock: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
