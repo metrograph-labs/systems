@@ -418,6 +418,7 @@ const response = await retry(
 - A holder process opens each port with `pauseOnConnect`. It gives each accepted socket to the live worker on the IPC channel. Thus the worker sees the real address of each client.
 - A swap starts the new worker first. The new worker gets the new connections after its ready message. Then the old worker gets the stop message.
 - After an exit of the live worker, the holder starts a new worker with a backoff. The sockets wait in a queue with a limit.
+- A limit: the holder does not read a socket that waits. Thus a socket stays in the queue after its client closes it, and the next worker reads its end.
 - The holder tells the live worker when no other worker runs. A job that permits one copy only starts at that message (`whenAlone`).
 - The option `handover` of `httpTransport` keeps the open connections through the stop. Each later answer closes its connection. Thus a client of an idle connection does not get a reset.
 

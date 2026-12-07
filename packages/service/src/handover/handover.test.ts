@@ -216,6 +216,22 @@ describe("the port holder", () => {
     expect(events).toContainEqual({ type: "queue-full", listener: "web" });
   });
 
+  // a limit: the holder does not read a paused socket, thus it does not see the close of its client
+  it("keeps a socket in the queue after its client closes it, and gives it to the next worker", async () => {
+    const { holder, workers, port } = make();
+    await holder.start();
+    await until(() => workers.length === 1, "the first worker");
+    const socket = connect({ host: HOST, port: port() });
+    socket.on("error", () => {});
+    await until(() => holder.waiting === 1, "a socket that waits");
+    socket.resetAndDestroy();
+    await sleep(50);
+    expect(holder.waiting).toBe(1);
+    workers[0]!.ready();
+    await until(() => workers[0]!.sockets === 1, "the closed socket at the worker");
+    expect(holder.waiting).toBe(0);
+  });
+
   it("stops: the listener closes, the sockets that wait close and each worker stops", async () => {
     const { holder, workers, port } = make();
     await holder.start();
@@ -271,6 +287,15 @@ describe("the worker side", () => {
     expect(channel.listenerCount("message")).toBe(0);
     channel.emit("message", { kind: HANDOVER_KIND, type: "socket", listener: "web" }, socket);
     expect(taken).toHaveLength(1);
+  });
+
+  it("listens on the IPC channel of the process when no channel is given, and stops at the close of the server", () => {
+    const before = process.listenerCount("message");
+    const server = new EventEmitter();
+    heldListen("web")(server);
+    expect(process.listenerCount("message")).toBe(before + 1);
+    server.emit("close");
+    expect(process.listenerCount("message")).toBe(before);
   });
 
   it("sends the ready message and the swap message, and a process with no IPC channel gives false", () => {

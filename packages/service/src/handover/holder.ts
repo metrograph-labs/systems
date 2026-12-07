@@ -79,7 +79,6 @@ interface Worker {
   state: WorkerState;
   readonly ready: Promise<boolean>;
   readonly exited: Promise<void>;
-  markReady(): void;
 }
 
 const message = (type: "stop" | "alone"): HandoverMessage => ({ kind: HANDOVER_KIND, type });
@@ -139,11 +138,8 @@ export const portHolder = (options: PortHolderOptions): PortHolder => {
       socket.destroy();
       return;
     }
+    // the holder does not read a paused socket, thus a socket stays here after its client closes it: the next worker reads the end
     queue.push({ listener, socket });
-    socket.once("close", () => {
-      const at = queue.findIndex((entry) => entry.socket === socket);
-      if (at >= 0) queue.splice(at, 1);
-    });
   };
 
   const flush = (): void => {
@@ -152,26 +148,25 @@ export const portHolder = (options: PortHolderOptions): PortHolder => {
   };
 
   const after = (ms: number): { readonly done: Promise<void>; readonly cancel: Cancel } => {
-    let cancel: Cancel = () => {};
+    const timer: { cancel?: Cancel } = {};
     const done = new Promise<void>((resolve) => {
-      cancel = clock.after(ms, resolve);
+      timer.cancel = clock.after(ms, resolve);
     });
-    return { done, cancel };
+    return { done, cancel: () => timer.cancel?.() };
   };
 
   const spawnWorker = (): Worker => {
     const channel = options.spawn();
-    let markReady: () => void = () => {};
-    let exited: () => void = () => {};
+    // the executor of a promise runs at once, thus each resolve is set before the first event
+    let settleReady: ((ok: boolean) => void) | undefined;
     const ready = new Promise<boolean>((resolve) => {
-      markReady = () => resolve(true);
-      exited = () => resolve(false);
+      settleReady = resolve;
     });
-    let markExit: () => void = () => {};
+    let markExit: (() => void) | undefined;
     const exit = new Promise<void>((resolve) => {
       markExit = resolve;
     });
-    const worker: Worker = { channel, started: clock.now(), state: "starting", ready, exited: exit, markReady: () => markReady() };
+    const worker: Worker = { channel, started: clock.now(), state: "starting", ready, exited: exit };
     workers.add(worker);
     emit({ type: "started", pid: channel.pid });
     channel.on("message", (value) => {
@@ -179,7 +174,7 @@ export const portHolder = (options: PortHolderOptions): PortHolder => {
       if (value.type === "ready" && worker.state === "starting") {
         worker.state = "ready";
         emit({ type: "ready", pid: channel.pid, ms: clock.now() - worker.started });
-        markReady();
+        settleReady?.(true);
       }
       if (value.type === "swap" && worker === live) void swap(value.reason ?? "the worker asked");
     });
@@ -187,8 +182,8 @@ export const portHolder = (options: PortHolderOptions): PortHolder => {
       const expected = worker.state === "stopping" || stopped;
       worker.state = "gone";
       workers.delete(worker);
-      exited();
-      markExit();
+      settleReady?.(false);
+      markExit?.();
       emit({ type: "exit", pid: channel.pid, code, signal, expected });
       if (worker === live) {
         live = undefined;
