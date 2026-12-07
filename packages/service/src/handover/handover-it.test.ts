@@ -14,7 +14,7 @@ import { portHolder, type HolderEvent } from "../handover.ts";
 
 const RUN = process.env["PROCESS_IT"] === "1";
 const here = dirname(fileURLToPath(import.meta.url));
-const WORKER = join(here, "..", "..", "test", "handover", "worker.mjs");
+const WORKER = join(here, "..", "..", "test", "handover", "worker.ts");
 const HOST = "127.0.0.1";
 const CLIENTS = 8;
 const sleep = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));

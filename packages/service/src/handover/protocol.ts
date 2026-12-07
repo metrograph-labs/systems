@@ -60,4 +60,4 @@ export const isHandoverMessage = (value: unknown): value is HandoverMessage => {
  * `.trigger("ipc-message", { match: HANDOVER_STOP, as: "SIGTERM" })`. Windows cannot give a child a
  * SIGTERM that the child can catch, thus the holder sends a message.
  */
-export const HANDOVER_STOP = { kind: HANDOVER_KIND, type: "stop" } as const;
+export const HANDOVER_STOP: { readonly kind: typeof HANDOVER_KIND; readonly type: "stop" } = { kind: HANDOVER_KIND, type: "stop" };

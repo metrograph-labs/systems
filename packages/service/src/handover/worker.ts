@@ -32,7 +32,7 @@ const isSocket = (value: unknown): value is Socket =>
  * timeouts of Node need that track. At the close of the server, the function stops the receipt of the sockets.
  */
 export const heldListen =
-  (name: string, channel: HolderChannel = processChannel()) =>
+  (name: string, channel: HolderChannel = processChannel()): ((server: ConnectionTarget) => void) =>
   (server: ConnectionTarget): void => {
     const receive = (message: unknown, handle?: unknown): void => {
       if (!isHandoverMessage(message) || message.type !== "socket" || message.listener !== name) return;

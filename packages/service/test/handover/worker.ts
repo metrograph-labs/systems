@@ -5,10 +5,11 @@
 import { createServer } from "node:http";
 import { HANDOVER_STOP, handoverReady, heldListen } from "../../src/handover.ts";
 import { httpTransport } from "../../src/http.ts";
+import type { Quantity } from "@mark1russell7/quantity";
 import { ephemeral, service } from "../../src/index.ts";
 
-const s = (value) => ({ value, unit: "s" });
-const ms = (value) => ({ value, unit: "ms" });
+const s = (value: number): Quantity => ({ value, unit: "s" });
+const ms = (value: number): Quantity => ({ value, unit: "ms" });
 const knobs = { server_idle_close: s(5), server_idle_sweep_interval: ms(200), server_retry_after: s(1) };
 
 const web = httpTransport(createServer(), knobs, { listen: heldListen("web"), handover: true });
