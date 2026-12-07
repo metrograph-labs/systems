@@ -12,7 +12,7 @@ import grpc from "../data/grpc-2026-10-20.json";
 import http from "../data/http-2026-11-18.json";
 import kind from "../data/kind-2026-10-18.json";
 import mongodb from "../data/mongodb-2026-12-07.json";
-import pg from "../data/pg-2026-10-19.json";
+import pg from "../data/pg-2026-12-07.json";
 import r3 from "../data/r3-2026-10-17.json";
 import rabbitmq from "../data/rabbitmq-2026-11-18.json";
 import S2 from "../data/s2-2026-10-26.json";

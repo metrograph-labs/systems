@@ -20,8 +20,8 @@ describe("the ledger of the results", () => {
     expect(tally("http")).toEqual([39, 38, 0, 1, 0]);
     // mongodb: "Each of the 58 cells holds against the prediction of the algebra"
     expect(tally("mongodb")).toEqual([58, 58, 0, 0, 0]);
-    // pg: "Each of the 75 cells holds against the prediction of the algebra"
-    expect(tally("pg")).toEqual([75, 75, 0, 0, 0]);
+    // pg: "74 of the 75 cells hold against the prediction of the algebra, and 1 fails"
+    expect(tally("pg")).toEqual([75, 74, 1, 0, 0]);
     // rabbitmq: "20 of the 21 cells hold against the prediction of the algebra, and 1 fails"
     expect(tally("rabbitmq")).toEqual([21, 20, 1, 0, 0]);
     // grpc: "Each of the 48 cells holds or is a measurement. 47 cells hold, and the race of two deadlines is a measurement"
@@ -62,7 +62,7 @@ describe("the ledger of the results", () => {
 
   it("gives the kernel, the clock and the catalogs of each page", () => {
     // the gRPC page: its T03 run met the rollout of Linux 7.0 on the runners
-    expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 1000", "7.0 1000", "6.17 and 7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
+    expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 and 7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
     expect(entryOf("pg").tags).toEqual(["T01", "T03", "T10"]);
     expect(entryOf("rabbitmq").tags).toEqual(["T01", "T11"]);
     expect(entryOf("grpc").tags).toEqual(["T01", "T03", "T02"]);
@@ -76,7 +76,7 @@ describe("the ledger of the results", () => {
 
   it("adds the pages into one total", () => {
     expect([TOTAL.pages, TOTAL.cells]).toEqual([14, 541]);
-    expect(TOTAL.tally).toEqual({ holds: 507, fails: 1, measured: 28, calibration: 5 });
+    expect(TOTAL.tally).toEqual({ holds: 506, fails: 2, measured: 28, calibration: 5 });
     expect(TOTAL.tally.holds + TOTAL.tally.fails + TOTAL.tally.measured + TOTAL.tally.calibration).toBe(TOTAL.cells);
     expect([TOTAL.first, TOTAL.last]).toEqual(["2026-10-13", "2026-12-07"]);
   });
