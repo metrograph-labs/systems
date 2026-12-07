@@ -367,15 +367,17 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
     // the headers of the active scope of the caller, read now: each try of the call sends the same ones
     const context = options.callContext;
     const scope = context?.current();
+    const method = given.method.toUpperCase();
+    // with `call` of the call context, the call has one span over each try, and the headers of that span
+    const span = context?.call?.(scope, { method, path: given.path, host: spec.host, port: spec.port });
     const call =
       context === undefined
         ? given
-        : { ...given, headers: { ...context.headers(scope), ...(scope === undefined ? {} : timeoutHeaders(scope)), ...given.headers } };
-    const method = call.method.toUpperCase();
+        : { ...given, headers: { ...(span === undefined ? context.headers(scope) : span.headers), ...(scope === undefined ? {} : timeoutHeaders(scope)), ...given.headers } };
     const named = call.operation ?? method;
     // the deadline of the scope on the clock of the client, read now: it bounds each try, and the second try too
     const scopeEnd = scope === undefined ? Number.POSITIVE_INFINITY : clock.now() + Math.max(0, scope.remaining());
-    return sendWithReissue({
+    const sent = sendWithReissue({
       clock,
       bound: Math.min(requestTimeout, scopeEnd - clock.now()),
       operation: operations[named],
@@ -383,6 +385,17 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
       attempt: (signal) => attempt({ ...call, method }, signal, scopeEnd),
       onReissue: () => record("command.reissue", status, named),
     });
+    if (span === undefined) return sent;
+    return sent.then(
+      (value) => {
+        span.end(value.outcome === "ok" ? { status: value.value.status, attempts: value.attempts } : { errorType: value.outcome, error: value.error, attempts: value.attempts });
+        return value;
+      },
+      (error: unknown) => {
+        span.end({ errorType: "_OTHER", error: String(error), attempts: 1 });
+        throw error;
+      },
+    );
   };
 
   const handle: DependencyHandle = {

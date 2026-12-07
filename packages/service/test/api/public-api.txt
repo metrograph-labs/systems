@@ -1049,19 +1049,30 @@ writeDiscovery: build/host/discovery.d.ts#writeDiscovery
 ## ./otel (build/otel.d.ts): names
 
 type CallContext: build/call-context.d.ts#CallContext
+type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
+type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
+type ClientSpan: build/call-context.d.ts#ClientSpan
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
+type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
+type ServerSpan: build/call-context.d.ts#ServerSpan
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
+TracedCallContextOptions: build/otel.d.ts#TracedCallContextOptions
+TracedRoundOptions: build/otel.d.ts#TracedRoundOptions
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
+errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/loop-metrics.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
+tracedCallContext: build/otel.d.ts#tracedCallContext
+tracedRound: build/otel.d.ts#tracedRound
 
 ## ./scope (build/scope.d.ts): names
 
@@ -1194,10 +1205,47 @@ export interface CallContext {
   run<T>(scope: Scope, fn: () => T): T;
   current(): Scope | undefined;
   headers(scope?: Scope): Record<string, string>;
+  serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
+  call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+}
+
+### build/call-context.d.ts#ClientCallFacts
+export interface ClientCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly host: string;
+  readonly port: number;
+}
+
+### build/call-context.d.ts#ClientCallOutcome
+export interface ClientCallOutcome {
+  readonly status?: number | undefined;
+  readonly errorType?: string | undefined;
+  readonly error?: string | undefined;
+  readonly attempts: number;
+}
+
+### build/call-context.d.ts#ClientSpan
+export interface ClientSpan {
+  readonly headers: Record<string, string>;
+  end(outcome: ClientCallOutcome): void;
 }
 
 ### build/call-context.d.ts#IncomingHeaders
 export type IncomingHeaders = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+### build/call-context.d.ts#ServerCallFacts
+export interface ServerCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly protocol?: string | undefined;
+}
+
+### build/call-context.d.ts#ServerSpan
+export interface ServerSpan {
+  readonly trace: unknown;
+  end(status: number | undefined): void;
+}
 
 ### build/channel.d.ts#Channel
 export declare class Channel<T> {
@@ -3895,6 +3943,9 @@ export interface LoopMetrics {
   readonly onTransition: (transition: Transition) => void;
 }
 
+### build/loop-metrics.d.ts#errorTypeOf
+export declare const errorTypeOf: (error: unknown) => string;
+
 ### build/loop-metrics.d.ts#loopErrorType
 export declare const loopErrorType: (end: RoundEnd) => string;
 
@@ -4298,6 +4349,21 @@ export interface Operation {
 ### build/operation.d.ts#mayReissue
 export declare const mayReissue: (operation: Operation, since: Quantity) => boolean;
 
+### build/otel.d.ts#SERVICE_TRACER
+export declare const SERVICE_TRACER = "@mark1russell7/service";
+
+### build/otel.d.ts#TracedCallContextOptions
+export interface TracedCallContextOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+}
+
+### build/otel.d.ts#TracedRoundOptions
+export interface TracedRoundOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly causes?: readonly (LinkSource | undefined)[] | undefined;
+}
+
 ### build/otel.d.ts#callContext
 export declare const callContext: CallContext;
 
@@ -4315,6 +4381,12 @@ export declare const traceIds: () => TraceIds | undefined;
 
 ### build/otel.d.ts#traceOf
 export declare const traceOf: (headers: IncomingHeaders, trusted: boolean) => Context;
+
+### build/otel.d.ts#tracedCallContext
+export declare const tracedCallContext: (options?: TracedCallContextOptions) => CallContext;
+
+### build/otel.d.ts#tracedRound
+export declare const tracedRound: (name: string, round: Round, options?: TracedRoundOptions) => Round;
 
 ### build/pg/client.d.ts#PgClient
 export interface PgClient extends Client<PgStep, PgJoin> {

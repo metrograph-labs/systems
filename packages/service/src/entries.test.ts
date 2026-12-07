@@ -556,15 +556,15 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 });
 
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
-  it("loads only @opentelemetry/api, the context entry of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
+  it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
-    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@opentelemetry/api"] });
-    // the context entry of otel-ts loads only the API, not the SDKs of otel-ts
+    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"] });
+    // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
   });
 
-  it("gives the source of the trace ids, the call context, the scope functions and the loop metrics, and the root gives none of them", () => {
-    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "callContext", "currentScope", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf"]);
+  it("gives the source of the trace ids, the call context, the scope functions, the loop metrics and the spans, and the root gives none of them", () => {
+    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "SERVICE_TRACER", "callContext", "currentScope", "errorTypeOf", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf", "tracedCallContext", "tracedRound"]);
     for (const name of Object.keys(otelEntry)) expect(root, name).not.toHaveProperty(name);
   });
 

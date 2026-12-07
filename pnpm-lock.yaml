@@ -555,8 +555,8 @@ importers:
         specifier: workspace:^
         version: link:../harness
       '@mark1russell7/otel-ts':
-        specifier: ^0.12.6
-        version: 0.12.6(87bc914c120d776fc2d8d6a920931cf7)
+        specifier: ^0.16.9
+        version: 0.16.9(14db2de79fbff4bbbc1b1da68b4f3fbe)
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
@@ -1567,8 +1567,8 @@ packages:
     resolution: {integrity: sha512-IODICW4PK5rOYNA0WOOhHEWsjauGbEk95zBcq8jJdidoCmzQbORTvOXF2P8YiRW0gaQf2LndeBm5k2lrWc9zKg==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/otel-ts@0.12.6':
-    resolution: {integrity: sha512-1BM4AAeIWN9mJ8p3lqMRord2S/EViCtAcn80oRv9ulnv1fO++PltpNm60Rvsr48q4IwaBdjZZ70jhVpcNB+daQ==}
+  '@mark1russell7/otel-ts@0.16.9':
+    resolution: {integrity: sha512-131bc3hscP36k8dhO2v+7g9Cb0Mt9/vSZPlBRCluRMSJcsPysTqu5dblzjjP2yLz2VDENMMmCeTn8G5vyVZYhQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@grafana/faro-web-sdk': ^2.13.0
@@ -1593,7 +1593,7 @@ packages:
       '@opentelemetry/sdk-trace': ^3.1.1
       '@opentelemetry/semantic-conventions': ^1.40.0
       async-browser-context: ^0.3.0
-      page-lifecycle-tracker: ^0.1.0
+      page-lifecycle-tracker: ^0.1.3
     peerDependenciesMeta:
       '@grafana/faro-web-sdk':
         optional: true
@@ -1795,12 +1795,12 @@ packages:
     engines: {node: '>=22.12'}
     hasBin: true
 
-  '@mark1russell7/text@0.0.21':
-    resolution: {integrity: sha512-Y0ZNBrHHeIo9LPJc0dWJrhjQUoK+PQHgotitEaJo3J6xppYPIBqJ0AXQBHjzpdoL7xUWYCqriFNe+WA/4S15KQ==}
-    engines: {node: '>=22.12'}
-
   '@mark1russell7/text@0.0.28':
     resolution: {integrity: sha512-U8yHa7xHpvb//aLjTyowHF4hksms/VKGyDKsyj+2sQcmFZWEUfluUilbhVsj7TxruMb/yv8tp65TtU8ZFAWgbw==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.30':
+    resolution: {integrity: sha512-QGryxFTutzBexpnOS/rZFs0fDpTH3XB+Vv+DbN6p87ftvnfNU4NZ/SPY0FXKUYRnoXtvq1mxgYiaCZ7faQaJgA==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.35':
@@ -3763,9 +3763,6 @@ packages:
   package-manager-detector@1.9.0:
     resolution: {integrity: sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==}
 
-  page-lifecycle-tracker@0.1.0:
-    resolution: {integrity: sha512-nhISB4DKdWYgqxWPLVIDkUCbNVjRSXrZTmviX6s8R4NplsiL2E6pzvEC/d4+DJKCgqt8j3p67W1iOLxDfgPMYQ==}
-
   pagefind@1.5.2:
     resolution: {integrity: sha512-XTUaK0hXMCu2jszWE584JGQT7y284TmMV9l/HX3rnG5uo3rHI/uHU56XTyyyPFjeWEBxECbAi0CaFDJOONtG0Q==}
     hasBin: true
@@ -5418,9 +5415,9 @@ snapshots:
 
   '@mark1russell7/optional@1.6.0': {}
 
-  '@mark1russell7/otel-ts@0.12.6(87bc914c120d776fc2d8d6a920931cf7)':
+  '@mark1russell7/otel-ts@0.16.9(14db2de79fbff4bbbc1b1da68b4f3fbe)':
     dependencies:
-      '@mark1russell7/text': 0.0.21
+      '@mark1russell7/text': 0.0.30
       '@opentelemetry/api': 1.10.0
     optionalDependencies:
       '@grafana/faro-web-sdk': 2.13.0
@@ -5444,7 +5441,6 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
       async-browser-context: 0.3.0(@opentelemetry/api@1.10.0)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
-      page-lifecycle-tracker: 0.1.0
 
   '@mark1russell7/quantity@0.3.0(zod@4.6.7)':
     dependencies:
@@ -5544,9 +5540,9 @@ snapshots:
     dependencies:
       '@clack/prompts': 1.8.1
 
-  '@mark1russell7/text@0.0.21': {}
-
   '@mark1russell7/text@0.0.28': {}
+
+  '@mark1russell7/text@0.0.30': {}
 
   '@mark1russell7/text@0.0.35': {}
 
@@ -7593,9 +7589,6 @@ snapshots:
   p-queue@10.0.0: {}
 
   package-manager-detector@1.9.0: {}
-
-  page-lifecycle-tracker@0.1.0:
-    optional: true
 
   pagefind@1.5.2:
     optionalDependencies:
