@@ -1,6 +1,6 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import { convertible, valueIn } from "@mark1russell7/quantity";
-import type { CallContext } from "../call-context.ts";
+import type { CallContext, ServerSpan } from "../call-context.ts";
 import type { IncomingMessage, Server, ServerEventMap, ServerResponse } from "node:http";
 import type { Http2Server, Http2ServerResponse, Http2Session } from "node:http2";
 import type { ListenOptions, Socket } from "node:net";
@@ -526,15 +526,29 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     work?.abort(stopped.reason);
     early?.abort(stopped.reason);
   };
-  /** This function makes the scope of a request, with the trace and the time of its headers. */
-  const openScope = (req: IncomingMessage): MountContext =>
-    parent().entry("request", `${req.method ?? "GET"} ${pathOf(req.url)}`, {
-      trace: callContext?.trace(req.headers, trustBaggage(req)),
-      identity: undefined,
-      headers: req.headers,
-      // the option keepAlive decides for each handler too, thus a handled route does not close by itself
-      facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive() },
-    });
+  /**
+   * This function makes the scope of a request, with the trace and the time of its headers. With `serve` of the call
+   * context, the request also gets its span, and the scope gets the trace of the span.
+   */
+  const openScope = (req: IncomingMessage): { readonly scope: MountContext; readonly span: ServerSpan | undefined } => {
+    const method = req.method ?? "GET";
+    const path = pathOf(req.url);
+    const incoming = callContext?.trace(req.headers, trustBaggage(req));
+    const span = callContext?.serve?.(incoming, { method, path, protocol: req.httpVersion });
+    try {
+      const scope = parent().entry("request", `${method} ${path}`, {
+        trace: span === undefined ? incoming : span.trace,
+        identity: undefined,
+        headers: req.headers,
+        // the option keepAlive decides for each handler too, thus a handled route does not close by itself
+        facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive() },
+      });
+      return { scope, span };
+    } catch (error) {
+      span?.end(undefined);
+      throw error;
+    }
+  };
   /** This function closes the scope of a request. The close of the work scope waits for it, and each error goes to `onError`. */
   const closeScope = (scope: Scope, req: IncomingMessage): void => {
     const ended = scope.close().catch((error: unknown) => report(error, req));
@@ -545,16 +559,19 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   const onRequest = (req: IncomingMessage, res: ServerResponse): void => {
     responses.add(res);
     let scope: MountContext | undefined;
+    let span: ServerSpan | undefined;
     // the bytes of an answer went: a drain after its deadline can end
     res.once("finish", settled);
     res.once("close", () => {
       responses.delete(res);
+      // a response that closed before its headers went has no status
+      span?.end(res.headersSent ? res.statusCode : undefined);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     watchHeaders(res);
     try {
-      scope = openScope(req);
+      ({ scope, span } = openScope(req));
     } catch (error) {
       // a call context or a trust function that throws: the request gets no handler
       report(error, req);
@@ -577,13 +594,16 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     if (socket.destroyed) return;
     upgraded.add(socket);
     let scope: MountContext | undefined;
+    let span: ServerSpan | undefined;
     socket.once("close", () => {
       upgraded.delete(socket);
+      // the handler of an upgrade writes its answer on the socket, thus the span has no status
+      span?.end(undefined);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     try {
-      scope = openScope(req);
+      ({ scope, span } = openScope(req));
       const context = scope;
       inScope(context, () => mount.handler(req, socket, head, context));
     } catch (error) {

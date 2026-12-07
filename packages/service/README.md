@@ -108,6 +108,11 @@ The format of a description is `mark1russell7.service/1`.
   - `httpTransport(server, knobs, { callContext })` does each handler in the scope of its request ([The HTTP edge](#the-http-edge)). The request joins the trace of `traceparent`. Its `baggage` is dropped, unless `trustBaggage(req)` gives true, for example after a token check.
   - `httpClient(name, spec, { callContext })` sends the trace headers of the active scope with each call, for example `traceparent`, and the remaining time of the scope in `timeout-ms`. A header of the call with the same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope.
   - `grpcClient(name, spec, { callContext })` sends the trace headers of the active scope in the metadata of each call. Metadata of the spec or of the call with the same name stays. The deadline of the call is the earlier of `request_timeout` and the deadline of the scope.
+- **The spans of the calls.** `callContext` also makes the spans of the HTTP calls, with the span helpers of otel-ts. `tracedCallContext({ tracer, propagateTo })` gives one with your tracer:
+  - Each request of `httpTransport` gets a SERVER span, a child of the span in its `traceparent`. The span has the name of the method, `url.path` and the status. A status of 500 or more is an error. The scope of the request holds the span, thus each span of the handler is its child.
+  - Each call of `httpClient` gets one CLIENT span over each try, a child of the active span. Its `traceparent` names that span. The span has `url.full` with no secret query values. A status of 400 or more, or a call with no response, is an error.
+  - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
+  - With no SDK, the spans do not record, and the headers name the span of the caller.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -435,6 +440,10 @@ const response = await retry(
 - **`wake()`.** It starts a round at once on each lane that waits for its period. A lane from `end` with a round in flight starts its next round at once after that round, in its settle, with no timer. A wake does not end a backoff.
 - **The stop.** `stop()` aborts and closes the scope of each round in flight. No round starts after it, and no timer of the schedule stays. A second stop gives the same promise.
 - **The scope.** The scope of a loop is a `process`, `service` or `phase` scope. An abort of it stops the loop. Without a scope, the loop makes a root scope of the kind `service` and closes it at the stop.
+- **The spans.** `tracedRound(name, round, { tracer, causes })` from `@mark1russell7/service/otel` gives a round that operates in a span:
+  - A round is not a part of its cause, thus each span starts a new trace with a link to each cause. Without `causes`, the link is the span that is active at `tracedRound()`, for example the span of the start of the service.
+  - The round operates with its scope as the active scope. Thus each span of its work is a child of the round span. Each HTTP call of its work sends the trace of that span.
+  - A round that throws, rejects or ends after its timeout sets the status ERROR, with `error.type`.
 - **The metrics.** `loopMetrics()` from `@mark1russell7/service/otel` gives a `record` and an `onTransition` for the options of `loop()`. They count the records as instruments of OpenTelemetry, with the names and units of the table below. Each metric has `loop.name` and `loop.lane`, and each failure has `error.type`: `timeout`, `blocked`, `unproved`, the class of the error, or `_OTHER`. `LOOP_BOUNDS` gives the bounds of the buckets in seconds.
 - **The loops on the core.** The heartbeat, the watchdog, the poller of the checks and the ticker of a channel are loops of this core, from `start`. Their ticks keep the grid. After a block of the event loop, the late tick comes at once, and the next tick comes at its planned time. The worker loop is a loop of this core from `end`, with `workerSchedule(knobs)`.
 
@@ -1102,7 +1111,7 @@ pnpm add @mark1russell7/service
 
 For the Redis client, the application also installs `ioredis@6`. For the PostgreSQL client, it installs `pg@8`. For the MongoDB client, it installs `mongodb@7`. For the RabbitMQ client, it installs `amqplib@2`. For the WebSocket client, it installs `ws@8`.
 
-For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` 0.11 (`0.11.1` or later). The entry loads only the context of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2.
+For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` 0.16 (`0.16.9` or later). The entry loads only the context and the span helpers of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2.
 
 ### One copy of service
 

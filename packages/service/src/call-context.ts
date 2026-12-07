@@ -30,4 +30,61 @@ export interface CallContext {
    * `/scope` gives `timeout-ms`.
    */
   headers(scope?: Scope): Record<string, string>;
+  /**
+   * This optional function opens the span of an incoming HTTP request, with the trace of `trace()` as its parent.
+   * The transport gives the trace of the result to the scope of the request. It ends the span when the response
+   * closes. Without it, the transport makes no span.
+   */
+  serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
+  /**
+   * This optional function opens the span of an outgoing HTTP request in the active scope of its caller. The client
+   * sends the headers of the result in place of `headers()`. It ends the span when the call settles, after each
+   * try. Without it, the client makes no span.
+   */
+  call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+}
+
+/** These are the facts of an incoming HTTP request, for the name and the attributes of its span. */
+export interface ServerCallFacts {
+  readonly method: string;
+  /** This text is the path of the request target, without its query. */
+  readonly path: string;
+  /** This text is the version of HTTP, for example `1.1` or `2.0`. */
+  readonly protocol?: string | undefined;
+}
+
+/** These are the facts of an outgoing HTTP request, for the name and the attributes of its span. */
+export interface ClientCallFacts {
+  readonly method: string;
+  /** This text is the request target. It can have a query. */
+  readonly path: string;
+  readonly host: string;
+  readonly port: number;
+}
+
+/** A server span is the span of one incoming request. The transport ends it one time. */
+export interface ServerSpan {
+  /** This value is the trace of the scope of the request. It holds the span. */
+  readonly trace: unknown;
+  /** This function ends the span with the status of the response, or with no status when no response went. */
+  end(status: number | undefined): void;
+}
+
+/** A client span is the span of one outgoing call, over each try. The client ends it one time. */
+export interface ClientSpan {
+  /** These are the trace headers of the call, for example `traceparent`. They are empty for a host that gets no trace. */
+  readonly headers: Record<string, string>;
+  /** This function ends the span with the outcome of the call. */
+  end(outcome: ClientCallOutcome): void;
+}
+
+/** This is the outcome of an outgoing call: the status of a response, or the error of a call with no response. */
+export interface ClientCallOutcome {
+  readonly status?: number | undefined;
+  /** This text is the kind of the error of a call with no response, for example `indeterminate`. */
+  readonly errorType?: string | undefined;
+  /** This text tells about the error of a call with no response. */
+  readonly error?: string | undefined;
+  /** This count is the number of tries of the call. */
+  readonly attempts: number;
 }
