@@ -56,8 +56,8 @@ describe("the components of the CI runs", () => {
     expect(html.slice(24, 27).map((each) => each.split('class="sy-frame').length - 1)).toEqual([8, 4, 9]);
     expect(html[26]).toContain("The queue kept each publish that it confirmed.");
     expect(html[26]).toContain("old-leader-steps-down");
-    // the border of undici at 100 ms closes 6.5 ms before the end of its band: the table gives 4 decimals from 1 s
-    expect(html[14]).toContain("5.9126 s");
+    // the border of undici at 100 ms closes 8.7 ms before the end of its band: the table gives 4 decimals from 1 s
+    expect(html[14]).toContain("5.9104 s");
     expect(html[14]).toContain("5.9191 s");
     // the mode table: each cell gives its median run, and no run of the copy disagrees
     expect(html[22]).toContain("in the median run");

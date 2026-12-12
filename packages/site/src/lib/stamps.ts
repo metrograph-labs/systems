@@ -46,9 +46,6 @@ const limit = (reason: string): DataLimit => ({ days: 30, reason, workflow: LIMI
 /** The reasons of the limits, from the first read of the 17 pages in SYS-101. */
 const OWN_CODE = limit("The subject is code of this repository, thus a change of the code can change the numbers.");
 const PINNED = limit("The engine has a pinned version, but the driver, the prober and the bands are code of this repository.");
-const CALIBRATION = limit("Stage 0 of the calibration occurs again after each change of the harness.");
-const TIMERS = limit("The rule for a void run is in the current harness.");
-const BAND = limit("The band comes from the current algebra at each build.");
 const KERNEL = limit("The subject is the kernel of the runner, and GitHub updates it. The driver, the prober and the bands are code of this repository.");
 
 /** The pages of the lab machine. Their Q cells are not in the catalog, thus no run of the current code can reproduce them. */
@@ -56,6 +53,16 @@ const HISTORY: NoAgeLimit = {
   reproduce: "These runs operated on one lab machine on kernel 6.6 at HZ 250. Their cells are not in the catalog, thus no current run can reproduce them.",
   today: "The page is a record of history and claims nothing about the current code. The page of faults has the current findings.",
 };
+
+/**
+ * The pages that show the runs of the lab machine next to a current model or rule. No current run can reproduce those
+ * runs, as for HISTORY. Thus each page gives the age of its runs, and it claims nothing about today with them. A study on
+ * the runners of GitHub can give these pages an age limit again.
+ */
+const labRecord = (today: string): NoAgeLimit => ({ reproduce: HISTORY.reproduce, today });
+const DETECTION = labRecord("The lab computes each time from the current algebra at each build. Its measured runs are a record of history, and they claim nothing about the current code.");
+const CALIBRATION = labRecord("Stage 0 operates again after each change of the harness. Thus this record claims nothing about the noise of the current harness.");
+const TIMERS = labRecord("The rule for a void run is in the current harness. These records claim nothing about the timers of the current runners.");
 
 /** The age of one page: its limit, or the reason that it has none. */
 type Age = { readonly limit: DataLimit } | { readonly noLimit: NoAgeLimit };
@@ -70,22 +77,22 @@ const study = (age: DataLimit | NoAgeLimit, ...sources: Source[]): Study => ({ s
 
 /** The data files of each page with a fixed study, by the id of the page. */
 const STUDIES: Readonly<Record<string, Study>> = {
-  "lab/detection": study(BAND, lab("harness-2026-10-08.json")),
+  "lab/detection": study(DETECTION, lab("harness-2026-10-08.json")),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
   "results/calibration": study(CALIBRATION, lab("harness-2026-10-13.json", LAB_TARGET)),
   "results/cells": study(HISTORY, lab("harness-2026-10-13.json", LAB_TARGET)),
   "results/timers": study(TIMERS, lab("harness-2026-10-13.json", LAB_TARGET)),
-  "results/faults": study(OWN_CODE, file("faults-2026-10-17.json")),
-  "results/topologies": study(OWN_CODE, file("topologies-2026-10-17.json")),
-  "results/sentinel": study(PINNED, file("sentinel-2026-10-17.json")),
-  "results/http": study(PINNED, file("http-2026-10-17.json")),
+  "results/faults": study(OWN_CODE, file("faults-2026-12-07.json")),
+  "results/topologies": study(OWN_CODE, file("topologies-2026-11-18.json")),
+  "results/sentinel": study(PINNED, file("sentinel-2026-11-18.json")),
+  "results/http": study(PINNED, file("http-2026-11-18.json")),
   "results/r3": study(OWN_CODE, file("r3-2026-10-17.json")),
-  "results/mongodb": study(PINNED, file("mongodb-2026-10-18.json")),
-  "results/pg": study(PINNED, file("pg-2026-10-19.json")),
-  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-10-19.json")),
-  "results/grpc": study(PINNED, file("grpc-2026-10-20.json")),
+  "results/mongodb": study(PINNED, file("mongodb-2026-12-07.json")),
+  "results/pg": study(PINNED, file("pg-2026-12-07.json")),
+  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-11-18.json")),
+  "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
   "results/mesh": study(PINNED, file("t15-2026-10-25.json")),
-  "results/port-range": study(KERNEL, file("port-range-2026-11-17.json")),
+  "results/port-range": study(KERNEL, file("port-range-2026-11-18.json")),
 };
 
 /**
@@ -196,7 +203,7 @@ export function siteDataStamps(folder: string): DataStamps {
 
 /** This function gives the stamp of the home page. A page with a hero does not show the title of the other pages. */
 export function homeStamp(folder: string): PageStamp {
-  return { page: "index.html", runs: [runOf(folder, lab(HOME_LAB_FILE))], study: true, limit: BAND };
+  return { page: "index.html", runs: [runOf(folder, lab(HOME_LAB_FILE))], study: true, noLimit: DETECTION };
 }
 
 /** The words of the package for a page where one study gives all the numbers, each with the words of the home page. */
