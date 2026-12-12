@@ -8,7 +8,7 @@
  * The scores of S6 for the S2 cells have their own copy too.
  */
 import type { ReactElement } from "react";
-import grpc from "../data/grpc-2026-10-20.json";
+import grpc from "../data/grpc-2026-12-07.json";
 import http from "../data/http-2026-11-18.json";
 import kind from "../data/kind-2026-10-18.json";
 import mongodb from "../data/mongodb-2026-12-07.json";

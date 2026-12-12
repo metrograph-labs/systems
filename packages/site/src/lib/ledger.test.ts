@@ -45,8 +45,8 @@ describe("the ledger of the results", () => {
     expect([entryOf("pg").counted, entryOf("pg").voided]).toEqual([825, 0]);
     // rabbitmq: "The cells have 231 counted runs, and no run is void"
     expect([entryOf("rabbitmq").counted, entryOf("rabbitmq").voided]).toEqual([231, 0]);
-    // grpc: "The cells counted 539 runs, and no run was void"
-    expect([entryOf("grpc").counted, entryOf("grpc").voided]).toEqual([539, 0]);
+    // grpc: "The cells counted 528 runs, and no run was void"
+    expect([entryOf("grpc").counted, entryOf("grpc").voided]).toEqual([528, 0]);
     // http: "No run of the 429 is void"
     expect([entryOf("http").counted + entryOf("http").voided, entryOf("http").voided]).toEqual([429, 0]);
     // faults: "No run of the 517 is void", and topologies: "no run of the 506 is void"
@@ -61,8 +61,7 @@ describe("the ledger of the results", () => {
   });
 
   it("gives the kernel, the clock and the catalogs of each page", () => {
-    // the gRPC page: its T03 run met the rollout of Linux 7.0 on the runners
-    expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 and 7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
+        expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 1000", "6.17 1000", "6.17 1000", "7.0 1000"]);
     expect(entryOf("pg").tags).toEqual(["T01", "T03", "T10"]);
     expect(entryOf("rabbitmq").tags).toEqual(["T01", "T11"]);
     expect(entryOf("grpc").tags).toEqual(["T01", "T03", "T02"]);
