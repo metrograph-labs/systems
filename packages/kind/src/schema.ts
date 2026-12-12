@@ -3,7 +3,7 @@ import type { Quantity } from "@mark1russell7/quantity";
 import { extentSchema, quantitySchema } from "@mark1russell7/quantity/schema";
 import type { Stage } from "@mark1russell7/service";
 import { z } from "zod";
-import type { EdgeProtocol, KindRun, TriggerKind } from "./cell.ts";
+import type { CellPhase, EdgeProtocol, KindRun, TriggerKind } from "./cell.ts";
 import type { KindCellRecord, KindCellRecordV1 } from "./record.ts";
 import { FORMAT, FORMAT_V1, upgrade } from "./record.ts";
 import type { Dataplane, KubeProxyMode } from "./scenario.ts";
@@ -50,6 +50,7 @@ const TRIGGERS = [
   "latency",
   "dns-blackhole",
 ] as const satisfies readonly TriggerKind[];
+const PHASES = ["setup", "warm-up", "baseline", "run"] as const satisfies readonly CellPhase[];
 const KUBE_PROXY = ["iptables", "ipvs", "nftables"] as const satisfies readonly KubeProxyMode[];
 const MODES = [...KUBE_PROXY, "cilium"] as const satisfies readonly Dataplane[];
 
@@ -117,6 +118,7 @@ const run: z.ZodType<KindRun> = z.object({
   lines: z.array(line),
   dropped: z.record(z.string(), count),
   notes: z.array(z.string()).optional(),
+  stopped: z.object({ phase: z.enum(PHASES), run: z.number().int().optional(), after: time, bound: time }).optional(),
 });
 /**
  * This schema accepts the substrate of a record (`Substrate` of the harness). The entry ./judge loads
