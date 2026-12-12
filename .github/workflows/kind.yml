@@ -25,6 +25,11 @@
 # shard of the backlog cells. The gate has 45 minutes. Thus a shard that does not end fails fast, and the job
 # still uploads its records. A dispatch of a long catalog sets a larger bound, for example -f minutes=300.
 #
+# Each cell also has a bound in each environment: 3 times its estimate (cellBound of packages/kind).
+# A cell at its bound stops, and its record tells the phase of the stop: setup, warm-up, baseline or run.
+# Then the shard goes on with the next environment. Each phase of each cell is a line of phase.ndjson
+# in the artifact. A dispatch sets another factor, for example -f bound=0.2 to see a stop.
+#
 # A runner has 4 CPUs and 16 GB. A cluster of one control plane and 2 workers idles at approximately
 # 1.2 GB and a quarter of a CPU. Thus each job makes one cluster at a time.
 name: Kind
@@ -50,6 +55,9 @@ on:
       minutes:
         description: The bound of the step The cells on each runner, in minutes (5 to 330)
         default: "36"
+      bound:
+        description: The bound of each cell in each environment, as a factor of its estimate (empty for 3)
+        default: ""
       held:
         description: The run claims that its cells hold, and it fails unless each cell has a record and holds (true or false)
         default: "false"
@@ -147,6 +155,8 @@ jobs:
       KIND_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && 'gate' || inputs.only }}
       # an empty count keeps the count of the catalog. The gate ignores it: each cell of the gate has its runs.
       KIND_RUNS: ${{ inputs.runs }}
+      # an empty factor keeps the bound of each cell at 3 times its estimate (BOUND_FACTOR)
+      KIND_BOUND: ${{ inputs.bound }}
       KIND_ENVIRONMENTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '1' || inputs.environments }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

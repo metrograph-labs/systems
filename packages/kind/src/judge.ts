@@ -9,6 +9,8 @@ export type {
   BacklogTerm,
   Backoff,
   Band,
+  CellPhase,
+  CellStop,
   Cycle,
   Declaration,
   EdgeProtocol,

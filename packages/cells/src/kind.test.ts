@@ -24,6 +24,8 @@ import { KIND_CATALOG } from "./kinds.ts";
  * - KIND_AMBIENT_WAITING, when it is not empty, is why the runner cannot do the ambient flavor of
  *   Istio: a module of istio-cni that does not load. Each ambient cell then waits with that reason.
  * - KIND_IDLE is the idle share of the CPUs that a run waits for (the default is 0.6).
+ * - KIND_BOUND is the bound of each cell in each environment, as a factor of its estimate (the default is
+ *   `BOUND_FACTOR`, 3). A cell at its bound stops, and `phase.ndjson` tells the phase of the stop.
  *
  * KIND_JUDGE=<folder> judges the raw records under a folder again with the cells of today,
  * by name, and prints the tables of a report. The calibration of the propagation changes the
@@ -36,6 +38,7 @@ const GATE = process.env["KIND_ONLY"] === KIND_GATE_NAME;
 const ONLY = new RegExp(GATE ? "." : (process.env["KIND_ONLY"] ?? "."));
 const OUT = process.env["KIND_OUT"] ?? fileURLToPath(new URL("../out/kind/", import.meta.url));
 const ENVIRONMENTS = Number(process.env["KIND_ENVIRONMENTS"] ?? 2);
+const BOUND = process.env["KIND_BOUND"] === undefined || process.env["KIND_BOUND"] === "" ? null : Number(process.env["KIND_BOUND"]);
 const RUNS = process.env["KIND_RUNS"] === undefined || process.env["KIND_RUNS"] === "" ? null : Number(process.env["KIND_RUNS"]);
 const MODES = (process.env["KIND_MODES"] ?? "iptables,ipvs,nftables,cilium").split(",").filter((mode) => mode !== "");
 const [shard, of] = (process.env["KIND_SHARD"] ?? "0/1").split("/").map(Number) as [number, number];
@@ -75,6 +78,7 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
       environments: ENVIRONMENTS,
       ...(process.env["KIND_WORK"] === undefined ? {} : { work: process.env["KIND_WORK"] }),
       ...(process.env["KIND_IDLE"] === undefined ? {} : { idle: Number(process.env["KIND_IDLE"]) }),
+      ...(BOUND === null ? {} : { bound: BOUND }),
     });
     for (const result of results) console.log(`${result.cell.name}: ${result.verdict.decision}, ${result.verdict.why}`);
     expect(results.length).toBe(selected.length);

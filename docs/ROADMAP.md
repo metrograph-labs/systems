@@ -5025,6 +5025,25 @@ The VM tier of SYS-81 had no gate. The workflow `vm.yml` started only by hand, a
 
 The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.33.
 
+### SYS-163 · Each kind cell has a bound, and a stopped cell tells its phase
+
+- **Status:** in progress
+- **Area:** catalogs
+- **Depends on:** SYS-43
+- **Started:** 2026-12-12
+- **Shipped:**
+- **Links:**
+
+The step The cells of `kind.yml` has a bound for a whole shard (SYS-43). A cell that stalls used all the time of its shard, and the step stopped with no record of that cell. Thus the next cells of the shard got no run, and no record told where the cell stopped.
+
+- **The bound.** Each cell has a bound in each environment: 3 times its estimate in one environment (`cellBound`, `BOUND_FACTOR`). The estimate is the same as the estimate of the shards. A dispatch sets another factor with `-f bound=`.
+- **The phases.** The bound covers the setup of the cluster, the deploy, the warm-up, the baseline and each counted run. The lab tells each start of a phase to `boundCell`, and each line goes to `phase.ndjson`.
+- **The stop.** At the bound, each wait of the cell stops, and the next step of the cell throws. The cell gets a void run with the field `stopped`: the phase, the counted run, the time and the bound. The verdict of the cell gives that reason.
+- **The next environment.** The other cells of the group get a void run in that environment, and the next environment starts. The lab removes the cluster when the stopped work ends, or after 30 s.
+- **The test.** `src/bound.test.ts` operates a work of three phases on a fake clock. A work past its bound gives the phase of the stop, and a work within its bound gives its value.
+
+The new exports are features, thus the release of kind is a PATCH before 1.0: 0.15.2.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions

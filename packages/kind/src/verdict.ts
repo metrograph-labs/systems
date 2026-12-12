@@ -1040,7 +1040,11 @@ export const judgeKind = (cell: KindCell, runs: readonly KindRun[]): KindVerdict
   const values = checks.flatMap((check) => (check.value === null ? [] : [check.value.value])).sort((a, b) => a - b);
   const median: Quantity | null = values.length === 0 ? null : { value: middle(values), unit: unitOf(cell.prediction) };
   const failed = checks.filter((check) => !check.ok).length;
-  if (counted.length === 0) return { decision: "void", counted: 0, voided, failed: 0, median: null, why: "no counted run", checks };
+  if (counted.length === 0) {
+    // the reason of the first void run tells why, for example the phase where the bound of the cell stopped it
+    const first = runs.find((run) => !run.warmup && run.void !== null)?.void ?? null;
+    return { decision: "void", counted: 0, voided, failed: 0, median: null, why: first === null ? "no counted run" : `no counted run, the first void: ${first}`, checks };
+  }
   if (cell.calibrates) return { decision: "calibration", counted: counted.length, voided, failed, median, why: "a calibration of the propagation", checks };
   if (cell.prediction.kind === "measured") return { decision: "measured", counted: counted.length, voided, failed: 0, median, why: cell.prediction.why, checks };
   const prediction = cell.prediction;
