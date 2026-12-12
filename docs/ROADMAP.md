@@ -5032,7 +5032,7 @@ The new exports are features, thus the release of harness is a PATCH before 1.0:
 - **Depends on:** SYS-43
 - **Started:** 2026-12-12
 - **Shipped:**
-- **Links:**
+- **Links:** [PR #793](https://github.com/metrograph-labs/systems/pull/793)
 
 The step The cells of `kind.yml` has a bound for a whole shard (SYS-43). A cell that stalls used all the time of its shard, and the step stopped with no record of that cell. Thus the next cells of the shard got no run, and no record told where the cell stopped.
 
@@ -5043,6 +5043,22 @@ The step The cells of `kind.yml` has a bound for a whole shard (SYS-43). A cell 
 - **The test.** `src/bound.test.ts` operates a work of three phases on a fake clock. A work past its bound gives the phase of the stop, and a work within its bound gives its value.
 
 The new exports are features, thus the release of kind is a PATCH before 1.0: 0.15.2.
+
+### SYS-164 · The kind lab as procedures, with a span and metrics for each phase of a cell
+
+- **Status:** later
+- **Area:** engines
+- **Depends on:** SYS-163
+- **Started:**
+- **Shipped:**
+- **Links:** [PR #793](https://github.com/metrograph-labs/systems/pull/793)
+
+The runs of the kind cells are plain functions. They have no procedure and no telemetry.
+
+- **The procedures.** The runs of a catalog become procedures of `@procedures/client`: start a run, read the phases of each cell, and read each stop.
+- **The spans.** Each phase of a cell gets a span through `@mark1russell7/otel-ts`: setup, warm-up, baseline and run. A stop at the bound is an event of the span, with its phase.
+- **The metrics.** The metrics give the duration of each phase and the count of stops, by phase and by catalog.
+- **The tests.** `captureTelemetry` of `@mark1russell7/rigor-testkit` examines the spans and the metrics. The labs operate in CI only.
 
 ## Decisions for Mark
 

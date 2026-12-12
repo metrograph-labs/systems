@@ -88,7 +88,7 @@ export const boundCell = async <T>(work: (watch: PhaseWatch) => Promise<T>, opti
       holder.work = work(watch);
       return holder.work;
     },
-    Number.MAX_SAFE_INTEGER,
+    valueIn(options.bound, "ms"),
     clock,
   );
   if (result.ok) return { ok: true, value: result.value };
