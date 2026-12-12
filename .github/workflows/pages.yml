@@ -38,3 +38,30 @@ jobs:
       statuses: read
       pages: write
       id-token: write
+
+  # A failed build of main opens an issue. The age gate of the data stamps checks each rule on main and on the
+  # schedule, so a page older than its limit fails the build here. A pull request checks only the faults that it
+  # causes (site-check in ci.yml). While the issue is open, each later failure writes its run into the issue.
+  alert:
+    needs: [pages]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue of the failed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          title="The Pages build of main fails"
+          body="The run $RUN (event $EVENT) failed at $(date -u +%Y-%m-%dT%H:%MZ). The step \"Data stamps of the measured pages\" names each page that is older than its limit. The page results/refresh of the site gives the round that refreshes each study."
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
