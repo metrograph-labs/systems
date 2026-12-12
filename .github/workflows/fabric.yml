@@ -50,7 +50,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        uses: mark1russell7/template/.github/actions/changes@0de4dcd52f8db9142a5ca694c2861fcbd2741a9a # main
         with:
           paths: |
             .github/workflows/fabric.yml
@@ -105,6 +105,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@0de4dcd52f8db9142a5ca694c2861fcbd2741a9a # main
         with:
           needs: ${{ toJSON(needs) }}
