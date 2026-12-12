@@ -79,12 +79,14 @@ describe("the stamps of the site", () => {
     const lab = readFileSync(fileURLToPath(new URL("../components/DetectionLab.tsx", import.meta.url)), "utf8");
     expect(lab).toContain(`"../data/${HOME_LAB_FILE}"`);
     expect(stamps.pages.map((page) => page.page)).toContain("index.html");
-    expect(renderDataStamp(homeStamp(DATA))).toContain("The age limit of this data is 30 days, from 2026-12-07.");
+    // the runs of the lab machine have no limit: the stamp says why, and it gives their age
+    expect(renderDataStamp(homeStamp(DATA))).toContain("thus no current run can reproduce them.");
+    expect(renderDataStamp(homeStamp(DATA))).not.toContain("The age limit of this data");
     expect(homeStamp(DATA).runs.map((run) => run.id)).toEqual([HOME_LAB_FILE]);
   });
 
   it("names only the lab on the home page, which also shows other studies", () => {
-    expect(homeStampHtml(DATA)).toContain("The runs of this lab are a study");
+    expect(homeStampHtml(DATA)).toContain("The runs of this lab are a fixed study");
     expect(homeStampHtml(DATA)).not.toContain("this page");
   });
 
