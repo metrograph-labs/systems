@@ -5239,6 +5239,8 @@ One source type, `schedule`, on the loop kernel of today. A loop and a scheduler
 
 Also: `missed` (`one`, `all` or `none`), jitter, a first delay, a time-out for each round and backoff. `singleton` takes a lease of `/authority` (SYS-166), thus only one replica runs the rounds. The poller, the heartbeat and the worker loop become presets of the source. The `queue` rule and `cron` are new: the kernel of today has `skip`, `allow` and `fail`.
 
+The parse of a cron expression and its next time in a zone exist only in `@procedures/schedule`. That package depends on service, thus service cannot import them from it. They move to the entry `/clock` of `@mark1russell7/algebra`, and `@procedures/schedule` imports them from there. Thus one cron parser serves the two packages.
+
 The test: a matrix on the test clock gives the exact starts for each `from`, `overlap`, round time and `missed`. On a change of the clock for daylight time, a time that does not exist runs one time at the next minute. A time that occurs two times runs one time.
 
 ### SYS-178 · Readiness and liveness for each node
