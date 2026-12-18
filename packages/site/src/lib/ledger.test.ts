@@ -22,8 +22,8 @@ describe("the ledger of the results", () => {
     expect(tally("mongodb")).toEqual([58, 58, 0, 0, 0]);
     // pg: "74 of the 75 cells hold against the prediction of the algebra, and 1 fails"
     expect(tally("pg")).toEqual([75, 74, 1, 0, 0]);
-    // rabbitmq: "20 of the 21 cells hold against the prediction of the algebra, and 1 fails"
-    expect(tally("rabbitmq")).toEqual([21, 20, 1, 0, 0]);
+    // rabbitmq: "Each of the 21 cells holds against the prediction of the algebra"
+    expect(tally("rabbitmq")).toEqual([21, 21, 0, 0, 0]);
     // grpc: "Each of the 48 cells holds or is a measurement. 47 cells hold, and the race of two deadlines is a measurement"
     expect(tally("grpc")).toEqual([48, 47, 0, 1, 0]);
     expect(tally("kind")).toEqual([31, 26, 0, 2, 3]);
@@ -75,8 +75,8 @@ describe("the ledger of the results", () => {
 
   it("adds the pages into one total", () => {
     expect([TOTAL.pages, TOTAL.cells]).toEqual([14, 541]);
-    expect(TOTAL.tally).toEqual({ holds: 506, fails: 2, measured: 28, calibration: 5 });
+    expect(TOTAL.tally).toEqual({ holds: 507, fails: 1, measured: 28, calibration: 5 });
     expect(TOTAL.tally.holds + TOTAL.tally.fails + TOTAL.tally.measured + TOTAL.tally.calibration).toBe(TOTAL.cells);
-    expect([TOTAL.first, TOTAL.last]).toEqual(["2026-10-13", "2026-12-07"]);
+    expect([TOTAL.first, TOTAL.last]).toEqual(["2026-10-13", "2026-12-12"]);
   });
 });
