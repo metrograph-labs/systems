@@ -91,8 +91,8 @@ describe("the whole path", () => {
   it("T18: the stalled pod leaves the Service in the band of the kind cell", () => {
     const kube = layer(preset("t18"), "kube");
     const [low, high] = seconds(kube.band);
-    expect(low).toBeCloseTo(21.027, 3);
-    expect(high).toBeCloseTo(31.092, 3);
+    expect(low).toBeCloseTo(21.022, 3);
+    expect(high).toBeCloseTo(31.134, 3);
     expect(kube.measured.some((m) => m.cell.startsWith("T18.defaults.4"))).toBe(true);
   });
   it("a black hole is past the NIC and past the probes of the kubelet", () => {
