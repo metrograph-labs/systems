@@ -360,10 +360,13 @@ export interface Authority {
 }
 
 /**
- * The instance of the machine of a process in its transitions: `<lease>#<process>@<head>`. The head is the position of the
- * log when the process opened, thus a process that restarts is a new instance.
+ * The instance of the machine of a process in its transitions: `<lease>#<process>#<open>`. The open counts the processes
+ * that opened on the same log, from 1. Thus a process that restarts is a new instance.
  */
-export const writerInstance = (lease: string, process: string, head: number): string => `${lease}#${process}@${head}`;
+export const writerInstance = (lease: string, process: string, open: number): string => `${lease}#${process}#${open}`;
+
+/** The count of the processes that opened on each log. */
+const OPENS = new WeakMap<AuthorityLog, number>();
 
 /** This function gives the id of an event. The id is a JSON array, thus no two parts can join into the same text. */
 const idOf = (...parts: readonly (string | number)[]): string => JSON.stringify(parts);
@@ -382,7 +385,9 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   if (arbiter.kind === "inline") throw new RangeError(`the lease ${lease} is inline: the arbiter of its parent splits it`);
   const domain = new Map(domainOf(tree, lease).map((each) => [each.id, each]));
   const now = options.now ?? (() => new Date().toISOString());
-  const instance = writerInstance(lease, process, log.head());
+  const opened = (OPENS.get(log) ?? 0) + 1;
+  OPENS.set(log, opened);
+  const instance = writerInstance(lease, process, opened);
 
   let epoch = 0;
   let writer: string | undefined;

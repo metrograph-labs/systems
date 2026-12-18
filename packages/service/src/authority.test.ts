@@ -172,7 +172,7 @@ describe("a local arbiter: one process, and a restart takes the next epoch", () 
       ["grant", 2],
     ]);
     expect(replay(AUTHORITY_MACHINES.writer, transitions)).toEqual([]);
-    expect(transitions.map((each) => `${each.instance} ${each.from}>${each.to}`)).toContain("vm#vm@0 writing>fenced");
+    expect(transitions.map((each) => `${each.instance} ${each.from}>${each.to}`)).toContain("vm#vm#1 writing>fenced");
   });
 
   it("refuses a start of a process on another machine, and an inline lease has no process", () => {
