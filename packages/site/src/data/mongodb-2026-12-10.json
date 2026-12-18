@@ -1,0 +1,2979 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness",
+  "ranAt": "2026-12-10",
+  "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "mongo:9.0.4",
+  "client": "mongodb 7.7.0 on Node 24.21.0",
+  "cells": [
+    {
+      "plan": "T01.defaults.1",
+      "catalog": "T01",
+      "name": "blackhole, a write in flight",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.001859,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.002568, 40.002359, 40.000853, 40.001428, 40.002772, 40.002301],
+        [40.001763, 40.002936, 40.001859, 40.001453, 40.000914]
+      ],
+      "warmups": [40.00177, 40.002037],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.40",
+      "catalog": "T01",
+      "name": "rst, a write in flight",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the request meets a reset with ECONNRESET. The band is 0 s to 2 ms after the send of the request. Then the server selection of the retry times out with MongoServerSelectionError: 30 s to 30.022 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.001267,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 1.27 ms, and its interval is 1.17 ms to 1.5 ms.",
+      "runs": [
+        [0.001269, 0.001213, 0.001397, 0.001192, 0.001171, 0.001266],
+        [0.001503, 0.001431, 0.001551, 0.001267, 0.001152]
+      ],
+      "warmups": [0.001172, 0.001426],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.41",
+      "catalog": "T01",
+      "name": "fin, idle",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the stream of the monitor ends with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000006,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 6 µs, and its interval is 4 µs to 7 µs.",
+      "runs": [
+        [0.000006],
+        [0.000006],
+        [0.000004],
+        [0.000006],
+        [0.000005],
+        [0.000007],
+        [0.000004],
+        [0.000016],
+        [0.000006],
+        [0.000005],
+        [0.000005]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.42",
+      "catalog": "T01",
+      "name": "unreachable-host, idle",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 129.999,
+        "high": 134.736,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of the kernel ends the idle socket of the pool with ETIMEDOUT. The band is 129.999 s to 134.736 s after the last segment on its socket. Then the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError: 49.999 s to 50.033 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 129.995,
+        "high": 134.74
+      },
+      "median": 133.211099,
+      "why": "11 of the 11 counted runs are in the band of 129.995 s to 134.74 s. The median is 133.211 s, and its interval is 132.716 s to 133.533 s.",
+      "runs": [
+        [132.870048, 133.030023, 133.211099, 133.380017, 133.532771, 132.716085],
+        [133.214831, 133.405011, 133.559012, 132.696747, 132.916855]
+      ],
+      "warmups": [134.282115, 131.700156],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.43",
+      "catalog": "T01",
+      "name": "freeze-process, a write in flight",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002571,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.003 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.001289, 40.003327, 40.002571, 40.002492, 40.003083, 40.002452],
+        [40.00129, 40.003209, 40.002923, 40.002688, 40.001834]
+      ],
+      "warmups": [40.001868, 40.002554],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.44",
+      "catalog": "T01",
+      "name": "a 1 s stall, a write in flight",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.659832,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.66 s, and its interval is 1.649 s to 1.663 s.",
+      "runs": [
+        [1.648782, 1.660736, 1.659774, 1.646038, 1.648803, 1.677259],
+        [1.652296, 1.662923, 1.660901, 1.659832, 1.663338]
+      ],
+      "warmups": [1.658827, 1.665091],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.45",
+      "catalog": "T01",
+      "name": "event:idle, no fault for 200 s",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 200,
+        "text": "The algebra predicts that nothing detects the fault in a window of 200 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 200 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.defaults.47",
+      "catalog": "T01",
+      "name": "rst at connect: the member refuses before the client starts",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 30,
+        "high": 30.01,
+        "window": null,
+        "text": "The algebra predicts that the first server selection times out with MongoServerSelectionError. The band is 30 s to 30.01 s after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.996,
+        "high": 30.014
+      },
+      "median": 30.006269,
+      "why": "11 of the 11 counted runs are in the band of 29.996 s to 30.014 s. The median is 30.006 s, and its interval is 30.005 s to 30.006 s.",
+      "runs": [
+        [30.006445, 30.006473, 30.005331, 30.0065, 30.006052, 30.006147],
+        [30.006269, 30.005637, 30.006566, 30.006444, 30.005276]
+      ],
+      "warmups": [30.00579, 30.005899],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.19",
+      "catalog": "T01",
+      "name": "blackhole, idle, keepAliveInitialDelay 258 s, below a level of the timer wheel",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 267.999,
+        "high": 272.736,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of the kernel ends the idle socket of the pool with ETIMEDOUT. The band is 267.999 s to 272.736 s after the last segment on its socket. Then the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError: 39.999 s to 40.011 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 267.995,
+        "high": 272.74
+      },
+      "median": 268.712038,
+      "why": "11 of the 11 counted runs are in the band of 267.995 s to 272.74 s. The median is 268.712 s, and its interval is 268.368 s to 272.135 s.",
+      "runs": [
+        [268.532207, 268.838246, 272.265195, 268.6572, 272.041132, 268.362247],
+        [268.622218, 272.079214, 268.368192, 268.712038, 272.135009]
+      ],
+      "warmups": [270.910272, 272.031164],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.20",
+      "catalog": "T01",
+      "name": "blackhole, idle, keepAliveInitialDelay 260 s, above a level of the timer wheel",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 269.999,
+        "high": 303.408,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of the kernel ends the idle socket of the pool with ETIMEDOUT. The band is 269.999 s to 303.408 s after the last segment on its socket. Then the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError: 39.999 s to 40.011 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 269.995,
+        "high": 303.412
+      },
+      "median": 293.094937,
+      "why": "11 of the 11 counted runs are in the band of 269.995 s to 303.412 s. The median is 293.095 s, and its interval is 292.446 s to 293.253 s.",
+      "runs": [
+        [293.252977, 293.226038, 293.127111, 293.000019, 292.917023, 292.839619],
+        [292.445956, 292.36099, 293.271937, 293.180148, 293.094937]
+      ],
+      "warmups": [280.994164, 287.205708],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.21",
+      "catalog": "T01",
+      "name": "blackhole, a write in flight, keepAliveInitialDelay 27 s: the keepalive ends the monitor's stream before its write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 36.999,
+        "high": 38.152,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of the kernel ends the socket of the monitor, and the monitor writes the server off with ETIMEDOUT. The band is 36.999 s to 38.152 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 76.999 s to 78.183 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 106.999 s to 108.203 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 36.995,
+        "high": 38.156
+      },
+      "median": 37.253049,
+      "why": "11 of the 11 counted runs are in the band of 36.995 s to 38.156 s. The median is 37.253 s, and its interval is 37.229 s to 37.281 s.",
+      "runs": [
+        [37.241018, 37.280996, 37.22506, 37.236012, 37.253049, 37.274006],
+        [37.228983, 37.265003, 37.284026, 37.247017, 37.257062]
+      ],
+      "warmups": [37.251025, 37.239056],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.22",
+      "catalog": "T01",
+      "name": "blackhole, a write in flight, keepAliveInitialDelay 31 s: the write-off comes before the keepalive",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002255,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.00202, 40.002119, 40.002936, 40.002255, 40.002687, 40.001448],
+        [40.001386, 40.002585, 40.002267, 40.001088, 40.002858]
+      ],
+      "warmups": [40.002289, 40.002797],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.51",
+      "catalog": "T01",
+      "name": "blackhole, a write in flight, tcp_retries2 = 5: the kernel gives up before the monitor's write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 12.6,
+        "high": 26.752,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions ends the socket of the request with ETIMEDOUT. The band is 12.6 s to 26.752 s after the first retransmission of the RTO timer. Then the server selection of the retry times out with MongoServerSelectionError: 42.6 s to 56.772 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 12.596,
+        "high": 26.756
+      },
+      "median": 12.799962,
+      "why": "11 of the 11 counted runs are in the band of 12.596 s to 26.756 s. The median is 12.8 s, and its interval is 12.64 s to 12.944 s.",
+      "runs": [
+        [12.608038, 12.704022, 12.799962, 12.848008, 12.920002, 13.009138],
+        [12.640004, 12.719991, 12.776025, 12.880051, 12.944012]
+      ],
+      "warmups": [12.792094, 12.815996],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.52",
+      "catalog": "T01",
+      "name": "blackhole, a write in flight, tcp_retries2 = 7: the monitor's write-off comes first",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002573,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.003 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.003063, 40.002179, 40.003123, 40.001992, 40.002573, 40.002356],
+        [40.001464, 40.00319, 40.001345, 40.002893, 40.00304]
+      ],
+      "warmups": [40.003131, 40.002589],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.59",
+      "catalog": "T01",
+      "name": "freeze-process 29 s, a write in flight: inside the write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "replies",
+        "low": 29,
+        "high": 29.112,
+        "window": 39,
+        "text": "The algebra predicts that nothing detects the fault, and that the reply comes back. The band of the reply is 29 s to 29.112 s after the fault. The prediction has no heartbeat-failed event of the monitor or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 28.996,
+        "high": 29.116
+      },
+      "median": 29.005543,
+      "why": "11 of the 11 counted runs are in the band of 28.996 s to 29.116 s. The median is 29.006 s, and its interval is 29.005 s to 29.007 s.",
+      "runs": [
+        [29.005537, 29.005246, 29.007186, 29.005034, 29.005543, 29.004569],
+        [29.006462, 29.005609, 29.00605, 29.004745, 29.006704]
+      ],
+      "warmups": [29.007754, 29.006369],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.60",
+      "catalog": "T01",
+      "name": "freeze-process 41 s, a write in flight: outside the write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the retry lands when the fault lifts: 41 s to 41.138 s after the fault. The prediction has no failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.00204,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.00174, 40.002499, 40.002903, 40.001927, 40.001707, 40.00144],
+        [40.002362, 40.00138, 40.00204, 40.002564, 40.003003]
+      ],
+      "warmups": [40.002822, 40.001018],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.67",
+      "catalog": "T01",
+      "name": "freeze-process 59 s, a write in flight: the retry lands inside serverSelectionTimeoutMS",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the retry lands when the fault lifts: 59 s to 59.138 s after the fault. The prediction has no failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002452,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.002468, 40.001454, 40.001845, 40.002452, 40.001049, 40.002461],
+        [40.003053, 40.00256, 40.002009, 40.002208, 40.002486]
+      ],
+      "warmups": [40.001467, 40.002227],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.68",
+      "catalog": "T01",
+      "name": "freeze-process 71 s, a write in flight: the retry's selection times out first",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002564,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.003 s, and its interval is 40.002 s to 40.003 s.",
+      "runs": [
+        [40.002797, 40.002564, 40.001475, 40.002058, 40.002874, 40.001951],
+        [40.001701, 40.003111, 40.003348, 40.003213, 40.001604]
+      ],
+      "warmups": [40.001393, 40.002934],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.75",
+      "catalog": "T01",
+      "name": "freeze-process 4.5 s, a write in flight, heartbeatFrequencyMS 2000 and connectTimeoutMS 5000: inside the write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "replies",
+        "low": 4.5,
+        "high": 4.612,
+        "window": 14.5,
+        "text": "The algebra predicts that nothing detects the fault, and that the reply comes back. The band of the reply is 4.5 s to 4.612 s after the fault. The prediction has no heartbeat-failed event of the monitor or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.496,
+        "high": 4.616
+      },
+      "median": 4.50526,
+      "why": "11 of the 11 counted runs are in the band of 4.496 s to 4.616 s. The median is 4.505 s, and its interval is 4.505 s to 4.506 s.",
+      "runs": [
+        [4.504969, 4.505174, 4.506487, 4.505002, 4.504831, 4.50526],
+        [4.505514, 4.504303, 4.50557, 4.505437, 4.505307]
+      ],
+      "warmups": [4.506277, 4.505749],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.76",
+      "catalog": "T01",
+      "name": "freeze-process 7.5 s, a write in flight, heartbeatFrequencyMS 2000 and connectTimeoutMS 5000: outside the write-off",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 6.999,
+        "high": 7.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 6.999 s to 7.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 6.999 s to 7.021 s after the last segment on its socket. Then the retry lands when the fault lifts: 7.5 s to 7.638 s after the fault. The prediction has no failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.995,
+        "high": 7.015
+      },
+      "median": 7.001896,
+      "why": "11 of the 11 counted runs are in the band of 6.995 s to 7.015 s. The median is 7.002 s, and its interval is 7.001 s to 7.003 s.",
+      "runs": [
+        [7.002162, 7.001735, 7.001989, 7.001445, 7.001294, 7.001896],
+        [7.003221, 7.00169, 7.003216, 7.001811, 7.00278]
+      ],
+      "warmups": [7.001879, 7.002228],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.215",
+      "catalog": "T01",
+      "name": "freeze-process 60 s, a write in flight, connectTimeoutMS 1000: the monitor's hello has a timeout",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 10.999 s to 11.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 10.999 s to 11.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 40.999 s to 41.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.015
+      },
+      "median": 11.002176,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.015 s. The median is 11.002 s, and its interval is 11.002 s to 11.003 s.",
+      "runs": [
+        [11.001602, 11.001838, 11.002176, 11.002022, 11.00189, 11.002679],
+        [11.002408, 11.00257, 11.002877, 11.001838, 11.002377]
+      ],
+      "warmups": [11.002228, 11.001742],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.216",
+      "catalog": "T01",
+      "name": "freeze-process 60 s, a write in flight, connectTimeoutMS 0: the monitor's hello has no timeout",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no heartbeat-failed event of the monitor or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.221",
+      "catalog": "T01",
+      "name": "blackhole before the client starts, serverSelectionTimeoutMS 25000: the selection ends before the connect timeout",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 25,
+        "high": 25.01,
+        "window": null,
+        "text": "The algebra predicts that the first server selection times out with MongoServerSelectionError. The band is 25 s to 25.01 s after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 24.996,
+        "high": 25.014
+      },
+      "median": 25.006372,
+      "why": "11 of the 11 counted runs are in the band of 24.996 s to 25.014 s. The median is 25.006 s, and its interval is 25.005 s to 25.007 s.",
+      "runs": [
+        [25.006384, 25.005934, 25.005681, 25.006794, 25.005283, 25.007161],
+        [25.005465, 25.006333, 25.006633, 25.006864, 25.006372]
+      ],
+      "warmups": [25.006305, 25.00679],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.222",
+      "catalog": "T01",
+      "name": "blackhole before the client starts, serverSelectionTimeoutMS 35000: the connect times out first",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 35,
+        "high": 35.01,
+        "window": null,
+        "text": "The algebra predicts that the first server selection times out after the connect of the monitor with MongoServerSelectionError. The band is 35 s to 35.01 s after the start of the client. Then the first connect of the monitor times out with MongoNetworkTimeoutError: 30 s to 30.011 s after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 34.996,
+        "high": 35.014
+      },
+      "median": 35.005903,
+      "why": "11 of the 11 counted runs are in the band of 34.996 s to 35.014 s. The median is 35.006 s, and its interval is 35.005 s to 35.006 s.",
+      "runs": [
+        [35.006122, 35.005996, 35.005415, 35.006466, 35.005903, 35.004966],
+        [35.006382, 35.005652, 35.006214, 35.005763, 35.005607]
+      ],
+      "warmups": [35.00593, 35.006533],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.1",
+      "catalog": "T03",
+      "name": "middlebox-forget, idle for 400 s, AWS NAT form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 400,
+        "text": "The algebra predicts that nothing detects the fault in a window of 400 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 400 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.2",
+      "catalog": "T03",
+      "name": "blackhole at the router, a write in flight, Azure NAT form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002365,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.002389, 40.002365, 40.002575, 40.002752, 40.002239, 40.002764],
+        [40.002097, 40.002184, 40.001456, 40.002747, 40.001493]
+      ],
+      "warmups": [40.003246, 40.001909],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.3",
+      "catalog": "T03",
+      "name": "unreachable-host at the router, idle, Azure LB with TCP reset",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 129.999,
+        "high": 134.736,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of the kernel ends the idle socket of the pool with ETIMEDOUT. The band is 129.999 s to 134.736 s after the last segment on its socket. Then the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError: 49.999 s to 50.033 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 129.995,
+        "high": 134.74
+      },
+      "median": 133.212168,
+      "why": "11 of the 11 counted runs are in the band of 129.995 s to 134.74 s. The median is 133.212 s, and its interval is 132.741 s to 133.53 s.",
+      "runs": [
+        [133.037269, 133.212168, 133.351168, 133.530172, 132.705873, 132.880183],
+        [133.085916, 133.2343, 133.398171, 133.566219, 132.741246]
+      ],
+      "warmups": [131.582271, 131.65825],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.4",
+      "catalog": "T03",
+      "name": "mtu-blackhole at the router, a read of a 2 MB document, GCP firewall form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.5",
+      "catalog": "T03",
+      "name": "a 1 s stall at the router, a write in flight, a plain router",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.651834,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.652 s, and its interval is 1.644 s to 1.656 s.",
+      "runs": [
+        [1.651925, 1.654538, 1.646393, 1.651834, 1.655827, 1.645997],
+        [1.654255, 1.659767, 1.648988, 1.644214, 1.633664]
+      ],
+      "warmups": [1.661083, 1.667094],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.28",
+      "catalog": "T03",
+      "name": "blackhole at the router, mongod's socket for an idle pool connection, AWS NAT form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 308.999,
+        "high": 342.344,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of mongod ends its socket of the pool connection with ETIMEDOUT. The band is 308.999 s to 342.344 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 308.995,
+        "high": 342.348
+      },
+      "median": 325.438002,
+      "why": "11 of the 11 counted runs are in the band of 308.995 s to 342.348 s. The median is 325.438 s, and its interval is 325.115 s to 325.794 s.",
+      "runs": [
+        [325.696001, 325.407018, 325.115005, 325.794, 325.438002, 325.08903],
+        [325.523996, 325.213986, 325.872006, 325.594005, 325.229013]
+      ],
+      "warmups": [316.686006, 319.464999],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.38",
+      "catalog": "T03",
+      "name": "rst at the router, a write in flight, GCP firewall form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the request meets a reset with ECONNRESET. The band is 0 s to 2 ms after the send of the request. Then the server selection of the retry times out with MongoServerSelectionError: 30 s to 30.022 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000996,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 996 µs, and its interval is 845 µs to 1.33 ms.",
+      "runs": [
+        [0.001198, 0.00082, 0.000996, 0.001332, 0.000998, 0.000845],
+        [0.00098, 0.000954, 0.001268, 0.001425, 0.000984]
+      ],
+      "warmups": [0.000979, 0.000973],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.39",
+      "catalog": "T03",
+      "name": "simplex-to-client at the router, a write in flight, GCP firewall form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.999,
+        "high": 40.011,
+        "window": null,
+        "text": "The algebra predicts that the monitor writes the server off at the timeout of its stream with MongoNetworkTimeoutError. The band is 39.999 s to 40.011 s after the last segment on its socket. Then the pool interrupts the operation in flight with PoolClearedOnNetworkError: 39.999 s to 40.021 s after the last segment on its socket. Then the server selection of the retry times out with MongoServerSelectionError: 69.999 s to 70.041 s after the last segment on its socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.995,
+        "high": 40.015
+      },
+      "median": 40.002497,
+      "why": "11 of the 11 counted runs are in the band of 39.995 s to 40.015 s. The median is 40.002 s, and its interval is 40.001 s to 40.003 s.",
+      "runs": [
+        [40.002664, 40.001803, 40.002609, 40.002171, 40.002723, 40.001147],
+        [40.003275, 40.002579, 40.000997, 40.002497, 40.002458]
+      ],
+      "warmups": [40.002583, 40.002469],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.defaults.41",
+      "catalog": "T03",
+      "name": "fin, idle, Azure NAT form",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the stream of the monitor ends with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.00001,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 10 µs, and its interval is 9 µs to 11 µs.",
+      "runs": [
+        [0.00001],
+        [0.00001],
+        [0.000011],
+        [0.00001],
+        [0.000011],
+        [0.00001],
+        [0.00001],
+        [0.000009],
+        [0.000012],
+        [0.00001],
+        [0.000009]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.7",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 11 s, reset-both at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.8",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 13 s, reset-both at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 12,
+        "high": 12.136,
+        "window": null,
+        "text": "The algebra predicts that the router forgets the flow and resets the two ends with ECONNRESET. The band is 12 s to 12.136 s after the last segment on its socket. The prediction has no heartbeat-failed event of the monitor after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 11.996,
+        "high": 12.14
+      },
+      "median": 12.053927,
+      "why": "11 of the 11 counted runs are in the band of 11.996 s to 12.14 s. The median is 12.054 s, and its interval is 12.043 s to 12.063 s.",
+      "runs": [
+        [12.0432, 12.070443, 12.048339, 12.042803, 12.053927, 12.0607],
+        [12.046041, 12.048233, 12.05601, 12.058017, 12.062915]
+      ],
+      "warmups": [12.080885, 12.046885],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.9",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 11 s, reset-next at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.10",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 13 s, reset-next at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 12.999,
+        "high": 13.514,
+        "window": null,
+        "text": "The algebra predicts that the first keepalive probe meets the reset of the router with ECONNRESET. The band is 12.999 s to 13.514 s after the last segment on its socket. The prediction has no heartbeat-failed event of the monitor after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 12.995,
+        "high": 13.518
+      },
+      "median": 13.233406,
+      "why": "11 of the 11 counted runs are in the band of 12.995 s to 13.518 s. The median is 13.233 s, and its interval is 13.111 s to 13.415 s.",
+      "runs": [
+        [13.414628, 13.233406, 13.110638, 13.438679, 13.313619, 13.134676],
+        [13.199576, 13.068356, 13.389544, 13.254684, 13.120673]
+      ],
+      "warmups": [13.262658, 13.086594],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.11",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 11 s, silent-drop at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T03.border-off.12",
+      "catalog": "T03",
+      "name": "middlebox-forget, an idle pool connection, keepAliveInitialDelay 13 s, silent-drop at 12 s",
+      "group": "T03",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 22.999,
+        "high": 24.152,
+        "window": null,
+        "text": "The algebra predicts that the keepalive probes get no answer, and the keepalive of the kernel gives up with ETIMEDOUT. The band is 22.999 s to 24.152 s after the last segment on its socket. The prediction has no heartbeat-failed event of the monitor after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 22.995,
+        "high": 24.156
+      },
+      "median": 23.44998,
+      "why": "11 of the 11 counted runs are in the band of 22.995 s to 24.156 s. The median is 23.45 s, and its interval is 23.318 s to 23.643 s.",
+      "runs": [
+        [23.44998, 23.52994, 23.642753, 23.235993, 23.343975, 23.43996],
+        [23.50796, 23.595945, 23.680969, 23.31795, 23.401969]
+      ],
+      "warmups": [23.593005, 23.656005],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.207",
+      "catalog": "T01",
+      "name": "middlebox-forget, the monitor's heartbeat 11 s, silent-drop at 12 s",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T01.border-off.208",
+      "catalog": "T01",
+      "name": "middlebox-forget, the monitor's heartbeat 13 s, silent-drop at 12 s: the keepalive at 6 s refreshes the flow",
+      "group": "T01",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s. The prediction has no heartbeat-failed event of the monitor, socket error or failed operation after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "stages": null,
+      "writes": null
+    },
+    {
+      "plan": "T11.defaults.1",
+      "catalog": "T11",
+      "name": "event:stepdown, replSetStepDown at the primary",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 1.183,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 0 s to 1.183 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 1.187
+      },
+      "median": 0.038378,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 1.187 s. The median is 38.4 ms, and its interval is 29.1 ms to 42.6 ms.",
+      "runs": [
+        [0.033558, 0.029113, 0.038655, 0.041931, 0.041338, 0.03524],
+        [0.042596, 0.043245, 0.025693, 0.038378, 0.03116]
+      ],
+      "warmups": [0.034368, 0.040752],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "election-start",
+          "low": -0.004,
+          "high": 0.244,
+          "median": 0.002165,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": -0.004,
+          "high": 0.244,
+          "median": 0.005768,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": -0.004,
+          "high": 0.256,
+          "median": 0.007737,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": -0.004,
+          "high": 0.366,
+          "median": 0.015039,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": -0.004,
+          "high": 0.12,
+          "median": 0.001134,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": -0.004,
+          "high": 0.378,
+          "median": 0.018426,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": -0.004,
+          "high": 1.189,
+          "median": 0.039596,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.defaults.8",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 60 s",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.999,
+        "high": 40.348,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 29.999 s to 40.348 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.995,
+        "high": 40.352
+      },
+      "median": 39.457148,
+      "why": "11 of the 11 counted runs are in the band of 29.995 s to 40.352 s. The median is 39.457 s, and its interval is 39.454 s to 39.475 s.",
+      "runs": [
+        [39.458767, 39.458942, 39.452579, 39.455276, 39.457148, 39.475495],
+        [39.455958, 39.453933, 39.459254, 39.457125, 39.476509]
+      ],
+      "warmups": [39.454222, 39.45759],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.469166,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.404596,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.406596,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.240165,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.243165,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 60.006288,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.245276,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 29.995,
+          "high": 40.017,
+          "median": 39.451786,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 29.995,
+          "high": 40.354,
+          "median": 39.45766,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.defaults.9",
+      "catalog": "T11",
+      "name": "blackhole at the primary, the clients too, 60 s",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.999,
+        "high": 40.348,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 29.999 s to 40.348 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.995,
+        "high": 40.352
+      },
+      "median": 39.457056,
+      "why": "11 of the 11 counted runs are in the band of 29.995 s to 40.352 s. The median is 39.457 s, and its interval is 39.456 s to 39.461 s.",
+      "runs": [
+        [39.456125, 39.457056, 39.481749, 39.457137, 39.455111, 39.458407],
+        [39.455929, 39.455817, 39.457357, 39.456934, 39.461289]
+      ],
+      "warmups": [39.460297, 39.412753],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.918504,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.272771,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.274772,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.00451,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.006509,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.962168,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.008062,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 29.995,
+          "high": 40.017,
+          "median": 39.452221,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 29.995,
+          "high": 40.354,
+          "median": 39.457376,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.defaults.10",
+      "catalog": "T11",
+      "name": "partition:complete, the primary cut from the other members, not from the clients, 40 s",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 26.579,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 10 s to 26.579 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 26.583
+      },
+      "median": 17.15143,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 26.583 s. The median is 17.151 s, and its interval is 11.484 s to 22.539 s.",
+      "runs": [
+        [11.483527, 22.538694, 17.135465, 17.700979, 17.15143, 22.979414],
+        [17.247365, 17.315239, 11.552954, 17.095307, 11.375516]
+      ],
+      "warmups": [17.682918, 11.465193],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.804303,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.544642,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.545641,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.367125,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.370125,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.967766,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.371753,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": null,
+          "high": null,
+          "median": 40.968482,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 9.996,
+          "high": 26.585,
+          "median": 17.152063,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.defaults.11",
+      "catalog": "T11",
+      "name": "partition:partial, the primary cut from one secondary, 40 s",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.174,
+        "window": null,
+        "text": "The algebra predicts that the first write after the fault lands on the same primary. The band is 0 s to 174 ms after the fault. The prediction has no election or write-off of the primary after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.178
+      },
+      "median": 0.015711,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 178 ms. The median is 15.7 ms, and its interval is 9.99 ms to 17.9 ms.",
+      "runs": [
+        [0.009939, 0.016754, 0.009989, 0.017111, 0.017444, 0.056246],
+        [0.017864, 0.015711, 0.014758, 0.010212, 0.012652]
+      ],
+      "warmups": [0.018738, 0.008707],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": null,
+          "high": null,
+          "median": 11.117757,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": null,
+          "high": null,
+          "median": 0.016378,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 802,
+          "max": 805
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.11",
+      "catalog": "T11",
+      "name": "partition:partial, the primary cut from the clients, a 20 s stall",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 25.72,
+        "high": 26.969,
+        "window": 36.969,
+        "text": "The algebra predicts that the reply comes back at the seventh firing of the RTO timer. The band is 25.72 s to 26.969 s after the fault. The prediction has no election or write-off of the primary after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 25.716,
+        "high": 26.973
+      },
+      "median": 26.697882,
+      "why": "11 of the 11 counted runs are in the band of 25.716 s to 26.973 s. The median is 26.698 s, and its interval is 26.426 s to 26.872 s.",
+      "runs": [
+        [26.425956, 26.862205, 26.413595, 26.697882, 26.499624, 26.879617],
+        [26.510435, 26.465376, 26.872063, 26.765886, 26.785735]
+      ],
+      "warmups": [26.790981, 26.748116],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "first-write",
+          "low": null,
+          "high": null,
+          "median": 26.715293,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 77,
+          "max": 77
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.12",
+      "catalog": "T11",
+      "name": "partition:simplex, the segments from the primary to one secondary dropped, 40 s",
+      "group": "T11",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.174,
+        "window": null,
+        "text": "The algebra predicts that the first write after the fault lands on the same primary. The band is 0 s to 174 ms after the fault. The prediction has no election or write-off of the primary after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.178
+      },
+      "median": 0.012346,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 178 ms. The median is 12.3 ms, and its interval is 8.55 ms to 23.8 ms.",
+      "runs": [
+        [0.008784, 0.025325, 0.008547, 0.02381, 0.013623, 0.0117],
+        [0.007329, 0.010641, 0.014699, 0.01479, 0.012346]
+      ],
+      "warmups": [0.01022, 0.017014],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": null,
+          "high": null,
+          "median": 11.366931,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": null,
+          "high": null,
+          "median": 0.013811,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 808,
+          "max": 814
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.border-off.5",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 8 s, inside electionTimeoutMillis 10 s",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 8,
+        "high": 8.298,
+        "window": null,
+        "text": "The algebra predicts that the first write after the fault lands on the same primary. The band is 8 s to 8.298 s after the fault. The prediction has no election after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.996,
+        "high": 8.302
+      },
+      "median": 8.004993,
+      "why": "11 of the 11 counted runs are in the band of 7.996 s to 8.302 s. The median is 8.005 s, and its interval is 8.004 s to 8.007 s.",
+      "runs": [
+        [8.003161, 8.007099, 8.005165, 8.004674, 8.004184, 8.003837],
+        [8.004017, 8.004993, 8.00532, 8.005212, 8.006872]
+      ],
+      "warmups": [8.004184, 8.005542],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "first-write",
+          "low": 7.996,
+          "high": 8.304,
+          "median": 8.00602,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 77,
+          "max": 77
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.border-off.6",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 13 s, outside electionTimeoutMillis and its offset",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 13,
+        "high": 13.947,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 13 s to 13.947 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 12.996,
+        "high": 13.951
+      },
+      "median": 13.165727,
+      "why": "11 of the 11 counted runs are in the band of 12.996 s to 13.951 s. The median is 13.166 s, and its interval is 13.033 s to 13.178 s.",
+      "runs": [
+        [13.165727, 13.092334, 13.17134, 13.171677, 13.073991, 13.033144],
+        [13.032842, 13.164656, 13.171001, 13.227537, 13.178387]
+      ],
+      "warmups": [13.028658, 13.034945],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.365528,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.39753,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.39953,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 13.018,
+          "median": 11.537556,
+          "decision": "fails"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 13.128,
+          "median": 11.540556,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 13.005673,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 13.14,
+          "median": 11.544782,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": null,
+          "high": null,
+          "median": 13.027137,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 12.996,
+          "high": 13.953,
+          "median": 13.166392,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.24",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 60 s, heartbeatFrequencyMS 2000 and connectTimeoutMS 5000: the write-off before the election",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 26.579,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 10 s to 26.579 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 26.583
+      },
+      "median": 18.601025,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 26.583 s. The median is 18.601 s, and its interval is 17.824 s to 19.577 s.",
+      "runs": [
+        [18.271168, 22.851489, 18.292527, 19.577414, 18.601025, 17.407104],
+        [17.824287, 18.897849, 18.946242, 17.871449, 19.274219]
+      ],
+      "warmups": [19.128159, 22.789878],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.894058,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.415184,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.417184,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.271237,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.273237,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 60.00642,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.275713,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 4.995,
+          "high": 7.017,
+          "median": 6.47109,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 9.996,
+          "high": 26.585,
+          "median": 18.601657,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.31",
+      "catalog": "T11",
+      "name": "blackhole at the primary, 60 s, tcp_retries2 = 5: the kernel gives up before the write-off",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 12.6,
+        "high": 31.553,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 12.6 s to 31.553 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 12.596,
+        "high": 31.557
+      },
+      "median": 17.917466,
+      "why": "11 of the 11 counted runs are in the band of 12.596 s to 31.557 s. The median is 17.917 s, and its interval is 17.349 s to 21.402 s.",
+      "runs": [
+        [17.764602, 13.262701, 17.917466, 17.883349, 21.402034, 22.640265],
+        [18.738816, 17.349091, 17.658476, 20.321674, 18.909933]
+      ],
+      "warmups": [22.637077, 17.871497],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.932711,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.306121,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.310121,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.761817,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.763817,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.964817,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.766327,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 29.995,
+          "high": 40.017,
+          "median": 13.432426,
+          "decision": "fails"
+        },
+        {
+          "stage": "first-write",
+          "low": 12.596,
+          "high": 31.559,
+          "median": 17.918406,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.32",
+      "catalog": "T11",
+      "name": "blackhole at the primary, 60 s, tcp_retries2 = 7: the write-off comes first",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.999,
+        "high": 40.348,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 29.999 s to 40.348 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.995,
+        "high": 40.352
+      },
+      "median": 39.473909,
+      "why": "11 of the 11 counted runs are in the band of 29.995 s to 40.352 s. The median is 39.474 s, and its interval is 39.453 s to 39.478 s.",
+      "runs": [
+        [39.476419, 39.470839, 39.47586, 39.478178, 39.473909, 39.473984],
+        [39.479858, 39.453474, 39.4511, 39.45748, 39.455091]
+      ],
+      "warmups": [39.45436, 39.475828],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.552042,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.473042,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.474042,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.344284,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.347284,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.966199,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.349289,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 29.995,
+          "high": 40.017,
+          "median": 39.468672,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 29.995,
+          "high": 40.354,
+          "median": 39.474323,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.39",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 29 s, inside the write-off",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29,
+        "high": 29.451,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 29 s to 29.451 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 28.996,
+        "high": 29.455
+      },
+      "median": 29.017708,
+      "why": "11 of the 11 counted runs are in the band of 28.996 s to 29.455 s. The median is 29.018 s, and its interval is 29.016 s to 29.022 s.",
+      "runs": [
+        [29.016729, 29.017852, 29.01574, 29.017554, 29.017708, 29.022642],
+        [29.01829, 29.013891, 29.016848, 29.018459, 29.022491]
+      ],
+      "warmups": [29.019911, 29.016667],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.825018,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.625018,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.627017,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.024119,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.026119,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 29.005017,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.028895,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": null,
+          "high": null,
+          "median": 29.019038,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 28.996,
+          "high": 29.457,
+          "median": 29.020824,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.40",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 41 s, outside the write-off",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.999,
+        "high": 40.348,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 29.999 s to 40.348 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.995,
+        "high": 40.352
+      },
+      "median": 39.456432,
+      "why": "11 of the 11 counted runs are in the band of 29.995 s to 40.352 s. The median is 39.456 s, and its interval is 39.451 s to 39.475 s.",
+      "runs": [
+        [39.460713, 39.473377, 39.454681, 39.475019, 39.457398, 39.451333],
+        [39.476838, 39.456432, 39.456013, 39.451332, 39.453999]
+      ],
+      "warmups": [39.474357, 39.457102],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.359646,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.098606,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.100605,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.311606,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.314606,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 41.003646,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.316364,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 29.995,
+          "high": 40.017,
+          "median": 39.45047,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 29.995,
+          "high": 40.354,
+          "median": 39.45675,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.48",
+      "catalog": "T11",
+      "name": "freeze-process at the primary, 90 s, the tuned write-off, electionTimeoutMillis 40000: the retry's selection times out first",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 39.84,
+        "high": 57.079,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 39.84 s to 57.079 s after the fault. The client meets MongoServerSelectionError 34.999 s to 37.031 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 39.836,
+        "high": 57.083
+      },
+      "median": 47.285764,
+      "why": "11 of the 11 counted runs are in the band of 39.836 s to 57.083 s. The median is 47.286 s, and its interval is 46.671 s to 52.824 s.",
+      "runs": [
+        [45.787603, 52.823978, 47.247981, 55.379776, 48.435029, 50.612671],
+        [47.83594, 46.67112, 47.145445, 47.188444, 47.285764]
+      ],
+      "warmups": [47.849854, 46.929891],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.63901,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 39.836,
+          "high": 46.018,
+          "median": 41.290816,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 39.836,
+          "high": 46.142,
+          "median": 41.292816,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 39.836,
+          "high": 56.152,
+          "median": 45.777388,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 39.836,
+          "high": 56.262,
+          "median": 45.781388,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": null,
+          "high": null,
+          "median": 90.007963,
+          "decision": null
+        },
+        {
+          "stage": "discovered",
+          "low": 39.836,
+          "high": 56.274,
+          "median": 45.782833,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": 4.995,
+          "high": 7.017,
+          "median": 6.452264,
+          "decision": "holds"
+        },
+        {
+          "stage": "first-write",
+          "low": 39.836,
+          "high": 57.085,
+          "median": 47.286368,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 11,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "MongoServerSelectionError",
+            "runs": 11,
+            "first": 36.454374
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.66",
+      "catalog": "T11",
+      "name": "partition:complete, the primary cut from the other members, 40 s, writes with w 1",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 22.08,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 10 s to 22.08 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 22.084
+      },
+      "median": 11.904286,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 22.084 s. The median is 11.904 s, and its interval is 10.848 s to 20.873 s.",
+      "runs": [
+        [20.664015, 11.904286, 11.509325, 11.130707, 10.847983, 21.444566],
+        [20.476763, 20.556529, 10.824183, 11.825958, 20.872601]
+      ],
+      "warmups": [11.412945, 20.955005],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.440352,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.569559,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.571559,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.996,
+          "high": 21.652,
+          "median": 11.896687,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.996,
+          "high": 21.762,
+          "median": 11.898687,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.96644,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.996,
+          "high": 21.774,
+          "median": 11.900833,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": null,
+          "high": null,
+          "median": 41.252333,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 9.996,
+          "high": 22.086,
+          "median": 11.904537,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 2135,
+          "median": 194,
+          "max": 195
+        },
+        "old": {
+          "median": 194,
+          "max": 195
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    },
+    {
+      "plan": "T11.border-off.68",
+      "catalog": "T11",
+      "name": "partition:complete, the primary cut from the other members, 40 s, catchUpTimeoutMillis 0",
+      "group": "T11",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9.84,
+        "high": 22.364,
+        "window": null,
+        "text": "The algebra predicts that the first write lands on the new primary. The band is 9.84 s to 22.364 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.836,
+        "high": 22.368
+      },
+      "median": 18.590051,
+      "why": "11 of the 11 counted runs are in the band of 9.836 s to 22.368 s. The median is 18.59 s, and its interval is 10.573 s to 20.127 s.",
+      "runs": [
+        [17.985476, 18.927488, 18.738096, 10.572842, 20.127138, 18.639828],
+        [21.103985, 11.143069, 18.590051, 17.995047, 10.331188]
+      ],
+      "warmups": [18.570408, 18.86387],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "member-down",
+          "low": 9.996,
+          "high": 12.026,
+          "median": 10.534114,
+          "decision": "holds"
+        },
+        {
+          "stage": "election-start",
+          "low": 9.836,
+          "high": 11.518,
+          "median": 10.581183,
+          "decision": "holds"
+        },
+        {
+          "stage": "elected",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.584182,
+          "decision": "holds"
+        },
+        {
+          "stage": "caught-up",
+          "low": 9.836,
+          "high": 11.642,
+          "median": 10.584182,
+          "decision": "holds"
+        },
+        {
+          "stage": "writable",
+          "low": 9.836,
+          "high": 11.752,
+          "median": 10.590183,
+          "decision": "holds"
+        },
+        {
+          "stage": "old-primary-steps-down",
+          "low": 9.836,
+          "high": 10.018,
+          "median": 9.952996,
+          "decision": "holds"
+        },
+        {
+          "stage": "discovered",
+          "low": 9.836,
+          "high": 11.764,
+          "median": 10.591441,
+          "decision": "holds"
+        },
+        {
+          "stage": "written-off",
+          "low": null,
+          "high": null,
+          "median": 41.124294,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 9.836,
+          "high": 22.37,
+          "median": 18.590769,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      }
+    }
+  ]
+}

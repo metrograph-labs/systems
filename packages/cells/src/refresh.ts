@@ -66,15 +66,11 @@ export const REFRESHES: readonly Refresh[] = [
   { page: "results/grpc/index.html", cells: [...T01_GRPC, ...T03_GRPC, ...T02_GRPC], exporter: "grpc", round: 3 },
 ];
 
-/** These studies have a limit, but no round operates them yet. Each one gets its round before 2026-12-07. */
+/** These studies have a limit, but no round operates them yet. Each one needs a round, and the page of the refresh says what it needs. */
 export const UNSCHEDULED: readonly Unscheduled[] = [
   { page: "results/r3/index.html", needs: "its cells are compiled from the corpus into a file at a ref, thus a round needs that file on a branch" },
   { page: "results/kind/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
   { page: "results/mesh/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
-  { page: "results/calibration/index.html", needs: "a study on the runners of GitHub in place of the records of one lab machine" },
-  { page: "results/timers/index.html", needs: "a study on the runners of GitHub in place of the records of one lab machine" },
-  { page: "lab/detection/index.html", needs: "a study on the runners of GitHub in place of the records of one lab machine" },
-  { page: "index.html", needs: "the study of lab/detection: the home page shows its runs" },
 ];
 
 const DAY = 86_400_000;
