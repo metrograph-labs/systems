@@ -15,6 +15,9 @@
 // that the program registers keeps the scope through `await`: one store for the trace and the scope.
 //
 // `loopMetrics` gives the records of the loops of `@mark1russell7/service/loop` as metrics (SYS-138).
+//
+// `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
+// `tracedAuthorityLog` makes a span for each append to the log of an arbiter (SYS-166).
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { type Context, context, createContextKey, isSpanContextValid, propagation, trace } from "@opentelemetry/api";
@@ -26,6 +29,8 @@ export type { CallContext, IncomingHeaders } from "./call-context.ts";
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { LOOP_BOUNDS, loopErrorType, loopMetrics } from "./loop-metrics.ts";
+export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
+export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {

@@ -554,6 +554,9 @@ importers:
       '@mark1russell7/harness':
         specifier: workspace:^
         version: link:../harness
+      '@mark1russell7/rigor-chaos':
+        specifier: ^0.3.2
+        version: 0.3.3
       '@mark1russell7/otel-ts':
         specifier: ^0.12.6
         version: 0.12.6(87bc914c120d776fc2d8d6a920931cf7)
