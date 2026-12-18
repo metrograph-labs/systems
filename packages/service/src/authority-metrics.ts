@@ -51,8 +51,8 @@ export interface TracedLogOptions {
 }
 
 /**
- * This function wraps a log of an arbiter: each append is a client span `append <collection>` in the active trace, with
- * the names of the semantic conventions of a database. The span has the lease, the epoch, the type of the event and the result
+ * This function wraps a log of an arbiter. Each append is a client span `append <collection>` in the active trace. The span
+ * uses the names of the semantic conventions of a database. The span has the lease, the epoch, the type of the event and the result
  * of the append. A refusal of the log is a result, not an error. A thrown error sets the status of the span to error.
  */
 export const tracedAuthorityLog = (log: AuthorityLog, options: TracedLogOptions = {}): AuthorityLog => {

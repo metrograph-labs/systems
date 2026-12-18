@@ -172,8 +172,8 @@ export const leaseProblems = (top: Lease): LeaseFinding[] => {
 };
 
 /**
- * This function gives the lease whose arbiter splits the lease `id` among its children: the lease itself, or the nearest
- * ancestor whose arbiter is not `inline`. It gives `undefined` when the tree has no lease `id`.
+ * This function gives the lease whose arbiter splits the lease `id` among its children. That is the lease itself, or the
+ * nearest ancestor whose arbiter is not `inline`. It gives `undefined` when the tree has no lease `id`.
  */
 export const splitterOf = (top: Lease, id: string): Placed | undefined => {
   const placed = new Map(walkLeases(top).map((each) => [each.lease.id, each]));
@@ -233,8 +233,8 @@ export interface GrantEvent {
 export type AuthorityEvent = EpochEvent | GrantEvent;
 
 /**
- * The result of the append of one event, as the typed event log of `@mark1russell7/sqlite` gives it: `added` at a position,
- * an equal `duplicate`, a `conflict` with another event of the same id, or `refused` with a problem of `accept`.
+ * The result of the append of one event, as the typed event log of `@mark1russell7/sqlite` gives it. The kinds are `added`
+ * at a position, an equal `duplicate`, a `conflict` with another event of the same id, and `refused` with a problem.
  */
 export type Appended<E, P> =
   | { readonly kind: "added"; readonly seq: number }
@@ -301,7 +301,7 @@ export type Refusal =
 /** The kinds of a refusal. The entry `/otel` gives each kind as the attribute `error.type`. */
 export type RefusalKind = Refusal["kind"];
 
-/** A grant as a holder of a child lease gets it: the newest grant wins, by the epoch and then by the position in the log. */
+/** A grant as a holder of a child lease gets it. The newest grant wins, by the epoch and then by the position in the log. */
 export interface GrantFrame {
   readonly lease: string;
   readonly split: string;

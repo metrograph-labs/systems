@@ -25,8 +25,8 @@ const STOPS = stopPlan({ within: { step: STEPS }, draws: 8, signals: ["SIGKILL",
 const FAULTS = faultPlan({ connections: HOSTS.length, perConnection: 5, kinds: { duplicate: 1, reorder: 1, cut: 1 }, within: { frame: STEPS / HOSTS.length }, directions: ["down"] }, "authority-grant-stream");
 
 /**
- * This function applies the frame faults of one connection to a stream of frames, as the proxy applies them to a stream: a
- * cut ends the connection: the frame at the point and each held frame are lost, and the next frames go on a new connection.
+ * This function applies the frame faults of one connection to a stream of frames, as the proxy applies them to a stream. A
+ * cut ends the connection. The frame at the point and each held frame are lost, and the next frames go on a new connection.
  * A copy sends a frame again, and a reorder sends the next frames in the reverse order.
  */
 const applyFaults = <T>(frames: readonly T[], faults: readonly Fault[]): T[] => {
