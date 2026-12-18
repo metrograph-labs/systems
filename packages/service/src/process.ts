@@ -12,11 +12,17 @@ export const EXIT_SIGNALS: readonly ExitSignal[] = ["SIGINT", "SIGTERM", "SIGQUI
  * - `ipc-close`: the IPC channel to the parent process closes.
  * - `ipc-message`: a message on the IPC channel matches a declared shape. Windows cannot give a
  *   child a SIGTERM that the child can catch, thus a parent sends a message.
+ * - `parent-exit`: the parent process stops. The port examines the parent every second
+ *   (`PARENT_POLL_MS`). Use it when the parent has no channel to the child. An example is a
+ *   scheduled task that starts a hidden console host: when the task ends, Windows stops only the host.
  */
-export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message";
+export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message" | "parent-exit";
 
 /** These are the process triggers that a declaration can opt in to. */
-export const PROCESS_TRIGGERS: readonly ProcessTrigger[] = ["stdin-close", "ipc-close", "ipc-message"];
+export const PROCESS_TRIGGERS: readonly ProcessTrigger[] = ["stdin-close", "ipc-close", "ipc-message", "parent-exit"];
+
+/** This time is the interval between two examinations of the parent process for `parent-exit`, in milliseconds. */
+export const PARENT_POLL_MS = 1000;
 
 /** An exit trigger is an event that starts the shutdown: an exit signal, or a declared process trigger. */
 export type ExitTrigger = ExitSignal | ProcessTrigger;
@@ -115,6 +121,10 @@ export interface ProcessHost {
   on(signal: string, handler: (message?: unknown) => void): unknown;
   off(signal: string, handler: (message?: unknown) => void): unknown;
   exit(code: number): unknown;
+  /** This number is the ID of the parent process. On Linux, it changes when the parent stops. */
+  readonly ppid?: number | undefined;
+  /** This method sends a signal to a process. The signal 0 only finds if the process is alive. */
+  kill?(pid: number, signal: 0): unknown;
   readonly stdin?: HostStream | undefined;
   readonly stdout?: HostStream | undefined;
   readonly stderr?: HostStream | undefined;
@@ -135,6 +145,40 @@ const once = (emitter: HostStream | ProcessHost, events: readonly string[], hand
   return () => {
     for (const event of events) emitter.off(event, fire);
   };
+};
+
+/**
+ * This function tells if the parent that the port saw first is gone. On Linux, a process whose
+ * parent stops gets a new parent, thus its `ppid` changes. On Windows, the `ppid` does not change, and
+ * the signal 0 finds that the process is not alive. An error other than ESRCH (for example EPERM)
+ * tells that the process is alive. Windows can give the ID to a new process. This happens only in the
+ * interval between two examinations, because the first examination after the stop sees it.
+ */
+const parentGone = (host: ProcessHost, parent: number): boolean => {
+  if (host.ppid !== parent) return true;
+  try {
+    host.kill?.(parent, 0);
+    return false;
+  } catch (error) {
+    return (error as { code?: unknown } | null)?.code === "ESRCH";
+  }
+};
+
+/**
+ * This function adds the handler of `parent-exit`. The timer is a helper timer: it does not keep
+ * the process alive, because the lifecycle holds the process. A process with no parent to watch
+ * (no ID, the ID 0 or the ID 1 of init) gets no timer.
+ */
+const onParentExit = (host: ProcessHost, handler: () => void): (() => void) => {
+  const parent = host.ppid;
+  if (parent === undefined || parent <= 1 || host.kill === undefined) return () => {};
+  const timer = setInterval(() => {
+    if (!parentGone(host, parent)) return;
+    clearInterval(timer);
+    handler();
+  }, PARENT_POLL_MS);
+  (timer as { unref?: () => void }).unref?.();
+  return () => clearInterval(timer);
 };
 
 /** This function gives a promise that ends when the data before it in a stream is written. */
@@ -181,6 +225,7 @@ export const processPortOf = (find: () => ProcessHost | undefined): ProcessPort 
         return once(input, ["end", "close"], handler);
       }
       if (trigger === "ipc-close") return once(host, ["disconnect"], handler);
+      if (trigger === "parent-exit") return onParentExit(host, handler);
       if (trigger === "ipc-message") {
         // each message goes to the runtime, which matches it with the declared shapes
         const receive = (message?: unknown): void => handler(message);

@@ -43,7 +43,13 @@ import { ATEN_DETECTOR } from "./rabbit/aten.ts";
 import { RA_MEMBER } from "./rabbit/ra-member.ts";
 import { RABBITMQ_CONNECTION } from "./rabbit/rabbitmq-connection.ts";
 import { SENTINEL } from "./sentinel.ts";
+import { ENGINEIO_CLIENT } from "./engineio.ts";
+import { MQTTJS_CLIENT } from "./mqttjs.ts";
+import { SOCKJS_CLIENT } from "./sockjs.ts";
 import { SOCKETIO_CLIENT, SOCKETIO_SERVER } from "./socketio.ts";
+import { WS_CLIENT } from "./ws.ts";
+import { FAYE_CLIENT } from "./faye.ts";
+import { WEBSOCKET_NODE_CLIENT } from "./websocket-node.ts";
 
 export {
   AMQPLIB,
@@ -85,8 +91,14 @@ export {
   RABBITMQ_CONNECTION,
   REDIS_CLIENT,
   SENTINEL,
+  ENGINEIO_CLIENT,
+  MQTTJS_CLIENT,
+  SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  WS_CLIENT,
+  FAYE_CLIENT,
+  WEBSOCKET_NODE_CLIENT,
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   TOXIPROXY_LINK,
@@ -138,8 +150,14 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   GO_TRANSPORT,
   PROCEDURES_WS_CLIENT,
   PROCEDURES_WS_SERVER,
+  ENGINEIO_CLIENT,
+  MQTTJS_CLIENT,
+  SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  WS_CLIENT,
+  FAYE_CLIENT,
+  WEBSOCKET_NODE_CLIENT,
   MONGODB_NODE,
   MONGOD_REPL,
   MONGOD_SESSION,

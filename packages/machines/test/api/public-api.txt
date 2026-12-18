@@ -11,8 +11,10 @@ ATEN_DETECTOR: build/index.d.ts#ATEN_DETECTOR
 CADDY_HTTP2: build/index.d.ts#CADDY_HTTP2
 DEADLINE_CALL: build/index.d.ts#DEADLINE_CALL
 DOCKER_PROXY_LINK: build/index.d.ts#DOCKER_PROXY_LINK
+ENGINEIO_CLIENT: build/index.d.ts#ENGINEIO_CLIENT
 ENVOY_HTTP2: build/index.d.ts#ENVOY_HTTP2
 ETCD_SERVER: build/index.d.ts#ETCD_SERVER
+FAYE_CLIENT: build/index.d.ts#FAYE_CLIENT
 GO_TRANSPORT: build/index.d.ts#GO_TRANSPORT
 GRPC_GO_SERVER: build/index.d.ts#GRPC_GO_SERVER
 GRPC_JS: build/index.d.ts#GRPC_JS
@@ -31,6 +33,7 @@ MANIFESTATIONS: build/index.d.ts#MANIFESTATIONS
 MONGODB_NODE: build/index.d.ts#MONGODB_NODE
 MONGOD_REPL: build/index.d.ts#MONGOD_REPL
 MONGOD_SESSION: build/index.d.ts#MONGOD_SESSION
+MQTTJS_CLIENT: build/index.d.ts#MQTTJS_CLIENT
 NF_CONNTRACK_TCP: build/index.d.ts#NF_CONNTRACK_TCP
 NGINX_GRPC: build/index.d.ts#NGINX_GRPC
 NODE_HTTP_AGENT: build/index.d.ts#NODE_HTTP_AGENT
@@ -50,6 +53,7 @@ REDIS_CLIENT: build/index.d.ts#REDIS_CLIENT
 SENTINEL: build/index.d.ts#SENTINEL
 SOCKETIO_CLIENT: build/index.d.ts#SOCKETIO_CLIENT
 SOCKETIO_SERVER: build/index.d.ts#SOCKETIO_SERVER
+SOCKJS_CLIENT: build/index.d.ts#SOCKJS_CLIENT
 SUPAVISOR_CLIENT: build/index.d.ts#SUPAVISOR_CLIENT
 SUPAVISOR_SERVER: build/index.d.ts#SUPAVISOR_SERVER
 type SidecarSide: build/index.d.ts#SidecarSide
@@ -58,6 +62,8 @@ TRAEFIK_HTTP2: build/index.d.ts#TRAEFIK_HTTP2
 UNDICI_CLIENT: build/index.d.ts#UNDICI_CLIENT
 UNDICI_RETRY: build/index.d.ts#UNDICI_RETRY
 UNDICI_TICK_MS: build/index.d.ts#UNDICI_TICK_MS
+WEBSOCKET_NODE_CLIENT: build/index.d.ts#WEBSOCKET_NODE_CLIENT
+WS_CLIENT: build/index.d.ts#WS_CLIENT
 ZTUNNEL_HBONE: build/index.d.ts#ZTUNNEL_HBONE
 goLateSeconds: build/index.d.ts#goLateSeconds
 goTimerLateness: build/index.d.ts#goTimerLateness
@@ -85,11 +91,17 @@ export declare const DEADLINE_CALL: Machine;
 ### build/index.d.ts#DOCKER_PROXY_LINK
 export declare const DOCKER_PROXY_LINK: Machine;
 
+### build/index.d.ts#ENGINEIO_CLIENT
+export declare const ENGINEIO_CLIENT: Machine;
+
 ### build/index.d.ts#ENVOY_HTTP2
 export declare const ENVOY_HTTP2: Machine;
 
 ### build/index.d.ts#ETCD_SERVER
 export declare const ETCD_SERVER: Machine;
+
+### build/index.d.ts#FAYE_CLIENT
+export declare const FAYE_CLIENT: Machine;
 
 ### build/index.d.ts#GO_TRANSPORT
 export declare const GO_TRANSPORT: Machine;
@@ -144,6 +156,9 @@ export declare const MONGOD_REPL: Machine;
 
 ### build/index.d.ts#MONGOD_SESSION
 export declare const MONGOD_SESSION: Machine;
+
+### build/index.d.ts#MQTTJS_CLIENT
+export declare const MQTTJS_CLIENT: Machine;
 
 ### build/index.d.ts#NF_CONNTRACK_TCP
 export declare const NF_CONNTRACK_TCP: Machine;
@@ -202,6 +217,9 @@ export declare const SOCKETIO_CLIENT: Machine;
 ### build/index.d.ts#SOCKETIO_SERVER
 export declare const SOCKETIO_SERVER: Machine;
 
+### build/index.d.ts#SOCKJS_CLIENT
+export declare const SOCKJS_CLIENT: Machine;
+
 ### build/index.d.ts#SUPAVISOR_CLIENT
 export declare const SUPAVISOR_CLIENT: Machine;
 
@@ -225,6 +243,12 @@ export declare const UNDICI_RETRY: Machine;
 
 ### build/index.d.ts#UNDICI_TICK_MS
 export declare const UNDICI_TICK_MS = 499;
+
+### build/index.d.ts#WEBSOCKET_NODE_CLIENT
+export declare const WEBSOCKET_NODE_CLIENT: Machine;
+
+### build/index.d.ts#WS_CLIENT
+export declare const WS_CLIENT: Machine;
 
 ### build/index.d.ts#ZTUNNEL_HBONE
 export declare const ZTUNNEL_HBONE: Machine;

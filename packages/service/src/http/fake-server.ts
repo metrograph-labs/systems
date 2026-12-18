@@ -56,8 +56,10 @@ export class FakeResponse extends EventEmitter {
   shouldKeepAlive = true;
   readonly headers: Map<string, string> = new Map();
   readonly chunks: string[] = [];
-  constructor(readonly socket: FakeSocket) {
+  readonly socket: FakeSocket;
+  constructor(socket: FakeSocket) {
     super();
+    this.socket = socket;
   }
   setHeader(name: string, value: string | number): this {
     this.headers.set(name.toLowerCase(), String(value));
@@ -134,10 +136,15 @@ export class FakeConnection {
   upgraded = false;
   /** This response is the response of the last request on the connection, for a test that reads a stream as it comes. */
   response: FakeResponse | null = null;
+  readonly server: FakeServer;
+  readonly socket: FakeSocket;
   constructor(
-    readonly server: FakeServer,
-    readonly socket: FakeSocket,
-  ) {}
+    server: FakeServer,
+    socket: FakeSocket,
+  ) {
+    this.server = server;
+    this.socket = socket;
+  }
   /** This method sends a request on the connection, and gives the answer, or an error when the connection closes first. */
   request(url: string, method = "GET", headers: Readonly<Record<string, string>> = {}): Promise<FakeAnswer> {
     if (this.socket.destroyed) return Promise.reject(new Error("ECONNRESET: the connection is closed"));

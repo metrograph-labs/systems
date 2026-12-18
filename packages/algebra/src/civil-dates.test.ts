@@ -7,10 +7,13 @@ import {
   dateOfDay,
   dayNumber,
   daysBetween,
+  instantNanos,
+  instantText,
   nextOccurrence,
   occurrence,
   occurrencesBetween,
   recurrenceProblems,
+  utcText,
   weekdayOfDate,
 } from "./clock.ts";
 
@@ -153,5 +156,173 @@ describe("recurrence rules", () => {
   it("gives no date past the year 9999", () => {
     expect(nextOccurrence({ start: "9999-06-01", every: 1, unit: "year" }, "9999-07-01")).toBeUndefined();
     expect(occurrencesBetween({ start: "9999-12-30", every: 1, unit: "day" }, "9999-12-01", "9999-12-31")).toEqual(["9999-12-30", "9999-12-31"]);
+  });
+});
+
+describe("the UTC text of an instant", () => {
+  const at = Date.UTC(2026, 11, 3, 15, 4, 5, 123);
+
+  it("gives each form, and RFC 3339 to the second by default", () => {
+    expect(utcText(at)).toBe("2026-12-03T15:04:05Z");
+    expect(utcText(at, "rfc3339")).toBe("2026-12-03T15:04:05Z");
+    expect(utcText(at, "rfc3339-ms")).toBe("2026-12-03T15:04:05.123Z");
+    expect(utcText(at, "rfc5322")).toBe("Thu, 03 Dec 2026 15:04:05 +0000");
+  });
+
+  it("goes down to the start of the second, also before 1970 and for a part of a millisecond", () => {
+    expect(utcText(-1)).toBe("1969-12-31T23:59:59Z");
+    expect(utcText(-0.5, "rfc3339-ms")).toBe("1969-12-31T23:59:59.999Z");
+    expect(utcText(999.9, "rfc3339-ms")).toBe("1970-01-01T00:00:00.999Z");
+  });
+
+  it("agrees with the text of the platform on a sweep of instants, and the text reads back to its second", () => {
+    const step = 7_919_917_301; // a prime count of milliseconds, about 92 days
+    for (let instant = Date.UTC(1900, 0, 1); instant < Date.UTC(2200, 0, 1); instant += step) {
+      const second = Math.floor(instant / 1000) * 1000;
+      expect(utcText(instant, "rfc3339-ms")).toBe(new Date(instant).toISOString());
+      expect(Date.parse(utcText(instant) ?? "")).toBe(second);
+      expect(utcText(instant, "rfc5322")).toBe(new Date(instant).toUTCString().replace(/GMT$/, "+0000"));
+      expect(Date.parse(utcText(instant, "rfc5322") ?? "")).toBe(second);
+    }
+  });
+
+  it("gives the years 1 to 9999 with four digits, and no text out of them", () => {
+    // Date.UTC gives the years 0 to 99 as 1900 to 1999, thus the year 1 comes from setUTCFullYear.
+    const yearOne = new Date(0).setUTCFullYear(1, 0, 1);
+    expect(utcText(yearOne)).toBe("0001-01-01T00:00:00Z");
+    expect(utcText(Date.UTC(9999, 11, 31, 23, 59, 59, 999))).toBe("9999-12-31T23:59:59Z");
+    expect(utcText(yearOne - 1)).toBeUndefined();
+    expect(utcText(Date.UTC(10000, 0, 1))).toBeUndefined();
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 8.64e15 + 1]) expect(utcText(bad)).toBeUndefined();
+  });
+
+  it("gives no mail date before the year 1900, and no text for a form that it does not know", () => {
+    expect(utcText(Date.UTC(1900, 0, 1), "rfc5322")).toBe("Mon, 01 Jan 1900 00:00:00 +0000");
+    expect(utcText(Date.UTC(1900, 0, 1) - 1, "rfc5322")).toBeUndefined();
+    expect(utcText(Date.UTC(1899, 11, 31))).toBe("1899-12-31T00:00:00Z");
+    expect(utcText(at, "iso" as never)).toBeUndefined();
+  });
+});
+
+describe("the instant of an RFC 3339 text", () => {
+  const SECOND = 1_000_000_000n;
+
+  it("counts nanoseconds from 1970-01-01T00:00:00Z, in the two directions", () => {
+    expect(instantNanos("1970-01-01T00:00:00Z")).toBe(0n);
+    expect(instantNanos("1970-01-01T00:00:00.000000001Z")).toBe(1n);
+    expect(instantNanos("1969-12-31T23:59:59.999999999Z")).toBe(-1n);
+    expect(instantNanos("1970-01-01T00:00:00.5Z")).toBe(SECOND / 2n);
+    expect(instantNanos("2026-12-03T15:04:05Z")).toBe(BigInt(Date.UTC(2026, 11, 3, 15, 4, 5)) * 1_000_000n);
+    expect(instantNanos("2026-12-03t15:04:05z")).toBe(instantNanos("2026-12-03T15:04:05Z"));
+  });
+
+  it("gives one instant for each offset of it", () => {
+    const utc = instantNanos("2026-12-03T15:04:05.123456789Z");
+    expect(instantNanos("2026-12-03T10:04:05.123456789-05:00")).toBe(utc);
+    expect(instantNanos("2026-12-04T00:34:05.123456789+09:30")).toBe(utc);
+    expect(instantNanos("2026-12-03T15:04:05.123456789+00:00")).toBe(utc);
+    expect(instantNanos("2026-12-03T15:04:05.123456789-00:00")).toBe(utc);
+  });
+
+  // The probe of the class of a time order by text: a text comparison and a comparison to the millisecond fail here.
+  it("orders two instants where their texts and their milliseconds do not", () => {
+    const [early, late] = ["2026-01-01T01:00:00+02:00", "2026-01-01T00:00:00Z"];
+    expect(early > late).toBe(true);
+    expect((instantNanos(late) ?? 0n) - (instantNanos(early) ?? 0n)).toBe(3600n * SECOND);
+    const [first, second] = ["2026-01-01T00:00:00.00005Z", "2026-01-01T00:00:00.0001Z"];
+    expect(Date.parse(first)).toBe(Date.parse(second));
+    expect((instantNanos(second) ?? 0n) - (instantNanos(first) ?? 0n)).toBe(50_000n);
+  });
+
+  it("refuses a text that is not an instant of RFC 3339", () => {
+    for (const bad of [
+      "",
+      "2026-01-01",
+      "2026-01-01T00:00:00",
+      "2026-01-01 00:00:00Z",
+      "2026-1-01T00:00:00Z",
+      "2026-02-30T00:00:00Z",
+      "0000-01-01T00:00:00Z",
+      "2026-01-01T24:00:00Z",
+      "2026-01-01T00:60:00Z",
+      "2026-12-31T23:59:60Z",
+      "2026-01-01T00:00:00.Z",
+      "2026-01-01T00:00:00.1234567890Z",
+      "2026-01-01T00:00:00+24:00",
+      "2026-01-01T00:00:00+05:60",
+      "2026-01-01T00:00:00+0500",
+      " 2026-01-01T00:00:00Z",
+    ]) {
+      expect(instantNanos(bad), bad).toBeUndefined();
+    }
+    expect(instantNanos(42 as unknown as string)).toBeUndefined();
+  });
+
+  it("is the inverse of utcText from the year 1 to 9999, in each offset", () => {
+    const first = (dayNumber("0001-01-01") ?? 0) * 86_400_000;
+    const last = ((dayNumber("9999-12-31") ?? 0) + 1) * 86_400_000 - 1;
+    const steps = 2000;
+    const stride = Math.floor((last - first) / steps) + 7;
+    const offsets = [-(23 * 60 + 59), -5 * 60, -30, 0, 45, 9 * 60 + 30, 23 * 60 + 59];
+    let checked = 0;
+    for (let instant = first; instant <= last; instant += stride) {
+      const nanos = BigInt(instant) * 1_000_000n;
+      expect(instantNanos(utcText(instant, "rfc3339-ms") ?? "")).toBe(nanos);
+      for (const offset of offsets) {
+        const local = utcText(instant + offset * 60_000, "rfc3339-ms");
+        if (local === undefined) continue;
+        const sign = offset < 0 ? "-" : "+";
+        const zone = `${sign}${String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0")}:${String(Math.abs(offset) % 60).padStart(2, "0")}`;
+        expect(instantNanos(`${local.slice(0, -1)}${zone}`)).toBe(nanos);
+      }
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThanOrEqual(steps);
+  });
+});
+
+describe("the RFC 3339 text of an instant", () => {
+  const SECOND = 1_000_000_000n;
+
+  it("writes the instant on the clock of the offset, with the digits of its fraction", () => {
+    expect(instantText(0n)).toBe("1970-01-01T00:00:00Z");
+    expect(instantText(1n)).toBe("1970-01-01T00:00:00.000000001Z");
+    expect(instantText(-1n)).toBe("1969-12-31T23:59:59.999999999Z");
+    expect(instantText(SECOND / 2n)).toBe("1970-01-01T00:00:00.5Z");
+    const at = instantNanos("2026-12-03T15:04:05.12345Z") ?? 0n;
+    expect(instantText(at, -5 * 60)).toBe("2026-12-03T10:04:05.12345-05:00");
+    expect(instantText(at, 9 * 60 + 30)).toBe("2026-12-04T00:34:05.12345+09:30");
+    expect(instantText(at, -30)).toBe("2026-12-03T14:34:05.12345-00:30");
+  });
+
+  it("refuses an offset that RFC 3339 does not have, and a local date out of the years 1 to 9999", () => {
+    for (const offset of [24 * 60, -24 * 60, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(instantText(0n, offset), String(offset)).toBeUndefined();
+    }
+    expect(instantText(instantNanos("9999-12-31T23:59:59Z") ?? 0n, 60)).toBeUndefined();
+    expect(instantText(instantNanos("9999-12-31T23:59:59Z") ?? 0n, -60)).toBe("9999-12-31T22:59:59-01:00");
+    expect(instantText(instantNanos("0001-01-01T00:00:00Z") ?? 0n, -1)).toBeUndefined();
+    expect(instantText(42 as unknown as bigint)).toBeUndefined();
+  });
+
+  // The probe of the class of a writer that loses part of an instant: each text gives its instant again
+  it("is the inverse of instantNanos from the year 1 to 9999, in each offset and with each fraction", () => {
+    const first = BigInt(dayNumber("0001-01-02") ?? 0) * 86_400n * SECOND;
+    const last = BigInt((dayNumber("9999-12-30") ?? 0) + 1) * 86_400n * SECOND - 1n;
+    const steps = 1000n;
+    const stride = (last - first) / steps + 7_777_777n;
+    const offsets = [-(23 * 60 + 59), -14 * 60, -9 * 60 - 30, -1, 0, 1, 5 * 60 + 45, 14 * 60, 23 * 60 + 59];
+    const near = [0n, 1n, SECOND - 1n, SECOND / 2n, 999_000n];
+    let checked = 0;
+    for (let instant = first; instant <= last; instant += stride) {
+      for (const offset of offsets) {
+        for (const nanos of near) {
+          const text = instantText(instant - (instant % SECOND) + nanos, offset);
+          expect(instantNanos(text ?? ""), text).toBe(instant - (instant % SECOND) + nanos);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(Number(steps) * offsets.length * near.length);
   });
 });

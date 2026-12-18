@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { testLogger } from "../testing.ts";
 import type { FakeHost } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";
-import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec } from "./group.ts";
+import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec, ProgramStart } from "./group.ts";
 import { groupProblems, nextReadyWindow, readyTimesPath, startOrder, SUPERVISOR_NOTE, superviseGroup, supervisorNote } from "./group.ts";
 import { lockText, parseLockOwner } from "./lock.ts";
 import type { HostPorts } from "./ports.ts";
@@ -504,6 +504,96 @@ describe("superviseGroup starts a program again after it stops", () => {
     host.failSpawn = null;
     await step(host, 1000);
     expect(group.states()[0]).toMatchObject({ phase: "ready", pid: 1000 });
+  });
+});
+
+describe("superviseGroup awaits the hook beforeStart before each spawn", () => {
+  const worker = (): GroupSpec => one({ name: "worker", program: "/bin/worker", restart: quick });
+
+  it("waits for a slow hook before the start again, and gives it the count of starts again and the last exit", async () => {
+    const starts: ProgramStart[] = [];
+    const ends: Array<() => void> = [];
+    const host = fakeHost();
+    const group = superviseGroup(worker(), host.ports, {
+      beforeStart: (start) => {
+        starts.push(start);
+        if (start.restarts === 0) return undefined;
+        return new Promise<void>((resolve) => ends.push(resolve));
+      },
+    });
+    group.start();
+    await host.settle();
+    expect(host.children).toHaveLength(1);
+    expect(starts[0]).toMatchObject({ group: "demo", program: "worker", restarts: 0, attempt: 0, exit: null, detail: null });
+    expect(starts[0]?.signal.aborted).toBe(false);
+
+    host.children[0]?.exit(1);
+    await host.settle();
+    await step(host, 1000);
+    expect(starts).toHaveLength(2);
+    expect(starts[1]).toMatchObject({ restarts: 1, attempt: 1, exit: { code: 1, signal: null }, detail: "it exited with the code 1" });
+    // the spawn waits for the hook, also after a long time
+    await step(host, 60_000);
+    expect(host.children).toHaveLength(1);
+    expect(group.states()[0]).toMatchObject({ phase: "starting", pid: null });
+    ends[0]?.();
+    await host.settle();
+    expect(host.children).toHaveLength(2);
+    expect(group.states()[0]).toMatchObject({ phase: "ready", restarts: 1 });
+  });
+
+  it("starts the program after a hook that throws or rejects, with a warning", async () => {
+    for (const hook of [
+      (): void => {
+        throw new Error("bad hook");
+      },
+      (): Promise<void> => Promise.reject(new Error("bad hook")),
+    ]) {
+      const logger = testLogger();
+      const host = fakeHost({ logger });
+      superviseGroup(worker(), host.ports, { beforeStart: hook }).start();
+      await host.settle();
+      expect(host.children).toHaveLength(1);
+      expect(logger.messages("warn")).toEqual(["the hook before the start of worker failed, thus worker starts"]);
+    }
+  });
+
+  it("starts the program after beforeStartLimit when the hook does not end, with a warning", async () => {
+    const logger = testLogger();
+    const host = fakeHost({ logger });
+    superviseGroup(worker(), host.ports, { beforeStart: () => new Promise<void>(() => {}), beforeStartLimit: { value: 5, unit: "s" } }).start();
+    await host.settle();
+    await step(host, 4999);
+    expect(host.children).toHaveLength(0);
+    await step(host, 1);
+    expect(host.children).toHaveLength(1);
+    expect(logger.messages("warn")).toEqual(["the hook before the start of worker did not end in 5000 ms, thus worker starts"]);
+  });
+
+  it("starts nothing when the group stops during the hook, and the stop does not wait for the hook", async () => {
+    const signals: AbortSignal[] = [];
+    const host = fakeHost();
+    const group = superviseGroup(worker(), host.ports, {
+      beforeStart: (start) => {
+        signals.push(start.signal);
+        return new Promise<void>(() => {});
+      },
+    });
+    group.start();
+    await host.settle();
+    expect(host.text("/state/worker.lock")).not.toBeNull();
+    await group.stop();
+    await host.settle();
+    expect(signals[0]?.aborted).toBe(true);
+    await step(host, 60_000);
+    expect(host.children).toHaveLength(0);
+    expect(phases(group)).toEqual({ worker: "stopped" });
+    expect(host.text("/state/worker.lock")).toBeNull();
+  });
+
+  it("refuses a beforeStartLimit that is not a time above zero", () => {
+    expect(() => superviseGroup(worker(), fakeHost().ports, { beforeStartLimit: ms(0) })).toThrow("the beforeStartLimit of the options is not a time above zero");
+    expect(() => superviseGroup(worker(), fakeHost().ports, { beforeStartLimit: { value: 1, unit: "MB" } })).toThrow("not a time above zero");
   });
 });
 

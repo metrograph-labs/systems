@@ -4,11 +4,13 @@
 # the two sources that libpcache fetches (toml11 v3.7.1 and spdlog v1.10.0), and checks the SHA-256 of
 # each before it builds. Thus the build fetches nothing that the file does not pin.
 #
+# The build also compiles faultfs.c: the fault layer above LazyFS, for the kinds fsync-error, full and slow.
+#
 # The runtime stage has Node.js 24, thus a subject writes its files with node:sqlite or with node:fs.
 # The container needs /dev/fuse and the capability of a mount: the disk tier starts it privileged.
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS build
 RUN apt-get update \
- && apt-get install -y --no-install-recommends g++ make cmake libfuse3-dev curl ca-certificates \
+ && apt-get install -y --no-install-recommends gcc g++ make cmake pkg-config libfuse3-dev curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 ARG LAZYFS=3edad01aa936b81fed9bd64e47e725fc5ef6c977
 ARG LAZYFS_SHA256=9c5004c4f704f059120daa2934a38a45002bda67ebd9e2d16a066a3499f5959d
@@ -38,13 +40,15 @@ RUN cd libs/libpcache/build \
  && mkdir -p /out/bin /out/lib \
  && install -m 0755 lazyfs /out/bin/lazyfs \
  && cp -a /src/libs/libpcache/build/libpcache.so* /out/lib/
+COPY harness/image/lazyfs/faultfs.c /src/faultfs/faultfs.c
+RUN gcc -O2 -Wall -Wextra -o /out/bin/faultfs /src/faultfs/faultfs.c $(pkg-config fuse3 --cflags --libs) -lpthread
 
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
 RUN apt-get update \
  && apt-get install -y --no-install-recommends fuse3 \
  && rm -rf /var/lib/apt/lists/* \
  && sed -i 's/^#user_allow_other/user_allow_other/' /etc/fuse.conf \
- && mkdir -p /etc/lazyfs /run/lazyfs /var/disk /mnt/disk /opt/subject
+ && mkdir -p /etc/lazyfs /run/lazyfs /run/faultfs /var/disk /mnt/lazy /mnt/disk /opt/subject
 COPY --from=build /out/bin/ /usr/local/bin/
 # A copy of a folder keeps the links of the library (libpcache.so to libpcache.so.0)
 COPY --from=build /out/lib/ /usr/local/lib/

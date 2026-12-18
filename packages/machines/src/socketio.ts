@@ -51,6 +51,8 @@ const RECONNECT_WAIT = `min(${BACKOFF}, reconnection_delay_max)`;
  *   the backoff before its cap. An open sets n to 0, and so does each close of an open connection.
  * - Each try has a time limit (`timeout` of the Manager).
  * - A call with an acknowledgement has its own time limit, and the connection stays.
+ * - The state is the field `_readyState` and the flag `_reconnecting` of the Manager. The map
+ *   `observe` gives the state of each value. A test sees each write of the two fields.
  */
 export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
   format: "mark1russell7.machine/1",
@@ -215,6 +217,20 @@ export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
     sets: {},
     ends: "drop",
     note: "ws turns no keepalive on, thus the keepalive sysctls of the namespace do not reach the socket",
+  },
+  observe: {
+    _readyState: {
+      fidelity: "complete",
+      states: {
+        closed: "DISCONNECTED",
+        "closed _reconnecting": "RECONNECTING",
+        opening: "CONNECTING",
+        "opening _reconnecting": "CONNECTING",
+        open: "CONNECTED",
+        "open _reconnecting": "CONNECTED",
+      },
+      note: "the value is _readyState of the Manager, and the word _reconnecting after it while the flag _reconnecting is on",
+    },
   },
 } satisfies Machine);
 

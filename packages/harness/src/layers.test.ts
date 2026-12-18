@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Cell, Prediction } from "./cell.ts";
 import type { LayerState, Limit } from "./layers.ts";
-import { LAYERS, LAYER_FACTS, LIMITS, layerOf, limitsOf } from "./layers.ts";
+import { LAYERS, LAYER_FACTS, LAYER_RIG_ENV, LIMITS, RIG_TERMS, layerOf, limitsOf, rigTermsOf } from "./layers.ts";
 
 /** This file is the plan of the layers. Its table "The layers" is the source of each text of `LAYER_FACTS`. */
 const S7 = readFileSync(new URL("../../../docs/S7.md", import.meta.url), "utf8");
@@ -83,5 +83,30 @@ describe("the limits of a cell", () => {
   it("are the laws of a limit that its prediction names, in the order of LIMITS", () => {
     expect(limitsOf({ prediction: { detects: null, why: "a test", memory: {}, queue: {}, ports: undefined } })).toEqual(["queue", "memory"]);
     expect(limitsOf({ prediction: { kind: "stays", why: "a cell of kind" } })).toEqual([]);
+  });
+});
+
+describe("the rig terms", () => {
+  it.each(LAYERS)("of %s give an entry for each fault of the layer", (layer) => {
+    for (const fault of LAYER_FACTS[layer].faults) expect(RIG_TERMS[fault], `${layer} ${fault}`).toBeDefined();
+  });
+
+  it("of netem come from the words of its setting, and of toxic from its type", () => {
+    expect(rigTermsOf({ fault: "netem", netem: "loss 30% duplicate 5%" })).toEqual([
+      { fault: "loss", layer: "L3" },
+      { fault: "duplicate", layer: "L3" },
+    ]);
+    expect(rigTermsOf({ fault: "toxic", toxic: { type: "slicer" } })).toEqual([{ fault: "split-frame", layer: "L7" }]);
+    expect(rigTermsOf({ fault: "toxic" })).toEqual([]);
+    expect(rigTermsOf({ fault: "rst" })).toEqual([{ fault: "reset", layer: "L4" }]);
+  });
+
+  it("refuse a fault or a toxic with no entry", () => {
+    expect(() => rigTermsOf({ fault: "meteor" })).toThrow(RangeError);
+    expect(() => rigTermsOf({ fault: "toxic", toxic: { type: "meteor" } })).toThrow(RangeError);
+  });
+
+  it("give an environment for each layer with a lab", () => {
+    expect(LAYERS.filter((layer) => LAYER_RIG_ENV[layer] === undefined)).toEqual(["E0"]);
   });
 });

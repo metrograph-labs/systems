@@ -6,7 +6,7 @@ import * as root from "./index.ts";
 import type { Machine } from "./machine.ts";
 import { machineProblems } from "./machine.ts";
 import type { Transition } from "./replay.ts";
-import { replay } from "./replay.ts";
+import { NO_EVENT, recordTrace, replay, watchFields } from "./replay.ts";
 import { machineSchema } from "./schema.ts";
 
 /** A machine of another program, with its own names: a door, with "*" for each state that is not final. */
@@ -116,5 +116,110 @@ describe("the entries of the package", () => {
 
   it("load only quantity from the entry @mark1russell7/algebra/run: no zod", () => {
     expect(packagesOf("run.ts")).toEqual(["@mark1russell7/quantity"]);
+  });
+});
+
+/** This function gives a recorder of a door with a manual task queue: `tick` ends the current task. */
+const doorRecorder = (start = "closed") => {
+  const queue: (() => void)[] = [];
+  const view = { closed: "CLOSED", open: "OPEN", locked: "LOCKED", gone: "GONE" };
+  let time = 0;
+  const recorder = recordTrace({ instance: "door-1", machine: "door", view, start, now: () => time++, defer: (run) => queue.push(run) });
+  const tick = (): void => {
+    for (const run of queue.splice(0)) run();
+  };
+  return { recorder, tick };
+};
+
+describe("the trace recorder", () => {
+  it("gives the change before an event to the event, and a change after the last event of a task to that event", () => {
+    const { recorder, tick } = doorRecorder();
+    recorder.change("open");
+    recorder.event("open");
+    tick();
+    recorder.event("close");
+    recorder.change("closed");
+    const trace = recorder.transitions();
+    expect(trace).toEqual([
+      { machine: "door", instance: "door-1", from: "CLOSED", on: "open", to: "OPEN", at: 0 },
+      { machine: "door", instance: "door-1", from: "OPEN", on: "close", to: "CLOSED", at: 1 },
+    ]);
+    expect(replay(DOOR, trace)).toEqual([]);
+  });
+
+  it("gives the first of two changes before an event to the event before them, as a call that the runtime ends at once", () => {
+    const { recorder } = doorRecorder("open");
+    recorder.event("close");
+    recorder.change("closed");
+    recorder.change("locked");
+    recorder.event("lock");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["OPEN close CLOSED", "CLOSED lock LOCKED"]);
+  });
+
+  it("gives a cause event only the changes after it, also when a second event follows in the same task", () => {
+    // A runtime reads two frames in one task: the first opens the door, the second changes nothing.
+    const { recorder } = doorRecorder();
+    recorder.event("open", "cause");
+    recorder.change("open");
+    recorder.event("knock", "cause");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["CLOSED open OPEN", "OPEN knock OPEN"]);
+  });
+
+  it("gives the change before an emitted event to that event, after a cause event in the same task", () => {
+    const { recorder } = doorRecorder("open");
+    recorder.event("close", "cause");
+    recorder.change("closed");
+    recorder.change("locked");
+    recorder.event("lock");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["OPEN close CLOSED", "CLOSED lock LOCKED"]);
+  });
+
+  it("gives an event with no change of its own a transition to the same state", () => {
+    const { recorder } = doorRecorder();
+    recorder.event("unlock");
+    recorder.change("open");
+    recorder.event("open");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["CLOSED unlock CLOSED", "CLOSED open OPEN"]);
+  });
+
+  it("gives a task with a change and no event a transition on NO_EVENT, which the replay refuses", () => {
+    const { recorder, tick } = doorRecorder();
+    recorder.change("open");
+    tick();
+    recorder.change("open");
+    const trace = recorder.transitions();
+    expect(trace).toEqual([{ machine: "door", instance: "door-1", from: "CLOSED", on: NO_EVENT, to: "OPEN" }]);
+    expect(replay(DOOR, trace)).toEqual([`door-1: example.machine.door has no transition from CLOSED on ${NO_EVENT} to OPEN`]);
+  });
+
+  it("keeps a value with no state of the view as it is, and the replay names it", () => {
+    const { recorder } = doorRecorder();
+    recorder.change("ajar");
+    recorder.event("open");
+    expect(replay(DOOR, recorder.transitions())).toEqual(["door-1: example.machine.door has no transition from CLOSED on open to ajar"]);
+  });
+
+  it("ends a task at the end of its microtask by default", async () => {
+    const recorder = recordTrace({ instance: "door-2", view: { closed: "CLOSED", open: "OPEN" }, start: "closed" });
+    recorder.change("open");
+    recorder.event("open");
+    await Promise.resolve();
+    recorder.change("closed");
+    expect(recorder.transitions().map(({ from, on, to }) => `${from} ${on} ${to}`)).toEqual(["CLOSED open OPEN", `OPEN ${NO_EVENT} CLOSED`]);
+  });
+});
+
+describe("the watch of the fields of an object", () => {
+  it("calls back with the value of the fields at each write, and keeps the value of each field", () => {
+    const socket: { readyState: string; upgrading: boolean } = { readyState: "opening", upgrading: false };
+    const seen: string[] = [];
+    expect(watchFields(socket, ["readyState", "upgrading"], (value) => seen.push(value))).toBe("opening");
+    socket.readyState = "open";
+    socket.upgrading = true;
+    socket.readyState = "closed";
+    socket.upgrading = false;
+    expect(seen).toEqual(["open", "open upgrading", "closed upgrading", "closed"]);
+    expect(socket.readyState).toBe("closed");
+    expect(socket.upgrading).toBe(false);
   });
 });

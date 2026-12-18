@@ -11,9 +11,11 @@ RUN apk add --no-cache clang llvm bpftool libbpf-dev linux-headers \
       rust cargo build-base elfutils-dev zlib-dev zstd-dev pkgconf
 WORKDIR /src
 COPY prober/bpf/ prober/bpf/
-# the kernel's own types, from the kernel the build runs on: the program relocates against them
+# the kernel's own types, from the kernel the build runs on: the program relocates against them.
+# BPF_NO_KFUNC_PROTOTYPES: bpftool also writes the kfunc prototypes of the kernel into vmlinux.h. On a new kernel
+# (ubuntu-26.04), bpf_stream_vprintk there conflicts with the one of bpf_helpers.h. The program uses no kfunc.
 RUN bpftool btf dump file /sys/kernel/btf/vmlinux format c > prober/bpf/vmlinux.h \
- && clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -Iprober/bpf -c prober/bpf/prober.bpf.c -o prober.bpf.o
+ && clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -DBPF_NO_KFUNC_PROTOTYPES -Iprober/bpf -c prober/bpf/prober.bpf.c -o prober.bpf.o
 COPY prober/native/ prober/native/
 # the record tests read the prober's identity fixture
 COPY prober/fixtures/ prober/fixtures/

@@ -101,7 +101,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -109,10 +109,11 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@5d70553c6998c5f6f0fed13dc4528f6a207f2f4a # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/cells.yml
+            packages/harness/**
 
   probe:
     needs: changes
@@ -191,7 +192,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.match == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.only != '' || inputs.selection != '' || inputs.pair != '' || inputs.file != ''))) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       shards: ${{ steps.shards.outputs.list }}
       count: ${{ steps.shards.outputs.count }}
@@ -496,10 +497,10 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, probe, plan, cells, export]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@5d70553c6998c5f6f0fed13dc4528f6a207f2f4a # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
           allow-skip: plan cells export

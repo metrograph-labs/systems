@@ -23,9 +23,9 @@
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@mark1russell7/api-report": "^0.5.0",
-    "@mark1russell7/conventions": "^0.57.0",
-    "@mark1russell7/cue": "github:mark1russell7/cue#e737619231ee976251a0a2d5ff61aec113d22a10",
-    "@mark1russell7/ste-lint": "^0.9.0",
+    "@mark1russell7/conventions": "^0.66.0",
+    "@mark1russell7/cue": "^2.1.5",
+    "@mark1russell7/ste-lint": "^0.12.0",
     "@mark1russell7/template-cli": "^0.1.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
@@ -74,6 +74,10 @@
       "unreleased-change": {
         "versionEachChange": true,
         "reason": "Each pull request of systems sets the version of each package whose shipped files it changes, and each merge starts a release. On 2026-11-15, two pull requests set service 0.8.18, and the second change did not get to npm (SYS-118). From conventions 0.42.3, an entry of files that git does not track ships only its build inputs. Thus vm/** of the harness and go/** of the prober do not ship, and the default list of unshipped files applies."
+      },
+      "no-console": {
+        "baseline": 0,
+        "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts, and the start script of an image writes its log to stderr. A baseline of 0 holds it."
       }
     }
   }

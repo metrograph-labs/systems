@@ -94,7 +94,9 @@ export const format = (amount: Extent | Unknown, options: FormatOptions = {}): s
   if ("unknown" in amount) return `unknown: ${amount.unknown}`;
   if (amount.value === "infinite") return `∞ ${formatUnit(amount.unit)}`;
   const parsed = parseUnit(amount.unit);
-  const sign = amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
+  // A shown number of 0 has no sign, as in formatOnScale: -0.001 USD is "$0.00", not "-$0.00".
+  const signOf = (shown: string): string =>
+    !/[1-9]/.test(shown) ? "" : amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
   const magnitude = Math.abs(amount.value);
   const lead = parsed.components[0];
   // money leads with its symbol, whatever it is per: $500/mo, $42.49, €1.85/L. A currency without a symbol
@@ -110,11 +112,13 @@ export const format = (amount: Extent | Unknown, options: FormatOptions = {}): s
     const whole = q.isInteger(roundExact(q.fromNumber(magnitude), cents));
     const digits = options.digits ?? (whole ? 0 : cents);
     const shownMoney = number(magnitude, digits, true);
+    const sign = signOf(shownMoney);
     if (lead?.atom?.display === undefined) return `${sign}${shownMoney} ${formatUnit(amount.unit)}`;
     const per = formatUnit(amount.unit).split("/")[1];
     return `${sign}${lead.atom.display}${shownMoney}${per === undefined ? "" : `/${per}`}`;
   }
   const shown = number(magnitude, options.digits ?? 2, false);
+  const sign = signOf(shown);
   // a bare count is just its number: 15 retries is "15", what it counts is the field's to say
   if (parsed.symbol === "count") return `${sign}${shown}`;
   const spoken =

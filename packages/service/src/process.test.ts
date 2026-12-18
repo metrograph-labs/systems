@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostStream, ProcessHost } from "./process.ts";
-import { embeddedProcess, isMessageShape, matchesMessage, processPortOf } from "./process.ts";
+import { PARENT_POLL_MS, embeddedProcess, isMessageShape, matchesMessage, processPortOf } from "./process.ts";
 
 /**
  * The port of the process of Node, on a fake host: the signals, the end of stdin, the close of the
@@ -79,6 +79,81 @@ describe("the port of the process of Node", () => {
     fake.emit("disconnect");
     fake.emit("disconnect");
     expect(calls).toBe(1);
+  });
+
+  describe("parent-exit", () => {
+    afterEach(() => void vi.useRealTimers());
+
+    /** This function makes a host whose parent is alive until the test stops it. */
+    const withParent = (ppid: number, error: { code: string } = { code: "ESRCH" }) => {
+      const alive = new Set([ppid]);
+      const probes: number[] = [];
+      const fake = Object.assign(host(), {
+        ppid,
+        kill(pid: number) {
+          probes.push(pid);
+          if (!alive.has(pid)) throw error;
+        },
+        stop: () => void alive.delete(ppid),
+      });
+      return { fake, probes };
+    };
+
+    it("starts the shutdown one time, at the first examination after the parent stops (Windows)", () => {
+      vi.useFakeTimers();
+      const { fake, probes } = withParent(4321);
+      let calls = 0;
+      processPortOf(() => fake).on("parent-exit", () => (calls += 1));
+      vi.advanceTimersByTime(PARENT_POLL_MS * 3);
+      expect(calls).toBe(0);
+      expect(probes).toEqual([4321, 4321, 4321]);
+      fake.stop();
+      vi.advanceTimersByTime(PARENT_POLL_MS);
+      expect(calls).toBe(1);
+      vi.advanceTimersByTime(PARENT_POLL_MS * 5);
+      expect(calls).toBe(1);
+      expect(probes).toHaveLength(4);
+    });
+
+    it("starts the shutdown when the ID of the parent changes (Linux)", () => {
+      vi.useFakeTimers();
+      const { fake } = withParent(4321);
+      let calls = 0;
+      processPortOf(() => fake).on("parent-exit", () => (calls += 1));
+      fake.ppid = 1;
+      vi.advanceTimersByTime(PARENT_POLL_MS);
+      expect(calls).toBe(1);
+    });
+
+    it("counts a parent that refuses the signal (EPERM) as alive", () => {
+      vi.useFakeTimers();
+      const { fake } = withParent(4321, { code: "EPERM" });
+      fake.stop();
+      let calls = 0;
+      processPortOf(() => fake).on("parent-exit", () => (calls += 1));
+      vi.advanceTimersByTime(PARENT_POLL_MS * 3);
+      expect(calls).toBe(0);
+    });
+
+    it("stops the examinations when the handler is removed", () => {
+      vi.useFakeTimers();
+      const { fake, probes } = withParent(4321);
+      let calls = 0;
+      const off = processPortOf(() => fake).on("parent-exit", () => (calls += 1));
+      off();
+      fake.stop();
+      vi.advanceTimersByTime(PARENT_POLL_MS * 3);
+      expect(calls).toBe(0);
+      expect(probes).toEqual([]);
+    });
+
+    it("adds no timer for a process with no parent to watch (no ID, init, no kill)", () => {
+      vi.useFakeTimers();
+      for (const fake of [host(), Object.assign(host(), { ppid: 1, kill: () => true }), Object.assign(host(), { ppid: 4321 })]) {
+        processPortOf(() => fake).on("parent-exit", () => {});
+      }
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it("gives each message of the IPC channel to the handler of ipc-message, until its removal (SYS-21)", () => {

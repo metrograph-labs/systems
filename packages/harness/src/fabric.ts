@@ -258,8 +258,14 @@ export interface ClockPair {
  */
 export const monotonicAt = (wall: number, pair: ClockPair): number => pair.mono + (wall - pair.wall) * 1e6;
 
+/** These are the BGP sessions of a leaf: the count that is up, and the count of establishments so far. */
+export interface LeafSessions {
+  readonly up: number;
+  readonly established: number;
+}
+
 /** This function gives the state of the BGP sessions from `show bgp neighbors json`. */
-export const sessionsOf = (json: string): { readonly up: number; readonly established: number } => {
+export const sessionsOf = (json: string): LeafSessions => {
   const views = Object.values(JSON.parse(json) as Record<string, { bgpState?: string; connectionsEstablished?: number }>);
   return {
     up: views.filter((view) => view.bgpState === "Established").length,
@@ -303,14 +309,49 @@ export const leafLacks = (views: LeafViews): string | null => {
  * the outage in the two directions.
  */
 export const laterMove = (routes: readonly RunRoute[], after: number): number | null => {
-  const firsts = LEAVES.map(
-    (leaf) =>
-      routes.find(
-        (route) =>
-          route.leaf === leaf.name && route.prefix === leaf.remote && route.t > after && !route.deleted && route.dev !== PREFERRED_DEVICE,
-      )?.t,
+  const firsts = LEAVES.map((leaf) => leafRouteAfter(routes, leaf.name, after, "spine2"));
+  return firsts.every((t) => t !== null) ? Math.max(...(firsts as number[])) : null;
+};
+
+/** This type names the spine that a route of a leaf goes through. */
+export type Spine = "spine1" | "spine2";
+
+/**
+ * This function gives the time of the first route of a leaf to its far network after an instant, through a spine. It
+ * gives null when the leaf has no such route. A route that leaves spine1 is a move, and a route back to spine1 is a return.
+ */
+export const leafRouteAfter = (routes: readonly RunRoute[], leaf: string, after: number, spine: Spine): number | null => {
+  const remote = LEAVES.find((each) => each.name === leaf)?.remote;
+  const found = routes.find(
+    (route) =>
+      route.leaf === leaf &&
+      route.prefix === remote &&
+      route.t > after &&
+      !route.deleted &&
+      (route.dev === PREFERRED_DEVICE) === (spine === "spine1"),
   );
-  return firsts.every((t) => t !== undefined) ? Math.max(...(firsts as number[])) : null;
+  return found?.t ?? null;
+};
+
+/** These are the counts of the packets that the three rules of a silence dropped. */
+export interface SilenceDrops {
+  readonly input: number;
+  readonly output: number;
+  readonly forward: number;
+}
+
+/**
+ * This function reads the drops of a silence from the output of `iptables-save -c`. It gives null when a chain has no
+ * rule of a silence: a rule with no match and the target `DROP`.
+ */
+export const silenceDrops = (text: string): SilenceDrops | null => {
+  const counts = new Map<string, number>();
+  for (const line of text.split("\n")) {
+    const found = /^\[(\d+):\d+\] -A (INPUT|OUTPUT|FORWARD) -j DROP$/.exec(line.trim());
+    if (found !== null) counts.set(found[2]!, (counts.get(found[2]!) ?? 0) + Number(found[1]));
+  }
+  const [input, output, forward] = ["INPUT", "OUTPUT", "FORWARD"].map((chain) => counts.get(chain));
+  return input === undefined || output === undefined || forward === undefined ? null : { input, output, forward };
 };
 
 /** A fabric lab is the open fabric of a lab. */
@@ -321,10 +362,14 @@ export interface FabricLab {
   silence(): Promise<{ t0: number; t1: number }>;
   /** This method ends a silence. */
   clear(): Promise<{ t0: number; t1: number }>;
+  /** This method gives the drops of the silence at this time, or null when spine1 is not silent. */
+  drops(): Promise<SilenceDrops | null>;
   /** This method waits until each leaf is on spine1 with each session up. */
   ready(): Promise<void>;
   /** This method gives the count of established sessions of each leaf so far. */
   sessions(): Promise<Readonly<Record<string, number>>>;
+  /** This method gives the BGP sessions of each leaf at this time: the count that is up, and the count of establishments so far. */
+  bgp(): Promise<Readonly<Record<string, LeafSessions>>>;
   /** This method gives the record of the fabric for a manifest. */
   manifest(): FabricManifest;
   /** This method destroys the routers. */
@@ -422,6 +467,7 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
       routes,
       silence: () => stamp("silence"),
       clear: () => stamp("clear-silence"),
+      drops: async () => silenceDrops(await output(silencer, ["iptables-save", "-c", "-t", "filter"])),
       async ready() {
         const deadline = Date.now() + READY_MS;
         for (;;) {
@@ -446,6 +492,11 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
       async sessions() {
         const out: Record<string, number> = {};
         for (const leaf of LEAVES) out[leaf.name] = sessionsOf(await vtysh(leaf.name, "show bgp neighbors json")).established;
+        return out;
+      },
+      async bgp() {
+        const out: Record<string, LeafSessions> = {};
+        for (const leaf of LEAVES) out[leaf.name] = sessionsOf(await vtysh(leaf.name, "show bgp neighbors json"));
         return out;
       },
       manifest: () => ({ ...fabric, image: FRR_IMAGE, containerlab: version }),

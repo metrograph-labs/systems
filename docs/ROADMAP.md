@@ -12,9 +12,8 @@ At most three items are in progress at one time. A score puts the items in order
 2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client.
 3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 starts with the metrics of the loops (#622), and the five loops follow on the core.
 
-SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-146** (P1): the harness image builds in the guest of the VM tier. The guest kernel gets transparent huge pages, and the test of the tier builds the image. The E4 job of a consumer waits on it.
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
@@ -135,7 +134,7 @@ VMs with a kernel for each node, the failover of a host, block storage and share
 
 Mark's decision of 2026-10-19: the VM tier runs on the hosted Linux runners of GitHub. Their KVM lets QEMU start one VM for each node. systems is public, thus its CI is free. The tier needs no hardware from Mark. The SR-IOV NIC and a cloud account wait until S4 starts. HW-1 holds that choice.
 
-The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. GitHub calls nested virtualization unsupported, thus S7 treats a runner with no KVM as a void run.
+The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. A hosted runner of GitHub gives `/dev/kvm`: 8 runs of `vm.yml` logged `kvm: yes`, for example run 43821694330. A dispatch treats a runner with no KVM as a void run. The gate of SYS-155 fails on it.
 
 ### HW-1 · The lab for the NIC and the cloud parts of S4
 
@@ -3472,14 +3471,20 @@ Each VM has its own clock, thus a cell can step one clock forward or back. The c
 
 ### SYS-85 · k3s on VMs: the loss of a node
 
-- **Status:** later
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-02
+- **Shipped:** 2026-12-02
+- **Links:** [PR #744](https://github.com/metrograph-labs/systems/pull/744)
 
 Three VMs run k3s, thus each node has a kernel. A power-off gives the first real loss of a node. The cells repeat the zone-loss cells of S2, and they test the claim that a blocked container stands for a lost node.
+
+The first rung has two VMs, not three: a k3s server and a k3s agent. A hosted runner has 4 CPUs and approximately 16 GB of memory. Two guests of 2 CPUs and 5 GB fit in it, and three guests do not. The loss of one agent needs only one server. The workflow `k3s.yml` powers off the agent five times, and `src/k3s-tier.ts` gates each loss and each return. A third VM comes with a lost zone that has more than one node.
+
+The first record of `k3s.yml` shows this: each guest booted in 6.2 s, and the two nodes were Ready in 18.5 s. Each of the five losses went to Unknown in 48.6 s to 51.7 s. Each return gave the pod a new sandbox and one more restart.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.34.
 
 ### SYS-86 · k3d against kind: one cell on two distributions
 
@@ -3690,12 +3695,12 @@ The weekly Cells run of 2026-11-22 failed on `RD.100.restore`: 3 of 4 runs held,
 
 ### SYS-146 · The harness image builds in the guest of the VM tier
 
-- **Status:** active
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-136
 - **Started:** 2026-11-19
-- **Shipped:**
-- **Links:**
+- **Shipped:** 2026-11-19
+- **Links:** [PR #631](https://github.com/metrograph-labs/systems/pull/631)
 
 In the guest of the VM tier, the build of the harness image stopped at one test of the bin `memory`: `a_region_takes_a_touch_of_each_of_its_pages`. Each of the 40 rounds of the first E4 run of a consumer gave 3 passed and 1 failed. The same build passes on the runner. `Region::map` asks for `MADV_NOHUGEPAGE`, and Linux gives `EINVAL` for that advice when the kernel has no transparent huge pages. The guest kernel did not set `CONFIG_TRANSPARENT_HUGEPAGE`.
 
@@ -4146,6 +4151,33 @@ The test:
 - Short months, leap days, years 0 to 99, and the limits 0001 and 9999.
 - For 48 rules, `nextOccurrence` agrees with a scan of `occurrence` near each date.
 - `until`, `count`, the limit of the dates and each problem of a bad rule.
+
+### SYS-150 · Schedules and the opening hours of OpenStreetMap
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:** SYS-147
+- **Started:** 2026-12-01
+- **Shipped:** 2026-12-01
+- **Links:** [#726](https://github.com/metrograph-labs/systems/pull/726), [the release run](https://github.com/metrograph-labs/systems/actions/runs/46781988908), [algebra 0.9.14 on npm](https://www.npmjs.com/package/@mark1russell7/algebra/v/0.9.14)
+
+A trip planner must know if a shop is open at an instant, and when it opens or closes next. OpenStreetMap gives the hours of a shop as an `opening_hours` text. No package reads this text, and the clock entry has no model of a weekly schedule. The model went in the clock entry and the parser in a new entry.
+
+The change adds these names to `@mark1russell7/algebra/clock`:
+
+- `Schedule`, a list of rules in a time zone, as data. A rule selects dates by a date range, a day of the week and a named calendar. It gives open spans, or closes with `off`.
+- `inSchedule`, `nextScheduleBoundary`, `scheduleSpans` and `scheduleProblems`. Public holidays and school holidays are calendars of dates that the caller gives.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The new entry `@mark1russell7/algebra/opening-hours` gives `parseOpeningHours(text, zone)`. It is a pure function, and it does not throw. It skips each rule that it cannot read, with a problem.
+
+The release is a PATCH of the state-machine package before 1.0: new exports. It shipped in `@mark1russell7/algebra` 0.9.14.
+
+The test:
+
+- An example of the OpenStreetMap wiki for each kind of rule, and the problem of each part that the parser skips.
+- Spans across midnight, after `24:00`, and across the two changes of the clock of 2026 in Berlin.
+- The order of the rules: replace, add, and `off` with spans. Holidays with `holidays` and with `during`.
 
 ### SYS-134 · One scope for each request, job and loop round
 
@@ -4901,6 +4933,97 @@ A program on a small machine wrote its lines with no time. The journal of the sy
 - With no clock, each line stays as before, thus the users of today see no change.
 
 A new optional option is a feature, thus the release of service is a PATCH before 1.0: 0.11.7. The test: a fake wall clock gives the time of each line in the two formats, and a step of the clock moves it. A logger with no clock writes the old lines.
+
+### SYS-151 · The disk tier applies a torn write
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:**
+- **Started:** 2026-12-01
+- **Shipped:** 2026-12-01
+- **Links:** [#727](https://github.com/metrograph-labs/systems/pull/727)
+
+rigor-chaos `0.5.0` has four new disk kinds: `torn-write`, `fsync-error`, `full` and `slow`. The disk tier applied only `lose-unsynced`.
+
+- The tier applies `torn-write` with the command `lazyfs::torn-op` of LazyFS. At a step, the writer pauses itself with `SIGSTOP`. The tier arms LazyFS, waits for its answer, and continues the writer.
+- The next write to the file `tornFile` of the subject keeps its first `floor(keep × 8)` eighths, and LazyFS ends. A part under 1/8 ends LazyFS before the write.
+- The image writes each answer of LazyFS to a file, and keeps the container after an armed end of LazyFS.
+- The tier refused `fsync-error`, `full` and `slow` with a `RangeError`, until SYS-152.
+
+The new option `tornFile` and the new kind are features, thus the release of harness is a PATCH before 1.0: 0.16.29. The test: two new cases of the self-test tear `synced.log` after the step 3. With 3/8, the file has the 4 synced lines and a part of the next line. With 0, it has the 4 lines and no more bytes.
+
+### SYS-152 · The disk tier applies the kinds that let the process run on
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:** SYS-151
+- **Started:** 2026-12-01
+- **Shipped:**
+- **Links:**
+
+LazyFS cannot fail an fsync, fill the disk or slow a write. unreliablefs does not fit: it gives a random error for each operation. Thus the image gets a fault layer of its own, `faultfs`: a passthrough FUSE file system in C above LazyFS.
+
+- The tier arms the layer at the point of a fault through a FIFO, as it arms LazyFS. The layer answers each command in a file, and writes each operation that the fault changed to a second file.
+- `fsync-error` fails the next fsync with `EIO`. The layer keeps the old bytes of each write after the last good fsync, and writes them back at the error. This is the rule of Linux: a retry of the fsync passes, but the writes are lost. With `keepDirty`, the layer keeps the writes.
+- `full` fails each write from the point with `ENOSPC`. `slow` adds `ms` to each write and each fsync from the point.
+- `DISK_TIER_KINDS` holds each kind of rigor-chaos. The record has the new field `layer`, and `diskLayerCommand` gives the command of a fault.
+
+The new kinds and the new export are features, thus the release of harness is a PATCH before 1.0: 0.16.31. The test: five new cases of the self-test. A failed fsync stops the writer with 4 synced lines. A retry of it passes, but the disk lost the line 4 and kept the lines 5 to 7. With `keepDirty`, the disk keeps the 8 lines. A full disk stops the writer with 4 lines. A slow disk slows 12 operations, and the writer takes 1200 ms or more.
+
+### SYS-153 · The rig records follow the cells of each layer
+
+- **Status:** in progress
+- **Area:** engines
+- **Depends on:**
+- **Started:** 2026-12-01
+- **Shipped:**
+- **Links:**
+
+The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor. A person wrote them by hand, thus they can go away from the cells. They left out four pairs of E1 and the torn write of the disk tier.
+
+- `RIG_TERMS` of the entry `layers` gives each fault of the labs its pairs of the rig map. A pair is a fault and its layer. The terms of `netem` and of `toxic` come from the settings of the cell.
+- A test of the cells holds the rigs of E1, E2 and E3 equal to the pairs of their cells. A test of the disk tier holds `systems.disk` equal to `DISK_TIER_KINDS`.
+- Some faults have no word in the rig map at this time. Examples are a stop with its grace, a failover, a drain and an ICMP unreachable. Their terms are empty until the map has the words.
+
+### SYS-154 · A gate on the fabric tier
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:** SYS-77
+- **Started:** 2026-12-02
+- **Shipped:** 2026-12-02
+- **Links:** [PR #737](https://github.com/metrograph-labs/systems/pull/737)
+
+The fabric of SYS-77 had no gate. No cell on a fabric operated in CI, thus nobody knew if containerlab deploys on a hosted runner. The fabric tier gives the fabric a gate in the form of the disk tier.
+
+containerlab deploys on a hosted runner. The four cases passed in the first workflow. Their times are 4.3 s for the control, 5.3 s for the stall, 8.1 s for the blackhole and 14.6 s for the route flap.
+
+- `openFabricLab` opens the fabric with the BGP timers 2 s and 6 s and no BFD. A client sends a numbered UDP datagram through spine1 each 50 ms.
+- `runFabricFault` applies `stall`, `blackhole` or `route-flap` with the silence of spine1, and gives a record `harness-fabric/1`.
+- The workflow `fabric.yml` installs the pinned containerlab and operates four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+- The rig `systems.fabric-tier` of `docs/rigs.json` names the three kinds. A test holds it equal to `FABRIC_TIER_FAULTS`.
+- The fault type is local to the harness. SYS-92 moves it to `@mark1russell7/rigor-chaos`.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.32.
+
+### SYS-155 · A gate on the VM tier
+
+- **Status:** done
+- **Area:** engines
+- **Depends on:** SYS-81, SYS-146
+- **Started:** 2026-12-02
+- **Shipped:** 2026-12-02
+- **Links:** [PR #741](https://github.com/metrograph-labs/systems/pull/741)
+
+The VM tier of SYS-81 had no gate. The workflow `vm.yml` started only by hand, and a run with no KVM ended green as void. The VM tier gets a gate in the form of the fabric tier.
+
+- **The arm.** A pull request or a push that changes the tier operates one arm `e4` with the bridge of T01. The arm writes its boot record before the cells.
+- **The cases.** `vmArmProblems` of `src/vm-tier.ts` compares the records with four cases, as data. The control case holds the pinned kernel, a boot of 30 s or less and a steal of 0.01 or less. An idle blackhole gives `ETIMEDOUT` with a median from 11.0 s to 12.0 s. An in-flight blackhole gives `ETIMEDOUT` from 5.9 s to 6.5 s. A stall of 1 s gives the answer from 1.5 s to 1.9 s.
+- **The bounds.** The bounds come from the records of run 43821694330: 11.16 s to 11.65 s, 6.15 s to 6.18 s and 1.63 s to 1.69 s. The highest steal was 0.00085.
+- **A void run.** A runner with no `/dev/kvm` fails the gate. A guest that did not boot has no boot record, thus the control case fails.
+- **The rig.** The rig `systems.vm` of `docs/rigs.json` names the blackhole and the stall. A test holds it equal to `VM_TIER_FAULTS`.
+
+The new exports are features, thus the release of harness is a PATCH before 1.0: 0.16.33.
 
 ## Decisions for Mark
 

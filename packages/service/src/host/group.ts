@@ -176,6 +176,41 @@ export interface GroupOptions {
    * The form of each line is `supervisorNote()`. Then the end of the log tells why the supervisor stopped the program. The default is `false`.
    */
   readonly notesInLog?: boolean | undefined;
+  /**
+   * This hook comes before each spawn of a program, the first start too. The supervisor awaits it after it takes the lock and
+   * before it reads the env file. Thus a caller can change the files of the program between a stop and the next start.
+   * A hook that throws or rejects gives a warning, and the program starts. The stop of the group ends the wait, and the program does not start.
+   */
+  readonly beforeStart?: ((start: ProgramStart) => void | Promise<void>) | undefined;
+  /**
+   * This time is the most time that the supervisor awaits `beforeStart`. After it, the supervisor gives a warning, and the
+   * program starts. The default is no limit. It is a time above zero.
+   */
+  readonly beforeStartLimit?: Quantity | undefined;
+}
+
+/** A program exit tells how the child of a program ended. A child that did not start has a null code and a null signal. */
+export interface ProgramExit {
+  readonly code: number | null;
+  readonly signal: string | null;
+}
+
+/** A program start tells the hook `beforeStart` about the next start of a program. */
+export interface ProgramStart {
+  /** This name is the name of the group. */
+  readonly group: string;
+  /** This name is the name of the program in the group. */
+  readonly program: string;
+  /** This count is the number of starts again since the start of the group. It is 0 at the first start. */
+  readonly restarts: number;
+  /** This count is the tries of the backoff since its last reset, as `retrier` counts them. A ready time of `resetAfter` sets it to 0. */
+  readonly attempt: number;
+  /** This exit is the last exit of the program, or null before its first exit. */
+  readonly exit: ProgramExit | null;
+  /** This text tells why the program stopped the last time, or it is null. */
+  readonly detail: string | null;
+  /** This signal aborts at the stop of the group. A hook can give it to its own work. */
+  readonly signal: AbortSignal;
 }
 
 /** This text starts the message of each line of the supervisor in the log of a program. */
@@ -411,6 +446,8 @@ interface Unit {
   detail: string | null;
   /** This text tells why the supervisor stopped the child, or it is null. */
   reason: string | null;
+  /** This exit is the last exit of the child, or null before its first exit. */
+  exit: ProgramExit | null;
   waiters: Array<() => void>;
 }
 
@@ -425,6 +462,8 @@ interface Unit {
  */
 export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: GroupOptions = {}): GroupSupervisor => {
   const problems = groupProblems(spec);
+  const limit = options.beforeStartLimit;
+  if (limit !== undefined && !isTimeAtLeast(limit, 0, true)) problems.push("the beforeStartLimit of the options is not a time above zero");
   if (problems.length > 0) throw new Error(`the group ${spec.name} has problems: ${problems.join("; ")}`);
   const abort = new AbortController();
   const layers = startOrder(spec);
@@ -468,6 +507,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       missed: 0,
       detail: null,
       reason: null,
+      exit: null,
       waiters: [],
     });
   }
@@ -693,6 +733,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     if (unit.child !== child) return;
     clearTimers(unit);
     unit.child = null;
+    unit.exit = { code, signal };
     for (const waiter of unit.waiters.splice(0)) waiter();
     if (child.pid !== null) void removeDiscovery(unit.discoveryPath, ports, child.pid);
     void unit.lock?.update(null).catch(() => {});
@@ -707,8 +748,53 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     later(unit, "backoff");
   };
 
+  /**
+   * This function awaits the hook `beforeStart` of the options. A hook that throws or rejects gives a warning. A hook that
+   * passes `beforeStartLimit` gives a warning. The stop of the group ends the wait at once.
+   */
+  const beforeStart = async (unit: Unit, detail: string | null): Promise<void> => {
+    const hook = options.beforeStart;
+    if (hook === undefined) return;
+    const name = unit.spec.name;
+    const start: ProgramStart = {
+      group: spec.name,
+      program: name,
+      restarts: unit.restarts,
+      attempt: unit.retry?.attempts ?? 0,
+      exit: unit.exit,
+      detail,
+      signal: abort.signal,
+    };
+    const cancels: Cancel[] = [];
+    const outcome = await Promise.race<"done" | "late" | "stop">([
+      (async () => {
+        try {
+          await hook(start);
+        } catch (error) {
+          say("warn", `the hook before the start of ${name} failed, thus ${name} starts`, { program: name, error });
+        }
+        return "done" as const;
+      })(),
+      new Promise<"late">((resolve) => {
+        // the start awaits this limit, thus it keeps the process alive
+        if (limit !== undefined) cancels.push(ports.clock.after(ms(limit), () => resolve("late")));
+      }),
+      new Promise<"stop">((resolve) => {
+        const onAbort = (): void => resolve("stop");
+        if (abort.signal.aborted) resolve("stop");
+        abort.signal.addEventListener("abort", onAbort, { once: true });
+        // a long life of restarts adds no listeners to the signal
+        cancels.push(() => abort.signal.removeEventListener("abort", onAbort));
+      }),
+    ]);
+    for (const cancel of cancels) cancel();
+    if (outcome === "late" && limit !== undefined)
+      say("warn", `the hook before the start of ${name} did not end in ${ms(limit)} ms, thus ${name} starts`, { program: name, limit: { value: ms(limit), unit: "ms" } });
+  };
+
   const launch = async (unit: Unit): Promise<void> => {
     unit.phase = "starting";
+    const before = unit.detail;
     unit.detail = null;
     const name = unit.spec.name;
     if (unit.lock === null) {
@@ -726,6 +812,15 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       unit.lock = taken.lock;
     }
     const lock = unit.lock;
+    // without a hook, the start keeps its sequence of awaits
+    if (options.beforeStart !== undefined) {
+      await beforeStart(unit, before);
+      if (stopping) {
+        await lock.release();
+        unit.lock = null;
+        return;
+      }
+    }
     const env = await environment(unit);
     if (stopping) {
       await lock.release();

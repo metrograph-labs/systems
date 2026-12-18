@@ -831,6 +831,128 @@ export function dateOf(instant: number, zone: string): CivilDate | undefined {
 }
 
 /**
+ * A text form of an instant in UTC:
+ *
+ * - `rfc3339`: the instant to the second, for example `2026-12-03T15:04:05Z` (RFC 3339).
+ * - `rfc3339-ms`: the instant to the millisecond, for example `2026-12-03T15:04:05.123Z`.
+ * - `rfc5322`: the date of a mail header, for example `Thu, 03 Dec 2026 15:04:05 +0000` (RFC 5322).
+ */
+export type UtcForm = "rfc3339" | "rfc3339-ms" | "rfc5322";
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/**
+ * This function gives the text of `instant` in UTC, in the form `form` (`rfc3339` when it is absent). The text goes down
+ * to the start of its second or millisecond. These instants give `undefined`:
+ *
+ * - an instant that is not finite, or that is not in the years 1 to 9999.
+ * - in the form `rfc5322`, an instant before the year 1900, because RFC 5322 has no earlier year.
+ */
+export function utcText(instant: number, form: UtcForm = "rfc3339"): string | undefined {
+  if (!Number.isFinite(instant)) return undefined;
+  const wall = new Date(Math.floor(instant));
+  const year = wall.getUTCFullYear();
+  if (!(year >= 1 && year <= 9999)) return undefined;
+  const time = `${pad(wall.getUTCHours(), 2)}:${pad(wall.getUTCMinutes(), 2)}:${pad(wall.getUTCSeconds(), 2)}`;
+  const date = `${pad(year, 4)}-${pad(wall.getUTCMonth() + 1, 2)}-${pad(wall.getUTCDate(), 2)}`;
+  if (form === "rfc3339") return `${date}T${time}Z`;
+  if (form === "rfc3339-ms") return `${date}T${time}.${pad(wall.getUTCMilliseconds(), 3)}Z`;
+  if (form === "rfc5322" && year >= 1900) {
+    return `${WEEKDAY_NAMES[wall.getUTCDay()] ?? ""}, ${pad(wall.getUTCDate(), 2)} ${MONTH_NAMES[wall.getUTCMonth()] ?? ""} ${pad(year, 4)} ${time} +0000`;
+  }
+  return undefined;
+}
+
+/** The options of `dayText`. The zone is necessary. Each flag adds one part to the text of the day. */
+export interface DayTextOptions {
+  /** The IANA name of the zone of the reader, for example `America/New_York`. The function does not read the zone of the host. */
+  readonly zone: string;
+  /** True adds the year: `Dec 3, 2026`. */
+  readonly year?: boolean | undefined;
+  /** True adds the day of the week before the date: `Thu, Dec 3`. */
+  readonly weekday?: boolean | undefined;
+  /** True adds the time on a clock of 12 hours: `Dec 3, 2:05 PM`. */
+  readonly clock?: boolean | undefined;
+}
+
+/**
+ * This function gives the en-US text of the day of `instant` on the wall clock of `options.zone`, for example `Dec 3`.
+ * The options add the day of the week, the year and the time: `Thu, Dec 3, 2026, 2:05 PM`.
+ *
+ * - The text comes from `localTime` and fixed names. It does not come from the text of `Intl`, so each host gives the same text.
+ *   For example, a new ICU puts a narrow space (U+202F) before `PM`, and this function puts a space.
+ * - A local time that occurs two times gives the same text two times.
+ * - A bad zone, an instant that is not a date, or a year out of 1 to 9999 gives `undefined`.
+ */
+export function dayText(instant: number, options: DayTextOptions): string | undefined {
+  const local = localTime(instant, options.zone);
+  if (local === undefined || local.year < 1 || local.year > 9999) return undefined;
+  const parts = [`${MONTH_NAMES[local.month - 1] ?? ""} ${String(local.day)}`];
+  if (options.weekday === true) parts.unshift(WEEKDAY_NAMES[local.weekday] ?? "");
+  if (options.year === true) parts.push(String(local.year));
+  if (options.clock === true) parts.push(`${String(local.hour % 12 === 0 ? 12 : local.hour % 12)}:${pad(local.minute, 2)} ${local.hour < 12 ? "AM" : "PM"}`);
+  return parts.join(", ");
+}
+
+const RFC3339_TIME = /^(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
+
+/**
+ * This function gives the instant of an RFC 3339 text in nanoseconds from 1970-01-01T00:00:00Z, for example
+ * `2026-12-03T10:04:05.000000001-05:00`. Two instants compare exactly as bigints, also in different offsets.
+ * These texts give `undefined`:
+ *
+ * - a text that is not in the form of RFC 3339 (section 5.6), or that is not a real date from the years 1 to 9999.
+ * - a fraction of a second with more than 9 digits, because the unit is the nanosecond.
+ * - a leap second (`:60`), because the count of nanoseconds has no leap seconds.
+ */
+export function instantNanos(text: string): bigint | undefined {
+  const match = typeof text === "string" ? RFC3339_TIME.exec(text) : null;
+  if (match === null) return undefined;
+  const [, date = "", hours, minutes, seconds, fraction = "", sign, offsetHours, offsetMinutes] = match;
+  const day = dayNumber(date);
+  const hour = Number(hours);
+  const minute = Number(minutes);
+  const second = Number(seconds);
+  if (day === undefined || hour > 23 || minute > 59 || second > 59) return undefined;
+  let offset = 0;
+  if (sign !== undefined) {
+    const offsetHour = Number(offsetHours);
+    const offsetMinute = Number(offsetMinutes);
+    if (offsetHour > 23 || offsetMinute > 59) return undefined;
+    offset = (sign === "-" ? -1 : 1) * (offsetHour * 60 + offsetMinute);
+  }
+  // The local time is the UTC time plus the offset
+  const whole = day * 86_400 + hour * 3600 + (minute - offset) * 60 + second;
+  return BigInt(whole) * 1_000_000_000n + BigInt(fraction.padEnd(9, "0"));
+}
+
+/**
+ * This function gives the RFC 3339 text of an instant in nanoseconds from 1970-01-01T00:00:00Z, on the clock of an offset
+ * of `offsetMinutes` from UTC. It is the inverse of `instantNanos`: `instantNanos(instantText(n, m))` is `n`.
+ *
+ * - The fraction of the second has no zero at its end. A whole second has no fraction.
+ * - The offset 0 gives `Z`. Another offset gives `+hh:mm` or `-hh:mm`.
+ * - An offset that is not an integer from -1439 to 1439 gives `undefined`. A local date out of the years 1 to 9999 also gives `undefined`.
+ */
+export function instantText(nanos: bigint, offsetMinutes = 0): string | undefined {
+  if (typeof nanos !== "bigint" || !Number.isInteger(offsetMinutes) || Math.abs(offsetMinutes) > 1439) return undefined;
+  const local = nanos + BigInt(offsetMinutes) * 60_000_000_000n;
+  // A bigint division goes to zero, so an instant before 1970 takes one second from its whole part
+  const rest = ((local % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n;
+  const whole = Number((local - rest) / 1_000_000_000n);
+  const day = Math.floor(whole / 86_400);
+  const date = dateOfDay(day);
+  if (date === undefined) return undefined;
+  const second = whole - day * 86_400;
+  const time = `${pad(Math.floor(second / 3600), 2)}:${pad(Math.floor(second / 60) % 60, 2)}:${pad(second % 60, 2)}`;
+  const fraction = rest === 0n ? "" : `.${rest.toString().padStart(9, "0").replace(/0+$/, "")}`;
+  const size = Math.abs(offsetMinutes);
+  const zone = offsetMinutes === 0 ? "Z" : `${offsetMinutes < 0 ? "-" : "+"}${pad(Math.floor(size / 60), 2)}:${pad(size % 60, 2)}`;
+  return `${date}T${time}${fraction}${zone}`;
+}
+
+/**
  * A rule that repeats on calendar dates, as data: each `every` days, weeks, months or years from `start`.
  *
  * - Each date comes from `start`, not from the date before it. Thus a monthly rule from the 31st gives the 28th
@@ -924,4 +1046,344 @@ export function occurrencesBetween(rule: Recurrence, from: CivilDate, to: CivilD
     out.push(date);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Schedules: the opening hours of a shop, as data. A schedule is a list of rules in a time zone. Each
+// rule selects days by a date range, a day of the week and a named calendar of dates (for example the
+// public holidays), and gives the open spans of local time on each day that it selects. The entry
+// `@mark1russell7/algebra/opening-hours` reads the `opening_hours` text of OpenStreetMap into a schedule.
+
+/** A range of dates, with its two ends. The two ends are `MM-DD` for each year, or the two are `YYYY-MM-DD`. */
+export interface DateRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * A span of local time on a day. The start is in the span, and the end is not.
+ *
+ * - `start` is from `00:00` to `23:59`. `end` is from `00:00` to `48:00`.
+ * - An end at or before the start, or an end after `24:00`, is on the next day. An end equal to the start gives 24 hours.
+ */
+export interface TimeSpan {
+  readonly start: string;
+  readonly end: string;
+}
+
+/**
+ * A rule of a schedule. A rule selects a date when each selector that is present selects it:
+ *
+ * - `dates`: the date is in one of the ranges. A range of `MM-DD` ends with `from` after `to` crosses the new year.
+ * - `days` and `holidays` together: the day of the week is in `days`, or the date is in one of the calendars of `holidays`.
+ * - `during`: the date is in one of these calendars. For example, `during: ["SH"]` selects the dates of the school holidays.
+ */
+export interface ScheduleRule {
+  readonly dates?: readonly DateRange[] | undefined;
+  /** The days of the week, from 0 (Sunday) to 6. */
+  readonly days?: readonly number[] | undefined;
+  /** The names of calendars, for example `PH`. A date in one of them is selected as a day of `days` is. */
+  readonly holidays?: readonly string[] | undefined;
+  readonly during?: readonly string[] | undefined;
+  /** The open spans of each selected date. When `times` and `off` are absent, the rule opens the full day. */
+  readonly times?: readonly TimeSpan[] | undefined;
+  /** True: the rule closes. With `times`, it closes only these spans. Without `times`, it closes the full date. */
+  readonly off?: boolean | undefined;
+  /** True: the rule adds its spans to the spans of the earlier rules. False or absent: it replaces them on each date that it selects. */
+  readonly add?: boolean | undefined;
+  /** A text for a person, for example "by appointment". It has no effect on the spans. */
+  readonly comment?: string | undefined;
+}
+
+/**
+ * A schedule as data. The rules apply to each date, one after the other:
+ *
+ * - A rule that selects a date replaces the spans of the earlier rules on that date. A rule with `add` adds its spans.
+ * - A rule with `off` closes its spans, or the full date when it has no `times`.
+ * - The part of a span on the next day stays open, also when a rule changes the next day.
+ * - The spans follow the time on the wall when the clock changes, as a `TimeWindow` does. A start or an end in a gap
+ *   moves to the end of the gap. An hour that occurs two times is open two times.
+ *
+ * With no rule, the schedule does not open.
+ */
+export interface Schedule {
+  /** The IANA name of the time zone, for example `America/New_York`. */
+  readonly zone: string;
+  readonly rules: readonly ScheduleRule[];
+}
+
+/** Named calendars of dates, for example `{ PH: ["2026-12-25", "2027-01-01"] }`. A text that is not a date has no effect. */
+export type Calendars = Readonly<Record<string, readonly CivilDate[]>>;
+
+/** An open span of instants: `from` is in it, and `to` is not. */
+export interface OpenSpan {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The longest range of `scheduleSpans`, and the longest look ahead of `nextScheduleBoundary`, in days. */
+export const SCHEDULE_DAYS_MAX = 3660;
+
+const SPAN_END = /^(\d{2}):([0-5]\d)$/;
+const MONTH_DAY = /^(\d{2})-(\d{2})$/;
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** The minutes of an end of a span, from `00:00` to `48:00`. */
+const endMinutesOf = (time: string): number | undefined => {
+  const match = typeof time === "string" ? SPAN_END.exec(time) : null;
+  const minutes = match === null ? Infinity : Number(match[1]) * 60 + Number(match[2]);
+  return minutes <= 2880 ? minutes : undefined;
+};
+
+const isMonthDay = (text: string): boolean => {
+  const match = typeof text === "string" ? MONTH_DAY.exec(text) : null;
+  if (match === null) return false;
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= (DAYS_IN_MONTH[month - 1] ?? 0);
+};
+
+const isRecordValue = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isNameList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((name) => typeof name === "string" && name.length > 0);
+
+/** A span in minutes from the start of its date. The end is after the start. */
+type MinuteSpan = readonly [number, number];
+
+const spanMinutes = (span: TimeSpan): MinuteSpan | undefined => {
+  const start = isRecordValue(span) && typeof span.start === "string" ? minutesOf(span.start) : undefined;
+  const end = isRecordValue(span) && typeof span.end === "string" ? endMinutesOf(span.end) : undefined;
+  if (start === undefined || end === undefined) return undefined;
+  return [start, end <= start && end <= 1440 ? end + 1440 : end];
+};
+
+const rangeProblem = (range: DateRange): string | undefined => {
+  const from: unknown = isRecordValue(range) ? range.from : undefined;
+  const to: unknown = isRecordValue(range) ? range.to : undefined;
+  const text = `the range ${String(from)} to ${String(to)}`;
+  if (typeof from !== "string" || typeof to !== "string") return `${text} is not two dates MM-DD or two dates YYYY-MM-DD.`;
+  if (dayNumber(from) !== undefined && dayNumber(to) !== undefined) return from > to ? `${text} ends before it starts.` : undefined;
+  return isMonthDay(from) && isMonthDay(to) ? undefined : `${text} is not two dates MM-DD or two dates YYYY-MM-DD.`;
+};
+
+const ruleProblems = (rule: ScheduleRule, at: string): string[] => {
+  // The check is on a copy of type unknown, thus `rule` keeps its fields for the reads below.
+  const value: unknown = rule;
+  if (!isRecordValue(value)) return [`${at} is not an object.`];
+  const problems: string[] = [];
+  if (rule.dates !== undefined) {
+    if (!Array.isArray(rule.dates) || rule.dates.length === 0) problems.push(`${at}: the dates are not a list of 1 or more ranges.`);
+    else for (const problem of rule.dates.map(rangeProblem)) if (problem !== undefined) problems.push(`${at}: ${problem}`);
+  }
+  if (rule.days !== undefined && !(Array.isArray(rule.days) && rule.days.length > 0 && rule.days.every(isDay))) problems.push(`${at}: the days are not a list of 1 or more days from 0 (Sunday) to 6.`);
+  if (rule.holidays !== undefined && !isNameList(rule.holidays)) problems.push(`${at}: the holidays are not a list of 1 or more calendar names.`);
+  if (rule.during !== undefined && !isNameList(rule.during)) problems.push(`${at}: "during" is not a list of 1 or more calendar names.`);
+  if (rule.times !== undefined) {
+    if (!Array.isArray(rule.times) || rule.times.length === 0) problems.push(`${at}: the times are not a list of 1 or more spans.`);
+    else
+      for (const span of rule.times) {
+        if (spanMinutes(span) === undefined) problems.push(`${at}: the span ${JSON.stringify(span)} is not { start: "HH:MM" from 00:00 to 23:59, end: "HH:MM" from 00:00 to 48:00 }.`);
+      }
+  }
+  if (rule.off !== undefined && typeof rule.off !== "boolean") problems.push(`${at}: "off" is not true or false.`);
+  if (rule.add !== undefined && typeof rule.add !== "boolean") problems.push(`${at}: "add" is not true or false.`);
+  if (rule.comment !== undefined && typeof rule.comment !== "string") problems.push(`${at}: the comment is not a text.`);
+  return problems;
+};
+
+/** This function gives the problems of a schedule. With a problem, each function of the schedule gives `undefined`. */
+export function scheduleProblems(schedule: Schedule): string[] {
+  if (!isRecordValue(schedule)) return ["The schedule is not an object { zone, rules }."];
+  const problems: string[] = [];
+  if (zoneFormat(schedule.zone) === undefined) problems.push(`"${String(schedule.zone)}" is not the IANA name of a time zone.`);
+  if (!Array.isArray(schedule.rules)) return [...problems, "The rules are not a list."];
+  schedule.rules.forEach((rule, index) => problems.push(...ruleProblems(rule, `Rule ${index + 1}`)));
+  return problems;
+}
+
+interface CheckedRule {
+  readonly dates: readonly DateRange[] | undefined;
+  readonly days: ReadonlySet<number> | undefined;
+  readonly holidays: readonly string[] | undefined;
+  readonly during: readonly string[] | undefined;
+  readonly times: readonly MinuteSpan[] | undefined;
+  readonly off: boolean;
+  readonly add: boolean;
+}
+
+interface CheckedSchedule {
+  readonly zone: string;
+  readonly rules: readonly CheckedRule[];
+  readonly calendars: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+const checkedSchedule = (schedule: Schedule, calendars: Calendars | undefined): CheckedSchedule | undefined => {
+  if (scheduleProblems(schedule).length > 0) return undefined;
+  const named = new Map<string, Set<string>>();
+  if (isRecordValue(calendars)) {
+    for (const [name, dates] of Object.entries(calendars)) {
+      if (Array.isArray(dates)) named.set(name, new Set(dates.filter((date: unknown): date is string => typeof date === "string" && dayNumber(date) !== undefined)));
+    }
+  }
+  const rules = schedule.rules.map(
+    (rule): CheckedRule => ({
+      dates: rule.dates,
+      days: rule.days === undefined ? undefined : new Set(rule.days),
+      holidays: rule.holidays,
+      during: rule.during,
+      times: rule.times?.map((span) => spanMinutes(span) ?? [0, 0]),
+      off: rule.off === true,
+      add: rule.add === true,
+    })
+  );
+  return { zone: schedule.zone, rules, calendars: named };
+};
+
+const inRange = (range: DateRange, date: CivilDate): boolean => {
+  if (range.from.length > 5) return range.from <= date && date <= range.to;
+  const monthDay = date.slice(5);
+  return range.from <= range.to ? range.from <= monthDay && monthDay <= range.to : monthDay >= range.from || monthDay <= range.to;
+};
+
+const selects = (rule: CheckedRule, date: CivilDate, weekday: number, calendars: ReadonlyMap<string, ReadonlySet<string>>): boolean => {
+  const inCalendar = (name: string): boolean => calendars.get(name)?.has(date) === true;
+  if (rule.dates !== undefined && !rule.dates.some((range) => inRange(range, date))) return false;
+  if ((rule.days !== undefined || rule.holidays !== undefined) && !(rule.days?.has(weekday) === true || rule.holidays?.some(inCalendar) === true)) return false;
+  return rule.during === undefined || rule.during.some(inCalendar);
+};
+
+/** The spans of `spans` without the parts in `cuts`. */
+const without = (spans: readonly MinuteSpan[], cuts: readonly MinuteSpan[]): MinuteSpan[] => {
+  let out = [...spans];
+  for (const [cutStart, cutEnd] of cuts) {
+    out = out.flatMap(([start, end]): MinuteSpan[] => {
+      if (cutEnd <= start || end <= cutStart) return [[start, end]];
+      const parts: MinuteSpan[] = [];
+      if (start < cutStart) parts.push([start, cutStart]);
+      if (cutEnd < end) parts.push([cutEnd, end]);
+      return parts;
+    });
+  }
+  return out;
+};
+
+const FULL_DAY: readonly MinuteSpan[] = [[0, 1440]];
+
+/** The open spans of one date, in minutes from its start, in the order of their starts. */
+const spansOfDate = (schedule: CheckedSchedule, date: CivilDate, weekday: number): MinuteSpan[] => {
+  let spans: MinuteSpan[] = [];
+  for (const rule of schedule.rules) {
+    if (!selects(rule, date, weekday, schedule.calendars)) continue;
+    if (rule.off) spans = rule.times === undefined ? [] : without(spans, rule.times);
+    else spans = rule.add ? [...spans, ...(rule.times ?? FULL_DAY)] : [...(rule.times ?? FULL_DAY)];
+  }
+  return spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+};
+
+/** The longest offset of a zone from UTC, east and west, in milliseconds, with a margin. */
+const OFFSET_EAST_MS = 15 * 60 * MINUTE_MS;
+const OFFSET_WEST_MS = 13 * 60 * MINUTE_MS;
+
+/**
+ * The instants at which the clock of the zone shows a time in `[wallFrom, wallTo)`, as spans in order. In each part
+ * with one offset, an instant is in the span when the instant plus the offset is. Thus a gap has no instant, and an
+ * hour that occurs two times gives two spans.
+ */
+const instantsOfWallSpan = (wallFrom: number, wallTo: number, zone: string): OpenSpan[] => {
+  const from = wallFrom - OFFSET_EAST_MS;
+  const to = wallTo + OFFSET_WEST_MS;
+  const edges = [from, ...changesOf(from, to, zone), to];
+  const out: { from: number; to: number }[] = [];
+  for (let index = 0; index + 1 < edges.length; index += 1) {
+    const start = edges[index] as number;
+    const end = edges[index + 1] as number;
+    const local = localTime(start, zone);
+    if (local === undefined) continue;
+    const offset = Math.round(local.offset * MINUTE_MS);
+    const a = Math.max(start, wallFrom - offset);
+    const b = Math.min(end, wallTo - offset);
+    if (a >= b) continue;
+    const last = out[out.length - 1];
+    if (last !== undefined && a <= last.to) last.to = Math.max(last.to, b);
+    else out.push({ from: a, to: b });
+  }
+  return out;
+};
+
+/**
+ * The open spans of the date with the day number `day`, as instants. Each span of a date `d` starts at
+ * `firstInstantOf(d)` or later, because its wall-clock times are on `d` or later.
+ */
+const instantSpansOfDay = (schedule: CheckedSchedule, day: number): OpenSpan[] => {
+  const date = dateOfDay(day);
+  const weekday = date === undefined ? undefined : weekdayOfDate(date);
+  if (date === undefined || weekday === undefined) return [];
+  return spansOfDate(schedule, date, weekday).flatMap(([start, end]) => instantsOfWallSpan(day * DAY_MS + start * MINUTE_MS, day * DAY_MS + end * MINUTE_MS, schedule.zone));
+};
+
+/** The spans in the order of their starts, with each overlap and each touch merged. */
+const mergeSpans = (spans: readonly OpenSpan[]): OpenSpan[] => {
+  const out: { from: number; to: number }[] = [];
+  for (const span of [...spans].sort((a, b) => a.from - b.from)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && span.from <= last.to) last.to = Math.max(last.to, span.to);
+    else out.push({ from: span.from, to: span.to });
+  }
+  return out;
+};
+
+/** The day number of the date of an instant on the clock of the zone. */
+const dayOfInstant = (instant: number, zone: string): number | undefined => {
+  const date = dateOf(instant, zone);
+  return date === undefined ? undefined : dayNumber(date);
+};
+
+/**
+ * This function gives the open spans of the schedule from `from` to `to`, in order, with no overlap and no
+ * two spans that touch. The spans are cut at `from` and `to`. It gives `undefined` for a bad schedule, a bad
+ * instant, and a range longer than `SCHEDULE_DAYS_MAX` days.
+ */
+export function scheduleSpans(from: number, to: number, schedule: Schedule, calendars?: Calendars): OpenSpan[] | undefined {
+  const valid = checkedSchedule(schedule, calendars);
+  const first = valid === undefined ? undefined : dayOfInstant(from, valid.zone);
+  const last = valid === undefined ? undefined : dayOfInstant(to, valid.zone);
+  if (valid === undefined || first === undefined || last === undefined || last - first > SCHEDULE_DAYS_MAX) return undefined;
+  const spans: OpenSpan[] = [];
+  // A span of a date ends 48 hours after the start of the date at the latest, thus 2 dates before `from` are enough.
+  // Each span of a later date than `last` starts after `to`.
+  for (let day = first - 2; day <= last; day += 1) spans.push(...instantSpansOfDay(valid, day));
+  return mergeSpans(spans)
+    .filter((span) => span.to > from && span.from < to)
+    .map((span) => ({ from: Math.max(span.from, from), to: Math.min(span.to, to) }));
+}
+
+/** This function tells if the schedule is open at `instant`. It gives `undefined` for a bad schedule or a bad instant. */
+export function inSchedule(instant: number, schedule: Schedule, calendars?: Calendars): boolean | undefined {
+  const spans = scheduleSpans(instant, instant + 1, schedule, calendars);
+  return spans === undefined ? undefined : spans.length > 0;
+}
+
+/**
+ * This function gives the next change of the schedule after `instant`: the first later instant at which it
+ * opens or closes. It looks ahead `days` days (366 when it is absent, `SCHEDULE_DAYS_MAX` at most). It gives
+ * `undefined` for a bad schedule, and when the schedule does not change in that time.
+ */
+export function nextScheduleBoundary(instant: number, schedule: Schedule, calendars?: Calendars, days: number = 366): WindowBoundary | undefined {
+  const valid = checkedSchedule(schedule, calendars);
+  const today = valid === undefined ? undefined : dayOfInstant(instant, valid.zone);
+  if (valid === undefined || today === undefined || !(Number.isInteger(days) && days >= 0 && days <= SCHEDULE_DAYS_MAX)) return undefined;
+  let spans: OpenSpan[] = [];
+  for (let day = today - 2; day <= today + days; day += 1) {
+    spans = mergeSpans([...spans, ...instantSpansOfDay(valid, day)]).filter((span) => span.to > instant);
+    if (spans.length === 0) continue;
+    // Each span of a later date starts at `bound` or later. Thus a start before `bound` is final, and an end
+    // before `bound` is final.
+    const bound = firstInstantOf((day + 1) * DAY_MS, valid.zone);
+    const next = spans[0] as OpenSpan;
+    if (bound === undefined) return undefined;
+    if (next.from > instant && next.from < bound) return { at: next.from, opens: true };
+    if (next.from <= instant && next.to < bound) return { at: next.to, opens: false };
+  }
+  return undefined;
 }
