@@ -39,8 +39,8 @@ describe("the ledger of the results", () => {
   });
 
   it("counts the runs of each page as the text of the page gives them", () => {
-    // mongodb: "The cells have 637 counted runs, and 1 run is void"
-    expect([entryOf("mongodb").counted, entryOf("mongodb").voided]).toEqual([637, 1]);
+    // mongodb: "The cells have 638 counted runs, and no run is void"
+    expect([entryOf("mongodb").counted, entryOf("mongodb").voided]).toEqual([638, 0]);
     // pg: "The cells have 825 counted runs, and no run is void"
     expect([entryOf("pg").counted, entryOf("pg").voided]).toEqual([825, 0]);
     // rabbitmq: "The cells have 231 counted runs, and no run is void"
