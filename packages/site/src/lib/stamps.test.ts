@@ -104,7 +104,7 @@ describe("the stamps of the site", () => {
 
   it("gives the page of Kubernetes its first file and its newest file", () => {
     const names = stampOfPage(DATA, "results/kind")?.runs.map((run) => run.id);
-    expect(names).toEqual(["kind-2026-10-18.json", newestSeriesFile(readdirSync(DATA))]);
+    expect(names).toEqual(["kind-2026-12-18.json", newestSeriesFile(readdirSync(DATA))]);
   });
 
   it("says the period of the CI ledger on its page, as the data has it", () => {

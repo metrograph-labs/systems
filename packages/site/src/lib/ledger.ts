@@ -9,7 +9,7 @@ import faults from "../data/faults-2026-12-10.json";
 import grpc from "../data/grpc-2026-12-07.json";
 import harness from "../data/harness-2026-10-13.json";
 import http from "../data/http-2026-12-12.json";
-import kind from "../data/kind-2026-10-18.json";
+import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
 import pg from "../data/pg-2026-12-07.json";
 import portRange from "../data/port-range-2026-12-12.json";
@@ -23,6 +23,8 @@ import topologies from "../data/topologies-2026-12-12.json";
 export interface Tally {
   readonly holds: number;
   readonly fails: number;
+  /** The cells whose runs agree with the law, but some runs are past the calibrated band: the band is too short. */
+  readonly extend: number;
   readonly measured: number;
   readonly calibration: number;
 }
@@ -61,6 +63,7 @@ const short = (kernel: string): string =>
 const tallyOf = (decisions: readonly string[]): Tally => ({
   holds: decisions.filter((each) => each === "holds").length,
   fails: decisions.filter((each) => each === "fails").length,
+  extend: decisions.filter((each) => each === "extend").length,
   measured: decisions.filter((each) => each === "measured").length,
   calibration: decisions.filter((each) => each === "calibration").length,
 });
@@ -241,6 +244,7 @@ export const TOTAL = {
   tally: {
     holds: sum(LEDGER, (entry) => entry.tally.holds),
     fails: sum(LEDGER, (entry) => entry.tally.fails),
+    extend: sum(LEDGER, (entry) => entry.tally.extend),
     measured: sum(LEDGER, (entry) => entry.tally.measured),
     calibration: sum(LEDGER, (entry) => entry.tally.calibration),
   },

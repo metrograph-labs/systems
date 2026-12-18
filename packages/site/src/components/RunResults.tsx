@@ -10,7 +10,7 @@
 import type { ReactElement } from "react";
 import grpc from "../data/grpc-2026-12-07.json";
 import http from "../data/http-2026-12-12.json";
-import kind from "../data/kind-2026-10-18.json";
+import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
 import pg from "../data/pg-2026-12-07.json";
 import r3 from "../data/r3-2026-10-17.json";
@@ -27,7 +27,7 @@ import s2Zone from "../data/s2-zone-2026-10-27.json";
 import s2Slow from "../data/s2-slow-2026-10-27.json";
 import s2Gate from "../data/s2-gate-2026-10-27.json";
 import s2Metallb from "../data/s2-metallb-2026-11-03.json";
-import s2Pulsar from "../data/s2-pulsar-2026-11-04.json";
+import s2Pulsar from "../data/s2-pulsar-2026-12-18.json";
 import s2Checked from "../data/s2-session-check-2026-10-26.json";
 import s2Cilium from "../data/s2-cilium-2026-10-27.json";
 import s2PartitionCilium from "../data/s2-partition-cilium-2026-10-27.json";

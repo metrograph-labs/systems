@@ -103,7 +103,7 @@ export const HOME_LAB_FILE = "harness-2026-10-08.json";
 
 /** The page of Kubernetes shows many files. Its stamp names the first file and the newest file of the series `s2`. */
 const KIND_PAGE = "results/kind";
-const KIND_FIRST = "kind-2026-10-18.json";
+const KIND_FIRST = "kind-2026-12-18.json";
 
 /** The pages of results with no stamp, each with its reason. */
 export const NOT_STAMPED: Readonly<Record<string, string>> = {

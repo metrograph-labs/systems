@@ -18,6 +18,7 @@ export const link = (href: string): string => `${import.meta.env.BASE_URL.replac
 const PARTS = [
   { key: "holds", decision: "holds", word: "hold" },
   { key: "fails", decision: "fails", word: "fail" },
+  { key: "extend", decision: "extend", word: "extend" },
   { key: "measured", decision: "measured", word: "measured" },
   { key: "calibration", decision: "calibration", word: "calibration" },
 ] as const;
