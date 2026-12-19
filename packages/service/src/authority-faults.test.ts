@@ -1,4 +1,4 @@
-// The fault test of the arbiter of a lease (SYS-166), with the plans of rigor-chaos. A dedicated arbiter splits the top
+// The fault test of the arbiter of a lease, with the plans of rigor-chaos. A dedicated arbiter splits the top
 // lease between two hosts. A stop plan stops its primary at a step of its writes. A person then promotes the standby, and
 // the old primary wakes up (SIGTERM) or stays down (SIGKILL). A fault plan cuts, copies and reorders the frames of the
 // grants on the stream of each host. The log keeps one writer in each epoch, each late write of the old primary gets a
@@ -69,8 +69,8 @@ describe("a dedicated arbiter under a stop of its primary and faults on the stre
     const at = "step" in stop.at ? stop.at.step : 0;
     it(`keeps one writer in each epoch, and the epoch at each host never goes down: ${stop.signal} at step ${at}`, () => {
       const log = memoryLog();
-      const primary = openAuthority({ tree: top, lease: "all", process: "host-a", log, now: () => "t" });
-      const standby = openAuthority({ tree: top, lease: "all", process: "host-b", log, now: () => "t" });
+      const primary = openAuthority({ tree: top, lease: "all", process: "host-a", log });
+      const standby = openAuthority({ tree: top, lease: "all", process: "host-b", log });
       expect(primary.start().ok).toBe(true);
       const streams: Record<string, GrantFrame[]> = { "host-a": [], "host-b": [] };
       const late: boolean[] = [];

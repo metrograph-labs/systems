@@ -1,4 +1,4 @@
-// @mark1russell7/service/authority: the arbiter of a lease as data (SYS-166).
+// @mark1russell7/service/authority: the arbiter of a lease as data.
 //
 // A lease can have child leases, and a child lease can have its own children, at any depth. A lease with children has an
 // arbiter: the thing that splits it among its children. The arbiter is a record of one of these kinds:
@@ -13,13 +13,17 @@
 // then by the position in the log. The code knows no count of levels: the same record and the same check apply at each lease.
 //
 // The log is a port. Its shape is a part of the typed event log of `@mark1russell7/sqlite`, thus a log of that package is a
-// log of this entry. `memoryLog` is a log in memory. The entry imports no `node:` module, no zod and no OpenTelemetry. The
-// entry `/otel` gives the metrics and the spans of an arbiter.
+// log of this entry. `memoryLog` is a log in memory. The entry loads only the clock of the algebra: no `node:` module, no
+// zod and no OpenTelemetry. The entry `/otel` gives the metrics and the spans of an arbiter.
+//
+// The arbiter knows a state for each box, which is a child lease that it grants: `live`, `frozen` or `silent`. A box that is
+// not live keeps its last grant.
 
+import { type Clock, realClock, type WallClock, wallClock } from "@mark1russell7/algebra/clock";
 import type { Transition } from "@mark1russell7/algebra/replay";
 import type { Logger } from "./logger.ts";
 
-export { AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";
+export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";
 
 /**
  * An amount of each resource of a lease, by the name of the resource. Each amount is a whole count of the base unit of
@@ -118,6 +122,10 @@ export const overflowOf = (used: Resources, size: Resources): { readonly resourc
   }
   return undefined;
 };
+
+/** This function gives each amount of `size`, but not more than the amount of the same resource in `limit`. */
+const capped = (size: Resources, limit: Resources): Resources =>
+  Object.fromEntries(Object.entries(size).map(([name, value]) => [name, Math.min(value, limit[name] ?? 0)]));
 
 /** This function tells if each amount is a whole count, 0 or more. */
 const isWhole = (amount: Resources): boolean => Object.values(amount).every((value) => Number.isSafeInteger(value) && value >= 0);
@@ -286,7 +294,27 @@ export interface AuthorityState {
   readonly head: number;
 }
 
-/** A reason of the arbiter to refuse a start, a promote or a grant. Each reason is a record, not a text. */
+/** The states of a box. A box is a child lease that the arbiter grants. */
+export const BOX_STATES = ["live", "frozen", "silent"] as const;
+
+/**
+ * The state of a box, as one process of the arbiter sees it:
+ * - `live`: the process reads the box, and the arbiter gives it grants.
+ * - `frozen`: the arbiter refuses grants, and the log kept no grant for the box after its last refusal. A process that does
+ *   not hold the newest epoch refuses each grant, thus it sees each box as frozen. The box keeps its grant and does not grow.
+ * - `silent`: the process got no reading of the box for `SILENT_AFTER` intervals. A silent box is not a dead box: it keeps
+ *   its grant, and its share does not go back. A box that is frozen and silent is `silent`.
+ */
+export type BoxState = (typeof BOX_STATES)[number];
+
+/** A box is `silent` after this count of intervals with no reading. */
+export const SILENT_AFTER = 3;
+
+/**
+ * A reason of the arbiter to refuse a start, a promote or a grant. Each reason is a record, not a text. In `no-fit`, the
+ * children of the lease `split` use `used` of a resource, and the lease has room for `size`. For a shrink below the grants
+ * inside a child, `split` is that child.
+ */
 export type Refusal =
   | { readonly kind: "stale-epoch"; readonly epoch: number; readonly writer: string | undefined }
   | { readonly kind: "no-epoch" }
@@ -321,7 +349,8 @@ export type AuthorityAction = "start" | "promote" | "grant";
 export type AuthorityRecord =
   | { readonly kind: "epoch"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly reason: EpochReason }
   | { readonly kind: "grant"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly split: string; readonly child: string }
-  | { readonly kind: "refused"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly action: AuthorityAction; readonly refusal: Refusal };
+  | { readonly kind: "refused"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly action: AuthorityAction; readonly refusal: Refusal }
+  | { readonly kind: "box"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly child: string; readonly from: BoxState; readonly to: BoxState };
 
 /** The options of `openAuthority`. */
 export interface AuthorityOptions {
@@ -332,13 +361,29 @@ export interface AuthorityOptions {
   /** This value names the machine of this process. */
   readonly process: string;
   readonly log: AuthorityLog;
-  /** This function gives the time of an event, as an ISO 8601 text. The default is the time of the system. */
-  readonly now?: (() => string) | undefined;
+  /**
+   * This text tells one open of this process from its other opens, in the transitions. Examples are a process id and a count
+   * of restarts. The default is the position of the log at the open. Give it when a process opens two times with no event
+   * between the opens.
+   */
+  readonly instance?: string | undefined;
+  /**
+   * This function gives the size that the parent granted to the lease of the arbiter, for example
+   * `() => inbox.current()?.size`. No value is no grant, thus no room. Without this function, the arbiter uses the grant in
+   * its own log, or else the size in the tree.
+   */
+  readonly granted?: (() => Resources | undefined) | undefined;
+  /** This time is the interval between two readings of a box, in milliseconds. Without it, no box is `silent`. */
+  readonly interval?: number | undefined;
+  /** This clock measures the age of a reading. The default is `realClock`. The arbiter starts no timer on it. */
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  /** This wall clock gives the time of each event in the log. The default is the wall clock of the platform. */
+  readonly wall?: Pick<WallClock, "now"> | undefined;
   /** This function gets each record. `authorityMetrics` of the entry `/otel` takes them. */
   readonly record?: ((record: AuthorityRecord) => void) | undefined;
-  /** This function gets each transition of the machine `AUTHORITY_WRITER_MACHINE`. */
+  /** This function gets each transition of the machines `AUTHORITY_WRITER_MACHINE` and `AUTHORITY_BOX_MACHINE`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
-  /** This logger gets an entry for each new epoch and each refusal. */
+  /** This logger gets an entry for each new epoch, each refusal and each box that becomes silent. */
   readonly logger?: Logger | undefined;
 }
 
@@ -353,27 +398,38 @@ export interface Authority {
   start(): AuthorityResult<{ readonly reason: EpochReason }>;
   /** This function takes the next epoch by hand. Only a process of a dedicated arbiter can get a promote. */
   promote(): AuthorityResult<{ readonly reason: EpochReason }>;
-  /** This function sets the size of a child of a lease of the domain. The children of that lease must fit in it. */
+  /**
+   * This function sets the size of a child of a lease of the domain.
+   * - The children of that lease must fit in its granted size. An inline lease with no grant has no room.
+   * - The size of the child is not below the sum of the grants inside the child. Make the grants inside smaller first.
+   * - A shrink always fits: the arbiter permits it also when the lease itself became smaller.
+   */
   grant(split: string, child: string, size: Resources): AuthorityResult<{ readonly frame: GrantFrame }>;
   /** This function reads the new events of the log, and gives the state. */
   state(): AuthorityState;
+  /** This function records a reading of a box. It gives the state of the box, or `undefined` for a lease that this arbiter does not grant. */
+  read(child: string): BoxState | undefined;
+  /**
+   * This function gives the state of each box. Before the first reading of a box, its age counts from the open. The
+   * arbiter has no timer: it finds a silent box only in this function and in `grant`. Thus call it at each interval.
+   */
+  boxes(): ReadonlyMap<string, BoxState>;
 }
 
 /**
- * The instance of the machine of a process in its transitions: `<lease>#<process>#<open>`. The open counts the processes
- * that opened on the same log, from 1. Thus a process that restarts is a new instance.
+ * The instance of the machine of a process in its transitions: `<lease>#<process>#<open>`. The text `open` is the option
+ * `instance`, or else the position of the log at the open. Each start puts an event in the log, thus a process that
+ * restarts is a new instance. The entry keeps no state of its own, thus two copies of this package agree.
  */
-export const writerInstance = (lease: string, process: string, open: number): string => `${lease}#${process}#${open}`;
-
-/** The count of the processes that opened on each log. */
-const OPENS = new WeakMap<AuthorityLog, number>();
+export const writerInstance = (lease: string, process: string, open: string): string => `${lease}#${process}#${open}`;
 
 /** This function gives the id of an event. The id is a JSON array, thus no two parts can join into the same text. */
 const idOf = (...parts: readonly (string | number)[]): string => JSON.stringify(parts);
 
 /**
  * This function opens one process of the arbiter of a lease. The process holds no epoch until `start` or `promote`. It
- * throws a `RangeError` for a tree with problems other than `fits`, an unknown lease, or a lease with an `inline` arbiter.
+ * throws a `RangeError` for a tree with problems other than `fits`, an unknown lease or a lease with an `inline` arbiter. It
+ * also throws one for an interval that is not a finite time above 0.
  */
 export const openAuthority = (options: AuthorityOptions): Authority => {
   const { tree, lease, process, log } = options;
@@ -384,35 +440,68 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   const arbiter = arbiterOf(placed.lease, placed.parent);
   if (arbiter.kind === "inline") throw new RangeError(`the lease ${lease} is inline: the arbiter of its parent splits it`);
   const domain = new Map(domainOf(tree, lease).map((each) => [each.id, each]));
-  const now = options.now ?? (() => new Date().toISOString());
-  const opened = (OPENS.get(log) ?? 0) + 1;
-  OPENS.set(log, opened);
-  const instance = writerInstance(lease, process, opened);
+  const { granted, interval, clock = realClock, wall = wallClock() } = options;
+  if (interval !== undefined && !(Number.isFinite(interval) && interval > 0)) throw new RangeError(`an interval of readings is a finite time above 0, not ${interval}`);
+  const now = (): string => new Date(wall.now()).toISOString();
+  const instance = writerInstance(lease, process, options.instance ?? String(log.head()));
 
   let epoch = 0;
   let writer: string | undefined;
-  const grants = new Map<string, Map<string, Resources>>();
+  // the splits of each arbiter in the log, also of an arbiter below or above this one in the same log
+  const splits = new Map<string, Map<string, Resources>>();
+  const held = new Map<string, Resources>();
   let head = 0;
   let mine: number | undefined;
   let place: "idle" | "writing" | "fenced" = "idle";
   let count = 0;
+  const opened = clock.now();
+  const boxes = new Map<string, { seen: number; refused: boolean; state: BoxState }>();
+  for (const each of domain.values()) for (const child of each.children) boxes.set(child.id, { seen: opened, refused: false, state: "frozen" });
 
   const fold = (event: AuthorityEvent): void => {
-    if (event.lease !== lease) return;
     if (event.type === "epoch") {
+      if (event.lease !== lease) return;
       epoch = event.epoch;
       writer = event.writer;
       return;
     }
-    const children = grants.get(event.split) ?? new Map<string, Resources>();
+    const children = splits.get(event.split) ?? new Map<string, Resources>();
     children.set(event.child, event.size);
-    grants.set(event.split, children);
+    splits.set(event.split, children);
+    held.set(event.child, event.size);
+    const box = boxes.get(event.child);
+    if (box !== undefined) box.refused = false;
   };
   const sync = (): void => {
     for (const entry of log.entries({ after: head })) {
       fold(entry.event);
       head = entry.seq;
     }
+  };
+  /** This function calculates the state of a box, and reports a change. The caller reads the log first. */
+  const observe = (child: string): BoxState | undefined => {
+    const box = boxes.get(child);
+    if (box === undefined) return undefined;
+    const from = box.state;
+    const quiet = interval !== undefined && clock.now() - box.seen >= SILENT_AFTER * interval;
+    const to: BoxState = quiet ? "silent" : mine !== undefined && mine === epoch && !box.refused ? "live" : "frozen";
+    if (to === from) return to;
+    box.state = to;
+    const on = to === "silent" ? "silence" : from === "silent" ? "reading" : to === "live" ? "accept" : "refuse";
+    options.onTransition?.({ machine: "service.machine.authority-box", instance: `${instance}/${child}`, from, on, to });
+    options.record?.({ kind: "box", lease, arbiter: arbiter.kind, process, child, from, to });
+    if (to === "silent") options.logger?.log("warn", "a box is silent", { lease, process, child, from, epoch });
+    return to;
+  };
+  const observeAll = (): void => {
+    for (const child of boxes.keys()) observe(child);
+  };
+  /** This function gives the room of a lease of the domain: its size in the tree, but not more than its granted size. */
+  const roomOf = (target: Lease): Resources => {
+    const inLog = held.get(target.id);
+    if (target.id !== lease) return capped(target.size, inLog ?? {});
+    const own = inLog === undefined ? target.size : capped(target.size, inLog);
+    return granted === undefined ? own : capped(own, granted() ?? {});
   };
   const move = (to: "writing" | "fenced", on: string): void => {
     options.onTransition?.({ machine: "service.machine.authority-writer", instance, from: place, on, to });
@@ -421,6 +510,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   const fence = (): void => {
     mine = undefined;
     if (place !== "fenced") move("fenced", "fence");
+    observeAll();
   };
   const refuse = (action: AuthorityAction, refusal: Refusal): { readonly ok: false; readonly refusal: Refusal } => {
     if (refusal.kind === "stale-epoch" || refusal.kind === "conflict") {
@@ -448,9 +538,13 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     if (appended.kind === "refused") return refuse(action, appended.problem);
     if (appended.kind === "conflict") return refuse(action, { kind: "conflict", id: event.id });
     sync();
+    // the log had this event before the append, thus another open of this process took the epoch
+    if (appended.kind === "duplicate") return refuse(action, { kind: "stale-epoch", epoch, writer });
     mine = next;
     count = 0;
     move("writing", action);
+    for (const box of boxes.values()) box.refused = false;
+    observeAll();
     options.record?.({ kind: "epoch", lease, arbiter: arbiter.kind, process, epoch: next, reason });
     options.logger?.log("info", "the arbiter took an epoch", { lease, process, epoch: next, reason });
     return { ok: true, epoch: next, seq: appended.seq, reason };
@@ -477,27 +571,57 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
       if (!isWhole(size)) return refuse("grant", { kind: "not-whole" });
       sync();
       if (mine === undefined) return refuse("grant", place === "fenced" ? { kind: "stale-epoch", epoch, writer } : { kind: "no-epoch" });
-      const held = mine;
+      const at = mine;
       count += 1;
-      const event: GrantEvent = { id: idOf(lease, held, process, count), at: now(), type: "grant", lease, epoch: held, writer: process, split, child, size };
+      const event: GrantEvent = { id: idOf(lease, at, process, count), at: now(), type: "grant", lease, epoch: at, writer: process, split, child, size };
       const appended = log.append<Refusal>(event, () => {
         sync();
-        if (epoch !== held || writer !== process) return { kind: "stale-epoch", epoch, writer };
-        const children = new Map(grants.get(split) ?? []);
+        if (epoch !== at || writer !== process) return { kind: "stale-epoch", epoch, writer };
+        // the grants inside the child become smaller first, then the child
+        const inside = overflowOf(totalOf(splits.get(child)?.values() ?? []), size);
+        if (inside !== undefined) return { kind: "no-fit", split: child, ...inside };
+        if (overflowOf(size, held.get(child) ?? {}) === undefined) return undefined;
+        const children = new Map(splits.get(split) ?? []);
         children.set(child, size);
-        const over = overflowOf(totalOf(children.values()), target.size);
+        const over = overflowOf(totalOf(children.values()), roomOf(target));
         return over === undefined ? undefined : { kind: "no-fit", split, ...over };
       });
-      if (appended.kind === "refused") return refuse("grant", appended.problem);
-      if (appended.kind === "conflict") return refuse("grant", { kind: "conflict", id: event.id });
+      if (appended.kind === "duplicate") {
+        // only another writer of the same epoch makes this event, thus this process is not the one writer
+        sync();
+        fence();
+        return refuse("grant", { kind: "stale-epoch", epoch, writer });
+      }
+      if (appended.kind === "refused" || appended.kind === "conflict") {
+        const refusal: Refusal = appended.kind === "refused" ? appended.problem : { kind: "conflict", id: event.id };
+        if (refusal.kind !== "stale-epoch") boxes.get(child)!.refused = true;
+        const refused = refuse("grant", refusal);
+        observe(child);
+        return refused;
+      }
       sync();
       move("writing", "grant");
-      options.record?.({ kind: "grant", lease, arbiter: arbiter.kind, process, epoch: held, split, child });
-      return { ok: true, epoch: held, seq: appended.seq, frame: { lease, split, child, epoch: held, seq: appended.seq, size } };
+      options.record?.({ kind: "grant", lease, arbiter: arbiter.kind, process, epoch: at, split, child });
+      observe(child);
+      return { ok: true, epoch: at, seq: appended.seq, frame: { lease, split, child, epoch: at, seq: appended.seq, size } };
     },
     state: () => {
       sync();
-      return { epoch, writer, grants: new Map([...grants].map(([split, children]) => [split, new Map(children)])), head };
+      return { epoch, writer, grants: new Map([...splits].filter(([split]) => domain.has(split)).map(([split, children]) => [split, new Map(children)])), head };
+    },
+    read: (child) => {
+      sync();
+      const box = boxes.get(child);
+      if (box === undefined) return undefined;
+      // a silence that nobody observed before this reading is also a change of the state
+      observe(child);
+      box.seen = clock.now();
+      return observe(child);
+    },
+    boxes: () => {
+      sync();
+      observeAll();
+      return new Map([...boxes].map(([child, box]) => [child, box.state]));
     },
   };
 };

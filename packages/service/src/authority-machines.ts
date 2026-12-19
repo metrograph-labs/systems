@@ -1,4 +1,4 @@
-// The machines of the entry `/authority` (SYS-166) as `mark1russell7.machine/1` documents of the algebra. The documents are
+// The machines of the entry `/authority` as `mark1russell7.machine/1` documents of the algebra. The documents are
 // the specification, and `openAuthority` and `grantInbox` implement them. A test records the transitions of the runtime and
 // replays them against each document, thus the code and the documents cannot disagree.
 
@@ -67,5 +67,42 @@ export const AUTHORITY_HOLDER_MACHINE: Machine = {
   transitions: [t("first", "waiting", "grant", "held"), t("newer", "held", "grant", "held", { guard: "(epoch, position) is more than the kept grant" })],
 };
 
+/**
+ * A box, as one process of the arbiter sees it. A box is a child lease that the arbiter grants. A silent box stays silent
+ * until a reading arrives. A box in each state keeps its last grant.
+ */
+export const AUTHORITY_BOX_MACHINE: Machine = {
+  format: "mark1russell7.machine/1",
+  id: "service.machine.authority-box",
+  title: "A box that the arbiter of a lease grants",
+  layer: "self",
+  version: "0.1.0",
+  sources: SOURCE,
+  states: {
+    frozen: { initial: true, note: "the arbiter refuses grants: the box keeps its grant and does not grow" },
+    live: { note: "the process reads the box, and the arbiter gives it grants" },
+    silent: { note: "no reading for 3 intervals: the box keeps its grant, and its share does not go back" },
+  },
+  events: {
+    accept: { kind: "local", note: "the process takes an epoch, or the log keeps a grant for the box" },
+    refuse: { kind: "local", note: "the arbiter refuses a grant for the box, or the process loses its epoch" },
+    reading: { kind: "rx", note: "a reading of the box arrives" },
+    silence: { kind: "timer", note: "3 intervals with no reading. The process finds it when it reads the state, not on a timer of its own" },
+  },
+  knobs: { interval: { key: "interval", scope: "arbiter", unit: "ms", default: null } },
+  timers: { silence: { duration: { expr: "3 * interval", unit: "ms" }, arms: ["reading"], cancels: ["reading"], fires: "silence" } },
+  transitions: [
+    t("thaw", "frozen", "accept", "live"),
+    t("freeze", "live", "refuse", "frozen"),
+    t("lose", ["live", "frozen"], "silence", "silent", { timer: "silence" }),
+    t("find-live", "silent", "reading", "live", { guard: "the process holds the newest epoch, and the log refused no grant for the box after its last grant" }),
+    t("find-frozen", "silent", "reading", "frozen", { guard: "the arbiter refuses grants" }),
+  ],
+};
+
 /** The machines of the entry, by name. */
-export const AUTHORITY_MACHINES: { readonly writer: Machine; readonly holder: Machine } = { writer: AUTHORITY_WRITER_MACHINE, holder: AUTHORITY_HOLDER_MACHINE };
+export const AUTHORITY_MACHINES: { readonly writer: Machine; readonly holder: Machine; readonly box: Machine } = {
+  writer: AUTHORITY_WRITER_MACHINE,
+  holder: AUTHORITY_HOLDER_MACHINE,
+  box: AUTHORITY_BOX_MACHINE,
+};

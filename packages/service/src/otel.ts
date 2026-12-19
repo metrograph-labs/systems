@@ -17,7 +17,7 @@
 // `loopMetrics` gives the records of the loops of `@mark1russell7/service/loop` as metrics (SYS-138).
 //
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
-// `tracedAuthorityLog` makes a span for each append to the log of an arbiter (SYS-166).
+// `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { type Context, context, createContextKey, isSpanContextValid, propagation, trace } from "@opentelemetry/api";

@@ -1,6 +1,6 @@
-// The laws of the arbiter of a lease (SYS-166), on random trees of depth 1 to 8 and random scripts of starts, restarts,
+// The laws of the arbiter of a lease, on random trees of depth 1 to 8 and random scripts of starts, restarts,
 // promotes and grants by the processes of each arbiter, also by old processes that a newer epoch fenced:
-// 1. At each lease, the children fit in it: in the record, and in each split that the log keeps.
+// 1. At each lease, the children fit in it: in the record, and in the granted size after each grant that the log keeps.
 // 2. Each epoch has one writer: each grant of an epoch is by the process that took the epoch.
 // 3. The epoch never goes down: in the log of each arbiter, and at each holder of a child lease.
 
@@ -9,7 +9,7 @@ import { seedOf } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Authority, AuthorityEvent, GrantFrame, Lease } from "./authority.ts";
-import { AUTHORITY_MACHINES, arbiterOf, domainOf, grantInbox, leaseProblems, memoryLog, openAuthority, overflowOf, processesOf, totalOf, walkLeases } from "./authority.ts";
+import { AUTHORITY_MACHINES, arbiterOf, domainOf, grantInbox, leaseProblems, memoryLog, openAuthority, processesOf, totalOf, walkLeases } from "./authority.ts";
 
 /** The runs of each law. A deeper run sets AUTHORITY_LAW_RUNS. */
 const RUNS = Number(process.env["AUTHORITY_LAW_RUNS"] ?? 150);
@@ -90,6 +90,8 @@ interface Played {
   readonly events: readonly { readonly seq: number; readonly event: AuthorityEvent }[];
   readonly frames: readonly GrantFrame[];
   readonly transitions: readonly Transition[];
+  /** This value counts the refused shrinks: a size below the grants inside the child. */
+  readonly shrinks: number;
 }
 
 /** This function plays a script on a tree, with one shared log for each arbiter, as one file of a database. */
@@ -99,6 +101,9 @@ const play = (tree: Lease, steps: readonly Step[]): Played => {
   const frames: GrantFrame[] = [];
   const arbiters = walkLeases(tree).filter((each) => arbiterOf(each.lease, each.parent).kind !== "inline");
   const handles = new Map<string, Authority[]>();
+  let opens = 0;
+  let shrinks = 0;
+  const placed = new Map(walkLeases(tree).map((each) => [each.lease.id, each]));
   for (const step of steps) {
     const { lease, parent } = arbiters[step.arbiter % arbiters.length]!;
     // the processes of the arbiter, and one process on a machine that is not a member
@@ -117,14 +122,28 @@ const play = (tree: Lease, steps: readonly Step[]): Played => {
       if (domain.length === 0) continue;
       const split = domain[step.split % domain.length]!;
       const child = split.children[step.child % split.children.length]!;
+      // an inline lease has no room before its grant. In half of the steps, the process first grants each lease on the path to it
+      if (step.child % 2 === 0) {
+        const path: Lease[] = [];
+        for (let at = split; at.id !== lease.id; at = placed.get(at.id)!.parent!) path.unshift(at);
+        const grants = handle.state().grants;
+        for (const each of path) {
+          const parent = placed.get(each.id)!.parent!;
+          if (grants.get(parent.id)?.has(each.id) === true) continue;
+          const opened = handle.grant(parent.id, each.id, each.size);
+          if (opened.ok) frames.push(opened.frame);
+        }
+      }
       const granted = handle.grant(split.id, child.id, { memory: Math.floor(((split.size["memory"] ?? 0) * step.share) / 100) });
       if (granted.ok) frames.push(granted.frame);
+      else if (granted.refusal.kind === "no-fit" && granted.refusal.split === child.id) shrinks += 1;
     }
   }
-  return { events: [...log.entries()], frames, transitions };
+  return { events: [...log.entries()], frames, transitions, shrinks };
 
   function openHandle(lease: string, process: string): Authority {
-    return openAuthority({ tree, lease, process, log, now: () => "2026-12-18T00:00:00.000Z", onTransition: (each) => transitions.push(each) });
+    const instance = String((opens += 1));
+    return openAuthority({ tree, lease, process, log, instance, onTransition: (each) => transitions.push(each) });
   }
 };
 
@@ -167,14 +186,20 @@ describe("law 1: at each lease, the children fit in it", () => {
     fc.assert(
       fc.property(treeArb, scripts, ({ tree }, script) => {
         const { events } = play(tree, script);
-        const sizes = new Map(walkLeases(tree).map((each) => [each.lease.id, each.lease.size]));
-        const splits = new Map<string, Map<string, { memory?: number }>>();
+        const placed = new Map(walkLeases(tree).map((each) => [each.lease.id, each]));
+        const granted = new Map<string, number>();
+        const inside = (id: string): number => placed.get(id)!.lease.children.reduce((sum, child) => sum + (granted.get(child.id) ?? 0), 0);
         for (const { event } of events) {
           if (event.type !== "grant") continue;
-          const children = splits.get(event.split) ?? new Map();
-          children.set(event.child, event.size);
-          splits.set(event.split, children);
-          expect(overflowOf(totalOf(children.values() as Iterable<Record<string, number>>), sizes.get(event.split)!), `${event.split} after ${event.id}`).toBeUndefined();
+          granted.set(event.child, event.size["memory"] ?? 0);
+          // the grant changes the split above the child and the room of the child
+          for (const id of [event.split, event.child]) {
+            const { lease, parent } = placed.get(id)!;
+            const size = lease.size["memory"] ?? 0;
+            // an inline lease with no grant has no room. An arbiter with no grant in the log uses the size in the tree
+            const none = arbiterOf(lease, parent).kind === "inline" ? 0 : size;
+            expect(inside(id), `${id} after ${event.id}`).toBeLessThanOrEqual(Math.min(size, granted.get(id) ?? none));
+          }
         }
       }),
       { numRuns: RUNS, seed: seedOf("authority-law-1-log") },
@@ -195,7 +220,8 @@ describe("law 2: each epoch has one writer", () => {
             writers.set(key, event.writer);
           } else expect(event.writer, `a grant of ${key}`).toBe(writers.get(key));
         }
-        expect(replay(AUTHORITY_MACHINES.writer, transitions)).toEqual([]);
+        expect(replay(AUTHORITY_MACHINES.writer, transitions, { machine: AUTHORITY_MACHINES.writer.id })).toEqual([]);
+        expect(replay(AUTHORITY_MACHINES.box, transitions, { machine: AUTHORITY_MACHINES.box.id })).toEqual([]);
       }),
       { numRuns: RUNS, seed: seedOf("authority-law-2-writer") },
     );
@@ -250,12 +276,13 @@ describe("law 3: the epoch never goes down", () => {
 });
 
 describe("the scripts of the laws are not vacuous", () => {
-  it("reach each depth, promotes, restarts, refused late writes and grants of inline leases", () => {
+  it("reach each depth, promotes, restarts, refused late writes, refused shrinks and grants of inline leases", () => {
     const samples = fc.sample(fc.tuple(treeArb, scripts), { numRuns: RUNS, seed: seedOf("authority-law-1-log") });
-    const seen = { levels: new Set<number>(), promote: 0, restart: 0, stale: 0, inline: 0, grants: 0 };
+    const seen = { levels: new Set<number>(), promote: 0, restart: 0, stale: 0, inline: 0, grants: 0, shrinks: 0 };
     for (const [{ levels, tree }, script] of samples) {
       seen.levels.add(levels);
-      const { events, transitions } = play(tree, script);
+      const { events, transitions, shrinks } = play(tree, script);
+      seen.shrinks += shrinks;
       for (const { event } of events) {
         if (event.type === "epoch" && event.reason !== "start") seen[event.reason] += 1;
         if (event.type === "grant") {
@@ -266,6 +293,6 @@ describe("the scripts of the laws are not vacuous", () => {
       seen.stale += transitions.filter((each) => each.on === "fence").length;
     }
     expect([...seen.levels].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    for (const key of ["promote", "restart", "stale", "inline", "grants"] as const) expect(seen[key], key).toBeGreaterThan(10);
+    for (const key of ["promote", "restart", "stale", "inline", "grants", "shrinks"] as const) expect(seen[key], key).toBeGreaterThan(10);
   });
 });

@@ -1114,6 +1114,7 @@ workerSchedule: build/loop.d.ts#workerSchedule
 ## ./authority (build/authority.d.ts): names
 
 ARBITER_KINDS: build/authority.d.ts#ARBITER_KINDS
+AUTHORITY_BOX_MACHINE: build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
 AUTHORITY_HOLDER_MACHINE: build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
 AUTHORITY_MACHINES: build/authority-machines.d.ts#AUTHORITY_MACHINES
 AUTHORITY_WRITER_MACHINE: build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
@@ -1128,6 +1129,8 @@ AuthorityOptions: build/authority.d.ts#AuthorityOptions
 AuthorityRecord: build/authority.d.ts#AuthorityRecord
 AuthorityResult: build/authority.d.ts#AuthorityResult
 AuthorityState: build/authority.d.ts#AuthorityState
+BOX_STATES: build/authority.d.ts#BOX_STATES
+BoxState: build/authority.d.ts#BoxState
 EpochEvent: build/authority.d.ts#EpochEvent
 EpochReason: build/authority.d.ts#EpochReason
 GrantEvent: build/authority.d.ts#GrantEvent
@@ -1141,6 +1144,7 @@ Placed: build/authority.d.ts#Placed
 Refusal: build/authority.d.ts#Refusal
 RefusalKind: build/authority.d.ts#RefusalKind
 Resources: build/authority.d.ts#Resources
+SILENT_AFTER: build/authority.d.ts#SILENT_AFTER
 arbiterOf: build/authority.d.ts#arbiterOf
 defaultArbiter: build/authority.d.ts#defaultArbiter
 domainOf: build/authority.d.ts#domainOf
@@ -1158,6 +1162,9 @@ writerInstance: build/authority.d.ts#writerInstance
 
 ## Declarations
 
+### build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+export declare const AUTHORITY_BOX_MACHINE: Machine;
+
 ### build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
 export declare const AUTHORITY_HOLDER_MACHINE: Machine;
 
@@ -1165,6 +1172,7 @@ export declare const AUTHORITY_HOLDER_MACHINE: Machine;
 export declare const AUTHORITY_MACHINES: {
   readonly writer: Machine;
   readonly holder: Machine;
+  readonly box: Machine;
 };
 
 ### build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
@@ -1239,6 +1247,8 @@ export interface Authority {
     readonly frame: GrantFrame;
   }>;
   state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
 }
 
 ### build/authority.d.ts#AuthorityAction
@@ -1265,7 +1275,11 @@ export interface AuthorityOptions {
   readonly lease: string;
   readonly process: string;
   readonly log: AuthorityLog;
-  readonly now?: (() => string) | undefined;
+  readonly instance?: string | undefined;
+  readonly granted?: (() => Resources | undefined) | undefined;
+  readonly interval?: number | undefined;
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  readonly wall?: Pick<WallClock, "now"> | undefined;
   readonly record?: ((record: AuthorityRecord) => void) | undefined;
   readonly onTransition?: ((transition: Transition) => void) | undefined;
   readonly logger?: Logger | undefined;
@@ -1294,6 +1308,14 @@ export type AuthorityRecord = {
   readonly process: string;
   readonly action: AuthorityAction;
   readonly refusal: Refusal;
+} | {
+  readonly kind: "box";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly child: string;
+  readonly from: BoxState;
+  readonly to: BoxState;
 };
 
 ### build/authority.d.ts#AuthorityResult
@@ -1313,6 +1335,12 @@ export interface AuthorityState {
   readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
   readonly head: number;
 }
+
+### build/authority.d.ts#BOX_STATES
+export declare const BOX_STATES: readonly ["live", "frozen", "silent"];
+
+### build/authority.d.ts#BoxState
+export type BoxState = (typeof BOX_STATES)[number];
 
 ### build/authority.d.ts#EpochEvent
 export interface EpochEvent {
@@ -1426,6 +1454,9 @@ export type RefusalKind = Refusal["kind"];
 ### build/authority.d.ts#Resources
 export type Resources = Readonly<Record<string, number>>;
 
+### build/authority.d.ts#SILENT_AFTER
+export declare const SILENT_AFTER = 3;
+
 ### build/authority.d.ts#arbiterOf
 export declare const arbiterOf: (lease: Lease, parent: Lease | undefined) => Arbiter;
 
@@ -1470,7 +1501,7 @@ export declare const totalOf: (amounts: Iterable<Resources>) => Resources;
 export declare const walkLeases: (top: Lease) => Placed[];
 
 ### build/authority.d.ts#writerInstance
-export declare const writerInstance: (lease: string, process: string, open: number) => string;
+export declare const writerInstance: (lease: string, process: string, open: string) => string;
 
 ### build/backoff.d.ts#Backoff
 export interface Backoff {
@@ -2084,7 +2115,7 @@ export interface FakeProcess extends ProcessPort {
 ### build/fakes.d.ts#FakeProcessOptions
 export interface FakeProcessOptions {
   readonly flush?: (() => Promise<void> | void) | undefined;
-  readonly clock?: Clock | undefined;
+  readonly clock?: Clock$1 | undefined;
 }
 
 ### build/fakes.d.ts#fakeProcess

@@ -1,4 +1,4 @@
-// The telemetry of an arbiter (SYS-166): the records of `openAuthority` as instruments of OpenTelemetry, and a span for each
+// The telemetry of an arbiter: the records of `openAuthority` as instruments of OpenTelemetry, and a span for each
 // append to the log of an arbiter. The entry `/otel` gives these functions, thus only that entry loads the API of OpenTelemetry.
 // A lease id can have many values, thus it is an attribute of a span only, not of a metric.
 
@@ -17,11 +17,13 @@ export interface AuthorityMetrics {
  * - `authority.epochs` counts the new epochs, with `authority.kind` and `authority.reason` (start, restart or promote).
  * - `authority.grants` counts the grants that the log keeps, with `authority.kind`.
  * - `authority.refusals` counts the refusals, with `authority.kind`, `authority.action` and `error.type` (the kind of the refusal).
+ * - `authority.box.changes` counts the changes of the state of a box, with `authority.kind` and `authority.box.state` (the new state).
  */
 export const authorityMetrics = (meter: Meter = metrics.getMeter("@mark1russell7/service")): AuthorityMetrics => {
   const epochs = meter.createCounter("authority.epochs", { unit: "{epoch}", description: "The epochs that a process of an arbiter took." });
   const grants = meter.createCounter("authority.grants", { unit: "{grant}", description: "The grants that the log of an arbiter kept." });
   const refusals = meter.createCounter("authority.refusals", { unit: "{refusal}", description: "The starts, promotes and grants that an arbiter refused." });
+  const changes = meter.createCounter("authority.box.changes", { unit: "{change}", description: "The changes of the state of a box: live, frozen or silent." });
   return {
     record: (record) => {
       const on: Attributes = { "authority.kind": record.arbiter };
@@ -34,6 +36,9 @@ export const authorityMetrics = (meter: Meter = metrics.getMeter("@mark1russell7
           return;
         case "refused":
           refusals.add(1, { ...on, "authority.action": record.action, "error.type": record.refusal.kind });
+          return;
+        case "box":
+          changes.add(1, { ...on, "authority.box.state": record.to });
           return;
       }
     },

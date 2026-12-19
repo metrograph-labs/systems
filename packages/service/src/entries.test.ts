@@ -649,18 +649,21 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
   });
 });
 
-describe("the authority entry: a client in a browser can import it (SYS-166)", () => {
-  it("loads no module at run time: no node: module, no zod, no SQLite and no API of OpenTelemetry", () => {
-    expect(reach("authority.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts"], packages: [] });
+describe("the authority entry: a client in a browser can import it", () => {
+  it("loads only the clock of the algebra: no node: module, no zod, no SQLite and no API of OpenTelemetry", () => {
+    expect(reach("authority.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts"], packages: ["@mark1russell7/algebra/clock"] });
     expect(reachAll("authority.ts")).toEqual([]);
   });
 
   it("gives the record, its checks, the log port and the processes of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(authorityEntry).sort()).toEqual([
       "ARBITER_KINDS",
+      "AUTHORITY_BOX_MACHINE",
       "AUTHORITY_HOLDER_MACHINE",
       "AUTHORITY_MACHINES",
       "AUTHORITY_WRITER_MACHINE",
+      "BOX_STATES",
+      "SILENT_AFTER",
       "arbiterOf",
       "defaultArbiter",
       "domainOf",

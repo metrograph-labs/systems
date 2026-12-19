@@ -1,4 +1,4 @@
-// The telemetry of the arbiter of a lease (SYS-166): the metrics of the entry `/otel` count the records of the arbiter, and
+// The telemetry of the arbiter of a lease: the metrics of the entry `/otel` count the records of the arbiter, and
 // each append to the log is a span of the active trace, with the names of the semantic conventions of a database.
 
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
@@ -67,6 +67,9 @@ describe("the metrics of an arbiter", () => {
       'authority.epochs {"authority.kind":"dedicated","authority.reason":"start"}': 1,
       'authority.epochs {"authority.kind":"dedicated","authority.reason":"promote"}': 1,
       'authority.grants {"authority.kind":"dedicated"}': 2,
+      // each process that takes the epoch makes the 2 boxes live. The refusal of a freezes y, and its late write freezes x
+      'authority.box.changes {"authority.box.state":"live","authority.kind":"dedicated"}': 4,
+      'authority.box.changes {"authority.box.state":"frozen","authority.kind":"dedicated"}': 2,
       'authority.refusals {"authority.action":"grant","authority.kind":"dedicated","error.type":"no-fit"}': 1,
       'authority.refusals {"authority.action":"grant","authority.kind":"dedicated","error.type":"stale-epoch"}': 1,
     });
