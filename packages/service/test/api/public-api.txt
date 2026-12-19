@@ -1048,12 +1048,15 @@ writeDiscovery: build/host/discovery.d.ts#writeDiscovery
 
 ## ./otel (build/otel.d.ts): names
 
+type AuthorityMetrics: build/authority-metrics.d.ts#AuthorityMetrics
 type CallContext: build/call-context.d.ts#CallContext
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
+type TracedLogOptions: build/authority-metrics.d.ts#TracedLogOptions
+authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
@@ -1062,6 +1065,7 @@ runScope: build/otel.d.ts#runScope
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
+tracedAuthorityLog: build/authority-metrics.d.ts#tracedAuthorityLog
 
 ## ./scope (build/scope.d.ts): names
 
@@ -1107,7 +1111,397 @@ scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
 
+## ./authority (build/authority.d.ts): names
+
+ARBITER_KINDS: build/authority.d.ts#ARBITER_KINDS
+AUTHORITY_BOX_MACHINE: build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+AUTHORITY_HOLDER_MACHINE: build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+AUTHORITY_MACHINES: build/authority-machines.d.ts#AUTHORITY_MACHINES
+AUTHORITY_WRITER_MACHINE: build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+Appended: build/authority.d.ts#Appended
+Arbiter: build/authority.d.ts#Arbiter
+ArbiterKind: build/authority.d.ts#ArbiterKind
+Authority: build/authority.d.ts#Authority
+AuthorityAction: build/authority.d.ts#AuthorityAction
+AuthorityEvent: build/authority.d.ts#AuthorityEvent
+AuthorityLog: build/authority.d.ts#AuthorityLog
+AuthorityOptions: build/authority.d.ts#AuthorityOptions
+AuthorityRecord: build/authority.d.ts#AuthorityRecord
+AuthorityResult: build/authority.d.ts#AuthorityResult
+AuthorityState: build/authority.d.ts#AuthorityState
+BOX_STATES: build/authority.d.ts#BOX_STATES
+BoxState: build/authority.d.ts#BoxState
+EpochEvent: build/authority.d.ts#EpochEvent
+EpochReason: build/authority.d.ts#EpochReason
+GrantEvent: build/authority.d.ts#GrantEvent
+GrantFrame: build/authority.d.ts#GrantFrame
+GrantInbox: build/authority.d.ts#GrantInbox
+Lease: build/authority.d.ts#Lease
+LeaseFinding: build/authority.d.ts#LeaseFinding
+LeaseRule: build/authority.d.ts#LeaseRule
+Offered: build/authority.d.ts#Offered
+Placed: build/authority.d.ts#Placed
+Refusal: build/authority.d.ts#Refusal
+RefusalKind: build/authority.d.ts#RefusalKind
+Resources: build/authority.d.ts#Resources
+SILENT_AFTER: build/authority.d.ts#SILENT_AFTER
+arbiterOf: build/authority.d.ts#arbiterOf
+defaultArbiter: build/authority.d.ts#defaultArbiter
+domainOf: build/authority.d.ts#domainOf
+grantInbox: build/authority.d.ts#grantInbox
+leaseProblems: build/authority.d.ts#leaseProblems
+memoryLog: build/authority.d.ts#memoryLog
+needsAgreement: build/authority.d.ts#needsAgreement
+openAuthority: build/authority.d.ts#openAuthority
+overflowOf: build/authority.d.ts#overflowOf
+processesOf: build/authority.d.ts#processesOf
+splitterOf: build/authority.d.ts#splitterOf
+totalOf: build/authority.d.ts#totalOf
+walkLeases: build/authority.d.ts#walkLeases
+writerInstance: build/authority.d.ts#writerInstance
+
 ## Declarations
+
+### build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+export declare const AUTHORITY_BOX_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+export declare const AUTHORITY_HOLDER_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_MACHINES
+export declare const AUTHORITY_MACHINES: {
+  readonly writer: Machine;
+  readonly holder: Machine;
+  readonly box: Machine;
+};
+
+### build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+export declare const AUTHORITY_WRITER_MACHINE: Machine;
+
+### build/authority-metrics.d.ts#AuthorityMetrics
+export interface AuthorityMetrics {
+  readonly record: (record: AuthorityRecord) => void;
+}
+
+### build/authority-metrics.d.ts#TracedLogOptions
+export interface TracedLogOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly system?: string | undefined;
+  readonly collection?: string | undefined;
+}
+
+### build/authority-metrics.d.ts#authorityMetrics
+export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
+
+### build/authority-metrics.d.ts#tracedAuthorityLog
+export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
+
+### build/authority.d.ts#ARBITER_KINDS
+export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated"];
+
+### build/authority.d.ts#Appended
+export type Appended<E, P> = {
+  readonly kind: "added";
+  readonly seq: number;
+} | {
+  readonly kind: "duplicate";
+  readonly seq: number;
+} | {
+  readonly kind: "conflict";
+  readonly seq: number;
+  readonly stored: E;
+} | {
+  readonly kind: "refused";
+  readonly problem: P;
+};
+
+### build/authority.d.ts#Arbiter
+export type Arbiter = {
+  readonly kind: "inline";
+} | {
+  readonly kind: "local";
+  readonly at: string;
+} | {
+  readonly kind: "dedicated";
+  readonly primary: string;
+  readonly standby: readonly string[];
+  readonly promote: "by-hand";
+};
+
+### build/authority.d.ts#ArbiterKind
+export type ArbiterKind = (typeof ARBITER_KINDS)[number];
+
+### build/authority.d.ts#Authority
+export interface Authority {
+  readonly lease: string;
+  readonly process: string;
+  readonly arbiter: Arbiter;
+  epoch(): number | undefined;
+  start(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  promote(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  grant(split: string, child: string, size: Resources): AuthorityResult<{
+    readonly frame: GrantFrame;
+  }>;
+  state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
+}
+
+### build/authority.d.ts#AuthorityAction
+export type AuthorityAction = "start" | "promote" | "grant";
+
+### build/authority.d.ts#AuthorityEvent
+export type AuthorityEvent = EpochEvent | GrantEvent;
+
+### build/authority.d.ts#AuthorityLog
+export interface AuthorityLog {
+  append<P = never>(event: AuthorityEvent, accept?: (event: AuthorityEvent) => P | undefined): Appended<AuthorityEvent, P>;
+  entries(options?: {
+    readonly after?: number | undefined;
+  }): Iterable<{
+    readonly seq: number;
+    readonly event: AuthorityEvent;
+  }>;
+  head(): number;
+}
+
+### build/authority.d.ts#AuthorityOptions
+export interface AuthorityOptions {
+  readonly tree: Lease;
+  readonly lease: string;
+  readonly process: string;
+  readonly log: AuthorityLog;
+  readonly instance?: string | undefined;
+  readonly granted?: (() => Resources | undefined) | undefined;
+  readonly interval?: number | undefined;
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+  readonly record?: ((record: AuthorityRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/authority.d.ts#AuthorityRecord
+export type AuthorityRecord = {
+  readonly kind: "epoch";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly reason: EpochReason;
+} | {
+  readonly kind: "grant";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "refused";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly action: AuthorityAction;
+  readonly refusal: Refusal;
+} | {
+  readonly kind: "box";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly child: string;
+  readonly from: BoxState;
+  readonly to: BoxState;
+};
+
+### build/authority.d.ts#AuthorityResult
+export type AuthorityResult<T> = ({
+  readonly ok: true;
+  readonly epoch: number;
+  readonly seq: number;
+} & T) | {
+  readonly ok: false;
+  readonly refusal: Refusal;
+};
+
+### build/authority.d.ts#AuthorityState
+export interface AuthorityState {
+  readonly epoch: number;
+  readonly writer: string | undefined;
+  readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
+  readonly head: number;
+}
+
+### build/authority.d.ts#BOX_STATES
+export declare const BOX_STATES: readonly ["live", "frozen", "silent"];
+
+### build/authority.d.ts#BoxState
+export type BoxState = (typeof BOX_STATES)[number];
+
+### build/authority.d.ts#EpochEvent
+export interface EpochEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "epoch";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly reason: EpochReason;
+}
+
+### build/authority.d.ts#EpochReason
+export type EpochReason = "start" | "restart" | "promote";
+
+### build/authority.d.ts#GrantEvent
+export interface GrantEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "grant";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly split: string;
+  readonly child: string;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantFrame
+export interface GrantFrame {
+  readonly lease: string;
+  readonly split: string;
+  readonly child: string;
+  readonly epoch: number;
+  readonly seq: number;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantInbox
+export interface GrantInbox {
+  offer(frame: GrantFrame): Offered;
+  current(): GrantFrame | undefined;
+}
+
+### build/authority.d.ts#Lease
+export interface Lease {
+  readonly id: string;
+  readonly size: Resources;
+  readonly holder: string;
+  readonly machine?: string | undefined;
+  readonly arbiter?: Arbiter | undefined;
+  readonly children: readonly Lease[];
+}
+
+### build/authority.d.ts#LeaseFinding
+export interface LeaseFinding {
+  readonly lease: string;
+  readonly rule: LeaseRule;
+  readonly text: string;
+}
+
+### build/authority.d.ts#LeaseRule
+export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby";
+
+### build/authority.d.ts#Offered
+export type Offered = "kept" | "stale" | "copy" | "other";
+
+### build/authority.d.ts#Placed
+export interface Placed {
+  readonly lease: Lease;
+  readonly parent: Lease | undefined;
+  readonly depth: number;
+}
+
+### build/authority.d.ts#Refusal
+export type Refusal = {
+  readonly kind: "stale-epoch";
+  readonly epoch: number;
+  readonly writer: string | undefined;
+} | {
+  readonly kind: "no-epoch";
+} | {
+  readonly kind: "not-member";
+  readonly process: string;
+} | {
+  readonly kind: "not-writer";
+  readonly writer: string;
+} | {
+  readonly kind: "not-in-domain";
+  readonly split: string;
+} | {
+  readonly kind: "not-child";
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "not-whole";
+} | {
+  readonly kind: "no-fit";
+  readonly split: string;
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | {
+  readonly kind: "conflict";
+  readonly id: string;
+};
+
+### build/authority.d.ts#RefusalKind
+export type RefusalKind = Refusal["kind"];
+
+### build/authority.d.ts#Resources
+export type Resources = Readonly<Record<string, number>>;
+
+### build/authority.d.ts#SILENT_AFTER
+export declare const SILENT_AFTER = 3;
+
+### build/authority.d.ts#arbiterOf
+export declare const arbiterOf: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#defaultArbiter
+export declare const defaultArbiter: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#domainOf
+export declare const domainOf: (top: Lease, id: string) => Lease[];
+
+### build/authority.d.ts#grantInbox
+export declare const grantInbox: (child: string, onTransition?: (transition: Transition) => void) => GrantInbox;
+
+### build/authority.d.ts#leaseProblems
+export declare const leaseProblems: (top: Lease) => LeaseFinding[];
+
+### build/authority.d.ts#memoryLog
+export declare const memoryLog: () => AuthorityLog;
+
+### build/authority.d.ts#needsAgreement
+export declare const needsAgreement: (arbiter: Arbiter) => boolean;
+
+### build/authority.d.ts#openAuthority
+export declare const openAuthority: (options: AuthorityOptions) => Authority;
+
+### build/authority.d.ts#overflowOf
+export declare const overflowOf: (used: Resources, size: Resources) => {
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | undefined;
+
+### build/authority.d.ts#processesOf
+export declare const processesOf: (arbiter: Arbiter) => readonly string[];
+
+### build/authority.d.ts#splitterOf
+export declare const splitterOf: (top: Lease, id: string) => Placed | undefined;
+
+### build/authority.d.ts#totalOf
+export declare const totalOf: (amounts: Iterable<Resources>) => Resources;
+
+### build/authority.d.ts#walkLeases
+export declare const walkLeases: (top: Lease) => Placed[];
+
+### build/authority.d.ts#writerInstance
+export declare const writerInstance: (lease: string, process: string, open: string) => string;
 
 ### build/backoff.d.ts#Backoff
 export interface Backoff {
@@ -1721,7 +2115,7 @@ export interface FakeProcess extends ProcessPort {
 ### build/fakes.d.ts#FakeProcessOptions
 export interface FakeProcessOptions {
   readonly flush?: (() => Promise<void> | void) | undefined;
-  readonly clock?: Clock | undefined;
+  readonly clock?: Clock$1 | undefined;
 }
 
 ### build/fakes.d.ts#fakeProcess

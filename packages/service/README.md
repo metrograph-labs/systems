@@ -509,6 +509,50 @@ sweeper.start();
 await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
 ```
 
+## The arbiter of a lease
+
+`@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
+
+The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a browser can use it. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
+
+- **Three kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines.
+- **One check at each depth.** `leaseProblems(tree)` checks each lease with the same rules: the children fit, each amount is whole, each id is unique. The code knows no count of levels.
+- **The default rule.** `defaultArbiter` gives `dedicated` to a top lease over two or more machines, `local` to a machine and `inline` to a lease in a machine. A record can change it.
+- **One writer in each epoch.** `start` and `promote` take the next epoch in the log. The log refuses each write of an older epoch. Thus an old writer that wakes up changes nothing. When the log already has the same event, another process wrote it. The answer is then `stale-epoch`.
+- **The room is the granted size.** The children of a lease fit in its grant, not only in its size in the tree. An inline lease with no grant has no room. When the parent has another log, give the option `granted`.
+- **Shrink first.** The arbiter refuses a size below the sum of the grants inside the child. Make the grants inside smaller first.
+- **The state of a box.** A box is a child lease that the arbiter grants. `boxes()` gives `live`, `frozen` or `silent` for each box:
+  - `frozen`: the arbiter refuses grants for the box, until the log keeps a grant for it. A process without the newest epoch sees each box as `frozen`.
+  - `silent`: the arbiter got no reading for 3 intervals. Call `read(child)` at each reading, and give the option `interval`.
+  - A box in each state keeps its last grant. The arbiter has no timer, thus call `boxes()` at each interval.
+- **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
+- **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
+- **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
+- **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
+- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines. The kind `elected` (a vote of three or more processes) is planned.
+
+```ts
+import { grantInbox, memoryLog, openAuthority } from "@mark1russell7/service/authority";
+
+const log = memoryLog();
+const primary = openAuthority({ tree, lease: "all", process: "host-a", log, interval: 5000 });
+primary.start(); // epoch 1
+const granted = primary.grant("all", "host-a", { memory: 64 });
+primary.read("host-a"); // a reading of the box arrived
+primary.boxes().get("host-a"); // "live", and "silent" after 15 s with no reading
+
+const standby = openAuthority({ tree, lease: "all", process: "host-b", log });
+standby.promote(); // epoch 2: each later write of the primary gets the refusal stale-epoch
+
+const holder = grantInbox("host-a");
+if (granted.ok) holder.offer(granted.frame);
+```
+
 ## The channels
 
 `@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock and `@mark1russell7/collections`: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
