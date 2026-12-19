@@ -13,7 +13,7 @@ import http from "../data/http-2026-12-12.json";
 import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
 import pg from "../data/pg-2026-12-07.json";
-import r3 from "../data/r3-2026-10-17.json";
+import r3 from "../data/r3-2026-12-18.json";
 import rabbitmq from "../data/rabbitmq-2026-12-12.json";
 import S2 from "../data/s2-2026-10-26.json";
 import s2Partition from "../data/s2-partition-2026-10-26.json";

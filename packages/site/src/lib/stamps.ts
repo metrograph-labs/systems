@@ -86,7 +86,7 @@ const STUDIES: Readonly<Record<string, Study>> = {
   "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
   "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
   "results/http": study(PINNED, file("http-2026-12-12.json")),
-  "results/r3": study(OWN_CODE, file("r3-2026-10-17.json")),
+  "results/r3": study(OWN_CODE, file("r3-2026-12-18.json")),
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
   "results/pg": study(PINNED, file("pg-2026-12-07.json")),
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-12.json")),

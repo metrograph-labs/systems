@@ -32,10 +32,10 @@ describe("the ledger of the results", () => {
     // mesh: "Of the 16 cells, 14 hold and 2 are calibrations", and the one run of 2026-12-18 had no re-run
     expect(tally("mesh")).toEqual([16, 14, 0, 0, 2]);
     expect(entryOf("mesh").heldOnRerun).toBe(0);
-    // r3: "Of the 115 cells of the queue, 114 hold and 1 is a measurement only", the 9 that failed first
-    // held on a re-run, and 6 canonical cells: 1 holds and 5 measure
+    // r3: "Of the 115 cells of the queue, 114 hold and 1 is a measurement only", and 6 canonical cells: 1 holds
+    // and 5 measure. Each cell of the run of 2026-12-18 holds at its first run, thus no cell held on a re-run
     expect(tally("r3")).toEqual([121, 115, 0, 6, 0]);
-    expect(entryOf("r3").heldOnRerun).toBe(9);
+    expect(entryOf("r3").heldOnRerun).toBe(0);
     // port-range: "Each of the 8 cells holds against the prediction of the algebra"
     expect(tally("port-range")).toEqual([8, 8, 0, 0, 0]);
   });
@@ -63,7 +63,7 @@ describe("the ledger of the results", () => {
   });
 
   it("gives the kernel, the clock and the catalogs of each page", () => {
-        expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "6.17 1000", "7.0 1000"]);
+        expect(LEDGER.map((entry) => `${entry.kernel} ${entry.hz}`)).toEqual(["6.6 250", "6.6 250", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000", "7.0 1000"]);
     expect(entryOf("pg").tags).toEqual(["T01", "T03", "T10"]);
     expect(entryOf("rabbitmq").tags).toEqual(["T01", "T11"]);
     expect(entryOf("grpc").tags).toEqual(["T01", "T03", "T02"]);
