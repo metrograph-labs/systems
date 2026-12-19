@@ -554,12 +554,12 @@ importers:
       '@mark1russell7/harness':
         specifier: workspace:^
         version: link:../harness
-      '@mark1russell7/rigor-chaos':
-        specifier: ^0.3.2
-        version: 0.3.3
       '@mark1russell7/otel-ts':
         specifier: ^0.12.6
         version: 0.12.6(87bc914c120d776fc2d8d6a920931cf7)
+      '@mark1russell7/rigor-chaos':
+        specifier: ^0.3.2
+        version: 0.3.3
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
@@ -3129,6 +3129,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -5476,7 +5477,6 @@ snapshots:
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
       '@mark1russell7/rigor-statistics': 0.2.42
-    optional: true
 
   '@mark1russell7/rigor-chaos@0.5.0':
     dependencies:
