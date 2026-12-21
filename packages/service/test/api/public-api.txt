@@ -102,6 +102,7 @@ type LogFields: build/logger.d.ts#LogFields
 type LogFormat: build/logger.d.ts#LogFormat
 type LogLevel: build/logger.d.ts#LogLevel
 type Logger: build/logger.d.ts#Logger
+type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
 MACHINES: build/machines.d.ts#MACHINES
 type MachineName: build/events.d.ts#MachineName
 type MemoryQuotaStore: build/limiter/quota.d.ts#MemoryQuotaStore
@@ -217,6 +218,7 @@ type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
 type Transport: build/description.d.ts#Transport
 type TransportImpl: build/lifecycle.d.ts#TransportImpl
+type TransportPart: build/lifecycle.d.ts#TransportPart
 UNCAUGHT_ORIGINS: build/process.d.ts#UNCAUGHT_ORIGINS
 UNIT_BOUND_RULE: build/lint.d.ts#UNIT_BOUND_RULE
 type UncaughtOptions: build/lifecycle.d.ts#UncaughtOptions
@@ -1052,9 +1054,11 @@ type CallContext: build/call-context.d.ts#CallContext
 type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
 type ClientSpan: build/call-context.d.ts#ClientSpan
+HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+SERVICE_METER: build/otel.d.ts#SERVICE_METER
 SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
 type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
 type ServerSpan: build/call-context.d.ts#ServerSpan
@@ -1066,7 +1070,7 @@ callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
-loopMetrics: build/loop-metrics.d.ts#loopMetrics
+loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
@@ -3330,11 +3334,18 @@ export type Stage = (typeof STAGES)[number];
 
 ### build/lifecycle.d.ts#TransportImpl
 export interface TransportImpl {
-  start(signal: AbortSignal, life: Lifecycle): Promise<void> | void;
+  start(signal: AbortSignal, life: Lifecycle, part?: TransportPart): Promise<void> | void;
   stopIntake(): Promise<void> | void;
   drain(deadline: number, signal: AbortSignal): Promise<void> | void;
   inFlight(): number;
   close(): Promise<void> | void;
+}
+
+### build/lifecycle.d.ts#TransportPart
+export interface TransportPart {
+  readonly name: string;
+  readonly kind: Transport["kind"];
+  readonly loopMetrics?: LoopMetrics | undefined;
 }
 
 ### build/lifecycle.d.ts#UncaughtOptions
@@ -3949,9 +3960,6 @@ export declare const errorTypeOf: (error: unknown) => string;
 ### build/loop-metrics.d.ts#loopErrorType
 export declare const loopErrorType: (end: RoundEnd) => string;
 
-### build/loop-metrics.d.ts#loopMetrics
-export declare const loopMetrics: (meter?: Meter) => LoopMetrics;
-
 ### build/loop.d.ts#Budget
 export interface Budget {
   readonly rounds: number;
@@ -4349,6 +4357,12 @@ export interface Operation {
 ### build/operation.d.ts#mayReissue
 export declare const mayReissue: (operation: Operation, since: Quantity) => boolean;
 
+### build/otel.d.ts#HTTP_DURATION_BOUNDS
+export declare const HTTP_DURATION_BOUNDS: readonly number[];
+
+### build/otel.d.ts#SERVICE_METER
+export declare const SERVICE_METER = "@mark1russell7/service";
+
 ### build/otel.d.ts#SERVICE_TRACER
 export declare const SERVICE_TRACER = "@mark1russell7/service";
 
@@ -4356,6 +4370,8 @@ export declare const SERVICE_TRACER = "@mark1russell7/service";
 export interface TracedCallContextOptions {
   readonly tracer?: Tracer | undefined;
   readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+  readonly meter?: Meter | false | undefined;
+  readonly now?: (() => number) | undefined;
 }
 
 ### build/otel.d.ts#TracedRoundOptions
@@ -4369,6 +4385,9 @@ export declare const callContext: CallContext;
 
 ### build/otel.d.ts#currentScope
 export declare const currentScope: () => Scope | undefined;
+
+### build/otel.d.ts#loopMetrics
+export declare const loopMetrics: (meter?: Meter) => LoopMetrics;
 
 ### build/otel.d.ts#runScope
 export declare const runScope: <T>(scope: Scope, fn: () => T) => T;

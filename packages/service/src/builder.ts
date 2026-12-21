@@ -31,7 +31,7 @@ import type {
   TransportImpl,
 } from "./lifecycle.ts";
 import { STAGES, lifecycle, lifecycleProblems, stageRank, uncaughtProblems } from "./lifecycle.ts";
-import { startTelemetry } from "./telemetry.ts";
+import { runnerLoopMetrics, startTelemetry } from "./telemetry.ts";
 import type { Operation } from "./operation.ts";
 import { operationProblems } from "./operation.ts";
 import type { CheckFn } from "./poller.ts";
@@ -686,6 +686,8 @@ export const service = (name: string): ServiceBuilder => {
         // the context of OpenTelemetry starts before the startup, thus the startup has its spans too
         const startedTelemetry = startTelemetry(name, options.telemetry);
         const telemetry = typeof startedTelemetry === "object" ? startedTelemetry : undefined;
+        // the meter of the provider that the start registered, or of the provider of the program: each loop records on it
+        const loopMetrics = runnerLoopMetrics(startedTelemetry);
         const work =
           telemetry === undefined
             ? phaseWork
@@ -695,7 +697,7 @@ export const service = (name: string): ServiceBuilder => {
         let ran: Lifecycle;
         try {
           // the builder holds the lifecycle before the first transport starts
-          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers }, made.options, (given) => {
+          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics }, made.options, (given) => {
             life = given;
           });
         } catch (error) {

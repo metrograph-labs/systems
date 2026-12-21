@@ -564,7 +564,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
   });
 
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics and the spans, and the root gives none of them", () => {
-    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "SERVICE_TRACER", "callContext", "currentScope", "errorTypeOf", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf", "tracedCallContext", "tracedRound"]);
+    expect(Object.keys(otelEntry).sort()).toEqual(["HTTP_DURATION_BOUNDS", "LOOP_BOUNDS", "SERVICE_METER", "SERVICE_TRACER", "callContext", "currentScope", "errorTypeOf", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf", "tracedCallContext", "tracedRound"]);
     for (const name of Object.keys(otelEntry)) expect(root, name).not.toHaveProperty(name);
   });
 

@@ -152,8 +152,10 @@ export type {
   ShutdownOptions,
   Stage,
   TransportImpl,
+  TransportPart,
   UncaughtOptions,
 } from "./lifecycle.ts";
+export type { LoopMetrics } from "./loop-metrics.ts";
 export { RUNTIME_METRICS, type TelemetryOptions } from "./telemetry.ts";
 export { STAGES, cooperativeAbortAt, stageRank } from "./lifecycle.ts";
 export type {
