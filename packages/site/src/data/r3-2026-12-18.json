@@ -1,0 +1,3837 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness. A re-run replaces the first run of its cell",
+  "ranAt": "2026-12-18",
+  "commit": "9247ab7dd512b333f7eab75a351edb4de6caa44d",
+  "units": "s",
+  "noise": null,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "redis:7.4",
+  "cells": [
+    {
+      "plan": "T01.array.1",
+      "catalog": "T01",
+      "name": "client idle, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 10.999 s to 11.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.708
+      },
+      "median": 11.257361,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.708 s. The median is 11.257 s, and its interval is 11.247 s to 11.276 s.",
+      "runs": [
+        [11.255502, 11.260393, 11.252738, 11.275839, 11.25462, 11.247048],
+        [11.282562, 11.238186, 11.258123, 11.257361, 11.259863]
+      ],
+      "warmups": [11.274091, 11.291181],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.1",
+      "catalog": "T01",
+      "name": "client in flight, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.176014,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.176 s, and its interval is 6.168 s to 6.184 s.",
+      "runs": [
+        [6.183965, 6.176009, 6.159997, 6.192041, 6.176002, 6.176019],
+        [6.167997, 6.183978, 6.176014, 6.176003, 6.176023]
+      ],
+      "warmups": [6.160005, 6.176006],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.2",
+      "catalog": "T01",
+      "name": "server idle, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.27415,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.274 s, and its interval is 5.015 s to 5.471 s.",
+      "runs": [
+        [5.359061, 5.470821, 5.113761, 5.27415, 5.373577, 5.014799],
+        [5.488446, 5.14383, 5.239764, 5.429695, 5.015189]
+      ],
+      "warmups": [5.466451, 5.118118],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.2",
+      "catalog": "T01",
+      "name": "server in flight, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 2,
+        "high": 2.102,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 2 s to 2.102 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.996,
+        "high": 2.106
+      },
+      "median": 2.052013,
+      "why": "11 of the 11 counted runs are in the band of 1.996 s to 2.106 s. The median is 2.052 s, and its interval is 2.029 s to 2.079 s.",
+      "runs": [
+        [2.033577, 2.052013, 2.073483, 2.028815, 2.088629, 2.033602],
+        [2.026523, 2.053513, 2.079482, 2.048277, 2.070307]
+      ],
+      "warmups": [2.028369, 2.055356],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.3",
+      "catalog": "T01",
+      "name": "client idle, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000053,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 53 µs, and its interval is 35 µs to 61 µs.",
+      "runs": [
+        [0.000063],
+        [0.000055],
+        [0.000053],
+        [0.000032],
+        [0.000037],
+        [0.000061],
+        [0.000049],
+        [0.000048],
+        [0.000053],
+        [0.000035],
+        [0.000053]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.3",
+      "catalog": "T01",
+      "name": "server idle, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000041,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 41 µs, and its interval is 32 µs to 47 µs.",
+      "runs": [
+        [0.000025, 0.00005, 0.000045, 0.00004, 0.000042, 0.000047],
+        [0.000041, 0.000045, 0.000037, 0.000041, 0.000032]
+      ],
+      "warmups": [0.000048, 0.000047],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.5",
+      "catalog": "T01",
+      "name": "client idle, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.5",
+      "catalog": "T01",
+      "name": "client in flight, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.7",
+      "catalog": "T01",
+      "name": "server idle, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 1202.2,
+        "text": "This cell has no band. The idle timer of Redis (600 s to 601.1 s) and the keepalive of the kernel (600 s) can fire in either order. Thus the corpus predicts neither, and the cell measures the end of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 600.797729,
+      "why": "The median is 600.798 s from the last segment that the client received, and the counted runs measured 600.37 s to 600.969 s.",
+      "runs": [
+        [600.8216, 600.891992, 600.96912, 600.928945, 600.92283, 600.797729],
+        [600.369846, 600.500207, 600.445752, 600.425822, 600.465248]
+      ],
+      "warmups": [600.600325, 601.07321],
+      "voids": null,
+      "noise": 0.001,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.7",
+      "catalog": "T01",
+      "name": "server in flight, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7,
+        "high": 8.201,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 7 s to 8.201 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.996,
+        "high": 8.205
+      },
+      "median": 7.882632,
+      "why": "11 of the 11 counted runs are in the band of 6.996 s to 8.205 s. The median is 7.883 s, and its interval is 7.118 s to 7.98 s.",
+      "runs": [
+        [8.083819, 7.10484, 7.173668, 7.118422, 7.125517, 7.119277],
+        [7.980218, 7.931691, 7.900569, 7.882632, 7.968065]
+      ],
+      "warmups": [7.827333, 7.701978],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.8",
+      "catalog": "T01",
+      "name": "client idle, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 14.999,
+        "high": 16.152,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 14.999 s to 16.152 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 14.995,
+        "high": 16.156
+      },
+      "median": 15.492464,
+      "why": "11 of the 11 counted runs are in the band of 14.995 s to 16.156 s. The median is 15.492 s, and its interval is 15.277 s to 15.645 s.",
+      "runs": [
+        [15.583409, 15.442163, 15.548646, 15.380077, 15.276629, 15.643559],
+        [15.655486, 15.492464, 15.39705, 15.236978, 15.645238]
+      ],
+      "warmups": [15.563588, 15.598954],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.8",
+      "catalog": "T01",
+      "name": "server idle, blackhole",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.420708,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.421 s, and its interval is 8.204 s to 8.577 s.",
+      "runs": [
+        [8.473266, 8.161128, 8.361959, 8.576982, 8.281941, 8.49226],
+        [8.58191, 8.255862, 8.46954, 8.204444, 8.420708]
+      ],
+      "warmups": [8.440474, 8.537475],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.10",
+      "catalog": "T01",
+      "name": "client idle, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0.999,
+        "high": 1.065,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 999 ms to 1.065 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 0.995,
+        "high": 1.069
+      },
+      "median": 1.019762,
+      "why": "11 of the 11 counted runs are in the band of 995 ms to 1.069 s. The median is 1.02 s, and its interval is 1.002 s to 1.035 s.",
+      "runs": [
+        [1.038744, 1.002178, 1.034779, 1.020584, 1.013292, 1.016637],
+        [1.002039, 1.019762, 1.022811, 1.023958, 1.011774]
+      ],
+      "warmups": [1.007473, 1.047946],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.10",
+      "catalog": "T01",
+      "name": "client in flight, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 0 s to 1 ms after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000239,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 239 µs, and its interval is 205 µs to 273 µs.",
+      "runs": [
+        [0.000193, 0.000261, 0.000242, 0.000209, 0.000238, 0.000273],
+        [0.000242, 0.000213, 0.000205, 0.000288, 0.000239]
+      ],
+      "warmups": [0.000233, 0.000245],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.11",
+      "catalog": "T01",
+      "name": "client idle, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.30985,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.31 s, and its interval is 5.134 s to 5.464 s.",
+      "runs": [
+        [5.19285, 5.352584, 5.49715, 5.134168, 5.251473, 5.40629],
+        [5.413789, 5.047016, 5.15877, 5.30985, 5.464078]
+      ],
+      "warmups": [5.424754, 5.1158],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.11",
+      "catalog": "T01",
+      "name": "server idle, rst",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.147509,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.148 s, and its interval is 5.021 s to 5.396 s.",
+      "runs": [
+        [5.103829, 5.225471, 5.395644, 5.020696, 5.145959, 5.323019],
+        [5.013549, 5.147509, 5.298816, 5.45429, 5.043574]
+      ],
+      "warmups": [5.000596, 5.481047],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.13",
+      "catalog": "T01",
+      "name": "client idle, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000057,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 57 µs, and its interval is 52 µs to 65 µs.",
+      "runs": [
+        [0.000058],
+        [0.000065],
+        [0.000047],
+        [0.000057],
+        [0.000058],
+        [0.000816],
+        [0.000057],
+        [0.000057],
+        [0.000057],
+        [0.000052],
+        [0.000058]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.13",
+      "catalog": "T01",
+      "name": "client in flight, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000056,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 56 µs, and its interval is 39 µs to 59 µs.",
+      "runs": [
+        [0.000056],
+        [0.000065],
+        [0.000048],
+        [0.000057],
+        [0.000037],
+        [0.000056],
+        [0.000039],
+        [0.000049],
+        [0.000052],
+        [0.000056],
+        [0.000059]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.14",
+      "catalog": "T01",
+      "name": "server idle, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000048,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 48 µs, and its interval is 40 µs to 59 µs.",
+      "runs": [
+        [0.000048, 0.000044, 0.000046, 0.000061, 0.00005, 0.000048],
+        [0.000038, 0.00004, 0.000046, 0.000059, 0.000056]
+      ],
+      "warmups": [0.000051, 0.000057],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.14",
+      "catalog": "T01",
+      "name": "server in flight, fin",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000041,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 41 µs, and its interval is 38 µs to 49 µs.",
+      "runs": [
+        [0.000049, 0.000052, 0.000047, 0.000039, 0.000048, 0.000041],
+        [0.000038, 0.000044, 0.000039, 0.00004, 0.000038]
+      ],
+      "warmups": [0.000045, 0.000047],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client idle, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 10.999 s to 11.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.708
+      },
+      "median": 11.247301,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.708 s. The median is 11.247 s, and its interval is 11.241 s to 11.293 s.",
+      "runs": [
+        [11.244122, 11.245651, 11.236673, 11.246507, 11.292866, 11.27391],
+        [11.247911, 11.259096, 11.241154, 11.247301, 11.296713]
+      ],
+      "warmups": [11.262557, 11.258111],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client idle, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 10.999 s to 11.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.708
+      },
+      "median": 11.25567,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.708 s. The median is 11.256 s, and its interval is 11.242 s to 11.296 s.",
+      "runs": [
+        [11.295752, 11.293378, 11.294574, 11.243454, 11.297662, 11.241641],
+        [11.244404, 11.239992, 11.257659, 11.25141, 11.25567]
+      ],
+      "warmups": [11.275224, 11.293273],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client idle, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 10.999 s to 11.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.708
+      },
+      "median": 11.261344,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.708 s. The median is 11.261 s, and its interval is 11.246 s to 11.279 s.",
+      "runs": [
+        [11.261344, 11.246414, 11.242799, 11.265482, 11.279197, 11.264617],
+        [11.257218, 11.253812, 11.282771, 11.248849, 11.269887]
+      ],
+      "warmups": [11.256188, 11.282647],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client idle, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 10.999 s to 11.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.995,
+        "high": 11.708
+      },
+      "median": 11.249504,
+      "why": "11 of the 11 counted runs are in the band of 10.995 s to 11.708 s. The median is 11.25 s, and its interval is 11.241 s to 11.289 s.",
+      "runs": [
+        [11.236399, 11.246761, 11.240598, 11.247519, 11.285178, 11.283899],
+        [11.244376, 11.249504, 11.288583, 11.277472, 11.296708]
+      ],
+      "warmups": [11.238366, 11.258978],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client in flight, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.191889,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.192 s, and its interval is 6.144 s to 6.2 s.",
+      "runs": [
+        [6.200062, 6.191889, 6.200003, 6.200005, 6.199995, 6.143987],
+        [6.160015, 6.151992, 6.144095, 6.191998, 6.143959]
+      ],
+      "warmups": [6.159976, 6.151992],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client in flight, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119997,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119997, 3.119993, 3.120001, 3.119991, 3.120002, 3.119976],
+        [3.120018, 3.119989, 3.119999, 3.119984, 3.119997]
+      ],
+      "warmups": [3.119978, 3.119991],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client in flight, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ENETUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.12,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120017, 3.119995, 3.120012, 3.12, 3.119898, 3.120015],
+        [3.120004, 3.119011, 3.11992, 3.120016, 3.119988]
+      ],
+      "warmups": [3.119934, 3.119988],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.16",
+      "catalog": "T01",
+      "name": "client in flight, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ECONNREFUSED, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.167995,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.144 s to 6.2 s.",
+      "runs": [
+        [6.144027, 6.152114, 6.167995, 6.200003, 6.144028, 6.15201],
+        [6.160045, 6.192052, 6.200065, 6.192125, 6.200006]
+      ],
+      "warmups": [6.183947, 6.159973],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server idle, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 1202.2,
+        "text": "This cell has no band. The idle timer of Redis (600 s to 601.1 s) and the keepalive of the kernel (600 s) can fire in either order. Thus the corpus predicts neither, and the cell measures the end of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 600.306476,
+      "why": "The median is 600.306 s from the last segment that the client received, and the counted runs measured 600.195 s to 601.032 s.",
+      "runs": [
+        [600.247561, 600.209752, 600.196462, 600.195025, 600.306476, 600.20192],
+        [601.017475, 600.945303, 601.032214, 601.025297, 600.968042]
+      ],
+      "warmups": [600.9621, 600.709614],
+      "voids": null,
+      "noise": 0.001,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server idle, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 1202.2,
+        "text": "This cell has no band. The idle timer of Redis (600 s to 601.1 s) and the keepalive of the kernel (600 s) can fire in either order. Thus the corpus predicts neither, and the cell measures the end of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 600.794751,
+      "why": "The median is 600.795 s from the last segment that the client received, and the counted runs measured 600.563 s to 600.861 s.",
+      "runs": [
+        [600.85296, 600.861256, 600.825191, 600.826077, 600.794751, 600.833523],
+        [600.642669, 600.562626, 600.600205, 600.613054, 600.646068]
+      ],
+      "warmups": [600.504835, 600.292889],
+      "voids": null,
+      "noise": 0.001,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server idle, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 1202.2,
+        "text": "This cell has no band. The idle timer of Redis (600 s to 601.1 s) and the keepalive of the kernel (600 s) can fire in either order. Thus the corpus predicts neither, and the cell measures the end of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 600.938859,
+      "why": "The median is 600.939 s from the last segment that the client received, and the counted runs measured 600.018 s to 601.08 s.",
+      "runs": [
+        [600.925702, 600.910004, 601.00111, 600.938859, 601.033003, 600.992725],
+        [600.017865, 601.080147, 601.000957, 600.044457, 600.106189]
+      ],
+      "warmups": [600.699774, 600.852706],
+      "voids": null,
+      "noise": 0.001,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server idle, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 1202.2,
+        "text": "This cell has no band. The idle timer of Redis (600 s to 601.1 s) and the keepalive of the kernel (600 s) can fire in either order. Thus the corpus predicts neither, and the cell measures the end of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 600.460419,
+      "why": "The median is 600.46 s from the last segment that the client received, and the counted runs measured 600.372 s to 600.497 s.",
+      "runs": [
+        [600.374057, 600.4305, 600.372406, 600.466562, 600.385565, 600.428118],
+        [600.460419, 600.489382, 600.467558, 600.497129, 600.473364]
+      ],
+      "warmups": [600.162438, 600.258416],
+      "voids": null,
+      "noise": 0.001,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server in flight, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7,
+        "high": 8.201,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 7 s to 8.201 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.996,
+        "high": 8.205
+      },
+      "median": 7.171926,
+      "why": "11 of the 11 counted runs are in the band of 6.996 s to 8.205 s. The median is 7.172 s, and its interval is 7.124 s to 7.832 s.",
+      "runs": [
+        [7.123714, 7.090666, 7.162524, 7.159352, 7.142041, 7.171926],
+        [7.772389, 7.739334, 7.75603, 7.832314, 7.834037]
+      ],
+      "warmups": [7.827715, 7.488816],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server in flight, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7,
+        "high": 8.201,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 7 s to 8.201 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.996,
+        "high": 8.205
+      },
+      "median": 7.997815,
+      "why": "11 of the 11 counted runs are in the band of 6.996 s to 8.205 s. The median is 7.998 s, and its interval is 7.727 s to 8.044 s.",
+      "runs": [
+        [8.037571, 8.044084, 8.059639, 8.032544, 8.004508, 7.997815],
+        [7.751504, 7.733139, 7.726062, 7.726961, 7.750577]
+      ],
+      "warmups": [7.635045, 7.361758],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server in flight, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7,
+        "high": 8.201,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 7 s to 8.201 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.996,
+        "high": 8.205
+      },
+      "median": 7.772137,
+      "why": "11 of the 11 counted runs are in the band of 6.996 s to 8.205 s. The median is 7.772 s, and its interval is 7.583 s to 7.809 s.",
+      "runs": [
+        [7.811149, 7.808727, 7.785458, 7.772137, 7.793208, 7.777191],
+        [7.596775, 7.583227, 7.589995, 7.60362, 7.555758]
+      ],
+      "warmups": [7.435697, 7.238312],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.17",
+      "catalog": "T01",
+      "name": "server in flight, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7,
+        "high": 8.201,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 7 s to 8.201 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.996,
+        "high": 8.205
+      },
+      "median": 7.478157,
+      "why": "11 of the 11 counted runs are in the band of 6.996 s to 8.205 s. The median is 7.478 s, and its interval is 7.259 s to 7.539 s.",
+      "runs": [
+        [7.497815, 7.524436, 7.478157, 7.501093, 7.539451, 7.554592],
+        [7.172263, 7.278832, 7.272278, 7.258924, 7.267049]
+      ],
+      "warmups": [7.149124, 7.819589],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "client idle, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 14.999,
+        "high": 16.152,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 14.999 s to 16.152 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 14.995,
+        "high": 16.156
+      },
+      "median": 15.421935,
+      "why": "11 of the 11 counted runs are in the band of 14.995 s to 16.156 s. The median is 15.422 s, and its interval is 15.267 s to 15.672 s.",
+      "runs": [
+        [15.377542, 15.723447, 15.633823, 15.508366, 15.357522, 15.259843],
+        [15.421935, 15.267035, 15.671673, 15.509499, 15.405039]
+      ],
+      "warmups": [15.680246, 15.709823],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "client idle, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 14.999,
+        "high": 16.152,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 14.999 s to 16.152 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 14.995,
+        "high": 16.156
+      },
+      "median": 15.459972,
+      "why": "11 of the 11 counted runs are in the band of 14.995 s to 16.156 s. The median is 15.46 s, and its interval is 15.323 s to 15.726 s.",
+      "runs": [
+        [15.331455, 15.725706, 15.605474, 15.459972, 15.36162, 15.728042],
+        [15.265297, 15.661108, 15.58179, 15.414378, 15.323366]
+      ],
+      "warmups": [15.692933, 15.643308],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "client idle, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 14.999,
+        "high": 16.152,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 14.999 s to 16.152 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 14.995,
+        "high": 16.156
+      },
+      "median": 15.539309,
+      "why": "11 of the 11 counted runs are in the band of 14.995 s to 16.156 s. The median is 15.539 s, and its interval is 15.294 s to 15.652 s.",
+      "runs": [
+        [15.294004, 15.644206, 15.542283, 15.379699, 15.294222, 15.652348],
+        [15.539309, 15.437715, 15.284945, 15.697817, 15.555836]
+      ],
+      "warmups": [15.687453, 15.474447],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "client idle, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 14.999,
+        "high": 16.152,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 14.999 s to 16.152 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 14.995,
+        "high": 16.156
+      },
+      "median": 15.521836,
+      "why": "11 of the 11 counted runs are in the band of 14.995 s to 16.156 s. The median is 15.522 s, and its interval is 15.361 s to 15.649 s.",
+      "runs": [
+        [15.529523, 15.384016, 15.285019, 15.636828, 15.521836, 15.377744],
+        [15.633392, 15.519892, 15.36114, 15.742754, 15.649178]
+      ],
+      "warmups": [15.401938, 15.354153],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "server idle, admin, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.279246,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.279 s, and its interval is 8.132 s to 8.458 s.",
+      "runs": [
+        [8.200177, 8.422361, 8.132321, 8.386294, 8.077408, 8.279246],
+        [8.544503, 8.246209, 8.457799, 8.166696, 8.396528]
+      ],
+      "warmups": [8.082532, 8.36915],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "server idle, host, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.34125,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.341 s, and its interval is 8.148 s to 8.517 s.",
+      "runs": [
+        [8.499346, 8.194625, 8.415649, 8.147528, 8.34125, 8.080002],
+        [8.37904, 8.579923, 8.325664, 8.51717, 8.229671]
+      ],
+      "warmups": [8.343485, 8.293451],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "server idle, net, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.325313,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.325 s, and its interval is 8.113 s to 8.518 s.",
+      "runs": [
+        [8.487116, 8.183429, 8.401604, 8.10549, 8.281975, 8.55943],
+        [8.113315, 8.325313, 8.518226, 8.254134, 8.459859]
+      ],
+      "warmups": [8.439467, 8.544846],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.18",
+      "catalog": "T01",
+      "name": "server idle, port, unreachable",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.379577,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.38 s, and its interval is 8.184 s to 8.514 s.",
+      "runs": [
+        [8.307869, 8.513837, 8.226911, 8.445393, 8.183906, 8.379874],
+        [8.560626, 8.262802, 8.446237, 8.172222, 8.379577]
+      ],
+      "warmups": [8.173369, 8.427779],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.19",
+      "catalog": "T01",
+      "name": "server idle, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 6.1,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 5 s to 6.1 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 6.104
+      },
+      "median": 5.620425,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 6.104 s. The median is 5.62 s, and its interval is 5.382 s to 5.717 s.",
+      "runs": [
+        [5.67625, 5.661158, 5.670534, 5.620425, 5.716685, 5.73997],
+        [5.389944, 5.38305, 5.346482, 5.423466, 5.382005]
+      ],
+      "warmups": [5.351638, 6.039232],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.20",
+      "catalog": "T01",
+      "name": "client idle, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.20",
+      "catalog": "T01",
+      "name": "client in flight, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.array.20",
+      "catalog": "T01",
+      "name": "server idle, freeze-process",
+      "group": "T01",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.11",
+      "catalog": "T01",
+      "name": "client idle, inside, blackhole",
+      "group": "T01",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 132.999,
+        "high": 137.736,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 132.999 s to 137.736 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 132.995,
+        "high": 137.74
+      },
+      "median": 134.376663,
+      "why": "11 of the 11 counted runs are in the band of 132.995 s to 137.74 s. The median is 134.377 s, and its interval is 134.068 s to 134.708 s.",
+      "runs": [
+        [134.024904, 134.168469, 134.319126, 134.530129, 134.64541, 134.806405],
+        [134.067968, 134.209128, 134.376663, 134.574737, 134.707911]
+      ],
+      "warmups": [135.681956, 133.724863],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.12",
+      "catalog": "T01",
+      "name": "client idle, outside, blackhole",
+      "group": "T01",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 144.999,
+        "high": 149.736,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 144.999 s to 149.736 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 144.995,
+        "high": 149.74
+      },
+      "median": 146.566199,
+      "why": "11 of the 11 counted runs are in the band of 144.995 s to 149.74 s. The median is 146.566 s, and its interval is 146.225 s to 147.043 s.",
+      "runs": [
+        [146.22507, 146.668004, 147.124788, 146.566199, 147.042804, 146.493674],
+        [146.389035, 146.84495, 146.275966, 146.737312, 146.219306]
+      ],
+      "warmups": [146.595931, 146.75888],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.15",
+      "catalog": "T01",
+      "name": "client in flight, inside, blackhole",
+      "group": "T01",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 204.6,
+        "high": 338.624,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 204.6 s to 338.624 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 204.596,
+        "high": 338.628
+      },
+      "median": 211.496016,
+      "why": "11 of the 11 counted runs are in the band of 204.596 s to 338.628 s. The median is 211.496 s, and its interval is 211.488 s to 211.648 s.",
+      "runs": [
+        [211.487995, 211.488017, 211.488006, 211.488, 211.496016, 211.496005],
+        [211.647971, 211.647976, 211.640002, 211.639996, 211.592025]
+      ],
+      "warmups": [210.359996, 211.512002],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.16",
+      "catalog": "T01",
+      "name": "client in flight, outside, blackhole",
+      "group": "T01",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 324.6,
+        "high": 462.72,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 324.6 s to 462.72 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 324.596,
+        "high": 462.724
+      },
+      "median": 334.343997,
+      "why": "11 of the 11 counted runs are in the band of 324.596 s to 462.724 s. The median is 334.344 s, and its interval is 334.096 s to 334.6 s.",
+      "runs": [
+        [334.616004, 334.488076, 334.343997, 334.240002, 334.096, 333.992014],
+        [334.599979, 334.496995, 334.352007, 334.232006, 334.095992]
+      ],
+      "warmups": [336.560003, 333.55202],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.2",
+      "catalog": "T01",
+      "name": "client idle, rst",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.193577,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.194 s, and its interval is 5.039 s to 5.349 s.",
+      "runs": [
+        [5.07729, 5.193577, 5.34929, 5.002031, 5.153266, 5.295226],
+        [5.244286, 5.403652, 5.039414, 5.148278, 5.301954]
+      ],
+      "warmups": [5.277648, 5.47286],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.2",
+      "catalog": "T01",
+      "name": "client in flight, rst",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 0 s to 1 ms after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.00022,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 220 µs, and its interval is 202 µs to 245 µs.",
+      "runs": [
+        [0.00023, 0.000235, 0.000211, 0.000196, 0.000203, 0.000245],
+        [0.00022, 0.000202, 0.000242, 0.000284, 0.00022]
+      ],
+      "warmups": [0.000209, 0.000209],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.2",
+      "catalog": "T01",
+      "name": "server idle, rst",
+      "group": "T01",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.234958,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.235 s, and its interval is 5.086 s to 5.399 s.",
+      "runs": [
+        [5.086135, 5.234958, 5.387055, 5.490712, 5.142738, 5.298319],
+        [5.234695, 5.398625, 5.001352, 5.17242, 5.27789]
+      ],
+      "warmups": [5.23638, 5.379713],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.2",
+      "catalog": "T01",
+      "name": "server in flight, fin",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.00005,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 50 µs, and its interval is 46 µs to 57 µs.",
+      "runs": [
+        [0.000046, 0.000051, 0.00005, 0.000061, 0.000052, 0.000057],
+        [0.000045, 0.000048, 0.000055, 0.000047, 0.000048]
+      ],
+      "warmups": [0.000047, 0.00005],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.5",
+      "catalog": "T01",
+      "name": "server idle, freeze-process",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 6.1,
+        "window": null,
+        "text": "The corpus predicts that Redis closes the idle client at its timeout, with its own FIN. The band is 5 s to 6.1 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 6.104
+      },
+      "median": 5.186475,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 6.104 s. The median is 5.186 s, and its interval is 5.148 s to 5.805 s.",
+      "runs": [
+        [5.148282, 5.186475, 5.181767, 5.146813, 5.171249, 5.169785],
+        [5.708107, 5.697461, 5.774176, 5.80484, 5.809585]
+      ],
+      "warmups": [5.627863, 5.216572],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.6",
+      "catalog": "T01",
+      "name": "client in flight, freeze-process",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.9",
+      "catalog": "T01",
+      "name": "client in flight, freeze-process",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.10",
+      "catalog": "T01",
+      "name": "server idle, fin",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.00005,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 50 µs, and its interval is 44 µs to 53 µs.",
+      "runs": [
+        [0.000055, 0.00005, 0.000041, 0.000052, 0.000045, 0.000044],
+        [0.000049, 0.000048, 0.00005, 0.000053, 0.000053]
+      ],
+      "warmups": [0.000053, 0.000047],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.13",
+      "catalog": "T01",
+      "name": "client in flight, rst",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 0 s to 1 ms after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000213,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 213 µs, and its interval is 191 µs to 255 µs.",
+      "runs": [
+        [0.000251, 0.000255, 0.000191, 0.000196, 0.000192, 0.000272],
+        [0.000226, 0.000219, 0.000207, 0.000213, 0.000182]
+      ],
+      "warmups": [0.000212, 0.000209],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.14",
+      "catalog": "T01",
+      "name": "client in flight, freeze-process",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.15",
+      "catalog": "T01",
+      "name": "server idle, rst",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 4.999,
+        "high": 5.513,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 4.999 s to 5.513 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.995,
+        "high": 5.517
+      },
+      "median": 5.260192,
+      "why": "11 of the 11 counted runs are in the band of 4.995 s to 5.517 s. The median is 5.26 s, and its interval is 5.082 s to 5.484 s.",
+      "runs": [
+        [5.399462, 5.016697, 5.199715, 5.331631, 5.484128, 5.082255],
+        [5.183656, 5.314957, 5.493274, 5.127896, 5.260192]
+      ],
+      "warmups": [5.382698, 5.167575],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.16",
+      "catalog": "T01",
+      "name": "server idle, fin",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000022,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 22 µs, and its interval is 17 µs to 27 µs.",
+      "runs": [
+        [0.000017, 0.000022, 0.000024, 0.000017, 0.000019, 0.000022],
+        [0.000023, 0.000027, 0.000021, 0.000033, 0.000017]
+      ],
+      "warmups": [0.000021, 0.000037],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.27",
+      "catalog": "T01",
+      "name": "client idle, freeze-process",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The corpus predicts that nothing detects the fault in a window of 20 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.28",
+      "catalog": "T01",
+      "name": "server in flight, rst",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 2,
+        "high": 2.102,
+        "window": null,
+        "text": "The corpus predicts that a reset reaches the observer as ECONNRESET. The band is 2 s to 2.102 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.996,
+        "high": 2.106
+      },
+      "median": 2.068222,
+      "why": "11 of the 11 counted runs are in the band of 1.996 s to 2.106 s. The median is 2.068 s, and its interval is 2.035 s to 2.09 s.",
+      "runs": [
+        [2.035024, 2.070678, 2.054628, 2.086317, 2.063975, 2.088547],
+        [2.068222, 2.090415, 2.065199, 2.094285, 2.027224]
+      ],
+      "warmups": [2.056957, 2.079597],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.random.30",
+      "catalog": "T01",
+      "name": "client in flight, fin",
+      "group": "T01",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The corpus predicts that the FIN of the peer reaches the observer as an end of file. The band is 0 s to 1 ms after the close of the socket of the peer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000045,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 45 µs, and its interval is 41 µs to 53 µs.",
+      "runs": [
+        [0.000045],
+        [0.000053],
+        [0.000041],
+        [0.000041],
+        [0.000044],
+        [0.000044],
+        [0.000049],
+        [0.00005],
+        [0.000045],
+        [0.000044],
+        [0.000059]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.3",
+      "catalog": "T03",
+      "name": "client in flight, admin, unreachable, reset-both router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.191984,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.192 s, and its interval is 6.145 s to 6.2 s.",
+      "runs": [
+        [6.199981, 6.198996, 6.159998, 6.199985, 6.151988, 6.199999],
+        [6.191984, 6.198999, 6.144991, 6.144976, 6.144991]
+      ],
+      "warmups": [6.168008, 6.175983],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.3",
+      "catalog": "T03",
+      "name": "client in flight, host, unreachable, reset-both router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119999,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119992, 3.119901, 3.118989, 3.119999, 3.119983, 3.119986],
+        [3.120987, 3.12, 3.12, 3.120001, 3.120009]
+      ],
+      "warmups": [3.120006, 3.120011],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.3",
+      "catalog": "T03",
+      "name": "client in flight, net, unreachable, reset-both router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ENETUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.11999,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119988, 3.120084, 3.120082, 3.119979, 3.120004, 3.119977],
+        [3.11999, 3.119988, 3.119999, 3.119997, 3.119983]
+      ],
+      "warmups": [3.119998, 3.119986],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.3",
+      "catalog": "T03",
+      "name": "client in flight, port, unreachable, reset-both router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ECONNREFUSED, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.18399,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.184 s, and its interval is 6.152 s to 6.2 s.",
+      "runs": [
+        [6.183986, 6.167994, 6.183992, 6.183993, 6.159997, 6.199992],
+        [6.199989, 6.191995, 6.151998, 6.18399, 6.152]
+      ],
+      "warmups": [6.151976, 6.16],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.4",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.168018,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.152 s to 6.2 s.",
+      "runs": [
+        [6.144, 6.160001, 6.192012, 6.168018, 6.159842, 6.200004],
+        [6.152018, 6.191995, 6.183983, 6.199995, 6.168018]
+      ],
+      "warmups": [6.199998, 6.191994],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.5",
+      "catalog": "T03",
+      "name": "client in flight, a 1 s stall, none router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The corpus predicts that the reply comes back 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.635022,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.635 s, and its interval is 1.627 s to 1.687 s.",
+      "runs": [
+        [1.635022, 1.626982, 1.637217, 1.662492, 1.627039, 1.633438],
+        [1.628839, 1.65669, 1.687812, 1.686624, 1.625884]
+      ],
+      "warmups": [1.669323, 1.660757],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.8",
+      "catalog": "T03",
+      "name": "client idle, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 49.999,
+        "high": 55.12,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 49.999 s to 55.12 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 49.995,
+        "high": 55.124
+      },
+      "median": 51.327152,
+      "why": "11 of the 11 counted runs are in the band of 49.995 s to 55.124 s. The median is 51.327 s, and its interval is 51.136 s to 51.541 s.",
+      "runs": [
+        [51.232675, 51.424231, 51.136122, 51.388554, 51.085436, 51.293262],
+        [51.364875, 51.589233, 51.327152, 51.540656, 51.239905]
+      ],
+      "warmups": [51.311479, 51.476368],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.8",
+      "catalog": "T03",
+      "name": "client in flight, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.16,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.16 s, and its interval is 6.152 s to 6.168 s.",
+      "runs": [
+        [6.168023, 6.151995, 6.143891, 6.159962, 6.15199, 6.16],
+        [6.168002, 6.160004, 6.160005, 6.151993, 6.168111]
+      ],
+      "warmups": [6.183917, 6.175994],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.10",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.167995,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.144 s to 6.2 s.",
+      "runs": [
+        [6.144028, 6.184008, 6.160002, 6.144027, 6.167995, 6.201006],
+        [6.153017, 6.144014, 6.200003, 6.184997, 6.184012]
+      ],
+      "warmups": [6.152018, 6.183989],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.12",
+      "catalog": "T03",
+      "name": "client idle, middlebox-forget, reset-next router 39 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 83,
+        "text": "The corpus predicts that nothing detects the fault in a window of 83 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 83 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.12",
+      "catalog": "T03",
+      "name": "client in flight, middlebox-forget, reset-next router 39 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "replies",
+        "low": 0,
+        "high": 0.001,
+        "window": 2,
+        "text": "The corpus predicts that the keepalive refreshes the flow before the router forgets it. Thus the request gets its reply 0 s to 1 ms after its send."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.00021,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 210 µs, and its interval is 176 µs to 317 µs.",
+      "runs": [
+        [0.000187, 0.000176, 0.000278, 0.00021, 0.000317, 0.001551],
+        [0.000183, 0.000174, 0.000273, 0.000213, 0.000201]
+      ],
+      "warmups": [0.000182, 0.000284],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.12",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, reset-next router 39 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 83,
+        "text": "The corpus predicts that nothing detects the fault in a window of 83 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 83 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.18",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, reset-both router 10 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 25,
+        "text": "The corpus predicts that nothing detects the fault in a window of 25 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 25 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.23",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, reset-both router 10 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 25,
+        "text": "The corpus predicts that nothing detects the fault in a window of 25 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 25 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.26",
+      "catalog": "T03",
+      "name": "client in flight, admin, unreachable, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.168985,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.169 s, and its interval is 6.168 s to 6.184 s.",
+      "runs": [
+        [6.192008, 6.16901, 6.168007, 6.151996, 6.183982, 6.167996],
+        [6.184, 6.168985, 6.167995, 6.175998, 6.167999]
+      ],
+      "warmups": [6.176008, 6.152004],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.26",
+      "catalog": "T03",
+      "name": "client in flight, host, unreachable, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119999,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.119 s to 3.121 s.",
+      "runs": [
+        [3.119991, 3.118993, 3.120001, 3.119994, 3.121, 3.120001],
+        [3.119999, 3.120004, 3.120995, 3.119022, 3.119991]
+      ],
+      "warmups": [3.118997, 3.120002],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.26",
+      "catalog": "T03",
+      "name": "client in flight, net, unreachable, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ENETUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119993,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.11999, 3.120019, 3.11899, 3.120011, 3.11999, 3.119992],
+        [3.121002, 3.119993, 3.119987, 3.119996, 3.120001]
+      ],
+      "warmups": [3.120022, 3.119995],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.26",
+      "catalog": "T03",
+      "name": "client in flight, port, unreachable, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ECONNREFUSED, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.167994,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.152 s to 6.176 s.",
+      "runs": [
+        [6.151976, 6.167994, 6.167993, 6.168989, 6.167985, 6.167998],
+        [6.200018, 6.168, 6.167992, 6.143992, 6.175987]
+      ],
+      "warmups": [6.182989, 6.191994],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.27",
+      "catalog": "T03",
+      "name": "client in flight, a 1 s stall, silent-drop router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The corpus predicts that the reply comes back 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.642055,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.642 s, and its interval is 1.637 s to 1.65 s.",
+      "runs": [
+        [1.638495, 1.638087, 1.636808, 1.646873, 1.642055, 1.625646],
+        [1.646006, 1.658912, 1.639568, 1.647705, 1.649809]
+      ],
+      "warmups": [1.647083, 1.626642],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.29",
+      "catalog": "T03",
+      "name": "client idle, middlebox-forget, silent-drop router 39 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 83,
+        "text": "The corpus predicts that nothing detects the fault in a window of 83 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 83 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.29",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, silent-drop router 39 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 83,
+        "text": "The corpus predicts that nothing detects the fault in a window of 83 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 83 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.30",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, none router 10 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 25,
+        "text": "The corpus predicts that nothing detects the fault in a window of 25 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 25 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.33",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, none router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.160035,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.16 s, and its interval is 6.144 s to 6.192 s.",
+      "runs": [
+        [6.144013, 6.176036, 6.143992, 6.168011, 6.145005, 6.152032],
+        [6.160035, 6.200005, 6.192014, 6.167998, 6.144006]
+      ],
+      "warmups": [6.192025, 6.168018],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.38",
+      "catalog": "T03",
+      "name": "client idle, blackhole, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 15,
+        "text": "The corpus predicts that nothing detects the fault in a window of 15 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 15 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.38",
+      "catalog": "T03",
+      "name": "client in flight, blackhole, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.151999,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.152 s, and its interval is 6.151 s to 6.16 s.",
+      "runs": [
+        [6.143991, 6.151999, 6.159987, 6.151988, 6.159999, 6.151978],
+        [6.159979, 6.150982, 6.151995, 6.152002, 6.159987]
+      ],
+      "warmups": [6.183992, 6.175995],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.38",
+      "catalog": "T03",
+      "name": "server idle, blackhole, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.389175,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.389 s, and its interval is 8.165 s to 8.524 s.",
+      "runs": [
+        [8.422618, 8.123777, 8.296616, 8.523904, 8.230385, 8.443958],
+        [8.165347, 8.389175, 8.56627, 8.286162, 8.510155]
+      ],
+      "warmups": [8.355721, 8.103518],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.39",
+      "catalog": "T03",
+      "name": "client in flight, admin, unreachable, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.175994,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.176 s, and its interval is 6.168 s to 6.185 s.",
+      "runs": [
+        [6.167983, 6.192003, 6.183984, 6.143998, 6.175994, 6.168992],
+        [6.175991, 6.183988, 6.184979, 6.168, 6.175995]
+      ],
+      "warmups": [6.183991, 6.199988],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.39",
+      "catalog": "T03",
+      "name": "client in flight, host, unreachable, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119991,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119977, 3.119984, 3.119991, 3.119993, 3.11999, 3.120003],
+        [3.118993, 3.119997, 3.119976, 3.119996, 3.120022]
+      ],
+      "warmups": [3.119993, 3.120002],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.39",
+      "catalog": "T03",
+      "name": "client in flight, net, unreachable, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ENETUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119989,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119986, 3.119984, 3.119986, 3.119936, 3.120002, 3.119997],
+        [3.11998, 3.120987, 3.119989, 3.119993, 3.119995]
+      ],
+      "warmups": [3.119973, 3.119987],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.39",
+      "catalog": "T03",
+      "name": "client in flight, port, unreachable, reset-next router 600 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ECONNREFUSED, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.151995,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.152 s, and its interval is 6.144 s to 6.2 s.",
+      "runs": [
+        [6.143987, 6.199994, 6.143987, 6.151992, 6.159921, 6.152989],
+        [6.151995, 6.150999, 6.200998, 6.143985, 6.159986]
+      ],
+      "warmups": [6.151994, 6.167992],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.array.40",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.168,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.145 s to 6.184 s.",
+      "runs": [
+        [6.159975, 6.184021, 6.143975, 6.176023, 6.15197, 6.184001],
+        [6.192052, 6.168, 6.14506, 6.176002, 6.160031]
+      ],
+      "warmups": [6.191993, 6.168999],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.border-off.23",
+      "catalog": "T03",
+      "name": "client in flight, inside, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 204.6,
+        "high": 338.624,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 204.6 s to 338.624 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 204.596,
+        "high": 338.628
+      },
+      "median": 211.919995,
+      "why": "11 of the 11 counted runs are in the band of 204.596 s to 338.628 s. The median is 211.92 s, and its interval is 211.128 s to 212.064 s.",
+      "runs": [
+        [211.984, 211.958999, 211.911997, 211.911999, 211.920029, 211.919995],
+        [211.127998, 211.127992, 211.111989, 212.063997, 212.087994]
+      ],
+      "warmups": [213.751995, 210.92],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.border-off.24",
+      "catalog": "T03",
+      "name": "client in flight, outside, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "border-off",
+      "prediction": {
+        "kind": "detects",
+        "low": 324.6,
+        "high": 462.72,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 324.6 s to 462.72 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 324.596,
+        "high": 462.724
+      },
+      "median": 334.423991,
+      "why": "11 of the 11 counted runs are in the band of 324.596 s to 462.724 s. The median is 334.424 s, and its interval is 334.064 s to 334.896 s.",
+      "runs": [
+        [334.152001, 334.064004, 334.911988, 334.751993, 334.671996, 334.528001],
+        [334.423991, 334.320065, 334.152, 334.057003, 334.895978]
+      ],
+      "warmups": [335.071998, 333.383984],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.2",
+      "catalog": "T03",
+      "name": "server idle, blackhole, reset-next router 240 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.377483,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.377 s, and its interval is 8.178 s to 8.553 s.",
+      "runs": [
+        [8.377483, 8.556485, 8.275247, 8.509554, 8.178174, 8.412222],
+        [8.331647, 8.55284, 8.266376, 8.451755, 8.171398]
+      ],
+      "warmups": [8.218329, 8.225004],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.8",
+      "catalog": "T03",
+      "name": "server idle, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.388741,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.389 s, and its interval is 8.159 s to 8.561 s.",
+      "runs": [
+        [8.493447, 8.18215, 8.388741, 8.08246, 8.347201, 8.565332],
+        [8.561387, 8.251699, 8.457886, 8.159056, 8.414601]
+      ],
+      "warmups": [8.517707, 8.102033],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.19",
+      "catalog": "T03",
+      "name": "server idle, blackhole, reset-both router 240 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.396087,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.396 s, and its interval is 8.123 s to 8.511 s.",
+      "runs": [
+        [8.511017, 8.219557, 8.466169, 8.122975, 8.396087, 8.571288],
+        [8.400288, 8.082978, 8.266756, 8.502852, 8.221806]
+      ],
+      "warmups": [8.384425, 8.2625],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.25",
+      "catalog": "T03",
+      "name": "server idle, blackhole, silent-drop router 600 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.326314,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.326 s, and its interval is 8.146 s to 8.512 s.",
+      "runs": [
+        [8.512461, 8.214958, 8.438298, 8.145538, 8.326314, 8.544802],
+        [8.281237, 8.505656, 8.175508, 8.43647, 8.097429]
+      ],
+      "warmups": [8.434114, 8.216509],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.31",
+      "catalog": "T03",
+      "name": "server idle, blackhole, none router 432000 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "text": "The corpus predicts that the keepalive of the kernel gives up on the connection with ETIMEDOUT. The band is 7.999 s to 8.704 s after the last segment that the observer received."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 7.995,
+        "high": 8.708
+      },
+      "median": 8.3112,
+      "why": "11 of the 11 counted runs are in the band of 7.995 s to 8.708 s. The median is 8.311 s, and its interval is 8.174 s to 8.506 s.",
+      "runs": [
+        [8.234654, 8.425459, 8.148708, 8.375521, 8.579289, 8.277495],
+        [8.3112, 8.506143, 8.235507, 8.4666, 8.174013]
+      ],
+      "warmups": [8.161035, 8.260208],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.32",
+      "catalog": "T03",
+      "name": "client in flight, admin, unreachable, none router 432000 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.152997,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.153 s, and its interval is 6.144 s to 6.176 s.",
+      "runs": [
+        [6.143959, 6.151989, 6.152997, 6.151983, 6.159983, 6.161002],
+        [6.184009, 6.144006, 6.175994, 6.151992, 6.176017]
+      ],
+      "warmups": [6.175992, 6.200984],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.32",
+      "catalog": "T03",
+      "name": "client in flight, port, unreachable, none router 432000 s",
+      "group": "T03",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ECONNREFUSED, the soft error of an ICMP. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.168001,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.144 s to 6.184 s.",
+      "runs": [
+        [6.143995, 6.184293, 6.158996, 6.199984, 6.151991, 6.183984],
+        [6.144183, 6.183993, 6.151988, 6.168001, 6.184299]
+      ],
+      "warmups": [6.19999, 6.191995],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.2",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, reset-next router 500 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.168001,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.168 s, and its interval is 6.152 s to 6.192 s.",
+      "runs": [
+        [6.144019, 6.152011, 6.175993, 6.192013, 6.168001, 6.183998],
+        [6.160004, 6.193017, 6.152007, 6.184017, 6.15202]
+      ],
+      "warmups": [6.151017, 6.167983],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.3",
+      "catalog": "T03",
+      "name": "client in flight, a 1 s stall, reset-next router 1656 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The corpus predicts that the reply comes back 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.679081,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.679 s, and its interval is 1.661 s to 1.683 s.",
+      "runs": [
+        [1.677438, 1.679081, 1.681, 1.67952, 1.68328, 1.661034],
+        [1.684982, 1.676803, 1.666371, 1.629862, 1.680072]
+      ],
+      "warmups": [1.659533, 1.630848],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.6",
+      "catalog": "T03",
+      "name": "client in flight, a 1 s stall, reset-next router 83 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The corpus predicts that the reply comes back 1.604 s to 1.697 s after the send of the request."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.673419,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.673 s, and its interval is 1.637 s to 1.682 s.",
+      "runs": [
+        [1.687438, 1.682392, 1.675786, 1.675886, 1.680975, 1.65884],
+        [1.636507, 1.627648, 1.673419, 1.670211, 1.672664]
+      ],
+      "warmups": [1.648201, 1.630618],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.9",
+      "catalog": "T03",
+      "name": "client idle, middlebox-forget, reset-next router 11 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 27,
+        "text": "The corpus predicts that nothing detects the fault in a window of 27 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 27 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.10",
+      "catalog": "T03",
+      "name": "client in flight, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.159988,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.16 s, and its interval is 6.152 s to 6.16 s.",
+      "runs": [
+        [6.167998, 6.159988, 6.15197, 6.160142, 6.152055, 6.151991],
+        [6.159999, 6.159989, 6.16, 6.159984, 6.151995]
+      ],
+      "warmups": [6.159999, 6.16799],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.11",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, reset-next router 10 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 25,
+        "text": "The corpus predicts that nothing detects the fault in a window of 25 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 25 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.13",
+      "catalog": "T03",
+      "name": "client in flight, host, unreachable, reset-next router 2233 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives EHOSTUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119985,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119994, 3.119979, 3.119978, 3.119002, 3.119985, 3.119999],
+        [3.119986, 3.120024, 3.119999, 3.119983, 3.119977]
+      ],
+      "warmups": [3.119997, 3.119994],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.15",
+      "catalog": "T03",
+      "name": "client idle, middlebox-forget, reset-next router 5 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 15,
+        "text": "This cell has no band. The corpus gives the forget of the router at 5 s to 5.09 s after the last segment, and nothing notices it in 15 s. The harness of that run read silence through a router as the router keeping the flow. Thus the cell measures the forget."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "None of the 11 counted runs measured a time.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.16",
+      "catalog": "T03",
+      "name": "server in flight, mtu-blackhole, reset-next router 62 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.16102,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.161 s, and its interval is 6.144 s to 6.2 s.",
+      "runs": [
+        [6.152, 6.191996, 6.199998, 6.184047, 6.160025, 6.144013],
+        [6.143989, 6.144006, 6.20001, 6.18501, 6.16102]
+      ],
+      "warmups": [6.15196, 6.167993],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.22",
+      "catalog": "T03",
+      "name": "server idle, middlebox-forget, reset-next router 67 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 139,
+        "text": "The corpus predicts that nothing detects the fault in a window of 139 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 139 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.25",
+      "catalog": "T03",
+      "name": "client in flight, middlebox-forget, reset-next router 350 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "replies",
+        "low": 0,
+        "high": 0.001,
+        "window": 2,
+        "text": "The corpus predicts that the keepalive refreshes the flow before the router forgets it. Thus the request gets its reply 0 s to 1 ms after its send."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000243,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 243 µs, and its interval is 203 µs to 360 µs.",
+      "runs": [
+        [0.000209, 0.000261, 0.000423, 0.000296, 0.000242, 0.000203],
+        [0.000205, 0.000243, 0.00036, 0.000256, 0.000149]
+      ],
+      "warmups": [0.000413, 0.000203],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.30",
+      "catalog": "T03",
+      "name": "client idle, blackhole, reset-next router 350 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 15,
+        "text": "The corpus predicts that nothing detects the fault in a window of 15 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 15 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.31",
+      "catalog": "T03",
+      "name": "client idle, middlebox-forget, reset-next router 600 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 1205,
+        "text": "The corpus predicts that nothing detects the fault in a window of 1205 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 1205 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.random.32",
+      "catalog": "T03",
+      "name": "client in flight, net, unreachable, reset-next router 350 s",
+      "group": "T03",
+      "stage": "random",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The corpus predicts that the give-up of the retransmissions gives ENETUNREACH, the soft error of an ICMP. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119988,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120115, 3.119995, 3.119984, 3.119986, 3.119994, 3.11999],
+        [3.119977, 3.119988, 3.119987, 3.119993, 3.118989]
+      ],
+      "warmups": [3.119989, 3.119996],
+      "voids": null,
+      "noise": 0.004,
+      "first": null,
+      "repeated": null
+    }
+  ]
+}

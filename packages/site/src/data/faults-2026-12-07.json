@@ -1,0 +1,6898 @@
+{
+  "source": "the prober's eBPF records, judged again by the harness. A rerun replaces the first run of its cell",
+  "topology": "T01",
+  "ranAt": "2026-12-07",
+  "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "redis:7.4",
+  "cells": [
+    {
+      "name": "client idle, blackhole",
+      "manifestation": "blackhole",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.427694,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.427694 s, its interval [11.293001, 11.639281] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.521604,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.282493,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.594469,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.325614,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.645005,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.427694,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.293001,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.547534,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.334268,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.639281,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.388514,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, unreachable-host",
+      "manifestation": "unreachable-host",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.436172,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.436172 s, its interval [11.22481, 11.638728] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.638728,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.436172,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.22481,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.48693,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.283209,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.549382,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.335498,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.643898,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.428155,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.177326,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.49517,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, unreachable-net",
+      "manifestation": "unreachable-net",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.359508,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.359508 s, its interval [11.212687, 11.566792] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.266775,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.517956,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.357191,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.623688,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.404834,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.159749,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.212687,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.517217,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.311497,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.566792,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.359508,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, unreachable-port",
+      "manifestation": "unreachable-port",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.435584,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.435584 s, its interval [11.287108, 11.65073] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.384098,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.65073,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.435584,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.232104,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.508131,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.290253,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.493934,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.287108,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.609141,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.344319,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.651436,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, unreachable-admin",
+      "manifestation": "unreachable-admin",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.396646,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.396646 s, its interval [11.200234, 11.603565] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.200234,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.504042,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.294633,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.550607,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.339609,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.603565,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.291292,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.608441,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.396646,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.145891,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.457084,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, simplex-to-server",
+      "manifestation": "simplex-to-server",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.428383,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.428383 s, its interval [11.213303, 11.646505] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.382473,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.646505,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.434604,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.213303,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.495963,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.279167,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.654147,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.428383,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.178968,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.491302,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.289992,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, simplex-to-client",
+      "manifestation": "simplex-to-client",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 10.999,
+        "high": 11.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 10.995,
+          "high": 11.708
+        },
+        "median": 11.428365,
+        "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.428365 s, its interval [11.228321, 11.638846] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.336929,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.638846,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.433455,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.173115,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.436953,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.233473,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.602589,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.38589,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.643207,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.428365,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 11.228321,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client idle, fin",
+      "manifestation": "fin",
+      "position": "client idle",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "rx.fin",
+        "errno": "EOF",
+        "from": "peer-closed",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": -0.004,
+          "high": 0.005
+        },
+        "median": 0.000046,
+        "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.000046 s, its interval [0.000034, 0.000051] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000046,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000034,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 2,
+          "outcome": "EOF",
+          "elapsed": 0.000051,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 3,
+          "outcome": "EOF",
+          "elapsed": 0.000043,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 4,
+          "outcome": "EOF",
+          "elapsed": 0.000045,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 5,
+          "outcome": "EOF",
+          "elapsed": 0.000037,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 6,
+          "outcome": "EOF",
+          "elapsed": 0.000049,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 7,
+          "outcome": "EOF",
+          "elapsed": 0.000047,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 8,
+          "outcome": "EOF",
+          "elapsed": 0.00003,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 9,
+          "outcome": "EOF",
+          "elapsed": 0.000046,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 10,
+          "outcome": "EOF",
+          "elapsed": 0.000059,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, blackhole, tcp_retries2 = 3",
+      "manifestation": "blackhole",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.168008,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.168008 s, its interval [6.167997, 6.184008] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.191993,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167982,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168006,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.184008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.175994,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168036,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167999,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-host, tcp_retries2 = 3",
+      "manifestation": "unreachable-host",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 3.333
+        },
+        "median": 3.12,
+        "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.12 s, its interval [3.119991, 3.120007] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.12,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120002,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120002,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119991,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120026,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119998,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119994,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120007,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119991,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119985,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120002,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-net, tcp_retries2 = 3",
+      "manifestation": "unreachable-net",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ENETUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 3.333
+        },
+        "median": 3.119997,
+        "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.119997 s, its interval [3.119983, 3.120009] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.120009,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119989,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119977,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.120009,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119985,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.12,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.120007,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119997,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119989,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.120008,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ENETUNREACH",
+          "elapsed": 3.119983,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-port, tcp_retries2 = 3",
+      "manifestation": "unreachable-port",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ECONNREFUSED",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.151987,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.151987 s, its interval [6.143989, 6.192058] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.199988,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.192058,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.191994,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.144017,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.151997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.144007,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.175998,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.144006,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.143989,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.143988,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ECONNREFUSED",
+          "elapsed": 6.151987,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-admin, tcp_retries2 = 3",
+      "manifestation": "unreachable-admin",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.151998,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.151998 s, its interval [6.143977, 6.191996] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.191996,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.191995,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.199998,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.14399,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.143948,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.151979,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.175985,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.144077,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.143977,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.151998,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 6.152012,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, simplex-to-server, tcp_retries2 = 3",
+      "manifestation": "simplex-to-server",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.152006,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.152006 s, its interval [6.144008, 6.160017] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.184006,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152006,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.144008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.160017,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151989,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.143994,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.16001,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, simplex-to-client, tcp_retries2 = 3",
+      "manifestation": "simplex-to-client",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.169007,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.169007 s, its interval [6.159985, 6.183984] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.191957,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159985,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.183983,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.176003,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151969,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.183984,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.175972,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.169007,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.160006,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167988,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.160009,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, fin, tcp_retries2 = 3",
+      "manifestation": "fin",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "rx.fin",
+        "errno": "EOF",
+        "from": "peer-closed",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": -0.004,
+          "high": 0.005
+        },
+        "median": 0.000048,
+        "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.000048 s, its interval [0.000036, 0.00006] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.00006,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000055,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 2,
+          "outcome": "EOF",
+          "elapsed": 0.000036,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 3,
+          "outcome": "EOF",
+          "elapsed": 0.000038,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 4,
+          "outcome": "EOF",
+          "elapsed": 0.000044,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 5,
+          "outcome": "EOF",
+          "elapsed": 0.000056,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 6,
+          "outcome": "EOF",
+          "elapsed": 0.00003,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 7,
+          "outcome": "EOF",
+          "elapsed": 0.000057,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 8,
+          "outcome": "EOF",
+          "elapsed": 0.000081,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 9,
+          "outcome": "EOF",
+          "elapsed": 0.000045,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 10,
+          "outcome": "EOF",
+          "elapsed": 0.000048,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, blackhole, tcp_retries2 = 5",
+      "manifestation": "blackhole",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 12.6,
+        "high": 26.688,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 12.596,
+          "high": 26.692
+        },
+        "median": 12.848009,
+        "why": "11 of 11 runs inside [12.596, 26.692] s; median 12.848009 s, its interval [12.648008, 13.008032] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 13.008009,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.848009,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.64801,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 13.008032,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.847977,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.648008,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.607983,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.952031,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.752003,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 13.112007,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 12.968001,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-host, tcp_retries2 = 5",
+      "manifestation": "unreachable-host",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 12.6,
+        "high": 13.313,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 12.596,
+          "high": 13.317
+        },
+        "median": 12.687991,
+        "why": "11 of 11 runs inside [12.596, 13.317] s; median 12.687991 s, its interval [12.687984, 12.688012] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687991,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.688001,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687986,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687988,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687984,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687982,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687989,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.688012,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687998,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.687996,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 12.688015,
+          "retransmissions": 62,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, blackhole, tcp_retries2 = 3, 20 ms latency",
+      "manifestation": "blackhole",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": 0.02,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.736,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.74
+        },
+        "median": 3.168006,
+        "why": "11 of 11 runs inside [2.996, 6.74] s; median 3.168006 s, its interval [3.12801, 3.18401] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.127981,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.176017,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.167985,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.175987,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.176005,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.159999,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.12801,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.184012,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.168006,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.18401,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 3.151999,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-host, tcp_retries2 = 3, 20 ms latency",
+      "manifestation": "unreachable-host",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": 0.02,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 3.341,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 3.345
+        },
+        "median": 3.135992,
+        "why": "11 of 11 runs inside [2.996, 3.345] s; median 3.135992 s, its interval [3.135968, 3.136] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135996,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135983,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135995,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135968,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.136011,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135988,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135992,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.136,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135994,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135988,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.135943,
+          "retransmissions": 15,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, blackhole, tcp_retries2 = 3, 100 ms latency",
+      "manifestation": "blackhole",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": 0.1,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 8.52,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 8.524
+        },
+        "median": 4.271994,
+        "why": "11 of 11 runs inside [2.996, 8.524] s; median 4.271994 s, its interval [4.256009, 4.287981] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.287981,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.279987,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.271988,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.255997,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.271993,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.263988,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.279991,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.271994,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.272043,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.256009,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 4.288993,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, unreachable-host, tcp_retries2 = 3, 100 ms latency",
+      "manifestation": "unreachable-host",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [],
+        "latency": 0.1,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 3.389,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 3.393
+        },
+        "median": 3.039993,
+        "why": "11 of 11 runs inside [2.996, 3.393] s; median 3.039993 s, its interval [3.039978, 3.040005] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039996,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.040004,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039989,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.040025,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039992,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.040005,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039978,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039983,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039997,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039972,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.039993,
+          "retransmissions": 11,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, freeze-process",
+      "manifestation": "freeze-process",
+      "position": "client in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_time",
+            "value": "5"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_intvl",
+            "value": "2"
+          },
+          {
+            "name": "net.ipv4.tcp_keepalive_probes",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "silent",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": null,
+        "why": "nothing detected it in 11 runs of 20 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, a 1 s stall",
+      "manifestation": "stall",
+      "position": "client in flight",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": 1,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "recovers",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 1.6,
+          "high": 1.701
+        },
+        "median": 1.670526,
+        "why": "11 of 11 runs inside [1.6, 1.701] s; median 1.670526 s, its interval [1.666194, 1.673837] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.666194,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.673837,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.669746,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.6513,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.672849,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.672387,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.668122,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.670526,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.674953,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.673825,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.668716,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, a 1 s stall, 20 ms latency",
+      "manifestation": "stall",
+      "position": "client in flight",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": 0.02,
+        "stall": 1,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "recovers",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": 1.764,
+        "high": 1.877,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 1.76,
+          "high": 1.881
+        },
+        "median": 1.85593,
+        "why": "11 of 11 runs inside [1.76, 1.881] s; median 1.85593 s, its interval [1.846328, 1.861831] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.846711,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.8098,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.855734,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.854882,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.85593,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.862739,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.861831,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.860063,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.846328,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.858883,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.85853,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, a 1 s stall, 100 ms latency",
+      "manifestation": "stall",
+      "position": "client in flight",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": 0.1,
+        "stall": 1,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "recovers",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": 1.201,
+        "high": 1.385,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 1.197,
+          "high": 1.389
+        },
+        "median": 1.348181,
+        "why": "11 of 11 runs inside [1.197, 1.389] s; median 1.348181 s, its interval [1.332645, 1.357453] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.357453,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.334194,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.342029,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.350536,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.343404,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 1.350004,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.355744,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.332645,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.348181,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.325742,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 1.36457,
+          "retransmissions": 3,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, a 3.5 s stall",
+      "manifestation": "stall",
+      "position": "client in flight",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": 3.5,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "recovers",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": 6.426,
+        "high": 6.649,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 6.422,
+          "high": 6.653
+        },
+        "median": 6.569066,
+        "why": "11 of 11 runs inside [6.422, 6.653] s; median 6.569066 s, its interval [6.563633, 6.581234] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.581234,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.563633,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.572138,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.56602,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.563302,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 6.565998,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 6.586491,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 6.566115,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 6.570574,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 6.569684,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 6.569066,
+          "retransmissions": 6,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client in flight, a 3.5 s stall, 100 ms latency",
+      "manifestation": "stall",
+      "position": "client in flight",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": 0.1,
+        "stall": 3.5,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "recovers",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": 4.811,
+        "high": 5.125,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 4.807,
+          "high": 5.129
+        },
+        "median": 4.986229,
+        "why": "11 of 11 runs inside [4.807, 5.129] s; median 4.986229 s, its interval [4.971083, 4.992436] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 5.009974,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 4.9717,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 4.99012,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 4.982124,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 4.971083,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": 4.992436,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 4.990659,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 4.986229,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 4.968191,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 4.980156,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": 4.987621,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, blackhole",
+      "manifestation": "blackhole",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 7.995,
+          "high": 8.708
+        },
+        "median": 8.390982,
+        "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.390982 s, its interval [8.173045, 8.566808] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.472123,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.173045,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.390982,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.101005,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.331105,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.566808,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.57581,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.27475,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.490775,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.195062,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.464473,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, unreachable-host",
+      "manifestation": "unreachable-host",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 7.995,
+          "high": 8.708
+        },
+        "median": 8.287378,
+        "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.287378 s, its interval [8.134765, 8.523781] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.187134,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.3875,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.082687,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.305837,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.523781,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.242105,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.287378,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.542073,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.193129,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.418293,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.134765,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, simplex-to-server",
+      "manifestation": "simplex-to-server",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 7.995,
+          "high": 8.708
+        },
+        "median": 8.315528,
+        "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.315528 s, its interval [8.105055, 8.521394] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.392503,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.105055,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.313293,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.521394,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.21766,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.461549,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.092558,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.315528,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.534078,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.235625,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.46046,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, simplex-to-client",
+      "manifestation": "simplex-to-client",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "keepalive",
+        "errno": "ETIMEDOUT",
+        "from": "last-received",
+        "low": 7.999,
+        "high": 8.704,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 7.995,
+          "high": 8.708
+        },
+        "median": 8.305338,
+        "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.305338 s, its interval [8.153377, 8.537928] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.2948,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.548689,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.24468,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.441952,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.153377,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.367722,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.405625,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.073977,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.305338,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.537928,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 8.219453,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, fin",
+      "manifestation": "fin",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "rx.fin",
+        "errno": "EOF",
+        "from": "peer-closed",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": -0.004,
+          "high": 0.005
+        },
+        "median": 0.000042,
+        "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.000042 s, its interval [0.000038, 0.000053] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000058,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.00004,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000038,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000042,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000045,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EOF",
+          "elapsed": 0.000038,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000047,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000048,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.00004,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000053,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EOF",
+          "elapsed": 0.000041,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server, a reply in flight, blackhole, tcp_retries2 = 3",
+      "manifestation": "blackhole",
+      "position": "server reply in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.184011,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.184011 s, its interval [6.159995, 6.2] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159995,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.192027,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.184001,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.17599,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.144008,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.2,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.2,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.185013,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.184011,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.176003,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.199991,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server, a reply in flight, unreachable-host, tcp_retries2 = 3",
+      "manifestation": "unreachable-host",
+      "position": "server reply in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          }
+        ],
+        "peer": [
+          {
+            "name": "net.ipv4.icmp_ratelimit",
+            "value": "0"
+          }
+        ],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "EHOSTUNREACH",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 3.333
+        },
+        "median": 3.12,
+        "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.12 s, its interval [3.119994, 3.120005] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119994,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120009,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120002,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.12,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120005,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119995,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119997,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119999,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.12,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.119991,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "EHOSTUNREACH",
+          "elapsed": 3.120003,
+          "retransmissions": 16,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server, a reply in flight, simplex-to-server, tcp_retries2 = 3",
+      "manifestation": "simplex-to-server",
+      "position": "server reply in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.175989,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.175989 s, its interval [6.151968, 6.199993] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159985,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151989,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.183993,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.175989,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167995,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.199993,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.18399,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.151968,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.142995,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.20002,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.191997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server, a reply in flight, simplex-to-client, tcp_retries2 = 3",
+      "manifestation": "simplex-to-client",
+      "position": "server reply in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          }
+        ],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.168032,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.168032 s, its interval [6.144001, 6.191997] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.143995,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.144001,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.199992,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168987,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168058,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.191997,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.168032,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159996,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.176,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.167987,
+          "retransmissions": 5,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server idle, freeze-process",
+      "manifestation": "freeze-process",
+      "position": "server idle",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "silent",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": 20,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": null,
+        "why": "nothing detected it in 11 runs of 20 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "silent",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "server, a long reply, mtu-blackhole, tcp_retries2 = 3",
+      "manifestation": "mtu-blackhole",
+      "position": "server reply in flight",
+      "settings": {
+        "observer": [
+          {
+            "name": "net.ipv4.tcp_retries2",
+            "value": "3"
+          },
+          {
+            "name": "net.ipv4.tcp_mtu_probing",
+            "value": "0"
+          }
+        ],
+        "peer": [],
+        "redis": [
+          {
+            "name": "tcp-keepalive",
+            "value": "5"
+          },
+          {
+            "name": "timeout",
+            "value": "0"
+          }
+        ],
+        "latency": null,
+        "stall": null,
+        "mtu": 1200,
+        "netem": null
+      },
+      "prediction": {
+        "kind": "detects",
+        "timer": "retrans_giveup",
+        "errno": "ETIMEDOUT",
+        "from": "first-retransmission",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "why": null
+      },
+      "verdict": {
+        "decision": "holds",
+        "counted": 11,
+        "voided": 0,
+        "band": {
+          "low": 2.996,
+          "high": 6.42
+        },
+        "median": 6.160013,
+        "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.160013 s, its interval [6.152006, 6.192002] s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.144024,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.183995,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152007,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.192008,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.176037,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152006,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.177011,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.160013,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.152018,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.159991,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "ETIMEDOUT",
+          "elapsed": 6.192002,
+          "retransmissions": 4,
+          "replies": null,
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, netem loss 5%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "loss 5%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a lost segment waits for a retransmission"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.000107,
+        "why": "11 runs, 1100 replies: median 0.000107 s, p99 0.218323 s, slowest 0.434468 s, 55 retransmissions, 0 connections ended. The estimate of the open loop puts back 1280 hidden sends, with no pause of the client: median 0.027 s, p99 0.360 s, slowest 0.434 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 4,
+          "replies": {
+            "count": 100,
+            "fastest": 0.00003,
+            "median": 0.0001005,
+            "slowest": 0.218873
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 5,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000027,
+            "median": 0.000115,
+            "slowest": 0.218483
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 3,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000034,
+            "median": 0.000096,
+            "slowest": 0.434468
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 10,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000034,
+            "median": 0.000151,
+            "slowest": 0.219357
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 6,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000032,
+            "median": 0.0001035,
+            "slowest": 0.434158
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 3,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000048,
+            "median": 0.0001055,
+            "slowest": 0.217515
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 3,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000034,
+            "median": 0.000089,
+            "slowest": 0.216815
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 2,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000065,
+            "median": 0.000112,
+            "slowest": 0.214463
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 5,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000039,
+            "median": 0.0001005,
+            "slowest": 0.429706
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 6,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000043,
+            "median": 0.000136,
+            "slowest": 0.218608
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 8,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000068,
+            "median": 0.000137,
+            "slowest": 0.218967
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, netem loss 20%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "loss 20%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a lost segment waits for a retransmission"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.000142,
+        "why": "11 runs, 1100 replies: median 0.000142 s, p99 0.645629 s, slowest 1.51764 s, 147 retransmissions, 0 connections ended. The estimate of the open loop puts back 5930 hidden sends, with no pause of the client: median 0.126 s, p99 0.854 s, slowest 1.518 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 5,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000099,
+            "median": 0.0001545,
+            "slowest": 0.854118
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 8,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000098,
+            "median": 0.0001515,
+            "slowest": 1.51764
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 12,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000103,
+            "median": 0.00015,
+            "slowest": 0.852143
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 17,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000096,
+            "median": 0.000137,
+            "slowest": 0.856679
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 8,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000093,
+            "median": 0.000131,
+            "slowest": 0.857644
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 16,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000095,
+            "median": 0.000133,
+            "slowest": 0.432072
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 21,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000092,
+            "median": 0.0001495,
+            "slowest": 0.428398
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 13,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000098,
+            "median": 0.000143,
+            "slowest": 0.851253
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 14,
+          "replies": {
+            "count": 100,
+            "fastest": 0.0001,
+            "median": 0.00014,
+            "slowest": 0.851807
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 15,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000096,
+            "median": 0.000136,
+            "slowest": 0.85732
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 18,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000094,
+            "median": 0.000143,
+            "slowest": 0.832162
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, netem corrupt 5%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "corrupt 5%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a corrupt segment fails its checksum, as a lost one does"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.000131,
+        "why": "11 runs, 1100 replies: median 0.000131 s, p99 0.216654 s, slowest 0.434424 s, 56 retransmissions, 0 connections ended. The estimate of the open loop puts back 1237 hidden sends, with no pause of the client: median 0.022 s, p99 0.374 s, slowest 0.434 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 6,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000095,
+            "median": 0.00013,
+            "slowest": 0.217335
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 3,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000104,
+            "median": 0.000136,
+            "slowest": 0.434424
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 4,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000096,
+            "median": 0.0001255,
+            "slowest": 0.215325
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 4,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000094,
+            "median": 0.00013,
+            "slowest": 0.21581
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 7,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000096,
+            "median": 0.0001285,
+            "slowest": 0.217883
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 2,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000098,
+            "median": 0.000134,
+            "slowest": 0.21386
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 3,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000096,
+            "median": 0.0001415,
+            "slowest": 0.216654
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 9,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000101,
+            "median": 0.00013,
+            "slowest": 0.432935
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 5,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000101,
+            "median": 0.000133,
+            "slowest": 0.216432
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 7,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000095,
+            "median": 0.0001295,
+            "slowest": 0.217176
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 6,
+          "replies": {
+            "count": 100,
+            "fastest": 0.000094,
+            "median": 0.000121,
+            "slowest": 0.21678
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, netem delay 20ms 10ms",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "delay 20ms 10ms"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a jitter moves the RTO, which the round trip of one sample does not give"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.019792,
+        "why": "11 runs, 1100 replies: median 0.019792 s, p99 0.029892 s, slowest 0.030189 s, 0 retransmissions, 0 connections ended. The estimate of the open loop puts back 1649 hidden sends, with no pause of the client: median 0.013 s, p99 0.029 s, slowest 0.030 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010443,
+            "median": 0.0211415,
+            "slowest": 0.030025
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010488,
+            "median": 0.0193505,
+            "slowest": 0.030019
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010276,
+            "median": 0.0198595,
+            "slowest": 0.030177
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010343,
+            "median": 0.0193545,
+            "slowest": 0.030176
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010311,
+            "median": 0.019431,
+            "slowest": 0.029022
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010225,
+            "median": 0.019824,
+            "slowest": 0.029906
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010773,
+            "median": 0.0195865,
+            "slowest": 0.030189
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010349,
+            "median": 0.0181725,
+            "slowest": 0.029806
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010271,
+            "median": 0.019522,
+            "slowest": 0.029987
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010261,
+            "median": 0.020278,
+            "slowest": 0.030175
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 100,
+            "fastest": 0.010598,
+            "median": 0.021052,
+            "slowest": 0.029591
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, a 256 KiB reply, netem delay 10ms reorder 25% 50%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "delay 10ms reorder 25% 50%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a segment out of order gets a SACK, and three can start a fast retransmission"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.070794,
+        "why": "11 runs, 110 replies: median 0.070794 s, p99 0.312031 s, slowest 0.392458 s, 0 retransmissions, 0 connections ended. Reordering: 393 arrivals out of order and 609 duplicate arrivals at the client, its kernel counted 668 segments out of order, the server held up to 45 segments SACKed, got 626 DSACKs, sent 547 fast retransmissions, saw 197 reorderings, and its reordering degree went to 180. The estimate of the open loop puts back 923 hidden sends, with no pause of the client: median 0.051 s, p99 0.302 s, slowest 0.392 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.010566,
+            "median": 0.020421,
+            "slowest": 0.050642
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.090777,
+            "median": 0.1463045,
+            "slowest": 0.312031
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.040572,
+            "median": 0.0511175,
+            "slowest": 0.111188
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.100981,
+            "median": 0.1425765,
+            "slowest": 0.392458
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.070768,
+            "median": 0.1462925,
+            "slowest": 0.231857
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.020638,
+            "median": 0.030825,
+            "slowest": 0.070994
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.040787,
+            "median": 0.0608,
+            "slowest": 0.081417
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.051069,
+            "median": 0.0713325,
+            "slowest": 0.120926
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.07082,
+            "median": 0.095977,
+            "slowest": 0.242278
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.030839,
+            "median": 0.060946,
+            "slowest": 0.080835
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.010334,
+            "median": 0.010496,
+            "slowest": 0.050604
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, a 256 KiB reply, netem duplicate 10%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "duplicate 10%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a duplicate gets a DSACK, and costs nothing but its ACK"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.000538,
+        "why": "11 runs, 110 replies: median 0.000538 s, p99 0.001672 s, slowest 0.001921 s, 0 retransmissions, 0 connections ended. Reordering: 0 arrivals out of order and 771 duplicate arrivals at the client, its kernel counted 0 segments out of order, the server held up to 0 segments SACKed, got 1722 DSACKs, sent 0 fast retransmissions, saw 0 reorderings, and its reordering degree went to 3. The estimate of the open loop puts back 0 hidden sends, with no pause of the client: median 0.001 s, p99 0.002 s, slowest 0.002 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000359,
+            "median": 0.00047,
+            "slowest": 0.001477
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000439,
+            "median": 0.000632,
+            "slowest": 0.000914
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000446,
+            "median": 0.000622,
+            "slowest": 0.00105
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.00034,
+            "median": 0.000562,
+            "slowest": 0.000825
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000404,
+            "median": 0.00053,
+            "slowest": 0.001921
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000471,
+            "median": 0.0006405,
+            "slowest": 0.000962
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000342,
+            "median": 0.000554,
+            "slowest": 0.001672
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000385,
+            "median": 0.000524,
+            "slowest": 0.00069
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000353,
+            "median": 0.0005435,
+            "slowest": 0.001215
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000335,
+            "median": 0.00057,
+            "slowest": 0.000715
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000347,
+            "median": 0.0004665,
+            "slowest": 0.000811
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, a 256 KiB reply, netem loss 5%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "loss 5%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a lost segment gets a SACK recovery, with segments in flight after it"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.001556,
+        "why": "11 runs, 110 replies: median 0.001556 s, p99 0.412873 s, slowest 0.41492 s, 1 retransmissions, 0 connections ended. Reordering: 1004 arrivals out of order and 1 duplicate arrivals at the client, its kernel counted 1209 segments out of order, the server held up to 137 segments SACKed, got 1 DSACKs, sent 313 fast retransmissions, saw 6 reorderings, and its reordering degree went to 16. The estimate of the open loop puts back 143 hidden sends, with no pause of the client: median 0.044 s, p99 0.405 s, slowest 0.415 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001377,
+            "median": 0.002042,
+            "slowest": 0.005683
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001016,
+            "median": 0.0010885,
+            "slowest": 0.002318
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001041,
+            "median": 0.0011205,
+            "slowest": 0.001797
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001046,
+            "median": 0.001506,
+            "slowest": 0.213537
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000973,
+            "median": 0.0012515,
+            "slowest": 0.001721
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000994,
+            "median": 0.001256,
+            "slowest": 0.002238
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.00155,
+            "median": 0.0019735,
+            "slowest": 0.41492
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001855,
+            "median": 0.0021325,
+            "slowest": 0.006766
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001018,
+            "median": 0.001228,
+            "slowest": 0.005174
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001073,
+            "median": 0.0030145,
+            "slowest": 0.412873
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 1,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001187,
+            "median": 0.002585,
+            "slowest": 0.006854
+          },
+          "void": null
+        }
+      ]
+    },
+    {
+      "name": "client stream, a 256 KiB reply, netem corrupt 5%",
+      "manifestation": "netem",
+      "position": "client stream",
+      "settings": {
+        "observer": [],
+        "peer": [],
+        "redis": [],
+        "latency": null,
+        "stall": null,
+        "mtu": null,
+        "netem": "corrupt 5%"
+      },
+      "prediction": {
+        "kind": "measured",
+        "timer": null,
+        "errno": null,
+        "from": null,
+        "low": null,
+        "high": null,
+        "window": null,
+        "why": "a corrupt segment fails its checksum, as a lost one does"
+      },
+      "verdict": {
+        "decision": "measured",
+        "counted": 11,
+        "voided": 0,
+        "band": null,
+        "median": 0.00142,
+        "why": "11 runs, 110 replies: median 0.00142 s, p99 0.004793 s, slowest 0.004833 s, 0 retransmissions, 0 connections ended. Reordering: 1534 arrivals out of order and 1 duplicate arrivals at the client, its kernel counted 1835 segments out of order, the server held up to 132 segments SACKed, got 0 DSACKs, sent 88 fast retransmissions, saw 0 reorderings, and its reordering degree went to 3. The estimate of the open loop puts back 0 hidden sends, with no pause of the client: median 0.001 s, p99 0.005 s, slowest 0.005 s"
+      },
+      "firstRun": null,
+      "runs": [
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001252,
+            "median": 0.0022465,
+            "slowest": 0.003416
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000942,
+            "median": 0.001097,
+            "slowest": 0.001701
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.00093,
+            "median": 0.001353,
+            "slowest": 0.001768
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001191,
+            "median": 0.0014345,
+            "slowest": 0.004522
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.000992,
+            "median": 0.0011,
+            "slowest": 0.00175
+          },
+          "void": null
+        },
+        {
+          "environment": 0,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001274,
+            "median": 0.0016715,
+            "slowest": 0.002044
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001195,
+            "median": 0.001681,
+            "slowest": 0.003321
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.00093,
+            "median": 0.001192,
+            "slowest": 0.002001
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001384,
+            "median": 0.001757,
+            "slowest": 0.002976
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001589,
+            "median": 0.0019615,
+            "slowest": 0.004833
+          },
+          "void": null
+        },
+        {
+          "environment": 1,
+          "outcome": "answered",
+          "elapsed": null,
+          "retransmissions": 0,
+          "replies": {
+            "count": 10,
+            "fastest": 0.001036,
+            "median": 0.001238,
+            "slowest": 0.004793
+          },
+          "void": null
+        }
+      ]
+    }
+  ]
+}

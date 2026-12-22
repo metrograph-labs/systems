@@ -43,7 +43,7 @@ import { OUTSIDE, SERVER } from "../../kind/src/names.ts";
 import { backlogPredictionOf, backlogPredictions, callerPredictions, candidateOf } from "./callers.ts";
 import type { Found } from "./records.ts";
 import { substrateKey, substrateOf, unpoolable } from "../../harness/src/substrate.ts";
-import { commitOf, dateOf, only, readFolders, round, runnerOf, stringify, time, timeAt } from "./records.ts";
+import { commitOf, dateOf, only, readFolders, replacedBy, round, runnerOf, stringify, time, timeAt } from "./records.ts";
 
 /** This function writes a time of a cell of T15 to the ms: its bands are minutes long and their edges are milliseconds apart. */
 const fine = timeAt(3);
@@ -89,7 +89,7 @@ interface Summary {
 }
 
 const CATALOG: readonly KindCell[] = [...T07_CELLS, ...T18_CELLS, ...T15_GRPC, ...CALLERS_CELLS, ...GATE_CELLS, ...BACKLOG_CELLS, ...BACKLOG_BAND_CELLS, ...BACKLOG_DRAIN_CELLS, ...BACKLOG_TERMS_CELLS, ...DNS_CELLS, ...VIP_CELLS, ...METALLB_CELLS, ...PULSAR_CELLS];
-// A later folder replaces the run of each cell of the same id, also when the cell has a new name.
+// A later folder replaces the run of each cell of the same name, and of an old name of the same id (`replacedBy`).
 const found = new Map<string, Found<KindRecord, Summary>>();
 /** When `--pool` joins the folders, a part is the record of a cell in one folder, with its summary and its workflow run. */
 interface Part {
@@ -100,7 +100,7 @@ interface Part {
 const parts = new Map<string, Part[]>();
 folders.forEach((folder, at) => {
   for (const entry of readFolders<KindRecord, Summary>([folder]).values()) {
-    const before = [...found].find(([, each]) => each.record.cell.id === entry.record.cell.id);
+    const before = replacedBy(found, entry.record.cell, (name) => CATALOG.some((cell) => cell.name === name));
     if (pool !== null) {
       if (before !== undefined && before[0] !== entry.record.cell.name) throw new Error(`${entry.record.cell.name}: --pool joins only the runs of one name`);
       if (before === undefined) found.set(entry.record.cell.name, entry);
@@ -372,6 +372,13 @@ const whyOf = (cell: KindCell, verdict: KindVerdict, values: readonly number[], 
   if (verdict.decision === "fails" && first !== undefined) {
     const which = verdict.failed === 1 ? `1 of the ${counted} counted runs disagrees with the prediction. In that run` : `${verdict.failed} of the ${counted} counted runs disagree with the prediction. In the first of them`;
     return `${which}, ${lower(disagreeOf(first.why))}${median}`;
+  }
+  if (verdict.decision === "extend") {
+    const tails = verdict.checks.flatMap((check) => (check.tail === undefined ? [] : [check.tail]));
+    const late = tails.map((tail) => /^\d+ failed requests after the window, the last ([\d.]+) s after it on \S+, before the rules of \S+ dropped the target$/.exec(tail)?.[1]);
+    if (tails.length === 0 || late.some((each) => each === undefined)) throw new Error(`${cell.name}: the decision extend has a reason with no text for the page: ${tails.join("; ")}`);
+    const most = Math.max(...late.map(Number));
+    return `No counted run disagrees with the prediction. In ${tails.length} of the ${counted} counted runs, a request failed after the calibrated window, at most ${at(s({ value: most, unit: "s" }))} after it, and before the rules of its node dropped the pod. Thus the band of the calibration is too short for this cell.${median}${range}`;
   }
   throw new Error(`${cell.name}: the decision ${verdict.decision} has no text for the page`);
 };
