@@ -4855,9 +4855,22 @@ The order of the work:
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A key of a GitHub App lets the job open the pull request itself. The repository has no such key, and a key is a choice for Mark.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
-- Seven pages with a limit have no round yet: `results/r3`, `results/kind`, `results/mesh`, `results/calibration`, `results/timers`, `lab/detection` and the home page. `refresh.ts` gives what each one needs first. A test of the site fails for a page with a limit that has no round and no such entry.
+- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. Their copies of 2026-12-18 reach 30 days on 2027-01-17. A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages of the lab machine have no limit, thus they need no round.
 
-The check `Kind OK` cannot fail on a cell. Thus `results/kind` and `results/mesh` need the check of SYS-99 in the workflow `kind.yml` first, with a flip test.
+**The studies with a schedule of their own (step 4).** These studies do not fit in a round, thus each one gets a selection and a week in `own-refresh.ts`. The workflow `studies.yml` starts each Thursday. It asks the plan for the studies of the week, and it dispatches the workflow of each one. The weeks are the weeks of the rounds.
+
+| Selection | Page | Workflow | Week | Shards | Cells |
+| --- | --- | --- | --- | --- | --- |
+| `refresh-r3` | `results/r3` | `cells.yml` | 0 | 20 | 121 |
+| `refresh-kind` | `results/kind` | `kind.yml` | 0 | 4 | 31 |
+| `refresh-pulsar` | `results/kind` | `kind.yml` | 1 | 1 | 1 |
+| `refresh-mesh` | `results/mesh` | `kind.yml` | 3 | 4 | 16 |
+
+- The compiled cells of the queue R3 are in `r3-cells.json`, thus a run needs no branch. The queue takes approximately 41 runner hours, and six cells take 4.4 hours each. The cells come longest first, thus the long cells get different shards. A test holds each shard below 300 minutes.
+- The stamp of the page of Kubernetes names two files, and each file has an age. Thus the cell of Pulsar gets a run too.
+- The runner of the kind catalogs fails for these selections when a record does not pin its programs. The runner of the cells did this before.
+- The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
+- `UNSCHEDULED` holds the three pages until `studies.yml` is on main. A test fails when the two disagree.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 

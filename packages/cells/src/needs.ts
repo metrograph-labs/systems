@@ -7,7 +7,7 @@ import type { Cell } from "@mark1russell7/harness";
 import { roomNeeded } from "@mark1russell7/harness";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import { catalogs, needsContainerlab, selectedOf, selectionOf } from "./all.ts";
+import { needsContainerlab, selectedOf, selectionOf, sourceOf } from "./all.ts";
 
 /** The needs of one shard: containerlab or not, its cells on a fabric, and the most disk of one of its drills. */
 export interface ShardNeeds {
@@ -38,7 +38,7 @@ export const needsOf = (env: Readonly<Record<string, string | undefined>>, read:
   const only = selectionOf(env["CELLS_SELECTION"] || undefined, env["CELLS_ONLY"] || undefined);
   const [shard, of] = (env["CELLS_SHARD"] ?? "0/1").split("/").map(Number) as [number, number];
   const file = env["CELLS_FILE"] || undefined;
-  const source: readonly Cell[] = file === undefined ? catalogs() : (JSON.parse(read(file)) as Cell[]);
+  const source: readonly Cell[] = file === undefined ? sourceOf(env["CELLS_SELECTION"]) : (JSON.parse(read(file)) as Cell[]);
   if (!source.some((each) => only.test(each.name)))
     throw new Error(
       `the selection ${String(only)} matches no cell of ${file ?? "the catalogs"}. The name of a cell is its id and its words, for example "${source[0]?.name ?? ""}". To select one id, end it with [^0-9], not with $.`,

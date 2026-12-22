@@ -26,8 +26,10 @@ The job `export` of the round writes the new copy of each of its studies, with t
 
 These studies have a limit, but no round operates them yet. Until a round operates them, the build of the site on a schedule fails for each one that is older than its limit.
 
-- [r3](../r3/): its cells are compiled from the corpus into a file at a ref. Thus a round needs that file on a branch.
-- [kind](../kind/) and [mesh](../mesh/): the workflow `kind.yml` needs a check that fails on a failing cell first. Then `kind.yml` gets a schedule.
+- [r3](../r3/): its cells take approximately 41 runner hours, thus they do not fit in a round.
+- [kind](../kind/) and [mesh](../mesh/): their cells operate in the workflow `kind.yml`, not in `cells.yml`.
+
+Each one has a plan of its own in `packages/cells/src/own-refresh.ts`: its cells, its shards and its week. The workflow that starts these plans is not on yet.
 
 ## The pages with no limit
 

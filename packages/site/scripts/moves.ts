@@ -70,9 +70,10 @@ export function namedFiles(texts: readonly string[], series: string): string[] {
 
 /**
  * The first sentence of a page of results, for example "These are the results of the HTTP cells, from 2026-10-17." A
- * study of two days names both, for example "from 2026-10-19 and 2026-10-20.". The copy of a round has one day.
+ * study of two days names both, for example "from 2026-10-19 and 2026-10-20.". The copy of a round has one day. The page
+ * of the queue R3 names its cells: "These are the cells of R3's queue, from 2026-12-18."
  */
-const FIRST_SENTENCE = /^These are the results\b.*, from (\d{4}-\d{2}-\d{2}(?:(?:, | and )\d{4}-\d{2}-\d{2})*)\./;
+const FIRST_SENTENCE = /^These are the (?:results|cells)\b.*, from (\d{4}-\d{2}-\d{2}(?:(?:, | and )\d{4}-\d{2}-\d{2})*)\./;
 
 /**
  * This function moves each copy of the folder `copies` into the site. Each copy goes into `src/data`. Then each source
@@ -106,7 +107,8 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
       });
       const old = copyOf(from).date;
       const at = pages[copy.series];
-      if (at !== undefined) {
+      if (at === undefined) review.push(`the series ${copy.series} has no first sentence of its own: examine the text of each page that shows it`);
+      else {
         const lines = readFileSync(join(site, at), "utf8").split("\n");
         lines.forEach((line, index) => {
           const days = FIRST_SENTENCE.exec(line)?.[1];
@@ -124,9 +126,21 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
   return moves;
 }
 
-/** This function gives the page of each study, by the series of its copies: an exporter writes `<exporter>-<day>.json`. */
-export const pagesOf = (refreshes: readonly { readonly exporter: string; readonly page: string }[]): Record<string, string> =>
-  Object.fromEntries(refreshes.map((each) => [each.exporter, `src/content/docs/${each.page.replace(/\/index\.html$/, "")}.mdx`]));
+/**
+ * This function gives the page of each study, by the series of its copies. An exporter writes `<exporter>-<day>.json`,
+ * or it writes the `series` that the study gives. When two studies share a page, its first sentence has the day of the
+ * first one. The second one has no page here, thus the report lists it for a person.
+ */
+export const pagesOf = (refreshes: readonly { readonly exporter: string; readonly page: string; readonly series?: string }[]): Record<string, string> => {
+  const taken = new Set<string>();
+  const out: Record<string, string> = {};
+  for (const each of refreshes) {
+    if (taken.has(each.page)) continue;
+    taken.add(each.page);
+    out[each.series ?? each.exporter] = `src/content/docs/${each.page.replace(/\/index\.html$/, "")}.mdx`;
+  }
+  return out;
+};
 
 /** This function writes the report of the moves in Markdown, for the body of the pull request. */
 export function reportOf(moves: readonly Move[]): string {
