@@ -100,6 +100,35 @@ describe("dayText", () => {
     );
   });
 
+  it("gives the five shapes in a second language with `locale`, and en-US with no `locale`", () => {
+    const instant = at("2026-12-03T19:05:00Z");
+    const german = { zone: "Europe/Berlin", locale: "de-DE" };
+    expect(dayText(instant, german)).toBe("3. Dez.");
+    expect(dayText(instant, { ...german, year: true })).toBe("3. Dez. 2026");
+    expect(dayText(instant, { ...german, weekday: true })).toBe("Do., 3. Dez.");
+    expect(dayText(instant, { ...german, clock: true })).toBe("3. Dez., 20:05");
+    expect(dayText(instant, { ...german, weekday: true, clock: true })).toBe("Do., 3. Dez., 20:05");
+    expect(dayText(instant, { ...german, weekday: true, year: true, clock: true })).toBe("Do., 3. Dez. 2026, 20:05");
+    expect(dayText(instant, { ...german, clock: true, date: false })).toBe("20:05");
+    // the zone of the reader gives the day in each language
+    expect(dayText(instant, { ...german, zone: "Asia/Tokyo", weekday: true })).toBe("Fr., 4. Dez.");
+    for (const locale of [undefined, "en-US"]) expect(dayText(instant, { zone: NEW_YORK, weekday: true, clock: true, locale })).toBe("Thu, Dec 3, 2:05 PM");
+  });
+
+  it("gives plain spaces in each language, and undefined for a text that is not a language tag", () => {
+    const instant = at("2026-12-03T19:05:00Z");
+    for (const locale of ["en-CA", "en-GB", "fr-FR", "ja-JP", "pt-BR"]) {
+      expect(dayText(instant, { zone: NEW_YORK, weekday: true, year: true, clock: true, locale }), locale).toMatch(/^[^\u00a0\u202f]+$/);
+    }
+    expect(dayText(instant, { zone: NEW_YORK, locale: "not a tag" })).toBeUndefined();
+    expect(dayText(instant, { zone: NEW_YORK, locale: "" })).toBeUndefined();
+    expect(dayText(instant, { zone: NEW_YORK, locale: "a".repeat(200) })).toBeUndefined();
+    expect(dayText(instant, { zone: "Not/AZone", locale: "de-DE" })).toBeUndefined();
+    expect(dayText(Number.NaN, { zone: "UTC", locale: "de-DE" })).toBeUndefined();
+    expect(dayText(instant, { zone: "UTC", locale: "de-DE", date: false })).toBeUndefined();
+    expect(dayText(at("+010000-01-01T00:00:00Z"), { zone: "UTC", locale: "de-DE" })).toBeUndefined();
+  });
+
   it("gives the day of localTime", () => {
     const instant = at("2026-06-15T23:30:00Z");
     const local = localTime(instant, "Asia/Kolkata");
