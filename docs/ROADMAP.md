@@ -3463,25 +3463,33 @@ What is left:
 
 ### SYS-83 · A power-off: the writes in the page cache
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
+The arm `e4` of `vm.yml` now cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary.
+
+**What is left:** the same faults for etcd and MongoDB, and a power-off of one member of a replicated group. That fault needs a second guest.
+
 ### SYS-84 · A step of a clock: leases and locks
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
 
 Each VM has its own clock, thus a cell can step one clock forward or back. The cells extend SYS-73 from a paused holder to a holder with a wrong clock. The question is which systems depend on a real-time clock for safety.
+
+The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back by 5 s, with a control of no step. A lease of Redis and a lease row of PostgreSQL depend on the wall clock, and a lease of etcd does not.
+
+**What is left:** a step on one member of a group, where the other members keep their clocks. That fault needs a second guest.
 
 ### SYS-85 · k3s on VMs: the loss of a node
 

@@ -329,15 +329,26 @@ type Target: build/cell.chunk.d.ts#Target
 type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
 type Toxic: build/cell.chunk.d.ts#Toxic
+VM_GUEST_FAULTS: build/index.d.ts#VM_GUEST_FAULTS
 VM_TIER_FAULTS: build/index.d.ts#VM_TIER_FAULTS
 type Verdict: build/index.d.ts#Verdict
 type VmArm: build/index.d.ts#VmArm
 type VmBoot: build/index.d.ts#VmBoot
 type VmCase: build/index.d.ts#VmCase
 type VmCellRecord: build/index.d.ts#VmCellRecord
+type VmClockStep: build/index.d.ts#VmClockStep
 type VmControlCase: build/index.d.ts#VmControlCase
 type VmFaultCase: build/index.d.ts#VmFaultCase
 type VmFaultKind: build/index.d.ts#VmFaultKind
+type VmFaults: build/index.d.ts#VmFaults
+type VmFsyncFail: build/index.d.ts#VmFsyncFail
+type VmGuestFaultKind: build/index.d.ts#VmGuestFaultKind
+type VmLease: build/index.d.ts#VmLease
+type VmLeaseCase: build/index.d.ts#VmLeaseCase
+type VmLeaseSystem: build/index.d.ts#VmLeaseSystem
+type VmLoss: build/index.d.ts#VmLoss
+type VmLossCase: build/index.d.ts#VmLossCase
+type VmPowerOff: build/index.d.ts#VmPowerOff
 type WallStamp: build/index.d.ts#WallStamp
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
@@ -3417,6 +3428,9 @@ interface TimeFromFault {
   readonly high: Quantity;
 }
 
+### build/index.d.ts#VM_GUEST_FAULTS
+export declare const VM_GUEST_FAULTS: Readonly<Record<VmGuestFaultKind, "disk" | "clock">>;
+
 ### build/index.d.ts#VM_TIER_FAULTS
 export declare const VM_TIER_FAULTS: readonly VmFaultKind[];
 
@@ -3457,6 +3471,7 @@ interface Verdict {
 interface VmArm {
   readonly boot: VmBoot | null;
   readonly records: readonly VmCellRecord[];
+  readonly faults?: VmFaults | null;
 }
 
 ### build/index.d.ts#VmBoot
@@ -3467,7 +3482,7 @@ interface VmBoot {
 }
 
 ### build/index.d.ts#VmCase
-type VmCase = VmControlCase | VmFaultCase;
+type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase;
 
 ### build/index.d.ts#VmCellRecord
 interface VmCellRecord {
@@ -3475,6 +3490,14 @@ interface VmCellRecord {
   readonly cell: Cell;
   readonly manifests: readonly Pick<Manifest, "kernel" | "substrate">[];
   readonly runs: readonly Run[];
+}
+
+### build/index.d.ts#VmClockStep
+interface VmClockStep {
+  readonly index: number;
+  readonly stepMs: number;
+  readonly measuredMs: number;
+  readonly leases: readonly VmLease[];
 }
 
 ### build/index.d.ts#VmControlCase
@@ -3501,6 +3524,75 @@ interface VmFaultCase {
 
 ### build/index.d.ts#VmFaultKind
 type VmFaultKind = "blackhole" | "stall";
+
+### build/index.d.ts#VmFaults
+interface VmFaults {
+  readonly format: "harness-vm-faults/1";
+  readonly error: string | null;
+  readonly powerOffs: readonly VmPowerOff[];
+  readonly fsyncFails: readonly VmFsyncFail[];
+  readonly clockSteps: readonly VmClockStep[];
+}
+
+### build/index.d.ts#VmFsyncFail
+interface VmFsyncFail {
+  readonly index: number;
+  readonly losses: readonly VmLoss[];
+}
+
+### build/index.d.ts#VmGuestFaultKind
+type VmGuestFaultKind = "disk-lose-unsynced" | "disk-fsync-error" | "clock-step";
+
+### build/index.d.ts#VmLease
+interface VmLease {
+  readonly system: VmLeaseSystem;
+  readonly heldMs: number | null;
+}
+
+### build/index.d.ts#VmLeaseCase
+interface VmLeaseCase {
+  readonly kind: "lease";
+  readonly name: string;
+  readonly system: VmLeaseSystem;
+  readonly stepMs: number;
+  readonly runsMin: number;
+  readonly heldMs: readonly [number, number];
+}
+
+### build/index.d.ts#VmLeaseSystem
+type VmLeaseSystem = "redis" | "postgres" | "etcd";
+
+### build/index.d.ts#VmLoss
+interface VmLoss {
+  readonly subject: string;
+  readonly acked: number;
+  readonly ackedMs: number;
+  readonly lastAckMs: number | null;
+  readonly lost: number;
+  readonly lostMs: number | null;
+  readonly tail: boolean;
+  readonly repaired: boolean;
+  readonly error: string | null;
+}
+
+### build/index.d.ts#VmLossCase
+interface VmLossCase {
+  readonly kind: "loss";
+  readonly name: string;
+  readonly fault: "disk-lose-unsynced" | "disk-fsync-error";
+  readonly subject: string;
+  readonly runsMin: number;
+  readonly ackedMin: number;
+  readonly lostMs: "none" | readonly [number, number];
+  readonly lastAckMaxMs?: number;
+}
+
+### build/index.d.ts#VmPowerOff
+interface VmPowerOff {
+  readonly index: number;
+  readonly bootMs: number;
+  readonly losses: readonly VmLoss[];
+}
 
 ### build/index.d.ts#WallStamp
 interface WallStamp {
