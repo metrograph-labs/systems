@@ -33,7 +33,14 @@ export interface LoopMetrics {
 export const loopErrorType = (end: RoundEnd): string => {
   if (end.timedOut) return "timeout";
   if (end.blocked) return "blocked";
-  const error = end.error;
+  return errorTypeOf(end.error);
+};
+
+/**
+ * This function gives the value of `error.type` for the error of a round. A round with no proof gives `unproved`.
+ * Another error gives the name of its class, and a thrown value that is not an `Error` gives `_OTHER`.
+ */
+export const errorTypeOf = (error: unknown): string => {
   if (!(error instanceof Error)) return "_OTHER";
   if (error.name === "UnprovedRoundError") return "unproved";
   const named = (error.constructor as { readonly name?: unknown } | undefined)?.name;

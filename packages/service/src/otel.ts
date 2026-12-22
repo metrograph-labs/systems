@@ -15,17 +15,24 @@
 // that the program registers keeps the scope through `await`: one store for the trace and the scope.
 //
 // `loopMetrics` gives the records of the loops of `@mark1russell7/service/loop` as metrics (SYS-138).
+//
+// The spans of the calls and of the rounds use the span helpers of otel-ts (entry `/spans`). `callContext` gives a SERVER
+// span to each request of the HTTP transport, and a CLIENT span to each call of the HTTP client. `tracedRound` gives
+// each round of a loop a span in a new trace, with a link to its cause. Each job of the round is a child of that span.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
-import { type Context, context, createContextKey, isSpanContextValid, propagation, trace } from "@opentelemetry/api";
-import type { CallContext, IncomingHeaders } from "./call-context.ts";
+import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
+import { type Attributes, type Context, context, createContextKey, isSpanContextValid, propagation, ROOT_CONTEXT, type Span, SpanKind, SpanStatusCode, trace, type Tracer } from "@opentelemetry/api";
+import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
 import type { TraceIds } from "./logger.ts";
+import type { Round, RoundContext } from "./loop.ts";
+import { errorTypeOf } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
-export type { CallContext, IncomingHeaders } from "./call-context.ts";
+export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
-export { LOOP_BOUNDS, loopErrorType, loopMetrics } from "./loop-metrics.ts";
+export { errorTypeOf, LOOP_BOUNDS, loopErrorType, loopMetrics } from "./loop-metrics.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {
@@ -93,15 +100,153 @@ const traceHeaders = (from: Context): Record<string, string> => {
   return headers;
 };
 
+/** This name is the name of the tracer of the spans of this package. */
+export const SERVICE_TRACER = "@mark1russell7/service";
+
+/** These options change the spans of `tracedCallContext`. */
+export interface TracedCallContextOptions {
+  /** This tracer makes each span. Without it, the spans come from the global tracer `SERVICE_TRACER`. */
+  readonly tracer?: Tracer | undefined;
+  /**
+   * This function tells if an outgoing call gets the trace headers, for example `traceparent`. A call that does not
+   * get them still has its span. Without it, each call gets them, because each HTTP client names one server of the service.
+   */
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+}
+
+/** This function sets the status of a span to ERROR, with the attribute `error.type`. */
+const failSpan = (span: Span, type: string, message?: string): void => {
+  span.setAttribute("error.type", type);
+  span.setStatus(message === undefined ? { code: SpanStatusCode.ERROR } : { code: SpanStatusCode.ERROR, message });
+};
+
+/** This function gives a function that operates one time only. A second call does nothing. */
+const once = <A extends unknown[]>(fn: (...args: A) => void): ((...args: A) => void) => {
+  let done = false;
+  return (...args) => {
+    if (done) return;
+    done = true;
+    fn(...args);
+  };
+};
+
 /**
- * This call context uses the propagator and the context manager that the program registers. The trace of an
- * incoming call starts from the root context, thus it gets no value of the context that runs the server. A call
- * that is not trusted loses its baggage. The headers of an outgoing call come from its scope, or else from the
- * active context.
+ * This function gives a call context that uses the propagator and the context manager that the program registers.
+ * The trace of an incoming call starts from the root context, thus it gets no value of the context that runs the
+ * server. A call that is not trusted loses its baggage. The headers of an outgoing call come from its scope, or else
+ * from the active context.
+ *
+ * - Each request of the HTTP transport gets a SERVER span, a child of the span of the caller. The span has the name
+ *   of the method, and the HTTP attributes of the semantic conventions. A status of 500 or more is an error.
+ * - Each call of the HTTP client gets a CLIENT span over each try, a child of the active span. Its `traceparent` names
+ *   that span. A status of 400 or more, or a call with no response, is an error.
+ * - With no SDK, the spans do not record, and the headers name the span of the caller, as before.
  */
-export const callContext: CallContext = {
-  trace: traceOf,
-  run: runScope,
-  current: currentScope,
-  headers: (scope) => traceHeaders(scope === undefined ? context.active() : contextOf(scope)),
+export const tracedCallContext = (options: TracedCallContextOptions = {}): CallContext => {
+  const tracer = (): Tracer => options.tracer ?? trace.getTracer(SERVICE_TRACER);
+  const serve = (incoming: unknown, facts: ServerCallFacts): ServerSpan => {
+    const parent = isContext(incoming) ? incoming : ROOT_CONTEXT;
+    const attributes: Attributes = { "http.request.method": facts.method, "url.path": facts.path, "url.scheme": "http" };
+    if (facts.protocol !== undefined) attributes["network.protocol.version"] = facts.protocol;
+    const span = tracer().startSpan(facts.method, { kind: SpanKind.SERVER, attributes }, parent);
+    return {
+      trace: trace.setSpan(parent, span),
+      end: once((status: number | undefined) => {
+        if (status !== undefined) {
+          span.setAttribute("http.response.status_code", status);
+          if (status >= 500) failSpan(span, String(status));
+        }
+        span.end();
+      }),
+    };
+  };
+  const call = (scope: Scope | undefined, facts: ClientCallFacts): ClientSpan => {
+    const parent = scope === undefined ? context.active() : contextOf(scope);
+    const url = new URL(`http://${facts.host}:${facts.port}${facts.path.startsWith("/") ? facts.path : `/${facts.path}`}`);
+    const span = tracer().startSpan(
+      facts.method,
+      { kind: SpanKind.CLIENT, attributes: { "http.request.method": facts.method, "server.address": facts.host, "server.port": facts.port, "url.full": redactedUrl(url) } },
+      parent,
+    );
+    const permitted = options.propagateTo === undefined || options.propagateTo(facts);
+    return {
+      headers: permitted ? traceHeaders(trace.setSpan(parent, span)) : {},
+      end: once((outcome: ClientCallOutcome) => {
+        if (outcome.attempts > 1) span.setAttribute("http.request.resend_count", outcome.attempts - 1);
+        if (outcome.status !== undefined) {
+          span.setAttribute("http.response.status_code", outcome.status);
+          if (outcome.status >= 400) failSpan(span, String(outcome.status));
+        } else failSpan(span, outcome.errorType ?? "_OTHER", outcome.error);
+        span.end();
+      }),
+    };
+  };
+  return {
+    trace: traceOf,
+    run: runScope,
+    current: currentScope,
+    headers: (scope) => traceHeaders(scope === undefined ? context.active() : contextOf(scope)),
+    serve,
+    call,
+  };
+};
+
+/**
+ * This call context is `tracedCallContext()` with the global tracer: each request of the HTTP transport and each call
+ * of the HTTP client gets its span.
+ */
+export const callContext: CallContext = tracedCallContext();
+
+/** These options change the spans of `tracedRound`. */
+export interface TracedRoundOptions {
+  /** This tracer makes each span. Without it, the spans come from the global tracer `SERVICE_TRACER`. */
+  readonly tracer?: Tracer | undefined;
+  /**
+   * These causes are the links of the span of each round. Without them, the link is the active span at the call of
+   * `tracedRound`, for example the span of the start of the service.
+   */
+  readonly causes?: readonly (LinkSource | undefined)[] | undefined;
+}
+
+/** This function tells if a reason of an abort is the timeout of a scope. */
+const isTimeout = (reason: unknown): boolean => typeof reason === "object" && reason !== null && (reason as { readonly name?: unknown }).name === "TimeoutError";
+
+/**
+ * This function gives a round that operates in a span, for `loop()`. A round of a loop is not a part of its cause.
+ * Thus its span starts a new trace, with a link to each cause (`runInLinkedSpan` of otel-ts).
+ *
+ * - The span has the name `<name> round`, and the attributes `loop.name`, `loop.lane` and `loop.round`.
+ * - The round operates with its scope as the active scope, and the span as the active span. Thus each span of its
+ *   work is a child of the span, and each HTTP call of its work sends the trace of the span.
+ * - A round that throws or rejects sets the status ERROR, with `error.type`. So does a round that ends after its timeout.
+ */
+export const tracedRound = (name: string, round: Round, options: TracedRoundOptions = {}): Round => {
+  const causes = options.causes ?? [captureLink()];
+  return (rc: RoundContext) =>
+    runInLinkedSpan(
+      `${name} round`,
+      causes,
+      () => {
+        const span = trace.getActiveSpan();
+        const settle = <T>(value: T): T => {
+          if (span !== undefined && rc.signal.aborted && isTimeout(rc.signal.reason)) failSpan(span, "timeout");
+          return value;
+        };
+        const fail = (error: unknown): never => {
+          if (span !== undefined) span.setAttribute("error.type", isTimeout(error) ? "timeout" : errorTypeOf(error));
+          throw error;
+        };
+        let result: ReturnType<Round>;
+        try {
+          result = runScope(rc.scope, () => round(rc));
+        } catch (error) {
+          return fail(error);
+        }
+        if (result !== undefined && typeof (result as PromiseLike<unknown>).then === "function") {
+          return Promise.resolve(result).then(settle, fail);
+        }
+        return settle(result);
+      },
+      { kind: SpanKind.INTERNAL, attributes: { "loop.name": name, "loop.lane": rc.lane, "loop.round": rc.round }, tracer: options.tracer ?? trace.getTracer(SERVICE_TRACER) },
+    );
 };
