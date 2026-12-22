@@ -4013,11 +4013,6 @@ interface RouteLine {
   readonly dev: string | null;
 }
 
-### build/index.d.ts#RunCellOptions
-interface RunCellOptions {
-  readonly open?: OpenLab;
-}
-
 ### build/index.d.ts#Router
 interface Router {
   readonly name: string;
@@ -4031,6 +4026,11 @@ interface Router {
   }>;
   readonly network?: string;
   readonly remote?: string;
+}
+
+### build/index.d.ts#RunCellOptions
+interface RunCellOptions {
+  readonly open?: OpenLab;
 }
 
 ### build/index.d.ts#RunEstimate
