@@ -5816,12 +5816,12 @@ The test: the propagation gate passes on each transport, and `captureTelemetry` 
 
 ### SYS-181 · Host groups on the same graph core
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 `startOrder` of `host/group.ts` gives layers by the method of Kahn over the `after` edges. It moves to the entry `./dag` of collections. Thus the parts of a process and the programs of a host use one graph core. The reports of a cycle keep their words.
 

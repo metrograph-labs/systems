@@ -113,13 +113,13 @@ const subnetOf = (text: string): Subnet | null => {
   const size = 2 ** (32 - length);
   return { first: address - (address % size), size, address, length };
 };
-const textOf = (address: number): string => [24, 16, 8, 0].map((shift) => Math.floor(address / 2 ** shift) % 256).join(".");
+const noteOf = (address: number): string => [24, 16, 8, 0].map((shift) => Math.floor(address / 2 ** shift) % 256).join(".");
 
 /** This function gives the prefix of an end of a link, for example `192.0.2.0/30`. */
 export const prefixOf = (end: NetworkEnd): string => {
   const subnet = end.address === undefined ? null : subnetOf(end.address);
   if (subnet === null) throw new RangeError(`the end of a link at ${end.node} has no address with a prefix`);
-  return `${textOf(subnet.first)}/${subnet.length}`;
+  return `${noteOf(subnet.first)}/${subnet.length}`;
 };
 
 /** This function gives the address of an end with no prefix. */
@@ -509,7 +509,7 @@ export const withHost = (network: Network, router: string, host: NetworkNode & {
   const used = new Set(linksOf(network, router).map((link) => endAt(link, router)!.device));
   let port = 1;
   while (used.has(`eth${port}`)) port += 1;
-  const end = (node: string, device: string, offset: number): NetworkEnd => ({ node, device, address: `${textOf(parsed.first + offset)}/${parsed.length}` });
+  const end = (node: string, device: string, offset: number): NetworkEnd => ({ node, device, address: `${noteOf(parsed.first + offset)}/${parsed.length}` });
   const link: NetworkLink = { name: `${router}-${host.name}`, ends: [end(router, `eth${port}`, 1), end(host.name, "eth1", 2)] };
   return { ...network, nodes: [...network.nodes, host], links: [...network.links, link] };
 };

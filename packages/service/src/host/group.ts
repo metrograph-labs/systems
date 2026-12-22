@@ -3,6 +3,7 @@ import { convertible, isQuantity, valueIn } from "@mark1russell7/quantity";
 import type { Backoff } from "../backoff.ts";
 import { backoffProblems } from "../backoff.ts";
 import type { Cancel } from "../clock.ts";
+import { layering } from "../layers.ts";
 import type { LogFields, LogLevel } from "../logger.ts";
 import type { MessageShape } from "../process.ts";
 import { isMessageShape } from "../process.ts";
@@ -284,20 +285,8 @@ const ms = (time: Quantity): number => valueIn(time, "ms");
  * This function gives the start sequence of a group, as layers of names. Each program of a layer needs only programs of the
  * layers before it. A program in a cycle, or after an unknown program, is in no layer. `groupProblems` names it.
  */
-export const startOrder = (spec: GroupSpec): string[][] => {
-  const names = new Set(spec.programs.map((program) => program.name));
-  const placed = new Set<string>();
-  const layers: string[][] = [];
-  for (;;) {
-    const layer = spec.programs
-      .filter((program) => !placed.has(program.name))
-      .filter((program) => (program.after ?? []).every((name) => names.has(name) && placed.has(name)))
-      .map((program) => program.name);
-    if (layer.length === 0) return layers;
-    for (const name of layer) placed.add(name);
-    layers.push([...new Set(layer)]);
-  }
-};
+export const startOrder = (spec: GroupSpec): string[][] =>
+  layering(new Map(spec.programs.map((program) => [program.name, program.after ?? []]))).layers;
 
 const isTimeAtLeast = (value: unknown, floor: number, strict: boolean): boolean =>
   isTime(value) && (strict ? ms(value) > floor : ms(value) >= floor);
