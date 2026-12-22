@@ -3,14 +3,19 @@
 # A consumer adds one job:
 #
 #   e4:
+#     permissions:
+#       contents: read
+#       id-token: write
 #     uses: metrograph-labs/systems/.github/workflows/vm-run.yml@<commit>
 #     with:
-#       harness: <the same commit>
 #       argv: '["node", "src/main.ts", "--out", "/out/lab"]'
 #
 # A void run ends green. A gate thus reads the outputs: present is false for a void run, and ended
 # and status come from run.json.
 #
+#   own     The code of the tier has the commit of this workflow file, from the claim job_workflow_sha of the
+#           OIDC token of the job. The line uses is thus the one pin of a consumer. A pull request from a fork
+#           gets no token: then the input harness gives the commit. An input that is not the claim stops the job.
 #   kvm     A runner with no KVM ends here as void, as in vm.yml (rule 8).
 #   kernel  The pin of packages/harness/vm/linux.json, at the HZ of the input. The cache keeps it.
 #   root    Writes the guest's disk from packages/harness/vm/Dockerfile.
@@ -51,9 +56,9 @@ on:
         type: string
         default: vm-run
       harness:
-        description: The commit of metrograph-labs/systems that gives the VM tier, the commit of the uses line.
+        description: The commit of the uses line, for a job with no OIDC token. The default is the commit of this workflow file.
         type: string
-        required: true
+        default: ""
     outputs:
       present:
         description: true when the runner has KVM, and false for a void run with no guest.
@@ -80,8 +85,10 @@ on:
         options: ["100", "250", "1000"]
         default: "1000"
 
+# id-token: write gives the job its OIDC token, which tells the commit of this file. A caller grants it too
 permissions:
   contents: read
+  id-token: write
 
 # In a call, the github context is of the caller. The artifact name keeps two calls of one caller apart.
 concurrency:
@@ -113,12 +120,37 @@ jobs:
         with:
           path: caller
           persist-credentials: false
-      # in this repository the tier comes from the commit of the run, thus a pull request tests its own code
+      # vm-run-test.yml reads this script from this file, and gives it a wrong commit
+      - name: The commit of this workflow
+        id: own
+        env:
+          GIVEN: ${{ inputs.harness }}
+          OWN: ${{ github.repository == 'metrograph-labs/systems' && github.sha || '' }}
+        run: |
+          commit=""
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            # the payload is the second part of the token, in base64url with no padding. The token itself is not in the log
+            payload="$(curl -fsS --retry 5 --retry-all-errors -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=vm-run" | jq -r .value | cut -d . -f 2 | tr -- '-_' '+/')"
+            while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+            commit="$(base64 -d <<< "$payload" | jq -r '.job_workflow_sha // ""')"
+          fi
+          # in this repository, the commit of the run is the commit of this file: a pull request tests its own code
+          commit="${commit:-$OWN}"
+          if [ -n "$commit" ] && [ -n "$GIVEN" ] && [ "$GIVEN" != "$commit" ]; then
+            echo "::error::the input harness is $GIVEN, and the line uses is at $commit: remove the input"
+            exit 1
+          fi
+          commit="${commit:-$GIVEN}"
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::no commit for the VM tier: give the job id-token: write, or give the input harness a full commit"
+            exit 1
+          fi
+          echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
       - name: The VM tier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: metrograph-labs/systems
-          ref: ${{ github.repository == 'metrograph-labs/systems' && github.sha || inputs.harness }}
+          ref: ${{ steps.own.outputs.commit }}
           path: harness
           persist-credentials: false
       - name: The inputs
