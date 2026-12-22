@@ -51,6 +51,8 @@ describe("the procedures of the kind lab", () => {
     expect(cells.map((cell) => [cell.id, cell.runs])).toEqual([[first.id, 1], [second.id, 1]]);
     expect(options).toMatchObject({ environments: 1, bound: 2, out: `/none/${String(started["run"])}` });
 
+    // a lab with no log takes each line of the runner
+    expect(options.log!("a line")).toBeUndefined();
     const tell = options.onPhase!;
     tell(first, 0, at("start", "setup", 0));
     tell(first, 0, at("start", "warm-up", 60));

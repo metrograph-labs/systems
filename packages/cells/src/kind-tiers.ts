@@ -29,13 +29,19 @@ export const TIER_CELLS: readonly Cell[] = T03_CELLS.filter((cell) => cell.name 
 /** This function gives the opener of the lab of each tier to some work, and closes what the tiers share after it. */
 export type TierWorld = <T>(work: (tiers: Readonly<Record<string, OpenLab>>) => Promise<T>) => Promise<T>;
 
-/** This function gives the tier of Docker and the tier of a new kind cluster of one node. It deletes the cluster after the work. */
-export const kindTiers: TierWorld = async (work) => {
+/** These functions make the cluster of the second tier and open its labs. A test gives its own functions. */
+export interface ClusterTier {
+  readonly create?: typeof createCluster;
+  readonly open?: typeof openKindTopology;
+}
+
+/** This function gives a world with the tier of Docker and the tier of a new kind cluster of one node. The world deletes the cluster after the work. */
+export const kindTiers = ({ create = createCluster, open = openKindTopology }: ClusterTier = {}): TierWorld => async (work) => {
   const dir = mkdtempSync(join(tmpdir(), "systems-tiers-"));
   try {
-    const cluster = await createCluster(scenario("systems-tiers", "iptables", 0), dir);
+    const cluster = await create(scenario("systems-tiers", "iptables", 0), dir);
     try {
-      return await work({ docker: openLab, kind: (...world) => openKindTopology(cluster, ...world) });
+      return await work({ docker: openLab, kind: (...world) => open(cluster, ...world) });
     } finally {
       await cluster.delete();
     }
@@ -47,7 +53,7 @@ export const kindTiers: TierWorld = async (work) => {
 
 /** These options tell how the comparison does a cell, and where its telemetry goes. */
 export interface TierOptions {
-  /** This function gives the tiers. The default is `kindTiers`, which needs Docker and kind. */
+  /** This function gives the tiers. The default is `kindTiers()`, which needs Docker and kind. */
   readonly world?: TierWorld;
   /** This function does the runs of a cell. The default is `runCell` of the harness. */
   readonly run?: (cell: Cell, say: (line: string) => void, options: RunCellOptions) => Promise<CellResult>;
@@ -85,7 +91,7 @@ export const tiersAgree = (verdicts: readonly TierVerdict[]): boolean =>
 export const tierProcedures = (options: TierOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");
   const tracer = options.tracer ?? trace.getTracer("@systems/cells");
-  const world = options.world ?? kindTiers;
+  const world = options.world ?? kindTiers();
   const run = options.run ?? runCell;
   const log = options.log ?? (() => undefined);
   const verdictCount = meter.createCounter("lab.tiers.verdicts", { unit: "{verdict}", description: "The verdicts of a cell on a tier of the lab." });

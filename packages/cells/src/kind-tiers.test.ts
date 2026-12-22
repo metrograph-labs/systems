@@ -1,9 +1,12 @@
-import type { CellResult, OpenLab } from "@mark1russell7/harness";
+import { existsSync } from "node:fs";
+import type { CellResult, Lab, OpenLab } from "@mark1russell7/harness";
+import { openLab } from "@mark1russell7/harness";
+import type { Cluster } from "@mark1russell7/kind";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import { SpanStatusCode } from "@opentelemetry/api";
 import { invokePath, outputValue } from "@procedures/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { TIER_CELLS, TIER_RUNS, tierRegistry, tiersAgree, type TierVerdict } from "./kind-tiers.ts";
+import { TIER_CELLS, TIER_RUNS, kindTiers, tierRegistry, tiersAgree, type TierVerdict } from "./kind-tiers.ts";
 
 const captures: OwnSdkTelemetryCapture[] = [];
 afterEach(async () => {
@@ -79,6 +82,42 @@ describe("one cell on two tiers of the lab", () => {
     expect(seen.at(-1)).toBe("closed");
     const failed = (await capture.spans()).filter((span) => span.status.code === SpanStatusCode.ERROR && span.name.startsWith("lab.tiers"));
     expect(failed.map((span) => span.name)).toEqual(["lab.tiers.run", "lab.tiers.compare"]);
+  });
+
+  it("opens the second tier in one cluster, and deletes the cluster and its folder after the work", async () => {
+    const seen: string[] = [];
+    let folder = "";
+    const cluster = { delete: async () => void seen.push("deleted") } as unknown as Cluster;
+    const world = kindTiers({
+      create: async (made, dir) => {
+        folder = dir;
+        seen.push(`${made.name} with ${made.workers} workers`);
+        return cluster;
+      },
+      open: async (at, target) => {
+        seen.push(`open ${String(at === cluster)} ${target.image}`);
+        return {} as Lab;
+      },
+    });
+    const { target } = TIER_CELLS[0]!;
+    await world(async (tiers) => {
+      expect(tiers["docker"]).toBe(openLab);
+      expect(existsSync(folder)).toBe(true);
+      await tiers["kind"]!(target);
+    });
+    expect(seen).toEqual(["systems-tiers with 0 workers", `open true ${target.image}`, "deleted"]);
+    expect(existsSync(folder)).toBe(false);
+    await expect(world(() => Promise.reject(new Error("stop")))).rejects.toThrow("stop");
+    expect(seen.at(-1)).toBe("deleted");
+  });
+
+  it("needs no log", async () => {
+    const run = async (_: unknown, say: (line: string) => void): Promise<CellResult> => {
+      say("a line");
+      return { verdict: { decision: "holds", counted: 1, voided: 0, outside: [], median: null, why: "" } } as unknown as CellResult;
+    };
+    const registry = tierRegistry({ world: (work) => work({ docker, kind }), run });
+    expect(await outputValue(await invokePath(["lab", "tiers", "compare"], {}, { registry }))).toMatchObject({ agree: true });
   });
 
   it("refuses a cell that it does not have", async () => {
