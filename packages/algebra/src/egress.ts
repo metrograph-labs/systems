@@ -179,7 +179,9 @@ export interface PschedRate {
 
 /** This record is the factor of a rate: `mult` and `shift` give `len × mult >> shift` nanoseconds. */
 export interface PschedFactor {
+  /** This value is the multiplier of the length, in 32 bits. */
   readonly mult: number;
+  /** This value is the number of bits of the right shift after the product. */
   readonly shift: number;
 }
 

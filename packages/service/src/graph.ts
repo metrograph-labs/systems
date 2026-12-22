@@ -51,13 +51,19 @@ export interface ServiceNode {
 
 /** A service graph is a service as a list of nodes, as data. */
 export interface ServiceGraph {
+  /** This text is the name and the version of the format. */
   readonly format: typeof GRAPH_FORMAT;
+  /** This text is the name of the service. */
   readonly name: string;
   /** This flag tells if a part joined after the start, as in a service description. */
   readonly partial: boolean;
+  /** These are the parts of the service, each with its type and its dependencies. */
   readonly nodes: readonly ServiceNode[];
+  /** These are the policies of the probes: the readiness, the liveness and the startup. */
   readonly policies: ServiceDescription["policies"];
+  /** These are the declared edges between two policies. */
   readonly couplings: ServiceDescription["couplings"];
+  /** This record is the shutdown: its phases, its bounds and its triggers. */
   readonly shutdown: ServiceDescription["shutdown"];
 }
 

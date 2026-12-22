@@ -35,7 +35,9 @@ export interface Poll {
 
 /** A span is a range of times, from the earliest to the latest. */
 export interface Span {
+  /** This time is the earliest time. */
   readonly min: Quantity;
+  /** This time is the latest time. */
   readonly max: Quantity;
 }
 

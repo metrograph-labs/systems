@@ -5,6 +5,7 @@ import { BASES, KINDS } from "./dimensions.ts";
 
 /** A component is one factor of a unit: an atom, a count of a thing named in braces, or an atom with such a name. */
 export interface Component {
+  /** This record is the named unit of the factor. A plain count has none. */
   readonly atom?: Atom;
   /** The annotation `{rep}` counts reps, and `%{1RM}` is a percentage of a one-rep max. */
   readonly annotation?: string;
@@ -16,11 +17,15 @@ export interface Component {
 export interface Unit {
   /** The symbol is its canonical spelling: the symbols of the atoms, `·` between factors, and one `/`. */
   readonly symbol: string;
+  /** These records are the factors of the unit, in the order of the spelling. */
   readonly components: readonly Component[];
+  /** This record gives the exponent of each base dimension. It has no exponent of 0. */
   readonly vector: Vector;
+  /** One of the unit is this number of the base units, exactly. */
   readonly factor: Rational;
   /** Only a lone affine unit (°F, °C) has an offset. A compound of it is a difference. */
   readonly offset?: Rational;
+  /** This word is the named dimension of the unit, or `derived` when the unit has no named dimension. */
   readonly kind: Kind | "derived";
   /** The counts are what it counts, with exponents: bpm counts beats, and `{set}/wk` counts sets per week. */
   readonly counts: Readonly<Record<string, number>>;
@@ -29,6 +34,7 @@ export interface Unit {
    * weighted dose, and `nW/(cm^2·sr)` is per steradian. A unit without such a name does not have the field.
    */
   readonly apart?: Readonly<Record<string, number>>;
+  /** This flag tells that the unit is a logarithmic level, for example a decibel. */
   readonly log: boolean;
   /** The parameter is what its size changes with: a jiffy needs the HZ of the kernel. */
   readonly param?: "hz";

@@ -172,6 +172,7 @@ export type TimerMarks = Readonly<Record<string, TimerMark | undefined>>;
 
 /** A compressed binding, and the symbols that have no mark. */
 export interface Compressed {
+  /** This binding has each symbol. A symbol with a mark has its compressed value. */
   readonly bind: Binding;
   /** These symbols have no mark. They keep their values, thus the compression proves nothing about them. */
   readonly unmarked: readonly string[];
@@ -179,14 +180,19 @@ export interface Compressed {
 
 /** A change is a rule whose verdict a compression changes. */
 export interface Change {
+  /** This text identifies the rule. */
   readonly rule: string;
+  /** This verdict is the verdict at real time. */
   readonly before: Verdict;
+  /** This verdict is the verdict after the compression. */
   readonly after: Verdict;
 }
 
 /** The result of a compression: the rules whose verdict it changes, and the symbols of the rules that have no mark. */
 export interface Compression {
+  /** These are the rules whose verdict the compression changes. */
   readonly changed: readonly Change[];
+  /** These are the symbols of the rules that have no mark. The compression proves nothing about them. */
   readonly unmarked: readonly string[];
 }
 
