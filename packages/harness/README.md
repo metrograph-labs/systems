@@ -668,7 +668,7 @@ await lab.close();
   - `lanProblems` gives each problem of a site: a name or an address that two parts have, networks that overlap, or a guest with no network.
 - **The law** (`lanReach`) gives the guests that each guest reaches under a fault. It is a pure function, thus it answers with no lab.
 - **The faults** are in `LAN_FAULTS`.
-  - `node-loss` takes each port of a host down, thus its guests lose each other too.
+  - `host-cut` takes each port of a host down, thus its guests lose each other too.
   - `partition` cuts the cable between a host and the switch. The guests of the host keep their own network inside the host.
   - The host `router` names the router. Then each pair of networks is cut, and each network goes on.
 - **The measure** is ICMP echo from each guest to each other guest. The record (`harness-lan/1`) holds the reach of the law and the reach of the lab.

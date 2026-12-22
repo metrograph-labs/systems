@@ -40,9 +40,8 @@
       ]
     },
     {
-      "id": "systems.lan", "title": "A switched site with VLANs: a lost host and a cut cable", "path": "packages/harness/src/lan.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "id": "systems.lan", "title": "A switched site with VLANs: a host off the network and a cut cable", "path": "packages/harness/src/lan.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["fabric"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] },
         { "env": ["fabric"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
       ]
     },

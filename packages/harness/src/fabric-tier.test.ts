@@ -372,8 +372,8 @@ describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () =
 const LAN_CASES: readonly (LanFault | LanControl)[] = [
   { kind: "none" },
   { kind: "partition", host: "alpha" },
-  { kind: "node-loss", host: "alpha" },
-  { kind: "node-loss", host: LAN_ROUTER },
+  { kind: "host-cut", host: "alpha" },
+  { kind: "host-cut", host: LAN_ROUTER },
 ];
 
 // The LAN lab needs the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.

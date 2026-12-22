@@ -19,6 +19,7 @@ import {
   runLanFault,
   type Lan,
   type LanFault,
+  type LanFaultKind,
   type LanLab,
   type LanReach,
 } from "./lan.ts";
@@ -80,7 +81,7 @@ describe("the law of a site", () => {
   it("keeps the network inside a host when its cable is cut, and not when the host is lost", () => {
     const cut = lanReach(SAMPLE_LAN, { kind: "partition", host: "alpha" });
     expect(cut).toEqual({ store: ["database"], database: ["store"], "job-one": [], web: [], "job-two": [], laptop: ["web", "job-two"] });
-    expect(lanReach(SAMPLE_LAN, { kind: "node-loss", host: "alpha" })).toEqual({ ...cut, store: [], database: [] });
+    expect(lanReach(SAMPLE_LAN, { kind: "host-cut", host: "alpha" })).toEqual({ ...cut, store: [], database: [] });
   });
 
   it("keeps each network when the router is lost, and no pair of networks", () => {
@@ -93,7 +94,7 @@ describe("the law of a site", () => {
     const all = new Set(pairs(lanReach(SAMPLE_LAN)));
     for (const host of [...lanHosts(SAMPLE_LAN), LAN_ROUTER]) {
       const cut = new Set(pairs(lanReach(SAMPLE_LAN, { kind: "partition", host })));
-      const lost = pairs(lanReach(SAMPLE_LAN, { kind: "node-loss", host }));
+      const lost = pairs(lanReach(SAMPLE_LAN, { kind: "host-cut", host }));
       expect(cut.size).toBeLessThan(all.size);
       expect([...cut].filter((pair) => !all.has(pair))).toEqual([]);
       expect(lost.filter((pair) => !cut.has(pair))).toEqual([]);
@@ -148,17 +149,17 @@ describe("the parts of the lab", () => {
 describe("a fault of a LAN lab", () => {
   it("names each other kind and each unknown host", () => {
     expect(lanFaultProblems(SAMPLE_LAN, { kind: "none" })).toEqual([]);
-    expect(lanFaultProblems(SAMPLE_LAN, { kind: "node-loss", host: LAN_ROUTER })).toEqual([]);
+    expect(lanFaultProblems(SAMPLE_LAN, { kind: "host-cut", host: LAN_ROUTER })).toEqual([]);
     expect(lanFaultProblems(SAMPLE_LAN, { kind: "partition", host: "gamma" })).toEqual(["the site has no host gamma"]);
-    expect(lanFaultProblems(SAMPLE_LAN, { kind: "delay", host: "alpha" } as unknown as LanFault)).toEqual(["a LAN lab does not apply the kind delay. It applies node-loss, partition and the control none."]);
+    expect(lanFaultProblems(SAMPLE_LAN, { kind: "delay", host: "alpha" } as unknown as LanFault)).toEqual(["a LAN lab does not apply the kind delay. It applies host-cut, partition and the control none."]);
   });
 
   it("takes the port of the switch down for a cut cable, and each port of the host for a lost host", () => {
     const text = (fault: LanFault, state: "down" | "up") => lanFaultCommands(SAMPLE_LAN, fault, state).map((each) => `${each.part}: ${each.argv.join(" ")}`);
     expect(text({ kind: "partition", host: "beta" }, "down")).toEqual(["switch: ip link set eth3 down"]);
-    expect(text({ kind: "node-loss", host: "beta" }, "down")).toEqual(["beta: ip link set eth1 down", "beta: ip link set eth2 down", "beta: ip link set eth3 down"]);
-    expect(text({ kind: "node-loss", host: "beta" }, "up")).toEqual(["beta: ip link set eth1 up", "beta: ip link set eth2 up", "beta: ip link set eth3 up"]);
-    expect(text({ kind: "node-loss", host: LAN_ROUTER }, "down")).toEqual(["switch: ip link set eth1 down"]);
+    expect(text({ kind: "host-cut", host: "beta" }, "down")).toEqual(["beta: ip link set eth1 down", "beta: ip link set eth2 down", "beta: ip link set eth3 down"]);
+    expect(text({ kind: "host-cut", host: "beta" }, "up")).toEqual(["beta: ip link set eth1 up", "beta: ip link set eth2 up", "beta: ip link set eth3 up"]);
+    expect(text({ kind: "host-cut", host: LAN_ROUTER }, "down")).toEqual(["switch: ip link set eth1 down"]);
   });
 
   /** This function gives a lab with no container. It answers with the law of the fault that its commands applied. */
@@ -218,10 +219,12 @@ describe("a fault of a LAN lab", () => {
 });
 
 describe("the rig record", () => {
-  it("the rig systems.lan of docs/rigs.json names each kind of the lab, and nothing else", () => {
+  it("the rig systems.lan of docs/rigs.json names the fault of the map for the kinds of the lab", () => {
     const text = readFileSync(fileURLToPath(new URL("../../../docs/rigs.json", import.meta.url)), "utf8");
     const rig = (JSON.parse(text) as { readonly rigs: readonly { readonly id: string; readonly runs?: readonly string[]; readonly cells: readonly { readonly fault: readonly string[] }[] }[] }).rigs.find((each) => each.id === "systems.lan");
     expect(rig?.runs).toEqual(["ci:fabric.yml"]);
-    expect(rig?.cells.flatMap((cell) => cell.fault).sort()).toEqual([...LAN_FAULTS].sort());
+    // The map of the rigs has no node loss in a fabric, because no node loses its power. Each kind of the lab is a partition there.
+    const named: Readonly<Record<LanFaultKind, string>> = { "host-cut": "partition", partition: "partition" };
+    expect(rig?.cells.flatMap((cell) => cell.fault)).toEqual([...new Set(LAN_FAULTS.map((kind) => named[kind]))]);
   });
 });

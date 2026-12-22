@@ -59,13 +59,13 @@ export const LAN_ROUTER = "router";
 const SWITCH = "switch";
 
 /** The kinds of the faults of a LAN lab. */
-export type LanFaultKind = "node-loss" | "partition";
+export type LanFaultKind = "host-cut" | "partition";
 
 /** Each kind of the faults of a LAN lab, in the order of the documentation. */
-export const LAN_FAULTS: readonly LanFaultKind[] = ["node-loss", "partition"];
+export const LAN_FAULTS: readonly LanFaultKind[] = ["host-cut", "partition"];
 
 /**
- * A fault of a LAN lab. `node-loss` takes each port of a host down, thus its guests lose each other too. `partition` cuts
+ * A fault of a LAN lab. `host-cut` takes each port of a host down, thus its guests lose each other too. `partition` cuts
  * the cable between a host and the switch, thus the guests of the host keep their own network inside the host.
  */
 export interface LanFault {
@@ -166,7 +166,7 @@ export type LanReach = Readonly<Record<string, readonly string[]>>;
  */
 export const lanReach = (lan: Lan, fault: LanFault | LanControl = { kind: "none" }): LanReach => {
   const cut = (name: string): boolean => fault.kind !== "none" && fault.host === name;
-  const lost = (name: string): boolean => fault.kind === "node-loss" && fault.host === name;
+  const lost = (name: string): boolean => fault.kind === "host-cut" && fault.host === name;
   const reaches = (from: LanGuest, to: LanGuest): boolean => {
     if (from.name === to.name || lost(from.host) || lost(to.host)) return false;
     if (from.network === to.network && from.host === to.host) return true;

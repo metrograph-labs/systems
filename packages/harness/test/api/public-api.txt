@@ -2806,7 +2806,7 @@ interface LanFault {
 }
 
 ### build/index.d.ts#LanFaultKind
-type LanFaultKind = "node-loss" | "partition";
+type LanFaultKind = "host-cut" | "partition";
 
 ### build/index.d.ts#LanGuest
 interface LanGuest {
