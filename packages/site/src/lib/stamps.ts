@@ -43,6 +43,9 @@ export const LIMIT_START = "2026-12-07T00:00:00Z";
 /** The workflow with the schedule of the lab. Its schedule meets the limit of 30 days. */
 export const LIMIT_WORKFLOW = ".github/workflows/cells.yml";
 
+/** The workflow with the schedule of the studies that do not fit in a round (own-refresh.ts of the cells). */
+export const OWN_WORKFLOW = ".github/workflows/studies.yml";
+
 const limit = (reason: string): DataLimit => ({ days: 30, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
 
 /** The reasons of the limits, from the first read of the 17 pages in SYS-101. */
@@ -106,12 +109,12 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
   "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
   "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
   "results/http": study(PINNED, file("http-2026-12-12.json")),
-  "results/r3": study(OWN_CODE, file("r3-2026-12-18.json")),
+  "results/r3": study({ ...OWN_CODE, workflow: OWN_WORKFLOW }, file("r3-2026-12-18.json")),
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
   "results/pg": study(PINNED, file("pg-2026-12-07.json")),
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-12.json")),
   "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
-  "results/mesh": study(PINNED, file("t15-2026-12-18.json")),
+  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
   "results/port-range": study(KERNEL, file("port-range-2026-12-12.json")),
 });
 
@@ -222,7 +225,7 @@ export function siteDataStamps(folder: string): DataStamps {
   ];
   return {
     schema: DATA_STAMP_SCHEMA,
-    pages: [homeStamp(folder), ...Object.entries(studiesOf(folder)).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: OWN_CODE })],
+    pages: [homeStamp(folder), ...Object.entries(studiesOf(folder)).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: { ...OWN_CODE, workflow: OWN_WORKFLOW } })],
   };
 }
 

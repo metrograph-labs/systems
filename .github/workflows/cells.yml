@@ -36,6 +36,7 @@
 # the new copy of each study of the round, and it uploads the copies as the artifact refresh.
 # Start a round by hand with this command.
 #   gh workflow run cells.yml -R metrograph-labs/systems -f selection=refresh-2 -f shards=8
+# The workflow Studies starts the selection refresh-r3 on 20 shards: the queue R3 (own-refresh.ts).
 # A dispatch that names no cells (no only, selection, pair or file) is the gate of a pull request: the
 # probe only. The queue starts this dispatch on each pull request that is behind main (SYS-118).
 # To run each cell of the catalogs, give -f only=. by name.
@@ -240,7 +241,7 @@ jobs:
           esac
           # SCHEDULED_CELLS in packages/cells/src/all.ts has the same names
           case "$SELECTION" in
-            ''|night|drills|refresh-[0-3]) ;;
+            ''|night|drills|refresh-[0-3]|refresh-r3) ;;
             *) echo "::error::no scheduled selection has the name $SELECTION"; exit 1 ;;
           esac
           if [ -n "$SELECTION" ] && [ "${ONLY:-.}" != "." ]; then

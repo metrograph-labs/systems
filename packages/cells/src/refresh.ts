@@ -76,11 +76,7 @@ export const REFRESHES: readonly Refresh[] = [
  * its shards and its week. The workflow Studies starts that plan. A test compares this list with that workflow, thus a
  * study cannot stay in the list when the workflow is there.
  */
-export const UNSCHEDULED: readonly Unscheduled[] = [
-  { page: "results/r3/index.html", needs: "the workflow Studies, which starts refresh-r3" },
-  { page: "results/kind/index.html", needs: "the workflow Studies, which starts refresh-kind and refresh-pulsar" },
-  { page: "results/mesh/index.html", needs: "the workflow Studies, which starts refresh-mesh" },
-];
+export const UNSCHEDULED: readonly Unscheduled[] = [];
 
 const DAY = 86_400_000;
 

@@ -5300,7 +5300,7 @@ The order of the work:
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
   - The step that starts `open-refresh.ts` is a change of `cells.yml` and `kind.yml`. Until these changes are on main, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
-- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. Their copies of 2026-12-18 reach 30 days on 2027-01-17. A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
+- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
   - The home page and `lab/detection` show the runs of four T01 cells, from the copy of `results/faults`. Thus they have the limit of 30 days.
   - The exporter `faults.ts` counts the firings of the timers of each cell. The page `results/timers` shows these counts from the first copy that has them.
@@ -5320,8 +5320,8 @@ The order of the work:
 - The stamp of the page of Kubernetes names two files, and each file has an age. Thus the cell of Pulsar gets a run too.
 - The runner of the kind catalogs fails for these selections when a record does not pin its programs. The runner of the cells did this before.
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
-- `UNSCHEDULED` holds the three pages until `studies.yml` is on main. A test fails when the two disagree.
-- `notes/workflow-studies.patch` has `studies.yml`, the export job of `kind.yml` and the pull request step of `cells.yml`. Apply it with `git apply` before 2027-01-17, the day when the first three copies reach their limit.
+- `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
+- By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
