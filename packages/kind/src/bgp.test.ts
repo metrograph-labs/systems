@@ -27,7 +27,7 @@ const local = (preStop: number): DrainPlan => ({ policy: "Local", preStop: s(pre
 const cluster = (preStop: number): DrainPlan => ({ policy: "Cluster", preStop: s(preStop) });
 
 /** This function makes the record that a prediction gives: a request each 100 ms, and three long responses of each pod. */
-const recordOf = (plan: DrainPlan, trigger: WithdrawTrigger): BgpRecord => {
+const drainRecord = (plan: DrainPlan, trigger: WithdrawTrigger): BgpRecord => {
   const preStopMs = plan.preStop.value * 1000;
   const { withdraw, refused, broken } = drainOf(plan, trigger);
   const withdrawn = withdraw === null ? null : withdraw.lo + 400;
@@ -81,19 +81,19 @@ describe("the record of a drain", () => {
   it("has no problem against its own prediction", () => {
     for (const plan of [local(0), local(5), cluster(0), cluster(5)])
       for (const trigger of WITHDRAW_TRIGGERS) {
-        expect(drainProblems(recordOf(plan, trigger), trigger)).toEqual([]);
-        expect(bgpRecordProblems(recordOf(plan, trigger))).toEqual([]);
+        expect(drainProblems(drainRecord(plan, trigger), trigger)).toEqual([]);
+        expect(bgpRecordProblems(drainRecord(plan, trigger))).toEqual([]);
       }
   });
 
   it("names the trigger of an announcer when the sleep is longer than the propagation", () => {
-    for (const trigger of WITHDRAW_TRIGGERS) expect(triggersOf(recordOf(local(5), trigger))).toEqual([trigger]);
+    for (const trigger of WITHDRAW_TRIGGERS) expect(triggersOf(drainRecord(local(5), trigger))).toEqual([trigger]);
     // with no sleep the two events are at one time, thus the record cannot tell them apart
-    expect(triggersOf(recordOf(local(0), "deletion"))).toEqual(WITHDRAW_TRIGGERS);
+    expect(triggersOf(drainRecord(local(0), "deletion"))).toEqual(WITHDRAW_TRIGGERS);
   });
 
   it("refuses each run that the law does not permit", () => {
-    const record = recordOf(local(5), "deletion");
+    const record = drainRecord(local(5), "deletion");
     const lost = { t: 8_000, ok: false, pod: null, message: "timeout" };
     const cut = { end: 9_900, ok: false, pod: "web-2", message: "ECONNRESET" };
     expect(bgpRecordProblems({ ...record, requests: [...record.requests, lost] })).toContain("deletion: a new connection failed at 8000 ms: timeout");
@@ -102,11 +102,11 @@ describe("the record of a drain", () => {
     expect(bgpRecordProblems({ ...record, streams: [...record.streams, { ...cut, pod: "web-1", ok: true }] })).toContain("deletion: a response of web-1 went to its end at 9900 ms, after the withdraw");
     expect(bgpRecordProblems({ ...record, withdrawn: null })).toContain("deletion: the route did not change");
     expect(bgpRecordProblems({ ...record, withdrawn: 3_500 })).toContain("deletion: the route changed at 3500 ms, not in 0 to 2000 ms");
-    expect(bgpRecordProblems({ ...recordOf(cluster(5), "stop"), withdrawn: 90 })).toContain("stop: the route changed at 90 ms, and the policy Cluster keeps it");
+    expect(bgpRecordProblems({ ...drainRecord(cluster(5), "stop"), withdrawn: 90 })).toContain("stop: the route changed at 90 ms, and the policy Cluster keeps it");
   });
 
   it("refuses a run that tests nothing", () => {
-    const record = recordOf(local(5), "stop");
+    const record = drainRecord(local(5), "stop");
     expect(bgpRecordProblems({ ...record, streams: [], requests: [] })).toEqual([
       "0 long responses came from the pod web-1, not 2 or more",
       "0 long responses came from the other pod, not 2 or more",
