@@ -5808,7 +5808,7 @@ The test: a property test shows that a restart touches only the failed node and 
 - **Shipped:**
 - **Links:**
 
-The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart` and `service.node.drain`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
+The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart`, `service.node.drain` and `service.graph.change`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
 
 The test: the propagation gate passes on each transport, and `captureTelemetry` shows one span for each call.
 
@@ -5840,16 +5840,20 @@ The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no me
 
 ### SYS-183 · A live change of the graph
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-179
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
 
 The test: a property test on random pairs of graphs. After the change, the running graph equals the new graph, and no node outside the difference restarted.
+
+**What is here.** The entry `/graph-live` of `@mark1russell7/service` operates a list of nodes with the types that the caller gives. `graphChange` gives the difference as data, and `liveGraph` applies it. Each step has a limit, and a refused graph touches no node. The property test holds the rule above. A second one holds the way back after a start that failed. `graphTelemetry` gives the metrics, the log entry and the spans of each change.
+
+**What is left.** `run()` still operates a description. The runner takes a live graph when it has the type registry (SYS-173), the lifecycle from the edges (SYS-175) and the restart rules (SYS-179). The change as a procedure comes with SYS-180.
 
 ### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
 

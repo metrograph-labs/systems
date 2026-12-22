@@ -11,6 +11,7 @@ import { statusLineJudge } from "./client/dial.ts";
 import * as channelEntry from "./channel.ts";
 import * as clockEntry from "./clock.ts";
 import * as graphEntry from "./graph.ts";
+import * as graphLiveEntry from "./graph-live.ts";
 import * as grpcEntry from "./grpc.ts";
 import * as heartbeatEntry from "./heartbeat.ts";
 import * as hostEntry from "./host.ts";
@@ -113,7 +114,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -536,6 +537,23 @@ describe("the graph entry: a page in a browser can import it", () => {
   });
 });
 
+describe("the live graph entry: the change of a graph that operates", () => {
+  it("loads no node: module and no other package outside the scope, and the root gives none of its functions", () => {
+    expect(reachAll("graph-live.ts")).toEqual([]);
+    expect(Object.keys(graphLiveEntry).sort()).toEqual(["graphChange", "graphLayers", "graphProblems", "liveGraph"]);
+    for (const name of Object.keys(graphLiveEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./graph-live"]).toBe("./src/graph-live.ts");
+    expect(manifest.publishConfig.exports["./graph-live"]).toEqual({ types: "./build/graph-live.d.ts", default: "./build/graph-live.js" });
+  });
+});
+
 describe("the rules entry: the drain rules as data, without kind and its Testcontainers (SYS-32)", () => {
   it("loads no module at run time: no Testcontainers, no node: module and no zod", () => {
     expect(reach("rules.ts")).toEqual({ files: ["rules.ts"], packages: [] });
@@ -631,7 +649,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -655,6 +673,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "diagnosisTelemetry",
       "errorTypeOf",
       "fallbackTelemetry",
+      "graphTelemetry",
       "loopErrorType",
       "loopMetrics",
       "runScope",
