@@ -4165,6 +4165,8 @@ No run is outside its schedule, thus no send was more than 50 ms late. The earli
 
 From this change, the line of an open-loop cell has the load verdict. Its latency has the p50, the p95, the p99 and the maximum of the arrivals of the counted runs, by the nearest rank. The budgets read 5 or more of these nights.
 
+**The ladder as a file.** `ladders/tenants.json` is the ladder of the reference service in the format `rigor-ladder/1`. Each rung has its limit of failed requests, and each rung with recovery drills also has their budgets. The value comes from `packages/cells/src/tenant-ladder.ts`, and a test holds the file equal to it. Thus a reader outside of this repository knows the rungs and the cells that hold them, with no code.
+
 ### SYS-104 · Remove the override of the service when the client release ships
 
 - **Status:** blocked
