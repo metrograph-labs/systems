@@ -12,6 +12,8 @@ import {
   GUESTS,
   hzOf,
   installArgs,
+  kernelPinOf,
+  type KernelPins,
   kernelUrl,
   LAB_GUEST,
   LIMIT_STATUS,
@@ -40,6 +42,32 @@ describe("the kernel of a guest", () => {
     const fragment = fragmentOf(readFileSync(new URL("../vm/kernel.config", import.meta.url), "utf8"), "1000");
     expect(fragment.length).toBeGreaterThan(100);
     expect(new Set(fragment).size).toBe(fragment.length);
+  });
+
+  it("leaves out only the options that a version does not have", () => {
+    expect(fragmentOf("CONFIG_A=y\nCONFIG_AB=y\nCONFIG_C=y\n", "100", ["CONFIG_A"])).toEqual(["CONFIG_AB=y", "CONFIG_C=y", "CONFIG_HZ_100=y"]);
+  });
+
+  it("pins two kernels of two series, and each option that a pin leaves out is an option of this tier", () => {
+    const pins = JSON.parse(readFileSync(new URL("../vm/linux.json", import.meta.url), "utf8")) as KernelPins;
+    const options = readFileSync(new URL("../vm/kernel.config", import.meta.url), "utf8");
+    const all = [pins, ...pins.others];
+    expect(all.length).toBeGreaterThan(1);
+    expect(new Set(all.map(({ version }) => version.split(".").slice(0, 2).join("."))).size).toBe(all.length);
+    expect(pins.without).toBeUndefined();
+    for (const { version, sha256, without = [] } of all) {
+      expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(fragmentOf(options, "1000", without)).toHaveLength(fragmentOf(options, "1000").length - without.length);
+    }
+  });
+
+  it("finds the pin of a version, and names the versions in the error", () => {
+    const pins: KernelPins = { version: "6.18.1", sha256: "a", others: [{ version: "6.12.1", sha256: "b", without: ["CONFIG_A"] }] };
+    expect(kernelPinOf(pins)).toBe(pins);
+    expect(kernelPinOf(pins, "")).toBe(pins);
+    expect(kernelPinOf(pins, "6.12.1").without).toEqual(["CONFIG_A"]);
+    expect(() => kernelPinOf(pins, "6.6.1")).toThrow("no kernel 6.6.1 in linux.json: the kernels are 6.18.1, 6.12.1");
   });
 
   it("names an option that left the final configuration", () => {

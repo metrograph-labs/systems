@@ -137,8 +137,32 @@ export const groupFileOf = (records: string, name: string): string => join(recor
 /** This function gives the address of the source of a kernel. */
 export const kernelUrl = (version: string): string => `https://cdn.kernel.org/pub/linux/kernel/v${version.split(".")[0]}.x/linux-${version}.tar.xz`;
 
-/** This function gives the lines that go over the default configuration: each option, and the HZ of the input. */
-export const fragmentOf = (options: string, hz: string): readonly string[] => [...options.split(/\r?\n/).filter((line) => line.startsWith("CONFIG_")), `CONFIG_HZ_${hz}=y`];
+/** One kernel of the file `vm/linux.json`: its version and the checksum of its source. */
+export interface KernelPin {
+  readonly version: string;
+  readonly sha256: string;
+  /** Each text is an option of `vm/kernel.config` that the source of this version does not have. The build leaves it out. */
+  readonly without?: readonly string[];
+}
+
+/** The kernels of the guests. The first pin is the kernel of the gate, and a dispatch can take one of the others. */
+export interface KernelPins extends KernelPin {
+  readonly others: readonly KernelPin[];
+}
+
+/** This function gives the pin of a version. An empty version is the kernel of the gate. An error names the versions of the file. */
+export const kernelPinOf = (pins: KernelPins, version: string = ""): KernelPin => {
+  const all: readonly KernelPin[] = [pins, ...pins.others];
+  const pin = all.find((each) => each.version === (version || pins.version));
+  if (pin === undefined) throw new Error(`no kernel ${version} in linux.json: the kernels are ${all.map((each) => each.version).join(", ")}`);
+  return pin;
+};
+
+/** This function gives the lines that go over the default configuration: each option of the version, and the HZ of the input. */
+export const fragmentOf = (options: string, hz: string, without: readonly string[] = []): readonly string[] => [
+  ...options.split(/\r?\n/).filter((line) => line.startsWith("CONFIG_") && !without.includes(line.split("=")[0] as string)),
+  `CONFIG_HZ_${hz}=y`,
+];
 
 /**
  * This function gives the lines of the fragment that are not in the final configuration. An option
@@ -467,13 +491,14 @@ export const outputOf = (file: string, args: readonly string[], cwd?: string): s
 };
 
 const buildKernel = (out: string, version: string, sum: string, hz: string): void => {
+  const pin = kernelPinOf(JSON.parse(readFileSync(join(VM_FOLDER, "linux.json"), "utf8")) as KernelPins, version);
   const source = mkdtempSync(join(tmpdir(), "linux-"));
   const archive = join(source, "linux.tar.xz");
   mustRun("curl", ["-fsSL", "-o", archive, kernelUrl(version)]);
   mustRun("sha256sum", ["-c", "-"], { input: `${sum}  ${archive}\n` });
   mustRun("tar", ["-xf", archive, "-C", source, "--strip-components=1"]);
   rmSync(archive);
-  const fragment = fragmentOf(readFileSync(join(VM_FOLDER, "kernel.config"), "utf8"), hz);
+  const fragment = fragmentOf(readFileSync(join(VM_FOLDER, "kernel.config"), "utf8"), hz, pin.without);
   writeFileSync(join(source, "fragment"), `${fragment.join("\n")}\n`);
   mustRun("make", ["-s", "defconfig", "kvm_guest.config"], { cwd: source });
   mustRun(join(source, "scripts/kconfig/merge_config.sh"), ["-m", ".config", "fragment"], { cwd: source });
