@@ -12,12 +12,11 @@ At most three items are in progress at one time. A score puts the items in order
 2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client.
 3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 starts with the metrics of the loops (#622), and the five loops follow on the core.
 
-SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
-- **SYS-145:** `vm-run.yml` finds its own commit in its OIDC token. A consumer then names the commit of this repository one time, and Renovate moves it.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
@@ -2832,7 +2831,7 @@ The work that is left:
 - The cells `EQ.1` to `EQ.7` have no record. A dispatch of the Cells workflow with `only: ^EQ[.]` gives the first one.
 - A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
 - The term "the latest departure after its law" of the copy checks the late slack of 2 ms.
-- The law of the ring has no cell. A veth has no ring, thus the cell needs a machine with a driver of a NIC.
+- The law of the ring has no cell. A veth has no ring, thus the cell needs a machine with a driver of a NIC. The guest of the VM tier is not that machine: a NIC that QEMU emulates has a ring but no wire with a rate. It takes each frame from the ring at once, and the law has the time of a frame on the wire. This text is an analysis, not a measurement.
 
 ### SYS-156 · The atlas: one visual for each part of a network, composed from records
 
@@ -3533,7 +3532,7 @@ The result (run 42114436730, 2026-11-05): each of the seven cells holds. Each ce
 
 ### SYS-75 · etcd: linearizable reads under a partition
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-73, D-CHECKER
 - **Started:** 2026-11-06
@@ -3564,6 +3563,8 @@ The four cells `LR` cut one member from the other members for 10 s. The client s
 A linearizable get needs a quorum of heartbeat acks, thus each get through the cut member fails. A serializable get reads the local store of the member. The other members elect a leader and accept puts, thus a get after a put reads the old value.
 
 A run is void when it has no operation of the cut member in the cut, or when the checker reaches its timeout.
+
+**What is left:** the first read of the four cells. One start of `cells.yml` by hand reads them, with `^LR[.]` in its input `only`.
 
 The cluster is a group of the harness and not three members in one container. In one namespace the members share the loopback device, thus a cut of one member needs a rule for each process. The groups of the harness already have the faults, and each part has its own namespace.
 
@@ -3699,10 +3700,10 @@ The table gives the median of each arm. For the two blackhole cells, each median
 
 ### SYS-82 · Each timer band at HZ 100, 250 and 1000, and on two kernels
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -3712,39 +3713,44 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 
 What is left:
 
-1. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
-2. A second kernel: its version and its checksum from kernel.org in `packages/harness/vm/linux.json` on a branch, then the same three starts.
-3. The name of the kernel versions in the machine documents, after the two reads.
+1. The patch `notes/vm-workflow.patch`. It gives `vm.yml` the input `kernel`, and three starts at three values of HZ then wait for each other. Without it, a third start removes the second start from the queue.
+2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
+3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
+4. The name of the kernel versions in the machine documents, after the two reads.
 
 ### SYS-83 · A power-off: the writes in the page cache
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-81
 - **Started:** 2026-12-22
-- **Shipped:**
-- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
+- **Shipped:** 2026-12-22
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84), [#827](https://github.com/metrograph-labs/systems/pull/827)
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
 The arm `e4` of `vm.yml` cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary. The first reads of the power-off and of the failed fsync held each prediction.
 
-**What is left:** the same faults for etcd and MongoDB, and a power-off of one member of a replicated group. That fault needs a second guest.
+The code of the rest is ready from 2026-12-22. Etcd and MongoDB get the same faults. A power-off also stops one member of a group of etcd and of Redis, in a second guest.
+
+Each prediction held in the first read of those rows, [run 51075326832](https://github.com/metrograph-labs/systems/actions/runs/51075326832).
 
 ### SYS-84 · A step of a clock: leases and locks
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-81
 - **Started:** 2026-12-22
-- **Shipped:**
-- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
+- **Shipped:** 2026-12-22
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84), [#827](https://github.com/metrograph-labs/systems/pull/827)
 
 Each VM has its own clock, thus a cell can step one clock forward or back. The cells extend SYS-73 from a paused holder to a holder with a wrong clock. The question is which systems depend on a real-time clock for safety.
 
 The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back by 5 s, with a control of no step. A lease of Redis and a lease row of PostgreSQL depend on the wall clock, and a lease of etcd does not. The first read held each prediction.
 
-**What is left:** a step on one member of a group, where the other members keep their clocks. That fault needs a second guest.
+The step on one member of a group is ready from 2026-12-22: the other member keeps its clock in a second guest.
+
+Each prediction held in the first read of that step, [run 51075326832](https://github.com/metrograph-labs/systems/actions/runs/51075326832).
 
 ### SYS-85 · k3s on VMs: the loss of a node
 
@@ -4021,12 +4027,12 @@ In the guest of the VM tier, the build of the harness image stopped at one test 
 
 ### SYS-145 · `vm-run.yml` finds its own commit
 
-- **Status:** later
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-136
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#817](https://github.com/metrograph-labs/systems/pull/817)
 
 A consumer of `vm-run.yml` names one commit of this repository two times: in the line `uses:` of its job and in the input `harness`. Renovate moves the pin of the line `uses:` and keeps the input. Then the guest operates the code of the tier of one commit under the workflow of a different commit, and no check sees it.
 
@@ -4036,7 +4042,7 @@ A consumer of `vm-run.yml` names one commit of this repository two times: in the
 - **The callers.** Each job that uses `vm-run.yml` grants `id-token: write`. `vm-run-test.yml` grants it in the same change.
 - **The stopgap.** Until this item ships, a consumer turns off the Renovate updates of its pin of this repository. After it ships, the consumer grants the permission and removes the input and the rule. Then Renovate moves the one pin.
 
-The test: one job of `vm-run-test.yml` gives a wrong commit in the input `harness`, and the job stops with the two commits in the error. The test of SYS-136 operates with no input `harness`.
+The test: one job of `vm-run-test.yml` gives a wrong commit in the input `harness`, and the job stops with the two commits in the error. The test of SYS-136 operates with no input `harness`. The two jobs passed in [run 51027481491](https://github.com/metrograph-labs/systems/actions/runs/51027481491).
 
 ### SYS-114 · A Proxmox VE guest: a real API for the provider of runner-dispatch
 
@@ -4056,7 +4062,12 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **The guest is data (2026-12-22).** `Guest` in `src/vm.ts` gives the Dockerfile of the disk, the source of the kernel and the command that tells when the guest is ready. `GUESTS` holds the guest of SYS-81, and its argv of QEMU does not change. A guest can also take the kernel and the initrd that the packages of its disk install in `/boot`. The command `root` takes the name of the guest and writes it beside the disk.
 
-**What is left.** The Dockerfile of Proxmox VE, with the digest of its base image and the version of each package. Then its value in `GUESTS`, a job that boots it on a runner with KVM, and the test of the provider with its fault cell. No run used the kernel of a disk at this time.
+**The guest `proxmox` (2026-12-22).** `vm/Dockerfile.proxmox` pins the digest of its base image, the key of the repository, and the version of each package of Proxmox that the API operates. The disk has one kernel, 7.0.14-36. In that guest, `vm/proxmox-guest.ts` makes a token, then it makes, starts, stops and removes one machine. Each request goes through port 8006. The machine operates in the emulation of QEMU.
+
+**What is left.** No run built or booted this guest at this time.
+
+1. The patch `notes/vm-workflow.patch`. It gives `vm-run.yml` the input `guest` and adds the job `proxmox` to `vm-run-test.yml`. The first run of that job tests the disk, the boot and the API.
+2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer
 
@@ -4236,7 +4247,9 @@ The unit tests do not start the labs of harness and kind. The containers and the
 
 **The runs.** Two jobs upload their raw coverage: the lab test of the harness in Cells, and the capture of Cilium in Kind. The two jobs are tests and not measurements. The cells of Kind stay with no coverage, because the coverage makes the code slower and a cell measures times.
 
-**What is left.** The change of the two workflows goes in first. Then one run of each gives the first merged figures.
+**The first lab reports (2026-12-22).** The workflow change is on `main` from [#817](https://github.com/metrograph-labs/systems/pull/817). One run of each workflow uploaded its raw coverage: [Cells](https://github.com/metrograph-labs/systems/actions/runs/51027481294) and [Kind](https://github.com/metrograph-labs/systems/actions/runs/51027481065).
+
+**What is left.** The patch `notes/coverage-workflow.patch` adds a step to the two jobs. It operates the unit tests with coverage at the same commit, and it writes the merged figures to the summary of the run. The first run with that step gives the figures.
 
 ### SYS-127 · The errors of an image build show in each lab
 
@@ -5000,7 +5013,7 @@ A hash of the data comes before the service starts, because a service writes. Th
 
 ### SYS-97 · A third size of a restore
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-08

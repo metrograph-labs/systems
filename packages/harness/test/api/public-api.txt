@@ -3807,6 +3807,7 @@ interface VmArm {
   readonly boot: VmBoot | null;
   readonly records: readonly VmCellRecord[];
   readonly faults?: VmFaults | null;
+  readonly group?: VmGroup | null;
 }
 
 ### build/index.d.ts#VmBoot
@@ -3817,7 +3818,7 @@ interface VmBoot {
 }
 
 ### build/index.d.ts#VmCase
-type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase;
+type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase;
 
 ### build/index.d.ts#VmCellRecord
 interface VmCellRecord {

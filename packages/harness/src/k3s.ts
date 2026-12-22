@@ -4,7 +4,7 @@ import { Agent, request } from "node:https";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { cutPower, isAlive, mustRun, outputOf, pidOf, pipeTo, qemuArgs, sshArgs, statusOf, type GuestNode } from "./vm.ts";
+import { LINKED_CPUS, cutPower, isAlive, linkedNode, mustRun, outputOf, pidOf, pipeTo, qemuArgs, sshArgs, statusOf, type GuestNode } from "./vm.ts";
 
 /**
  * This file operates the k3s rung of layer E4 (SYS-85). Two guests of QEMU boot the pinned kernel of the VM tier: a
@@ -97,8 +97,6 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 /** This function gives the address of the k3s binary of a release. */
 export const k3sUrl = (version: string): string => `https://github.com/k3s-io/k3s/releases/download/${encodeURIComponent(version)}/k3s`;
 
-const CPUS = 2;
-const MEMORY = "5G";
 const LINK_PORT = 47_001;
 /** This port of the runner goes to the API server in the server guest. */
 const API_PORT = 16_443;
@@ -117,19 +115,8 @@ const SETTLE_LIMIT_MS = 300_000;
 const POLL_MS = 250;
 const CONTROLLER_TAINTS = new Set(["node.kubernetes.io/unreachable", "node.kubernetes.io/not-ready"]);
 
-const nodeOf = (name: "server" | "agent", sshPort: number, mode: "listen" | "connect", mac: string): GuestNode => ({
-  name,
-  drive: `${name}.qcow2`,
-  console: `${name}.console.log`,
-  pid: `${name}.pid`,
-  memory: MEMORY,
-  sshPort,
-  ...(name === "server" ? { forwards: [[API_PORT, 6443]] as const } : {}),
-  link: { mode, port: LINK_PORT, mac },
-});
-
-const SERVER = nodeOf("server", 2223, "listen", "52:54:00:00:01:01");
-const AGENT = nodeOf("agent", 2224, "connect", "52:54:00:00:01:02");
+const SERVER = linkedNode("server", 2223, { mode: "listen", port: LINK_PORT, mac: "52:54:00:00:01:01" }, [[API_PORT, 6443]]);
+const AGENT = linkedNode("agent", 2224, { mode: "connect", port: LINK_PORT, mac: "52:54:00:00:01:02" });
 
 /** This function gives the argv of ssh for one shell line in a guest. The shell of the guest reads the line. */
 const remote = (out: string, node: GuestNode, line: string): readonly string[] => sshArgs(out, [line], node.sshPort);
@@ -286,7 +273,7 @@ const until = async <T>(limitMs: number, pollMs: number, probe: () => Promise<T 
 
 /** This function starts QEMU for one node, and waits for the first reply of ssh. */
 const boot = async (out: string, node: GuestNode): Promise<K3sBoot> => {
-  mustRun("qemu-system-x86_64", qemuArgs(out, CPUS, node));
+  mustRun("qemu-system-x86_64", qemuArgs(out, LINKED_CPUS, node));
   const started = Date.now();
   while (statusOf("ssh", remote(out, node, "true"), { silent: true }) !== 0) {
     if (Date.now() - started >= BOOT_LIMIT_MS) {

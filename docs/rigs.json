@@ -52,7 +52,7 @@
       ]
     },
     {
-      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },
         { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error"], "layer": ["disk"], "load": ["idle"] },

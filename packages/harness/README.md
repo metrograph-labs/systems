@@ -40,13 +40,13 @@ Each command is an argv array.
 
 ### A lab in a guest
 
-The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on. A guest is data: `GUESTS` in `src/vm.ts` gives its Dockerfile, the source of its kernel and the command that tells when it is ready.
+The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on. A guest is data: `GUESTS` in `src/vm.ts` gives its Dockerfile, the source of its kernel and the command that tells when it is ready. The guest `lab` operates the cells. The guest `proxmox` operates Proxmox VE 9 on the kernel of its packages, and `vm/proxmox-guest.ts` takes one machine through its life on that API. No run booted the guest `proxmox` at this time.
 
 `runCells` in that file is the one command of the cells for the runner and for a guest. Rule 3 of that document pairs the two in one job. A guest cannot read its runner, thus the runner gives its host in `LAB_RUNNER`. `substrateHere` writes E4 with that cloud and image, and with the kernel and HZ of the guest. A run also records `steal`, the share of the CPU that the host took (`stealShare`). A guest sees only the host above it, thus this number does not show the layer below a hosted runner.
 
 The command `run` of `src/vm.ts` and the workflow `vm-run.yml` operate one command of another repository in the guest (SYS-136). The guest copies a folder of the caller to `/work`, with no `node_modules`, and installs it from its lockfile. The argv starts in `/work` when Docker is ready. It writes its output to `/out`, and `/out` comes back to the runner, also after a failure.
 
-After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`.
+After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`. Its list `others` pins the second kernel of the timer bands.
 
 ### The gate of the VM tier
 
@@ -58,21 +58,25 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | idle blackhole | Each run ends with `ETIMEDOUT`. The median of the times is from 11.0 s to 12.0 s. |
 | in-flight blackhole | Each run ends with `ETIMEDOUT` from 5.9 s to 6.5 s after the fault. |
 | stall of 1 s | Each run gets its answer from 1.5 s to 1.9 s after the fault. |
-| power-off, a server that flushes before its reply | Redis with `appendfsync always` and PostgreSQL with `synchronous_commit` on lose no acknowledged write. |
-| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, and 1.5 s or less for `synchronous_commit` off. |
-| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no` and for `fsync` off. |
-| failed fsync | The two servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
+| power-off, a server that flushes before its reply | Redis with `appendfsync always`, PostgreSQL with `synchronous_commit` on, etcd and MongoDB with `j: true` lose no acknowledged write. |
+| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, 1.5 s or less for `synchronous_commit` off, and 1 s or less for `j: false`. |
+| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no`, for `fsync` off and for `--unsafe-no-fsync` of etcd. |
+| failed fsync | The four servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
 | step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
+| power-off of one member of a group | etcd loses no acknowledged write, and it acknowledges a write again in 0.8 s to 5 s. The replica of Redis misses 0.5 s of writes or less. A primary with `appendfsync no` returns with a loss of 5 s or more, and its replica then has the same loss. |
+| step of the clock of one member | A lease of etcd holds 10 s with no election, also when the clock of the leader steps. A lease in the primary of Redis holds 10 s. A read of the replica shows the lease as free after a step forward. |
 
 A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` and `VM_GUEST_FAULTS` name the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
 
-The last five rows need the kernel of the guest. `src/vm-faults.ts` applies them after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
+The rows from the power-off need the kernel of the guest. `src/vm-faults.ts` applies the first five after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
 
-- **The power-off** is SIGKILL to QEMU while six servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
+- **The power-off** is SIGKILL to QEMU while ten servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
 - **The failed fsync** comes from `dm-flakey`, a target of the device mapper that fails each write of its device.
 - **The step of the clock** is a new wall time in the guest. The monotonic clock of the guest measures each lease.
 
 The record `<arm>.faults.json` (format `harness-vm-faults/1`) keeps the count and the age of the lost writes, and the time of each lease. `vm/servers.json` pins the images of the servers.
+
+The last two rows need a second guest. `src/vm-group.ts` applies them after the faults of the first guest, and `vm/group-guest.ts` is its side in the two guests. The guest `base` keeps its power and its clock, and the guest `fault` gets each fault. The record is `<arm>.group.json` (format `harness-vm-group/1`).
 
 ### The k3s rung
 

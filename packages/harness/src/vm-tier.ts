@@ -4,6 +4,7 @@ import type { Cell, Run } from "./cell.ts";
 import type { Manifest } from "./lab.ts";
 import { measure, type Outcome } from "./observe.ts";
 import type { VmFaults, VmLeaseSystem, VmLoss } from "./vm-faults.ts";
+import type { VmGroup, VmGroupLeaseSystem, VmGroupSubject } from "./vm-group.ts";
 import type { VmBoot } from "./vm.ts";
 
 /**
@@ -16,6 +17,10 @@ import type { VmBoot } from "./vm.ts";
  * After the cells, the arm applies the faults that need the kernel of the guest (`vm-faults.ts`). A loss case examines
  * the acknowledged writes of one server after a power-off or a failed fsync. A lease case examines the time that a
  * lease holds when the wall clock steps.
+ *
+ * Then the arm applies a power-off and a step of the clock to one member of a group in a second guest (`vm-group.ts`).
+ * A group-loss case examines one side of the group. A group-stall case examines the time with no acknowledgement. A
+ * group-lease case examines a lease while the clock of the other guest steps.
  */
 
 /** The kinds of fault that the cells of the arm apply in the guest. */
@@ -50,6 +55,8 @@ export interface VmArm {
   readonly records: readonly VmCellRecord[];
   /** This value is the record of the faults of the guest, or null when the arm has none. */
   readonly faults?: VmFaults | null;
+  /** This value is the record of the faults of a group in two guests, or null when the arm has none. */
+  readonly group?: VmGroup | null;
 }
 
 /** The control case: the guest operates the pinned kernel, boots in its time, and the host takes little of its CPU. */
@@ -109,8 +116,36 @@ export interface VmLeaseCase {
   readonly heldMs: readonly [number, number];
 }
 
+/** A group-loss case: the acknowledged writes that one side of a group does not have after a power-off of the other guest. */
+export interface VmGroupLossCase extends Pick<VmLossCase, "name" | "runsMin" | "ackedMin" | "lostMs"> {
+  readonly kind: "group-loss";
+  readonly subject: VmGroupSubject;
+  /** `without` is the side that stays, while the other guest is off. `base` and `fault` are the two sides after the return. */
+  readonly side: "without" | "base" | "fault";
+}
+
+/** A group-stall case: the longest time with no acknowledgement of etcd after the power-off of its leader. */
+export interface VmGroupStallCase {
+  readonly kind: "group-stall";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly stallMs: readonly [number, number];
+}
+
+/** A group-lease case: the time that a lease holds when the clock of the other guest steps. */
+export interface VmGroupLeaseCase {
+  readonly kind: "group-lease";
+  readonly name: string;
+  readonly system: VmGroupLeaseSystem;
+  readonly stepMs: number;
+  readonly runsMin: number;
+  readonly heldMs: readonly [number, number];
+  /** With this value, the raft term of etcd stays: the step of the clock of the leader gives no election. */
+  readonly sameTerm?: true;
+}
+
 /** One case of the self-test of the VM tier. */
-export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase;
+export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase;
 
 /** The measured step of the clock can differ from the step of the case by this time, in ms. */
 const STEP_TOLERANCE_MS = 100;
@@ -176,7 +211,7 @@ const ms = ([low, high]: readonly [number, number]): string => `${low} ms to ${h
 
 const faultsOf = (arm: VmArm): VmFaults | string => arm.faults ?? "the arm has no record of the faults of the guest";
 
-const oneLossProblems = (loss: VmLoss, expected: VmLossCase): string[] => {
+const oneLossProblems = (loss: VmLoss, expected: Pick<VmLossCase, "ackedMin" | "lostMs" | "lastAckMaxMs">): string[] => {
   const problems: string[] = [];
   if (loss.acked < expected.ackedMin) problems.push(`has ${loss.acked} acknowledged writes, not ${expected.ackedMin} or more`);
   if (expected.lostMs === "none") {
@@ -218,6 +253,42 @@ const leaseProblems = (arm: VmArm, expected: VmLeaseCase): string[] => {
   return problems;
 };
 
+const fewProblems = (count: number, runsMin: number, what: string): string[] => (count >= runsMin ? [] : [`the arm has ${count} ${what}, not ${runsMin} or more`]);
+
+const groupProblems = (group: VmGroup, expected: VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase): string[] => {
+  switch (expected.kind) {
+    case "group-loss":
+      return [
+        ...fewProblems(group.powerOffs.length, expected.runsMin, "power-offs of a member"),
+        ...group.powerOffs.flatMap((run) => {
+          const loss = run[expected.side].find((each) => each.subject === expected.subject);
+          const found = loss === undefined ? [`has no writes of ${expected.subject}`] : oneLossProblems(loss, expected);
+          return found.map((problem) => `the run ${run.index} ${problem}`);
+        }),
+      ];
+    case "group-stall":
+      return [
+        ...fewProblems(group.powerOffs.length, expected.runsMin, "power-offs of a member"),
+        ...group.powerOffs.flatMap((run) => (inRange(run.stallMs, expected.stallMs) ? [] : [`the run ${run.index} had no acknowledgement for ${run.stallMs} ms, not ${ms(expected.stallMs)}`])),
+      ];
+    case "group-lease": {
+      const runs = group.clockSteps.filter((step) => step.stepMs === expected.stepMs);
+      return [
+        ...fewProblems(runs.length, expected.runsMin, `steps of ${expected.stepMs} ms of a member`),
+        ...runs.flatMap((run) => {
+          const held = run.leases.find((lease) => lease.system === expected.system)?.heldMs ?? null;
+          const [before, after] = run.terms;
+          return [
+            ...(Math.abs(run.measuredMs - expected.stepMs) <= STEP_TOLERANCE_MS ? [] : [`the clock of the run ${run.index} stepped ${run.measuredMs} ms, not ${expected.stepMs} ms`]),
+            ...(held === null ? [`the lease of ${expected.system} of the run ${run.index} did not end`] : inRange(held, expected.heldMs) ? [] : [`the lease of the run ${run.index} held ${held} ms, not ${ms(expected.heldMs)}`]),
+            ...(expected.sameTerm === undefined || before === after ? [] : [`the run ${run.index} had an election: the term went from ${before} to ${after}`]),
+          ];
+        }),
+      ];
+    }
+  }
+};
+
 const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
   switch (expected.kind) {
     case "control":
@@ -228,6 +299,10 @@ const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
       return lossProblems(arm, expected);
     case "lease":
       return leaseProblems(arm, expected);
+    case "group-loss":
+    case "group-stall":
+    case "group-lease":
+      return arm.group == null ? ["the arm has no record of the faults of a group"] : groupProblems(arm.group, expected);
   }
 };
 

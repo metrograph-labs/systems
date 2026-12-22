@@ -6,9 +6,10 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Cell, KernelRecord, ProbeEvent, Run } from "./cell.ts";
 import { measure } from "./observe.ts";
 import type { Substrate } from "./substrate.ts";
-import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, type VmBoot } from "./vm.ts";
+import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, groupFileOf, type VmBoot } from "./vm.ts";
 import { VM_CLOCK_STEPS, VM_FAULTS_FORMAT, VM_FAULT_PLAN, VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmFaults, type VmLeaseSystem, type VmLoss } from "./vm-faults.ts";
-import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
+import { VM_GROUP_FORMAT, VM_GROUP_LEASE_SYSTEMS, VM_GROUP_PLAN, VM_GROUP_SUBJECTS, type VmGroup, type VmGroupLeaseSystem, type VmGroupSubject } from "./vm-group.ts";
+import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmGroupLeaseCase, type VmGroupLossCase, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
 
 /**
  * The gate of the VM tier, opt-in: `HARNESS_VM=1`. It needs KVM and QEMU, thus only the workflow `vm.yml` starts it,
@@ -70,14 +71,67 @@ const GUEST_CASES: readonly VmCase[] = [
   powerOffCase("postgres-on", "PostgreSQL with synchronous_commit on loses no acknowledged write", "none"),
   // Redis asks for an fsync each second, and a slow fsync can hold the next write for one second more (aof.c of 7.4).
   powerOffCase("redis-everysec", "Redis with appendfsync everysec loses 2.5 s of writes or less", [0, 2_500]),
+  powerOffCase("etcd-fsync", "etcd loses no acknowledged write", "none"),
+  powerOffCase("mongodb-journal", "MongoDB with j: true loses no acknowledged write", "none"),
+  // The journal flusher of MongoDB writes each 100 ms (commitIntervalMs). The rest is the time of one flush on a busy disk.
+  powerOffCase("mongodb-async", "MongoDB with j: false loses 1 s of writes or less", [0, 1_000]),
   // The WAL writer flushes in three times wal_writer_delay or less: 600 ms. The rest is the margin of the runner.
   powerOffCase("postgres-async", "PostgreSQL with synchronous_commit off loses 1.5 s of writes or less", [0, 1_500]),
   // Linux writes a dirty page back after 30 s, and the writers write for 12 s. These cases show that the page cache was lost.
   powerOffCase("redis-no", "Redis with appendfsync no loses 5 s of writes or more", [5_000, 14_000]),
   powerOffCase("postgres-no-fsync", "PostgreSQL with fsync off loses 5 s of writes or more", [5_000, 14_000]),
+  powerOffCase("etcd-no-fsync", "etcd with --unsafe-no-fsync loses 5 s of writes or more", [5_000, 14_000]),
   fsyncCase("redis-always", "Redis with appendfsync always acknowledges no write after it, and loses none"),
   fsyncCase("postgres-on", "PostgreSQL with synchronous_commit on acknowledges no write after it, and loses none"),
+  fsyncCase("etcd-fsync", "etcd acknowledges no write after it, and loses none"),
+  fsyncCase("mongodb-journal", "MongoDB with j: true acknowledges no write after it, and loses none"),
   ...VM_CLOCK_STEPS.flatMap((stepMs) => (["redis", "postgres", "etcd"] as const).map((system) => leaseCase(system, stepMs))),
+];
+
+/** A power-off of the guest that has the leader of etcd and each primary of Redis, as one side of the group shows it. */
+const groupLossCase = (subject: VmGroupSubject, side: VmGroupLossCase["side"], says: string, lostMs: VmGroupLossCase["lostMs"]): VmGroupLossCase => ({
+  kind: "group-loss",
+  name: `a power-off of a member: ${says}`,
+  subject,
+  side,
+  runsMin: VM_GROUP_PLAN.powerOffs,
+  ackedMin: 100,
+  lostMs,
+});
+
+/** The replica of Redis tells a lease with its own clock. The other two systems tell it with a clock that did not step. */
+const groupLeaseCase = (system: VmGroupLeaseSystem, stepMs: number): VmGroupLeaseCase => {
+  const ends = system === "redis-replica" && stepMs > 0 ? VM_STEP_AFTER_MS : VM_LEASE_TTL_MS;
+  // The clocks of two guests differ by 1 s or less, because each one starts from a clock with full seconds. The step comes
+  // some seconds after its wait of 2 s, because ssh and Node start first. The margin of each other lease is the margin of one guest.
+  const heldMs: VmGroupLeaseCase["heldMs"] = system !== "redis-replica" ? [ends - 100, ends + 1_000] : stepMs > 0 ? [ends - 100, ends + 5_000] : [ends - 1_100, ends + 1_000];
+  return {
+    kind: "group-lease",
+    name: `a step of the clock of a member of ${stepMs} ms: the lease of ${system} holds for ${ends / 1_000} s${system === "redis-replica" && stepMs > 0 ? " or some seconds more" : ""}`,
+    system,
+    stepMs,
+    runsMin: VM_GROUP_PLAN.clockRounds,
+    heldMs,
+    ...(system === "etcd-group" ? { sameTerm: true } : {}),
+  };
+};
+
+const GROUP_CASES: readonly VmCase[] = [
+  groupLossCase("etcd-group", "without", "the two other members of etcd have each acknowledged write", "none"),
+  groupLossCase("etcd-group", "base", "etcd has each acknowledged write after the return", "none"),
+  groupLossCase("etcd-group", "fault", "the returned member of etcd has each acknowledged write", "none"),
+  // A follower starts an election after 1 s to 2 s with no heartbeat, in ticks of 100 ms. The last heartbeat is 100 ms old
+  // or less at the power-off. The write in flight ends at its limit of 500 ms. A split vote gives one more election time.
+  { kind: "group-stall", name: "a power-off of a member: etcd acknowledges a write again in 0.8 s to 5 s", runsMin: VM_GROUP_PLAN.powerOffs, stallMs: [800, 5_000] },
+  // Redis acknowledges a write before its replica has it, thus the replica can miss the last writes at each setting.
+  groupLossCase("redis-group-always", "without", "the replica of Redis misses 0.5 s of writes or less", [0, 500]),
+  groupLossCase("redis-group-always", "fault", "a primary of Redis with appendfsync always returns with each acknowledged write", "none"),
+  groupLossCase("redis-group-always", "base", "its replica gets each acknowledged write back", "none"),
+  groupLossCase("redis-group-no", "without", "the replica of a primary with appendfsync no misses 0.5 s of writes or less", [0, 500]),
+  groupLossCase("redis-group-no", "fault", "a primary of Redis with appendfsync no returns with 5 s of writes or more lost", [5_000, 14_000]),
+  // The replica takes the data of its primary, thus it deletes the writes that only the replica had.
+  groupLossCase("redis-group-no", "base", "its replica loses the same writes after the return", [5_000, 14_000]),
+  ...VM_CLOCK_STEPS.flatMap((stepMs) => VM_GROUP_LEASE_SYSTEMS.map((system) => groupLeaseCase(system, stepMs))),
 ];
 
 /**
@@ -133,6 +187,7 @@ const SELF_TEST: readonly VmCase[] = [
     each: [1.5, 1.9],
   },
   ...GUEST_CASES,
+  ...GROUP_CASES,
 ];
 
 const s = (value: number) => ({ value, unit: "s" });
@@ -273,7 +328,7 @@ const cellRecordFixture = (name: string, run: Run, count = 11): VmCellRecord => 
 const BOOT: VmBoot = { format: VM_BOOT_FORMAT, ms: 7_000, kernel: PINNED };
 
 /** The losses of each server as the guest gives them, in ms before the power-off. */
-const LOST_MS: Readonly<Record<string, number>> = { "redis-always": 0, "postgres-on": 0, "redis-everysec": 640, "postgres-async": 210, "redis-no": 11_990, "postgres-no-fsync": 11_990 };
+const LOST_MS: Readonly<Record<string, number>> = { "redis-always": 0, "postgres-on": 0, "redis-everysec": 640, "postgres-async": 210, "redis-no": 11_990, "postgres-no-fsync": 11_990, "etcd-fsync": 0, "etcd-no-fsync": 11_990, "mongodb-journal": 0, "mongodb-async": 90 };
 const lossFixture = (subject: string, more: Partial<VmLoss> = {}): VmLoss => {
   const lostMs = LOST_MS[subject]!;
   return { subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: lostMs / 10, lostMs: lostMs === 0 ? null : lostMs, tail: true, repaired: false, error: null, ...more };
@@ -296,9 +351,38 @@ const NO_OP_FAULTS: VmFaults = {
   fsyncFails: FAULTS.fsyncFails.map((run) => ({ ...run, losses: run.losses.map((loss) => ({ ...loss, lastAckMs: 4_990 })) })),
   clockSteps: FAULTS.clockSteps.map((run) => ({ ...run, measuredMs: 0.1, leases: run.leases.map((lease) => ({ ...lease, heldMs: heldFixture(lease.system, 0) })) })),
 };
+const groupLosses = (lost: Readonly<Record<VmGroupSubject, number>>): readonly VmLoss[] =>
+  VM_GROUP_SUBJECTS.map((subject) => ({ subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: Math.ceil(lost[subject] / 10), lostMs: lost[subject] === 0 ? null : lost[subject], tail: true, repaired: false, error: null }));
+const groupHeld = (system: VmGroupLeaseSystem, stepMs: number): number => (system === "etcd-group" ? 10_310 : system === "redis-replica" && stepMs > 0 ? 3_140 : 10_030);
+const GROUP: VmGroup = {
+  format: VM_GROUP_FORMAT,
+  error: null,
+  boots: [BOOT, BOOT],
+  powerOffs: times(VM_GROUP_PLAN.powerOffs, (index) => ({
+    index,
+    bootMs: 7_000,
+    stallMs: 1_830,
+    without: groupLosses({ "etcd-group": 0, "redis-group-always": 2, "redis-group-no": 0 }),
+    base: groupLosses({ "etcd-group": 0, "redis-group-always": 0, "redis-group-no": 11_990 }),
+    fault: groupLosses({ "etcd-group": 0, "redis-group-always": 0, "redis-group-no": 11_990 }),
+  })),
+  clockSteps: times(VM_GROUP_PLAN.clockRounds, (index) => index).flatMap((index) =>
+    VM_CLOCK_STEPS.map((stepMs) => ({ index, stepMs, measuredMs: stepMs - 0.4, terms: [4, 4] as const, leases: VM_GROUP_LEASE_SYSTEMS.map((system) => ({ system, heldMs: groupHeld(system, stepMs) })) })),
+  ),
+};
+/** The faults of a group that did nothing: the leader stayed, no side lost a write, and the clock did not step. */
+const NO_OP_GROUP: VmGroup = {
+  ...GROUP,
+  powerOffs: GROUP.powerOffs.map((run) => {
+    const none = groupLosses({ "etcd-group": 0, "redis-group-always": 0, "redis-group-no": 0 });
+    return { ...run, stallMs: 24, without: none, base: none, fault: none };
+  }),
+  clockSteps: GROUP.clockSteps.map((run) => ({ ...run, measuredMs: 0.1, leases: run.leases.map(({ system }) => ({ system, heldMs: groupHeld(system, 0) })) })),
+};
 const armOf = (noOp: string | null = null): VmArm => ({
   boot: BOOT,
   faults: FAULTS,
+  group: GROUP,
   records: Object.entries(RUNS).map(([name, runs]) => cellRecordFixture(name, name === noOp ? runs.noOp : runs.real)),
 });
 const caseOf = (name: string): VmCase => SELF_TEST.find((each) => each.kind === "fault" && each.cell === name)!;
@@ -319,7 +403,7 @@ describe("the gate of the VM tier", () => {
   it("refuses a void arm: no boot record, or no record of a cell", () => {
     expect(vmArmProblems({ boot: null, records: [] }, SELF_TEST)).toEqual([
       `${CONTROL.name}: the arm has no boot record: the guest did not boot`,
-      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of ${each.kind === "fault" ? `the cell ${each.cell}` : "the faults of the guest"}`),
+      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of ${each.kind === "fault" ? `the cell ${each.cell}` : each.kind.startsWith("group-") ? "the faults of a group" : "the faults of the guest"}`),
     ]);
   });
 
@@ -349,12 +433,15 @@ describe("the gate of the VM tier", () => {
   it("refuses a power-off, a failed fsync and a step of the clock that did nothing", () => {
     const problems = vmArmProblems({ ...armOf(), faults: NO_OP_FAULTS }, GUEST_CASES);
     const failed = GUEST_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
-    // a server that promises each write passes a power-off that did nothing: the two servers with no fsync show the power-off
+    // a server that promises each write passes a power-off that did nothing: the three servers with no fsync show the power-off
     expect(failed.filter((each) => each.kind === "loss").map((each) => `${each.fault} ${each.subject}`)).toEqual([
       "disk-lose-unsynced redis-no",
       "disk-lose-unsynced postgres-no-fsync",
+      "disk-lose-unsynced etcd-no-fsync",
       "disk-fsync-error redis-always",
       "disk-fsync-error postgres-on",
+      "disk-fsync-error etcd-fsync",
+      "disk-fsync-error mongodb-journal",
     ]);
     // each step that is not the control fails for the three systems, also for etcd
     expect(failed.filter((each) => each.kind === "lease").map((each) => `${each.stepMs} ${each.system}`)).toEqual(
@@ -374,11 +461,46 @@ describe("the gate of the VM tier", () => {
     expect(vmArmProblems(armWith({ acked: 0 }), GUEST_CASES)).toEqual([`${each.name}: the run 0 has 0 acknowledged writes, not 100 or more`]);
   });
 
+  it("judges each server that promises each write in the two faults of the disk", () => {
+    const promised = ["redis-always", "postgres-on", "etcd-fsync", "mongodb-journal"];
+    for (const fault of ["disk-lose-unsynced", "disk-fsync-error"]) {
+      const none = GUEST_CASES.filter((each) => each.kind === "loss" && each.fault === fault && each.lostMs === "none");
+      expect(none.map((each) => (each.kind === "loss" ? each.subject : "")).sort()).toEqual([...promised].sort());
+    }
+    // each server has a case of the power-off, thus a new subject with no prediction fails here
+    const judged = GUEST_CASES.flatMap((each) => (each.kind === "loss" && each.fault === "disk-lose-unsynced" ? [each.subject] : []));
+    expect(judged.sort()).toEqual(VM_SUBJECTS.map(({ id }) => id).sort());
+  });
+
   it("refuses faults with too few runs, and a lease with no second holder", () => {
     const few = { ...armOf(), faults: { ...FAULTS, powerOffs: [], clockSteps: FAULTS.clockSteps.map((run) => ({ ...run, leases: [] })) } };
     const problems = vmArmProblems(few, GUEST_CASES);
     expect(problems).toContain(`${GUEST_CASES[0]!.name}: the arm has 0 runs of disk-lose-unsynced, not 3 or more`);
     expect(problems.filter((problem) => problem.includes("got no lease of etcd"))).toHaveLength(FAULTS.clockSteps.length);
+  });
+
+  it("refuses a power-off and a step of the clock of a member that did nothing", () => {
+    const problems = vmArmProblems({ ...armOf(), group: NO_OP_GROUP }, GROUP_CASES);
+    const failed = GROUP_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
+    // the election and the primary with no fsync show the power-off
+    expect(failed.filter((each) => each.kind !== "group-lease").map((each) => (each.kind === "group-loss" ? `${each.subject} ${each.side}` : each.kind))).toEqual(["group-stall", "redis-group-no fault", "redis-group-no base"]);
+    // a lease that does not see the step fails too, because the step is a part of its case
+    expect(failed.flatMap((each) => (each.kind === "group-lease" ? [`${each.stepMs} ${each.system}`] : []))).toEqual(
+      VM_CLOCK_STEPS.filter((stepMs) => stepMs !== 0).flatMap((stepMs) => VM_GROUP_LEASE_SYSTEMS.map((system) => `${stepMs} ${system}`)),
+    );
+  });
+
+  it("refuses an election at a step of the clock, a lease with no end, and a group with no run", () => {
+    const { powerOffs, clockSteps } = GROUP;
+    const elected = vmArmProblems({ ...armOf(), group: { ...GROUP, clockSteps: clockSteps.map((run, index) => (index === 1 ? { ...run, terms: [4, 5] as const } : run)) } }, GROUP_CASES);
+    expect(elected).toEqual([`a step of the clock of a member of 60000 ms: the lease of etcd-group holds for 10 s: the run 0 had an election: the term went from 4 to 5`]);
+    const endless = vmArmProblems({ ...armOf(), group: { ...GROUP, clockSteps: clockSteps.map((run) => ({ ...run, leases: [] })) } }, GROUP_CASES);
+    expect(endless).toHaveLength(clockSteps.length * VM_GROUP_LEASE_SYSTEMS.length);
+    const empty = vmArmProblems({ ...armOf(), group: { ...GROUP, powerOffs: [], clockSteps: [] } }, GROUP_CASES);
+    expect(empty).toHaveLength(GROUP_CASES.length);
+    // a member that did not come back lost each write
+    const gone = powerOffs.map((run) => ({ ...run, fault: [] }));
+    expect(vmArmProblems({ ...armOf(), group: { ...GROUP, powerOffs: gone } }, GROUP_CASES).filter((problem) => problem.endsWith("has no writes of etcd-group"))).toHaveLength(powerOffs.length);
   });
 
   // The rig map of rigor names a fault of the VM tier with the words of its dimensions: `blackhole` and `stall` on the
@@ -411,6 +533,7 @@ describe("the gate of the VM tier", () => {
 const armAt = (records: string, name: string): VmArm => {
   const file = bootFileOf(records, name);
   const faults = faultsFileOf(records, name);
+  const group = groupFileOf(records, name);
   const folder = join(records, name);
   const cells = existsSync(folder)
     ? readdirSync(folder)
@@ -422,6 +545,7 @@ const armAt = (records: string, name: string): VmArm => {
     boot: existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as VmBoot) : null,
     records: cells,
     faults: existsSync(faults) ? (JSON.parse(readFileSync(faults, "utf8")) as VmFaults) : null,
+    group: existsSync(group) ? (JSON.parse(readFileSync(group, "utf8")) as VmGroup) : null,
   };
 };
 
@@ -444,6 +568,13 @@ describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNES
       } else if (each.kind === "lease") {
         const runs = (arm.faults?.clockSteps ?? []).filter((run) => run.stepMs === each.stepMs);
         console.log(`${each.name}: ${runs.map((run) => `${String(run.leases.find((lease) => lease.system === each.system)?.heldMs)} ms`).join(", ")}`);
+      } else if (each.kind === "group-loss") {
+        console.log(`${each.name}: ${JSON.stringify((arm.group?.powerOffs ?? []).map((run) => run[each.side].find((loss) => loss.subject === each.subject)))}`);
+      } else if (each.kind === "group-stall") {
+        console.log(`${each.name}: ${(arm.group?.powerOffs ?? []).map((run) => `${run.stallMs} ms`).join(", ")}`);
+      } else if (each.kind === "group-lease") {
+        const runs = (arm.group?.clockSteps ?? []).filter((run) => run.stepMs === each.stepMs);
+        console.log(`${each.name}: ${runs.map((run) => `${String(run.leases.find((lease) => lease.system === each.system)?.heldMs)} ms, terms ${run.terms.join(" and ")}`).join(", ")}`);
       } else {
         const record = arm.records.find((candidate) => candidate.cell.name === each.cell);
         const times = (record?.runs ?? []).map((run) => measure(record!.cell, run)).map((read) => (read.void !== null ? "void" : read.elapsed === null ? read.outcome.kind : `${valueIn(read.elapsed, "s")}`));

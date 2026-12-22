@@ -37,7 +37,19 @@ describe("the servers and the steps of the faults", () => {
   it("gives each server its own ID and port", () => {
     expect(new Set(VM_SUBJECTS.map((each) => each.id)).size).toBe(VM_SUBJECTS.length);
     expect(new Set(VM_SUBJECTS.map((each) => each.port)).size).toBe(VM_SUBJECTS.length);
-    for (const { args, port } of VM_SUBJECTS) expect(args).toContain(String(port));
+    // etcd takes its port in a URL, and each other server takes the number
+    for (const { args, port } of VM_SUBJECTS) expect(args.some((each) => each === String(port) || each.endsWith(`:${port}`))).toBe(true);
+  });
+
+  it("gives a server of two ports the port after its own, and no other server has it", () => {
+    const peers = VM_SUBJECTS.filter((each) => each.server === "etcd").map((each) => each.port + 1);
+    expect(peers.length).toBeGreaterThan(0);
+    expect(new Set([...VM_SUBJECTS.map((each) => each.port), ...peers]).size).toBe(VM_SUBJECTS.length + peers.length);
+  });
+
+  it("gives each write of MongoDB its option j, and no other server has the option", () => {
+    for (const { server, journal } of VM_SUBJECTS) expect(journal === undefined).toBe(server !== "mongodb");
+    expect(VM_SUBJECTS.filter((each) => each.server === "mongodb").map((each) => each.journal)).toEqual([true, false]);
   });
 
   it("has a control, a step past the end of a lease, and a step back", () => {

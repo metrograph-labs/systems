@@ -7,7 +7,7 @@ import type { Command, VmBoot } from "./vm.ts";
  * This file applies three faults that need the kernel of a guest: a power-off, a failed fsync and a step of the clock.
  * The command `arm` of `vm.ts` uses it after the cells. The gate of the tier (`vm-tier.ts`) reads its record.
  *
- * - **A power-off.** Writers in the guest write to six servers, and each acknowledged write goes to the runner at once.
+ * - **A power-off.** Writers in the guest write to ten servers, and each acknowledged write goes to the runner at once.
  *   Then SIGKILL stops QEMU: the page cache of the guest is lost, and its disk keeps only what a flush put there. The
  *   guest boots again on the same disk, and the servers start on their files. A write that the runner has as
  *   acknowledged and that its server does not have is lost. A write whose acknowledgement did not leave the guest does
@@ -24,13 +24,18 @@ import type { Command, VmBoot } from "./vm.ts";
 /** The format of the record of the faults of an arm. */
 export const VM_FAULTS_FORMAT: VmFaults["format"] = "harness-vm-faults/1";
 
+/** The servers of the faults. The file `vm/servers.json` gives the image of each one. */
+export type VmServer = "redis" | "postgres" | "etcd" | "mongodb";
+
 /** One server with one durability setting, as the power-off and the failed fsync operate it. */
 export interface VmSubject {
   readonly id: string;
-  readonly server: "redis" | "postgres";
+  readonly server: VmServer;
   readonly port: number;
   /** These words are the arguments of the server. */
   readonly args: readonly string[];
+  /** This value is the option `j` of each write of MongoDB. The durability of that server is a setting of the write. */
+  readonly journal?: boolean;
 }
 
 const redis = (id: string, port: number, fsync: string): VmSubject => ({
@@ -47,6 +52,29 @@ const postgres = (id: string, port: number, settings: readonly string[]): VmSubj
   args: ["postgres", "-p", String(port), ...settings.flatMap((setting) => ["-c", setting])],
 });
 
+/** One member of etcd is a group of one: its vote is the majority. Its peer port is the port after its client port. */
+const etcd = (id: string, port: number, flags: readonly string[]): VmSubject => {
+  const [client, peer] = [`http://127.0.0.1:${port}`, `http://127.0.0.1:${port + 1}`];
+  return {
+    id,
+    server: "etcd",
+    port,
+    args: [
+      ...["/usr/local/bin/etcd", "--data-dir", "/data/member", "--listen-client-urls", client, "--advertise-client-urls", client],
+      ...["--listen-peer-urls", peer, "--initial-advertise-peer-urls", peer, "--initial-cluster", `default=${peer}`, ...flags],
+    ],
+  };
+};
+
+/** The cache has a limit, because the default is half of the memory of the guest for each server. */
+const mongodb = (id: string, port: number, journal: boolean): VmSubject => ({
+  id,
+  server: "mongodb",
+  port,
+  args: ["mongod", "--port", String(port), "--bind_ip", "127.0.0.1", "--wiredTigerCacheSizeGB", "0.25"],
+  journal,
+});
+
 /** The servers and their durability settings. All of them write at the same time, on one file system. */
 export const VM_SUBJECTS: readonly VmSubject[] = [
   redis("redis-always", 6391, "always"),
@@ -55,6 +83,10 @@ export const VM_SUBJECTS: readonly VmSubject[] = [
   postgres("postgres-on", 5441, ["synchronous_commit=on"]),
   postgres("postgres-async", 5442, ["synchronous_commit=off"]),
   postgres("postgres-no-fsync", 5443, ["fsync=off"]),
+  etcd("etcd-fsync", 2391, []),
+  etcd("etcd-no-fsync", 2393, ["--unsafe-no-fsync"]),
+  mongodb("mongodb-journal", 27_041, true),
+  mongodb("mongodb-async", 27_042, false),
 ];
 
 /** The systems that give a lease. Redis and PostgreSQL compare the wall clock, and etcd compares the monotonic clock. */
@@ -196,10 +228,13 @@ const COMMAND_LIMIT_MS = 300_000;
 /** The last acknowledgements can be in the pipe of ssh when the guest stops. The runner reads for this time more. */
 const DRAIN_MS = 500;
 
-/** This function operates one command in the guest, with no block of the event loop, and gives its last line as JSON. */
-const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> =>
+/** This function gives the argv that operates one command of a program in a guest. */
+export type VmCommand = VmFaultHost["command"];
+
+/** This function operates one command in a guest, with no block of the event loop, and gives its last line as JSON. */
+export const askGuest = (command: VmCommand, ...words: readonly string[]): Promise<unknown> =>
   new Promise((resolve, reject) => {
-    const [file, ...args] = host.command(words);
+    const [file, ...args] = command(words);
     const child = spawn(file, args, { stdio: ["ignore", "pipe", "inherit"], timeout: COMMAND_LIMIT_MS });
     let last = "null";
     createInterface({ input: child.stdout }).on("line", (line) => {
@@ -216,16 +251,19 @@ const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> =
     });
   });
 
-/** The writers in the guest, as the runner reads them. */
-interface Writers {
+const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> => askGuest(host.command, ...words);
+
+/** The writers in a guest, as the runner reads them. */
+export interface VmWriters {
   readonly acks: ReadonlyMap<string, readonly VmAck[]>;
   readonly end: () => Promise<void>;
 }
 
-const startWriters = async (host: VmFaultHost): Promise<Writers> => {
-  const [file, ...args] = host.command(["write"]);
+/** This function starts the command `write` in a guest, and keeps the arrival time of each acknowledgement of these subjects. */
+export const startWriters = async (command: VmCommand, subjects: readonly string[]): Promise<VmWriters> => {
+  const [file, ...args] = command(["write"]);
   const child = spawn(file, args, { stdio: ["ignore", "pipe", "inherit"] });
-  const acks = new Map<string, VmAck[]>(VM_SUBJECTS.map((subject) => [subject.id, []]));
+  const acks = new Map<string, VmAck[]>(subjects.map((id) => [id, []]));
   const ended = new Promise<void>((resolve) => {
     child.once("close", () => resolve());
     child.once("error", () => resolve());
@@ -252,14 +290,16 @@ const startWriters = async (host: VmFaultHost): Promise<Writers> => {
   };
 };
 
-const lossesOf = (writers: Writers, present: unknown, faultAt: number): readonly VmLoss[] => {
+const SUBJECT_IDS = VM_SUBJECTS.map(({ id }) => id);
+
+const lossesOf = (writers: VmWriters, present: unknown, faultAt: number): readonly VmLoss[] => {
   const reads = present as readonly VmPresent[];
   return VM_SUBJECTS.map(({ id }) => lossOf(id, writers.acks.get(id) ?? [], reads.find((each) => each.subject === id), faultAt));
 };
 
 const powerOff = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Promise<VmPowerOff> => {
   await ask(host, "up", "disk");
-  const writers = await startWriters(host);
+  const writers = await startWriters(host.command, SUBJECT_IDS);
   await sleep(plan.writeMs);
   const cutAt = Date.now();
   await host.cut();
@@ -271,7 +311,7 @@ const powerOff = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Pr
 const fsyncFail = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Promise<VmFsyncFail> => {
   await ask(host, "device");
   await ask(host, "up", "device");
-  const writers = await startWriters(host);
+  const writers = await startWriters(host.command, SUBJECT_IDS);
   await sleep(plan.failMs);
   // the switch of the device drains its queue first, thus an acknowledgement before its reply is before the fault
   await ask(host, "fail");

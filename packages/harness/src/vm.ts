@@ -5,18 +5,20 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runVmFaults } from "./vm-faults.ts";
+import { runVmGroup, type VmMember } from "./vm-group.ts";
 
 /**
  * This file operates the VM tier of layer E4 (SYS-81, docs/S7.md). QEMU boots a pinned kernel with no
  * boot loader, thus the kernel of a guest is independent of the runner.
  *
  * The workflow `vm.yml` starts this file with Node, and Node removes the types. Two commands operate
- * before the install, thus this file imports only the modules of Node and `vm-faults.ts`, which does the same.
+ * before the install, thus this file imports only the modules of Node and `vm-faults.ts` and `vm-group.ts`, which do the same.
  *
  * The command `kernel` builds bzImage and its configuration. The command `root` builds the disk from
  * the Dockerfile of the folder `vm`. The command `arm` operates the cells on the runner or in the
  * guest, and keeps their records. The command `guest-cells` is the side of `arm` in the guest. After the cells,
  * the first arm `e4` applies the faults of `vm-faults.ts`: a step of the clock, a failed fsync and a power-off.
+ * Then it stops that guest and applies the faults of `vm-group.ts` to one member of a group in two new guests.
  *
  * The command `run` operates one command of another repository in the guest (SYS-136). It copies a
  * folder of the runner into the guest, and the output of the command comes back. The command
@@ -44,6 +46,8 @@ const POWEROFF_LIMIT_MS = 60_000;
 const CUT_LIMIT_MS = 10_000;
 /** The side of the faults in the guest. */
 const FAULTS_GUEST = "/lab/packages/harness/vm/faults-guest.ts";
+/** This file is the side of the two guests of the faults of a group. */
+const GROUP_GUEST = "/lab/packages/harness/vm/group-guest.ts";
 /** The install of the folder of a run gets this time, before the time limit of its argv starts. */
 const INSTALL_LIMIT_MS = 900_000;
 /** The guest copies the folder of a run to this folder, and the argv starts in it. */
@@ -69,13 +73,30 @@ export interface Guest {
   readonly kernel: "source" | "disk";
   /** The guest is ready when this argv gives status 0 in it. */
   readonly ready: Command;
+  /** This address is the one that the name of the guest has in its file `hosts`. The default is the loopback. */
+  readonly address?: string;
 }
 
 /** The guest of the cells: the kernel of `linux.json`, and the Docker version of the runner. */
 export const LAB_GUEST: Guest = { name: "lab", dockerfile: "Dockerfile", kernel: "source", ready: ["docker", "info"] };
 
+/**
+ * This guest operates Proxmox VE and its API, on the kernel of its packages. Its cluster file system refuses a node
+ * whose name has a loopback address. Thus the name has the address of `vm/lab-net.service`.
+ */
+export const PROXMOX_GUEST: Guest = {
+  name: "proxmox",
+  dockerfile: "Dockerfile.proxmox",
+  kernel: "disk",
+  ready: ["curl", "-fsSk", "-o", "/dev/null", "https://127.0.0.1:8006/"],
+  address: "10.0.2.15",
+};
+
 /** The guests of this tier. A new guest is one more value here, with its Dockerfile. */
-export const GUESTS: readonly Guest[] = [LAB_GUEST];
+export const GUESTS: readonly Guest[] = [LAB_GUEST, PROXMOX_GUEST];
+
+/** This function gives the text of the file `hosts` of a guest. */
+export const hostsOf = ({ address }: Guest): string => (address === undefined ? "127.0.0.1 localhost guest\n" : `127.0.0.1 localhost\n${address} guest\n`);
 
 /** This function gives the guest with a name. An error names the guests of this tier. */
 export const guestOf = (name: string, guests: readonly Guest[] = GUESTS): Guest => {
@@ -127,11 +148,38 @@ const FAULTS_END = ".faults.json";
 /** The first arm `e4` of a run writes the record of the faults to this file, beside its boot record. */
 export const faultsFileOf = (records: string, name: string): string => join(records, `${name}${FAULTS_END}`);
 
+/** The same arm writes the record of the faults of a group to this file. */
+export const groupFileOf = (records: string, name: string): string => join(records, `${name}.group.json`);
+
 /** This function gives the address of the source of a kernel. */
 export const kernelUrl = (version: string): string => `https://cdn.kernel.org/pub/linux/kernel/v${version.split(".")[0]}.x/linux-${version}.tar.xz`;
 
-/** This function gives the lines that go over the default configuration: each option, and the HZ of the input. */
-export const fragmentOf = (options: string, hz: string): readonly string[] => [...options.split(/\r?\n/).filter((line) => line.startsWith("CONFIG_")), `CONFIG_HZ_${hz}=y`];
+/** One kernel of the file `vm/linux.json`: its version and the checksum of its source. */
+export interface KernelPin {
+  readonly version: string;
+  readonly sha256: string;
+  /** Each text is an option of `vm/kernel.config` that the source of this version does not have. The build leaves it out. */
+  readonly without?: readonly string[];
+}
+
+/** The kernels of the guests. The first pin is the kernel of the gate, and a dispatch can take one of the others. */
+export interface KernelPins extends KernelPin {
+  readonly others: readonly KernelPin[];
+}
+
+/** This function gives the pin of a version. An empty version is the kernel of the gate. An error names the versions of the file. */
+export const kernelPinOf = (pins: KernelPins, version: string = ""): KernelPin => {
+  const all: readonly KernelPin[] = [pins, ...pins.others];
+  const pin = all.find((each) => each.version === (version || pins.version));
+  if (pin === undefined) throw new Error(`no kernel ${version} in linux.json: the kernels are ${all.map((each) => each.version).join(", ")}`);
+  return pin;
+};
+
+/** This function gives the lines that go over the default configuration: each option of the version, and the HZ of the input. */
+export const fragmentOf = (options: string, hz: string, without: readonly string[] = []): readonly string[] => [
+  ...options.split(/\r?\n/).filter((line) => line.startsWith("CONFIG_") && !without.includes(line.split("=")[0] as string)),
+  `CONFIG_HZ_${hz}=y`,
+];
 
 /**
  * This function gives the lines of the fragment that are not in the final configuration. An option
@@ -180,7 +228,31 @@ export interface GuestNode {
 export const NODE0: GuestNode = { name: "node0", drive: "node0.qcow2", console: "console.log", pid: "qemu.pid", memory: GUEST_MEMORY, sshPort: GUEST_PORT };
 
 /** This function gives the node that boots a guest of the VM tier. A kernel from the disk needs its initrd. */
-export const nodeOf = (guest: Guest): GuestNode => (guest.kernel === "disk" ? { ...NODE0, initrd: INITRD } : NODE0);
+export const nodeOf = (guest: Guest, node: GuestNode = NODE0): GuestNode => (guest.kernel === "disk" ? { ...node, initrd: INITRD } : node);
+
+/** Two guests on one runner have these CPUs and this memory each. */
+export const LINKED_CPUS = 2;
+const LINKED_MEMORY = "5G";
+
+/** This function gives one of two guests on a link. The files of the guest have its name. */
+export const linkedNode = (name: string, sshPort: number, link: GuestLink, forwards?: GuestNode["forwards"]): GuestNode => ({
+  name,
+  drive: `${name}.qcow2`,
+  console: `${name}.console.log`,
+  pid: `${name}.pid`,
+  memory: LINKED_MEMORY,
+  sshPort,
+  ...(forwards === undefined ? {} : { forwards }),
+  link,
+});
+
+const GROUP_PORT = 47_002;
+
+/** The two guests of the faults of a group. The guest `base` listens on the link, because it boots first and stays up. */
+export const GROUP_NODES: Readonly<Record<VmMember, GuestNode>> = {
+  base: linkedNode("base", 2225, { mode: "listen", port: GROUP_PORT, mac: "52:54:00:00:02:01" }),
+  fault: linkedNode("fault", 2226, { mode: "connect", port: GROUP_PORT, mac: "52:54:00:00:02:02" }),
+};
 
 const linkArgs = (link: GuestLink | undefined): readonly string[] =>
   link === undefined ? [] : ["-netdev", `socket,id=net1,${link.mode}=127.0.0.1:${link.port}`, "-device", `virtio-net-pci,netdev=net1,mac=${link.mac}`];
@@ -436,13 +508,14 @@ export const outputOf = (file: string, args: readonly string[], cwd?: string): s
 };
 
 const buildKernel = (out: string, version: string, sum: string, hz: string): void => {
+  const pin = kernelPinOf(JSON.parse(readFileSync(join(VM_FOLDER, "linux.json"), "utf8")) as KernelPins, version);
   const source = mkdtempSync(join(tmpdir(), "linux-"));
   const archive = join(source, "linux.tar.xz");
   mustRun("curl", ["-fsSL", "-o", archive, kernelUrl(version)]);
   mustRun("sha256sum", ["-c", "-"], { input: `${sum}  ${archive}\n` });
   mustRun("tar", ["-xf", archive, "-C", source, "--strip-components=1"]);
   rmSync(archive);
-  const fragment = fragmentOf(readFileSync(join(VM_FOLDER, "kernel.config"), "utf8"), hz);
+  const fragment = fragmentOf(readFileSync(join(VM_FOLDER, "kernel.config"), "utf8"), hz, pin.without);
   writeFileSync(join(source, "fragment"), `${fragment.join("\n")}\n`);
   mustRun("make", ["-s", "defconfig", "kvm_guest.config"], { cwd: source });
   mustRun(join(source, "scripts/kconfig/merge_config.sh"), ["-m", ".config", "fragment"], { cwd: source });
@@ -487,7 +560,7 @@ const buildDisk = async (out: string, guest: Guest): Promise<void> => {
   // an export has empty copies of these files, because Docker mounts them in a container
   asRoot(join(tree, "etc/resolv.conf"), "nameserver 10.0.2.3\n");
   asRoot(join(tree, "etc/hostname"), "guest\n");
-  asRoot(join(tree, "etc/hosts"), "127.0.0.1 localhost guest\n");
+  asRoot(join(tree, "etc/hosts"), hostsOf(guest));
   mustRun("sudo", ["mkdir", "-p", join(tree, "out")]);
   mustRun("sudo", ["mkfs.ext4", "-q", "-F", "-L", "root", "-d", tree, join(out, "root.img"), "40G"]);
   mustRun("sudo", ["chown", `${outputOf("id", ["-u"])}:${outputOf("id", ["-g"])}`, join(out, "root.img")]);
@@ -499,22 +572,22 @@ const buildDisk = async (out: string, guest: Guest): Promise<void> => {
   writeFileSync(join(out, GUEST_FILE), `${guest.name}\n`);
 };
 
-const startGuest = async (out: string): Promise<VmBoot> => {
+const startGuest = async (out: string, node: GuestNode = NODE0, cpus: number = availableParallelism()): Promise<VmBoot> => {
   const guest = guestOf(readFileSync(join(out, GUEST_FILE), "utf8").trim());
-  mustRun("qemu-system-x86_64", qemuArgs(out, availableParallelism(), nodeOf(guest)));
+  mustRun("qemu-system-x86_64", qemuArgs(out, cpus, nodeOf(guest, node)));
   const started = Date.now();
   // the time to the first ssh reply and to a ready guest is the boot time of this layer
-  while (statusOf("ssh", sshArgs(out, guest.ready), { silent: true }) !== 0) {
+  while (statusOf("ssh", sshArgs(out, guest.ready, node.sshPort), { silent: true }) !== 0) {
     if (Date.now() - started >= BOOT_LIMIT_MS) {
-      const log = join(out, "console.log");
+      const log = join(out, node.console);
       if (existsSync(log)) process.stdout.write(`${readFileSync(log, "utf8").split("\n").slice(-40).join("\n")}\n`);
-      throw new Error(`the guest ${guest.name} was not ready in ${BOOT_LIMIT_MS / 1000} s: ${guest.ready.join(" ")}`);
+      throw new Error(`the guest ${guest.name} of ${node.name} was not ready in ${BOOT_LIMIT_MS / 1000} s: ${guest.ready.join(" ")}`);
     }
     await sleep(BOOT_POLL_MS);
   }
   const ms = Date.now() - started;
-  const kernel = outputOf("ssh", sshArgs(out, ["uname", "-r"]));
-  process.stdout.write(`boot: ${Math.round(ms / 1000)} s to ${guest.ready.join(" ")}, kernel ${kernel}\n`);
+  const kernel = outputOf("ssh", sshArgs(out, ["uname", "-r"], node.sshPort));
+  process.stdout.write(`boot of ${node.name}: ${Math.round(ms / 1000)} s to ${guest.ready.join(" ")}, kernel ${kernel}\n`);
   return { format: VM_BOOT_FORMAT, ms, kernel };
 };
 
@@ -663,6 +736,24 @@ const runFaults = async (out: string, file: string): Promise<number> => {
   return faults.error === null ? 0 : 1;
 };
 
+/** This function applies the faults of a group in two guests on new disks, and gives 1 when a fault did not end. */
+const runGroup = async (out: string, file: string): Promise<number> => {
+  const nodes = Object.values(GROUP_NODES);
+  for (const node of nodes) mustRun("qemu-img", ["create", "-q", "-f", "qcow2", "-b", join(out, "root.img"), "-F", "raw", join(out, node.drive)]);
+  try {
+    const group = await runVmGroup({
+      command: (member, words) => ["ssh", ...sshArgs(out, ["node", GROUP_GUEST, member, ...words], GROUP_NODES[member].sshPort)],
+      boot: (member) => startGuest(out, GROUP_NODES[member], LINKED_CPUS),
+      cut: (member) => cutPower(out, GROUP_NODES[member]),
+    });
+    writeFileSync(file, `${JSON.stringify(group, null, 2)}\n`);
+    return group.error === null ? 0 : 1;
+  } finally {
+    // no file of these disks is a record, thus a cut is the fast end
+    for (const node of nodes) await cutPower(out, node);
+  }
+};
+
 const runArm = async (out: string, layer: string, name: string, only: string): Promise<number> => {
   const records = join(out, "records");
   mkdirSync(records, { recursive: true });
@@ -679,7 +770,10 @@ const runArm = async (out: string, layer: string, name: string, only: string): P
     // the faults take the power of the guest, thus they come after the records. One arm of a run is sufficient
     if (readdirSync(records).some((each) => each.endsWith(FAULTS_END))) return status;
     const faults = await runFaults(out, faultsFileOf(records, name));
-    return status === 0 ? faults : status;
+    // the two guests of the group need the CPUs and the memory of the first guest
+    await stopGuest(out);
+    const group = await runGroup(out, groupFileOf(records, name));
+    return status || faults || group;
   } finally {
     await stopGuest(out);
   }
