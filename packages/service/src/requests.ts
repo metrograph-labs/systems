@@ -87,6 +87,8 @@ export interface Tracker {
   cooperativeAbort(): void;
   /** This method waits until no request is in flight, or until `deadline`. Then it cuts each request that is left. */
   drain(deadline: number): Promise<void>;
+  /** This method cuts each request in flight at once, with this cause. A process that gets no time for a drain uses it. */
+  cutAll(cause: string): void;
 }
 
 interface InFlight {
@@ -364,6 +366,9 @@ export const tracker = (
     },
     cooperativeAbort() {
       for (const flight of [...flights]) flight.cooperative();
+    },
+    cutAll(cause) {
+      for (const flight of [...flights]) flight.cut(cause);
     },
     drain(deadline) {
       if (flights.size === 0) return Promise.resolve();

@@ -39,6 +39,7 @@
     "./http-client": "./src/http-client.ts",
     "./websocket": "./src/websocket.ts",
     "./grpc": "./src/grpc.ts",
+    "./browser": "./src/browser.ts",
     "./clock": "./src/clock.ts",
     "./channel": "./src/channel.ts",
     "./slices": "./src/slices.ts",
@@ -196,6 +197,10 @@
       "./grpc": {
         "types": "./build/grpc.d.ts",
         "default": "./build/grpc.js"
+      },
+      "./browser": {
+        "types": "./build/browser.d.ts",
+        "default": "./build/browser.js"
       },
       "./clock": {
         "types": "./build/clock.d.ts",

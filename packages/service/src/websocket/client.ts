@@ -1,4 +1,5 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
+import { textOfUtf8, utf8 } from "../bytes.ts";
 import { realClock, unrefClock } from "../clock.ts";
 import type {
   Attempt,
@@ -30,6 +31,7 @@ import {
   ms,
   notSent,
   operationTable,
+  platformSteps,
   readyWait,
   retryBackoff,
   retryProblems,
@@ -46,6 +48,7 @@ import {
   zeroProblems,
 } from "../client/core.ts";
 import type { Judge } from "../client/dial.ts";
+import type { Meeting } from "../client/meets.ts";
 import { authority, helloDial, statusLineJudge } from "../client/dial.ts";
 import type { Dependency } from "../description.ts";
 import type { Heartbeat } from "../heartbeat.ts";
@@ -93,13 +96,13 @@ export interface WsReply {
  * The replies of a protocol tell which message of the server answers which request. WebSocket has no
  * reply of its own: each application protocol puts an id in its messages, for example JSON-RPC 2.0.
  */
-export interface WsReplies {
+export interface WsReplies<Bytes extends Uint8Array = Buffer> {
   /** This function reads one message of the server. It gives its reply, or null for a message that answers no request. */
-  reply(data: Buffer, binary: boolean): WsReply | null;
+  reply(data: Bytes, binary: boolean): WsReply | null;
 }
 
 /** A WebSocket client spec is the declaration of one WebSocket client: where it connects, and its knobs. */
-export interface WsClientSpec extends ClientSpec<WsKnobs> {
+export interface WsClientSpec<Bytes extends Uint8Array = Buffer> extends ClientSpec<WsKnobs> {
   /** This path is the path of the upgrade request. The default is "/". */
   readonly path?: string | undefined;
   /** These names are the subprotocols that the client offers (`Sec-WebSocket-Protocol`). */
@@ -109,7 +112,7 @@ export interface WsClientSpec extends ClientSpec<WsKnobs> {
   /** This count is the number of heartbeat misses in sequence that end the connection. The cells used 1. */
   readonly heartbeatMisses: number;
   /** These replies match a message of the server to its request. Without them, the client sends no request. */
-  readonly replies?: WsReplies | undefined;
+  readonly replies?: WsReplies<Bytes> | undefined;
   /**
    * These operations are the calls of the service, by name, with their idempotency. A message does
    * not tell if the server removes its duplicates. Thus the client sends again only a call that this table names, and a ping.
@@ -118,7 +121,7 @@ export interface WsClientSpec extends ClientSpec<WsKnobs> {
 }
 
 /** These options make a client. Without them, it uses ws, the real clock, `Math.random`, and a dial with the upgrade request. */
-export interface WsClientOptions extends ClientOptions<WsFactory> {
+export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<WsFactory<Bytes>> {
   readonly random?: (() => number) | undefined;
   /**
    * This function waits one turn of the event loop. The heartbeat waits it before it counts a miss,
@@ -139,40 +142,40 @@ export interface WsJoin extends ClientJoin {
 export interface WsRequest {
   readonly id: string;
   /** This data goes as one message. A string goes as a text message, and a buffer as a binary message. */
-  readonly data: string | Buffer;
+  readonly data: string | Uint8Array;
 }
 
 /** A response is the message of the server that answered a request. */
-export interface WsResponse {
-  readonly data: Buffer;
+export interface WsResponse<Bytes extends Uint8Array = Buffer> {
+  readonly data: Bytes;
   readonly binary: boolean;
 }
 
 /** A message listener receives each message of the server that answers no request. */
-export type WsMessageListener = (data: Buffer, binary: boolean) => void;
+export type WsMessageListener<Bytes extends Uint8Array = Buffer> = (data: Bytes, binary: boolean) => void;
 
 /** A WebSocket client is a dependency of a service: its declaration, its handle, its checks and its calls. */
-export interface WsClient extends Client<ClientStep, WsJoin> {
+export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   /** This text is the state of the client, as `WS_CLIENT_MACHINE` names it. */
   readonly status: string;
   /**
    * This method sends a request, and waits for its reply. A reply is `ok`, or a certain error when it
    * tells one. The client sends again only an idempotent operation, one time at most, after an outcome that is not certain.
    */
-  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse>>;
+  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse<Bytes>>>;
   /** This method sends a ping frame, and waits for a pong. A pong is `ok`. A ping is idempotent, thus the client can send it again. */
   ping(options?: SendOptions): Promise<Sent<void>>;
   /** This method sends one message with no reply. It gives true when ws took the message, and false when the client is not ready. */
-  send(data: string | Buffer): boolean;
+  send(data: string | Uint8Array): boolean;
   /** This method adds a listener of the messages that answer no request. It gives the function that removes it. */
-  onMessage(listener: WsMessageListener): () => void;
+  onMessage(listener: WsMessageListener<Bytes>): () => void;
 }
 
 /** These operations are in each table: a ping frame is idempotent (RFC 6455 §5.5.2). */
 export const WS_OPERATIONS: Readonly<Record<string, Operation>> = { ping: { idempotent: true } };
 
 /** This function gives the problems of a spec: the knobs that the client cannot use. */
-export const specProblems = (name: string, spec: WsClientSpec): string[] => {
+export const specProblems = (name: string, spec: Omit<WsClientSpec, "replies">): string[] => {
   const { knobs } = spec;
   const problems = [
     ...timeProblems(name, knobs),
@@ -196,10 +199,10 @@ export const specProblems = (name: string, spec: WsClientSpec): string[] => {
 };
 
 /** This function gives the URL of a spec. The client speaks ws:// only. */
-export const wsUrl = (spec: WsClientSpec): string => `ws://${authority(spec.host, spec.port)}${spec.path ?? "/"}`;
+export const wsUrl = (spec: Pick<WsClientSpec, "host" | "port" | "path">): string => `ws://${authority(spec.host, spec.port)}${spec.path ?? "/"}`;
 
 /** This function gives the arguments of `new WebSocket` from a spec. Each timer of ws comes from the declaration. */
-export const wsOptions = (spec: WsClientSpec): WsConnectOptions => {
+export const wsOptions = (spec: Omit<WsClientSpec, "replies">): WsConnectOptions => {
   const { knobs } = spec;
   const keepalive = finiteMs(knobs.keepalive_idle);
   return {
@@ -246,7 +249,29 @@ export const wsDial =
     helloDial(upgradeRequest({ ...spec, host, port }), upgradeJudge)(host, port, signal);
 
 /** This function gives the payload of a ping: its sequence number as text. */
-const payload = (sequence: number): Buffer => Buffer.from(String(sequence), "latin1");
+const payload = (sequence: number): Uint8Array => utf8(String(sequence));
+
+/** This function waits one turn of the event loop. A browser has no `setImmediate`, and it takes a timer of zero. */
+const oneTurn = (): Promise<void> =>
+  new Promise<void>((resolve) => {
+    if (typeof setImmediate === "function") setImmediate(resolve);
+    else setTimeout(resolve, 0);
+  });
+
+/**
+ * A platform tells what the platform of a client does in its own way. The client of ws has no platform. The entry
+ * `/browser` gives one, because a browser sends no ping frame and tells no socket.
+ */
+export interface WsPlatform {
+  /** This address is the address of the connection. */
+  readonly url: string;
+  /** This function gives the knobs of the declaration that the platform obeys. */
+  readonly knobs: (knobs: WsKnobs) => Dependency["knobs"];
+  /** These are the manifestations that the client can meet on the platform. */
+  readonly meets: (name: string, knobs: WsKnobs) => readonly Meeting[];
+  /** These are the checks that the client can do on the platform. A check of another step throws. */
+  readonly steps: readonly ClientStep[];
+}
 
 /**
  * This function makes a WebSocket client, a dependency of a service over ws 8.
@@ -263,21 +288,36 @@ const payload = (sequence: number): Buffer => Buffer.from(String(sequence), "lat
  * client. The backoff and its schedule, the calls in flight, the bounded close and the checks come from
  * the core too. The heartbeat is the heartbeat of the package. This entry gives what ws does in its own way.
  */
-export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOptions = {}): WsClient => {
+export const wsClient = <Bytes extends Uint8Array = Buffer>(name: string, spec: WsClientSpec<Bytes>, options: WsClientOptions<Bytes> = {}): WsClient<Bytes> => {
   const problems = specProblems(name, spec);
   if (problems.length > 0) throw new Error(problems.join("; "));
+  return wsClientOn(name, spec, options, null);
+};
+
+/**
+ * This function makes a WebSocket client on a platform, or on ws with `null`. Its caller examined the spec. On a
+ * platform, the abort of the signal of the connect ends each call and sends the close frame, in the same task. The
+ * close then waits for no close frame of the server, because a page that closes gets no more time.
+ */
+export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
+  name: string,
+  spec: WsClientSpec<Bytes>,
+  options: WsClientOptions<Bytes>,
+  platform: WsPlatform | null,
+): WsClient<Bytes> => {
   const { knobs } = spec;
   const clock = options.clock ?? realClock;
   const random = options.random ?? Math.random;
-  const create = options.create ?? nodeWs;
+  // without a factory of the options, the bytes are the default of the type: a Buffer
+  const create = options.create ?? (nodeWs as unknown as WsFactory<Bytes>);
   const dial = options.dial ?? wsDial(spec);
-  const turn = options.turn ?? (() => new Promise<void>((resolve) => setImmediate(resolve)));
+  const turn = options.turn ?? oneTurn;
   const operations = operationTable(WS_OPERATIONS, spec.operations);
   const requestTimeout = ms(knobs.request_timeout);
-  const url = wsUrl(spec);
+  const url = platform?.url ?? wsUrl(spec);
 
   let status = "none";
-  let connection: WsConnection | null = null;
+  let connection: WsConnection<Bytes> | null = null;
   // the token of the open that is current, and the sequence of the ping frames
   let token = 0;
   let sequence = 0;
@@ -288,9 +328,9 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   const joins: WsJoin[] = [];
   const flight = inFlight();
   const readied = readyWait(clock, () => status === "ready");
-  const replies = new Map<string, Settle<WsResponse>>();
+  const replies = new Map<string, Settle<WsResponse<Bytes>>>();
   const pings = new Map<number, Settle<void>>();
-  const listeners = new Set<WsMessageListener>();
+  const listeners = new Set<WsMessageListener<Bytes>>();
 
   const emit = clientRecorder(options.record, clock, name);
   const record = (on: string, to: string = status, detail?: string): void => {
@@ -323,7 +363,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   };
 
   /** This function gives a message of the server to the call that waits for it, or to the listeners. A late reply goes to nobody. */
-  const receive = (data: Buffer, binary: boolean): void => {
+  const receive = (data: Bytes, binary: boolean): void => {
     let matched: WsReply | null = null;
     try {
       matched = spec.replies?.reply(data, binary) ?? null;
@@ -340,9 +380,9 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   };
 
   /** This function counts a pong. Each pong answers the heartbeat. A pong for a ping answers each earlier ping too, as RFC 6455 §5.5.3 lets it. */
-  const pong = (data: Buffer): void => {
+  const pong = (data: Bytes): void => {
     beat?.answer();
-    const text = data.toString("latin1");
+    const text = textOfUtf8(data);
     if (!/^\d{1,15}$/.test(text)) return;
     const upTo = Number(text);
     for (const [at, settle] of [...pings]) if (at <= upTo) settle({ outcome: "ok", value: undefined });
@@ -367,7 +407,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
       onDead: () => lose("heartbeat.dead", `no pong in heartbeat_timeout, ${spec.heartbeatMisses} times in sequence`),
     });
 
-  const join = (c: WsConnection): void => {
+  const join = (c: WsConnection<Bytes>): void => {
     connection = c;
     retries.reset();
     const generation = joins.length + 1;
@@ -384,7 +424,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
    */
   const open = (): Promise<void> => {
     const mine = (token += 1);
-    let opened: WsConnection | null = null;
+    let opened: WsConnection<Bytes> | null = null;
     let joined = false;
     let finish: () => void = () => {};
     const ended = new Promise<void>((resolve) => (finish = resolve));
@@ -401,7 +441,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
     // a caller can await the connection, thus this bound keeps the process alive (SYS-126)
     const bound = clock.after(ms(knobs.connect_bound), () => fail("no open connection in connect_bound"));
     void (async () => {
-      const c = await create(wsOptions(spec));
+      const c = await create(platform === null ? wsOptions(spec) : { ...wsOptions(spec), url });
       opened = c;
       if (stale()) {
         c.terminate();
@@ -441,7 +481,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   };
 
   /** This function gives the connection for a call, or the reason that the call does not leave the client. */
-  const usable = (signal: AbortSignal | undefined): WsConnection | Attempt<never> => {
+  const usable = (signal: AbortSignal | undefined): WsConnection<Bytes> | Attempt<never> => {
     if (status === "none") return notSent(`${name} has not connected`);
     if (status !== "ready" || connection === null) return notSent(`${name} is ${status}, not ready: the call did not leave the client`);
     if (signal?.aborted) return notSent("the caller aborted the call before it left the client");
@@ -449,12 +489,12 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   };
 
   /** This function makes one try of a request: the write, then the reply, in `request_timeout`. */
-  const requestAttempt = (call: WsRequest, signal: AbortSignal | undefined): Promise<Attempt<WsResponse>> => {
+  const requestAttempt = (call: WsRequest, signal: AbortSignal | undefined): Promise<Attempt<WsResponse<Bytes>>> => {
     const c = usable(signal);
     if ("outcome" in c) return Promise.resolve(c);
     if (spec.replies === undefined) return Promise.resolve(notSent(`${name} has no replies in its spec: no message can answer a request`));
     if (replies.has(call.id)) return Promise.resolve(notSent(`${name} has a request with the id ${call.id} in flight`));
-    return trackWithTimer<WsResponse>(
+    return trackWithTimer<WsResponse<Bytes>>(
       flight,
       clock,
       requestTimeout,
@@ -503,7 +543,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
     );
   };
 
-  const request = (operation: string, call: WsRequest, sendOptions: SendOptions = {}): Promise<Sent<WsResponse>> =>
+  const request = (operation: string, call: WsRequest, sendOptions: SendOptions = {}): Promise<Sent<WsResponse<Bytes>>> =>
     sendWithReissue({
       clock,
       bound: requestTimeout,
@@ -526,7 +566,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
       onReissue: () => record("command.reissue", status, "ping"),
     });
 
-  const send = (data: string | Buffer): boolean => {
+  const send = (data: string | Uint8Array): boolean => {
     const c = usable(undefined);
     if ("outcome" in c) return false;
     try {
@@ -541,6 +581,23 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
     async connect(signal) {
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
       record("status.connecting", "connecting");
+      if (platform !== null)
+        signal.addEventListener(
+          "abort",
+          () => {
+            const c = connection;
+            if (closing()) return;
+            retries.cancel();
+            beat?.stop();
+            beat = null;
+            token += 1;
+            // the close frame goes now. The close of the dependency comes later, and then it finds no connection
+            connection = null;
+            flight.settleAll("the page closed with the call in flight");
+            c?.close(1000, "the client closed");
+          },
+          { once: true },
+        );
       // a server that is down does not stop the startup: the client connects again in the background,
       // and its checks keep readiness tripped until it is ready (readiness is earned)
       await open();
@@ -579,7 +636,7 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
   const interval = finiteMs(knobs.heartbeat_interval);
   const declaration: Omit<Dependency, "name"> = {
     system: spec.system,
-    knobs: {
+    knobs: platform?.knobs(knobs) ?? {
       connect_bound: knobs.connect_bound,
       request_timeout: knobs.request_timeout,
       heartbeat_interval: knobs.heartbeat_interval,
@@ -598,21 +655,27 @@ export const wsClient = (name: string, spec: WsClientSpec, options: WsClientOpti
     operations,
   };
 
-  const checks = (checkOptions: CheckOptions) =>
-    stepChecks<ClientStep>(name, checkOptions, {
+  const checks = (checkOptions: CheckOptions) => {
+    if (platform !== null) platformSteps(name, checkOptions, platform.steps, "a browser");
+    return stepChecks<ClientStep>(name, checkOptions, {
       // the state of the client, without a round trip
       "local-state": localStateCheck(() => status === "ready"),
       // a ping frame on the connection of the application, until its pong
-      "round-trip": roundTripCheck((sendOptions) => ping(sendOptions)),
-      // a new connection each time, with the upgrade request
-      dial: dialCheck(dial, spec.host, spec.port),
+      ...(platform === null
+        ? {
+            "round-trip": roundTripCheck((sendOptions) => ping(sendOptions)),
+            // a new connection each time, with the upgrade request
+            dial: dialCheck(dial, spec.host, spec.port),
+          }
+        : {}),
     });
+  };
 
   return {
     name,
     declaration,
     handle,
-    meets: wsMeetings(name, knobs, spec.heartbeatMisses),
+    meets: platform?.meets(name, knobs) ?? wsMeetings(name, knobs, spec.heartbeatMisses),
     get status() {
       return status;
     },

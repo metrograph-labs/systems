@@ -3,12 +3,15 @@ import type { ClientSocket, Factory } from "../client/core.ts";
 /** An HTTP socket is the socket of a client in the core: the join of the prober and the bounded close read it. */
 export type HttpSocket = ClientSocket;
 
-/** An HTTP response is a whole response: its status, its headers, and its whole body. */
-export interface HttpResponse {
+/**
+ * An HTTP response is a whole response: its status, its headers, and its whole body. The body of the agent of Node
+ * is a `Buffer`. The agent of a browser gives a `Uint8Array`.
+ */
+export interface HttpResponse<Bytes extends Uint8Array = Buffer> {
   readonly status: number;
   /** These are the headers of the response, by their names in lower case, as Node gives them. */
   readonly headers: Readonly<Record<string, string | readonly string[] | undefined>>;
-  readonly body: Buffer;
+  readonly body: Bytes;
 }
 
 /** An agent request is one request that the wrapper gives the agent. */
@@ -30,12 +33,17 @@ export interface AgentEvents {
   socket(socket: HttpSocket, reused: boolean): void;
   /** The new socket of the request connected. The request then leaves the client. */
   connect(): void;
+  /**
+   * The request left the client, and the platform tells no socket and no connect, for example `fetch` in a browser.
+   * An agent gives this event in place of `socket` and `connect`. The state of the client then follows the outcome of the request.
+   */
+  left(): void;
 }
 
 /** An agent exchange is one request in the agent: the promise of its whole response, and the abort that destroys its socket. */
-export interface AgentExchange {
+export interface AgentExchange<Bytes extends Uint8Array = Buffer> {
   /** This promise resolves with the whole response, or rejects with the error of the request, the socket or the body. */
-  readonly response: Promise<HttpResponse>;
+  readonly response: Promise<HttpResponse<Bytes>>;
   /** This method destroys the request and its socket. A request that waits for a socket leaves the queue of the agent. */
   abort(error: Error): void;
 }
@@ -44,9 +52,9 @@ export interface AgentExchange {
  * An agent is the part of an `http.Agent` of Node that the wrapper uses, with `http.request` on it.
  * A fake for tests has each part too. Thus the wrapper does not load node:http until it connects.
  */
-export interface HttpAgent {
+export interface HttpAgent<Bytes extends Uint8Array = Buffer> {
   /** This method sends one request on the agent. */
-  request(request: AgentRequest, events: AgentEvents): AgentExchange;
+  request(request: AgentRequest, events: AgentEvents): AgentExchange<Bytes>;
   /** This method gives each socket of the agent that is open: the busy ones and the free ones. */
   sockets(): readonly HttpSocket[];
   /** This method destroys each socket of the agent. A request on a socket then fails. */
@@ -77,7 +85,7 @@ export interface HttpAgentOptions {
 }
 
 /** An agent factory makes the agent of the client from its options. */
-export type AgentFactory = Factory<HttpAgentOptions, HttpAgent>;
+export type AgentFactory<Bytes extends Uint8Array = Buffer> = Factory<HttpAgentOptions, HttpAgent<Bytes>>;
 
 /** These are the parts of `node:http` that the factory uses. The specifier is a value, thus the entry loads node:http only at the connect. */
 interface NodeHttp {

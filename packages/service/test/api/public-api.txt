@@ -752,6 +752,64 @@ settingsJudge: build/grpc/client.d.ts#settingsJudge
 specProblems: build/grpc/client.d.ts#specProblems
 unwatched: build/client/meets.d.ts#unwatched
 
+## ./browser (build/browser.d.ts): names
+
+type AgentFactory: build/http-client/connection.d.ts#AgentFactory
+type Attempt: build/client/core.d.ts#Attempt
+BEACON_LIMIT: build/browser/page.d.ts#BEACON_LIMIT
+type BeaconOptions: build/browser/page.d.ts#BeaconOptions
+type BodyReader: build/browser/fetch-agent.d.ts#BodyReader
+type BrowserHttpKnobs: build/browser/http.d.ts#BrowserHttpKnobs
+type BrowserHttpOptions: build/browser/http.d.ts#BrowserHttpOptions
+type BrowserHttpSpec: build/browser/http.d.ts#BrowserHttpSpec
+type BrowserWsClient: build/browser/ws.d.ts#BrowserWsClient
+type BrowserWsKnobs: build/browser/ws.d.ts#BrowserWsKnobs
+type BrowserWsOptions: build/browser/ws.d.ts#BrowserWsOptions
+type BrowserWsSpec: build/browser/ws.d.ts#BrowserWsSpec
+type CheckOptions: build/client/core.d.ts#CheckOptions
+type CheckRequest: build/http-client/client.d.ts#CheckRequest
+type ClientJoin: build/client/core.d.ts#ClientJoin
+type Detector: build/client/meets.d.ts#Detector
+type FetchAgentOptions: build/browser/fetch-agent.d.ts#FetchAgentOptions
+type FetchInit: build/browser/fetch-agent.d.ts#FetchInit
+type FetchLike: build/browser/fetch-agent.d.ts#FetchLike
+type FetchedResponse: build/browser/fetch-agent.d.ts#FetchedResponse
+type HttpAgent: build/http-client/connection.d.ts#HttpAgent
+type HttpCall: build/http-client/client.d.ts#HttpCall
+type HttpClient: build/http-client/client.d.ts#HttpClient
+type HttpResponse: build/http-client/connection.d.ts#HttpResponse
+type Manifestation: build/client/meets.d.ts#Manifestation
+type Meeting: build/client/meets.d.ts#Meeting
+type PageEvents: build/browser/page.d.ts#PageEvents
+type PageLifecycleSource: build/browser/page.d.ts#PageLifecycleSource
+type PageProcessOptions: build/browser/page.d.ts#PageProcessOptions
+type PageRuns: build/browser/page.d.ts#PageRuns
+type PageSocket: build/browser/ws.d.ts#PageSocket
+type PageSocketConstructor: build/browser/ws.d.ts#PageSocketConstructor
+type SendBeacon: build/browser/page.d.ts#SendBeacon
+type SendOptions: build/client/core.d.ts#SendOptions
+type Sent: build/client/core.d.ts#Sent
+type Situation: build/client/meets.d.ts#Situation
+type WsConnection: build/websocket/connection.d.ts#WsConnection
+type WsFactory: build/websocket/connection.d.ts#WsFactory
+type WsListeners: build/websocket/connection.d.ts#WsListeners
+type WsMessageListener: build/websocket/client.d.ts#WsMessageListener
+type WsReplies: build/websocket/client.d.ts#WsReplies
+type WsReply: build/websocket/client.d.ts#WsReply
+type WsRequest: build/websocket/client.d.ts#WsRequest
+type WsResponse: build/websocket/client.d.ts#WsResponse
+beacon: build/browser/page.d.ts#beacon
+browserHttpClient: build/browser/http.d.ts#browserHttpClient
+browserHttpMeetings: build/browser/http.d.ts#browserHttpMeetings
+browserHttpProblems: build/browser/http.d.ts#browserHttpProblems
+browserWs: build/browser/ws.d.ts#browserWs
+browserWsClient: build/browser/ws.d.ts#browserWsClient
+browserWsMeetings: build/browser/ws.d.ts#browserWsMeetings
+browserWsProblems: build/browser/ws.d.ts#browserWsProblems
+fetchAgent: build/browser/fetch-agent.d.ts#fetchAgent
+pageProcess: build/browser/page.d.ts#pageProcess
+pageRuns: build/browser/page.d.ts#pageRuns
+
 ## ./clock (build/clock.d.ts): names
 
 type Cancel: @mark1russell7/algebra/clock#Cancel (external)
@@ -1641,6 +1699,175 @@ export declare const backoffProblems: (policy: Backoff) => string[];
 
 ### build/backoff.d.ts#doublingBackoff
 export declare const doublingBackoff: (base: number, cap: number) => Backoff;
+
+### build/browser/fetch-agent.d.ts#BodyReader
+export interface BodyReader {
+  read(): Promise<{
+    readonly done: boolean;
+    readonly value?: Uint8Array | undefined;
+  }>;
+  cancel(reason?: unknown): Promise<void>;
+}
+
+### build/browser/fetch-agent.d.ts#FetchAgentOptions
+export interface FetchAgentOptions {
+  readonly origin: string;
+  readonly init?: Readonly<Record<string, unknown>> | undefined;
+  readonly fetch?: FetchLike | undefined;
+}
+
+### build/browser/fetch-agent.d.ts#FetchInit
+export interface FetchInit {
+  readonly method: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body?: Uint8Array | undefined;
+  readonly signal: AbortSignal;
+}
+
+### build/browser/fetch-agent.d.ts#FetchLike
+export type FetchLike = (url: string, init: FetchInit) => Promise<FetchedResponse>;
+
+### build/browser/fetch-agent.d.ts#FetchedResponse
+export interface FetchedResponse {
+  readonly status: number;
+  readonly headers: {
+    forEach(each: (value: string, name: string) => void): void;
+  };
+  readonly body: {
+    getReader(): BodyReader;
+  } | null;
+}
+
+### build/browser/fetch-agent.d.ts#fetchAgent
+export declare const fetchAgent: (options: FetchAgentOptions) => AgentFactory<Uint8Array>;
+
+### build/browser/http.d.ts#BrowserHttpKnobs
+export interface BrowserHttpKnobs {
+  readonly request_timeout: Quantity;
+  readonly close_bound: Quantity;
+}
+
+### build/browser/http.d.ts#BrowserHttpOptions
+export interface BrowserHttpOptions extends Pick<HttpClientOptions<Uint8Array>, "clock" | "record" | "callContext"> {
+  readonly create?: AgentFactory<Uint8Array> | undefined;
+}
+
+### build/browser/http.d.ts#BrowserHttpSpec
+export interface BrowserHttpSpec {
+  readonly origin: string;
+  readonly system: string | null;
+  readonly knobs: BrowserHttpKnobs;
+  readonly check: CheckRequest;
+  readonly operations?: Readonly<Record<string, Operation>> | undefined;
+}
+
+### build/browser/http.d.ts#browserHttpClient
+export declare const browserHttpClient: (name: string, spec: BrowserHttpSpec, options?: BrowserHttpOptions) => HttpClient<Uint8Array>;
+
+### build/browser/http.d.ts#browserHttpMeetings
+export declare const browserHttpMeetings: (name: string, knobs: Pick<HttpClientKnobs, "request_timeout">) => Meeting[];
+
+### build/browser/http.d.ts#browserHttpProblems
+export declare const browserHttpProblems: (name: string, spec: BrowserHttpSpec) => string[];
+
+### build/browser/page.d.ts#BEACON_LIMIT
+export declare const BEACON_LIMIT: number;
+
+### build/browser/page.d.ts#BeaconOptions
+export interface BeaconOptions {
+  readonly send?: SendBeacon | undefined;
+}
+
+### build/browser/page.d.ts#PageEvents
+export interface PageEvents {
+  addEventListener(type: string, listener: (event: unknown) => void): void;
+  removeEventListener(type: string, listener: (event: unknown) => void): void;
+}
+
+### build/browser/page.d.ts#PageLifecycleSource
+export interface PageLifecycleSource {
+  getState(): string;
+  subscribe(listener: (transition: {
+    readonly to: string;
+  }) => void): () => void;
+}
+
+### build/browser/page.d.ts#PageProcessOptions
+export interface PageProcessOptions {
+  readonly window?: PageEvents | undefined;
+  readonly onExit?: ((code: number) => void) | undefined;
+}
+
+### build/browser/page.d.ts#PageRuns
+export interface PageRuns<T> {
+  readonly current: Promise<T> | null;
+  readonly count: number;
+  stop(): void;
+}
+
+### build/browser/page.d.ts#SendBeacon
+export type SendBeacon = (url: string, data: string | Uint8Array) => boolean;
+
+### build/browser/page.d.ts#beacon
+export declare const beacon: (url: string, data: string | Uint8Array, options?: BeaconOptions) => void;
+
+### build/browser/page.d.ts#pageProcess
+export declare const pageProcess: (lifecycle: PageLifecycleSource, options?: PageProcessOptions) => ProcessPort;
+
+### build/browser/page.d.ts#pageRuns
+export declare const pageRuns: <T>(lifecycle: PageLifecycleSource, start: () => T | Promise<T>) => PageRuns<T>;
+
+### build/browser/ws.d.ts#BrowserWsClient
+export type BrowserWsClient = Omit<WsClient<Uint8Array>, "ping">;
+
+### build/browser/ws.d.ts#BrowserWsKnobs
+export interface BrowserWsKnobs extends RetryKnobs {
+  readonly connect_bound: Quantity;
+  readonly request_timeout: Quantity;
+  readonly close_bound: Quantity;
+}
+
+### build/browser/ws.d.ts#BrowserWsOptions
+export type BrowserWsOptions = Pick<WsClientOptions<Uint8Array>, "clock" | "record" | "random" | "create">;
+
+### build/browser/ws.d.ts#BrowserWsSpec
+export interface BrowserWsSpec {
+  readonly url: string;
+  readonly system: string | null;
+  readonly knobs: BrowserWsKnobs;
+  readonly protocols?: readonly string[] | undefined;
+  readonly replies?: WsReplies<Uint8Array> | undefined;
+  readonly operations?: Readonly<Record<string, Operation>> | undefined;
+}
+
+### build/browser/ws.d.ts#PageSocket
+export interface PageSocket {
+  binaryType: string;
+  readonly protocol: string;
+  readonly readyState: number;
+  addEventListener(type: string, listener: (event: {
+    readonly data?: unknown;
+    readonly code?: number;
+    readonly reason?: string;
+  }) => void): void;
+  send(data: string | Uint8Array): void;
+  close(code?: number, reason?: string): void;
+}
+
+### build/browser/ws.d.ts#PageSocketConstructor
+export type PageSocketConstructor = new (url: string, protocols: string[]) => PageSocket;
+
+### build/browser/ws.d.ts#browserWs
+export declare const browserWs: (Socket?: PageSocketConstructor) => WsFactory<Uint8Array>;
+
+### build/browser/ws.d.ts#browserWsClient
+export declare const browserWsClient: (name: string, spec: BrowserWsSpec, options?: BrowserWsOptions) => BrowserWsClient;
+
+### build/browser/ws.d.ts#browserWsMeetings
+export declare const browserWsMeetings: (name: string, knobs: Pick<WsKnobs, "request_timeout">) => Meeting[];
+
+### build/browser/ws.d.ts#browserWsProblems
+export declare const browserWsProblems: (name: string, spec: BrowserWsSpec) => string[];
 
 ### build/builder.d.ts#ControllerBuilder
 export interface ControllerBuilder {
@@ -3546,9 +3773,9 @@ export interface HttpCall {
 }
 
 ### build/http-client/client.d.ts#HttpClient
-export interface HttpClient extends Client<ClientStep, ClientJoin> {
+export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   readonly status: string;
-  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse>>;
+  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse<Bytes>>>;
 }
 
 ### build/http-client/client.d.ts#HttpClientKnobs
@@ -3564,7 +3791,7 @@ export interface HttpClientKnobs extends ClientKnobs {
 }
 
 ### build/http-client/client.d.ts#HttpClientOptions
-export interface HttpClientOptions extends ClientOptions<AgentFactory> {
+export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<AgentFactory<Bytes>> {
   readonly callContext?: CallContext | undefined;
 }
 
@@ -3584,7 +3811,7 @@ export declare const OPTIONS_STAR: CheckRequest;
 export declare const agentOptions: (spec: HttpClientSpec) => HttpAgentOptions;
 
 ### build/http-client/client.d.ts#httpClient
-export declare const httpClient: (name: string, spec: HttpClientSpec, options?: HttpClientOptions) => HttpClient;
+export declare const httpClient: <Bytes extends Uint8Array = Buffer>(name: string, spec: HttpClientSpec, options?: HttpClientOptions<Bytes>) => HttpClient<Bytes>;
 
 ### build/http-client/client.d.ts#httpDial
 export declare const httpDial: DialFn;
@@ -3602,16 +3829,17 @@ export declare const statusJudge: Judge;
 export interface AgentEvents {
   socket(socket: HttpSocket, reused: boolean): void;
   connect(): void;
+  left(): void;
 }
 
 ### build/http-client/connection.d.ts#AgentExchange
-export interface AgentExchange {
-  readonly response: Promise<HttpResponse>;
+export interface AgentExchange<Bytes extends Uint8Array = Buffer> {
+  readonly response: Promise<HttpResponse<Bytes>>;
   abort(error: Error): void;
 }
 
 ### build/http-client/connection.d.ts#AgentFactory
-export type AgentFactory = Factory<HttpAgentOptions, HttpAgent>;
+export type AgentFactory<Bytes extends Uint8Array = Buffer> = Factory<HttpAgentOptions, HttpAgent<Bytes>>;
 
 ### build/http-client/connection.d.ts#AgentRequest
 export interface AgentRequest {
@@ -3624,8 +3852,8 @@ export interface AgentRequest {
 }
 
 ### build/http-client/connection.d.ts#HttpAgent
-export interface HttpAgent {
-  request(request: AgentRequest, events: AgentEvents): AgentExchange;
+export interface HttpAgent<Bytes extends Uint8Array = Buffer> {
+  request(request: AgentRequest, events: AgentEvents): AgentExchange<Bytes>;
   sockets(): readonly HttpSocket[];
   destroy(): void;
 }
@@ -3642,10 +3870,10 @@ export interface HttpAgentOptions {
 }
 
 ### build/http-client/connection.d.ts#HttpResponse
-export interface HttpResponse {
+export interface HttpResponse<Bytes extends Uint8Array = Buffer> {
   readonly status: number;
   readonly headers: Readonly<Record<string, string | readonly string[] | undefined>>;
-  readonly body: Buffer;
+  readonly body: Bytes;
 }
 
 ### build/http-client/connection.d.ts#HttpSocket
@@ -3933,7 +4161,7 @@ export declare const httpTransport: <S extends EdgeServer = Server>(edge: S, kno
 export declare const pathOf: (url: string | undefined) => string;
 
 ### build/identity.d.ts#IDENTITY_TYPES
-export declare const IDENTITY_TYPES: readonly ["Client", "GrpcClient", "HttpClient", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
+export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GrpcClient", "HttpClient", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
 
 ### build/identity.d.ts#IdentityType
 export type IdentityType = (typeof IDENTITY_TYPES)[number];
@@ -5368,6 +5596,7 @@ export interface ProcessPort {
   flush?(): Promise<void> | void;
   hold?(): () => void;
   exit(code: number): void;
+  readonly immediate?: boolean | undefined;
 }
 
 ### build/process.d.ts#ProcessTrigger
@@ -6266,27 +6495,27 @@ export declare const watchdog: (clock: Clock, spec: WatchdogSpec, trace?: Trace)
 export declare const WS_OPERATIONS: Readonly<Record<string, Operation>>;
 
 ### build/websocket/client.d.ts#WsClient
-export interface WsClient extends Client<ClientStep, WsJoin> {
+export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   readonly status: string;
-  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse>>;
+  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse<Bytes>>>;
   ping(options?: SendOptions): Promise<Sent<void>>;
-  send(data: string | Buffer): boolean;
-  onMessage(listener: WsMessageListener): () => void;
+  send(data: string | Uint8Array): boolean;
+  onMessage(listener: WsMessageListener<Bytes>): () => void;
 }
 
 ### build/websocket/client.d.ts#WsClientOptions
-export interface WsClientOptions extends ClientOptions<WsFactory> {
+export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<WsFactory<Bytes>> {
   readonly random?: (() => number) | undefined;
   readonly turn?: (() => Promise<void>) | undefined;
 }
 
 ### build/websocket/client.d.ts#WsClientSpec
-export interface WsClientSpec extends ClientSpec<WsKnobs> {
+export interface WsClientSpec<Bytes extends Uint8Array = Buffer> extends ClientSpec<WsKnobs> {
   readonly path?: string | undefined;
   readonly protocols?: readonly string[] | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly heartbeatMisses: number;
-  readonly replies?: WsReplies | undefined;
+  readonly replies?: WsReplies<Bytes> | undefined;
   readonly operations?: ClientSpec<WsKnobs>["operations"];
 }
 
@@ -6310,11 +6539,11 @@ export interface WsKnobs extends ClientKnobs, RetryKnobs {
 }
 
 ### build/websocket/client.d.ts#WsMessageListener
-export type WsMessageListener = (data: Buffer, binary: boolean) => void;
+export type WsMessageListener<Bytes extends Uint8Array = Buffer> = (data: Bytes, binary: boolean) => void;
 
 ### build/websocket/client.d.ts#WsReplies
-export interface WsReplies {
-  reply(data: Buffer, binary: boolean): WsReply | null;
+export interface WsReplies<Bytes extends Uint8Array = Buffer> {
+  reply(data: Bytes, binary: boolean): WsReply | null;
 }
 
 ### build/websocket/client.d.ts#WsReply
@@ -6326,17 +6555,17 @@ export interface WsReply {
 ### build/websocket/client.d.ts#WsRequest
 export interface WsRequest {
   readonly id: string;
-  readonly data: string | Buffer;
+  readonly data: string | Uint8Array;
 }
 
 ### build/websocket/client.d.ts#WsResponse
-export interface WsResponse {
-  readonly data: Buffer;
+export interface WsResponse<Bytes extends Uint8Array = Buffer> {
+  readonly data: Bytes;
   readonly binary: boolean;
 }
 
 ### build/websocket/client.d.ts#specProblems
-export declare const specProblems: (name: string, spec: WsClientSpec) => string[];
+export declare const specProblems: (name: string, spec: Omit<WsClientSpec, "replies">) => string[];
 
 ### build/websocket/client.d.ts#upgradeJudge
 export declare const upgradeJudge: Judge;
@@ -6345,16 +6574,16 @@ export declare const upgradeJudge: Judge;
 export declare const upgradeRequest: (spec: Pick<WsClientSpec, "host" | "port" | "path" | "protocols" | "headers">) => string;
 
 ### build/websocket/client.d.ts#wsClient
-export declare const wsClient: (name: string, spec: WsClientSpec, options?: WsClientOptions) => WsClient;
+export declare const wsClient: <Bytes extends Uint8Array = Buffer>(name: string, spec: WsClientSpec<Bytes>, options?: WsClientOptions<Bytes>) => WsClient<Bytes>;
 
 ### build/websocket/client.d.ts#wsDial
 export declare const wsDial: (spec: Pick<WsClientSpec, "path" | "protocols" | "headers">) => DialFn;
 
 ### build/websocket/client.d.ts#wsOptions
-export declare const wsOptions: (spec: WsClientSpec) => WsConnectOptions;
+export declare const wsOptions: (spec: Omit<WsClientSpec, "replies">) => WsConnectOptions;
 
 ### build/websocket/client.d.ts#wsUrl
-export declare const wsUrl: (spec: WsClientSpec) => string;
+export declare const wsUrl: (spec: Pick<WsClientSpec, "host" | "port" | "path">) => string;
 
 ### build/websocket/connection.d.ts#WsConnectOptions
 export interface WsConnectOptions {
@@ -6364,10 +6593,10 @@ export interface WsConnectOptions {
 }
 
 ### build/websocket/connection.d.ts#WsConnection
-export interface WsConnection {
-  listen(listeners: WsListeners): void;
-  send(data: string | Buffer, callback: (error?: Error) => void): void;
-  ping(data: Buffer): void;
+export interface WsConnection<Bytes extends Uint8Array = Buffer> {
+  listen(listeners: WsListeners<Bytes>): void;
+  send(data: string | Uint8Array, callback: (error?: Error) => void): void;
+  ping(data: Uint8Array): void;
   close(code: number, reason: string): void;
   terminate(): void;
   readonly socket: ClientSocket | undefined;
@@ -6385,13 +6614,13 @@ export interface WsDriverOptions {
 }
 
 ### build/websocket/connection.d.ts#WsFactory
-export type WsFactory = Factory<WsConnectOptions, WsConnection>;
+export type WsFactory<Bytes extends Uint8Array = Buffer> = Factory<WsConnectOptions, WsConnection<Bytes>>;
 
 ### build/websocket/connection.d.ts#WsListeners
-export interface WsListeners {
+export interface WsListeners<Bytes extends Uint8Array = Buffer> {
   open(): void;
-  message(data: Buffer, binary: boolean): void;
-  pong(data: Buffer): void;
+  message(data: Bytes, binary: boolean): void;
+  pong(data: Bytes): void;
   close(code: number, reason: string): void;
   error(error: Error): void;
 }

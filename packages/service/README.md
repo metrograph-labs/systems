@@ -1245,6 +1245,38 @@ const watcher = watchTargets(
 - **The close.** At the shutdown, the client waits for its calls in flight, then it sends a close frame. At its `close_bound`, `terminate()` destroys the socket, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `WS_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.
 
+## The service in a page
+
+`@mark1russell7/service/browser` gives the ports of a service in a page. Its HTTP client and its WebSocket client are the clients of the two sections above, on `fetch` and on the WebSocket of the browser. Their outcomes, their second try, their backoff and their trace headers are the same. The entry imports no `node:` module.
+
+```ts
+import { loop, pollSchedule } from "@mark1russell7/service/loop";
+import { service } from "@mark1russell7/service";
+import { beacon, browserHttpClient, pageProcess, pageRuns } from "@mark1russell7/service/browser";
+
+// lifecycle is a tracker of page-lifecycle-tracker
+pageRuns(lifecycle, async () => {
+  const api = browserHttpClient("api", { origin, system: null, knobs: { request_timeout, close_bound }, check: { method: "GET", path: "/health" } });
+  const svc = declare(service("page"), api); // the policies and the phases
+  const life = await svc.run({ process: pageProcess(lifecycle), telemetry: false });
+  await life.scope.use(openView, (view) => beacon("/closed", view.id));
+  loop(pollSchedule(poll), refresh, { name: "refresh", scope: life.scope }).start();
+  return life;
+});
+```
+
+- **The knobs of a page.** `browserHttpClient` takes `request_timeout` and `close_bound`. `browserWsClient` takes `connect_bound`, `request_timeout`, `retry_base`, `retry_cap` and `close_bound`. A browser holds each other knob: the timers and the counts of its pool, and the ping frames. A declaration with such a knob throws, and the error names the knob.
+- **The checks.** A page opens no socket of its own, thus no client has a `dial`. The HTTP client has `local-state` and `round-trip`. The WebSocket client has `local-state`. A check of another step throws.
+- **The check request.** `fetch` cannot send `OPTIONS *`, thus `check` is necessary for the HTTP client.
+- **The outcome.** `fetch` tells no connect. Thus each failed call left the page, and it is `indeterminate`. The client then sends an idempotent call again, in the bound of the call.
+- **The origin.** `fetchAgent` sends a request only to its own origin. A path with two slashes at its start, for example `//host/x`, does not leave the page.
+- **The stop.** `pageProcess(lifecycle)` is the `process` of `run()`. It gives the runtime a `SIGTERM` when the page closes, and when the browser freezes it. A page gets no time after that, thus the port is `immediate`. In the task of the event, each `fetch` aborts, each WebSocket sends its close frame, and each scope aborts. The close of each resource starts in that task too, the last one first. No phase holds.
+- **The return.** The back/forward cache can bring a page back. The old run stopped, thus `pageRuns(lifecycle, start)` starts a new one. `start` makes a new service each time.
+- **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
+- **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
+- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as in Node.
+- **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
+
 ## The gRPC client
 
 `@mark1russell7/service/grpc` is the gRPC client of the service, over grpc-js 1.14. This entry is a part of S6. The peer dependency `@grpc/grpc-js` is optional. The client loads it only when it connects.

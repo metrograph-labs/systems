@@ -4628,10 +4628,10 @@ The parts:
 
 ### SYS-135 · The service package in a browser
 
-- **Status:** blocked
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-134
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -4680,6 +4680,8 @@ The parts:
 The test of part 5 operates in Chromium and in WebKit, with the Playwright browsers on the Ubuntu runners. The browsers of parts 1 to 5 start only in CI, not on a local machine.
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
+
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is a patch in `notes/`, because the author of the change cannot write a workflow file. WebKit waits for that job. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` waits for that package in the lockfile too.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 
