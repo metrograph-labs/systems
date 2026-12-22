@@ -1,7 +1,9 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, type ChildProcessByStdio } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -429,10 +431,37 @@ describe("the scripts of the stream", () => {
     expect(() => execFileSync(process.execPath, ["--check", file], { stdio: "pipe" })).not.toThrow();
   });
 
+  /**
+   * This function starts the target on a free port, and it returns when the target is ready. A connection of another test can
+   * have the port, and then the target ends. Thus the function takes a second port. The ports are below those that Linux
+   * gives to a connection.
+   */
+  const openTarget = async (first?: number): Promise<{ target: ChildProcessByStdio<null, Readable, null>; port: string }> => {
+    for (let left = 5; ; left -= 1) {
+      const port = String(left === 5 && first !== undefined ? first : 20_000 + Math.floor(Math.random() * 12_000));
+      const target = spawn(process.execPath, [sink, port], { stdio: ["ignore", "pipe", "ignore"] });
+      const ready = await new Promise<boolean>((resolve) => {
+        target.stdout.once("data", () => resolve(true));
+        target.once("exit", () => resolve(false));
+      });
+      if (ready) return { target, port };
+      if (left === 1) throw new Error(`the target did not start on five ports, the last one is ${port}`);
+    }
+  };
+
+  it("starts the target on a second port when the first one is taken", async () => {
+    const holder = createServer();
+    await new Promise<void>((resolve) => holder.listen(0, "0.0.0.0", resolve));
+    const taken = (holder.address() as AddressInfo).port;
+    const { target, port } = await openTarget(taken);
+    target.kill();
+    holder.close();
+    expect(port).not.toBe(String(taken));
+  });
+
   it("sends numbered datagrams after the go file exists, and the target writes a line for each", async () => {
-    const port = String(20_000 + Math.floor(Math.random() * 20_000));
     const go = join(folder, "go");
-    const target = spawn(process.execPath, [sink, port], { stdio: ["ignore", "pipe", "inherit"] });
+    const { target, port } = await openTarget();
     const client = spawn(process.execPath, [stream, "127.0.0.1", port, "20", go], { stdio: ["ignore", "pipe", "inherit"] });
     let out = "";
     client.stdout.on("data", (chunk: Buffer) => {
@@ -448,7 +477,6 @@ describe("the scripts of the stream", () => {
           const lines = (rest + chunk.toString()).split("\n");
           rest = lines.pop() ?? "";
           for (const line of lines) {
-            if (line.includes('"ready"')) writeFileSync(go, "");
             const arrival = arrivalOf(line);
             if (arrival !== null) got.push(arrival);
           }
@@ -457,6 +485,7 @@ describe("the scripts of the stream", () => {
             resolve();
           }
         });
+        writeFileSync(go, "");
       });
       expect(got.slice(0, 5).map((each) => each.seq)).toEqual([0, 1, 2, 3, 4]);
       expect(echoes().slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
