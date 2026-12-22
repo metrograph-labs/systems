@@ -3481,7 +3481,7 @@ The result (run 42114436730, 2026-11-05): each of the seven cells holds. Each ce
 - **Depends on:** SYS-73, D-CHECKER
 - **Started:** 2026-11-06
 - **Shipped:**
-- **Links:** [The read cells](../packages/cells/README.md#the-read-cells-of-etcd), [#374](https://github.com/mark1russell7/systems/pull/374), [#375](https://github.com/mark1russell7/systems/pull/375)
+- **Links:** [The read cells](../packages/cells/README.md#the-read-cells-of-etcd), [#374](https://github.com/metrograph-labs/systems/pull/374), [#375](https://github.com/metrograph-labs/systems/pull/375)
 
 A linearizable read goes through the quorum, and a serializable read can be stale. A check of this history needs a solver. D-CHECKER chose Porcupine, as a program in CI. SYS-73 and D-CHECKER are done, thus nothing blocks this item.
 
@@ -3491,7 +3491,7 @@ The work has three steps, each in its own PR:
 2. A cluster of etcd in the harness: three members, each in its own network namespace, as the replica set of MongoDB. Thus the partition faults of a group act on one member, and its clients stay connected to it.
 3. The cells: clients write and read through each member, with linearizable reads and with serializable reads, before, during and after the partition of one member. The target gives its history to the checker, and the prediction comes before the first dispatch.
 
-Step 1 is [#374](https://github.com/mark1russell7/systems/pull/374). Steps 2 and 3 are one PR, because a cluster with no cell has nothing that runs it.
+Step 1 is [#374](https://github.com/metrograph-labs/systems/pull/374). Steps 2 and 3 are one PR, because a cluster with no cell has nothing that runs it.
 
 The cluster is `Cell.etcd`. Each member is an image with a shell, because the image of etcd has none. The commander is the image of `etcd-kv`, with the checker and etcdctl. The client runs in the namespace of the holder, and each worker talks to one member.
 
