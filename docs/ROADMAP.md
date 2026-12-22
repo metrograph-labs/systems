@@ -862,6 +862,13 @@ It comes as a PATCH before 1.0.0: a new entry and new exports.
 
 The entry also has a group supervisor, `superviseGroup`. It starts programs in the sequence of `after`, with ready probes, and starts each again through `retrier`. Each program has its own lock, log, folder and environment. The stop goes in stages, and after the grace, the process tree stops by its ID.
 
+On 2026-12-22, the entry got four options for a broker whose jobs live across its restart:
+
+- `keepsChildren` gives the unit `KillMode=process`.
+- `on: "failure"` of a restart gives the unit `Restart=on-failure`.
+- `writeDiscovery` with `{ private: true }` writes a file that only the user of the host can read.
+- `cleanStop` asks an instance to stop, and waits, before the stop by force. Windows has no signal that a program can catch.
+
 ### SYS-37 · The service has a logger port
 
 - **Status:** done

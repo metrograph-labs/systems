@@ -4,7 +4,7 @@
  * of programs that start in sequence. Each effect of the system goes through `HostPorts`.
  * A test gives `fakeHost()` of `./testing`, and a program gives `nodeHostPorts()`.
  */
-export type { CommandOptions, CommandPort, CommandResult, ChildHandle, FilePort, HostPorts, HttpAnswer, NetPort, ProcessesPort, ProcessMark, SpawnRequest, StopSignal } from "./host/ports.ts";
+export type { CommandOptions, CommandPort, CommandResult, ChildHandle, FilePort, HostPorts, HttpAnswer, NetPort, ProcessesPort, ProcessMark, SpawnRequest, StopSignal, WriteOptions } from "./host/ports.ts";
 export { joinPath } from "./host/ports.ts";
 export type { RestartPolicy, ServiceSpec, ServiceStart, TaskContext } from "./host/render.ts";
 export { renderSystemdTimer, renderSystemdUnit, renderTaskXml, serviceProblems, systemdArg, utf16le, windowsArg } from "./host/render.ts";
@@ -14,7 +14,7 @@ export type { Discovery, DiscoveryFields, DiscoveryRead, ReadDiscoveryOptions } 
 export { discoveryOf, parseDiscovery, readDiscovery, removeDiscovery, writeDiscovery } from "./host/discovery.ts";
 export type { InstanceLock, LockOptions, LockOwner, LockResult, LockState } from "./host/lock.ts";
 export { acquireInstanceLock, inspectInstanceLock, lockText, parseLockOwner } from "./host/lock.ts";
-export type { CommandRecord, InstallOptions, InstanceOptions, ServiceOutcome, ServicePaths, ServiceStatus } from "./host/install.ts";
+export type { CleanStop, CommandRecord, InstallOptions, InstanceOptions, ServiceOutcome, ServicePaths, ServiceStatus } from "./host/install.ts";
 export { installService, servicePaths, serviceStatus, startService, stopService, uninstallService } from "./host/install.ts";
 export type { FreshnessBound, ProbeResult, ReadyProbe } from "./host/probes.ts";
 export { PROBE_BODY_LIMIT, probeOnce, probeProblems } from "./host/probes.ts";

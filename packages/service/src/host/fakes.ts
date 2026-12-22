@@ -62,6 +62,8 @@ export interface FakeHost {
   readonly clock: FakeClock;
   /** These are the files of the fake file system. */
   readonly files: Map<string, string | Uint8Array>;
+  /** This set holds the path of each file that only the user of the host can read. */
+  readonly privateFiles: Set<string>;
   readonly commands: RecordedCommand[];
   readonly signals: RecordedSignal[];
   readonly children: FakeChild[];
@@ -96,6 +98,7 @@ export const fakeHost = (options: FakeHostOptions = {}): FakeHost => {
   const wall = (): number => wallStart + clock.now();
   const self = options.self ?? { pid: 100, startedAt: wallStart };
   const files = new Map<string, string | Uint8Array>(Object.entries(options.files ?? {}));
+  const privateFiles = new Set<string>();
   const commands: RecordedCommand[] = [];
   const signals: RecordedSignal[] = [];
   const children: FakeChild[] = [];
@@ -206,9 +209,11 @@ export const fakeHost = (options: FakeHostOptions = {}): FakeHost => {
         const data = files.get(path);
         return data === undefined ? null : typeof data === "string" ? data : decoder.decode(data);
       },
-      async write(path, data) {
+      async write(path, data, writeOptions) {
         check("write", path);
         files.set(path, data);
+        if (writeOptions?.private === true) privateFiles.add(path);
+        else privateFiles.delete(path);
       },
       async create(path, data) {
         check("create", path);
@@ -241,10 +246,13 @@ export const fakeHost = (options: FakeHostOptions = {}): FakeHost => {
         if (data === undefined) throw new Error(`the fake file ${from} does not exist`);
         files.delete(from);
         files.set(to, data);
+        if (privateFiles.delete(from)) privateFiles.add(to);
+        else privateFiles.delete(to);
       },
       async remove(path) {
         check("remove", path);
         files.delete(path);
+        privateFiles.delete(path);
       },
     },
     processes: {
@@ -277,6 +285,7 @@ export const fakeHost = (options: FakeHostOptions = {}): FakeHost => {
     ports,
     clock,
     files,
+    privateFiles,
     commands,
     signals,
     children,

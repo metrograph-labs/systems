@@ -1,4 +1,4 @@
-import type { HostPorts } from "./ports.ts";
+import type { HostPorts, WriteOptions } from "./ports.ts";
 import { removeIfSame } from "./lock.ts";
 import { sameProcess } from "./processes.ts";
 
@@ -81,9 +81,12 @@ export const discoveryOf = (fields: DiscoveryFields, ports: HostPorts): Discover
   ...(fields.extra === undefined ? {} : { extra: fields.extra }),
 });
 
-/** This function writes a discovery file. The write replaces the file in one step, thus a reader sees the old record or the new one. */
-export const writeDiscovery = async (path: string, record: Discovery, ports: HostPorts): Promise<void> => {
-  await ports.files.write(path, `${JSON.stringify(record, null, 2)}\n`);
+/**
+ * This function writes a discovery file. The write replaces the file in one step, thus a reader sees the old record or the new
+ * one. Give `private` for a record with a secret in `extra`. Then only the user of the host can read it.
+ */
+export const writeDiscovery = async (path: string, record: Discovery, ports: HostPorts, options: WriteOptions = {}): Promise<void> => {
+  await ports.files.write(path, `${JSON.stringify(record, null, 2)}\n`, options);
 };
 
 /**

@@ -1,4 +1,7 @@
+import { delay } from "@mark1russell7/algebra/clock";
 import { describe, expect, it } from "vitest";
+import { testLogger } from "../testing.ts";
+import type { Discovery } from "./discovery.ts";
 import type { FakeHostOptions } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";
 import { installService, servicePaths, serviceStatus, startService, stopService, uninstallService } from "./install.ts";
@@ -138,6 +141,98 @@ describe("the other operations on Windows", () => {
       instance: null,
       commands: [{ file: "schtasks", args: ["/Query", "/TN", "demo-host", "/V", "/FO", "LIST"], code: 1, out: "ERROR: The system cannot find the file specified." }],
     });
+  });
+});
+
+describe("the clean stop of an instance", () => {
+  const DISCOVERY = "/state/demo.json";
+  const record: Discovery = { pid: 4242, startedAt: new Date(WALL - 60_000).toISOString(), port: 80, url: null };
+  /** This function gives a host with a live instance. */
+  const withInstance = (platform: "win32" | "linux") => {
+    const logger = testLogger();
+    const host = windows({ platform, logger });
+    host.processes.set(4242, WALL - 60_000);
+    host.files.set(DISCOVERY, JSON.stringify(record));
+    return { host, logger };
+  };
+  /** This function moves the clock in steps until the operation ends. */
+  const finish = async <T,>(host: ReturnType<typeof fakeHost>, work: Promise<T>): Promise<T> => {
+    let ended = false;
+    void work.finally(() => (ended = true));
+    for (let turn = 0; turn < 500 && !ended; turn += 1) {
+      await host.settle();
+      if (!ended) await host.clock.advance(100);
+    }
+    return work;
+  };
+
+  it("asks the instance after the disable and before the end of the task, and does not stop it by force", async () => {
+    const { host, logger } = withInstance("win32");
+    const asked: Discovery[] = [];
+    const ask = (found: Discovery): void => {
+      asked.push(found);
+      expect(calls(host)).toEqual(["schtasks /Change /TN demo-host /DISABLE"]);
+      void delay(host.ports.clock, 3000).then(() => host.processes.delete(4242));
+    };
+    expect((await finish(host, stopService(winSpec, host.ports, { discovery: DISCOVERY, cleanStop: { ask } }))).kind).toBe("done");
+    expect(asked).toEqual([record]);
+    expect(calls(host)).toEqual(["schtasks /Change /TN demo-host /DISABLE", "schtasks /End /TN demo-host"]);
+    expect(host.clock.now()).toBeGreaterThanOrEqual(3000);
+    expect(host.clock.now()).toBeLessThan(3500);
+    expect(logger.messages("info")).toContain("the instance 4242 stopped cleanly");
+    expect(host.files.has(DISCOVERY)).toBe(false);
+  });
+
+  it("stops the instance by force after the wait, also when the ask gives no answer", async () => {
+    const { host, logger } = withInstance("win32");
+    const cleanStop = { ask: () => new Promise<void>(() => {}), wait: { value: 2, unit: "s" } } as const;
+    expect((await finish(host, stopService(winSpec, host.ports, { discovery: DISCOVERY, cleanStop }))).kind).toBe("done");
+    expect(host.clock.now()).toBeGreaterThanOrEqual(2000);
+    expect(host.clock.now()).toBeLessThan(2500);
+    expect(calls(host).at(-1)).toBe("taskkill /T /F /PID 4242");
+    expect(logger.messages("warn")).toContain("the instance 4242 did not stop cleanly: it runs after 2000 ms");
+  });
+
+  it("stops the instance by force at once when the ask fails", async () => {
+    for (const ask of [() => Promise.reject(new Error("no answer")), () => { throw new Error("no answer"); }]) {
+      const { host, logger } = withInstance("win32");
+      expect((await finish(host, stopService(winSpec, host.ports, { discovery: DISCOVERY, cleanStop: { ask } }))).kind).toBe("done");
+      expect(host.clock.now()).toBeLessThan(500);
+      expect(calls(host).at(-1)).toBe("taskkill /T /F /PID 4242");
+      expect(logger.messages("warn")).toContain("the instance 4242 did not stop cleanly: no answer");
+    }
+  });
+
+  it("disables the task before the ask of a removal", async () => {
+    const { host } = withInstance("win32");
+    const cleanStop = { ask: () => void host.processes.delete(4242) };
+    expect((await finish(host, uninstallService(winSpec, host.ports, { discovery: DISCOVERY, cleanStop }))).kind).toBe("done");
+    expect(calls(host)).toEqual(["schtasks /Change /TN demo-host /DISABLE", "schtasks /End /TN demo-host", "schtasks /Delete /TN demo-host /F"]);
+  });
+
+  it("asks on Linux only an instance that stays after the stop of systemd", async () => {
+    const { host } = withInstance("linux");
+    let asks = 0;
+    const cleanStop = { ask: () => { asks += 1; host.processes.delete(4242); } };
+    expect((await finish(host, uninstallService(linuxSpec, host.ports, { discovery: DISCOVERY, cleanStop }))).kind).toBe("done");
+    expect({ asks, signals: host.signals }).toEqual({ asks: 1, signals: [] });
+    const ended = withInstance("linux").host;
+    ended.processes.delete(4242);
+    await finish(ended, uninstallService(linuxSpec, ended.ports, { discovery: DISCOVERY, cleanStop }));
+    expect(asks).toBe(1);
+  });
+
+  it("refuses a wait that is not a time, and asks no instance without a discovery file", async () => {
+    const { host } = withInstance("win32");
+    let asks = 0;
+    const ask = (): void => void (asks += 1);
+    expect(await stopService(winSpec, host.ports, { discovery: DISCOVERY, cleanStop: { ask, wait: { value: 0, unit: "s" } } })).toEqual({
+      kind: "refused",
+      problems: ["the wait of the clean stop is not a time above zero"],
+    });
+    expect(calls(host)).toEqual([]);
+    expect((await finish(host, stopService(winSpec, host.ports, { cleanStop: { ask } }))).kind).toBe("done");
+    expect(asks).toBe(0);
   });
 });
 
