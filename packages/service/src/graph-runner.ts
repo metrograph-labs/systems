@@ -43,3 +43,5 @@ export type {
   RestartRule,
 } from "./graph-runner/check.ts";
 export { checkRecords, configOf, RESTART_RULES } from "./graph-runner/check.ts";
+export type { PlannedNode, PlanResult, ServicePlan } from "./graph-runner/plan.ts";
+export { checkGraph, NODE_RESTART, PLAN_FORMAT, planGraph } from "./graph-runner/plan.ts";

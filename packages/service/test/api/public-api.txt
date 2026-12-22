@@ -1382,6 +1382,7 @@ type DepsOf: build/graph-runner/types.d.ts#DepsOf
 EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
 type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
 type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
+NODE_RESTART: build/graph-runner/plan.d.ts#NODE_RESTART
 NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
 NODE_STEPS: build/graph-runner/types.d.ts#NODE_STEPS
 type NodeCaps: build/graph-runner/types.d.ts#NodeCaps
@@ -1402,6 +1403,9 @@ type NodeRun: build/graph-runner/check.d.ts#NodeRun
 type NodeStep: build/graph-runner/types.d.ts#NodeStep
 type NodeType: build/graph-runner/types.d.ts#NodeType
 type NodeTypeSpec: build/graph-runner/types.d.ts#NodeTypeSpec
+PLAN_FORMAT: build/graph-runner/plan.d.ts#PLAN_FORMAT
+type PlanResult: build/graph-runner/plan.d.ts#PlanResult
+type PlannedNode: build/graph-runner/plan.d.ts#PlannedNode
 QUANTITY_SCHEMA: build/graph-runner/types.d.ts#QUANTITY_SCHEMA
 RESTART_RULES: build/graph-runner/check.d.ts#RESTART_RULES
 ROLE_CAPS: build/graph-runner/types.d.ts#ROLE_CAPS
@@ -1409,6 +1413,7 @@ type ResolvedEdge: build/graph-runner/check.d.ts#ResolvedEdge
 type RestartRule: build/graph-runner/check.d.ts#RestartRule
 SECRET_SCHEMA: build/graph-runner/types.d.ts#SECRET_SCHEMA
 type SecretReference: build/graph-runner/types.d.ts#SecretReference
+type ServicePlan: build/graph-runner/plan.d.ts#ServicePlan
 type Slot: build/graph-runner/types.d.ts#Slot
 type SlotMap: build/graph-runner/types.d.ts#SlotMap
 type SlotSpec: build/graph-runner/types.d.ts#SlotSpec
@@ -1418,9 +1423,11 @@ type StepContext: build/graph-runner/types.d.ts#StepContext
 type TypeRecord: build/graph-runner/types.d.ts#TypeRecord
 type TypeRegistry: build/graph-runner/types.d.ts#TypeRegistry
 capsOf: build/graph-runner/types.d.ts#capsOf
+checkGraph: build/graph-runner/plan.d.ts#checkGraph
 checkRecords: build/graph-runner/check.d.ts#checkRecords
 configOf: build/graph-runner/check.d.ts#configOf
 defineType: build/graph-runner/types.d.ts#defineType
+planGraph: build/graph-runner/plan.d.ts#planGraph
 slot: build/graph-runner/types.d.ts#slot
 typeRecord: build/graph-runner/types.d.ts#typeRecord
 typeRegistry: build/graph-runner/types.d.ts#typeRegistry
@@ -3189,6 +3196,7 @@ export interface NodeProblem {
   readonly path: string;
   readonly node: string | null;
   readonly problem: string;
+  readonly cycle?: readonly string[] | undefined;
 }
 
 ### build/graph-runner/check.d.ts#NodeProblemCode
@@ -3232,6 +3240,50 @@ export declare const checkRecords: (graph: unknown, { types, handlers }: CheckGr
 
 ### build/graph-runner/check.d.ts#configOf
 export declare const configOf: (node: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+
+### build/graph-runner/plan.d.ts#NODE_RESTART
+export declare const NODE_RESTART: NodeRestart;
+
+### build/graph-runner/plan.d.ts#PLAN_FORMAT
+export declare const PLAN_FORMAT = "mark1russell7.service-plan/1";
+
+### build/graph-runner/plan.d.ts#PlanResult
+export type PlanResult = {
+  readonly ok: true;
+  readonly plan: ServicePlan;
+} | {
+  readonly ok: false;
+  readonly problems: readonly NodeProblem[];
+};
+
+### build/graph-runner/plan.d.ts#PlannedNode
+export interface PlannedNode {
+  readonly id: string;
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly layer: number;
+  readonly edges: readonly ResolvedEdge[];
+  readonly caps: NodeCaps;
+  readonly restart: NodeRestart;
+}
+
+### build/graph-runner/plan.d.ts#ServicePlan
+export interface ServicePlan {
+  readonly format: typeof PLAN_FORMAT;
+  readonly name: string;
+  readonly layers: readonly (readonly string[])[];
+  readonly nodes: readonly PlannedNode[];
+  readonly budget: {
+    readonly start: Quantity;
+    readonly stop: Quantity;
+  };
+}
+
+### build/graph-runner/plan.d.ts#checkGraph
+export declare const checkGraph: (graph: unknown, options: CheckGraphOptions) => readonly NodeProblem[];
+
+### build/graph-runner/plan.d.ts#planGraph
+export declare const planGraph: (graph: unknown, options: CheckGraphOptions) => PlanResult;
 
 ### build/graph-runner/types.d.ts#Admission
 export type Admission = {

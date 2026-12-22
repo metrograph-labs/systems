@@ -543,7 +543,7 @@ describe("the graph runner entry and the node types entry (SYS-173)", () => {
     expect(packages.filter((name) => !name.startsWith(SCOPE))).toEqual([]);
     expect(files.filter((file) => file.startsWith("node-types") || file.includes("client") || file.startsWith("http"))).toEqual([]);
     expect(reachAll("graph-runner.ts")).toEqual([]);
-    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkRecords", "defineType", "slot", "typeRegistry"]));
+    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkGraph", "checkRecords", "defineType", "planGraph", "slot", "typeRegistry"]));
   });
 
   it("loads no driver of a client: each driver loads when its client connects", () => {

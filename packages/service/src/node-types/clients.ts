@@ -2,6 +2,7 @@
 // checks. One adapter makes each type, because each client has the one shape of `client/core.ts`. A driver loads when its
 // client connects, thus a program that uses one type loads one driver.
 
+import { isRecord } from "@mark1russell7/optional/read";
 import type { JsonSchema } from "@mark1russell7/optional/schema";
 import type { CallContext } from "../call-context.ts";
 import type { CheckOptions, Client, ClientJoin, ClientKnobs, ClientSpec } from "../client/core.ts";
@@ -139,13 +140,13 @@ const configSchema = (
 });
 
 const isReference = (value: unknown): value is SecretReference =>
-  typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 1 && typeof (value as { env?: unknown }).env === "string";
+  isRecord(value) && typeof value["env"] === "string" && Object.keys(value).length === 1;
 
 /** This function gives a config with a mark in place of each secret reference, for the rules of the spec: a rule reads no secret. */
 const unresolved = (value: unknown): unknown => {
   if (isReference(value)) return "secret";
   if (Array.isArray(value)) return value.map(unresolved);
-  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, unresolved(each)]));
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, unresolved(each)]));
   return value;
 };
 

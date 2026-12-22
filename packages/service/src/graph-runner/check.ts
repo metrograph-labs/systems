@@ -37,6 +37,8 @@ export interface NodeProblem {
   /** The id of the node, or null for a problem of the graph. */
   readonly node: string | null;
   readonly problem: string;
+  /** The members of a cycle: each node needs the next node, and the last node needs the first node. Only the code `cycle` has it. */
+  readonly cycle?: readonly string[] | undefined;
 }
 
 /** The rule of a restart: which nodes a failure of a node restarts. */

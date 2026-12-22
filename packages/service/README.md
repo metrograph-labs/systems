@@ -234,12 +234,13 @@ The entry `@mark1russell7/service/graph` loads no other package, thus a page in 
 A node type is data and steps, and a program is a list of nodes. The entry `@mark1russell7/service/graph-runner` checks a graph against its types. It names no type and loads no `node:` module. The entry `@mark1russell7/service/node-types` has the types of the package.
 
 ```ts
-import { checkRecords, typeRegistry } from "@mark1russell7/service/graph-runner";
+import { planGraph, typeRegistry } from "@mark1russell7/service/graph-runner";
 import { builtInTypes } from "@mark1russell7/service/node-types";
 
 const types = typeRegistry(builtInTypes());
-const { problems } = checkRecords(JSON.parse(text), { types });
-problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "the config needs an integer, and it has a string" }
+const result = planGraph(JSON.parse(text), { types });
+if (result.ok) result.plan.layers; // [["db", "http"], ["orders"]]
+else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "…" }
 ```
 
 - **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
@@ -248,7 +249,8 @@ problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "t
 - **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server` and `http-route`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
 - **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
 - **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
-- **The check.** `checkRecords` starts nothing and does not throw. It refuses an unknown type, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field.
+- **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
+- **The plan.** `planGraph` gives the layers of the start as data. Each edge goes from a lower layer to a higher layer. The plan also has the caps and the restart rule of each node, and the most time of the start and of the stop.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ## Workers and queues

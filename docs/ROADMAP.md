@@ -5702,16 +5702,18 @@ The test: a record with an unknown type, a wrong slot or a config that fails its
 
 ### SYS-174 · The graph check and the plan, on the entry `./dag` of collections
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-172, SYS-173
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The check refuses a cycle with its path, an unknown id and an empty hard slot. The plan gives the layers as data, from `buildLeveledDAG` of `@mark1russell7/collections` (entry `./dag`). The range of collections goes from `^0.11` to `^0.12`.
 
 The test: property tests on random graphs. Each edge goes from a lower layer to a higher layer, and each cycle is refused with its members.
+
+The check is `checkGraph` and the plan is `planGraph`, in the entry `/graph-runner` of the package `service`. The range of collections stays on one version. From 0.12.6, its root entry loads the telemetry package, and the entries of a page load no such package.
 
 ### SYS-175 · The lifecycle from the edges
 
