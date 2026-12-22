@@ -5710,6 +5710,25 @@ The runner applies the difference of two graphs to a service that runs. It stops
 
 The test: a property test on random pairs of graphs. After the change, the running graph equals the new graph, and no node outside the difference restarted.
 
+### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
+
+- **Status:** in progress
+- **Area:** server stack
+- **Depends on:** SYS-166
+- **Started:** 2026-12-22
+- **Shipped:**
+- **Links:**
+
+A request takes a lease of its cost before it operates. The resources are whole amounts, for example CPU time, memory, event-loop time and connections. A request that does not fit waits in a queue with a bound, or gets a refusal that tells why. The length of the queue is the signal to add an instance.
+
+The test: on a fake clock, the 99th percentile of the admitted requests stays under one limit at 1.5, 2 and 4 times the capacity. The same service with no leases fails that limit.
+
+Not built yet:
+
+- A timed run in CI on a real server past its knee, with the costs from the laws of `@mark1russell7/capacity`.
+- A speed gate on the time of one lease, in `@mark1russell7/rigor-bench`. The limit is a small number of microseconds.
+- The admission as an option of the HTTP edge of the service, with the status 503.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions

@@ -54,6 +54,7 @@
     "./loop": "./src/loop.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
+    "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
@@ -256,6 +257,10 @@
       "./authority": {
         "types": "./build/authority.d.ts",
         "default": "./build/authority.js"
+      },
+      "./admission": {
+        "types": "./build/admission.d.ts",
+        "default": "./build/admission.js"
       },
       "./graph": {
         "types": "./build/graph.d.ts",
