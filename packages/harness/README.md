@@ -58,8 +58,21 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | idle blackhole | Each run ends with `ETIMEDOUT`. The median of the times is from 11.0 s to 12.0 s. |
 | in-flight blackhole | Each run ends with `ETIMEDOUT` from 5.9 s to 6.5 s after the fault. |
 | stall of 1 s | Each run gets its answer from 1.5 s to 1.9 s after the fault. |
+| power-off, a server that flushes before its reply | Redis with `appendfsync always` and PostgreSQL with `synchronous_commit` on lose no acknowledged write. |
+| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, and 1.5 s or less for `synchronous_commit` off. |
+| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no` and for `fsync` off. |
+| failed fsync | The two servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
+| step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
 
-A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` names the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
+A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` and `VM_GUEST_FAULTS` name the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
+
+The last five rows need the kernel of the guest. `src/vm-faults.ts` applies them after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
+
+- **The power-off** is SIGKILL to QEMU while six servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
+- **The failed fsync** comes from `dm-flakey`, a target of the device mapper that fails each write of its device.
+- **The step of the clock** is a new wall time in the guest. The monotonic clock of the guest measures each lease.
+
+The record `<arm>.faults.json` (format `harness-vm-faults/1`) keeps the count and the age of the lost writes, and the time of each lease. `vm/servers.json` pins the images of the servers.
 
 ### The k3s rung
 
@@ -624,7 +637,7 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
 
 ## The fabric tier
 
-The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s and no BFD. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms.
+The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s, and with no BFD when you give no `timers`. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms. On one TCP connection, the client sends each number as a line, and the target sends the line back.
 
 ```ts
 import { openFabricLab, runFabricFault } from "@mark1russell7/harness";
@@ -640,14 +653,19 @@ await lab.close();
   - `blackhole` silences spine1 until each leaf moves its route to spine2.
   - `route-flap` is a blackhole, then the clear, until each leaf is back on spine1.
   - The control `none` applies no fault for `ms`.
+- **The timers** are an option: `openFabricLab({ code, timers: FABRIC_TIER_BFD_TIMERS })` adds BFD at 240 ms times 3 to the same BGP timers.
+- **The order of the timers** is one pure check. `detectorOrderProblems(bgp, bfd)` compares the records of the same blackhole under the hold timer alone and under BFD.
+  - BFD moves each leaf before the hold timer moves one.
+  - TCP does not fail. It recovers after the later move, at the next firing of its retransmission timer (`tcpRecoveryLimit`).
 - **The fault type is local to the harness at this time.** SYS-92 moves the faults of a topology to `@mark1russell7/rigor-chaos`.
 - **The stream** operates in two containers of Node.js, pinned by digest. The target writes the number of each datagram and its time on CLOCK_MONOTONIC.
 - **The record** (`harness-fabric/1`) holds the fault, the stamps of the injector and the drops of the three rules of the silence.
   - It also holds the move and the return of each leaf in ms, the routes in the window, and the BGP sessions before and after.
+  - `tcp` holds the lines that came back, the time of the recovery after the later move, and the first error of the connection.
   - It also holds the gaps of the stream, the FRR image with its digest, the version of containerlab, the substrate (layer E3) and the commit.
   - `fabricRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
 - **containerlab needs Docker and sudo.** Thus the tier operates only in CI, in the workflow `fabric.yml`.
-- **The self-test** (`HARNESS_FABRIC=1`) has four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+- **The self-test** (`HARNESS_FABRIC=1`) has two labs. With the hold timer alone, it has four cases as data: the control, a stall of 2 s, a blackhole and a route flap. With BFD, it has the control, the blackhole and the route flap. Then it compares the two blackholes.
   - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
   - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 

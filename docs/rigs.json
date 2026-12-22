@@ -28,13 +28,13 @@
       ]
     },
     {
-      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "SYS-77 is in progress. A gate on these cells is not confirmed.",
+      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells of SYS-77 operate on a dispatch. The gate of the order of the timers is the fabric tier.",
       "cells": [
         { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
       ]
     },
     {
-      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under BGP (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under the BGP hold timer and under BFD (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["fabric"], "fault": ["blackhole", "stall", "route-flap"], "layer": ["L3"], "load": ["idle"] }
       ]
@@ -46,17 +46,17 @@
       ]
     },
     {
-      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01 in a guest of QEMU (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
+        { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error"], "layer": ["disk"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
       ]
     },
     {
-      "id": "systems.vm-next", "title": "More faults in the VM tier (SYS-83, SYS-84)", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole and a stall. These faults are not in a gate at this time.",
+      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync and a step of the clock. These faults are not in a gate at this time.",
       "cells": [
-        { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }
+        { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] }
       ]
     },
     {

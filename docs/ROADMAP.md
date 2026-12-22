@@ -3190,6 +3190,8 @@ Each request of the cells `SB.` is `DEBUG SLEEP 0.01`. Redis runs one command at
 
 Under the border, each arrival finds the server idle. Over the border, the queue grows by 20 requests each second. Thus arrival k waits `k · (10 ms − 1/120 s)` more than arrival 0. The low end of each band is the model at a service time of 10 ms. The high end is the model at 10.6 ms, plus 10 ms.
 
+The code of the cells is on main. What is left is their first read, by hand, with the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
+
 ### SYS-70 · A metastable failure on MongoDB
 
 - **Status:** later
@@ -3374,6 +3376,10 @@ The first records show the block on a real runner. Kind run 41856630889 of the P
 
 A client and Redis connect through four FRR routers in containerlab. A bridge repeats a T01 black hole on the fabric, and the band of E1 must hold. A silent drop on the active spine then tests the order of BFD, the BGP hold timer and the retransmissions of TCP. [The first slice](S7.md#the-first-slice-sys-77) has the cells, the law and the prediction.
 
+The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records.
+
+What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. One start of `cells.yml` by hand reads them with the two cells `SB.` of SYS-69. Its input `only` is `^(SB|E3)[.]`, and its input `shards` is 1.
+
 ### SYS-78 · One failed path of an equal-cost set
 
 - **Status:** later
@@ -3447,27 +3453,43 @@ The table gives the median of each arm. For the two blackhole cells, each median
 
 One set of cells runs on kernels that differ only in HZ, then on two kernel versions. The algebra predicts each band before the run. This is the first direct test of the jiffy terms. The machine documents then name a kernel version.
 
+The cells, their predictions and their check are ready from 2026-12-22: [the jiffy terms](S7.md#the-jiffy-terms-sys-82). The bands of T01 have a large common part at the three values of HZ, thus two new cells `HZ.` hold the direct test. The catalog did not load at HZ 100 before this change.
+
+What is left:
+
+1. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
+2. A second kernel: its version and its checksum from kernel.org in `packages/harness/vm/linux.json` on a branch, then the same three starts.
+3. The name of the kernel versions in the machine documents, after the two reads.
+
 ### SYS-83 · A power-off: the writes in the page cache
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
+The arm `e4` of `vm.yml` now cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary.
+
+**What is left:** the same faults for etcd and MongoDB, and a power-off of one member of a replicated group. That fault needs a second guest.
+
 ### SYS-84 · A step of a clock: leases and locks
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
 
 Each VM has its own clock, thus a cell can step one clock forward or back. The cells extend SYS-73 from a paused holder to a holder with a wrong clock. The question is which systems depend on a real-time clock for safety.
+
+The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back by 5 s, with a control of no step. A lease of Redis and a lease row of PostgreSQL depend on the wall clock, and a lease of etcd does not.
+
+**What is left:** a step on one member of a group, where the other members keep their clocks. That fault needs a second guest.
 
 ### SYS-85 · k3s on VMs: the loss of a node
 
@@ -3561,7 +3583,7 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 
 | Pacing | Cells | What the cell gives | Effect of the pacing |
 | --- | --- | --- | --- |
-| One request | 358 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
+| One request | 367 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
 | One gap | 64 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 73 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
@@ -3681,17 +3703,28 @@ A new export is a feature, thus the release of kind is a PATCH before 1.0.
 
 ### SYS-148 · The first election of a restored replica set is not a failover
 
-- **Status:** active
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-94
 - **Started:** 2026-11-22
-- **Shipped:**
-- **Links:** [the weekly Cells run of 2026-11-22](https://github.com/metrograph-labs/systems/actions/runs/45007998288)
+- **Shipped:** 2026-11-22
+- **Links:** [the weekly Cells run of 2026-11-22](https://github.com/metrograph-labs/systems/actions/runs/45007998288), [#648](https://github.com/metrograph-labs/systems/pull/648), [the run of 2026-12-20](https://github.com/metrograph-labs/systems/actions/runs/50642055781)
 
 The weekly Cells run of 2026-11-22 failed on `RD.100.restore`: 3 of 4 runs held, and the run "env 1 run 0" had the finding "the group failed over 14.794275 s after the fault, where it should not". The cause is in the measure, not in the runner or the commit. After a restore of each disk, the set starts again at term 0. Its first election (term 1, 14.4 to 14.8 s after the fault) can go to any member: m1, the old primary, won in "env 0 run 0", and m2 won in "env 1 run 0". The stage `elected` counted each election that a member other than the old primary wins.
 
 - **The rule.** A failover follows a primary of the same set, so its term is 2 or more. The stage `elected` skips the line "Election succeeded" with term 1, so the failover finding does not read the start of a new set.
 - **The test.** A unit test of `replset.test.ts` gives the election line the term 1 and then the term 2. With term 1, there is no stage and no failover. With term 2, there are the stage and the finding.
+
+The rule merged as #648 (05a6dfe), in harness `0.16.24`. The four weekly runs after it hold `RD.100.restore` in 16 of 16 runs, with no void run and no failover finding:
+
+| Weekly run | Held | Median of the outage |
+| --- | --- | --- |
+| [2026-11-29](https://github.com/metrograph-labs/systems/actions/runs/46290760229) | 4 of 4 | 15.71 s |
+| [2026-12-06](https://github.com/metrograph-labs/systems/actions/runs/47681111725) | 4 of 4 | 17.44 s |
+| [2026-12-13](https://github.com/metrograph-labs/systems/actions/runs/49187066126) | 4 of 4 | 14.56 s |
+| [2026-12-20](https://github.com/metrograph-labs/systems/actions/runs/50642055781) | 4 of 4 | 15.57 s |
+
+In these runs, the old primary won each first election. Thus only the unit test examines a first election that another member wins.
 
 ### SYS-146 · The harness image builds in the guest of the VM tier
 

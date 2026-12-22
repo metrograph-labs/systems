@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { Agent, request } from "node:https";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { isAlive, mustRun, outputOf, pipeTo, qemuArgs, sshArgs, statusOf, type GuestNode } from "./vm.ts";
+import { cutPower, isAlive, mustRun, outputOf, pidOf, pipeTo, qemuArgs, sshArgs, statusOf, type GuestNode } from "./vm.ts";
 
 /**
  * This file operates the k3s rung of layer E4 (SYS-85). Two guests of QEMU boot the pinned kernel of the VM tier: a
@@ -302,20 +302,6 @@ const boot = async (out: string, node: GuestNode): Promise<K3sBoot> => {
   return { node: node.name, ms, kernel };
 };
 
-const pidOf = (out: string, node: GuestNode): number | null => {
-  const file = join(out, node.pid);
-  return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
-};
-
-const kill = async (out: string, node: GuestNode): Promise<void> => {
-  const pid = pidOf(out, node);
-  if (pid !== null && isAlive(pid)) {
-    process.kill(pid, "SIGKILL");
-    await until(10_000, 100, () => Promise.resolve(isAlive(pid) ? null : true));
-  }
-  rmSync(join(out, node.pid), { force: true });
-};
-
 /** This function installs the pinned binary and the unit on one node. Docker of the guest stops: k3s has its own containerd. */
 const install = async (out: string, node: GuestNode, role: "server" | "agent", binary: string, token: string): Promise<void> => {
   mustRun("ssh", remote(out, node, "systemctl disable --now docker"), { quiet: true });
@@ -355,7 +341,7 @@ const powerOff = async (out: string, api: Api, run: Mutable<K3sPowerOff>): Promi
     return;
   }
   run.killedAt = Date.now();
-  await kill(out, AGENT);
+  await cutPower(out, AGENT);
   let lastReadyAt = run.killedAt;
   const seen = await until(UNKNOWN_LIMIT_MS, POLL_MS, async () => {
     const started = Date.now();
@@ -460,8 +446,8 @@ const runArm = async (out: string, count: number): Promise<number> => {
     throw error;
   } finally {
     write();
-    await kill(out, AGENT);
-    await kill(out, SERVER);
+    await cutPower(out, AGENT);
+    await cutPower(out, SERVER);
   }
 };
 

@@ -85,6 +85,7 @@ FABRIC_STREAM_INTERVAL_MS: build/index.d.ts#FABRIC_STREAM_INTERVAL_MS
 FABRIC_STREAM_PORT: build/index.d.ts#FABRIC_STREAM_PORT
 FABRIC_STREAM_SCRIPT: build/index.d.ts#FABRIC_STREAM_SCRIPT
 FABRIC_TARGET: build/index.d.ts#FABRIC_TARGET
+FABRIC_TIER_BFD_TIMERS: build/index.d.ts#FABRIC_TIER_BFD_TIMERS
 FABRIC_TIER_FAULTS: build/index.d.ts#FABRIC_TIER_FAULTS
 FABRIC_TIER_TIMERS: build/index.d.ts#FABRIC_TIER_TIMERS
 FRR_IMAGE: build/index.d.ts#FRR_IMAGE
@@ -105,6 +106,8 @@ type FabricRecord: build/index.d.ts#FabricRecord
 type FabricRouteRecord: build/index.d.ts#FabricRouteRecord
 type FabricStamp: build/index.d.ts#FabricStamp
 type FabricStreamRecord: build/index.d.ts#FabricStreamRecord
+type FabricTcpError: build/index.d.ts#FabricTcpError
+type FabricTcpRecord: build/index.d.ts#FabricTcpRecord
 type FabricTierLab: build/index.d.ts#FabricTierLab
 type Fault: build/cell.chunk.d.ts#Fault
 type FaultOptions: build/index.d.ts#FaultOptions
@@ -326,15 +329,26 @@ type Target: build/cell.chunk.d.ts#Target
 type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
 type Toxic: build/cell.chunk.d.ts#Toxic
+VM_GUEST_FAULTS: build/index.d.ts#VM_GUEST_FAULTS
 VM_TIER_FAULTS: build/index.d.ts#VM_TIER_FAULTS
 type Verdict: build/index.d.ts#Verdict
 type VmArm: build/index.d.ts#VmArm
 type VmBoot: build/index.d.ts#VmBoot
 type VmCase: build/index.d.ts#VmCase
 type VmCellRecord: build/index.d.ts#VmCellRecord
+type VmClockStep: build/index.d.ts#VmClockStep
 type VmControlCase: build/index.d.ts#VmControlCase
 type VmFaultCase: build/index.d.ts#VmFaultCase
 type VmFaultKind: build/index.d.ts#VmFaultKind
+type VmFaults: build/index.d.ts#VmFaults
+type VmFsyncFail: build/index.d.ts#VmFsyncFail
+type VmGuestFaultKind: build/index.d.ts#VmGuestFaultKind
+type VmLease: build/index.d.ts#VmLease
+type VmLeaseCase: build/index.d.ts#VmLeaseCase
+type VmLeaseSystem: build/index.d.ts#VmLeaseSystem
+type VmLoss: build/index.d.ts#VmLoss
+type VmLossCase: build/index.d.ts#VmLossCase
+type VmPowerOff: build/index.d.ts#VmPowerOff
 type WallStamp: build/index.d.ts#WallStamp
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
@@ -376,6 +390,7 @@ deadlineOf: build/index.d.ts#deadlineOf
 delayVoids: build/index.d.ts#delayVoids
 deliveryFinding: build/index.d.ts#deliveryFinding
 deliveryOf: build/index.d.ts#deliveryOf
+detectorOrderProblems: build/index.d.ts#detectorOrderProblems
 deviceOf: build/index.d.ts#deviceOf
 diskLayerCommand: build/index.d.ts#diskLayerCommand
 diskRecordProblems: build/index.d.ts#diskRecordProblems
@@ -569,6 +584,8 @@ substrateOf: build/index.d.ts#substrateOf
 substrateOn: build/index.d.ts#substrateOn
 targetImageOf: build/index.d.ts#targetImageOf
 targetSourceOf: build/index.d.ts#targetSourceOf
+tcpErrorOf: build/index.d.ts#tcpErrorOf
+tcpRecoveryLimit: build/index.d.ts#tcpRecoveryLimit
 templated: build/index.d.ts#templated
 toolJsonOf: build/index.d.ts#toolJsonOf
 topicOf: build/index.d.ts#topicOf
@@ -2175,6 +2192,9 @@ export declare const FABRIC_STREAM_SCRIPT: string;
 ### build/index.d.ts#FABRIC_TARGET
 export declare const FABRIC_TARGET = "10.2.0.2";
 
+### build/index.d.ts#FABRIC_TIER_BFD_TIMERS
+export declare const FABRIC_TIER_BFD_TIMERS: Fabric;
+
 ### build/index.d.ts#FABRIC_TIER_FAULTS
 export declare const FABRIC_TIER_FAULTS: readonly FabricFaultKind[];
 
@@ -2245,6 +2265,7 @@ interface FabricLab {
 ### build/index.d.ts#FabricLabOptions
 interface FabricLabOptions {
   readonly code: RecordCode;
+  readonly timers?: Fabric;
 }
 
 ### build/index.d.ts#FabricLeafRecord
@@ -2295,11 +2316,15 @@ interface FabricRecord {
     readonly image: string;
     readonly port: number;
   };
+  readonly tcp: FabricTcpRecord;
   readonly containerlab: string;
   readonly timers: {
     readonly keepaliveS: number;
     readonly holdS: number;
-    readonly bfd: null;
+    readonly bfd: {
+      readonly intervalMs: number;
+      readonly multiplier: number;
+    } | null;
   };
   readonly window: number;
   readonly injector: {
@@ -2345,10 +2370,26 @@ interface FabricStreamRecord {
   readonly gaps: readonly FabricGap[];
 }
 
+### build/index.d.ts#FabricTcpError
+interface FabricTcpError {
+  readonly errno: string;
+  readonly t: number;
+}
+
+### build/index.d.ts#FabricTcpRecord
+interface FabricTcpRecord {
+  readonly echoes: number;
+  readonly recovered: number | null;
+  readonly error: string | null;
+}
+
 ### build/index.d.ts#FabricTierLab
 interface FabricTierLab {
   readonly fabric: FabricLab;
   readonly arrivals: readonly FabricArrival[];
+  readonly echoes: readonly FabricArrival[];
+  readonly tcpErrors: readonly FabricTcpError[];
+  readonly timers: Fabric;
   readonly image: FabricImage;
   readonly code: RecordCode;
   readonly substrate: Substrate;
@@ -3387,6 +3428,9 @@ interface TimeFromFault {
   readonly high: Quantity;
 }
 
+### build/index.d.ts#VM_GUEST_FAULTS
+export declare const VM_GUEST_FAULTS: Readonly<Record<VmGuestFaultKind, "disk" | "clock">>;
+
 ### build/index.d.ts#VM_TIER_FAULTS
 export declare const VM_TIER_FAULTS: readonly VmFaultKind[];
 
@@ -3427,6 +3471,7 @@ interface Verdict {
 interface VmArm {
   readonly boot: VmBoot | null;
   readonly records: readonly VmCellRecord[];
+  readonly faults?: VmFaults | null;
 }
 
 ### build/index.d.ts#VmBoot
@@ -3437,7 +3482,7 @@ interface VmBoot {
 }
 
 ### build/index.d.ts#VmCase
-type VmCase = VmControlCase | VmFaultCase;
+type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase;
 
 ### build/index.d.ts#VmCellRecord
 interface VmCellRecord {
@@ -3445,6 +3490,14 @@ interface VmCellRecord {
   readonly cell: Cell;
   readonly manifests: readonly Pick<Manifest, "kernel" | "substrate">[];
   readonly runs: readonly Run[];
+}
+
+### build/index.d.ts#VmClockStep
+interface VmClockStep {
+  readonly index: number;
+  readonly stepMs: number;
+  readonly measuredMs: number;
+  readonly leases: readonly VmLease[];
 }
 
 ### build/index.d.ts#VmControlCase
@@ -3472,6 +3525,75 @@ interface VmFaultCase {
 ### build/index.d.ts#VmFaultKind
 type VmFaultKind = "blackhole" | "stall";
 
+### build/index.d.ts#VmFaults
+interface VmFaults {
+  readonly format: "harness-vm-faults/1";
+  readonly error: string | null;
+  readonly powerOffs: readonly VmPowerOff[];
+  readonly fsyncFails: readonly VmFsyncFail[];
+  readonly clockSteps: readonly VmClockStep[];
+}
+
+### build/index.d.ts#VmFsyncFail
+interface VmFsyncFail {
+  readonly index: number;
+  readonly losses: readonly VmLoss[];
+}
+
+### build/index.d.ts#VmGuestFaultKind
+type VmGuestFaultKind = "disk-lose-unsynced" | "disk-fsync-error" | "clock-step";
+
+### build/index.d.ts#VmLease
+interface VmLease {
+  readonly system: VmLeaseSystem;
+  readonly heldMs: number | null;
+}
+
+### build/index.d.ts#VmLeaseCase
+interface VmLeaseCase {
+  readonly kind: "lease";
+  readonly name: string;
+  readonly system: VmLeaseSystem;
+  readonly stepMs: number;
+  readonly runsMin: number;
+  readonly heldMs: readonly [number, number];
+}
+
+### build/index.d.ts#VmLeaseSystem
+type VmLeaseSystem = "redis" | "postgres" | "etcd";
+
+### build/index.d.ts#VmLoss
+interface VmLoss {
+  readonly subject: string;
+  readonly acked: number;
+  readonly ackedMs: number;
+  readonly lastAckMs: number | null;
+  readonly lost: number;
+  readonly lostMs: number | null;
+  readonly tail: boolean;
+  readonly repaired: boolean;
+  readonly error: string | null;
+}
+
+### build/index.d.ts#VmLossCase
+interface VmLossCase {
+  readonly kind: "loss";
+  readonly name: string;
+  readonly fault: "disk-lose-unsynced" | "disk-fsync-error";
+  readonly subject: string;
+  readonly runsMin: number;
+  readonly ackedMin: number;
+  readonly lostMs: "none" | readonly [number, number];
+  readonly lastAckMaxMs?: number;
+}
+
+### build/index.d.ts#VmPowerOff
+interface VmPowerOff {
+  readonly index: number;
+  readonly bootMs: number;
+  readonly losses: readonly VmLoss[];
+}
+
 ### build/index.d.ts#WallStamp
 interface WallStamp {
   readonly wall0: number;
@@ -3496,7 +3618,7 @@ interface Writes {
 export declare const amqpClientImage: () => Promise<string>;
 
 ### build/index.d.ts#arrivalOf
-export declare const arrivalOf: (line: string) => FabricArrival | null;
+export declare const arrivalOf: (line: string, event?: "got" | "echo") => FabricArrival | null;
 
 ### build/index.d.ts#basesOf
 export declare const basesOf: (dockerfile: string) => string[];
@@ -3592,6 +3714,9 @@ export declare const deliveryFinding: (prediction: DeliveryPrediction, stream: D
 
 ### build/index.d.ts#deliveryOf
 export declare const deliveryOf: (run: Run, stream: DeliveryStream) => DeliveryReading;
+
+### build/index.d.ts#detectorOrderProblems
+export declare const detectorOrderProblems: (bgp: FabricRecord, bfd: FabricRecord) => string[];
 
 ### build/index.d.ts#deviceOf
 export declare const deviceOf: (route: string) => string;
@@ -4183,6 +4308,12 @@ export declare const targetImageOf: (target: Target) => Promise<string>;
 
 ### build/index.d.ts#targetSourceOf
 export declare const targetSourceOf: (target: Target) => string | ImageSource;
+
+### build/index.d.ts#tcpErrorOf
+export declare const tcpErrorOf: (line: string) => FabricTcpError | null;
+
+### build/index.d.ts#tcpRecoveryLimit
+export declare const tcpRecoveryLimit: (moved: number) => number;
 
 ### build/index.d.ts#templated
 export declare const templated: (content: string, next: string) => string;

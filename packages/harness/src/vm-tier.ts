@@ -3,6 +3,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Cell, Run } from "./cell.ts";
 import type { Manifest } from "./lab.ts";
 import { measure, type Outcome } from "./observe.ts";
+import type { VmFaults, VmLeaseSystem, VmLoss } from "./vm-faults.ts";
 import type { VmBoot } from "./vm.ts";
 
 /**
@@ -11,6 +12,10 @@ import type { VmBoot } from "./vm.ts";
  *
  * This file reads the records of that arm, and gives each difference from the cases of the self-test as data. A
  * control case examines the boot and the guest. A fault case examines the measure of each run of one cell.
+ *
+ * After the cells, the arm applies the faults that need the kernel of the guest (`vm-faults.ts`). A loss case examines
+ * the acknowledged writes of one server after a power-off or a failed fsync. A lease case examines the time that a
+ * lease holds when the wall clock steps.
  */
 
 /** The kinds of fault that the cells of the arm apply in the guest. */
@@ -18,6 +23,12 @@ export type VmFaultKind = "blackhole" | "stall";
 
 /** The kinds of fault that the gate of the VM tier examines. */
 export const VM_TIER_FAULTS: readonly VmFaultKind[] = ["blackhole", "stall"];
+
+/** The kinds of fault that the arm applies to the guest itself. Each word is a fault of the rig map, with its layer. */
+export type VmGuestFaultKind = "disk-lose-unsynced" | "disk-fsync-error" | "clock-step";
+
+/** The kinds of fault of the guest that the gate examines, each with its layer in the rig map. */
+export const VM_GUEST_FAULTS: Readonly<Record<VmGuestFaultKind, "disk" | "clock">> = { "disk-lose-unsynced": "disk", "disk-fsync-error": "disk", "clock-step": "clock" };
 
 /** The format of the boot record. The type holds it equal to the format that `vm.ts` writes, with no import of `vm.ts`. */
 const BOOT_FORMAT: VmBoot["format"] = "harness-vm-boot/1";
@@ -37,6 +48,8 @@ export interface VmCellRecord {
 export interface VmArm {
   readonly boot: VmBoot | null;
   readonly records: readonly VmCellRecord[];
+  /** This value is the record of the faults of the guest, or null when the arm has none. */
+  readonly faults?: VmFaults | null;
 }
 
 /** The control case: the guest operates the pinned kernel, boots in its time, and the host takes little of its CPU. */
@@ -69,8 +82,38 @@ export interface VmFaultCase {
   readonly each?: readonly [number, number];
 }
 
+/** A loss case: the acknowledged writes that one server does not have after a power-off or a failed fsync. */
+export interface VmLossCase {
+  readonly kind: "loss";
+  readonly name: string;
+  readonly fault: "disk-lose-unsynced" | "disk-fsync-error";
+  /** This text is the ID of the server and its setting, from `VM_SUBJECTS`. */
+  readonly subject: string;
+  readonly runsMin: number;
+  /** Each run must have this count of acknowledged writes or more: a run with no write tells nothing. */
+  readonly ackedMin: number;
+  /** `none` refuses each lost write. A range is the age in ms of the oldest lost write at the fault. A run with no lost write has the age 0. */
+  readonly lostMs: "none" | readonly [number, number];
+  /** The last acknowledgement must come in this time in ms after the fault: a server that has a failed fsync stops. */
+  readonly lastAckMaxMs?: number;
+}
+
+/** A lease case: the time that the lease of a holder holds when the wall clock steps 2 s after its grant. */
+export interface VmLeaseCase {
+  readonly kind: "lease";
+  readonly name: string;
+  readonly system: VmLeaseSystem;
+  readonly stepMs: number;
+  readonly runsMin: number;
+  /** The lease must hold for a time in this range, in ms, on the monotonic clock. */
+  readonly heldMs: readonly [number, number];
+}
+
 /** One case of the self-test of the VM tier. */
-export type VmCase = VmControlCase | VmFaultCase;
+export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase;
+
+/** The measured step of the clock can differ from the step of the case by this time, in ms. */
+const STEP_TOLERANCE_MS = 100;
 
 const wordsOf = (outcome: Outcome): string => (outcome.kind === "error" ? `the error ${outcome.errno}` : outcome.kind);
 
@@ -129,9 +172,68 @@ const faultProblems = (arm: VmArm, expected: VmFaultCase): string[] => {
   return problems;
 };
 
+const ms = ([low, high]: readonly [number, number]): string => `${low} ms to ${high} ms`;
+
+const faultsOf = (arm: VmArm): VmFaults | string => arm.faults ?? "the arm has no record of the faults of the guest";
+
+const oneLossProblems = (loss: VmLoss, expected: VmLossCase): string[] => {
+  const problems: string[] = [];
+  if (loss.acked < expected.ackedMin) problems.push(`has ${loss.acked} acknowledged writes, not ${expected.ackedMin} or more`);
+  if (expected.lostMs === "none") {
+    if (loss.lost > 0) problems.push(`lost ${loss.lost} of ${loss.acked} acknowledged writes${loss.error === null ? "" : `: ${loss.error}`}`);
+  } else if (!inRange(loss.lostMs ?? 0, expected.lostMs)) {
+    problems.push(`lost ${loss.lost} writes, the oldest ${loss.lostMs ?? 0} ms before the fault, not ${ms(expected.lostMs)}`);
+  }
+  if (expected.lastAckMaxMs !== undefined && !(loss.lastAckMs !== null && loss.lastAckMs <= expected.lastAckMaxMs)) {
+    problems.push(`acknowledged a write ${String(loss.lastAckMs)} ms after the fault, not ${expected.lastAckMaxMs} ms or less`);
+  }
+  return problems;
+};
+
+const lossProblems = (arm: VmArm, expected: VmLossCase): string[] => {
+  const faults = faultsOf(arm);
+  if (typeof faults === "string") return [faults];
+  const runs = expected.fault === "disk-lose-unsynced" ? faults.powerOffs : faults.fsyncFails;
+  const problems = runs.length >= expected.runsMin ? [] : [`the arm has ${runs.length} runs of ${expected.fault}, not ${expected.runsMin} or more`];
+  for (const run of runs) {
+    const loss = run.losses.find((each) => each.subject === expected.subject);
+    const found = loss === undefined ? [`has no writes of ${expected.subject}`] : oneLossProblems(loss, expected);
+    problems.push(...found.map((problem) => `the run ${run.index} ${problem}`));
+  }
+  return problems;
+};
+
+const leaseProblems = (arm: VmArm, expected: VmLeaseCase): string[] => {
+  const faults = faultsOf(arm);
+  if (typeof faults === "string") return [faults];
+  const runs = faults.clockSteps.filter((step) => step.stepMs === expected.stepMs);
+  const problems = runs.length >= expected.runsMin ? [] : [`the arm has ${runs.length} steps of ${expected.stepMs} ms, not ${expected.runsMin} or more`];
+  for (const run of runs) {
+    // a lease of etcd holds the same time with no step, thus the step itself is a part of the case
+    if (!(Math.abs(run.measuredMs - expected.stepMs) <= STEP_TOLERANCE_MS)) problems.push(`the clock of the run ${run.index} stepped ${run.measuredMs} ms, not ${expected.stepMs} ms`);
+    const held = run.leases.find((lease) => lease.system === expected.system)?.heldMs ?? null;
+    if (held === null) problems.push(`the contender of the run ${run.index} got no lease of ${expected.system}`);
+    else if (!inRange(held, expected.heldMs)) problems.push(`the lease of the run ${run.index} held ${held} ms, not ${ms(expected.heldMs)}`);
+  }
+  return problems;
+};
+
+const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
+  switch (expected.kind) {
+    case "control":
+      return controlProblems(arm, expected);
+    case "fault":
+      return faultProblems(arm, expected);
+    case "loss":
+      return lossProblems(arm, expected);
+    case "lease":
+      return leaseProblems(arm, expected);
+  }
+};
+
 /**
  * This function gives each difference between the records of an arm `e4` and the result that a case expects. An arm
  * with no boot record, no record of the cell or no counted run gives a problem: a void arm does not pass.
  */
 export const vmArmProblems = (arm: VmArm, cases: readonly VmCase[]): string[] =>
-  cases.flatMap((each) => (each.kind === "control" ? controlProblems(arm, each) : faultProblems(arm, each)).map((problem) => `${each.name}: ${problem}`));
+  cases.flatMap((each) => problemsOf(arm, each).map((problem) => `${each.name}: ${problem}`));

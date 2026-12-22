@@ -4,17 +4,19 @@ import { availableParallelism, constants as osConstants, release, tmpdir } from 
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { runVmFaults } from "./vm-faults.ts";
 
 /**
  * This file operates the VM tier of layer E4 (SYS-81, docs/S7.md). QEMU boots a pinned kernel with no
  * boot loader, thus the kernel of a guest is independent of the runner.
  *
  * The workflow `vm.yml` starts this file with Node, and Node removes the types. Two commands operate
- * before the install, thus this file imports only the modules of Node.
+ * before the install, thus this file imports only the modules of Node and `vm-faults.ts`, which does the same.
  *
  * The command `kernel` builds bzImage and its configuration. The command `root` builds the disk from
  * the Dockerfile of the folder `vm`. The command `arm` operates the cells on the runner or in the
- * guest, and keeps their records. The command `guest-cells` is the side of `arm` in the guest.
+ * guest, and keeps their records. The command `guest-cells` is the side of `arm` in the guest. After the cells,
+ * the first arm `e4` applies the faults of `vm-faults.ts`: a step of the clock, a failed fsync and a power-off.
  *
  * The command `run` operates one command of another repository in the guest (SYS-136). It copies a
  * folder of the runner into the guest, and the output of the command comes back. The command
@@ -32,6 +34,10 @@ const GUEST_MEMORY = "12G";
 const BOOT_LIMIT_MS = 180_000;
 const BOOT_POLL_MS = 2_000;
 const POWEROFF_LIMIT_MS = 60_000;
+/** A QEMU process ends in this time after its SIGKILL. */
+const CUT_LIMIT_MS = 10_000;
+/** The side of the faults in the guest. */
+const FAULTS_GUEST = "/lab/packages/harness/vm/faults-guest.ts";
 /** The install of the folder of a run gets this time, before the time limit of its argv starts. */
 const INSTALL_LIMIT_MS = 900_000;
 /** The guest copies the folder of a run to this folder, and the argv starts in it. */
@@ -59,6 +65,11 @@ export interface VmBoot {
 
 /** This function gives the file of the boot record of an arm, beside the folder of its cell records. */
 export const bootFileOf = (records: string, name: string): string => join(records, `${name}.boot.json`);
+
+const FAULTS_END = ".faults.json";
+
+/** The first arm `e4` of a run writes the record of the faults to this file, beside its boot record. */
+export const faultsFileOf = (records: string, name: string): string => join(records, `${name}${FAULTS_END}`);
 
 /** This function gives the address of the source of a kernel. */
 export const kernelUrl = (version: string): string => `https://cdn.kernel.org/pub/linux/kernel/v${version.split(".")[0]}.x/linux-${version}.tar.xz`;
@@ -440,6 +451,26 @@ export const isAlive = (pid: number): boolean => {
   }
 };
 
+/** This function gives the ID of the QEMU process of a guest, or null when the guest has no process file. */
+export const pidOf = (out: string, node: GuestNode): number | null => {
+  const file = join(out, node.pid);
+  return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
+};
+
+/**
+ * This function cuts the power of a guest: SIGKILL to its QEMU process, with no shutdown and no flush. The page cache
+ * of the guest is lost. It returns after the end of the process, thus the disk is free for the next boot.
+ */
+export const cutPower = async (out: string, node: GuestNode = NODE0): Promise<void> => {
+  const pid = pidOf(out, node);
+  if (pid !== null && isAlive(pid)) {
+    process.kill(pid, "SIGKILL");
+    const end = Date.now() + CUT_LIMIT_MS;
+    while (isAlive(pid) && Date.now() < end) await sleep(50);
+  }
+  rmSync(join(out, node.pid), { force: true });
+};
+
 const stopGuest = async (out: string): Promise<void> => {
   const file = join(out, "qemu.pid");
   if (!existsSync(file)) return;
@@ -544,6 +575,17 @@ const runCells = (only: string, out: string, base: NodeJS.ProcessEnv): number =>
   return statusOf("pnpm", ["--filter", "@systems/cells", "exec", "vitest", "run", "src/run.test.ts"], { cwd: REPOSITORY, env: cellsEnv(only, out, hz, base) });
 };
 
+/** This function applies the faults of the tier in the guest of an arm, and gives 1 when a fault did not end. */
+const runFaults = async (out: string, file: string): Promise<number> => {
+  const faults = await runVmFaults({
+    command: (words) => ["ssh", ...sshArgs(out, ["node", FAULTS_GUEST, ...words])],
+    boot: () => startGuest(out),
+    cut: () => cutPower(out),
+  });
+  writeFileSync(file, `${JSON.stringify(faults, null, 2)}\n`);
+  return faults.error === null ? 0 : 1;
+};
+
 const runArm = async (out: string, layer: string, name: string, only: string): Promise<number> => {
   const records = join(out, "records");
   mkdirSync(records, { recursive: true });
@@ -557,7 +599,10 @@ const runArm = async (out: string, layer: string, name: string, only: string): P
     const status = statusOf("ssh", sshArgs(out, ["node", "/lab/packages/harness/src/vm.ts", "guest-cells"]), { input: JSON.stringify(input) });
     // the records come back first: a failed arm keeps what it measured
     await pipeTo(["ssh", ...sshArgs(out, ["tar", "-C", "/out", "-cf", "-", name])], ["tar", "-xf", "-", "-C", records]);
-    return status;
+    // the faults take the power of the guest, thus they come after the records. One arm of a run is sufficient
+    if (readdirSync(records).some((each) => each.endsWith(FAULTS_END))) return status;
+    const faults = await runFaults(out, faultsFileOf(records, name));
+    return status === 0 ? faults : status;
   } finally {
     await stopGuest(out);
   }
