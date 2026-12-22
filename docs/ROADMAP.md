@@ -148,11 +148,33 @@ The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-
 
 Later, until S4 starts. Then the research of the cards comes first, and a hub ask gives Mark three options. Option 1 is an SR-IOV NIC in a box of Mark's. Option 2 is a cloud account with VMs. Option 3 is the two. The choice costs money, thus Mark makes it.
 
-The NIC part of S4 tests the virtual functions of SR-IOV, their failover, and a firmware upgrade of the card. The hosted runners of GitHub cannot test these. Their VM has no physical NIC, thus it cannot make virtual functions, fail them over or change firmware.
+The NIC part of S4 tests the virtual functions of SR-IOV, their failover, and a firmware upgrade of the card. The hosted runners of GitHub have no physical NIC. Thus they cannot test a real card or its firmware. The research below found one part that they can test: the virtual functions of an emulated card.
 
 A cloud account gives the managed load balancers and the real zones of S4. It does not give the NIC tests: the provider keeps the physical function and the firmware. Thus option (1) covers the NIC, option (2) covers the cloud, and the two are separate choices.
 
 The research for option (1) names cards that support SR-IOV and the failover of a virtual function under Linux. It also names the cards whose firmware a Linux tool can upgrade. It checks first if a box of yours already has such a card.
+
+**The research of 2026-12-22.** Each row cites the page that gives the fact. A cell with "not found" is an open point, not a "no".
+
+| Card | SR-IOV | Firmware by a Linux tool | Price |
+| --- | --- | --- | --- |
+| NVIDIA ConnectX-4 Lx (driver `mlx5`) | Yes, by the datasheet of the vendor. The driver has the parameters `enable_sriov` and `total_vfs` ([devlink mlx5](https://docs.kernel.org/networking/devlink/mlx5.html)). | Yes: [mstflint](https://github.com/Mellanox/mstflint) queries and burns the firmware of the cards of Mellanox | Used cards with two ports: about US$ 28 to 70 on one day of search |
+| Intel E810 (driver `ice`) | Yes ([devlink ice](https://docs.kernel.org/networking/devlink/ice.html)) | Yes: `devlink dev flash`, then `devlink dev reload` with `fw_activate` starts it | Not found |
+| Intel X710 (driver `i40e`) | Yes ([devlink i40e](https://docs.kernel.org/networking/devlink/i40e.html)) | Not found: the page of the driver names no flash | Not found |
+| Broadcom (driver `bnxt`) | The driver has the parameter `enable_sriov` ([devlink bnxt](https://docs.kernel.org/networking/devlink/bnxt.html)) | Not found: the page of the driver names no flash | Not found |
+
+- **The failover of a virtual function.** The module [`net_failover`](https://docs.kernel.org/networking/net_failover.html) of Linux joins a virtual function and a virtio NIC with the same MAC address. The virtual function is the primary device, and the virtio NIC is the standby.
+- **An emulated card.** QEMU emulates the Intel 82576 as [`igb`](https://www.qemu.org/docs/master/system/devices/igb.html), "to test SR-IOV networking without requiring physical hardware". It also composes an SR-IOV device from `virtio-net-pci` ([QEMU SR-IOV](https://www.qemu.org/docs/master/system/sriov.html)). QEMU accepts only a PCIe network device as the primary device of a [failover pair](https://www.qemu.org/docs/master/system/virtio-net-failover.html).
+- **The cloud.** The current EC2 types use SR-IOV for enhanced networking ([EC2 Nitro](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-nitro-instances.html)). The provider keeps the card. No page that the research read tells if a guest can make virtual functions.
+
+| Option | What it tests | What it does not test | Cost |
+| --- | --- | --- | --- |
+| 0. The emulated card in the VM tier | How Linux makes virtual functions, and the failover to the standby | The times of a real card, its faults and its firmware | None: public CI |
+| 1. One used card with SR-IOV | Option 0 on real silicon, and the upgrade of the firmware | The load balancers and the zones of a cloud | One buy, and a free PCIe slot |
+| 2. A cloud account | Managed load balancers and real zones | The physical function and the firmware | Each month, by use |
+| 3. Options 1 and 2 | The two parts | | The sum |
+
+The research adds option 0, and it recommends that option first. It costs no money, and its cells are the base of each cell of option 1. For option 1, the ConnectX-4 Lx has the best facts: SR-IOV, an open tool for its firmware and a low price. A buy and a cloud account stay the choice of Mark. A check of the NICs that a box already has is also open.
 
 ### S5 · Silicon
 
