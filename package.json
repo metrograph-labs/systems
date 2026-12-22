@@ -23,7 +23,7 @@
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@mark1russell7/api-report": "^0.5.0",
-    "@mark1russell7/conventions": "^0.66.0",
+    "@mark1russell7/conventions": "^0.70.1",
     "@mark1russell7/cue": "^2.1.5",
     "@mark1russell7/ste-lint": "^0.12.0",
     "@mark1russell7/template-cli": "^0.1.2",
@@ -78,6 +78,24 @@
       "no-console": {
         "baseline": 0,
         "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts, and the start script of an image writes its log to stderr. A baseline of 0 holds it."
+      },
+      "telemetry-tested": {
+        "known": [
+          "@systems/reference telemetry-tests"
+        ],
+        "reason": "This server package has no test of its spans, metrics and log records. Remove the entry together with the change that adds the test."
+      },
+      "service-otel": {
+        "known": [
+          "@systems/reference server-telemetry"
+        ],
+        "reason": "This server package has no telemetry. Remove the entry together with the change that adds it."
+      },
+      "context-gated": {
+        "known": [
+          "@systems/reference server-context-gate"
+        ],
+        "reason": "This server package has no propagation gate. Remove the entry together with the change that adds it."
       }
     }
   }

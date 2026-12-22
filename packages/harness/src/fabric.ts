@@ -389,13 +389,16 @@ export interface FabricParts {
 }
 
 /** This function runs a program on the host and gives its output. Its error holds the stderr of the program. */
-const host = (program: string, args: readonly string[]): Promise<string> =>
+export const host = (program: string, args: readonly string[]): Promise<string> =>
   new Promise((resolve, reject) => {
     execFile(program, [...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error === null) resolve(stdout);
       else reject(new Error(`${program} ${args.join(" ")}: ${error.message}\n${stderr}`));
     });
   });
+
+/** This function gives the version of containerlab on the host, or `unknown`. */
+export const containerlabVersion = async (): Promise<string> => /version:\s*(\S+)/.exec(await host("containerlab", ["version"]))?.[1] ?? "unknown";
 
 const nameOf = (container: StartedTestContainer): string => container.getName().replace(/^\//, "");
 
@@ -423,7 +426,7 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
   const node = (name: string) => `clab-${lab}-${name}`;
   try {
     await host("sudo", ["containerlab", "deploy", "-t", file]);
-    const version = /version:\s*(\S+)/.exec(await host("containerlab", ["version"]))?.[1] ?? "unknown";
+    const version = await containerlabVersion();
     await output(admin, ["ip", "addr", "add", `${FABRIC_CLIENT}/24`, "dev", FABRIC_DEVICE]);
     await output(admin, ["ip", "route", "replace", TARGET_NET, "via", "10.1.0.1", "dev", FABRIC_DEVICE]);
     await output(injector, ["ip", "addr", "add", `${FABRIC_TARGET}/24`, "dev", FABRIC_DEVICE]);

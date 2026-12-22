@@ -1,0 +1,102 @@
+diff --git a/.github/workflows/fabric.yml b/.github/workflows/fabric.yml
+index c7322c9..5b65025 100644
+--- a/.github/workflows/fabric.yml
++++ b/.github/workflows/fabric.yml
+@@ -22,6 +22,7 @@ on:
+       - ".github/workflows/fabric.yml"
+       - "packages/harness/src/fabric.ts"
+       - "packages/harness/src/fabric-tier.ts"
++      - "packages/harness/src/lan.ts"
+       - "packages/harness/src/fabric-tier.test.ts"
+       - "packages/harness/image/native/src/bin/inject.rs"
+ 
+@@ -56,6 +57,7 @@ jobs:
+             .github/workflows/fabric.yml
+             packages/harness/src/fabric.ts
+             packages/harness/src/fabric-tier.ts
++            packages/harness/src/lan.ts
+             packages/harness/src/fabric-tier.test.ts
+             packages/harness/image/native/src/bin/inject.rs
+ 
+diff --git a/.github/workflows/isolation-ladder.yml b/.github/workflows/isolation-ladder.yml
+new file mode 100644
+index 0000000..960e645
+--- /dev/null
++++ b/.github/workflows/isolation-ladder.yml
+@@ -0,0 +1,76 @@
++# Measures the cost of each rung of the isolation ladder on a fresh runner of GitHub: a process, a worker thread, a
++# container and a pod in a namespace of its own on a kind cluster. Each rung starts the same Node program. The record has
++# the time from the start to the first message, the memory of one more instance, and the start time and the memory of the
++# cluster (packages/cells/src/isolation.ts). The artifact isolation-ladder holds the record with its raw values.
++#
++# A pull request that changes the measure or this file starts it.
++name: Isolation ladder
++
++on:
++  workflow_dispatch:
++  # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
++  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
++  pull_request:
++
++permissions:
++  contents: read
++
++# A later run of the same ref cancels an earlier one.
++concurrency:
++  group: isolation-ladder-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  changes:
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    permissions:
++      contents: read
++      pull-requests: read
++    outputs:
++      match: ${{ steps.changes.outputs.match }}
++    steps:
++      - id: changes
++        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
++        with:
++          paths: |
++            .github/workflows/isolation-ladder.yml
++            packages/cells/src/isolation.ts
++            packages/cells/src/isolation-cli.ts
++
++  ladder:
++    needs: changes
++    if: needs.changes.outputs.match == 'true'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      # The pnpm version comes from "packageManager" in package.json
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@70f126c78c99415b9d00c3b2a0f1e7dac8d3eb5d # main
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@1cb892c0df07b7907424c270be8de2a1bc6a191d # main
++      - name: The inotify limits of the nodes
++        run: sudo sysctl -w fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
++      - name: The cost of each rung
++        run: pnpm exec tsx packages/cells/src/isolation-cli.ts "$RUNNER_TEMP/isolation-ladder.json"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: isolation-ladder
++          path: ${{ runner.temp }}/isolation-ladder.json
++
++  isolation-ladder-ok:
++    name: Isolation ladder OK
++    if: ${{ !cancelled() }}
++    needs: [changes, ladder]
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    permissions: {}
++    steps:
++      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
++        with:
++          needs: ${{ toJSON(needs) }}

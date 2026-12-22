@@ -19,6 +19,12 @@ import {
 const RUN = { topology: SHARES_TOPOLOGY, jobs: SHARES_JOBS, end: SHARES_END };
 const MEMORY = SHARES_TOPOLOGY.memory;
 
+/**
+ * This time is the limit of a test with a full sweep, in ms. A sweep is more than 3,000 runs on a virtual clock, and it uses only the processor.
+ * With coverage, it takes 4 s to 5.4 s on a runner of CI, thus the default limit of 5 s is too near.
+ */
+const SWEEP_LIMIT = 60_000;
+
 /** This function gives the checks that a trace breaks, each one time. */
 const checksOf = (events: readonly ShareEvent[]): readonly ShareCheck[] => [...new Set(sharesFindings(SHARES_TOPOLOGY, events).map((finding) => finding.check))];
 
@@ -132,7 +138,7 @@ describe("the lab of the memory shares (SYS-169)", () => {
     const sweep = sweepShares(referenceBrokers(), RUN);
     expect(sweep).toMatchObject({ broken: { sum: 0, silence: 0, slot: 0 }, stuck: 0, first: null });
     expect(sweep.runs).toBeGreaterThan(3_000);
-  });
+  }, SWEEP_LIMIT);
 
   // the gate of the lab: a lab that passes one of these brokers measures nothing
   it.each<[readonly ShareRule[], readonly ShareCheck[]]>([
@@ -146,5 +152,5 @@ describe("the lab of the memory shares (SYS-169)", () => {
     const { broken, first } = sweepShares(referenceBrokers(rules), RUN);
     expect(Object.entries(broken).flatMap(([check, runs]) => (runs > 0 ? [check] : []))).toEqual(checks);
     expect(first?.findings.length).toBeGreaterThan(0);
-  });
+  }, SWEEP_LIMIT);
 });
