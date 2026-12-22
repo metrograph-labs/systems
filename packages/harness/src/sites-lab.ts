@@ -178,15 +178,15 @@ export const openSitesLab = async (options: { readonly code: RecordCode }): Prom
     "pg-client": await pgClientImage(),
     "kafka-client": await kafkaClientImage(),
   };
-  const recordOf = (name: Shipped, tag: string): FabricImage => {
+  const fabricImage = (name: Shipped, tag: string): FabricImage => {
     const build = buildRecordOf(shippedSource(name));
     return { tag, ...(build === undefined ? {} : { build }) };
   };
   const images: Record<string, FabricImage> = {
-    harness: recordOf("harness", image),
-    etcd: recordOf("etcd", built.etcd),
-    "pg-client": recordOf("pg", built["pg-client"]),
-    "kafka-client": recordOf("kafka", built["kafka-client"]),
+    harness: fabricImage("harness", image),
+    etcd: fabricImage("etcd", built.etcd),
+    "pg-client": fabricImage("pg", built["pg-client"]),
+    "kafka-client": fabricImage("kafka", built["kafka-client"]),
     ...Object.fromEntries(Object.entries(SITES_IMAGES).map(([name, tag]) => [name, { tag }])),
   };
   const { GenericContainer, Wait } = await containers();

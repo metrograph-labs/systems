@@ -1,3 +1,4 @@
+import { median } from "@mark1russell7/rigor-statistics";
 import { tcpRecoveryLimit, type FabricImage, type FabricStamp } from "./fabric-tier.ts";
 import type { Fabric } from "./cell.ts";
 import type { Router } from "./fabric.ts";
@@ -242,12 +243,6 @@ const BFD_MOVE_MS = { least: 950, most: 1_800 };
 const COMMAND_MOVE_MS = 1_000;
 /** The lab leaves this memory of a runner of 16 GB, in MB. */
 export const MEMORY_LIMIT_MB = 12_288;
-
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((x, y) => x - y);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-};
 
 /** The lines that a client writes: each write as `sent`, and its end as `ack` or `fail`. The stamps are CLOCK_MONOTONIC in ns. */
 interface ClientLine {

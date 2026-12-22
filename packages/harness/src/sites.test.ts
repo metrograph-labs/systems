@@ -53,7 +53,7 @@ const lawful = (name: StoreStream, fault: SitesFault): SiteWrite[] => {
   return writes;
 };
 
-const recordOf = (fault: SitesFault, change: Partial<SitesRecord> = {}): SitesRecord => ({
+const sampleOf = (fault: SitesFault, change: Partial<SitesRecord> = {}): SitesRecord => ({
   format: SITES_RECORD_FORMAT,
   fault,
   at: "2026-12-22T00:00:00.000Z",
@@ -163,38 +163,38 @@ describe("the reading of a client", () => {
 
 describe("the problems of a record", () => {
   it.each(["fail", "move", "none"] as const)("finds none in a lawful run of `%s`", (fault) => {
-    expect(sitesRecordProblems(recordOf(fault))).toEqual([]);
+    expect(sitesRecordProblems(sampleOf(fault))).toEqual([]);
   });
 
   it("finds a stream that needs b and that did not wait for the failed route", () => {
-    const record = recordOf("fail");
+    const record = sampleOf("fail");
     const fast = withStream(record, "postgres-first-b", record.streams["postgres-any-1"].writes);
     expect(sitesRecordProblems(fast)).toEqual([expect.stringMatching(/^postgres-first-b: a write takes 85 ms after/), expect.stringMatching(/^postgres-first-b: the longest write took 85 ms/)]);
   });
 
   it("finds a stream that does not need b and that waited", () => {
-    const record = recordOf("fail");
+    const record = sampleOf("fail");
     const slow = withStream(record, "etcd", record.streams["postgres-first-b"].writes);
     expect(sitesRecordProblems(slow)).toEqual([expect.stringMatching(/^etcd: a write takes 145 ms after/), expect.stringMatching(/^etcd: a write waited .* does not need/)]);
   });
 
   it("finds a stall in a planned move, for each stream", () => {
     for (const name of STORE_STREAMS) {
-      const record = recordOf("move");
+      const record = sampleOf("move");
       const writes = record.streams[name].writes.map((write, index, all) => (index === all.findIndex((each) => each.start > 0) ? { ...write, ms: 1_200 } : write));
       expect(sitesRecordProblems(withStream(record, name, writes))).toEqual([expect.stringMatching(new RegExp(`^${name}: a write waited 1200 ms`))]);
     }
   });
 
   it("finds a write that did not end after the recovery of TCP", () => {
-    const record = recordOf("fail");
+    const record = sampleOf("fail");
     const writes = record.streams["kafka-acks-all"].writes.filter((write) => write.start < 0);
     const problems = sitesRecordProblems(withStream(record, "kafka-acks-all", [...writes, { start: 50, ms: null }]));
     expect(problems).toEqual([expect.stringMatching(/less than 4 writes after/), expect.stringMatching(/the longest write took 11950 ms/)]);
   });
 
   it("finds a failed write", () => {
-    const record = recordOf("none");
+    const record = sampleOf("none");
     expect(sitesRecordProblems(withStream(record, "etcd", record.streams.etcd.writes, ["no leader"]))).toEqual(["etcd: 1 writes failed, the first with no leader"]);
   });
 
@@ -209,7 +209,7 @@ describe("the problems of a record", () => {
     ["a checkout with changes", "none", { code: { commit: "0123456789abcdef0123456789abcdef01234567", dirty: true } }, /changes/],
     ["an image with no digest", "none", { images: { valkey: { tag: "valkey/valkey:9.1" } } }, /the image valkey/],
   ] as const)("finds %s", (_, fault, change, problem) => {
-    expect(sitesRecordProblems(recordOf(fault, change as Partial<SitesRecord>)).join("\n")).toMatch(problem);
+    expect(sitesRecordProblems(sampleOf(fault, change as Partial<SitesRecord>)).join("\n")).toMatch(problem);
   });
 
   it("gives the streams the time of the recovery of TCP", () => {
