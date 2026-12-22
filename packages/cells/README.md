@@ -281,6 +281,17 @@ These cells start Q18 of S3 (`src/retries.ts`, SYS-67). The question: how many t
 - **The delays.** `T14.count.2` and `T14.count.3` are one chain at two delays, 500 ms and 1 ms. The second chain shows that the delays do not enter the count, thus the other cells use 1 ms.
 - **The late lines.** The lines of the target come on their own stream. Thus a run with counts waits for them after the end of its client, up to 5 s. A pause catches a line above a count.
 
+## The cells of the metastable failure
+
+These cells (`src/mongo/metastable.ts`, SYS-70) ask if a system stays down after its trigger stops. The system is one MongoDB server with a quota of 0.5 CPUs. Its clients try again after a time limit of 3 s.
+
+- **The load.** The client `mongodb-load` sends each request at its planned time. Each request is a scan that finds nothing, thus its cost is CPU time.
+- **The capacity.** Before the schedule, the client scales the scan until the server gives 5 scans each second. Thus the speed of the runner does not enter the law.
+- **The trigger.** From 60 s to 90 s, the load is 3 times the capacity.
+- **The law.** The failure holds itself if and only if the arrivals multiplied by the tries are more than the capacity. `model` is a server that divides its capacity between the tries, and it puts the border at the same place.
+- **The cells.** `MS.loop` is over the border and stays down. `MS.below` has a lower load, `MS.once` has one try, and `MS.quiet` has no trigger. Each of the three serves.
+- **The verdict.** A prediction gives windows of the schedule (`load.windows`). Each window has a limit on the share of the failed requests, and each run must keep it.
+
 ## The watch cells of etcd
 
 These cells answer one question of S3 (`src/etcd-watch.ts`, SYS-74): what does a watcher see after a stall or a compaction? The law: a stall alone loses nothing, and a compaction alone loses nothing. A watcher fails if it falls out of the synced group and a compaction then passes it.

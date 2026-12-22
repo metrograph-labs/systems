@@ -27,6 +27,7 @@ import { T11_RABBIT } from "./rabbit/t11.ts";
 import { LADDER_CELLS } from "./ladder.ts";
 import { OPEN_LOOP_CELLS } from "./open-loop.ts";
 import { BORDER_CELLS } from "./stability.ts";
+import { METASTABLE_CELLS } from "./mongo/metastable.ts";
 import { RESEND_CELLS } from "./resend.ts";
 import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "./recovery.ts";
 import { REFRESH_CELLS } from "./refresh.ts";
@@ -116,6 +117,7 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...RECOVERY_SIZE_CELLS,
     ...OPEN_LOOP_CELLS,
     ...BORDER_CELLS,
+    ...METASTABLE_CELLS,
     ...LADDER_CELLS,
     ...MEMORY_CELLS,
     ...EGRESS_CELLS,

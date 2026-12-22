@@ -111,6 +111,7 @@ export const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>> = {
   "http-agent": { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-agent.mjs"] },
   undici: { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-undici.mjs"] },
   mongodb: { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/client-mongo.mjs"] },
+  "mongodb-load": { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/load-mongo.mjs"] },
   pg: { image: shipped("pg"), command: ["node", "/opt/harness/pg/client-pg.mjs"] },
   hikari: {
     image: shipped("hikari"),

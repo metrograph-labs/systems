@@ -8,4 +8,4 @@ WORKDIR /opt/harness/mongo
 COPY harness/image/mongo/package.json ./
 COPY harness/image/mongo/npm-lock.json ./package-lock.json
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY harness/image/mongo/client-mongo.mjs harness/image/mongo/stepdown-mongo.mjs ./
+COPY harness/image/mongo/client-mongo.mjs harness/image/mongo/load-mongo.mjs harness/image/mongo/open-load.mts harness/image/mongo/sockets.mjs harness/image/mongo/stepdown-mongo.mjs ./

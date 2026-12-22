@@ -118,7 +118,7 @@ Pulsar is the last intermediary ([SYS-56](#sys-56--pulsar-producers-when-the-bro
 
 ### S3 · Outcomes under failure and load
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** program
 - **Depends on:** S1
 - **Started:** 2026-11-03
@@ -130,6 +130,8 @@ Histories of operations and their checkers, load, exhaustion, retry storms and m
 S1 already records a history of writes for each group cell, thus S3 starts from a law for those counts. [SYS-58](#sys-58--valkey-the-accepted-writes-that-a-failover-loses) is the first cell. Its law predicts the writes that a Valkey failover loses, with `min-replicas-to-write` set. [The items of S3](#the-items-of-s3) give the order of the rest.
 
 The schedules of faults, of latency and of load come from `@mark1russell7/rigor-chaos`, the item R8 of the rigor repository. S3 keeps the laws, the cells and the checkers of histories. When a cell needs a schedule that the package does not have, the change goes to rigor.
+
+**What is left (2026-12-22).** The checkers of histories for etcd are in [#375](https://github.com/metrograph-labs/systems/pull/375). [SYS-69](#sys-69--the-border-of-a-stable-system) and [SYS-70](#sys-70--a-metastable-failure-on-mongodb) have their cells, and they wait for a first dispatch.
 
 ### S4 · The host, the NIC and the cloud
 
@@ -3226,14 +3228,33 @@ Under the border, each arrival finds the server idle. Over the border, the queue
 
 ### SYS-70 · A metastable failure on MongoDB
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-69
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [the cells](../packages/cells/src/mongo/metastable.ts), [the load client](../packages/harness/image/mongo/load-mongo.mjs)
 
 A sustaining retry loop keeps goodput low after the trigger stops. The cells scale the reproduction of OSDI 2022 to one runner with a CPU quota, and they use a horizon of 500 s.
+
+**The law.** The server divides C scans each second between the tries in it. Each request does up to k tries of T seconds, with no pause between them. While the server is down, L arrivals each second are `L · k` tries each second, and `L · k · T` tries share the CPU. Each try gets `C / (L · k)` of its scan before its client gives up. Thus the failure holds itself if and only if `L · k > C`. This is Theorem 2 with `wL = k` and `wC = 1`. T does not enter the border.
+
+**The capacity.** A runner has no known capacity. Thus the client scales the size of the scan before the schedule, until the server gives 5 scans each second within 10 %. A capacity that does not settle ends the run as a failure of its client.
+
+| Cell | Load | Tries of 3 s | `L · k / C` | Trigger | From 200 s to 500 s | Probability |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MS.loop` | 3 each second | 5 | 3 | 15 each second, from 60 s to 90 s | 50 % or more of the requests fail | 0.6 |
+| `MS.below` | 0.5 each second | 5 | 0.5 | The same | 5 % or less fail | 0.8 |
+| `MS.once` | 3 each second | 1 | 0.6 | The same | 5 % or less fail | 0.75 |
+| `MS.quiet` | 3 each second | 5 | 3 | None | 5 % or less fail | 0.75 |
+
+Each control changes one term of `MS.loop`. The model of the server and its clients gives the same four states, also with a capacity that is wrong by 15 %.
+
+**The risk of the prediction.** The model divides the CPU equally between the tries. MongoDB 9.0 has admission control, and a scan waits for a read ticket. A queue in front of the tickets can end some tries in time, thus `MS.loop` can come back.
+
+**The decision rule.** Each cell needs 4 counted runs. A cell with a void run gets one more dispatch, alone. Each window reads the pooled share of failed requests, and each run by itself. No limit changes after a result.
+
+**What is left.** The first dispatch in CI. No cell has a result yet.
 
 ### SYS-71 · Kafka: the writes at each `acks`
 

@@ -1244,6 +1244,18 @@ export interface LoadBand {
   readonly high: Quantity;
 }
 
+/**
+ * A load window is a limit on the share of the failed arrivals of one part of the schedule, by their
+ * planned times. A window after a trigger tells if the system came back. `most` is a system that
+ * serves, and `least` is a system that stays down. Each counted run must keep the limit by itself,
+ * and the Wilson interval at 0.95 of the pooled share must keep it too.
+ */
+export interface LoadWindow {
+  readonly from: Quantity;
+  readonly to: Quantity;
+  readonly failures: { readonly least: number } | { readonly most: number };
+}
+
 /** A load prediction tells how close to its schedule a client stays, and where the latency lands. */
 export interface LoadPrediction {
   /** This time is the largest lag of a send behind its planned time. A later send is a finding of its run. */
@@ -1255,6 +1267,8 @@ export interface LoadPrediction {
    * failure. The verdict reads the Wilson interval at 0.95, thus a limit of 0.01 needs 381 arrivals.
    */
   readonly failures?: number;
+  /** These windows are the limits on parts of the schedule, for example the time after a trigger. */
+  readonly windows?: readonly LoadWindow[];
 }
 
 /** A target is the server that a cell connects to: a stock image. */
@@ -1450,10 +1464,10 @@ export interface Subject {
 /**
  * A client is what the runs of a cell use: the TCP client of the harness, or a driver on its
  * socket. The HTTP clients are the `http.Transport` of Go (`go-http`), the `http.Agent` of Node
- * (`http-agent`) and an HTTP/1.1 `Client` of undici (`undici`). The MongoDB driver is `mongodb`, node-postgres is `pg`, and HikariCP over pgjdbc is `hikari`.
+ * (`http-agent`) and an HTTP/1.1 `Client` of undici (`undici`). The MongoDB driver is `mongodb`, and its open-loop client is `mongodb-load`. node-postgres is `pg`, and HikariCP over pgjdbc is `hikari`.
  * The client of amqplib is `amqp`, and the client of grpc-js is `grpc`. The WebSocket client of `@procedures/client` is a program of its subject (`ClientImage`).
  */
-export type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "pg" | "hikari" | "amqp" | "grpc" | "load";
+export type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "mongodb-load" | "pg" | "hikari" | "amqp" | "grpc" | "load";
 
 /**
  * A WebSocket probe is the workload and the settings of the WebSocket client of
@@ -1598,6 +1612,10 @@ export interface Cell {
      *   copy. `window` is the count of writers, each with one write in flight: 1 at the default.
      * - the MongoDB driver on Node, against the replica set `set`. Its operation is a write, or
      *   the read of a long document (`read-long`). `Cell.driverOptions` are its options.
+     * - the open-loop client of the MongoDB driver (`mongodb-load`), on the schedule of `plan`. Its
+     *   operation is a scan that costs CPU time of the server. Before the schedule, it scales the scan
+     *   until the server gives `capacity` operations each second. A request does up to `attempts`
+     *   tries of `timeout` each. `documents` is the count of the documents of the collection `scan`.
      * - node-postgres on Node, as a `pg.Pool` against one server. Its operation is `query`, or
      *   `SELECT 1`. `Cell.driverOptions` are the options of its pool.
      * - HikariCP over pgjdbc on Java, as a `HikariDataSource` against one server. Its operation is
@@ -1621,6 +1639,7 @@ export interface Cell {
     readonly driver?:
       | { readonly name: "ioredis"; readonly keepAlive: Quantity; readonly op?: "set" | "rpush"; readonly window?: number }
       | { readonly name: "mongodb"; readonly set: string; readonly op?: "write" | "read-long" }
+      | { readonly name: "mongodb-load"; readonly set: string; readonly attempts: number; readonly timeout: Quantity; readonly capacity: number; readonly documents: number }
       | { readonly name: "pg"; readonly query?: string; readonly inflight?: string }
       | { readonly name: "hikari"; readonly query?: string; readonly inflight?: string; readonly burst?: { readonly count: number; readonly gap: Quantity } }
       | { readonly name: "amqp" }

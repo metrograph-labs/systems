@@ -782,7 +782,7 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
         ? (streamsLoadOf(events, run.streams)?.pool ?? null)
         : run.schedule === undefined
           ? undefined
-          : loadOf(events, run.schedule);
+          : loadOf(events, run.schedule, prediction.load?.windows);
     if (load === null) return { ...base, ...nothing, void: "the client never started its schedule" };
     const sends = load === undefined ? events.filter((event) => event.ev === "sent").slice(1) : [];
     // a reply ends at its last byte when the client says so (`replied`), and at its first data otherwise

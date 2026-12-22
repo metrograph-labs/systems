@@ -67,6 +67,7 @@ export type {
   LoadPlan,
   LoadStream,
   LoadPrediction,
+  LoadWindow,
   MemoryLimits,
   MemoryOomPrediction,
   MemoryOomTask,
@@ -138,7 +139,7 @@ export {
 } from "./application.ts";
 export type { DeliveryReading, DeliveryStream } from "./delivery.ts";
 export { deliveryFinding, deliveryOf, streamEnded, streamOf } from "./delivery.ts";
-export type { EstimateVerdict, LoadJudgement, LoadSpread, LoadVerdict, RunEstimate, RunLoad } from "./load.ts";
+export type { EstimateVerdict, LoadJudgement, LoadSpread, LoadVerdict, RunEstimate, RunLoad, WindowCount } from "./load.ts";
 export { CLOSED_TOLERANCE, LOAD_FORMAT, LOAD_PATH, LOAD_POOL_LIMIT, SCHEDULE_PATH, connectionsProblems, estimateOf, estimateVerdict, loadOf, loadPlanOf, loadVerdict, poolOf, streamsLoadOf } from "./load.ts";
 export type { Crossings, Measured, Outcome, Reordering, RequestReading, SocketPlace } from "./observe.ts";
 export { crossingsOf, jitterOf, measure, reorderingOf, requestOf, socketOf } from "./observe.ts";
