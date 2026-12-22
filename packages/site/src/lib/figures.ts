@@ -129,7 +129,7 @@ export const readOf = (of: StudyName, cell: string | readonly string[], stat: St
 };
 
 /** This function gives one number of the copy that is not in a cell, by its path, for example `propagation/ipvs/all/median`. A `count` has no unit. */
-export const numberAt = (of: StudyName, path: string): string => {
+export const copyNumberAt = (of: StudyName, path: string): string => {
   const value = at(studyOf(of), path);
   if (typeof value !== "number") throw new Error(`${of}: the copy has no number at ${path}`);
   return path.endsWith("count") ? count(value) : seconds(value);

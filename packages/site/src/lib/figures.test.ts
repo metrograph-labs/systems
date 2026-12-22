@@ -4,10 +4,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CiRuns, Origin, Outcome, Read } from "../components/Figures.tsx";
-import { cellsOf, dayOf, numberAt, isFromCi, linuxOf, outcomeOf, readOf, seconds, STUDY_NAMES, workflowRunsOf, type Stat, type StudyName } from "./figures.ts";
+import { cellsOf, copyNumberAt, dayOf, isFromCi, linuxOf, outcomeOf, readOf, seconds, STUDY_NAMES, workflowRunsOf, type Stat, type StudyName } from "./figures.ts";
 import { fullNameOf, judgedOf } from "./study.ts";
 
-const pageText = (name: StudyName): string => readFileSync(fileURLToPath(new URL(`../content/docs/results/${name}.mdx`, import.meta.url)), "utf8");
+const pageSourceOf = (name: StudyName): string => readFileSync(fileURLToPath(new URL(`../content/docs/results/${name}.mdx`, import.meta.url)), "utf8");
 
 /** Each use of a component of Figures.tsx in a page: its name and its properties. */
 const usesOf = (text: string) =>
@@ -19,7 +19,7 @@ const usesOf = (text: string) =>
 /** This function gives the text of one use, as the page shows it. */
 const shown = ({ component, props }: ReturnType<typeof usesOf>[number]): string => {
   const of = props["of"] as StudyName;
-  if (component === "Read") return props["at"] === undefined ? readOf(of, props["cell"] ?? "", props["stat"] as Stat | undefined, props["field"] as string | undefined) : numberAt(of, props["at"] as string);
+  if (component === "Read") return props["at"] === undefined ? readOf(of, props["cell"] ?? "", props["stat"] as Stat | undefined, props["field"] as string | undefined) : copyNumberAt(of, props["at"] as string);
   if (component === "Day") return dayOf(of);
   if (component === "Kernel") return linuxOf(of);
   if (component === "Origin") return renderToStaticMarkup(createElement(Origin, { of }));
@@ -74,7 +74,7 @@ function typedIn(name: StudyName, text: string): readonly string[] {
 
 describe("the numbers of the pages", () => {
   it.each(STUDY_NAMES)("%s reads each number from its own copy", (name) => {
-    const uses = usesOf(pageText(name));
+    const uses = usesOf(pageSourceOf(name));
     for (const use of uses) {
       expect(use.props["of"], use.source).toBe(name);
       expect(shown(use), use.source).not.toBe("");
@@ -84,12 +84,12 @@ describe("the numbers of the pages", () => {
   });
 
   it.each(STUDY_NAMES)("%s has no typed number that its copy gives", (name) => {
-    expect(typedIn(name, pageText(name))).toEqual([]);
+    expect(typedIn(name, pageSourceOf(name))).toEqual([]);
   });
 
   it("finds a typed time, a typed run of CI, a typed day and a typed count of cells", () => {
     const median = readOf("pg", "T01.defaults.122");
-    const add = (line: string): readonly string[] => typedIn("pg", `${pageText("pg")}\n${line}\n`);
+    const add = (line: string): readonly string[] => typedIn("pg", `${pageSourceOf("pg")}\n${line}\n`);
     expect(add(`The socket closes at ${median}.`)).toEqual([`The socket closes at ${median}.: ${median}`]);
     expect(add(`CI started the cells in ${workflowRunsOf("pg")[0]}.`)).toHaveLength(1);
     expect(add(`These are the results of the cells, from ${dayOf("pg")}.`)).toHaveLength(1);
@@ -119,7 +119,7 @@ describe("a number of a copy", () => {
     expect(() => readOf("pg", "T01.none.1")).toThrow("pg: 0 cells have the name T01.none.1");
     expect(() => readOf("pg", ["T01.defaults.122", "T01.defaults.1"])).toThrow("have no one median");
     expect(() => readOf("pg", "T01.defaults.122", "stage:none")).toThrow("has no stage:none");
-    expect(() => numberAt("kind", "propagation/none/all/median")).toThrow("no number at propagation/none/all/median");
+    expect(() => copyNumberAt("kind", "propagation/none/all/median")).toThrow("no number at propagation/none/all/median");
   });
 
   it("is text in the page, and the runs of CI are links", () => {
@@ -131,7 +131,7 @@ describe("a number of a copy", () => {
   it("tells where the runs operated: in the runs of CI, or on the lab machine", () => {
     const html = (of: StudyName): string => renderToStaticMarkup(createElement(Origin, { of }));
     expect(html("pg")).toContain(`the hosted runners of GitHub, in the run <span><a href="https://github.com/metrograph-labs/systems/actions/runs/${workflowRunsOf("pg")[0]}">`);
-    expect(html("calibration")).toBe(isFromCi("calibration") ? expect.stringContaining("the hosted runners of GitHub") : "one lab machine");
+    expect(html("calibration")).toMatch(isFromCi("calibration") ? /^the hosted runners of GitHub/u : /^one lab machine$/u);
   });
 
   it("leaves out a void run, because a page gives the counted runs", () => {

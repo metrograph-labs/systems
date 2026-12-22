@@ -62,7 +62,10 @@ const HISTORY: NoAgeLimit = {
  * nothing about today with them. The first copy gives the page its limit, with no change of this file.
  */
 const labRecord = (today: string): NoAgeLimit => ({ reproduce: HISTORY.reproduce, today });
-const CALIBRATION = labRecord("Stage 0 operates again after each change of the harness. Thus this record claims nothing about the noise of the current harness.");
+const CALIBRATION: NoAgeLimit = {
+  reproduce: "These runs operated on one lab machine on kernel 6.6 at HZ 250. A runner of GitHub has a different kernel and HZ, thus no current run can reproduce them.",
+  today: "Stage 0 operates again after each change of the harness. Thus this record claims nothing about the noise of the current harness.",
+};
 const TIMERS = labRecord("The rule for a void run is in the current harness. These records claim nothing about the timers of the current runners.");
 
 /** The age of one page: its limit, or the reason that it has none. */

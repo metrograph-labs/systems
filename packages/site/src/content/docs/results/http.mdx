@@ -18,7 +18,7 @@ These are the results of the HTTP cells, from <Day of="http" />. The server is t
 
 CI started the cells on the hosted runners of GitHub. The kernel is <Kernel of="http" />, and the coarse clock of the kernel has a step of 1 ms. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A refresh round at main did the cells, in the run <CiRuns of="http" />.
 
-<Outcome of="http" />
+<p><Outcome of="http" /></p>
 
 The first run of these cells, on 2026-10-16, found one gap. The pool of a Node client starts its idle timer some milliseconds after the last segment of the reply. The model of the cells had no such delay, thus 4 cells failed. A calibration cell of each pool measures that time of handling, and each band includes it.
 

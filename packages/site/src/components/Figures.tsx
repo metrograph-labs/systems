@@ -5,7 +5,7 @@
  * These components have no state. The site renders them to HTML when it builds, and they need no script.
  */
 import type { ReactElement } from "react";
-import { dayOf, numberAt, isFromCi, linuxOf, outcomeOf, readOf, workflowRunsOf, type Stat, type StudyName } from "../lib/figures.ts";
+import { copyNumberAt, dayOf, isFromCi, linuxOf, outcomeOf, readOf, workflowRunsOf, type Stat, type StudyName } from "../lib/figures.ts";
 
 /** The page of a run of CI, by its id. */
 const RUN = "https://github.com/metrograph-labs/systems/actions/runs/";
@@ -15,7 +15,7 @@ const RUN = "https://github.com/metrograph-labs/systems/actions/runs/";
  * gives a different number of the cell. `field` gives the field of a run that `min` and `max` read. `at` is a path in the copy, for a number with no cell.
  */
 export function Read(props: { readonly of: StudyName } & ({ readonly cell: string | readonly string[]; readonly stat?: Stat; readonly field?: string } | { readonly at: string })): ReactElement {
-  return <>{"at" in props ? numberAt(props.of, props.at) : readOf(props.of, props.cell, props.stat, props.field)}</>;
+  return <>{"at" in props ? copyNumberAt(props.of, props.at) : readOf(props.of, props.cell, props.stat, props.field)}</>;
 }
 
 /** This component shows the day of the runs of a page. */
