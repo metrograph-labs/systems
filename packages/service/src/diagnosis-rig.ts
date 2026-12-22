@@ -2,8 +2,9 @@
 
 import type { Action, DiagnosisEvent, DiagnosisOptions, DiagnosisPort, DiagnosisRecord, Failure, LoopSource, PortOptions, Verdict } from "./diagnosis.ts";
 import { diagnosed, diagnosis } from "./diagnosis.ts";
-import type { Case, Rig } from "./loop-rig.ts";
+import type { Case, Rig, Script } from "./loop-rig.ts";
 import { HORIZON, ms, rig, s } from "./loop-rig.ts";
+import type { Scope } from "./scope.ts";
 import { rootScope } from "./scope.ts";
 import { fakeClock, seeded } from "./testing.ts";
 
@@ -38,7 +39,7 @@ export const loopWith = (one: Pick<Case, "schedule"> & { readonly script: Parame
   return { rig: made, records, events };
 };
 
-export const scriptOf = (one: Case) => (round: number) => one.scripts[(round - 1) % one.scripts.length]!;
+export const scriptOf = (one: Case): ((round: number) => Script) => (round) => one.scripts[(round - 1) % one.scripts.length]!;
 
 /** This function operates a loop up to its stop and one more horizon, and gives its trace. */
 export const traceOf = async (made: Rig, stopAt: number): Promise<unknown> => {
@@ -52,7 +53,7 @@ export const traceOf = async (made: Rig, stopAt: number): Promise<unknown> => {
 
 export const bare = (one: Case): Rig => rig(one.schedule, scriptOf(one), { random: seeded(one.seed) });
 
-export const SCOPE = rootScope({ name: "test", clock: fakeClock() });
+export const SCOPE: Scope = rootScope({ name: "test", clock: fakeClock() });
 export const failureOf = (patch: Partial<Failure> = {}): Failure => ({
   source: { kind: "call", name: "api" },
   target: { scheme: "https", host: "api.example", port: 443 },
