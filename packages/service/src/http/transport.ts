@@ -703,30 +703,10 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     if (!intakeOpen && closing === null && !throughDrain()) closeListener();
   };
 
-  return {
-    server: edge,
-    knobs: declared,
-    get connections() {
-      return sockets.size;
-    },
-    get intakeStopped() {
-      return !intakeOpen;
-    },
-    mount(handler, mountOptions = {}) {
-      const entry: RequestMount = { handler, until: mountOptions.until ?? handler.until ?? "stop intake" };
-      requestMounts.push(entry);
-      return remover(requestMounts, entry);
-    },
-    upgrade(match, handler, mountOptions = {}) {
-      if (h2 !== null) throw new Error("a server of HTTP/2 has no upgrade: mount a request handler");
-      const matches = typeof match === "string" ? (req: IncomingMessage) => pathOf(req.url) === match : match;
-      const entry: UpgradeMount = { matches, handler, until: mountOptions.until ?? handler.until ?? "stop intake" };
-      upgradeMounts.push(entry);
-      return remover(upgradeMounts, entry);
-    },
-    async start(_signal, given, part) {
+  // the start of the listener has no parameter for the part: the checks of flip.yml put a wrong idle close in at this line
+  const listener: Pick<HttpTransport<S>, "start"> = {
+    async start(_signal, given) {
       life = given;
-      if (options.callContext === undefined) callContext = part?.callContext;
       if (closing !== null) throw new Error("the transport closed: a closed transport does not start again");
       // a listener that another owner adds after the transport answers too, thus the start refuses it
       if (server.listenerCount("request") > 1 || server.listenerCount("upgrade") > 1)
@@ -756,6 +736,33 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
         server.once("listening", listened);
         server.listen(backlog === undefined ? listen : { ...listen, backlog });
       });
+    },
+  };
+
+  return {
+    server: edge,
+    knobs: declared,
+    get connections() {
+      return sockets.size;
+    },
+    get intakeStopped() {
+      return !intakeOpen;
+    },
+    mount(handler, mountOptions = {}) {
+      const entry: RequestMount = { handler, until: mountOptions.until ?? handler.until ?? "stop intake" };
+      requestMounts.push(entry);
+      return remover(requestMounts, entry);
+    },
+    upgrade(match, handler, mountOptions = {}) {
+      if (h2 !== null) throw new Error("a server of HTTP/2 has no upgrade: mount a request handler");
+      const matches = typeof match === "string" ? (req: IncomingMessage) => pathOf(req.url) === match : match;
+      const entry: UpgradeMount = { matches, handler, until: mountOptions.until ?? handler.until ?? "stop intake" };
+      upgradeMounts.push(entry);
+      return remover(upgradeMounts, entry);
+    },
+    start(signal, given, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
+      return listener.start(signal, given);
     },
     stopIntake() {
       if (!intakeOpen) return;
