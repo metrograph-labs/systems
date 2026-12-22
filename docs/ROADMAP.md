@@ -26,7 +26,7 @@ SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a sta
 - **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
-- **S2** and **S3:** their items hold the work.
+- **S3:** its items hold the work. S2 is done.
 
 An item goes back to `in progress` when one of the three ships.
 
@@ -39,7 +39,7 @@ The program started again on 2026-11-02, after the pause of 2026-10-28. A gap th
    <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 3. **VIZ:** The site gets an interactive demo of the path of a request, from the process to the NIC. The packages of this repository run live in the browser.
 4. **S2:** CoreDNS (SYS-50), kube-vip (SYS-51), MetalLB (SYS-53) and Pulsar (SYS-56) are done. Do one intermediary in each context. Write the prediction before the dispatch.
-   - Pulsar ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)) is in progress. A crash of the owner of a topic tests the expiry of its session and the backoff of each producer. The first run fails its law, and the second run tests the corrected law.
+   - Pulsar ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)) is done. A crash of the owner of a topic tests the expiry of its session and the backoff of each producer. The first run failed its law, and the second run held the corrected law.
 5. **S3:** [The plan](S3.md) has the items SYS-58 to SYS-75. SYS-58 is the first cell. The Q17 line reuses the labs of S1, thus it comes first.
 6. **S7:** [The plan](S7.md) has the items SYS-76 to SYS-92. It starts after the open cells of S3, with SYS-76 and the first fabric, SYS-77.
 7. **The scale ladder:** [The items](#the-items-of-the-scale-ladder) are SYS-93 and SYS-94. SYS-94 starts beside the open cells of S3, and SYS-93 follows SYS-68.
@@ -85,11 +85,11 @@ H2 was the last system of the set, and its last cell held on 2026-10-25. Thus ea
 
 ### S2 · Intermediaries and Kubernetes
 
-- **Status:** later
+- **Status:** done
 - **Area:** program
 - **Depends on:** S1
 - **Started:** 2026-10-15
-- **Shipped:**
+- **Shipped:** 2026-11-04
 - **Links:** [The kind results](https://metrograph-labs.github.io/systems/results/kind/)
 
 kube-proxy in each mode, Cilium, Istio, kube-vip, CoreDNS, MetalLB and Pulsar, with drains and the lifecycle of a pod. kind checks each one.
@@ -104,7 +104,17 @@ CoreDNS is the next intermediary ([SYS-50](#sys-50--coredns-a-client-by-name-whe
 
 kube-vip is the intermediary after it ([SYS-51](#sys-51--kube-vip-callers-outside-the-cluster-when-the-holder-of-a-vip-is-gone)). Callers outside the cluster learn that the holder of a VIP is gone only at the first gratuitous ARP of the new holder. That comes one take of the Lease and up to one ARP tick after the fault. Kind run 41568679669 held the cell in each counted run, with takes 15.1 s to 19.3 s after the fault. Each take is in the band of the election law, but only 2 of 4 are in the naive band.
 
-MetalLB is the intermediary after kube-vip ([SYS-53](#sys-53--metallb-callers-outside-the-cluster-when-the-announcer-of-a-vip-is-gone)). Its speakers answer ARP for a VIP in user space, and memberlist finds a lost speaker. The law gives the new announcer 5 s to 7 s after the fault: one probe, its deadline and a suspicion timeout of 4 s. Two kind runs held the cell in each of 4 counted runs, and the clients saw the new announcer 5.1 s to 7.0 s after the fault. A tick with no probe of memberlist put two deaths past the band of the law. Pulsar is the next intermediary.
+MetalLB is the intermediary after kube-vip ([SYS-53](#sys-53--metallb-callers-outside-the-cluster-when-the-announcer-of-a-vip-is-gone)). Its speakers answer ARP for a VIP in user space, and memberlist finds a lost speaker. The law gives the new announcer 5 s to 7 s after the fault: one probe, its deadline and a suspicion timeout of 4 s. Two kind runs held the cell in each of 4 counted runs, and the clients saw the new announcer 5.1 s to 7.0 s after the fault. A tick with no probe of memberlist put two deaths past the band of the law.
+
+Pulsar is the last intermediary ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)). It shipped on 2026-11-04, and it completes the set. The table gives the evidence for each part of S2.
+
+| Part | Evidence |
+| --- | --- |
+| kube-proxy in each mode, and the drains A, B and C | Kind run 40358038728: the 9 cells of T07 hold |
+| Cilium | Kind runs 40558968382 and 40643221421 |
+| Istio, sidecar and ambient | The 16 cells of T15 in kind runs 40181243549, 40202010754 and 40220699919: 14 hold and 2 are calibrations ([the results](https://metrograph-labs.github.io/systems/results/mesh/)) |
+| CoreDNS, kube-vip and MetalLB | SYS-50, SYS-51 and SYS-53 |
+| Pulsar | Kind runs 41748374742 and 41870080724 |
 
 ### S3 · Outcomes under failure and load
 
