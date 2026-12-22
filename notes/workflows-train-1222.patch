@@ -1,14 +1,8 @@
 diff --git a/.github/workflows/cells.yml b/.github/workflows/cells.yml
-index 938e3a0..f3091a4 100644
+index 2edb2c7..82cbe21 100644
 --- a/.github/workflows/cells.yml
 +++ b/.github/workflows/cells.yml
-@@ -140,12 +140,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -145,7 +145,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -33,13 +27,7 @@ index 938e3a0..f3091a4 100644
        # the error of a failed build holds its error lines and its last lines: this step gives the whole log
        - name: The images of the harness that do not build, after a failure
          if: failure()
-@@ -261,12 +268,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -266,7 +273,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -48,7 +36,7 @@ index 938e3a0..f3091a4 100644
        - name: The runner, beside the records
          run: |
            mkdir -p "$RUNNER_TEMP/cells"
-@@ -463,19 +470,20 @@ jobs:
+@@ -463,7 +470,8 @@ jobs:
    # is a finding, and not a failure of this job. An exporter stops only when it cannot read a record again.
    export:
      needs: [plan, cells]
@@ -58,12 +46,7 @@ index 938e3a0..f3091a4 100644
      runs-on: ubuntu-24.04
      timeout-minutes: 30
      steps:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -475,7 +483,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -73,7 +56,7 @@ index 938e3a0..f3091a4 100644
          with:
            pattern: cells-*
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index aaf5a57..1ab7cfd 100644
+index 1cc4558..4f85122 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
 @@ -6,7 +6,8 @@
@@ -86,13 +69,7 @@ index aaf5a57..1ab7cfd 100644
  #   native  The build and the tests of the native programs of the harness, in Rust.
  #   ci      The required check of main. It fails when a different job of this file fails.
  name: CI
-@@ -71,12 +72,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -76,7 +77,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -124,16 +101,10 @@ index aaf5a57..1ab7cfd 100644
    # The tests of the native programs of the harness. The Rust is that of the harness image: the
    # same Alpine, pinned by digest, with its packages rust and cargo. The image build of the cells
 diff --git a/.github/workflows/copy.yml b/.github/workflows/copy.yml
-index 20c66e5..1b1e632 100644
+index 19cc599..d136c0c 100644
 --- a/.github/workflows/copy.yml
 +++ b/.github/workflows/copy.yml
-@@ -36,12 +36,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -41,7 +41,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -143,16 +114,10 @@ index 20c66e5..1b1e632 100644
          env:
            GH_TOKEN: ${{ github.token }}
 diff --git a/.github/workflows/disk.yml b/.github/workflows/disk.yml
-index 608e4db..6cd6407 100644
+index ace5072..1844dc4 100644
 --- a/.github/workflows/disk.yml
 +++ b/.github/workflows/disk.yml
-@@ -62,12 +62,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -67,7 +67,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -162,16 +127,10 @@ index 608e4db..6cd6407 100644
        - name: The self-test of the disk tier
          env:
 diff --git a/.github/workflows/fabric.yml b/.github/workflows/fabric.yml
-index 335416e..92897b0 100644
+index c7322c9..8323ed5 100644
 --- a/.github/workflows/fabric.yml
 +++ b/.github/workflows/fabric.yml
-@@ -69,12 +69,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -74,7 +74,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -181,16 +140,10 @@ index 335416e..92897b0 100644
        - name: The pinned containerlab
          run: |
 diff --git a/.github/workflows/flip.yml b/.github/workflows/flip.yml
-index fc6ed69..06aeabd 100644
+index 5e50b93..67b40ee 100644
 --- a/.github/workflows/flip.yml
 +++ b/.github/workflows/flip.yml
-@@ -70,12 +70,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -75,7 +75,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -199,13 +152,7 @@ index fc6ed69..06aeabd 100644
        - name: Redis OK, the request timeout (2 x the timeout, 4 s against 3.5 s)
          uses: ./.github/actions/flip
          env:
-@@ -110,12 +110,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -115,7 +115,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -214,13 +161,7 @@ index fc6ed69..06aeabd 100644
        - name: Redis OK, the close at the shutdown (3 x the bound of the QUIT, 800 ms against 350 ms)
          uses: ./.github/actions/flip
          env:
-@@ -234,12 +234,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -239,7 +239,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -229,13 +170,7 @@ index fc6ed69..06aeabd 100644
        # The fault goes in at the start. The test reads the timer and the hint before the start, thus only the real close moves
        - name: HTTP OK, the idle close (2 s late, 4 s against 2.3 s)
          uses: ./.github/actions/flip
-@@ -375,12 +375,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -380,7 +380,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -245,16 +180,10 @@ index fc6ed69..06aeabd 100644
          uses: ./.github/actions/flip
          env:
 diff --git a/.github/workflows/http.yml b/.github/workflows/http.yml
-index b653165..387840c 100644
+index f55bad5..a4769bf 100644
 --- a/.github/workflows/http.yml
 +++ b/.github/workflows/http.yml
-@@ -69,12 +69,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -74,7 +74,7 @@ jobs:
          with:
            node-version: ${{ matrix.node }}
            cache: pnpm
@@ -264,18 +193,9 @@ index b653165..387840c 100644
          env:
            HTTP_IT: "1"
 diff --git a/.github/workflows/k3s.yml b/.github/workflows/k3s.yml
-index 1f705f3..44c61ee 100644
+index 424c286..af5ffbd 100644
 --- a/.github/workflows/k3s.yml
 +++ b/.github/workflows/k3s.yml
-@@ -114,7 +114,7 @@ jobs:
-         run: |
-           echo "qemu: $(qemu-system-x86_64 --version | head -n 1)" | tee -a "$VM/runner.txt"
-       # Node 26 runs the tools of this rung with no build
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
 @@ -139,7 +139,7 @@ jobs:
            node packages/harness/src/vm.ts root "$VM"
            echo "disk build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
@@ -286,7 +206,7 @@ index 1f705f3..44c61ee 100644
          run: |
            started="$(date +%s)"
 diff --git a/.github/workflows/kind.yml b/.github/workflows/kind.yml
-index 3d3e213..2a9feb2 100644
+index f49f5d5..190cbc9 100644
 --- a/.github/workflows/kind.yml
 +++ b/.github/workflows/kind.yml
 @@ -25,6 +25,11 @@
@@ -311,7 +231,7 @@ index 3d3e213..2a9feb2 100644
        held:
          description: The run claims that its cells hold, and it fails unless each cell has a record and holds (true or false)
          default: "false"
-@@ -147,18 +155,20 @@ jobs:
+@@ -147,6 +155,8 @@ jobs:
        KIND_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && 'gate' || inputs.only }}
        # an empty count keeps the count of the catalog. The gate ignores it: each cell of the gate has its runs.
        KIND_RUNS: ${{ inputs.runs }}
@@ -320,12 +240,7 @@ index 3d3e213..2a9feb2 100644
        KIND_ENVIRONMENTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '1' || inputs.environments }}
      steps:
        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -158,7 +168,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -334,13 +249,7 @@ index 3d3e213..2a9feb2 100644
        - name: The runner, beside the records
          run: |
            mkdir -p "$RUNNER_TEMP/kindcells"
-@@ -348,12 +358,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -353,7 +363,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -366,16 +275,10 @@ index 3d3e213..2a9feb2 100644
          if: always()
          run: |
 diff --git a/.github/workflows/load.yml b/.github/workflows/load.yml
-index a1021d4..58c1742 100644
+index c1c4523..49c0d11 100644
 --- a/.github/workflows/load.yml
 +++ b/.github/workflows/load.yml
-@@ -68,12 +68,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -73,7 +73,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -385,16 +288,10 @@ index a1021d4..58c1742 100644
        - name: The connection modes of the client load on real containers
          env:
 diff --git a/.github/workflows/process.yml b/.github/workflows/process.yml
-index 612df44..90254e5 100644
+index e099ea5..135588e 100644
 --- a/.github/workflows/process.yml
 +++ b/.github/workflows/process.yml
-@@ -66,17 +66,22 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -71,12 +71,17 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -414,16 +311,10 @@ index 612df44..90254e5 100644
        - name: A systemd user manager for the install test (Linux)
          if: runner.os == 'Linux'
 diff --git a/.github/workflows/redis.yml b/.github/workflows/redis.yml
-index 461689f..d33cf7c 100644
+index 9e9d69a..d975b88 100644
 --- a/.github/workflows/redis.yml
 +++ b/.github/workflows/redis.yml
-@@ -55,12 +55,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -60,7 +60,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -432,13 +323,7 @@ index 461689f..d33cf7c 100644
        - name: The client against Redis 7.4
          env:
            REDIS_IT: "1"
-@@ -76,12 +76,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -81,7 +81,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -448,16 +333,10 @@ index 461689f..d33cf7c 100644
        - run: pnpm build
        - name: The F6 matrix against Redis 7.4
 diff --git a/.github/workflows/resources.yml b/.github/workflows/resources.yml
-index 7ec1aae..82a2b40 100644
+index fb03950..131ca3e 100644
 --- a/.github/workflows/resources.yml
 +++ b/.github/workflows/resources.yml
-@@ -69,12 +69,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -74,7 +74,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -467,16 +346,10 @@ index 7ec1aae..82a2b40 100644
        - name: The readings of the resources of real containers
          env:
 diff --git a/.github/workflows/site-shots.yml b/.github/workflows/site-shots.yml
-index bf6a549..bd96d28 100644
+index a9747e0..f2cae6a 100644
 --- a/.github/workflows/site-shots.yml
 +++ b/.github/workflows/site-shots.yml
-@@ -46,12 +46,12 @@ jobs:
-         with:
-           persist-credentials: false
-       # The pnpm version comes from "packageManager" in package.json
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+@@ -51,7 +51,7 @@ jobs:
          with:
            node-version: 26
            cache: pnpm
@@ -639,7 +512,7 @@ index 6f6ffdd..90f7c0b 100644
            persist-credentials: false
        - name: The inputs
 diff --git a/.github/workflows/vm.yml b/.github/workflows/vm.yml
-index 438f7d7..7ffadf5 100644
+index f0563cd..9080a4f 100644
 --- a/.github/workflows/vm.yml
 +++ b/.github/workflows/vm.yml
 @@ -42,6 +42,8 @@ on:
@@ -660,15 +533,6 @@ index 438f7d7..7ffadf5 100644
              packages/harness/src/vm-tier.ts
              packages/harness/src/vm-tier.test.ts
              packages/harness/vm/**
-@@ -148,7 +152,7 @@ jobs:
-         run: |
-           echo "qemu: $(qemu-system-x86_64 --version | head -n 1)" | tee -a "$VM/runner.txt"
-       # Node 26 runs the tool of this tier with no build
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-         if: steps.kvm.outputs.present == 'true'
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         if: steps.kvm.outputs.present == 'true'
 @@ -181,7 +185,7 @@ jobs:
              '{kernel: $kernel, hz: $hz, vendor: $vendor, kvm: true, image: $image}' > "$VM/runner.json"
        # the cells of the runner: this install comes after the disk, thus no node_modules go in that image
