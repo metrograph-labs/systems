@@ -20,7 +20,7 @@ SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. The first CI read of the five cells `MEM` waits for free CI slots, and the measured values of the page come from it.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
 - **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
@@ -2785,6 +2785,8 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
+
 ### SYS-124 · The NIC: a lens, its law and its cells
 
 - **Status:** in progress
@@ -5281,7 +5283,7 @@ The order of the work:
 2. The age shows on each page from its first stamp. Each limit starts at the first green read of its study or on 2026-12-07, at the earlier of these. The study of 2026-10-08 reaches 30 days on 2026-11-07, and the study of 2026-10-13 on 2026-11-12. Thus a limit at the first stamp fails the gate of the Pages workflow at once.
 3. On 2026-12-07, each limit is on. A page with no green read fails the gate, or gets an exception with a date in the public issue of the limit.
 
-**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:30 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
+**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
