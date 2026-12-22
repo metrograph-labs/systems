@@ -27,7 +27,9 @@ export interface Backoff {
 
 /** A band is the least and the most delay that a policy gives, in milliseconds. */
 export interface DelayBand {
+  /** This time is the least delay, in milliseconds. */
   readonly low: number;
+  /** This time is the most delay, in milliseconds. */
   readonly high: number;
 }
 

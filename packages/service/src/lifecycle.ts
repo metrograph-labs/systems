@@ -1,5 +1,6 @@
 import type { Extent } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
+import type { CallContext } from "./call-context.ts";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
 import type { CooperativeFloor, Phase, ServiceDescription, Transport } from "./description.ts";
@@ -49,11 +50,26 @@ export interface TransportPart {
    * `run()` gives them when it has the API of OpenTelemetry. Without them, the transport records no metric.
    */
   readonly loopMetrics?: LoopMetrics | undefined;
+  /**
+   * This call context gives the spans, the metrics and the trace of each call of the transport, when its options have none.
+   * `run()` gives `callContext` of the entry `/otel` when it has OpenTelemetry.
+   */
+  readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. Each unit of work with no other cause gets a link to it. */
+  readonly startTrace?: unknown;
+}
+
+/** A dependency part is the place of a dependency in its service. The lifecycle gives it to `connect()`. */
+export interface DependencyPart {
+  /** This name is the name of the dependency in the declaration. */
+  readonly name: string;
+  /** This call context gives the spans, the metrics and the trace headers of each call of the client, when its options have none. */
+  readonly callContext?: CallContext | undefined;
 }
 
 /** A dependency handle connects to a dependency at the start, and closes the connection at the end. */
 export interface DependencyHandle {
-  connect(signal: AbortSignal): Promise<void> | void;
+  connect(signal: AbortSignal, part?: DependencyPart): Promise<void> | void;
   close(): Promise<void> | void;
 }
 
@@ -211,6 +227,11 @@ export interface Lifecycle {
   request<T>(controller: string, route: string, work: RequestFn<T>, options?: RequestOptions): RequestStream<T>;
   inFlight(controller?: string): number;
   /**
+   * This method gives the declared route of a request: its exact route, else the pattern that matches it, else null. The
+   * metrics use it, because a path is not a route. A lifecycle of a test can be without it.
+   */
+  routeOf?(controller: string, route: string): string | null;
+  /**
    * This method tells if a response can keep its connection open. It is false while the service is
    * not ready, thus each response then closes its connection.
    */
@@ -229,6 +250,10 @@ export interface Components {
   readonly stopPollers: () => void;
   /** These instruments go to each transport in its part. `run()` makes them on the meter of the package. */
   readonly loopMetrics?: LoopMetrics | undefined;
+  /** This call context goes to each transport and to each dependency in its part. */
+  readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. It goes to each transport in its part. */
+  readonly startTrace?: unknown;
 }
 
 const message = (error: unknown): string =>
@@ -659,6 +684,7 @@ export const lifecycle = (
     // the lifecycle owns each stream that it makes: its drain cuts the stream (SYS-29)
     request: (controller, route, work, request) => ownStream(requests.request(controller, route, work, request), life),
     inFlight: (controller) => requests.inFlight(controller),
+    routeOf: (controller, route) => requests.routeOf(controller, route),
     keepAlive: () => state === "running" && runtime.verdict().ready,
   };
 
@@ -671,6 +697,7 @@ export const lifecycle = (
   if (uncaught !== undefined && port.onUncaught !== undefined) offs.push(port.onUncaught(caught));
 
   void (async (): Promise<void> => {
+    const calls = components.callContext === undefined ? {} : { callContext: components.callContext };
     const started = (what: string): void => record("gate", "starting", "starting", "component.started", what);
     try {
       runtime.beginStartup();
@@ -682,13 +709,19 @@ export const lifecycle = (
       for (const dependency of description.dependencies) {
         const handle = components.dependencies.get(dependency.name);
         if (handle === undefined) continue;
-        await handle.connect(serviceScope.signal);
+        await handle.connect(serviceScope.signal, { name: dependency.name, ...calls });
         connected.push([dependency.name, handle]);
         started(`dependency ${dependency.name}`);
       }
       for (const transport of description.transports) {
         const impl = components.transports.get(transport.name)!;
-        const part: TransportPart = { name: transport.name, kind: transport.kind, ...(components.loopMetrics === undefined ? {} : { loopMetrics: components.loopMetrics }) };
+        const part: TransportPart = {
+          name: transport.name,
+          kind: transport.kind,
+          ...(components.loopMetrics === undefined ? {} : { loopMetrics: components.loopMetrics }),
+          ...calls,
+          ...(components.startTrace === undefined ? {} : { startTrace: components.startTrace }),
+        };
         await impl.start(serviceScope.signal, life, part);
         startedTransports.push([transport.name, impl]);
         started(`${transport.kind} ${transport.name}`);

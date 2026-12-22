@@ -172,6 +172,7 @@ describe("the gRPC catalog of T07", () => {
     expect(container).toMatchObject({
       name: "app",
       image: "loom-harness-grpc-go:test",
+      // test-ports: this text is data, and no program of the test binds the port
       command: ["grpc-go-server", "--port", "8080", "--name", "$(POD_NAME)", "--clock", "ms"],
       readinessProbe: { grpc: { port: 8080 }, periodSeconds: 10, failureThreshold: 3 },
       livenessProbe: { grpc: { port: 8080 } },
@@ -192,6 +193,7 @@ describe("the gRPC catalog of T07", () => {
     expect(restart).toMatchObject({ mode: "nftables", trigger: { kind: "liveness-restart" }, pod: { replicas: 2 } });
     const [, deployment] = serverObjects(restart, "lab-ns", "loom-harness-grpc-go:test") as [unknown, { spec: { template: { spec: { containers: Array<Record<string, unknown>> } } } }];
     const container = deployment.spec.template.spec.containers[0]!;
+    // test-ports: this text is data, and no program of the test binds the port
     expect(container["command"]).toEqual(["grpc-go-server", "--port", "8080", "--name", "$(POD_NAME)", "--clock", "ms", "--fail-file", "/tmp/lab-fail"]);
     expect(container["livenessProbe"]).toEqual({ grpc: { port: 8080, service: "liveness" }, initialDelaySeconds: 0, periodSeconds: 10, timeoutSeconds: 1, failureThreshold: 3, successThreshold: 1 });
     expect(container["readinessProbe"]).toEqual({ grpc: { port: 8080 }, initialDelaySeconds: 0, periodSeconds: 10, timeoutSeconds: 1, failureThreshold: 3, successThreshold: 1 });

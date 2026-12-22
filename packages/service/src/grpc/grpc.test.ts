@@ -745,6 +745,19 @@ describe("the call context: each call gets the headers of the context of its cal
     expect(reads() - before).toBe(1);
   });
 
+  it("sends no header of the call context to a host that `sendsTo` refuses, and the metadata of the call stays", async () => {
+    const { callContext } = fixedContext({ traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" });
+    const asked: string[] = [];
+    const sendsTo = (facts: { readonly path: string }): boolean => {
+      asked.push(facts.path);
+      return false;
+    };
+    const { client, server } = await connected({}, {}, { callContext: { ...callContext, sendsTo } });
+    await client.call(PUT, bytes("v"), { metadata: { "x-id": "1" } });
+    expect(server.latest().calls[0]?.metadata).toEqual({ "x-id": "1" });
+    expect(asked).toEqual([PUT]);
+  });
+
   it("bounds the deadline of a call by the deadline of the active scope, and a scope does not make it longer (SYS-134)", async () => {
     const { callContext, enter } = fixedContext({});
     const { client, server, clock } = await connected({}, {}, { callContext });

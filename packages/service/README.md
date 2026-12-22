@@ -114,9 +114,33 @@ The format of a description is `mark1russell7.service/1`.
   - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
   - With no SDK, the spans do not record, and the headers name the span of the caller.
 - **The metrics of the calls.** The same call context records two histograms in seconds, with the bounds of `HTTP_DURATION_BOUNDS`. Their meter is `SERVICE_METER` of the provider at the time of each call, thus a provider that `run()` registers later gets them too. `tracedCallContext({ meter })` gives your meter, and `meter: false` records no metric:
-  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
+  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.route`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
   - `http.client.request.duration` for each call of `httpClient`, over each try, with `http.request.method`, `server.address`, `server.port`, `url.scheme` and the status. A status of 400 or more, or a call with no response, adds `error.type`.
   - A method that is not in the semantic conventions gives `_OTHER`. The path is not an attribute, thus the count of series stays small.
+  - `http.route` is the route or the pattern that the controller declares, for example `/orders/:id`. A request that no handler takes has no route.
+- **The telemetry of the calls with no code.** `run()` gives a call context to each transport and to each dependency. Thus each `httpTransport` and `httpClient` has the spans and the metrics above with no option:
+  - `run({ telemetry: { propagateTo } })` is the allow-list of the trace. `propagateTo(call)` tells if a call goes to a host that gets `traceparent`, the baggage and `timeout-ms`. Without it, no host gets them.
+  - The option `callContext` of a transport or a client replaces that call context, and `callContext: false` removes it.
+  - With `telemetry: false`, or without otel-ts, the parts get no call context.
+- **The spans of the work with no request.** The same call context gives a span to each unit of work that no request starts. Each one starts a new trace, because it is not a part of its cause, and it has a link to its cause:
+  - `<service> start` is the span of the startup. It is not the active span, thus no timer of the app is in its trace.
+  - `<worker> round` is the span of each iteration of a `workerLoop`, with a link to the start of the service.
+  - `<consumer> job` is the span of each job of a `queueDrain`, of the kind CONSUMER. Its link is the trace that `entry(job)` gives, or else the start of the service.
+  - The unit operates in its scope, thus each span and each call of its work is in its trace. A failure sets the status ERROR and `error.type`.
+  - The option `callContext: false` of a worker or a consumer removes the span. The scope of a job then has the trace of `entry`.
+- **The metrics of the pools and the restarts.** `run()` also records the worker pools, the jobs of the consumers and the restarts of a group in the same process. The meter is `SERVICE_METER`. `runnerInstruments(meter)` from `@mark1russell7/service/otel` gives the same instruments for the option `metrics`:
+
+| Metric | Kind | Unit | Value |
+| --- | --- | --- | --- |
+| `pool.queue.length` | gauge | `{job}` | the jobs that wait for a worker of the pool |
+| `pool.jobs.active` | gauge | `{job}` | the jobs in work |
+| `pool.size` | gauge | `{job}` | the most jobs that the pool does at one time. A pool with no bound has no value. |
+| `pool.wait.duration` | histogram | `s` | the time of each job in the queue |
+| `pool.job.duration` | histogram | `s` | the time of the work of each job, with `pool.job.outcome` and `error.type` |
+| `service.part.restarts` | counter | `{restart}` | each start again of a program, with its group, its name and its cause |
+
+- **The names of the pools.** `pool.name` is the option `name` of `workerPool`, or the name of `svc.consumer(name, …)`. The outcome of a job is `done`, `failed`, `refused` or `cut`.
+- **The queue of a consumer.** A broker holds the queue, thus the drain does not know it. The option `waiting()` of `queueDrain` gives its count, and `waited(job)` gives the wait of a job in milliseconds. Without them, those two metrics have no value.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -224,7 +248,7 @@ The entry `@mark1russell7/service/graph` loads no other package, thus a page in 
 - **The bound of a unit.** `unit_processing_time` is the most time of one iteration or one job. At it, the signal of the unit aborts, and a throw after it is a failure. The law reads it as `unit_processing_time@consumer`.
 - **The scope of each unit (SYS-134).** Each transport makes a work scope: a `phase` child of `life.scope`, with the name `workerLoop` or `queueDrain`. Each iteration is a `round` entry, and each job is a `job` entry, under the work scope. The deadline of a unit is its `unit_processing_time`, and at it the signal aborts with a `TimeoutError`. The scope of a unit closes after the unit ends, before the settle of its job.
 - **The context of a unit.** The context is the scope of the unit, with its facts. Each context has `intake` and `life`. An iteration also has `state`, `lane` and `failures`, and a job has `delivery`. A fact is an own property of the scope that cannot change.
-- **The trace of a job.** `options.entry(job)` gives the trace and the identity of the scope of a job, for example from the headers of a message. Without it, a job has no trace and no identity. A throw of `entry` is a failure of the job, and the handler does not start. A round gets the identity of the work scope.
+- **The trace of a job.** `options.entry(job)` gives the trace and the identity of the scope of a job, for example from the headers of a message. In a service of `run()`, the job has a span with a link to that trace, and the scope has the trace of the span. Without it, a job has no trace and no identity. A throw of `entry` is a failure of the job, and the handler does not start. A round gets the identity of the work scope.
 - **The work scope.** It aborts at the cooperative abort and at the close, and then it closes. `onError` gets each error of the close of a scope.
 - **The stop of the intake.** No new iteration starts, and the drain takes no new job. Each sleep and each backoff ends. The drain ends an async iterable through `return()`. A take that gives a job after the stop gives it back (`settle.requeue(job, "unstarted")`).
 - **The drain.** `drain(deadline, signal)` waits for each unit in flight until the deadline, and gives each one the cooperative abort. A throw after that abort is a cut, not a failure.
@@ -592,23 +616,36 @@ await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord` |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord`, `DiagnosisEvent`, `SourceState` |
 
 ```ts
-const runner = diagnosis(port, { floors, park, budget, ...diagnosisTelemetry() });
-const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, { kind: "connection", name: "feed" }) });
+const runner = diagnosis(port, { floors, park, probe, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", ...diagnosed(runner, { kind: "connection", name: "feed" }) });
+const health = await svc.start({ diagnosis: runner }); // the report names the causes
 ```
 
 - **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
 - **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
 - **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
 - **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
-- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. No loop takes `wait-network` and `stop` at this time.
+- **The clients that change the path.** The clients of `./http-client` and `./websocket` have a `transport` for `change-path`. Give it to the source of a loop that uses the client. The labels are `ipv4` and `ipv6`.
+  - The next new connection dials the next address of the DNS answer first, and the other addresses after it. An open connection stays.
+  - Before the first change, Node dials with its own lookup. A host that is an address has no other path, and a browser holds its own connections. In both, the transport takes no action.
+  - The WebSocket client has a connection of its own, thus it has the option `diagnosis`. The runner gets each lost connection and each failed connect, and its action moves the next try.
+  - No client of the package picks a copy, thus `change-copy` gets `cannot-take`. The driver of MongoDB picks its server itself.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. A loop with no backoff takes no action of a loop.
+- **The park.** `wait-network` and `stop` move a lane to the state `parked`: it starts no round, and a wake does not end the park.
+- **The bound of a park.** A park ends at the first of three times: the `until` of the verdict, the `until` of the stop and the `park` of the options. Then the lane goes back to its backoff, and its next failure asks the port again.
+- **The wait on the network.** The loops with the same key wait together. One loop asks `recovered(key, budget)` each `probe.every`, with a new budget each time. When the network is back, each parked loop starts after a random delay below `probe.spread`.
+- **The stop.** A source that stops gives one event `stopped` to the option `event`. It gives the next one only after a pass. Give this event to the alert path.
+- **The causes.** `sources()` gives the cause of each source that fails, until its next pass. With the start option `diagnosis`, the health report has the same list in `diagnoses`, and each failed check asks the port too. A check takes no action.
 - **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
 - **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
 - **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
-- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
+- **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
+- **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.
 
 ## A message with fallback paths
 
@@ -766,7 +803,7 @@ if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
 
 ## The channels
 
-`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock and `@mark1russell7/collections`: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
+`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock, `@mark1russell7/collections` and the types of its metrics: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
 
 | Function | What it does |
 | --- | --- |
@@ -1099,14 +1136,16 @@ Each effect goes through a port (`HostPorts`): the commands, the files, the proc
 
 - **The task.** On Windows, `installService` writes the XML of a scheduled task and gives it to `schtasks /Create`. The task starts at logon, at boot or each day, as the user, without a window. It starts the program again after a failure.
 - **The unit.** On Linux, `installService` writes a systemd user unit in `$XDG_CONFIG_HOME/systemd/user` and enables it. A daily start also gets a timer. Other platforms get `unsupported`, and nothing changes.
-- **The restart on Linux.** A unit with a restart has `Restart=always`. Thus the program starts again after each exit, also with the code 0. A stop of `stopService` keeps it stopped.
+- **The restart on Linux.** A unit with a restart has `Restart=always`. Thus the program starts again after each exit, also with the code 0. A stop of `stopService` keeps it stopped. With `on: "failure"` in the restart, the unit has `Restart=on-failure`, and an exit with the code 0 is the end.
 - **The stop on Linux.** `stopGrace` is the most time of the stop (`TimeoutStopSec`). After it, systemd stops each process of the unit with `SIGKILL`. `stopsChildren: true` sends the stop signal only to the program (`KillMode=mixed`), thus a supervisor stops its children in stages. Give a supervisor both.
+- **The children that stay on Linux.** `keepsChildren: true` stops only the program (`KillMode=process`). Thus the jobs of a broker live across its restart.
+- **The clean stop.** Windows has no signal that a program can catch. With `cleanStop: { ask, wait }`, `stopService` and `uninstallService` first call `ask` with the discovery record, for example to send an HTTP request. They wait for the end of the instance, 10 seconds by default. An instance that stays gets the stop by force. On Linux, systemd sends SIGTERM first, thus the host asks only an instance that stays.
 - **The start at boot.** `start: "boot"` starts the program when the computer starts, before a logon. Thus a program starts again after a power cut, and it does not wait for the user. A boot start is in the background.
 - **The background.** `background: true` runs the program when the user is not logged on. On Windows, the task gets an S4U logon, and Windows keeps no password. Thus the task has no access to a network share that needs the credentials of the user. On Linux, the install starts `loginctl enable-linger`. Thus the user manager of systemd starts at boot and stays after the logout. The removal keeps the linger, because other units can need it.
 - **The elevation.** Task Scheduler refuses a boot trigger and an S4U logon from a shell that is not elevated (`Access is denied`). Thus the owner of the computer starts the install of a task in the background one time, in a shell of an administrator. The problem of the outcome tells so.
 - **The outcomes.** Each operation gives data, not a throw: `done`, `failed` with each command and its output, `refused` with the problems of the spec, or `unsupported`.
 - **The lock.** The lock file has the process ID and its start time. Thus a new process with the same ID does not hold the lock. A lock whose process stopped is stale, and the next take removes it.
-- **The discovery file.** A client reads the port and the address of a running instance from it. `readDiscovery` tells `running`, `absent`, `stale` or `malformed`, and it does not throw.
+- **The discovery file.** A client reads the port and the address of a running instance from it. `readDiscovery` tells `running`, `absent`, `stale` or `malformed`, and it does not throw. A record can hold a secret in `extra`, for example a token. Write such a record with `{ private: true }`: the file gets the mode `0600`. On Windows, the file has the access rules of its folder.
 - **The sequence of a group.** A program starts when each program of its `after` is ready. A ready probe is an HTTP status, a TCP connection or a command that gives 0. An HTTP probe can also examine the times in its JSON answer (`fresh`). The times of a probe are quantities.
 - **A program that stops.** It starts again after the backoff of its `retrier`. The count of tries goes back to 0 after the program is ready for `resetAfter`. A program also waits until its `after` programs are ready again.
 - **A program that is not ready in its time.** The supervisor stops it after `within`, and starts it again after the backoff. The state of the program tells the reason. With `grow`, each start that is not ready in its window makes the next window `factor` times longer, to `cap`. A ready start sets the window back to `within`. Thus a slow host gets one start through, and its starts do not stop at the same time again and again.
@@ -1309,6 +1348,7 @@ const watcher = watchTargets(
 - **Idempotency for each method.** The table names each method by RFC 9110. GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent, and POST and PATCH are not. A spec can name a keyed operation, for example a POST with an `Idempotency-Key`.
 - **The keep-alive race.** A server can close a free socket while a request goes on it. The client then sends again only an idempotent operation, one time, on a new socket. It records `reuse.failed`.
 - **The join.** At each new socket, the client records the ends of the socket (`joins`). HTTP gives no id of a connection.
+- **The path.** After a `change-path`, no request gets a free socket of the old path. Each path has its own limit `pool.max`, thus the count of sockets can be higher until the old ones close.
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (the check request through the pool, which fails at a status of 500 or more) and `dial` (`OPTIONS *` on a new connection). The check request is `OPTIONS *`, or the `check` of the spec.
 - **The close.** At the shutdown, the client waits for its calls in flight. At its `close_bound`, it destroys each socket of the agent, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `HTTP_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.
@@ -1360,7 +1400,7 @@ pageRuns(lifecycle, async () => {
 - **The return.** The back/forward cache can bring a page back. The old run stopped, thus `pageRuns(lifecycle, start)` starts a new one. `start` makes a new service each time.
 - **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
 - **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
-- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as in Node.
+- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as with `run()` in Node.
 - **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
 
 ## The gRPC client

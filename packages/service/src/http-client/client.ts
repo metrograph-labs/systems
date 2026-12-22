@@ -34,7 +34,10 @@ import {
 } from "../client/core.ts";
 import type { Judge } from "../client/dial.ts";
 import { authority, helloDial, statusLineJudge } from "../client/dial.ts";
+import type { Resolve } from "../client/path.ts";
+import { addressPath, NO_PATH } from "../client/path.ts";
 import type { Dependency } from "../description.ts";
+import type { Recovery } from "../diagnosis.ts";
 import type { DependencyHandle } from "../lifecycle.ts";
 import type { Operation } from "../operation.ts";
 import type { AgentExchange, AgentFactory, HttpAgent, HttpAgentOptions, HttpResponse, HttpSocket } from "./connection.ts";
@@ -108,9 +111,12 @@ export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends Cl
    * With this call context, each request gets the trace headers of the active scope of its caller, for example
    * `traceparent`. It also gets the remaining time of the scope in `timeout-ms`. A header of the call with the
    * same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope:
-   * a scope does not make it longer. `callContext` of the entry `/otel` gives one.
+   * a scope does not make it longer. `callContext` of the entry `/otel` gives one. In a service of `run()`, the client gets
+   * one with no option, and it sends the headers only to the hosts of `telemetry.propagateTo`. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
+  /** This function gives the addresses of the host after a `change-path`. The default is the resolver of the platform. */
+  readonly resolve?: Resolve | undefined;
 }
 
 /** An HTTP call is one request. A string body goes as UTF-8, with its `content-length`. */
@@ -127,6 +133,11 @@ export interface HttpCall {
 export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   /** This text is the state of the client, as `HTTP_CLIENT_MACHINE` names it. */
   readonly status: string;
+  /**
+   * This recovery takes the action `change-path` of a diagnosis. The next new connection dials the next address of the DNS
+   * answer. No request gets a free socket of the old path. Give it as the `transport` of a loop that uses the client.
+   */
+  readonly transport: Recovery;
   /**
    * This method sends a request, and gives its outcome in three values. A whole response of each
    * status is `ok`. The client sends again only an idempotent operation, one time at most, after an
@@ -246,6 +257,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
   const connectBound = ms(knobs.connect_bound);
   const check = spec.check ?? OPTIONS_STAR;
 
+  const path = addressPath(spec.host, options.resolve);
+
   let agent: HttpAgent<Bytes> | null = null;
   let status = "none";
   const joins: ClientJoin[] = [];
@@ -322,7 +335,7 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
       decide(true);
     };
     exchange = a.request(
-      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body },
+      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body, dial: path.current() },
       {
         socket(given, isReused) {
           socket = given;
@@ -340,7 +353,9 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
         },
         connect() {
           const generation = joins.length + 1;
-          joins.push({ generation, at: clock.now(), ...socketEnds(socket) });
+          const ends = socketEnds(socket);
+          joins.push({ generation, at: clock.now(), ...ends });
+          path.used(ends.remoteAddress);
           record("join", closing() ? status : "ready", `socket ${generation}`);
           ready();
         },
@@ -410,17 +425,21 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
     );
   };
 
+  // without the option, the connect gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   const request = (given: HttpCall, sendOptions: SendOptions = {}): Promise<Sent<HttpResponse<Bytes>>> => {
     // the headers of the active scope of the caller, read now: each try of the call sends the same ones
-    const context = options.callContext;
+    const context = callContext;
     const scope = context?.current();
     const method = given.method.toUpperCase();
     // with `call` of the call context, the call has one span over each try, and the headers of that span
-    const span = context?.call?.(scope, { method, path: given.path, host: spec.host, port: spec.port });
+    const facts = { method, path: given.path, host: spec.host, port: spec.port };
+    const span = context?.call?.(scope, facts);
+    const sends = context?.sendsTo?.(facts) ?? true;
     const call =
       context === undefined
         ? given
-        : { ...given, headers: { ...(span === undefined ? context.headers(scope) : span.headers), ...(scope === undefined ? {} : timeoutHeaders(scope)), ...given.headers } };
+        : { ...given, headers: { ...(span !== undefined ? span.headers : sends ? context.headers(scope) : {}), ...(scope === undefined || !sends ? {} : timeoutHeaders(scope)), ...given.headers } };
     const named = call.operation ?? method;
     // the deadline of the scope on the clock of the client, read now: it bounds each try, and the second try too
     const scopeEnd = scope === undefined ? Number.POSITIVE_INFINITY : clock.now() + Math.max(0, scope.remaining());
@@ -446,7 +465,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
   };
 
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       record("status.connecting", "connecting");
       agent = await create(agentOptions(spec));
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
@@ -526,6 +546,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
       return status;
     },
     joins,
+    // a browser holds its connections, thus the client cannot change their path
+    transport: platform === null ? path.transport : NO_PATH,
     request,
     checks,
     attach: (svc, checkOptions) => attachClient(svc, name, declaration, handle, checks(checkOptions)),

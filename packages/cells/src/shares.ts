@@ -3,7 +3,7 @@
  * `@mark1russell7/harness/shares`. A host adds the interceptors of its calls, thus this module gives
  * only the telemetry of the lab. That is a span for each sweep and each check, and the counts of their answers.
  */
-import type { ShareBrokers, ShareCheck, ShareEvent, SharesTopology } from "@mark1russell7/harness/shares";
+import type { ShareBrokers, ShareEvent, SharesTopology } from "@mark1russell7/harness/shares";
 import {
   NO_FAULTS,
   SHARES_END,
@@ -16,10 +16,11 @@ import {
   sharesTrace,
   sweepShares,
 } from "@mark1russell7/harness/shares";
-import type { Meter, Span, Tracer } from "@opentelemetry/api";
-import { SpanStatusCode, metrics, trace } from "@opentelemetry/api";
+import type { Meter, Tracer } from "@opentelemetry/api";
+import { metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, ServerError, defineProcedure } from "@procedures/client";
 import { z } from "zod";
+import { countsOf, labSpans } from "./lab-span.ts";
 
 /** The brokers that the lab knows by name. `no-silence` is the control: the lab must fail it. */
 export const SHARE_BROKERS: Readonly<Record<string, ShareBrokers>> = {
@@ -90,22 +91,7 @@ export const shareProcedures = (options: ShareLabOptions = {}) => {
     if (found === undefined) throw new ServerError(`the lab has no brokers ${JSON.stringify(key)}, it has ${Object.keys(all).join(", ")}`, "NOT_FOUND", false);
     return found;
   };
-  /** This function does work in a span. The work gives the breaks of each check, and one or more of them is an error. */
-  const spanned = <T>(title: string, work: (span: Span) => { readonly answer: T; readonly counts: Readonly<Record<ShareCheck, number>> }): T =>
-    tracer.startActiveSpan(title, (span) => {
-      try {
-        const { answer, counts } = work(span);
-        for (const check of SHARE_CHECKS) span.setAttribute(`lab.shares.broken.${check}`, counts[check]);
-        if (SHARE_CHECKS.some((check) => counts[check] > 0)) span.setStatus({ code: SpanStatusCode.ERROR, message: "a check of the memory shares is broken" });
-        return answer;
-      } catch (error) {
-        span.recordException(error instanceof Error ? error : String(error));
-        span.setStatus({ code: SpanStatusCode.ERROR });
-        throw error;
-      } finally {
-        span.end();
-      }
-    });
+  const spanned = labSpans(tracer, "lab.shares", SHARE_CHECKS, "a check of the memory shares is broken");
   const brokers = z.string().min(1).max(128).default("reference");
   return [
     defineProcedure({
@@ -149,9 +135,8 @@ export const shareProcedures = (options: ShareLabOptions = {}) => {
       handler: async (input) =>
         spanned("lab.shares.check", (span) => {
           const findings = sharesFindings(topologyOf(input.topology), input.events.map(eventOf));
-          const counts = Object.fromEntries(SHARE_CHECKS.map((check) => [check, findings.filter((finding) => finding.check === check).length])) as Record<ShareCheck, number>;
           span.setAttribute("lab.shares.events", input.events.length);
-          return { answer: { findings: [...findings] }, counts };
+          return { answer: { findings: [...findings] }, counts: countsOf(SHARE_CHECKS, findings) };
         }),
     }),
   ];

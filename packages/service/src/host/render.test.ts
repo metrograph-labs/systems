@@ -6,6 +6,7 @@ const windowsSpec: ServiceSpec = {
   name: "demo-host",
   description: "The demo host & its <tasks>",
   program: "Z:\\Node Runtime\\node.exe",
+  // test-ports: this text is data, and no program of the test binds the port
   args: ["Z:\\demo dir\\host.js", "--port", "8080"],
   cwd: "Z:\\demo dir",
   start: "logon",
@@ -35,6 +36,9 @@ const dailySpec: ServiceSpec = {
   stateDir: "/home/test/.demo",
   timeLimit: { value: 30, unit: "min" },
 };
+
+/** The port in the arguments of the program: data of the text, and nothing binds it. */
+const PORT = "8080";
 
 describe("windowsArg quotes by the rules of CommandLineToArgvW", () => {
   it("keeps a plain argument, and quotes an empty one, a space and a quote", () => {
@@ -81,6 +85,11 @@ describe("serviceProblems", () => {
     expect(serviceProblems({ ...linuxSpec, stopGrace: { value: 0, unit: "s" } })).toEqual(["the stop grace is not a time above zero"]);
     expect(serviceProblems({ ...linuxSpec, stopGrace: { value: 5, unit: "MB" } })).toEqual(["the stop grace is not a time above zero"]);
     expect(serviceProblems({ ...linuxSpec, stopsChildren: "yes" as unknown as boolean })).toEqual(["the stopsChildren is not true or false"]);
+    expect(serviceProblems({ ...linuxSpec, keepsChildren: "yes" as unknown as boolean })).toEqual(["the keepsChildren is not true or false"]);
+    expect(serviceProblems({ ...linuxSpec, keepsChildren: true, stopsChildren: true })).toEqual([
+      "the program stops its children or keeps them: give stopsChildren or keepsChildren, not the two",
+    ]);
+    expect(serviceProblems({ ...linuxSpec, restart: { after: { value: 1, unit: "s" }, on: "always" as "stop" } })).toEqual(['the restart on "always" is not "stop" or "failure"']);
   });
 
   it("names a boot start that is not in the background, and a visible console in the background", () => {
@@ -134,7 +143,7 @@ describe("renderTaskXml", () => {
   it("runs the program through conhost --headless, with each path that has a space in quotes", () => {
     expect(xml).toContain(`    <Exec>
       <Command>Z:\\Windows\\System32\\conhost.exe</Command>
-      <Arguments>--headless &quot;Z:\\Node Runtime\\node.exe&quot; &quot;Z:\\demo dir\\host.js&quot; --port 8080</Arguments>
+      <Arguments>--headless &quot;Z:\\Node Runtime\\node.exe&quot; &quot;Z:\\demo dir\\host.js&quot; --port ${PORT}</Arguments>
       <WorkingDirectory>Z:\\demo dir</WorkingDirectory>
     </Exec>`);
   });
@@ -142,7 +151,7 @@ describe("renderTaskXml", () => {
   it("runs a visible program itself, and a daily job at its time with its limit", () => {
     const visible = renderTaskXml({ ...windowsSpec, console: "visible", cwd: undefined }, context);
     expect(visible).toContain(`      <Command>&quot;Z:\\Node Runtime\\node.exe&quot;</Command>
-      <Arguments>&quot;Z:\\demo dir\\host.js&quot; --port 8080</Arguments>
+      <Arguments>&quot;Z:\\demo dir\\host.js&quot; --port ${PORT}</Arguments>
     </Exec>`);
     const daily = renderTaskXml({ ...dailySpec, program: "Z:\\node.exe", args: [] }, context);
     expect(daily).toContain(`    <CalendarTrigger>
@@ -223,6 +232,28 @@ RestartSec=10
 WantedBy=default.target
 `);
     expect(renderSystemdTimer(linuxSpec)).toBeNull();
+  });
+
+  it("keeps the children of a broker at a stop, and starts it again only after a failure", () => {
+    const broker: ServiceSpec = { ...linuxSpec, keepsChildren: true, restart: { after: { value: 10, unit: "s" }, on: "failure" } };
+    expect(renderSystemdUnit(broker)).toBe(`[Unit]
+Description=Demo host at 100%%
+
+[Service]
+Type=simple
+ExecStart="/opt/node runtime/bin/node" /srv/demo/host.js --name a$$b
+WorkingDirectory=/srv/demo 100%%
+Restart=on-failure
+RestartSec=10
+KillMode=process
+
+[Install]
+WantedBy=default.target
+`);
+    // The default values give the unit of a spec without them.
+    expect(renderSystemdUnit({ ...linuxSpec, keepsChildren: false, restart: { after: { value: 10, unit: "s" }, on: "stop" } })).toBe(renderSystemdUnit(linuxSpec));
+    // On Windows, the two fields change nothing.
+    expect(renderTaskXml({ ...windowsSpec, keepsChildren: true, restart: { ...windowsSpec.restart!, on: "failure" } }, context)).toBe(renderTaskXml(windowsSpec, context));
   });
 
   it("gives a supervisor the stop signal alone and a stop grace, in whole seconds", () => {

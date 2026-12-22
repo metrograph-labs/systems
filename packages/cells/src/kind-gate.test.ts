@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { KindCell } from "@mark1russell7/kind";
 import { estimatedTime, shardOf } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
-import { KIND_GATE, KIND_GATE_MINUTES, KIND_GATE_SHARDS, RIG_FAULT_TRIGGERS, gateDecision, kindGateCells, shardMinutes } from "./kind-gate.ts";
+import { KIND_GATE, KIND_GATE_MINUTES, KIND_GATE_SHARDS, RIG_FAULT_TRIGGERS, gateDecision, kindGateCells, shardMinutes, TIER_MINUTES, tierShard } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 
 /** These are the faults of the rig `systems.kind` of `docs/rigs.json`. */
@@ -62,5 +62,12 @@ describe("the gate of a pull request in kind.yml", () => {
     const minutes = Array.from({ length: KIND_GATE_SHARDS }, (_, index) => shardMinutes(shardOf(gate, index, KIND_GATE_SHARDS)));
     expect(minutes.filter((one) => one === 0)).toEqual([]);
     for (const one of minutes) expect(one).toBeLessThanOrEqual(0.8 * KIND_GATE_MINUTES);
+  });
+
+  it("gives the comparison of the two tiers to the lightest shard, in the same bound", () => {
+    const at = tierShard(gate, KIND_GATE_SHARDS);
+    const minutes = Array.from({ length: KIND_GATE_SHARDS }, (_, index) => shardMinutes(shardOf(gate, index, KIND_GATE_SHARDS)));
+    expect(minutes[at]).toBe(Math.min(...minutes));
+    expect(minutes[at]! + TIER_MINUTES).toBeLessThanOrEqual(0.8 * KIND_GATE_MINUTES);
   });
 });

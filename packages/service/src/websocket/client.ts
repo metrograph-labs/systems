@@ -50,11 +50,17 @@ import {
 import type { Judge } from "../client/dial.ts";
 import type { Meeting } from "../client/meets.ts";
 import { authority, helloDial, statusLineJudge } from "../client/dial.ts";
+import type { Resolve } from "../client/path.ts";
+import { addressPath, NO_PATH } from "../client/path.ts";
 import type { Dependency } from "../description.ts";
+import type { Diagnosis, Recovery } from "../diagnosis.ts";
+import { codeOf } from "../error-code.ts";
 import type { Heartbeat } from "../heartbeat.ts";
 import { heartbeat } from "../heartbeat.ts";
 import type { DependencyHandle } from "../lifecycle.ts";
 import type { Operation } from "../operation.ts";
+import type { Scope } from "../scope.ts";
+import { rootScope } from "../scope.ts";
 import { heartbeatDetection } from "../timing.ts";
 import type { WsConnectOptions, WsConnection, WsFactory } from "./connection.ts";
 import { nodeWs } from "./connection.ts";
@@ -128,6 +134,13 @@ export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends Clie
    * thus a pong that is in the socket counts first. The default is `setImmediate`.
    */
   readonly turn?: (() => Promise<void>) | undefined;
+  /**
+   * This runner of the entry `/diagnosis` gets each lost connection and each failed connect. Its action moves the next
+   * try: `retry`, `back-off`, `change-path`, `wait-network` or `stop`. The client does not wait for the verdict.
+   */
+  readonly diagnosis?: Diagnosis | undefined;
+  /** This function gives the addresses of the host after a `change-path`. The default is the resolver of the platform. */
+  readonly resolve?: Resolve | undefined;
 }
 
 /** A join is one generation of the client: one connection, when its upgrade ended with 101 (D1, D2). WebSocket gives no id of a connection. */
@@ -158,6 +171,8 @@ export type WsMessageListener<Bytes extends Uint8Array = Buffer> = (data: Bytes,
 export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   /** This text is the state of the client, as `WS_CLIENT_MACHINE` names it. */
   readonly status: string;
+  /** This recovery takes the action `change-path`: the next connection dials the next address of the DNS answer. */
+  readonly transport: Recovery;
   /**
    * This method sends a request, and waits for its reply. A reply is `ok`, or a certain error when it
    * tells one. The client sends again only an idempotent operation, one time at most, after an outcome that is not certain.
@@ -325,6 +340,13 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
   // this function ends the wait of the close for the close frame of the server
   let closed: (() => void) | null = null;
   const retries = retrySchedule(clock, retryBackoff(knobs), random);
+  const path = addressPath(spec.host, options.resolve);
+  // a browser holds its connections, thus the client cannot change their path
+  const transport = platform === null ? path.transport : NO_PATH;
+  // the scope of the failures of the connection. A client without a diagnosis makes none
+  let scope: Scope | undefined;
+  // the start of the open, or the time of the join: the time that a failure took
+  let since = 0;
   const joins: WsJoin[] = [];
   const flight = inFlight();
   const readied = readyWait(clock, () => status === "ready");
@@ -340,16 +362,46 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
   };
   const closing = (): boolean => status === "closing" || status === "end";
 
-  /** This function waits for the backoff of the next try, then opens a new generation. */
-  const scheduleRetry = (): void =>
-    retries.schedule(() => {
+  /**
+   * This function waits for the backoff of the next try, then opens a new generation. The backoff starts first, and then
+   * the diagnosis gets the failure. Thus a slow diagnosis does not make the client slower.
+   */
+  const scheduleRetry = (cause: string, timedOut: boolean, error?: unknown): void => {
+    const next = retries.schedule(() => {
       if (closing()) return;
       record("retry.connect", "connecting", `try ${retries.tries}, ${url}`);
       void open();
     });
+    const { diagnosis } = options;
+    if (diagnosis === undefined) return;
+    scope ??= rootScope({ name, kind: "service", clock });
+    const at = clock.now();
+    void diagnosis.recover(
+      {
+        source: { kind: "connection", name },
+        target: { scheme: "ws", host: spec.host, port: spec.port },
+        cause,
+        code: codeOf(error),
+        timedOut,
+        took: { value: at - since, unit: "ms" },
+        sequence: retries.tries,
+        scope,
+      },
+      {
+        actions: ["retry", "back-off", "wait-network", "stop", ...transport.actions],
+        labels: transport.labels,
+        take: (action) => {
+          if (action.kind === "retry") return next.retry();
+          if (action.kind === "back-off") return next.hold(at + Math.min(ms(action.least), diagnosis.park));
+          return transport.take(action);
+        },
+        park: (until, ended) => next.park(until, ended),
+      },
+    );
+  };
 
   /** This function ends the generation that is open. It destroys the socket, because a close frame to a silent server gets no answer. */
-  const lose = (on: string, detail: string): void => {
+  const lose = (on: string, detail: string, timedOut = false, error?: unknown): void => {
     const c = connection;
     if (c === null) return;
     connection = null;
@@ -359,7 +411,7 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
     record(on, "failing", detail);
     flight.settleAll(`the generation ended with the call in flight (${detail})`);
     c.terminate();
-    scheduleRetry();
+    scheduleRetry(detail, timedOut, error);
   };
 
   /** This function gives a message of the server to the call that waits for it, or to the listeners. A late reply goes to nobody. */
@@ -404,14 +456,18 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
         connection.ping(payload((sequence += 1)));
       },
       onMiss: (misses) => record("heartbeat.miss", status, `${misses} of ${spec.heartbeatMisses}`),
-      onDead: () => lose("heartbeat.dead", `no pong in heartbeat_timeout, ${spec.heartbeatMisses} times in sequence`),
+      onDead: () => lose("heartbeat.dead", `no pong in heartbeat_timeout, ${spec.heartbeatMisses} times in sequence`, true),
     });
 
   const join = (c: WsConnection<Bytes>): void => {
     connection = c;
     retries.reset();
+    since = clock.now();
+    options.diagnosis?.passed({ kind: "connection", name });
     const generation = joins.length + 1;
-    joins.push({ generation, at: clock.now(), url, protocol: c.protocol, ...socketEnds(c.socket) });
+    const ends = socketEnds(c.socket);
+    joins.push({ generation, at: since, url, protocol: c.protocol, ...ends });
+    path.used(ends.remoteAddress);
     record("join", "ready", `generation ${generation}, ${url}`);
     beat = startBeat();
     readied.wake();
@@ -424,24 +480,29 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
    */
   const open = (): Promise<void> => {
     const mine = (token += 1);
+    since = clock.now();
     let opened: WsConnection<Bytes> | null = null;
     let joined = false;
+    // ws gives the error of a socket before its close, and the close has no cause of its own
+    let broken: unknown;
     let finish: () => void = () => {};
     const ended = new Promise<void>((resolve) => (finish = resolve));
     const stale = (): boolean => mine !== token || closing();
-    const fail = (detail: string): void => {
+    const fail = (detail: string, timedOut: boolean, error?: unknown): void => {
       bound();
       finish();
       if (stale()) return;
       token += 1;
       opened?.terminate();
       record("connect.failed", "failing", detail);
-      scheduleRetry();
+      scheduleRetry(detail, timedOut, error);
     };
     // a caller can await the connection, thus this bound keeps the process alive (SYS-126)
-    const bound = clock.after(ms(knobs.connect_bound), () => fail("no open connection in connect_bound"));
+    const bound = clock.after(ms(knobs.connect_bound), () => fail("no open connection in connect_bound", true));
     void (async () => {
-      const c = await create(platform === null ? wsOptions(spec) : { ...wsOptions(spec), url });
+      const given = wsOptions(spec);
+      const lookup = platform === null ? path.current()?.lookup : undefined;
+      const c = await create({ ...given, url, ...(lookup === undefined ? {} : { options: { ...given.options, lookup } }) });
       opened = c;
       if (stale()) {
         c.terminate();
@@ -467,16 +528,17 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
         close: (code, reason) => {
           if (c === connection) closed?.();
           if (joined) {
-            if (c === connection) lose("connection.end", `code ${code}${reason === "" ? "" : `, ${reason}`}`);
-          } else if (!stale()) fail(`the connection closed before its open, with code ${code}`);
+            if (c === connection) lose("connection.end", `code ${code}${reason === "" ? "" : `, ${reason}`}`, false, broken);
+          } else if (!stale()) fail(`the connection closed before its open, with code ${code}`, false);
         },
         error: (error) => {
+          broken = error;
           if (joined) {
             if (c === connection) record("connection.error", status, message(error));
-          } else if (!stale()) fail(message(error));
+          } else if (!stale()) fail(message(error), false, error);
         },
       });
-    })().catch((error: unknown) => fail(message(error)));
+    })().catch((error: unknown) => fail(message(error), false, error));
     return ended;
   };
 
@@ -630,6 +692,7 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
       connection = null;
       flight.settleAll("the client closed with the call in flight");
       record("status.end", "end");
+      await scope?.close().catch(() => undefined);
     },
   };
 
@@ -680,6 +743,7 @@ export const wsClientOn = <Bytes extends Uint8Array = Buffer>(
       return status;
     },
     joins,
+    transport,
     request,
     ping,
     send,

@@ -299,12 +299,13 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
   };
 
   /** This function waits for the backoff of the next try, then opens a new generation on the next node. */
-  const scheduleRetry = (): void =>
+  const scheduleRetry = (): void => {
     retries.schedule(() => {
       if (closing()) return;
       record("retry.connect", "connecting", `try ${retries.tries}, ${nodeOf(spec, next).host}:${nodeOf(spec, next).port}`);
       void open();
     });
+  };
 
   /** This function ends the generation that is open. The calls in flight learn it after the rejections of amqplib, which can hold a reply code. */
   const lose = (on: string, detail: string): void => {

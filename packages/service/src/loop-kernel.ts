@@ -8,7 +8,7 @@ import type { Backoff } from "./backoff.ts";
 import { backoffDelay, backoffProblems } from "./backoff.ts";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
-import type { Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, Round, RoundContext, RoundEnd } from "./loop.ts";
+import type { Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, NextRound, ParkEnd, Round, RoundContext, RoundEnd } from "./loop.ts";
 import type { Scope } from "./scope.ts";
 import { SCOPE_RANK, rootScope } from "./scope.ts";
 
@@ -97,10 +97,12 @@ interface Flight {
 
 /** The next timer of a lane. A lane has at most one. */
 interface Next {
-  readonly kind: "first" | "period" | "now" | "backoff" | "window";
+  readonly kind: "first" | "period" | "now" | "backoff" | "window" | "park";
   /** The time on the clock at which the timer fires. */
   readonly at: number;
   cancel: Cancel | undefined;
+  /** Of a park: this function gets its end. */
+  ended?: ((by: ParkEnd) => void) | undefined;
 }
 
 interface Lane {
@@ -128,7 +130,7 @@ const unproved = (duration: number, stable: number): Error => {
  * This function makes a loop on a timing. It throws for a timing with problems and for a scope of the rank of a round or
  * higher. It also throws for a clock that is not the clock of the scope. The loop starts at `start()`.
  *
- * - Each lane has at most one timer: the first delay, the period, a round at once, the backoff or the window of the budget.
+ * - Each lane has at most one timer. It is for the first delay, the period, a round at once, the backoff, the budget or a park.
  * - From `start`, the period timer starts with the round, from the planned start. A round past the timeout keeps its lane
  *   `hung`, and the period and the backoff go on.
  * - From `end`, a lane has no timer while its round is in flight. Its next timer starts when the round settles.
@@ -204,6 +206,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     }
     if (lane.next?.kind === "window") return "deferred";
     if (lane.next?.kind === "backoff") return "backoff";
+    if (lane.next?.kind === "park") return "parked";
     return "waiting";
   };
 
@@ -238,6 +241,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     lane.next = next;
     const timer = clock.after(Math.max(0, delay), () => {
       if (lane.next !== next || stopped) return;
+      if (kind === "park") return unpark(lane, next);
       due(lane, kind === "backoff" ? "retry" : kind === "window" ? "window" : "tick", planned, true);
     });
     if (!timing.hold) timer.unref?.();
@@ -249,6 +253,19 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     arm(lane, "backoff", delay, now + delay);
   };
 
+  /** The park of a lane ended. The report goes to the owner of the park after the change of state. */
+  const endPark = (park: Next, by: ParkEnd): void => {
+    const { ended } = park;
+    if (ended !== undefined) out.push(() => ended(by));
+  };
+
+  /** A park is at its bound: the lane goes back to its own backoff. */
+  const unpark = (lane: Lane, park: Next): void =>
+    act(lane, "unpark", () => {
+      endPark(park, "bound");
+      armBackoff(lane, clock.now());
+    });
+
   /**
    * A round failed, and its lane has its next timer. The report goes to `onFailure` after the change of state. Its
    * `next` moves only the backoff of this failure: after that backoff fires or stops, it does nothing.
@@ -258,7 +275,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     if (tell === undefined) return;
     const failures = lane.failures;
     let own = lane.next?.kind === "backoff" ? lane.next : null;
-    const next =
+    const next: NextRound | null =
       own === null
         ? null
         : {
@@ -275,9 +292,39 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
               }
               return true;
             },
+            park: (until, ended) => {
+              const now = clock.now();
+              if (stopped || own === null || lane.next !== own || !(Number.isFinite(until) && until > now)) return null;
+              act(lane, "park", () => arm(lane, "park", until - now, until));
+              const park = lane.next as Next;
+              park.ended = ended;
+              return {
+                until,
+                resume: (delay) => {
+                  if (stopped || lane.next !== park) return false;
+                  act(lane, "resume", () => {
+                    endPark(park, "resume");
+                    const at = clock.now();
+                    arm(lane, "backoff", delay, at + delay);
+                  });
+                  return true;
+                },
+              };
+            },
           };
     out.push(() => {
       if (!stopped) tell({ end, scope: flight.scope, failures, next });
+    });
+  };
+
+  /** A lane has a proof that it works: the count of its failures goes to zero. */
+  const recovered = (lane: Lane, flight: Flight, now: number): void => {
+    const failures = lane.failures;
+    lane.failures = 0;
+    const tell = options.onRecovery;
+    if (tell === undefined || failures === 0) return;
+    out.push(() => {
+      if (!stopped) tell({ loop: name, lane: lane.index, round: flight.round, at: now, failures });
     });
   };
 
@@ -388,7 +435,8 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       reset: () => {
         if (flight.done || flight.late || stopped) return;
         flight.proved = true;
-        lane.failures = 0;
+        recovered(lane, flight, clock.now());
+        flush();
       },
     };
     // the round starts after the change of state: thus a round that stops or wakes the loop sees a whole state
@@ -411,7 +459,8 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     act(lane, "timeout", () => {
       const now = clock.now();
       flight.late = true;
-      lane.failures = (proven(flight, now) ? 0 : lane.failures) + 1;
+      if (proven(flight, now)) recovered(lane, flight, now);
+      lane.failures += 1;
       const end: RoundEnd = { kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome: "fail", timedOut: true, blocked: false, error: reason };
       report(end);
       if (timing.from === "end") {
@@ -456,8 +505,8 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
         }
         act(lane, outcome === "pass" ? "answer" : outcome, () => {
           lane.flights.delete(flight);
-          const before = proof ? 0 : lane.failures;
-          lane.failures = outcome === "fail" ? before + 1 : 0;
+          if (proof || outcome !== "fail") recovered(lane, flight, now);
+          if (outcome === "fail") lane.failures += 1;
           const end: RoundEnd = { kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome, timedOut: false, blocked: false, error };
           report(end);
           if (timing.from === "end") wakeNow = rest(lane, outcome, now);
@@ -486,7 +535,10 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     if (stopping !== undefined) return stopping;
     const froms = lanes.map(stateOf);
     stopped = true;
-    for (const lane of lanes) cancel(lane);
+    for (const lane of lanes) {
+      if (lane.next?.kind === "park") endPark(lane.next, "stop");
+      cancel(lane);
+    }
     if (!owned) parent.signal.removeEventListener("abort", onParentAbort);
     const flights = [...pending];
     stopping = (async () => {
@@ -529,7 +581,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       let changed = false;
       for (const lane of lanes) {
         const kind = lane.next?.kind;
-        if (kind === "backoff" || kind === "window") continue;
+        if (kind === "backoff" || kind === "window" || kind === "park") continue;
         changed = true;
         if (timing.from === "end" && lane.flights.size > 0)
           act(lane, "wake", () => {

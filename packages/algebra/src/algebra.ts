@@ -30,8 +30,11 @@ export type KnobValues = (name: string) => Extent | Unknown | undefined;
 
 /** Timer bounds tell how long a timer operates, how late it can fire and how early, each in the unit of its document. */
 export interface TimerBounds {
+  /** This extent is how long the timer operates. */
   readonly duration: Extent | Unknown;
+  /** This extent is how late the timer can fire. */
   readonly lateness?: Extent | Unknown | undefined;
+  /** This extent is how early the timer can fire. */
   readonly early?: Extent | Unknown | undefined;
 }
 
@@ -1062,8 +1065,11 @@ export interface Situation {
 
 /** A detector is a timer that can still fire, how long it operates, and the event that it fires. */
 export interface Detector {
+  /** This text is the name of the timer. */
   readonly timer: string;
+  /** This text is the event that the timer fires. */
   readonly fires: string;
+  /** This extent is how long the timer operates. */
   readonly duration: Extent | Unknown;
   /** This identifier is the machine below whose timer it is, when the timer is not of the machine itself (`over`). */
   readonly beneath?: string | undefined;

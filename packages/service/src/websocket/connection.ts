@@ -1,4 +1,5 @@
 import type { ClientSocket, Factory } from "../client/core.ts";
+import type { PathLookup } from "../client/path.ts";
 
 /**
  * These are the listeners of one connection. The connection holds each event until the client
@@ -55,6 +56,8 @@ export interface WsDriverOptions {
   readonly keepAliveInitialDelay?: number | undefined;
   /** These headers go with the upgrade request, for example `authorization`. */
   readonly headers?: Readonly<Record<string, string>> | undefined;
+  /** This function gives the addresses of the host after a `change-path`. Without it, `net.connect` uses its own lookup. */
+  readonly lookup?: PathLookup | undefined;
 }
 
 /** These are the arguments of `new WebSocket(url, protocols, options)`. */

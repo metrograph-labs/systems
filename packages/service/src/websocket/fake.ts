@@ -54,6 +54,9 @@ export interface FakeWsServer {
   latest(): FakeWsConnection;
 }
 
+/** This function makes the error of a socket as Node does: the code is in the text and in `code`. */
+const socketError = (call: string, code: string): Error => Object.assign(new Error(`${call} ${code}`), { code });
+
 /** This function makes a fake WebSocket server on a clock. */
 export const fakeWsServer = (clock: Clock): FakeWsServer => {
   const server: FakeWsServer = {
@@ -158,7 +161,7 @@ export const fakeWsServer = (clock: Clock): FakeWsServer => {
         },
         reset() {
           if (ended) return;
-          emit((given) => given.error(new Error("read ECONNRESET")));
+          emit((given) => given.error(socketError("read", "ECONNRESET")));
           end(1006, "");
         },
         fin() {
@@ -167,7 +170,7 @@ export const fakeWsServer = (clock: Clock): FakeWsServer => {
       };
       server.connections.push(connection);
       if (server.mode === "refuse") {
-        emit((given) => given.error(new Error("connect ECONNREFUSED")));
+        emit((given) => given.error(socketError("connect", "ECONNREFUSED")));
         end(1006, "");
       } else if (server.mode !== "silent") {
         socket = { localAddress: "127.0.0.1", localPort: 40000 + index, remoteAddress: "127.0.0.1", remotePort: 8080 };

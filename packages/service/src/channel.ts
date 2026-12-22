@@ -8,7 +8,9 @@
 
 import { asyncQueue, type AsyncQueue } from "@mark1russell7/collections";
 import { realClock, type Clock } from "./clock.ts";
+import { errorTypeOf } from "./loop-metrics.ts";
 import { runLoop } from "./loop-kernel.ts";
+import { type RunnerMetrics, runnerMetrics, watchPool } from "./runner-metrics.ts";
 
 /** This function gets a failure of the work that a function of this entry started. */
 export type ErrorHandler = (error: unknown) => void;
@@ -29,13 +31,15 @@ export interface FlowOptions {
  * buffer of 0 is a rendezvous: each send waits for a receiver.
  */
 export class Channel<T> {
-  private readonly queue: AsyncQueue<T>;
+  /** Each value has the time of its send, when a pool reads the times. The time is undefined for a value before that. */
+  private readonly queue: AsyncQueue<{ readonly value: T; readonly at: number | undefined }>;
   private closed = false;
+  private timer: Clock | undefined;
 
   /** This constructor makes a channel with a buffer of `bufferSize` values. The default is 0. */
   constructor(bufferSize = 0) {
     // A buffer of 0 makes a send wait for a receiver (before, `bufferSize || 1` gave it a buffer of 1: BUGS-2026-07 L17)
-    this.queue = asyncQueue<T>({ capacity: bufferSize });
+    this.queue = asyncQueue({ capacity: bufferSize });
   }
 
   /**
@@ -45,7 +49,7 @@ export class Channel<T> {
    */
   async send(value: T): Promise<void> {
     if (this.closed) throw new Error("Cannot send on closed channel");
-    await this.queue.put(value);
+    await this.queue.put({ value, at: this.timer?.now() });
   }
 
   /**
@@ -54,7 +58,7 @@ export class Channel<T> {
    * @throws Error when the channel is closed and empty.
    */
   async receive(): Promise<T> {
-    return await this.queue.take();
+    return (await this.queue.take()).value;
   }
 
   /**
@@ -65,18 +69,18 @@ export class Channel<T> {
    * @returns A function that withdraws the wait. It gives true when the wait had no value yet.
    */
   waitReceive(onValue: (value: T) => void, onClosed: (error: Error) => void): () => boolean {
-    return this.queue.waitTake(onValue, onClosed);
+    return this.queue.waitTake((sent) => onValue(sent.value), onClosed);
   }
 
   /** This method sends a value if a receiver or the buffer takes it at once. It gives false when not. */
   trySend(value: T): boolean {
     if (this.closed) return false;
-    return this.queue.tryPut(value);
+    return this.queue.tryPut({ value, at: this.timer?.now() });
   }
 
   /** This method receives a value if the channel has one at once. It gives undefined when not. */
   tryReceive(): T | undefined {
-    return this.queue.tryTake();
+    return this.queue.tryTake()?.value;
   }
 
   /** This method closes the channel. A send then fails, but a receiver can take the values that stay. */
@@ -93,6 +97,27 @@ export class Channel<T> {
   /** This value is the count of values in the buffer. */
   get size(): number {
     return this.queue.size;
+  }
+
+  /** This value is the count of values that wait for a receiver: the values in the buffer, and the value of each send that waits. */
+  get waiting(): number {
+    return this.queue.size + this.queue.getStats().waitingPutters;
+  }
+
+  /** This method starts to read the clock at each send. Then `receiveTimed` tells the wait of each later value. */
+  time(clock: Clock = realClock): void {
+    this.timer ??= clock;
+  }
+
+  /**
+   * This method receives a value, as `receive` does, with the milliseconds from its send. The time is undefined for a value
+   * that a sender gave before `time()`.
+   *
+   * @throws Error when the channel is closed and empty.
+   */
+  async receiveTimed(): Promise<{ readonly value: T; readonly waited: number | undefined }> {
+    const { value, at } = await this.queue.take();
+    return { value, waited: at === undefined || this.timer === undefined ? undefined : this.timer.now() - at };
   }
 
   /** This method makes a case of `select` for this channel. `handler` gets the value of the case. */
@@ -415,25 +440,74 @@ export interface WorkerPoolOptions<T> {
   readonly bufferSize?: number | undefined;
   /** This function gets each failure of a job, with the job. The other jobs continue. */
   readonly onError?: ((error: unknown, job: T) => void) | undefined;
+  /** This name is the name of the pool in its metrics: the attribute `pool.name`. The default is `workerPool`. */
+  readonly name?: string | undefined;
+  /** This clock gives the times of the metrics. The default is `realClock`. */
+  readonly clock?: Clock | undefined;
+  /**
+   * These metrics take the end of each job: `runnerInstruments()` of the entry `/otel` gives them. Without them, the pool
+   * uses the metrics of the service that runs in this process, and records nothing outside `run()`.
+   */
+  readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
 }
 
 /**
  * This function starts `workers` workers. Each one takes a job from `jobs`, gives the job to
  * `worker`, and sends the result. The results close when `jobs` is closed and empty and each
  * worker is done. A failed job goes to `onError`, and its worker takes the next job.
+ *
+ * In a service of `run()`, the pool gives its metrics with no code. They are the jobs that wait and the jobs in work, and the
+ * wait and the time of each job.
  */
 export const workerPool = <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R>, options: WorkerPoolOptions<T> = {}): Channel<R> => {
   const results = new Channel<R>(options.bufferSize);
-  const workers = Array.from({ length: options.workers ?? 1 }, async () => {
-    for await (const job of jobs) {
+  const clock = options.clock ?? realClock;
+  const name = options.name ?? "workerPool";
+  const size = options.workers ?? 1;
+  let active = 0;
+  jobs.time(clock);
+  const watched = watchPool(name, () => ({ waiting: jobs.waiting, active, size }));
+  const workers = Array.from({ length: size }, async () => {
+    for (;;) {
+      let next: { readonly value: T; readonly waited: number | undefined };
       try {
-        await results.send(await worker(job));
+        next = await jobs.receiveTimed();
+      } catch {
+        // The channel is closed and empty
+        return;
+      }
+      const job = next.value;
+      const began = clock.now();
+      active += 1;
+      // The end of the work, and not of the send of its result: a slow reader of the results is not the time of a job
+      const end = (failure?: { readonly error: unknown }): void => {
+        active -= 1;
+        (options.metrics ?? runnerMetrics())?.job(name, {
+          waited: next.waited,
+          took: clock.now() - began,
+          outcome: failure === undefined ? "done" : "failed",
+          ...(failure === undefined ? {} : { errorType: errorTypeOf(failure.error) }),
+        });
+      };
+      try {
+        let result: R;
+        try {
+          result = await worker(job);
+        } catch (error) {
+          end({ error });
+          throw error;
+        }
+        end();
+        await results.send(result);
       } catch (error) {
         options.onError?.(error, job);
       }
     }
   });
-  void Promise.all(workers).then(() => results.close());
+  void Promise.all(workers).then(() => {
+    watched.leave();
+    results.close();
+  });
   return results;
 };
 

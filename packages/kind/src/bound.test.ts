@@ -59,6 +59,7 @@ describe("the bound of a kind cell", () => {
       ["start", "warm-up", undefined, 0],
       ["start", "baseline", 0, 1000],
       ["start", "run", 0, 2000],
+      ["ended", "run", 0, 3000],
     ]);
     expect(records.every((record) => record.bound.value === 10 && record.bound.unit === "s")).toBe(true);
     // the end of the work stops the timer of the bound
@@ -78,7 +79,8 @@ describe("the bound of a kind cell", () => {
       },
       { bound: s(10), clock, record: (record) => records.push(record) },
     );
-    expect(records.map((record) => `${record.phase} ${record.run ?? "-"}`)).toEqual(["setup -", "baseline 0", "run 0", "run 1"]);
+    expect(records.map((record) => `${record.phase} ${record.run ?? "-"}`)).toEqual(["setup -", "baseline 0", "run 0", "run 1", "run 1"]);
+    expect(records.map((record) => record.event)).toEqual(["start", "start", "start", "start", "ended"]);
   });
 
   it("stops a cell at its bound, and names the phase and the run of the stop", async () => {
@@ -132,16 +134,19 @@ describe("the bound of a kind cell", () => {
     expect(state.ended).toBe(true);
   });
 
-  it("rejects with the failure of the work before the bound", async () => {
+  it("rejects with the failure of the work before the bound, and records it", async () => {
     const clock = fakeClock();
+    const records: PhaseRecord[] = [];
     await expect(
       boundCell(
         async () => {
           throw new Error("the cluster did not start");
         },
-        { bound: s(10), clock },
+        { bound: s(10), clock, record: (record) => records.push(record) },
       ),
     ).rejects.toThrow("the cluster did not start");
+    expect(records.at(-1)).toEqual({ event: "ended", phase: "setup", after: { value: 0, unit: "ms" }, bound: s(10), failure: "Error: the cluster did not start" });
+    expect(records.filter((record) => record.event !== "start")).toHaveLength(1);
     expect(clock.pending).toBe(0);
   });
 

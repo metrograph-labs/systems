@@ -16,13 +16,17 @@ export type { MeasuredOn } from "./system.ts";
 
 /** A quantity is an amount in a unit: `{ "value": 7200, "unit": "s" }`. Its unit is always canonical. */
 export interface Quantity {
+  /** This number is the amount, in the unit. */
   readonly value: number;
+  /** This text is the canonical symbol of the unit. */
   readonly unit: string;
 }
 
 /** An unbounded extent has no limit at all. A timer that nothing sets is the most frequent example. */
 export interface Unbounded {
+  /** This word tells that the extent has no limit. */
   readonly value: "infinite";
+  /** This text is the unit that a limit has. */
   readonly unit: string;
 }
 
@@ -30,7 +34,9 @@ export type Extent = Quantity | Unbounded;
 
 /** An unknown is a value that nobody can give, and the reason. A cloud does not publish most of its internals. */
 export interface Unknown {
+  /** This text is the reason that nobody can give the value. */
   readonly unknown: string;
+  /** This text is the unit of the value, when it is known. */
   readonly unit?: string | undefined;
 }
 
@@ -149,11 +155,18 @@ export const compare = (a: Extent, b: Extent): number => {
 export const min = <T extends Extent>(a: T, b: T): T => (compare(a, b) <= 0 ? a : b);
 export const max = <T extends Extent>(a: T, b: T): T => (compare(a, b) >= 0 ? a : b);
 
-/** This function multiplies an amount by a plain number: a count of probes, or a share. */
-export const scale = (amount: Quantity, by: number): Quantity => ({
-  value: q.toNumber(q.mul(q.fromNumber(amount.value), q.fromNumber(by))),
-  unit: amount.unit,
-});
+/**
+ * This function multiplies an amount by a plain number: a count of probes, or a share. A factor
+ * that is not finite gives a `UnitError`.
+ */
+export const scale = (amount: Quantity, by: number): Quantity => {
+  if (!Number.isFinite(by))
+    throw new UnitError(`cannot scale ${String(amount.value)} ${amount.unit} by ${String(by)}`);
+  return {
+    value: q.toNumber(q.mul(q.fromNumber(amount.value), q.fromNumber(by))),
+    unit: amount.unit,
+  };
+};
 
 /**
  * This function gives the product of two amounts, in the product of their units (`multiplyUnits`).

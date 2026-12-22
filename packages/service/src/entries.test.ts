@@ -425,10 +425,10 @@ describe("the browser entry: the ports of a service in a page", () => {
 });
 
 describe("the channel entry: a client in a browser can import it (collections C26)", () => {
-  it("loads only the clock, the kernel of the loop core and collections: no node: module and no zod", () => {
+  it("loads only the clock, the kernel of the loop core, the metrics of a pool and collections: no node: module and no zod", () => {
     // the ticker operates on the kernel of the loop core
     expect(reach("channel.ts")).toEqual({
-      files: ["backoff.ts", "channel.ts", "clock.ts", "loop-kernel.ts", "scope.ts"],
+      files: ["backoff.ts", "channel.ts", "clock.ts", "loop-kernel.ts", "loop-metrics.ts", "runner-metrics.ts", "scope.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/collections"],
     });
     expect(reachAll("channel.ts")).toEqual([]);
@@ -627,11 +627,11 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 });
 
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
-  it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
+  it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry, and the metrics of the loops and the runner, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -641,9 +641,11 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
       "DIAGNOSIS_BOUNDS",
+      "DIAGNOSIS_PARK_BOUNDS",
       "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
+      "POOL_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
       "admissionMetrics",
@@ -656,6 +658,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "loopErrorType",
       "loopMetrics",
       "runScope",
+      "runnerInstruments",
       "scopeHeaders",
       "traceIds",
       "traceOf",
@@ -733,8 +736,8 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
 });
 
 describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
-  it("loads only quantity and the clock of the algebra, and not the loop core", () => {
-    expect(reach("diagnosis.ts")).toEqual({ files: ["clock.ts", "diagnosis.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+  it("loads only quantity, the clock of the algebra and the kernel of the loop core", () => {
+    expect(reach("diagnosis.ts")).toEqual({ files: ["backoff.ts", "clock.ts", "diagnosis.ts", "error-code.ts", "loop-kernel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
     expect(reachAll("diagnosis.ts")).toEqual([]);
   });
 

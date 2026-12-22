@@ -599,6 +599,8 @@ MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
 OPTIONS_STAR: build/http-client/client.d.ts#OPTIONS_STAR
+type PathAddress: build/client/path.d.ts#PathAddress
+type Resolve: build/client/path.d.ts#Resolve
 SESSION_CHECK_CLOSE: build/http-client/session.d.ts#SESSION_CHECK_CLOSE
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
 type SendOptions: build/client/core.d.ts#SendOptions
@@ -640,7 +642,9 @@ type Judge: build/client/dial.d.ts#Judge
 MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
+type PathAddress: build/client/path.d.ts#PathAddress
 type ReadyWait: build/client/core.d.ts#ReadyWait
+type Resolve: build/client/path.d.ts#Resolve
 type RetryKnobs: build/client/core.d.ts#RetryKnobs
 type RetrySchedule: build/client/core.d.ts#RetrySchedule
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
@@ -1016,6 +1020,7 @@ type Rule: build/law.d.ts#Rule
 type AliveSpec: build/host/group.d.ts#AliveSpec
 type AliveStall: build/host/group.d.ts#AliveStall
 type ChildHandle: build/host/ports.d.ts#ChildHandle
+type CleanStop: build/host/install.d.ts#CleanStop
 type CommandOptions: build/host/ports.d.ts#CommandOptions
 type CommandPort: build/host/ports.d.ts#CommandPort
 type CommandRecord: build/host/install.d.ts#CommandRecord
@@ -1081,6 +1086,7 @@ type TreeStopOutcome: build/host/processes.d.ts#TreeStopOutcome
 type WatchOptions: build/host/watch.d.ts#WatchOptions
 type WatchSpec: build/host/watch.d.ts#WatchSpec
 type WatchTarget: build/host/watch.d.ts#WatchTarget
+type WriteOptions: build/host/ports.d.ts#WriteOptions
 acquireInstanceLock: build/host/lock.d.ts#acquireInstanceLock
 discoveryOf: build/host/discovery.d.ts#discoveryOf
 groupProblems: build/host/group.d.ts#groupProblems
@@ -1129,6 +1135,7 @@ type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
 type ClientSpan: build/call-context.d.ts#ClientSpan
 DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+DIAGNOSIS_PARK_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
 type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
@@ -1138,6 +1145,11 @@ HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+POOL_BOUNDS: build/runner-metrics.d.ts#POOL_BOUNDS
+type PartRestart: build/runner-metrics.d.ts#PartRestart
+type PoolJob: build/runner-metrics.d.ts#PoolJob
+type PoolReading: build/runner-metrics.d.ts#PoolReading
+type RunnerMetrics: build/runner-metrics.d.ts#RunnerMetrics
 SERVICE_METER: build/otel.d.ts#SERVICE_METER
 SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
 type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
@@ -1149,6 +1161,8 @@ type TracedLogOptions: build/authority-metrics.d.ts#TracedLogOptions
 TracedRoundOptions: build/otel.d.ts#TracedRoundOptions
 type VerdictTelemetry: build/verdict-telemetry.d.ts#VerdictTelemetry
 type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+type WorkFacts: build/call-context.d.ts#WorkFacts
+type WorkOutcome: build/call-context.d.ts#WorkOutcome
 admissionMetrics: build/admission-metrics.d.ts#admissionMetrics
 authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
@@ -1159,6 +1173,7 @@ fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
+runnerInstruments: build/runner-metrics.d.ts#runnerInstruments
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
@@ -1200,11 +1215,14 @@ LoopOptions: build/loop.d.ts#LoopOptions
 LoopRecord: build/loop.d.ts#LoopRecord
 LoopState: build/loop.d.ts#LoopState
 NextRound: build/loop.d.ts#NextRound
+ParkEnd: build/loop.d.ts#ParkEnd
+ParkedLane: build/loop.d.ts#ParkedLane
 Round: build/loop.d.ts#Round
 RoundContext: build/loop.d.ts#RoundContext
 RoundDefer: build/loop.d.ts#RoundDefer
 RoundEnd: build/loop.d.ts#RoundEnd
 RoundFailure: build/loop.d.ts#RoundFailure
+RoundRecovery: build/loop.d.ts#RoundRecovery
 RoundSkip: build/loop.d.ts#RoundSkip
 RoundStart: build/loop.d.ts#RoundStart
 Schedule: build/loop.d.ts#Schedule
@@ -1220,15 +1238,18 @@ Action: build/diagnosis.d.ts#Action
 ActionKind: build/diagnosis.d.ts#ActionKind
 DeclineReason: build/diagnosis.d.ts#DeclineReason
 Diagnosis: build/diagnosis.d.ts#Diagnosis
+DiagnosisEvent: build/diagnosis.d.ts#DiagnosisEvent
 DiagnosisOptions: build/diagnosis.d.ts#DiagnosisOptions
 DiagnosisPort: build/diagnosis.d.ts#DiagnosisPort
 DiagnosisRecord: build/diagnosis.d.ts#DiagnosisRecord
 Failure: build/diagnosis.d.ts#Failure
 LoopSource: build/diagnosis.d.ts#LoopSource
+ParkKind: build/diagnosis.d.ts#ParkKind
 PortCaseOptions: build/diagnosis.d.ts#PortCaseOptions
 PortOptions: build/diagnosis.d.ts#PortOptions
 ProbeBudget: build/diagnosis.d.ts#ProbeBudget
 Recovery: build/diagnosis.d.ts#Recovery
+SourceState: build/diagnosis.d.ts#SourceState
 Verdict: build/diagnosis.d.ts#Verdict
 diagnosed: build/diagnosis.d.ts#diagnosed
 diagnosis: build/diagnosis.d.ts#diagnosis
@@ -2082,6 +2103,8 @@ export interface CallContext {
   headers(scope?: Scope): Record<string, string>;
   serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
   call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+  sendsTo?(facts: ClientCallFacts): boolean;
+  work?<T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T>;
 }
 
 ### build/call-context.d.ts#ClientCallFacts
@@ -2119,7 +2142,28 @@ export interface ServerCallFacts {
 ### build/call-context.d.ts#ServerSpan
 export interface ServerSpan {
   readonly trace: unknown;
-  end(status: number | undefined): void;
+  end(status: number | undefined, route?: string): void;
+}
+
+### build/call-context.d.ts#WorkFacts
+export type WorkFacts = {
+  readonly kind: "start";
+  readonly name: string;
+} | {
+  readonly kind: "round";
+  readonly name: string;
+  readonly lane: number;
+  readonly round: number;
+} | {
+  readonly kind: "job";
+  readonly name: string;
+  readonly delivery: number;
+};
+
+### build/call-context.d.ts#WorkOutcome
+export interface WorkOutcome {
+  readonly kind: "done" | "failed" | "refused" | "cut";
+  readonly error?: unknown;
 }
 
 ### build/canary.d.ts#Arm
@@ -2210,6 +2254,12 @@ export declare class Channel<T> {
   close(): void;
   get isClosed(): boolean;
   get size(): number;
+  get waiting(): number;
+  time(clock?: Clock): void;
+  receiveTimed(): Promise<{
+    readonly value: T;
+    readonly waited: number | undefined;
+  }>;
   case<R>(handler: (value: T) => R): SelectCase<R>;
   [Symbol.asyncIterator](): AsyncIterator<T>;
 }
@@ -2275,6 +2325,9 @@ export interface WorkerPoolOptions<T> {
   readonly workers?: number | undefined;
   readonly bufferSize?: number | undefined;
   readonly onError?: ((error: unknown, job: T) => void) | undefined;
+  readonly name?: string | undefined;
+  readonly clock?: Clock | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
 }
 
 ### build/channel.d.ts#buffered
@@ -2420,7 +2473,7 @@ export interface RetryKnobs {
 ### build/client/core.d.ts#RetrySchedule
 export interface RetrySchedule {
   readonly tries: number;
-  schedule(due: () => void): void;
+  schedule(due: () => void): NextRound;
   cancel(): void;
   reset(): void;
 }
@@ -2500,6 +2553,15 @@ export declare const unwatched: (meets: readonly Meeting[]) => Array<{
   readonly manifestation: string;
   readonly situation: Situation;
 }>;
+
+### build/client/path.d.ts#PathAddress
+export interface PathAddress {
+  readonly address: string;
+  readonly family: number;
+}
+
+### build/client/path.d.ts#Resolve
+export type Resolve = (host: string) => Promise<readonly PathAddress[]>;
 
 ### build/conformance.d.ts#CallerView
 export interface CallerView {
@@ -2689,9 +2751,13 @@ export interface Transport {
 ### build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
 export declare const DIAGNOSIS_BOUNDS: readonly number[];
 
+### build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
+export declare const DIAGNOSIS_PARK_BOUNDS: readonly number[];
+
 ### build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 export interface DiagnosisTelemetry {
   readonly record: (record: DiagnosisRecord) => void;
+  readonly event: (event: DiagnosisEvent) => void;
 }
 
 ### build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
@@ -2734,13 +2800,49 @@ export type DeclineReason = "floor" | "cannot-take" | "retry-spent" | "late" | "
 export interface Diagnosis {
   readonly park: number;
   recover(failure: Failure, recovery: Recovery): Promise<DiagnosisRecord>;
+  passed(source: Failure["source"]): void;
+  sources(): readonly SourceState[];
   close(): void;
 }
+
+### build/diagnosis.d.ts#DiagnosisEvent
+export type DiagnosisEvent = {
+  readonly kind: "parked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+} | {
+  readonly kind: "unparked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly by: ParkEnd;
+  readonly took: number;
+} | {
+  readonly kind: "probed";
+  readonly key: string;
+  readonly at: number;
+  readonly back: boolean;
+  readonly probes: number;
+  readonly took: number;
+  readonly fault: string | null;
+} | {
+  readonly kind: "stopped";
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+};
 
 ### build/diagnosis.d.ts#DiagnosisOptions
 export interface DiagnosisOptions extends PortOptions {
   readonly clock?: Clock | undefined;
   readonly record?: ((record: DiagnosisRecord) => void) | undefined;
+  readonly event?: ((event: DiagnosisEvent) => void) | undefined;
+  readonly random?: (() => number) | undefined;
 }
 
 ### build/diagnosis.d.ts#DiagnosisPort
@@ -2791,6 +2893,9 @@ export interface LoopSource {
   readonly transport?: Recovery | undefined;
 }
 
+### build/diagnosis.d.ts#ParkKind
+export type ParkKind = "wait-network" | "stop";
+
 ### build/diagnosis.d.ts#PortCaseOptions
 export interface PortCaseOptions {
   readonly clock?: Clock | undefined;
@@ -2801,6 +2906,10 @@ export interface PortCaseOptions {
 export interface PortOptions {
   readonly floors: { readonly [K in Exclude<ActionKind, "none">]: number; };
   readonly park: Quantity;
+  readonly probe: {
+    readonly every: Quantity;
+    readonly spread: Quantity;
+  };
   readonly budget: {
     readonly time: Quantity;
     readonly probes: number;
@@ -2820,6 +2929,19 @@ export interface Recovery {
   readonly actions: readonly ActionKind[];
   readonly labels?: readonly string[] | undefined;
   take(action: Action): boolean;
+  readonly park?: ((until: number, ended: (by: ParkEnd) => void) => ParkedLane | null) | undefined;
+}
+
+### build/diagnosis.d.ts#SourceState
+export interface SourceState {
+  readonly source: Failure["source"];
+  readonly cause: string;
+  readonly confidence: number;
+  readonly action: ActionKind;
+  readonly taken: ActionKind;
+  readonly facts: readonly string[];
+  readonly since: number;
+  readonly parkedUntil: number | null;
 }
 
 ### build/diagnosis.d.ts#Verdict
@@ -2832,7 +2954,7 @@ export interface Verdict {
 }
 
 ### build/diagnosis.d.ts#diagnosed
-export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => ((failure: RoundFailure) => void);
+export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => Required<Pick<LoopOptions, "onFailure" | "onRecovery">>;
 
 ### build/diagnosis.d.ts#diagnosis
 export declare const diagnosis: (port: DiagnosisPort, options: DiagnosisOptions) => Diagnosis;
@@ -3043,7 +3165,7 @@ export interface GrpcClient extends Client<ClientStep, GrpcJoin> {
 
 ### build/grpc/client.d.ts#GrpcClientOptions
 export interface GrpcClientOptions extends ClientOptions<GrpcFactory> {
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/grpc/client.d.ts#GrpcClientSpec
@@ -3380,6 +3502,7 @@ export interface HealthVerdict {
     readonly elapsed: number;
     readonly overBudget: boolean;
   };
+  readonly diagnoses?: readonly SourceState[] | undefined;
 }
 
 ### build/health.d.ts#ProbeAnswer
@@ -3406,6 +3529,7 @@ export interface StartOptions {
   readonly record?: Recorder | undefined;
   readonly logger?: Logger | undefined;
   readonly wrapCheck?: ((check: Check, run: CheckFn) => CheckFn) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
 }
 
 ### build/heartbeat.d.ts#Heartbeat
@@ -3487,7 +3611,7 @@ export declare const readDiscovery: (path: string, ports: HostPorts, options?: R
 export declare const removeDiscovery: (path: string, ports: HostPorts, pid?: number) => Promise<boolean>;
 
 ### build/host/discovery.d.ts#writeDiscovery
-export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts) => Promise<void>;
+export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts, options?: WriteOptions) => Promise<void>;
 
 ### build/host/env.d.ts#EnvFile
 export interface EnvFile {
@@ -3512,6 +3636,7 @@ export interface FakeHost {
   readonly ports: HostPorts;
   readonly clock: FakeClock;
   readonly files: Map<string, string | Uint8Array>;
+  readonly privateFiles: Set<string>;
   readonly commands: RecordedCommand[];
   readonly signals: RecordedSignal[];
   readonly children: FakeChild[];
@@ -3580,6 +3705,7 @@ export interface GroupOptions {
   readonly notesInLog?: boolean | undefined;
   readonly beforeStart?: ((start: ProgramStart) => void | Promise<void>) | undefined;
   readonly beforeStartLimit?: Quantity | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "restart"> | undefined;
 }
 
 ### build/host/group.d.ts#GroupSpec
@@ -3712,6 +3838,12 @@ export declare const superviseGroup: (spec: GroupSpec, ports: HostPorts, options
 ### build/host/group.d.ts#supervisorNote
 export declare const supervisorNote: (at: number, level: LogLevel, message: string) => string;
 
+### build/host/install.d.ts#CleanStop
+export interface CleanStop {
+  readonly ask: (record: Discovery) => void | Promise<void>;
+  readonly wait?: Quantity | undefined;
+}
+
 ### build/host/install.d.ts#CommandRecord
 export interface CommandRecord {
   readonly file: string;
@@ -3728,6 +3860,7 @@ export interface InstallOptions {
 ### build/host/install.d.ts#InstanceOptions
 export interface InstanceOptions {
   readonly discovery?: string | undefined;
+  readonly cleanStop?: CleanStop | undefined;
 }
 
 ### build/host/install.d.ts#ServiceOutcome
@@ -3894,7 +4027,7 @@ export interface CommandResult {
 ### build/host/ports.d.ts#FilePort
 export interface FilePort {
   read(path: string): Promise<string | null>;
-  write(path: string, data: string | Uint8Array): Promise<void>;
+  write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   create(path: string, data: string): Promise<boolean>;
   append(path: string, data: string | Uint8Array): Promise<void>;
   size(path: string): Promise<number | null>;
@@ -3958,6 +4091,11 @@ export interface SpawnRequest {
 
 ### build/host/ports.d.ts#StopSignal
 export type StopSignal = "SIGINT" | "SIGTERM" | "SIGKILL";
+
+### build/host/ports.d.ts#WriteOptions
+export interface WriteOptions {
+  readonly private?: boolean | undefined;
+}
 
 ### build/host/ports.d.ts#joinPath
 export declare const joinPath: (platform: string, ...parts: readonly string[]) => string;
@@ -4025,6 +4163,7 @@ export declare const stopTree: (pid: number, ports: HostPorts) => Promise<TreeSt
 ### build/host/render.d.ts#RestartPolicy
 export interface RestartPolicy {
   readonly after: Quantity;
+  readonly on?: "stop" | "failure" | undefined;
 }
 
 ### build/host/render.d.ts#ServiceSpec
@@ -4042,6 +4181,7 @@ export interface ServiceSpec {
   readonly timeLimit?: Quantity | undefined;
   readonly stopGrace?: Quantity | undefined;
   readonly stopsChildren?: boolean | undefined;
+  readonly keepsChildren?: boolean | undefined;
 }
 
 ### build/host/render.d.ts#ServiceStart
@@ -4168,6 +4308,7 @@ export interface HttpCall {
 ### build/http-client/client.d.ts#HttpClient
 export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   readonly status: string;
+  readonly transport: Recovery;
   request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse<Bytes>>>;
 }
 
@@ -4185,7 +4326,8 @@ export interface HttpClientKnobs extends ClientKnobs {
 
 ### build/http-client/client.d.ts#HttpClientOptions
 export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<AgentFactory<Bytes>> {
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/http-client/client.d.ts#HttpClientSpec
@@ -4242,6 +4384,7 @@ export interface AgentRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;
+  readonly dial?: DialPath | undefined;
 }
 
 ### build/http-client/connection.d.ts#HttpAgent
@@ -4508,7 +4651,7 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   readonly clock?: Clock | undefined;
   readonly keepAlive?: (() => boolean) | undefined;
   readonly onError?: ((error: unknown, req: IncomingMessage) => void) | undefined;
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
   readonly handover?: boolean | undefined;
 }
@@ -4519,6 +4662,7 @@ export interface MountContext extends Scope {
   readonly life: Lifecycle | null;
   readonly retryAfter: Quantity;
   readonly keepAlive?: (() => boolean) | undefined;
+  readonly routed?: ((template: string) => void) | undefined;
 }
 
 ### build/http/transport.d.ts#MountOptions
@@ -4679,7 +4823,7 @@ export declare const verdictOf: (rule: Rule, bind: Binding, evaluated: readonly 
 
 ### build/lifecycle.d.ts#DependencyHandle
 export interface DependencyHandle {
-  connect(signal: AbortSignal): Promise<void> | void;
+  connect(signal: AbortSignal, part?: DependencyPart): Promise<void> | void;
   close(): Promise<void> | void;
 }
 
@@ -4702,6 +4846,7 @@ export interface Lifecycle {
   shutdown(cause?: string, options?: ShutdownOptions): Promise<number>;
   request<T>(controller: string, route: string, work: RequestFn<T>, options?: RequestOptions): RequestStream<T>;
   inFlight(controller?: string): number;
+  routeOf?(controller: string, route: string): string | null;
   keepAlive(): boolean;
 }
 
@@ -4747,6 +4892,8 @@ export interface TransportPart {
   readonly name: string;
   readonly kind: Transport["kind"];
   readonly loopMetrics?: LoopMetrics | undefined;
+  readonly callContext?: CallContext | undefined;
+  readonly startTrace?: unknown;
 }
 
 ### build/lifecycle.d.ts#UncaughtOptions
@@ -5380,7 +5527,7 @@ export interface Loop {
 }
 
 ### build/loop.d.ts#LoopEvent
-export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "stop";
+export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "park" | "unpark" | "resume" | "stop";
 
 ### build/loop.d.ts#LoopOptions
 export interface LoopOptions {
@@ -5390,6 +5537,7 @@ export interface LoopOptions {
   readonly random?: (() => number) | undefined;
   readonly record?: ((record: LoopRecord) => void) | undefined;
   readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
+  readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 
@@ -5397,12 +5545,22 @@ export interface LoopOptions {
 export type LoopRecord = RoundStart | RoundEnd | RoundSkip | RoundDefer;
 
 ### build/loop.d.ts#LoopState
-export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "stopped";
+export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "parked" | "stopped";
 
 ### build/loop.d.ts#NextRound
 export interface NextRound {
   retry(): boolean;
   hold(until: number): boolean;
+  park(until: number, ended?: (by: ParkEnd) => void): ParkedLane | null;
+}
+
+### build/loop.d.ts#ParkEnd
+export type ParkEnd = "bound" | "resume" | "stop";
+
+### build/loop.d.ts#ParkedLane
+export interface ParkedLane {
+  readonly until: number;
+  resume(delay: number): boolean;
 }
 
 ### build/loop.d.ts#Round
@@ -5450,6 +5608,15 @@ export interface RoundFailure {
   readonly scope: Scope;
   readonly failures: number;
   readonly next: NextRound | null;
+}
+
+### build/loop.d.ts#RoundRecovery
+export interface RoundRecovery {
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  readonly at: number;
+  readonly failures: number;
 }
 
 ### build/loop.d.ts#RoundSkip
@@ -6120,6 +6287,10 @@ export interface QueueDrainOptions<J> {
     readonly identity: Principal | undefined;
   }) | undefined;
   readonly onError?: ((error: unknown, job: J | undefined) => void) | undefined;
+  readonly waiting?: (() => number) | undefined;
+  readonly waited?: ((job: J) => number | undefined) | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/queue.d.ts#QueueKnobs
@@ -6610,6 +6781,41 @@ export declare const O10: Rule;
 ### build/rules.d.ts#O16
 export declare const O16: Rule;
 
+### build/runner-metrics.d.ts#POOL_BOUNDS
+export declare const POOL_BOUNDS: readonly number[];
+
+### build/runner-metrics.d.ts#PartRestart
+export interface PartRestart {
+  readonly group: string;
+  readonly part: string;
+  readonly cause: string;
+}
+
+### build/runner-metrics.d.ts#PoolJob
+export interface PoolJob {
+  readonly waited?: number | undefined;
+  readonly took: number;
+  readonly outcome: string;
+  readonly errorType?: string | undefined;
+}
+
+### build/runner-metrics.d.ts#PoolReading
+export interface PoolReading {
+  readonly waiting?: number | undefined;
+  readonly active: number;
+  readonly size?: number | undefined;
+}
+
+### build/runner-metrics.d.ts#RunnerMetrics
+export interface RunnerMetrics {
+  readonly job: (pool: string, job: PoolJob) => void;
+  readonly restart: (restart: PartRestart) => void;
+  readonly stop: () => void;
+}
+
+### build/runner-metrics.d.ts#runnerInstruments
+export declare const runnerInstruments: (meter: Meter) => RunnerMetrics;
+
 ### build/scope.d.ts#ChildOptions
 export interface ChildOptions<F extends object = object> {
   readonly timeout?: number | undefined;
@@ -6773,6 +6979,7 @@ export declare const RUNTIME_METRICS = "@opentelemetry/instrumentation-runtime-n
 export interface TelemetryOptions {
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   readonly version?: string | undefined;
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
 }
 
 ### build/testing.d.ts#Behavior
@@ -6905,6 +7112,7 @@ export declare const WS_OPERATIONS: Readonly<Record<string, Operation>>;
 ### build/websocket/client.d.ts#WsClient
 export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   readonly status: string;
+  readonly transport: Recovery;
   request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse<Bytes>>>;
   ping(options?: SendOptions): Promise<Sent<void>>;
   send(data: string | Uint8Array): boolean;
@@ -6915,6 +7123,8 @@ export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<Clie
 export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<WsFactory<Bytes>> {
   readonly random?: (() => number) | undefined;
   readonly turn?: (() => Promise<void>) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/websocket/client.d.ts#WsClientSpec
@@ -7019,6 +7229,7 @@ export interface WsDriverOptions {
   readonly keepAlive: boolean;
   readonly keepAliveInitialDelay?: number | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly lookup?: PathLookup | undefined;
 }
 
 ### build/websocket/connection.d.ts#WsFactory
@@ -7090,6 +7301,7 @@ export interface WorkerLoopOptions<S> {
   readonly random?: (() => number) | undefined;
   readonly request?: UnitRequest<number> | undefined;
   readonly onError?: ((error: unknown, failures: number) => void) | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/worker.d.ts#workerLoop

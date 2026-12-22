@@ -13,18 +13,27 @@ import type { Timing } from "./timing.ts";
  *     svc.profile({ ...kubernetes({ grace: s(60), preStop: s(5) }), onRepeatSignal: "exit" });
  */
 export interface Profile {
+  /** This timing is the policy of the readiness checks. */
   readonly readiness?: Timing | undefined;
+  /** This timing is the policy of the liveness checks. */
   readonly liveness?: Timing | undefined;
+  /** This duration is how long the service can take to start. */
   readonly startup?: Quantity | undefined;
+  /** These are the declared edges between two policies. */
   readonly couplings?: readonly Coupling[] | undefined;
   /** These are the phases of the shutdown, in their sequence. */
   readonly phases?: readonly Phase[] | undefined;
+  /** This window is how long before the end of the drain the cooperative abort occurs, or no bound. */
   readonly cooperativeWindow?: Extent | undefined;
+  /** This floor is the earliest time of the cooperative abort. */
   readonly cooperativeFloor?: CooperativeFloor | undefined;
+  /** This policy tells what a signal does while the shutdown runs. */
   readonly onRepeatSignal?: RepeatSignal | undefined;
+  /** These triggers start the shutdown, in addition to the exit signals. */
   readonly triggers?: readonly ProcessTrigger[] | undefined;
   /** These messages of the IPC channel start the shutdown, as `svc.trigger("ipc-message", message)` declares each one. */
   readonly messages?: readonly MessageTrigger[] | undefined;
+  /** These codes replace the exit code 0 by the trigger. */
   readonly exitCodes?: ExitCodes | undefined;
 }
 

@@ -74,7 +74,9 @@ describe("the pure parts of a drill", () => {
 
   it("starts a server with no set on its own port", () => {
     const set = { programs: { server: "mongod" }, args: ["--quiet"] } as unknown as ReplicaSet;
+    // test-ports: this text is data, and no program of the test binds the port
     expect(standaloneCommand(set, 27018)).toBe("mongod --bind_ip_all --port 27018 --quiet");
+    // test-ports: this text is data, and no program of the test binds the port
     expect(standaloneCommand({ programs: { server: "mongod" } } as unknown as ReplicaSet, 1)).toBe("mongod --bind_ip_all --port 1");
   });
 

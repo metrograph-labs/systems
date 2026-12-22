@@ -14,6 +14,13 @@ export type ServiceStart = "logon" | "boot" | { readonly daily: string };
 export interface RestartPolicy {
   /** This time is the wait before the next start. On Windows, the task starts again at whole minutes, 1 minute or more. */
   readonly after: Quantity;
+  /**
+   * This text tells after which stops the system starts the program again.
+   * - `stop`: each stop, also an exit with the code 0. It is the default.
+   * - `failure`: an exit with a different code, a signal or a time limit. Then an exit with the code 0 is the end.
+   * On Linux, it is `Restart=always` or `Restart=on-failure`. On Windows, it changes nothing: the task starts after each stop.
+   */
+  readonly on?: "stop" | "failure" | undefined;
 }
 
 /** A service spec tells which program the system runs as a user service, and when. */
@@ -28,7 +35,7 @@ export interface ServiceSpec {
   readonly cwd?: string | undefined;
   readonly start: ServiceStart;
   /**
-   * This policy starts a program at logon or at boot again after it stops, also after an exit with the code 0. A stop
+   * This policy starts a program at logon or at boot again after it stops, by default also after an exit with the code 0. A stop
    * of `stopService` keeps the program stopped. Null starts it only at its start. A daily job has no restart.
    */
   readonly restart: RestartPolicy | null;
@@ -57,6 +64,13 @@ export interface ServiceSpec {
    * On Linux, true is `KillMode=mixed`. On Windows, it changes nothing.
    */
   readonly stopsChildren?: boolean | undefined;
+  /**
+   * True keeps the children of the program at a stop, for example the jobs of a broker that live across its restart.
+   * Then only the program gets the stop signal, and no other process of the service gets `SIGKILL`.
+   * The default is false. A spec has this flag or `stopsChildren`, not the two.
+   * On Linux, true is `KillMode=process`. On Windows, it changes nothing.
+   */
+  readonly keepsChildren?: boolean | undefined;
 }
 
 /** These are the parts of the task of Windows that come from the system, not from the spec. */
@@ -115,11 +129,15 @@ export const serviceProblems = (spec: ServiceSpec): string[] => {
   if (inBackground(spec) && spec.console === "visible") problems.push("a program in the background has no desktop: give the console hidden, or leave it out");
   if (spec.restart !== null && !(isTime(spec.restart.after) && valueIn(spec.restart.after, "ms") >= 0))
     problems.push("the restart wait is not a time of zero or more");
+  if (spec.restart?.on !== undefined && spec.restart.on !== "stop" && spec.restart.on !== "failure")
+    problems.push(`the restart on ${JSON.stringify(spec.restart.on)} is not "stop" or "failure"`);
   if (spec.timeLimit !== undefined && !(isTime(spec.timeLimit) && valueIn(spec.timeLimit, "ms") > 0))
     problems.push("the time limit is not a time above zero");
   if (spec.stopGrace !== undefined && !(isTime(spec.stopGrace) && valueIn(spec.stopGrace, "ms") > 0))
     problems.push("the stop grace is not a time above zero");
   if (spec.stopsChildren !== undefined && typeof spec.stopsChildren !== "boolean") problems.push("the stopsChildren is not true or false");
+  if (spec.keepsChildren !== undefined && typeof spec.keepsChildren !== "boolean") problems.push("the keepsChildren is not true or false");
+  if (spec.stopsChildren === true && spec.keepsChildren === true) problems.push("the program stops its children or keeps them: give stopsChildren or keepsChildren, not the two");
   if (spec.console !== undefined && spec.console !== "hidden" && spec.console !== "visible")
     problems.push(`the console ${JSON.stringify(spec.console)} is not "hidden" or "visible"`);
   return problems;
@@ -281,10 +299,11 @@ export const utf16le = (text: string): Uint8Array => {
 
 /**
  * This function gives the systemd user unit of a spec (`<name>.service`), as text. It is a pure function.
- * - A start at logon or at boot is a service of the type `simple`, wanted by `default.target`. With a restart, it has `Restart=always`.
+ * - A start at logon or at boot is a service of the type `simple`, wanted by `default.target`. With a restart, it has `Restart=always`,
+ *   or `Restart=on-failure` for a restart only after a failure.
  *   The unit is the same for the two starts: the linger of the user (`installService`) starts the user manager at boot.
  * - A daily start is a service of the type `oneshot` with no `[Install]` section. Its timer (`renderSystemdTimer`) starts it.
- * - A spec that stops its children gets `KillMode=mixed`. A spec with a stop grace gets `TimeoutStopSec`.
+ * - A spec that stops its children gets `KillMode=mixed`, and a spec that keeps them gets `KillMode=process`. A spec with a stop grace gets `TimeoutStopSec`.
  */
 export const renderSystemdUnit = (spec: ServiceSpec): string => {
   refuse(spec);
@@ -293,9 +312,10 @@ export const renderSystemdUnit = (spec: ServiceSpec): string => {
   lines.push(`ExecStart=${[spec.program, ...spec.args].map(systemdArg).join(" ")}`);
   if (spec.cwd !== undefined) lines.push(`WorkingDirectory=${spec.cwd.replace(/%/g, "%%")}`);
   // Restart=always also starts the program again after an exit with the code 0. A stop of systemctl keeps it stopped.
-  if (spec.restart !== null) lines.push("Restart=always", `RestartSec=${restartSeconds(spec.restart.after)}`);
+  if (spec.restart !== null) lines.push(spec.restart.on === "failure" ? "Restart=on-failure" : "Restart=always", `RestartSec=${restartSeconds(spec.restart.after)}`);
   if (spec.timeLimit !== undefined) lines.push(`RuntimeMaxSec=${limitSeconds(spec.timeLimit)}`);
   if (spec.stopsChildren === true) lines.push("KillMode=mixed");
+  if (spec.keepsChildren === true) lines.push("KillMode=process");
   if (spec.stopGrace !== undefined) lines.push(`TimeoutStopSec=${limitSeconds(spec.stopGrace)}`);
   if (runsUntilStop(spec.start)) lines.push("", "[Install]", "WantedBy=default.target");
   return `${lines.join("\n")}\n`;

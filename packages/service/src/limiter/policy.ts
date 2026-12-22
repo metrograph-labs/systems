@@ -213,7 +213,9 @@ export type KeyState =
 
 /** A step is the decision of one take, and the state of its key after the take. A refusal keeps the count of the key. */
 export interface TakeStep {
+  /** This decision permits or refuses the take. */
   readonly decision: Decision;
+  /** This state is the state of the key after the take. */
   readonly state: KeyState;
 }
 

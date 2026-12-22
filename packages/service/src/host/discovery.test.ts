@@ -26,6 +26,18 @@ describe("the discovery file", () => {
     expect(await readDiscovery(PATH, host.ports)).toEqual({ kind: "running", record });
   });
 
+  it("writes a private file only with the option, and a later write without it is not private", async () => {
+    const host = fakeHost();
+    const record = discoveryOf({ extra: { token: "test" } }, host.ports);
+    await writeDiscovery(PATH, record, host.ports);
+    expect(host.privateFiles.has(PATH)).toBe(false);
+    await writeDiscovery(PATH, record, host.ports, { private: true });
+    expect(host.privateFiles.has(PATH)).toBe(true);
+    expect(await readDiscovery(PATH, host.ports)).toEqual({ kind: "running", record });
+    await writeDiscovery(PATH, record, host.ports);
+    expect(host.privateFiles.has(PATH)).toBe(false);
+  });
+
   it("gives absent without a file", async () => {
     expect(await readDiscovery(PATH, fakeHost().ports)).toEqual({ kind: "absent" });
   });

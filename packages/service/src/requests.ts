@@ -81,6 +81,8 @@ export interface RequestOptions {
 export interface Tracker {
   request<T>(controller: string, route: string, work: RequestFn<T>, options?: RequestOptions): RequestStream<T>;
   inFlight(controller?: string): number;
+  /** This method gives the declared route of a request: its exact route, else the pattern that matches it, else null. */
+  routeOf(controller: string, route: string): string | null;
   /** This method refuses each later request. */
   stopIntake(): void;
   /** This method aborts the signal of each request in flight, and ends each stream through `return()`: the cooperative abort of the drain. */
@@ -360,6 +362,12 @@ export const tracker = (
       let count = 0;
       for (const flight of flights) if (controller === undefined || flight.controller === controller) count += 1;
       return count;
+    },
+    routeOf(controller, route) {
+      const held = byName.get(controller);
+      if (held === undefined) return null;
+      if (held.controller.routes[route] !== undefined) return route;
+      return held.patterns.find(({ compiled }) => compiled.match(route) !== null)?.declared.pattern ?? null;
     },
     stopIntake() {
       intake = false;

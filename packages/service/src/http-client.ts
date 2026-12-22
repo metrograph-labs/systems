@@ -21,6 +21,7 @@ export type {
   SendOptions,
   Sent,
 } from "./client/core.ts";
+export type { PathAddress, Resolve } from "./client/path.ts";
 export { STARTING_POLL } from "./client/core.ts";
 export type { Detector, Manifestation, Meeting, Situation } from "./client/meets.ts";
 export { MANIFESTATIONS, firstDetector, unwatched } from "./client/meets.ts";

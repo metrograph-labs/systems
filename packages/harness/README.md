@@ -707,6 +707,87 @@ await lab.close();
   - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
   - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
+## The path tier
+
+The path tier fails one path of an equal-cost set, on the same routers as the fabric tier (`path-tier.ts`). Each leaf holds a route through each spine at the same cost, and a hash of the five numbers of a flow picks one. Then spine1 drops each packet that it forwards, and it still speaks BGP. Thus each route stays, and no detector sees the fault.
+
+```ts
+import { openPathLab, pathRecordProblems, pathShareOf, runPathFault } from "@mark1russell7/harness";
+
+const lab = await openPathLab({ code: { commit, dirty: false } });
+const record = await runPathFault(lab, { fault: "path", seeds: "own" });
+console.log(pathShareOf(record), pathRecordProblems(record));
+await lab.close();
+```
+
+- **The law:** a flow stops when its request or its reply goes through the failed path. Each other flow stays healthy.
+- **The prediction** of each flow comes before the fault. The kernel of each leaf gives the path for the five numbers of the flow (`ip route get`).
+- **The share** (`hitShare`) comes from the seeds and from the order of the paths in each leaf. The hash picks a place in the list of the paths.
+  - With one seed in the two leaves, a flow and its reply have the same place. With one order in the two lists, 1/2 of the flows stop.
+  - With one seed and two orders, each flow has the two spines. Then one failed path stops **each** flow. The first run of the lab found this case, and `order` in the record holds the two lists.
+  - With a seed for each leaf, the reply picks again, thus 3/4 of the flows stop. Real routers have a seed of their own.
+  - The seed is `net.ipv4.fib_multipath_hash_seed`, from Linux 6.11. On an older kernel, `seeds` is null in the record.
+- **What a client sees.** 128 TCP connections each send a line in each 100 ms. The record holds the longest interval with no answer for each one.
+  - A connection keeps its ports, thus it stays on the failed path until the path heals.
+  - At the time of the fault, the client also connects again from a new port for each flow. A new port picks a new path, thus some of these connections succeed at once.
+- **The hash reads the header of the packet** (policy 3 of the kernel). Policy 1 takes the hash of the socket of the sender when the packet still has it, as it does on one kernel. Then TCP changes the path at each retransmission, which it cannot do through real routers.
+- **The self-test** has three cases: the control and the two kinds of seeds. The workflow `fabric.yml` starts it. The record is `harness-path/1`.
+
+## Three sites
+
+Three sites have routed links with a real delay, on routers of FRRouting under containerlab (`sites.ts`, `sites-lab.ts`). The leader of each store is in site `a`, with one replica in `b` and one in `c`. Then the direct route between `a` and `b` fails or moves, and the packets go through `c`.
+
+```ts
+import { openSitesLab, sitesRecordProblems, streamTimes } from "@mark1russell7/harness";
+
+const lab = await openSitesLab({ code: { commit, dirty: false } });
+const record = await lab.run("fail");
+console.log(streamTimes(record, record.streams["kafka-acks-all"]), sitesRecordProblems(record));
+await lab.close();
+```
+
+The time of a write is the round trip to the last replica whose reply it needs (`ackTrip`), plus the work of the disks:
+
+| Stream | It needs | Before | After | A failed route |
+| --- | --- | --- | --- | --- |
+| `etcd` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `valkey-wait-1` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `postgres-any-1` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `postgres-first-b` | `b` | 40 ms | 140 ms | a write waits |
+| `valkey-wait-2` | `b` and `c` | 80 ms | 140 ms | a write waits |
+| `kafka-acks-all` | `b` and `c` | 80 ms | 140 ms | a write waits |
+
+- **A route that moves** (`move`) changes the round trip, and it loses no packet. The lab stops the BGP session of the direct link, and the link stays up. Thus no write waits.
+- **A route that fails** (`fail`) loses each packet until BFD moves the two routers, 1 s to 1.5 s after the fault. A write that needs `b` waits for the next retransmission of TCP after the later move (`settledAt`).
+- **No write is lost.** Site `c` connects each pair of sites, thus no fault here starts a failover.
+- **One fault, each rule.** The six streams operate at the same time. Valkey and PostgreSQL each have two rules, thus a difference in a pair comes from the rule alone.
+- **Held replies.** The two streams of Valkey share one connection from each replica (`SHARED_LINK`). A reply waits there for the acknowledgement of an earlier one, for one more round trip at most. The fastest write shows the round trip alone.
+- **The memory.** The record holds the memory of the host with the whole lab open. The gate is 12 GB, thus the lab fits a runner of 16 GB.
+- **The self-test** has the control and the two faults. The workflow `fabric.yml` starts it. The record is `harness-sites/1`.
+
+## A merge after a partition
+
+A CRDT library has no transport. Thus the harness has one for the test of a merge between two sites, and the document is a parameter (`merge.ts`, `merge-peer.ts`).
+
+```ts
+import { logDocument, mergeLaw, openMergePeer } from "@mark1russell7/harness";
+
+const timers = { connectMs: 1_000, retryMs: 200, beatMs: 500, silenceMs: 3_000 };
+const document = logDocument("a");
+const peer = await openMergePeer({ document, at: { connect: 7000, host: "site-b" }, timers, emit: console.log });
+document.append("a line of this branch");
+peer.push();
+console.log(mergeLaw({ trip: 140, ...timers, sent: { a: 40_000, b: 40_000 }, merge: { a: 0, b: 0 } }));
+await peer.close();
+```
+
+- **The document** is a `BranchDocument` of five methods: its version, the update since a version, the merge of an update, and a digest. An adapter of a library gives these.
+- **The protocol:** at a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. An update that a partition cuts does nothing.
+- **The partition:** a beat goes out at a fixed interval. A connection with no byte for `silenceMs` is dead, and the peer that connects tries again.
+- **The law** (`mergeLaw`) gives the time from the heal to equal documents. It adds the wait for a connection, the round trips, the slow start of TCP and the merge of the library.
+- **The control** (`logDocument`) does almost no work in a merge. Thus its time is the time of the transport, and the difference to a library is the cost of the library.
+- **What is not there:** no run between the three sites and no adapter of a library. The law comes from the protocol, and no lab has measured it.
+
 ## The LAN lab
 
 A LAN lab opens a switched site from data, on the same containerlab as the fabric tier (`lan.ts`). The site has physical hosts on one switch and guests on the hosts. Each network has a VLAN, and one router has a rule for each pair of networks. Thus a planned site can lose a host or a cable before its parts exist.
@@ -758,6 +839,8 @@ await lab.close();
   - An HTTP client in a gap counts its gap from its own first reply, thus the pause does not change it. Its run ends at the end of its second request (`done`).
 - **An HTTP client.** A run of an HTTP client in flight ends at the end of its second request, after a new try of the client. The client waits one second after it (`LINGER_MS`), thus its own close comes after the window.
 - **A program with its own detector.** The wait for the detection also ends at a `drop` line of the client, or of a target that writes lines. After the harness removes the fault, the run waits for the tries that the prediction gives: one `dial` line for each.
+  - The option `open` gives another function in the place of `openLab`. Thus the caller selects where the parts of a lab operate, and the cell stays the same. `openKindTopology` of `@mark1russell7/kind` opens the lab in a cluster. A cell that opens a lab of its own, for example a group, refuses this option.
+- **`labActs(parts)`** (`acts.ts`) gives the acts of a lab from its places: the sysctls, the faults, netem and the settings of the target. Each place has one function that starts a command there. Thus each tier of the lab has the same code for a fault.
 - **`judge(cell, runs)`** (`run.ts`) measures and judges the raw records of a cell with the code at this time. `runCell` uses it during a cell. A holder of raw records can judge them again after a change to `observe.ts` or to the verdict.
 - **Testcontainers loads when a lab first opens.** Code that only measures and judges does not load it.
 

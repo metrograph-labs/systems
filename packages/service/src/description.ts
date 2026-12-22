@@ -139,26 +139,35 @@ export interface MessageTrigger {
 
 /** A service description is the whole graph of a service, as data. */
 export interface ServiceDescription {
+  /** This text is the name and the version of the format. */
   readonly format: typeof FORMAT;
+  /** This text is the name of the service. */
   readonly name: string;
   /** This flag tells if a part joined after the start. That part starts tripped, and the export is partial. */
   readonly partial: boolean;
+  /** These are the transports that bring work to the service. */
   readonly transports: readonly Transport[];
+  /** These are the dependencies of the service. */
   readonly dependencies: readonly Dependency[];
+  /** These are the controllers, each with its routes. */
   readonly controllers: readonly Controller[];
+  /** These are the health checks. */
   readonly checks: readonly Check[];
   /**
    * These are the keyed limiters of the service, each with its key, its policy, its store and the
    * bound on its keys. Without a declaration, the service has no limiters.
    */
   readonly limiters?: readonly Limiter[] | undefined;
+  /** These are the policies of the probes: the readiness, the liveness and the startup. */
   readonly policies: {
     readonly readiness: Timing;
     readonly liveness: Timing;
     /** This duration is how long the service can take to start. The startup probe must agree with it. */
     readonly startup: Quantity;
   };
+  /** These are the declared edges between two policies. */
   readonly couplings: readonly Coupling[];
+  /** This record is the shutdown: its phases, its bounds and its triggers. */
   readonly shutdown: {
     readonly phases: readonly Phase[];
     /** This window is how long before the end of the drain the cooperative abort occurs, or no bound. */
