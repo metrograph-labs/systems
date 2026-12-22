@@ -5717,12 +5717,12 @@ The check is `checkGraph` and the plan is `planGraph`, in the entry `/graph-runn
 
 ### SYS-175 · The lifecycle from the edges
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The steps of a service:
 

@@ -543,7 +543,7 @@ describe("the graph runner entry and the node types entry (SYS-173)", () => {
     expect(packages.filter((name) => !name.startsWith(SCOPE))).toEqual([]);
     expect(files.filter((file) => file.startsWith("node-types") || file.includes("client") || file.startsWith("http"))).toEqual([]);
     expect(reachAll("graph-runner.ts")).toEqual([]);
-    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkGraph", "checkRecords", "defineType", "planGraph", "slot", "typeRegistry"]));
+    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkGraph", "checkRecords", "defineType", "planGraph", "runGraph", "slot", "typeRegistry"]));
   });
 
   it("loads no driver of a client: each driver loads when its client connects", () => {
@@ -657,7 +657,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -671,6 +671,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
+      "NODE_STEP_BOUNDS",
       "POOL_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
@@ -681,6 +682,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "diagnosisTelemetry",
       "errorTypeOf",
       "fallbackTelemetry",
+      "graphTelemetry",
       "loopErrorType",
       "loopMetrics",
       "runScope",

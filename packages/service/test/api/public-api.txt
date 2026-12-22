@@ -1141,10 +1141,12 @@ type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetr
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
 type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
 type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
+type GraphTelemetryOptions: build/graph-runner/telemetry.d.ts#GraphTelemetryOptions
 HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+NODE_STEP_BOUNDS: build/graph-runner/telemetry.d.ts#NODE_STEP_BOUNDS
 POOL_BOUNDS: build/runner-metrics.d.ts#POOL_BOUNDS
 type PartRestart: build/runner-metrics.d.ts#PartRestart
 type PoolJob: build/runner-metrics.d.ts#PoolJob
@@ -1170,6 +1172,7 @@ currentScope: build/otel.d.ts#currentScope
 diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
+graphTelemetry: build/graph-runner/telemetry.d.ts#graphTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
@@ -1381,6 +1384,11 @@ type CheckGraphOptions: build/graph-runner/check.d.ts#CheckGraphOptions
 type DepsOf: build/graph-runner/types.d.ts#DepsOf
 EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
 type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
+GraphError: build/graph-runner/runner.d.ts#GraphError
+type GraphRecord: build/graph-runner/records.d.ts#GraphRecord
+type GraphRun: build/graph-runner/runner.d.ts#GraphRun
+type GraphState: build/graph-runner/records.d.ts#GraphState
+type GraphTelemetry: build/graph-runner/records.d.ts#GraphTelemetry
 type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
 NODE_RESTART: build/graph-runner/plan.d.ts#NODE_RESTART
 NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
@@ -1389,12 +1397,15 @@ type NodeCaps: build/graph-runner/types.d.ts#NodeCaps
 type NodeCheck: build/graph-runner/types.d.ts#NodeCheck
 type NodeCheckReport: build/graph-runner/types.d.ts#NodeCheckReport
 type NodeContext: build/graph-runner/types.d.ts#NodeContext
+NodeError: build/graph-runner/runner.d.ts#NodeError
+type NodeFacts: build/graph-runner/records.d.ts#NodeFacts
 type NodeHandler: build/graph-runner/types.d.ts#NodeHandler
 type NodeHealth: build/graph-runner/types.d.ts#NodeHealth
 type NodePhase: build/graph-runner/types.d.ts#NodePhase
 type NodePlace: build/graph-runner/check.d.ts#NodePlace
 type NodeProblem: build/graph-runner/check.d.ts#NodeProblem
 type NodeProblemCode: build/graph-runner/check.d.ts#NodeProblemCode
+type NodeReadiness: build/graph-runner/readiness.d.ts#NodeReadiness
 type NodeReason: build/graph-runner/types.d.ts#NodeReason
 type NodeReport: build/graph-runner/types.d.ts#NodeReport
 type NodeRestart: build/graph-runner/check.d.ts#NodeRestart
@@ -1403,6 +1414,7 @@ type NodeRun: build/graph-runner/check.d.ts#NodeRun
 type NodeStep: build/graph-runner/types.d.ts#NodeStep
 type NodeType: build/graph-runner/types.d.ts#NodeType
 type NodeTypeSpec: build/graph-runner/types.d.ts#NodeTypeSpec
+type OwnReason: build/graph-runner/readiness.d.ts#OwnReason
 PLAN_FORMAT: build/graph-runner/plan.d.ts#PLAN_FORMAT
 type PlanResult: build/graph-runner/plan.d.ts#PlanResult
 type PlannedNode: build/graph-runner/plan.d.ts#PlannedNode
@@ -1411,6 +1423,8 @@ RESTART_RULES: build/graph-runner/check.d.ts#RESTART_RULES
 ROLE_CAPS: build/graph-runner/types.d.ts#ROLE_CAPS
 type ResolvedEdge: build/graph-runner/check.d.ts#ResolvedEdge
 type RestartRule: build/graph-runner/check.d.ts#RestartRule
+type RunGraphOptions: build/graph-runner/runner.d.ts#RunGraphOptions
+type RunnableGraph: build/graph-runner/runner.d.ts#RunnableGraph
 SECRET_SCHEMA: build/graph-runner/types.d.ts#SECRET_SCHEMA
 type SecretReference: build/graph-runner/types.d.ts#SecretReference
 type ServicePlan: build/graph-runner/plan.d.ts#ServicePlan
@@ -1420,6 +1434,9 @@ type SlotSpec: build/graph-runner/types.d.ts#SlotSpec
 type SlotValue: build/graph-runner/types.d.ts#SlotValue
 type SoftDependency: build/graph-runner/types.d.ts#SoftDependency
 type StepContext: build/graph-runner/types.d.ts#StepContext
+type StepEnd: build/graph-runner/records.d.ts#StepEnd
+type StepOutcome: build/graph-runner/records.d.ts#StepOutcome
+type SweepName: build/graph-runner/records.d.ts#SweepName
 type TypeRecord: build/graph-runner/types.d.ts#TypeRecord
 type TypeRegistry: build/graph-runner/types.d.ts#TypeRegistry
 capsOf: build/graph-runner/types.d.ts#capsOf
@@ -1428,6 +1445,8 @@ checkRecords: build/graph-runner/check.d.ts#checkRecords
 configOf: build/graph-runner/check.d.ts#configOf
 defineType: build/graph-runner/types.d.ts#defineType
 planGraph: build/graph-runner/plan.d.ts#planGraph
+readinessOf: build/graph-runner/readiness.d.ts#readinessOf
+runGraph: build/graph-runner/runner.d.ts#runGraph
 slot: build/graph-runner/types.d.ts#slot
 typeRecord: build/graph-runner/types.d.ts#typeRecord
 typeRegistry: build/graph-runner/types.d.ts#typeRegistry
@@ -3284,6 +3303,139 @@ export declare const checkGraph: (graph: unknown, options: CheckGraphOptions) =>
 
 ### build/graph-runner/plan.d.ts#planGraph
 export declare const planGraph: (graph: unknown, options: CheckGraphOptions) => PlanResult;
+
+### build/graph-runner/readiness.d.ts#NodeReadiness
+export interface NodeReadiness {
+  readonly health: NodeHealth;
+  readonly because: readonly NodeReason[];
+}
+
+### build/graph-runner/readiness.d.ts#OwnReason
+export type OwnReason = Pick<NodeReason, "check" | "since">;
+
+### build/graph-runner/readiness.d.ts#readinessOf
+export declare const readinessOf: (nodes: ReadonlyArray<{
+  readonly id: string;
+  readonly edges: readonly ResolvedEdge[];
+}>, own: (id: string) => readonly OwnReason[]) => Map<string, NodeReadiness>;
+
+### build/graph-runner/records.d.ts#GraphRecord
+export type GraphRecord = {
+  readonly at: number;
+} & ({
+  readonly kind: "state";
+  readonly from: GraphState;
+  readonly to: GraphState;
+  readonly cause: string;
+} | {
+  readonly kind: "phase";
+  readonly node: string;
+  readonly from: NodePhase;
+  readonly to: NodePhase;
+} | {
+  readonly kind: "step";
+  readonly node: string;
+  readonly step: NodeStep;
+  readonly took: number;
+  readonly outcome: StepOutcome;
+  readonly error?: unknown;
+} | {
+  readonly kind: "health";
+  readonly node: string;
+  readonly from: NodeHealth;
+  readonly to: NodeHealth;
+  readonly because: readonly NodeReason[];
+});
+
+### build/graph-runner/records.d.ts#GraphState
+export type GraphState = "starting" | "running" | "stopping" | "stopped";
+
+### build/graph-runner/records.d.ts#GraphTelemetry
+export interface GraphTelemetry {
+  sweep<T>(name: SweepName, graph: string, run: () => Promise<T>): Promise<T>;
+  step(node: NodeFacts, step: NodeStep, run: () => Promise<StepEnd>): Promise<StepEnd>;
+  record(record: GraphRecord): void;
+}
+
+### build/graph-runner/records.d.ts#NodeFacts
+export interface NodeFacts {
+  readonly id: string;
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly layer: number;
+}
+
+### build/graph-runner/records.d.ts#StepEnd
+export interface StepEnd {
+  readonly outcome: StepOutcome;
+  readonly error?: unknown;
+}
+
+### build/graph-runner/records.d.ts#StepOutcome
+export type StepOutcome = "done" | "failed" | "late";
+
+### build/graph-runner/records.d.ts#SweepName
+export type SweepName = "start" | "stop";
+
+### build/graph-runner/runner.d.ts#GraphError
+export declare class GraphError extends Error {
+  override readonly name = "GraphError";
+  readonly problems: readonly NodeProblem[];
+  constructor(name: string, problems: readonly NodeProblem[]);
+}
+
+### build/graph-runner/runner.d.ts#GraphRun
+export interface GraphRun {
+  readonly plan: ServicePlan;
+  readonly state: GraphState;
+  readonly started: Promise<void>;
+  readonly done: Promise<number>;
+  value(id: string): unknown;
+  health(id: string): NodeReport | null;
+  stop(cause?: string): Promise<number>;
+}
+
+### build/graph-runner/runner.d.ts#NodeError
+export declare class NodeError extends Error {
+  override readonly name = "NodeError";
+  readonly node: string;
+  readonly step: NodeStep;
+  constructor(node: string, step: NodeStep, cause: unknown);
+}
+
+### build/graph-runner/runner.d.ts#RunGraphOptions
+export interface RunGraphOptions {
+  readonly types: TypeRegistry | readonly NodeType[];
+  readonly handlers?: Readonly<Record<string, NodeHandler>> | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly clock?: Clock | undefined;
+  readonly random?: (() => number) | undefined;
+  readonly logger?: Logger | undefined;
+  readonly process?: ProcessPort | undefined;
+  readonly telemetry?: false | TelemetryOptions | undefined;
+  readonly graphTelemetry?: GraphTelemetry | undefined;
+  readonly onRecord?: ((record: GraphRecord) => void) | undefined;
+}
+
+### build/graph-runner/runner.d.ts#RunnableGraph
+export type RunnableGraph = Pick<ServiceGraph, "format" | "name" | "nodes"> & {
+  readonly shutdown?: Partial<ServiceDescription["shutdown"]> | undefined;
+};
+
+### build/graph-runner/runner.d.ts#runGraph
+export declare const runGraph: (graph: RunnableGraph, options: RunGraphOptions) => GraphRun;
+
+### build/graph-runner/telemetry.d.ts#GraphTelemetryOptions
+export interface GraphTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/graph-runner/telemetry.d.ts#NODE_STEP_BOUNDS
+export declare const NODE_STEP_BOUNDS: readonly number[];
+
+### build/graph-runner/telemetry.d.ts#graphTelemetry
+export declare const graphTelemetry: (options?: GraphTelemetryOptions) => GraphTelemetry;
 
 ### build/graph-runner/types.d.ts#Admission
 export type Admission = {

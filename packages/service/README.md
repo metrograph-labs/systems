@@ -251,6 +251,12 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
 - **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
 - **The plan.** `planGraph` gives the layers of the start as data. Each edge goes from a lower layer to a higher layer. The plan also has the caps and the restart rule of each node, and the most time of the start and of the stop.
+- **The start.** `runGraph(graph, { types, handlers })` does `create`, then `start`, then `open` for each node. The nodes of one layer go at one time. A server listens at `open`, thus no early request finds a path without its route.
+- **The stop.** An exit signal or `run.stop()` starts `close`, `drain` and `stop`, from the last layer to the first. A client closes after each node that uses it.
+- **The caps.** Each step of a node has its own cap. A slow node uses only its own cap, and the step then counts as `late`. The defaults come from the role of the type, in `ROLE_CAPS`.
+- **A failure.** A node that does not start stops each node that started. `run.started` rejects with the node and the step, and the exit code is 1.
+- **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
+- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ## Workers and queues

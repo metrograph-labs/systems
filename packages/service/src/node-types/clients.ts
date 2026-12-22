@@ -2,7 +2,6 @@
 // checks. One adapter makes each type, because each client has the one shape of `client/core.ts`. A driver loads when its
 // client connects, thus a program that uses one type loads one driver.
 
-import { isRecord } from "@mark1russell7/optional/read";
 import type { JsonSchema } from "@mark1russell7/optional/schema";
 import type { CallContext } from "../call-context.ts";
 import type { CheckOptions, Client, ClientJoin, ClientKnobs, ClientSpec } from "../client/core.ts";
@@ -22,6 +21,7 @@ import type { RedisClient, RedisClientOptions, RedisClientSpec, RedisKnobs } fro
 import { redisClient, specProblems as redisProblems } from "../redis/client.ts";
 import type { WsClient, WsClientOptions, WsClientSpec, WsKnobs } from "../websocket/client.ts";
 import { specProblems as wsProblems, wsClient } from "../websocket/client.ts";
+import { mapSecrets } from "../graph-runner/secrets.ts";
 import type { NodeCheck, NodeType, SecretReference, SlotSpec } from "../graph-runner/types.ts";
 import { defineType, EXTENT_SCHEMA, QUANTITY_SCHEMA, SECRET_SCHEMA } from "../graph-runner/types.ts";
 
@@ -139,16 +139,8 @@ const configSchema = (
   additionalProperties: false,
 });
 
-const isReference = (value: unknown): value is SecretReference =>
-  isRecord(value) && typeof value["env"] === "string" && Object.keys(value).length === 1;
-
 /** This function gives a config with a mark in place of each secret reference, for the rules of the spec: a rule reads no secret. */
-const unresolved = (value: unknown): unknown => {
-  if (isReference(value)) return "secret";
-  if (Array.isArray(value)) return value.map(unresolved);
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, unresolved(each)]));
-  return value;
-};
+const unresolved = <T>(config: T): T => mapSecrets(config, () => "secret");
 
 /** This function gives the spec of a client from its config with the values of its secrets. */
 const specOf = <Spec>(config: { readonly system?: string | null | undefined; readonly checks: ClientChecks }): Spec => {
@@ -179,7 +171,7 @@ const clientType = <Spec extends ClientSpec<ClientKnobs>, Value extends Client<n
     description: parts.description,
     provides: [parts.kind],
     config: configSchema(parts.knobs, parts.steps ?? CLIENT_STEPS, parts.fields, parts.required ?? []),
-    problems: (config, id) => parts.problems(id, specOf<Spec>(unresolved(config) as ClientConfig<Spec>)),
+    problems: (config, id) => parts.problems(id, specOf<Spec>(unresolved(config))),
     create: ({ id, config, clock, random, secrets }) => parts.make(id, specOf<Spec>(secrets(config)), { clock, random }),
     start: ({ id, value, signal, callContext }) => value.handle.connect(signal, { name: id, callContext }),
     stop: ({ value }) => value.handle.close(),
