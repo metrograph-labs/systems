@@ -175,10 +175,10 @@ importers:
         version: 3.1.0
       '@mark1russell7/api-report':
         specifier: ^0.5.0
-        version: 0.5.36
+        version: 0.5.40
       '@mark1russell7/conventions':
-        specifier: ^0.66.0
-        version: 0.66.0
+        specifier: ^0.70.1
+        version: 0.70.1
       '@mark1russell7/cue':
         specifier: ^2.1.5
         version: 2.1.5
@@ -187,7 +187,7 @@ importers:
         version: 0.12.0
       '@mark1russell7/template-cli':
         specifier: ^0.1.2
-        version: 0.1.16
+        version: 0.1.18
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -671,7 +671,7 @@ importers:
         version: 2.1.5
       '@mark1russell7/site-pages':
         specifier: ^0.9.0
-        version: 0.9.3(@types/react@19.3.0)(react@19.3.1)
+        version: 0.9.9(@types/react@19.3.0)(react@19.3.1)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -1589,8 +1589,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/api-report@0.5.36':
-    resolution: {integrity: sha512-e0VWhlqcXn3iH8SzfB15cjT4D6Ro4NW+tdriXb+9u1Atqr4MR7v9VtwbCFVABGiYKLZL5kDORqfXTW5Jp9DrJg==}
+  '@mark1russell7/api-report@0.5.40':
+    resolution: {integrity: sha512-ZQEdqdpR10+Y0foEaLdVoyrs0EWZRDFsaLIX+1tfpWwbzj7ULmsFVZXGEZ8WvLFtSbn4V9JyuiCj+6WvVePwrw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1609,8 +1609,8 @@ packages:
     resolution: {integrity: sha512-s2DyC8i8JhP0Ue6oG+dLUHrjwvUjz+UQrrSIViLkDdU0t+LhLChLrkRpcwr/eof62ffOSPXifLVYuzM7alEEPw==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.66.0':
-    resolution: {integrity: sha512-a4SuhSqwV9SbD28+EXKYwvS6tpXviGpNsHkVC7fHCOfVpMdeXCnESGoBELFQK9Q0fQvnOMGPuYXxfNJCYmkDSA==}
+  '@mark1russell7/conventions@0.70.1':
+    resolution: {integrity: sha512-JCVESbn7PTBB8ZLl4Enn/Eyyynh+ojjkRMxb41T0c+6O2PNlRPSnQ2Aq5geW3mA5LkOD8Ti9wjZJ862wAWDThw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1848,8 +1848,8 @@ packages:
       ltx:
         optional: true
 
-  '@mark1russell7/site-pages@0.9.3':
-    resolution: {integrity: sha512-gwo2zxCUDB7gQtXfGDrulxbzbFYfkVCKOsuKx4tyUQFmU3kH9ygC6J8V/vlR6W2VXdHXIjQ3HD0/50QIDKuIeg==}
+  '@mark1russell7/site-pages@0.9.9':
+    resolution: {integrity: sha512-eg8XaBdlVTlYPEWW0p4podKt9HCR3qIPL3hedkAS6pzBbPiVGP3gYBp0SD0DHUF3XJFVioqv7i6ivUdtOoZ5Hg==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -1866,8 +1866,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/template-cli@0.1.16':
-    resolution: {integrity: sha512-kb2xlT7NsnXQFHxumrcjdOQ9h2DF1B3EsgaTRj+Jhu065mUj2i6HbzvSY8wTjes6LdEY225PtOX47dZz970d2w==}
+  '@mark1russell7/template-cli@0.1.18':
+    resolution: {integrity: sha512-dFltiepqFAoaK5gOKtUM6ACQV35q0DL5qRcmSyAkDlT256IqGtrKWMYb2abwvWw1LiBCAUuZA8qiRlhxJMOUqg==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -1879,8 +1879,8 @@ packages:
     resolution: {integrity: sha512-U8yHa7xHpvb//aLjTyowHF4hksms/VKGyDKsyj+2sQcmFZWEUfluUilbhVsj7TxruMb/yv8tp65TtU8ZFAWgbw==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/text@0.0.35':
-    resolution: {integrity: sha512-x6vrJCnxFwesvCGyQGyx0V4Wqcv+fJwSPx9578vIBb+BZo6JDJo5zl5vzWWC0O92lWN166DMHG8d5MCQS8x9mw==}
+  '@mark1russell7/text@0.0.40':
+    resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.6':
@@ -2799,6 +2799,11 @@ packages:
     resolution: {integrity: sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw==}
     engines: {node: '>= 0.6'}
 
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
   am-i-vibing@0.5.0:
     resolution: {integrity: sha512-KLcsDhqf1XRrJmJr+9I/C0EX2K+sGrAGZFgkmd84c8TJO9zJBu+/kFInjazu1KfJWFhWDKdRWkpBzEs7s35DVA==}
     hasBin: true
@@ -3206,6 +3211,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -5583,9 +5589,9 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/api-report@0.5.36':
+  '@mark1russell7/api-report@0.5.40':
     dependencies:
-      '@mark1russell7/conventions': 0.66.0
+      '@mark1russell7/conventions': 0.70.1
 
   '@mark1russell7/code-shape@0.0.2': {}
 
@@ -5612,10 +5618,11 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.66.0':
+  '@mark1russell7/conventions@0.70.1':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
-      '@mark1russell7/text': 0.0.35
+      '@mark1russell7/text': 0.0.40
+      acorn: 8.19.2
       yaml: 2.9.1
 
   '@mark1russell7/cue@2.1.5': {}
@@ -5739,12 +5746,12 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       fast-check: 4.10.2
 
-  '@mark1russell7/site-pages@0.9.3(@types/react@19.3.0)(react@19.3.1)':
+  '@mark1russell7/site-pages@0.9.9(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@mark1russell7/files': 0.0.13
       '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.42
-      '@mark1russell7/text': 0.0.35
+      '@mark1russell7/text': 0.0.40
     optionalDependencies:
       '@types/react': 19.3.0
       react: 19.3.1
@@ -5754,7 +5761,7 @@ snapshots:
       '@mark1russell7/files': 0.0.13
       typescript: 6.0.3
 
-  '@mark1russell7/template-cli@0.1.16':
+  '@mark1russell7/template-cli@0.1.18':
     dependencies:
       '@clack/prompts': 1.8.1
 
@@ -5762,7 +5769,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.28': {}
 
-  '@mark1russell7/text@0.0.35': {}
+  '@mark1russell7/text@0.0.40': {}
 
   '@mark1russell7/text@0.0.6': {}
 
@@ -6599,6 +6606,8 @@ snapshots:
     dependencies:
       mime-types: 2.1.35
       negotiator: 0.6.3
+
+  acorn@8.19.2: {}
 
   am-i-vibing@0.5.0:
     dependencies:
