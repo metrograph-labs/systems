@@ -53,6 +53,7 @@
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
     "./handover": "./src/handover.ts",
+    "./authority": "./src/authority.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -128,6 +129,7 @@
     "@mark1russell7/cue": "^2.1.5",
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/rigor-chaos": "^0.3.2",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
@@ -246,6 +248,10 @@
       "./handover": {
         "types": "./build/handover.d.ts",
         "default": "./build/handover.js"
+      },
+      "./authority": {
+        "types": "./build/authority.d.ts",
+        "default": "./build/authority.js"
       },
       "./package.json": "./package.json"
     }

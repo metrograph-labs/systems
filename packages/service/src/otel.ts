@@ -19,6 +19,9 @@
 // The spans of the calls and of the rounds use the span helpers of otel-ts (entry `/spans`). `callContext` gives a SERVER
 // span to each request of the HTTP transport, and a CLIENT span to each call of the HTTP client. `tracedRound` gives
 // each round of a loop a span in a new trace, with a link to its cause. Each job of the round is a child of that span.
+//
+// `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
+// `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
@@ -33,6 +36,8 @@ export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, Incom
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType, loopMetrics } from "./loop-metrics.ts";
+export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
+export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {
