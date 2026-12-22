@@ -3453,6 +3453,14 @@ The table gives the median of each arm. For the two blackhole cells, each median
 
 One set of cells runs on kernels that differ only in HZ, then on two kernel versions. The algebra predicts each band before the run. This is the first direct test of the jiffy terms. The machine documents then name a kernel version.
 
+The cells, their predictions and their check are ready from 2026-12-22: [the jiffy terms](S7.md#the-jiffy-terms-sys-82). The bands of T01 have a large common part at the three values of HZ, thus two new cells `HZ.` hold the direct test. The catalog did not load at HZ 100 before this change.
+
+What is left:
+
+1. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
+2. A second kernel: its version and its checksum from kernel.org in `packages/harness/vm/linux.json` on a branch, then the same three starts.
+3. The name of the kernel versions in the machine documents, after the two reads.
+
 ### SYS-83 · A power-off: the writes in the page cache
 
 - **Status:** later
@@ -3567,7 +3575,7 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 
 | Pacing | Cells | What the cell gives | Effect of the pacing |
 | --- | --- | --- | --- |
-| One request | 358 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
+| One request | 367 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
 | One gap | 64 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 73 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |

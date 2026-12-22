@@ -9,6 +9,7 @@ import { T01_GRPC } from "./grpc/t01.ts";
 import { T02_GRPC } from "./grpc/t02.ts";
 import { T03_GRPC } from "./grpc/t03.ts";
 import { HTTP_CAL_CELLS, HTTP_HARNESS_CELLS } from "./http/cells.ts";
+import { HZ_CELLS } from "./hz.ts";
 import { ACKS_CELLS } from "./kafka/acks.ts";
 import { PAUSE_CELLS } from "./kafka/pause.ts";
 import { FABRIC_CELLS } from "./fabric.ts";
@@ -67,7 +68,7 @@ export interface Subjects {
  * (O29 and O30) and of a pool at its limit come next. The cells of the accept queue, of the port
  * range, of conntrack and of the routed fabric are after them. The retry count of T14 (O08) follows. The recovery
  * drills follow, then the open-loop cells and the cells of the border of a stable system. The ladder
- * follows them, and the cells of the memory controller of a cgroup are last.
+ * follows them, then the cells of the memory controller of a cgroup and of the jiffy terms. The egress cells are last.
  */
 export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
   const subjects: Subjects = { procedures: PROCEDURES, ...given };
@@ -118,6 +119,7 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...BORDER_CELLS,
     ...LADDER_CELLS,
     ...MEMORY_CELLS,
+    ...HZ_CELLS,
     ...EGRESS_CELLS,
   ];
 };
