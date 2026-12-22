@@ -22,6 +22,7 @@ on:
       - ".github/workflows/fabric.yml"
       - "packages/harness/src/fabric.ts"
       - "packages/harness/src/fabric-tier.ts"
+      - "packages/harness/src/lan.ts"
       - "packages/harness/src/fabric-tier.test.ts"
       - "packages/harness/image/native/src/bin/inject.rs"
 
@@ -56,6 +57,7 @@ jobs:
             .github/workflows/fabric.yml
             packages/harness/src/fabric.ts
             packages/harness/src/fabric-tier.ts
+            packages/harness/src/lan.ts
             packages/harness/src/fabric-tier.test.ts
             packages/harness/image/native/src/bin/inject.rs
 
@@ -74,7 +76,7 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # The same version and checksum as the routers of the cells of layer E3 (cells.yml)
       - name: The pinned containerlab
         run: |

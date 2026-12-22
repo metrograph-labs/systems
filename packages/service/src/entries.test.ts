@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import * as admissionEntry from "./admission.ts";
 import * as authorityEntry from "./authority.ts";
 import * as backoffEntry from "./backoff.ts";
 import { retrySchedule } from "./client/core.ts";
@@ -112,7 +113,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -628,9 +629,9 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
   it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
-    // the metrics of an arbiter take only the types of the entry /authority
+    // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -645,6 +646,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "LOOP_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
+      "admissionMetrics",
       "authorityMetrics",
       "callContext",
       "currentScope",
@@ -657,6 +659,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "scopeHeaders",
       "traceIds",
       "traceOf",
+      "tracedAdmission",
       "tracedAuthorityLog",
       "tracedCallContext",
       "tracedRound",
@@ -804,6 +807,27 @@ describe("the authority entry: a client in a browser can import it", () => {
     };
     expect(manifest.exports["./authority"]).toBe("./src/authority.ts");
     expect(manifest.publishConfig.exports["./authority"]).toEqual({ types: "./build/authority.d.ts", default: "./build/authority.js" });
+  });
+});
+
+describe("the admission entry: a client in a browser can import it", () => {
+  it("loads only the clock of the algebra: no node: module, no zod, no part of the arbiter and no API of OpenTelemetry", () => {
+    expect(reach("admission.ts")).toEqual({ files: ["admission.ts", "clock.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("admission.ts")).toEqual([]);
+  });
+
+  it("gives the admission and its two helpers, and the root gives none of them", () => {
+    expect(Object.keys(admissionEntry).sort()).toEqual(["openAdmission", "runAdmitted", "wholeCost"]);
+    for (const name of Object.keys(admissionEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./admission"]).toBe("./src/admission.ts");
+    expect(manifest.publishConfig.exports["./admission"]).toEqual({ types: "./build/admission.d.ts", default: "./build/admission.js" });
   });
 });
 

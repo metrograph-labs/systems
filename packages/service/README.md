@@ -680,6 +680,42 @@ const holder = grantInbox("host-a");
 if (granted.ok) holder.offer(granted.frame);
 ```
 
+## A lease for each request
+
+`@mark1russell7/service/admission` gives each request a lease of its cost before the request operates. A service past its knee then refuses work, and the time of the admitted requests stays flat. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/admission` | `openAdmission`, `runAdmitted`, `wholeCost` and the types `AdmissionSpec`, `Admission`, `Admitted`, `Shed`, `ShedReason`, `AdmissionReading`, `AdmissionRecord` |
+| `@mark1russell7/service/otel` | `admissionMetrics`, `tracedAdmission` |
+
+```ts
+import { openAdmission, runAdmitted, wholeCost } from "@mark1russell7/service/admission";
+import { admissionMetrics, tracedAdmission } from "@mark1russell7/service/otel";
+
+const meters = admissionMetrics();
+const plain = openAdmission({
+  name: "api",
+  size: { "memory.mib": 512, "loop.ms": 50, connections: 200 },
+  queue: { length: 20, wait: 250 },
+  record: meters.record,
+});
+meters.observe(plain);
+const admission = tracedAdmission(plain);
+
+const answer = await runAdmitted(admission, wholeCost(costOf(request)), () => handle(request), { signal });
+if (!answer.ok) reply(503, { reason: answer.reason, resource: answer.resource });
+```
+
+- **The cost is an input.** `costOf` is your function. It can be a law of the cost over the size of a request, from a measurement. A lease needs whole amounts, thus `wholeCost` rounds each amount up.
+- **The size.** For memory and connections, an amount is what the service has. For CPU time and event-loop time, an amount is the largest admitted work that is not complete. With 1 event loop and 50 ms, 50 ms of work or less is in front of a request at its admission.
+- **The queue has a bound.** The queue has a length and a longest wait. It is first in, first out: a large request at its head holds back the small requests behind it.
+- **The refusal tells why.** The reason is `too-large`, `queue-full`, `timeout`, `aborted` or `closed`. The refusal names the resource that has no room.
+- **The scale signal.** `reading().waiting` and the metric `admission.queue.length` give the length of the queue. Add an instance when the queue stays above 0.
+- **A change of the size.** `resize` takes a new size, for example after a grant of an arbiter. The leases that exist stay.
+- **The drain.** `close` refuses each request that waits and each new request.
+- **Your function gives the cost back.** `runAdmitted` does this for you. With `take`, call `release` in a `finally` block.
+
 ## The guard against a false removal
 
 `@mark1russell7/service/removal` removes a service only when two views agree: the report from its inside, and the checks of its callers from the outside. One check from one place can be wrong. For example, a readiness check that reads a shared dependency fails on each replica at the same time. The root of the package does not give its functions.

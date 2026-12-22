@@ -4165,6 +4165,8 @@ No run is outside its schedule, thus no send was more than 50 ms late. The earli
 
 From this change, the line of an open-loop cell has the load verdict. Its latency has the p50, the p95, the p99 and the maximum of the arrivals of the counted runs, by the nearest rank. The budgets read 5 or more of these nights.
 
+**The ladder as a file.** `ladders/tenants.json` is the ladder of the reference service in the format `rigor-ladder/1`. Each rung has its limit of failed requests, and each rung with recovery drills also has their budgets. The value comes from `packages/cells/src/tenant-ladder.ts`, and a test holds the file equal to it. Thus a reader outside of this repository knows the rungs and the cells that hold them, with no code.
+
 ### SYS-104 · Remove the override of the service when the client release ships
 
 - **Status:** blocked
@@ -5715,6 +5717,25 @@ The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no me
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
 
 The test: a property test on random pairs of graphs. After the change, the running graph equals the new graph, and no node outside the difference restarted.
+
+### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
+
+- **Status:** in progress
+- **Area:** server stack
+- **Depends on:** SYS-166
+- **Started:** 2026-12-22
+- **Shipped:**
+- **Links:**
+
+A request takes a lease of its cost before it operates. The resources are whole amounts, for example CPU time, memory, event-loop time and connections. A request that does not fit waits in a queue with a bound, or gets a refusal that tells why. The length of the queue is the signal to add an instance.
+
+The test: on a fake clock, the 99th percentile of the admitted requests stays under one limit at 1.5, 2 and 4 times the capacity. The same service with no leases fails that limit.
+
+Not built yet:
+
+- A timed run in CI on a real server past its knee, with the costs from the laws of `@mark1russell7/capacity`.
+- A speed gate on the time of one lease, in `@mark1russell7/rigor-bench`. The limit is a small number of microseconds.
+- The admission as an option of the HTTP edge of the service, with the status 503.
 
 ## Decisions for Mark
 

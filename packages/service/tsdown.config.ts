@@ -12,7 +12,7 @@ export default defineConfig({
   // only when it connects, the gRPC client, which loads @grpc/grpc-js only when it connects, the ports of a page (fetch, the WebSocket of the browser, the lifecycle of the page), the timers without node: or zod, the channels on the clock, which load only collections, the slices of long work, which load only the clock,
   // the edge of a service in Node (node:http and node:net only), the files of a folder for that edge (node:fs, node:path and files), the keyed limiter, which loads only quantity,
   // the drain rules as data, which load no module, the host of a program in Node, which uses only node: built-ins, the trace ids, which load only @opentelemetry/api and the context entry of otel-ts, the scopes, which load only the clock, the loop core, which loads only quantity and the clock, the diagnosis port and the fallback runner, which load the same two, the handover of ports, which loads only node:net and the clock,
-  // the arbiter of a lease, which loads only the clock, the service as a graph, which loads no other package,
+  // the arbiter of a lease and the lease of a request, which load only the clock, the service as a graph, which loads no other package,
   // the guard against a false removal, which loads only quantity and the clock, and the canary, which adds rigor-statistics
   entry: [
     "src/index.ts",
@@ -42,6 +42,7 @@ export default defineConfig({
     "src/fallback.ts",
     "src/handover.ts",
     "src/authority.ts",
+    "src/admission.ts",
     "src/graph.ts",
     "src/removal.ts",
     "src/canary.ts",
