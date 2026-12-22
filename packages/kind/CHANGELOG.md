@@ -1,5 +1,13 @@
 # @mark1russell7/kind
 
+## 0.15.3
+
+### Patch Changes
+
+- 6259c0b: The package uses `testcontainers` 12.2.2.
+- Updated dependencies [6259c0b]
+  - @mark1russell7/harness@0.16.37
+
 ## 0.15.2
 
 ### Patch Changes
