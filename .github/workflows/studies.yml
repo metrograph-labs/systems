@@ -4,6 +4,7 @@
 # studies of the week, and it starts the workflow of each one: Kind for refresh-kind, refresh-mesh and
 # refresh-pulsar, and Cells for refresh-r3. Each study operates again each 28 days, inside its age limit of 30
 # days. The job export of the started run writes the new copy, and it uploads the copy as the artifact refresh.
+# The same job then opens the pull request of the copy.
 #
 # Start one study by hand with this command.
 #   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh

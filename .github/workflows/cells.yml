@@ -34,6 +34,7 @@
 # There are 4 rounds, thus each study operates again each 28 days, inside its age limit of 30 days.
 # The file packages/cells/src/refresh.ts gives the studies of each round. Then the job export writes
 # the new copy of each study of the round, and it uploads the copies as the artifact refresh.
+# The same job then opens the pull request of the copies.
 # Start a round by hand with this command.
 #   gh workflow run cells.yml -R metrograph-labs/systems -f selection=refresh-2 -f shards=8
 # The workflow Studies starts the selection refresh-r3 on 20 shards: the queue R3 (own-refresh.ts).
