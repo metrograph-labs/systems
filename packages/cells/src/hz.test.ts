@@ -1,3 +1,4 @@
+import type { KernelRecord, Run } from "@mark1russell7/harness";
 import { describe, expect, it } from "vitest";
 import { ALL } from "./all.ts";
 import { BorderError, CELLS, cellsAt, DESIGN_HZ, HZ, predict, REFUSED } from "./catalog.ts";
@@ -25,6 +26,29 @@ const armOf = (hz: number, from = hz): HzArm => {
   return { kernel: KERNEL, hz, times: { "HZ.5": times(5), "HZ.6": times(6) } };
 };
 const ARMS = HZ_ARMS.map((hz) => armOf(hz));
+
+/** This function gives a run whose keepalive closes the connection `seconds` after the last segment, with `lost` records. */
+const runOf = (seconds: number, lost = 0): Run => {
+  const start = 1e12;
+  const local = "10.0.0.2:40000";
+  const kernel = (ev: string, mono: number, more: Partial<KernelRecord> = {}): KernelRecord => ({ ev, mono, cookie: 7, netns: 1, src: local, dst: "10.0.0.3:6379", err: 0, ...more });
+  const end = start + seconds * 1e9;
+  return {
+    environment: 0,
+    index: 0,
+    events: [
+      { ev: "connected", t: start - 2e6, local },
+      { ev: "sent", t: start - 1e6 },
+      { ev: "ready", t: start },
+      { ev: "error", t: end + 1e5, errno: "ETIMEDOUT" },
+    ],
+    fault: { t0: start + 1e8, t1: start + 2e8 },
+    kernel: [kernel("rx", start), kernel("probe", end - 1e9, { what: "keepalive" }), kernel("error", end, { err: 110 })],
+    netns: 1,
+    targetNetns: 2,
+    lost,
+  };
+};
 
 describe("the cells of the jiffy terms", () => {
   it("are in the list of all cells, as an idle blackhole with one probe", () => {
@@ -94,6 +118,18 @@ describe("the comparison of the arms", () => {
     expect(hzArmOf([record(100)])).toEqual({ kernel: KERNEL, hz: 100, times: { "HZ.5": [], "HZ.6": [] } });
     expect(() => hzArmOf([record(100), record(250)])).toThrow("an arm has one kernel and one HZ, not 6.18.60 and 100, 250");
     expect(() => hzArmOf([])).toThrow("not no kernel and no HZ");
+  });
+});
+
+describe("the times of an arm", () => {
+  it("come from the counted runs of each cell, with no time of a void run", () => {
+    const record = (index: number, runs: readonly Run[]) => ({ format: "loom.cell-record/1", cell: HZ_CELLS[index]!, manifests: [{ kernel: KERNEL, substrate: { hz: 100 } as never }], runs });
+    const { times } = hzArmOf([record(0, [runOf(6.08), runOf(9, 3), runOf(6.12)]), record(1, [runOf(7.5)])]);
+    expect(times["HZ.5"]).toHaveLength(2);
+    expect(times["HZ.5"][0]).toBeCloseTo(6.08, 6);
+    expect(times["HZ.5"][1]).toBeCloseTo(6.12, 6);
+    expect(times["HZ.6"]).toHaveLength(1);
+    expect(times["HZ.6"][0]).toBeCloseTo(7.5, 6);
   });
 });
 
