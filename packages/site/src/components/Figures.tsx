@@ -5,7 +5,7 @@
  * These components have no state. The site renders them to HTML when it builds, and they need no script.
  */
 import type { ReactElement } from "react";
-import { dayOf, fieldOf, linuxOf, outcomeOf, readOf, workflowRunsOf, type Stat, type StudyName } from "../lib/figures.ts";
+import { dayOf, fieldOf, isFromCi, linuxOf, outcomeOf, readOf, workflowRunsOf, type Stat, type StudyName } from "../lib/figures.ts";
 
 /** The page of a run of CI, by its id. */
 const RUN = "https://github.com/metrograph-labs/systems/actions/runs/";
@@ -38,6 +38,16 @@ export function CiRuns(props: { readonly of: StudyName }): ReactElement {
           <a href={`${RUN}${id}`}>{id}</a>
         </span>
       ))}
+    </>
+  );
+}
+
+/** This component tells where the runs of a page operated: the runners of GitHub with the runs of CI, or the lab machine. */
+export function Origin(props: { readonly of: StudyName }): ReactElement {
+  if (!isFromCi(props.of)) return <>one lab machine</>;
+  return (
+    <>
+      the hosted runners of GitHub, in the run <CiRuns of={props.of} />
     </>
   );
 }

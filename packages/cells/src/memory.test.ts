@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ALL } from "./all.ts";
 import { HZ } from "./catalog.ts";
 import { EGRESS_CELLS } from "./egress.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 import { BASE_MOST, growthTime, MEMORY_CELLS, MEMORY_SPECS, victimOf } from "./memory.ts";
 
 const PAGE = 4096;
@@ -37,7 +38,8 @@ const oomOf = (plan: string): MemoryOomPrediction => {
 describe("the cells of the memory controller", () => {
   it("comes before the egress cells at the end of the catalog, four counted runs and one cell at a time, on an idle client", () => {
     expect(MEMORY_CELLS).toHaveLength(5);
-    expect(ALL.slice(-(MEMORY_CELLS.length + EGRESS_CELLS.length), -EGRESS_CELLS.length)).toEqual(MEMORY_CELLS);
+    const after = EGRESS_CELLS.length + STAGE_0_CELLS.length;
+    expect(ALL.slice(-(MEMORY_CELLS.length + after), -after)).toEqual(MEMORY_CELLS);
     for (const cell of MEMORY_CELLS) {
       expect(cell.runs).toBe(4);
       expect(cell.concurrency).toBe(1);

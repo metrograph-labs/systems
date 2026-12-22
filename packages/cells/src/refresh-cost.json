@@ -526,5 +526,16 @@
    "T01.random.16 server idle, fin": 130,
    "T01.random.2 server in flight, fin": 130
   }
+ },
+ "planned": {
+  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup",
+  "seconds": {
+   "CAL stage 0, reset on the next send ×1": 130,
+   "CAL stage 0, reset on the next send ×4": 60,
+   "CAL stage 0, reset on the next send ×8": 60,
+   "CAL stage 0, scaled keepalive ×1": 750,
+   "CAL stage 0, scaled keepalive ×4": 300,
+   "CAL stage 0, scaled keepalive ×8": 200
+  }
  }
 }

@@ -1,10 +1,10 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
-import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, NOT_STAMPED, newestSeriesFile, runOf, siteDataStamps, stampOfPage, versionsIn } from "./stamps.ts";
+import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, NOT_STAMPED, newestSeriesFile, runOf, siteDataStamps, stampOfPage, versionsIn, waitingPages } from "./stamps.ts";
 
 const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 const RESULTS = fileURLToPath(new URL("../content/docs/results/", import.meta.url));
@@ -76,18 +76,40 @@ describe("the stamps of the site", () => {
   });
 
   it("stamps the home page with the data file that its lab reads", () => {
-    const lab = readFileSync(fileURLToPath(new URL("../components/DetectionLab.tsx", import.meta.url)), "utf8");
-    expect(lab).toContain(`"../data/${HOME_LAB_FILE}"`);
+    const runs = readFileSync(fileURLToPath(new URL("./detection-runs.ts", import.meta.url)), "utf8");
+    expect(runs).toContain(`"../data/${HOME_LAB_FILE}"`);
     expect(stamps.pages.map((page) => page.page)).toContain("index.html");
-    // the runs of the lab machine have no limit: the stamp says why, and it gives their age
-    expect(renderDataStamp(homeStamp(DATA))).toContain("thus no current run can reproduce them.");
-    expect(renderDataStamp(homeStamp(DATA))).not.toContain("The age limit of this data");
     expect(homeStamp(DATA).runs.map((run) => run.id)).toEqual([HOME_LAB_FILE]);
+    // a round of the refresh operates these runs again, thus the home page and the lab have the limit of their study
+    for (const id of ["index.html", "lab/detection/index.html"]) expect(stamps.pages.find((page) => page.page === id), id).toMatchObject({ limit: { days: 30 } });
+    expect(renderDataStamp(homeStamp(DATA))).toContain("The age limit of this data");
   });
 
   it("names only the lab on the home page, which also shows other studies", () => {
-    expect(homeStampHtml(DATA)).toContain("The runs of this lab are a fixed study");
+    expect(homeStampHtml(DATA)).toContain("The runs of this lab are a study of redis 7.4");
     expect(homeStampHtml(DATA)).not.toContain("this page");
+  });
+
+  it("gives a page of the lab machine its limit with the first copy of its study from a runner", () => {
+    const folder = mkdtempSync(join(tmpdir(), "stamps-"));
+    const ageOf = (id: string) => stampOfPage(folder, id);
+    try {
+      cpSync(DATA, folder, { recursive: true });
+      for (const name of readdirSync(folder).filter((each) => each.startsWith("calibration-"))) rmSync(join(folder, name));
+      const faults = JSON.parse(readFileSync(join(folder, HOME_LAB_FILE), "utf8")) as { cells: object[] };
+      const write = (cells: object[]): void => writeFileSync(join(folder, HOME_LAB_FILE), JSON.stringify({ ...faults, cells }));
+      write(faults.cells.map((cell) => ({ ...cell, timers: undefined })));
+      expect(waitingPages(folder)).toEqual(["results/calibration/index.html", "results/timers/index.html"]);
+      for (const id of ["results/calibration", "results/timers"]) expect(ageOf(id), id).toMatchObject({ runs: [{ id: "harness-2026-10-13.json" }], noLimit: {} });
+
+      write(faults.cells.map((cell) => ({ ...cell, timers: { firings: 1 } })));
+      for (const day of ["2027-01-06", "2027-02-03"]) writeFileSync(join(folder, `calibration-${day}.json`), JSON.stringify({ ranAt: day, target: "redis:7.4", kernel: "7.0.0" }));
+      expect(waitingPages(folder)).toEqual([]);
+      expect(ageOf("results/calibration")).toMatchObject({ runs: [{ id: "calibration-2027-02-03.json" }], limit: { days: 30 } });
+      expect(ageOf("results/timers")).toMatchObject({ runs: [{ id: HOME_LAB_FILE }], limit: { days: 30 } });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("names the study of a page in plain words", () => {

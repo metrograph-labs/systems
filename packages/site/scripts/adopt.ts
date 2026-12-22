@@ -26,4 +26,4 @@ const moves = moveCopies(SITE, copies, pagesOf([...REFRESHES, ...OWN_REFRESHES])
 const text = reportOf(moves);
 if (report === undefined) process.stdout.write(text);
 else writeFileSync(report, text);
-process.stdout.write(`${moves.length} copies, ${moves.filter((move) => move.from !== undefined).length} pages moved\n`);
+process.stdout.write(`${moves.length} copies, ${moves.filter((move) => move.from !== undefined || move.first === true).length} pages moved\n`);

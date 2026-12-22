@@ -2,16 +2,16 @@
  * The detection lab. The reader sets the timers of Linux and selects what the connection does when its
  * peer goes silent. The lab computes the timer that tells the client first, and when it fires. A harness
  * cell loads its own settings, and the lab then shows the measurements of that cell beside the prediction.
+ * The page gives the measured runs (`lib/detection-runs.ts`), thus the script of the page does not load a data file.
  */
 import { useMemo, useState, type ReactElement } from "react";
-import harness from "../data/harness-2026-10-08.json";
 import { duration } from "../lib/format.ts";
 import { LINUX_66, detection, keepalive, retransmission, type Knobs, type Situation } from "../model/linux.ts";
 import { Readout, type View } from "./Frame.tsx";
 import Legend from "./Legend.tsx";
 import Strip from "./Strip.tsx";
 
-interface Preset {
+export interface Preset {
   readonly id: string;
   readonly label: string;
   readonly knobs: Knobs;
@@ -20,13 +20,36 @@ interface Preset {
   readonly cell: string | null;
 }
 
-const SCALED: Knobs = { ...LINUX_66, keepidle: 5000, keepintvl: 2000, keepcnt: 3, rtt: 1 };
-const PRESETS: readonly Preset[] = [
+/** This is a harness cell that the lab can show, with its counted runs. A run with no detection has no time. Each time is in seconds. */
+export interface MeasuredCell {
+  readonly name: string;
+  readonly runs: readonly { readonly environment: number; readonly elapsed: number | null }[];
+}
+
+/** These are the measured runs of the lab and the HZ of their kernel. The settings of each harness cell use that HZ. */
+export interface MeasuredRuns {
+  readonly hz: number;
+  readonly cells: readonly MeasuredCell[];
+}
+
+/** These are the T01 cells that the presets load, by the id of the preset. */
+export const LAB_CELLS = {
+  q1: "client idle, blackhole",
+  "q2-3": "client in flight, blackhole, tcp_retries2 = 3",
+  "q2-5": "client in flight, blackhole, tcp_retries2 = 5",
+  q3: "client in flight, freeze-process",
+} as const;
+
+/** This function gives the timers of the harness cells, scaled down so that a run takes seconds, at the HZ of the runs. */
+export const scaled = (hz: number): Knobs => ({ ...LINUX_66, keepidle: 5000, keepintvl: 2000, keepcnt: 3, rtt: 1, hz });
+
+/** This function gives the presets of the lab: the defaults of Linux, and each harness cell at the HZ of its runs. */
+export const presetsOf = (hz: number): readonly Preset[] => [
   { id: "linux", label: "Linux 6.6", knobs: LINUX_66, situation: "idle", cell: null },
-  { id: "q1", label: "Cell Q1", knobs: SCALED, situation: "idle", cell: "Q1 idle, black hole" },
-  { id: "q2-3", label: "Cell Q2, retries 3", knobs: { ...SCALED, retries: 3 }, situation: "in-flight", cell: "Q2 in flight, black hole, tcp_retries2 = 3" },
-  { id: "q2-5", label: "Cell Q2, retries 5", knobs: { ...SCALED, retries: 5 }, situation: "in-flight", cell: "Q2 in flight, black hole, tcp_retries2 = 5" },
-  { id: "q3", label: "Cell Q3", knobs: { ...SCALED, retries: 3 }, situation: "frozen", cell: "Q3 in flight, frozen process" },
+  { id: "q1", label: "Cell Q1", knobs: scaled(hz), situation: "idle", cell: LAB_CELLS.q1 },
+  { id: "q2-3", label: "Cell Q2, retries 3", knobs: { ...scaled(hz), retries: 3 }, situation: "in-flight", cell: LAB_CELLS["q2-3"] },
+  { id: "q2-5", label: "Cell Q2, retries 5", knobs: { ...scaled(hz), retries: 5 }, situation: "in-flight", cell: LAB_CELLS["q2-5"] },
+  { id: "q3", label: "Cell Q3", knobs: { ...scaled(hz), retries: 3 }, situation: "frozen", cell: LAB_CELLS.q3 },
 ];
 const SITUATIONS: ReadonlyArray<{ readonly id: Situation; readonly label: string }> = [
   { id: "idle", label: "Idle" },
@@ -39,11 +62,12 @@ const HZ = [100, 250, 300, 1000] as const;
 const toLog = (value: number, min: number, max: number): number => (100 * Math.log(value / min)) / Math.log(max / min);
 const fromLog = (step: number, min: number, max: number): number => min * (max / min) ** (step / 100);
 
-export default function DetectionLab(): ReactElement {
-  const [knobs, setKnobs] = useState<Knobs>(SCALED);
+export default function DetectionLab({ measured: study }: { readonly measured: MeasuredRuns }): ReactElement {
+  const presets = useMemo(() => presetsOf(study.hz), [study.hz]);
+  const [knobs, setKnobs] = useState<Knobs>(() => scaled(study.hz));
   const [situation, setSituation] = useState<Situation>("idle");
   const [keepaliveOn, setKeepaliveOn] = useState(true);
-  const [cell, setCell] = useState<string | null>("Q1 idle, black hole");
+  const [cell, setCell] = useState<string | null>(LAB_CELLS.q1);
   const [view, setView] = useState<View>("chart");
 
   const change = (next: Partial<Knobs>): void => {
@@ -58,7 +82,7 @@ export default function DetectionLab(): ReactElement {
   };
 
   const found = useMemo(() => detection(knobs, situation, keepaliveOn), [knobs, situation, keepaliveOn]);
-  const measured = harness.cells.find((c) => c.name === cell);
+  const measured = study.cells.find((c) => c.name === cell);
   const runs = (measured?.runs ?? []).flatMap((run, n) =>
     run.elapsed === null ? [] : [{ t: run.elapsed * 1000, row: 0, label: `Run ${n + 1}, environment ${run.environment + 1}` }],
   );
@@ -112,7 +136,7 @@ export default function DetectionLab(): ReactElement {
           <strong>When does the client know?</strong>
         </div>
         <div className="sy-row" role="group" aria-label="Presets">
-          {PRESETS.map((preset) => (
+          {presets.map((preset) => (
             <button key={preset.id} type="button" className="sy-button" aria-pressed={cell === preset.cell && preset.cell !== null} onClick={() => load(preset)}>
               {preset.label}
             </button>
