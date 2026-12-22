@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { dayText, localTime } from "./clock.ts";
 
@@ -57,6 +58,46 @@ describe("dayText", () => {
       }
     }
     expect(bad.slice(0, 5)).toEqual([]);
+  });
+
+  it("gives only the time with `date: false` and `clock: true`", () => {
+    const instant = at("2026-12-03T19:05:00Z");
+    expect(dayText(instant, { zone: NEW_YORK, clock: true, date: false })).toBe("2:05 PM");
+    expect(dayText(instant, { zone: "Asia/Tokyo", clock: true, date: false })).toBe("4:05 AM");
+    expect(dayText(at("2026-12-03T05:00:00Z"), { zone: NEW_YORK, clock: true, date: false })).toBe("12:00 AM");
+    // the year and the day of the week are parts of the day, so they go too
+    expect(dayText(instant, { zone: NEW_YORK, year: true, weekday: true, clock: true, date: false })).toBe("2:05 PM");
+    // with true or with no value, the text keeps the date
+    expect(dayText(instant, { zone: NEW_YORK, clock: true, date: true })).toBe("Dec 3, 2:05 PM");
+    expect(dayText(instant, { zone: NEW_YORK, clock: true, date: undefined })).toBe("Dec 3, 2:05 PM");
+  });
+
+  it("gives undefined for `date: false` with no clock, and for a bad zone or instant", () => {
+    const instant = at("2026-12-03T19:05:00Z");
+    expect(dayText(instant, { zone: NEW_YORK, date: false })).toBeUndefined();
+    expect(dayText(instant, { zone: NEW_YORK, year: true, weekday: true, clock: false, date: false })).toBeUndefined();
+    expect(dayText(instant, { zone: "Not/AZone", clock: true, date: false })).toBeUndefined();
+    expect(dayText(Number.NaN, { zone: "UTC", clock: true, date: false })).toBeUndefined();
+  });
+
+  it("gives with `date: false` the end of the text with the date, for each instant, zone and shape", () => {
+    const flag = fc.option(fc.boolean(), { nil: undefined });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: at("0001-01-02T00:00:00Z"), max: at("9999-12-30T00:00:00Z") }),
+        fc.constantFrom("UTC", NEW_YORK, "Europe/Berlin", "Asia/Kolkata", "Australia/Lord_Howe", "Pacific/Kiritimati"),
+        flag,
+        flag,
+        (instant, zone, year, weekday) => {
+          const full = dayText(instant, { zone, year, weekday, clock: true });
+          const time = dayText(instant, { zone, year, weekday, clock: true, date: false });
+          const day = dayText(instant, { zone, year, weekday });
+          expect(time).toMatch(/^(?:1[0-2]|[1-9]):[0-5][0-9] [AP]M$/);
+          expect(full).toBe(`${String(day)}, ${String(time)}`);
+        },
+      ),
+      { seed: 20261222, numRuns: 500 },
+    );
   });
 
   it("gives the day of localTime", () => {
