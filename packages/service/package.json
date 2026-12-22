@@ -54,6 +54,7 @@
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
     "./diagnosis": "./src/diagnosis.ts",
+    "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
     "./graph": "./src/graph.ts",
@@ -258,6 +259,10 @@
       "./diagnosis": {
         "types": "./build/diagnosis.d.ts",
         "default": "./build/diagnosis.js"
+      },
+      "./fallback": {
+        "types": "./build/fallback.d.ts",
+        "default": "./build/fallback.js"
       },
       "./handover": {
         "types": "./build/handover.d.ts",

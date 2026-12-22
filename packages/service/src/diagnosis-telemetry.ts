@@ -18,7 +18,8 @@ export interface DiagnosisTelemetry {
 /** These bounds of the buckets of `diagnosis.duration` are in milliseconds. */
 export const DIAGNOSIS_BOUNDS: readonly number[] = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000];
 
-const isContext = (value: unknown): value is Context => typeof (value as Partial<Context> | null | undefined)?.getValue === "function";
+/** This function tells if a value is a context of OpenTelemetry. The core keeps a trace as `unknown`. */
+export const isContext = (value: unknown): value is Context => typeof (value as Partial<Context> | null | undefined)?.getValue === "function";
 
 /**
  * This function makes the telemetry on a meter and a tracer.

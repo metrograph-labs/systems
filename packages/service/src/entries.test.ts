@@ -21,6 +21,7 @@ import * as limiterEntry from "./limiter.ts";
 import * as browserEntry from "./browser.ts";
 import * as canaryEntry from "./canary.ts";
 import * as diagnosisEntry from "./diagnosis.ts";
+import * as fallbackEntry from "./fallback.ts";
 import * as loopEntry from "./loop.ts";
 import * as removalEntry from "./removal.ts";
 import * as otelEntry from "./otel.ts";
@@ -111,7 +112,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "handover.ts", "authority.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -629,7 +630,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter take only the types of the entry /authority
     expect(reach("otel.ts")).toEqual({
-      files: ["authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -639,6 +640,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
       "DIAGNOSIS_BOUNDS",
+      "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
       "SERVICE_METER",
@@ -648,6 +650,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "currentScope",
       "diagnosisTelemetry",
       "errorTypeOf",
+      "fallbackTelemetry",
       "loopErrorType",
       "loopMetrics",
       "runScope",
@@ -744,6 +747,20 @@ describe("the diagnosis entry: a client in a browser can import it (SYS-139)", (
     };
     expect(manifest.exports["./diagnosis"]).toBe("./src/diagnosis.ts");
     expect(manifest.publishConfig.exports["./diagnosis"]).toEqual({ types: "./build/diagnosis.d.ts", default: "./build/diagnosis.js" });
+  });
+});
+
+describe("the fallback entry: a client in a browser can import it", () => {
+  it("loads only quantity and the clock of the algebra, and the root gives none of its names", () => {
+    expect(reach("fallback.ts")).toEqual({ files: ["clock.ts", "fallback.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(Object.keys(fallbackEntry).sort()).toEqual(["FALLBACK_MACHINE", "fallback"]);
+    for (const name of Object.keys(fallbackEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, { types: string; default: string }> } };
+    expect(manifest.exports["./fallback"]).toBe("./src/fallback.ts");
+    expect(manifest.publishConfig.exports["./fallback"]).toEqual({ types: "./build/fallback.d.ts", default: "./build/fallback.js" });
   });
 });
 

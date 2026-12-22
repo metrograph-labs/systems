@@ -1130,6 +1130,9 @@ type ClientSpan: build/call-context.d.ts#ClientSpan
 DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
 type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
+FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
+type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
+type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
 HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
@@ -1150,6 +1153,7 @@ callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
 diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
+fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
@@ -1229,6 +1233,17 @@ nullPort: build/diagnosis.d.ts#nullPort
 portCases: build/diagnosis.d.ts#portCases
 portProblems: build/diagnosis.d.ts#portProblems
 verdictProblem: build/diagnosis.d.ts#verdictProblem
+
+## ./fallback (build/fallback.d.ts): names
+
+FALLBACK_MACHINE: build/fallback.d.ts#FALLBACK_MACHINE
+FallbackOptions: build/fallback.d.ts#FallbackOptions
+FallbackPath: build/fallback.d.ts#FallbackPath
+FallbackRecord: build/fallback.d.ts#FallbackRecord
+FallbackResult: build/fallback.d.ts#FallbackResult
+FallbackTry: build/fallback.d.ts#FallbackTry
+TryEnd: build/fallback.d.ts#TryEnd
+fallback: build/fallback.d.ts#fallback
 
 ## ./handover (build/handover.d.ts): names
 
@@ -2759,6 +2774,74 @@ export declare const fakeProcess: (options?: FakeProcessOptions) => FakeProcess;
 
 ### build/fakes.d.ts#seeded
 export declare const seeded: (seed: number) => (() => number);
+
+### build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
+export declare const FALLBACK_BOUNDS: readonly number[];
+
+### build/fallback-telemetry.d.ts#FallbackTelemetry
+export interface FallbackTelemetry {
+  readonly record: (record: FallbackRecord) => void;
+}
+
+### build/fallback-telemetry.d.ts#FallbackTelemetryOptions
+export interface FallbackTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/fallback-telemetry.d.ts#fallbackTelemetry
+export declare const fallbackTelemetry: (options?: FallbackTelemetryOptions) => FallbackTelemetry;
+
+### build/fallback.d.ts#FALLBACK_MACHINE
+export declare const FALLBACK_MACHINE: Machine;
+
+### build/fallback.d.ts#FallbackOptions
+export interface FallbackOptions {
+  readonly name: string;
+  readonly next: (tried: readonly string[]) => FallbackPath | null;
+  readonly clock?: Clock | undefined;
+  readonly signal?: AbortSignal | undefined;
+  readonly trace?: unknown;
+  readonly record?: ((record: FallbackRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/fallback.d.ts#FallbackPath
+export interface FallbackPath {
+  readonly name: string;
+  readonly timeout: Quantity;
+  readonly send: (signal: AbortSignal) => Promise<unknown>;
+}
+
+### build/fallback.d.ts#FallbackRecord
+export interface FallbackRecord extends FallbackResult {
+  readonly name: string;
+  readonly trace: unknown;
+}
+
+### build/fallback.d.ts#FallbackResult
+export interface FallbackResult {
+  readonly state: "delivered" | "exhausted" | "stopped";
+  readonly path: string | null;
+  readonly tries: readonly FallbackTry[];
+  readonly took: number;
+  readonly fault: string | null;
+}
+
+### build/fallback.d.ts#FallbackTry
+export interface FallbackTry {
+  readonly path: string;
+  readonly start: number;
+  readonly end: number;
+  readonly result: TryEnd;
+  readonly error: string | null;
+}
+
+### build/fallback.d.ts#TryEnd
+export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
+
+### build/fallback.d.ts#fallback
+export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
 
 ### build/graph.d.ts#EDGE_KINDS
 export declare const EDGE_KINDS: readonly EdgeKind[];

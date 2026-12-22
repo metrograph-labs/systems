@@ -610,6 +610,32 @@ const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, 
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
 - **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
 
+## A message with fallback paths
+
+`@mark1russell7/service/fallback` sends one message over some paths, one after another, until a path confirms it. The entry imports only the quantity package and the clock.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/fallback` | `fallback`, `FALLBACK_MACHINE` and the types `FallbackOptions`, `FallbackPath`, `FallbackResult`, `FallbackTry`, `FallbackRecord`, `TryEnd` |
+
+```ts
+const result = await fallback({
+  name: "alert",
+  signal: scope.signal,
+  trace: scope.trace,
+  next: (tried) => order(down).find((path) => !tried.includes(path.name)) ?? null,
+  ...fallbackTelemetry(),
+});
+// { state: "delivered", path: "call", tries: [...], took: 135, fault: null }
+```
+
+- **The order is not in the runner.** It asks `next` at each step. Thus a part that fails during the message changes the next path.
+- **The next path.** It starts when the newest path refuses the message, or at the end of its time-out.
+- **A late confirmation.** A path stays open after its time-out. Its confirmation ends the message, and the signal of each other path aborts.
+- **Two copies.** A slow path and the next path can both deliver. Give each message an id that the reader can compare.
+- **The end.** `delivered`, `exhausted` or `stopped`. The promise does not reject. A fault of `next` gives `exhausted`, and `fault` names it.
+- **The telemetry.** `fallbackTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `fallback.messages`, `fallback.tries` and `fallback.duration` (ms). The span `fallback` has one event for each try.
+
 ## The arbiter of a lease
 
 `@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
