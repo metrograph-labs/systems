@@ -299,6 +299,7 @@ export {
   amqpClientImage,
   basesOf,
   buildRecordOf,
+  dockerBuild,
   goHttpImage,
   grpcClientImage,
   harnessImage,

@@ -3020,12 +3020,12 @@ The second part is the test. The cells `AQ.1` to `AQ.7` operate the server of th
 
 ### SYS-102 · The port that LAST_ACK holds
 
-- **Status:** later
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-64
 - **Started:** 2026-11-09
-- **Shipped:**
-- **Links:** [the result of SYS-64](#sys-64--the-port-range-its-count-and-its-error)
+- **Shipped:** 2026-11-17
+- **Links:** [#469](https://github.com/metrograph-labs/systems/pull/469), [#593](https://github.com/metrograph-labs/systems/pull/593), [the result of SYS-64](#sys-64--the-port-range-its-count-and-its-error)
 
 The side that closes second holds its port in `LAST_ACK` until its FIN has an ACK. One run of `PR.7` showed this hold, and the law of `PR.7` has no term for it. This item writes that term into the law, with the bound of the retransmission timeout. A new cell then drops the ACK on purpose, thus each run shows the hold. A new prediction comes before its dispatch, and `PR.7` keeps its old record.
 
@@ -3036,6 +3036,8 @@ The side that closes second holds its port in `LAST_ACK` until its FIN has an AC
 - The new fault `fin-ack` operates in the namespace of the client. The mark of each connection in conntrack counts the FINs of the client. A pure ACK from the target drops at mark 1, thus only the ACK of the first FIN drops.
 - The client starts its round after the fault (`--mode inflight`). After each FIN of the target, it writes `closing`, closes each connection, and connects again each 10 ms (`--reclaim`).
 - The law: 4 ports, 4 retransmissions, and each port comes back in the band of the RTO from the `closing` line. At HZ 250 the band is 0.196 s to 0.264 s.
+
+**The result.** `PR.8` holds in each of its 4 counted runs. The first port came back after 203.1 ms to 213.9 ms, in the band of 199 ms to 268 ms, with 4 retransmissions in each run. The term is in the law of [S3](S3.md), and the page of the port range cells gives the record.
 
 ### SYS-65 · A pool at its limit
 
@@ -3929,11 +3931,11 @@ The unit tests do not start the labs of harness and kind. The containers and the
 
 ### SYS-127 · The errors of an image build show in each lab
 
-- **Status:** blocked
+- **Status:** done
 - **Area:** engines
-- **Depends on:** a release of testcontainers that shows the errors of an image build (step 2)
+- **Depends on:**
 - **Started:** 2026-11-15
-- **Shipped:**
+- **Shipped:** 2026-12-22
 - **Links:** [#551, step 1](https://github.com/metrograph-labs/systems/pull/551)
 
 testcontainers does not show the errors of an image build. A build that fails gives no error, and an old image with the same tag can stand in for the new one.
@@ -3941,7 +3943,11 @@ testcontainers does not show the errors of an image build. A build that fails gi
 This happened in the gate Flip of #550 at 288179b. The f6 step of the Redis close puts a fault in the code of the probe. The copy with the fault measured 307 ms, the figure of the copy with no fault. At 556209a the same fault measured 803 ms. A second try of the job passed.
 
 - **Step 1 (done, #551).** The image of the f6 probe gets a tag from the SHA-256 of the files of its build. After the build, the test reads the image from Docker. A build that made no image stops the test, and an old image cannot stand in for it.
-- **Step 2 (blocked).** The fix of the build errors is in testcontainers upstream. On 2026-11-16 the latest release is 12.2.1, of 2026-10-13, and it does not have the fix. When a release has it, the harness takes it in a PATCH. The release also gets a check of the alerts on `glob` and `minimatch`, which come through `archiver` in testcontainers 12.2.1. An override in the harness does not reach the users of the harness, thus the fix comes from that chain.
+- **Step 2 (the plan of 2026-11-16).** The fix of the build errors is in testcontainers upstream. On 2026-11-16 the latest release is 12.2.1, of 2026-10-13, and it does not have the fix. When a release has it, the harness takes it in a PATCH. The release also gets a check of the alerts on `glob` and `minimatch`, which come through `archiver` in testcontainers 12.2.1. An override in the harness does not reach the users of the harness, thus the fix comes from that chain.
+
+**Step 2 with no release of testcontainers (2026-12-22).** The latest release is 12.2.3, of 2026-12-14. Its `docker-image-client.ts` reads the lines of a build only for its log, thus a failed build gives no error. The harness has a build with the CLI of Docker, and its error holds the tag and the error lines. The harness exports it as `dockerBuild`, and the f6 test uses it. No lab of this repository builds through testcontainers.
+
+**The alerts.** testcontainers 12.2.3 replaces `archiver` with `tar-fs`, thus `glob` and `minimatch` leave that chain. The harness can take 12.2.3 in a PATCH of its own.
 
 The test: a build that fails stops the f6 test with the tag in its message.
 

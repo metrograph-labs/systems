@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BuildImage, ImageSource, Subject, Target } from "./cell.ts";
 import {
   CLIENT_NAMES,
@@ -10,6 +10,7 @@ import {
   SHIPPED_NAMES,
   buildFailure,
   buildOnce,
+  dockerBuild,
   imageProblems,
   inContext,
   planOf,
@@ -328,5 +329,32 @@ describe("the schemas", () => {
     const admin = { ...image, capabilities: ["NET_ADMIN"] };
     expect(clientSchema.parse(admin)).toEqual(admin);
     expect(clientSchema.safeParse({ ...image, capabilities: ["SYS_ADMIN"] }).success).toBe(false);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("a build with the CLI of Docker", () => {
+  /** This function puts a false `docker` first on the path: it writes its arguments to a file, then operates these lines. */
+  const falseDocker = (lines: string): string => {
+    const folder = contextWith({ docker: `#!/bin/sh\nprintf '%s\\n' "$@" > "$(dirname "$0")/args"\n${lines}\n` });
+    chmodSync(join(folder, "docker"), 0o755);
+    vi.stubEnv("PATH", `${folder}:${process.env["PATH"] ?? ""}`);
+    return folder;
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("gives the tag and the error lines of a build that fails", async () => {
+    falseDocker('echo "#5 ERROR: npm error 404 no such package" >&2; exit 1');
+    const failed = dockerBuild("/context", { tag: "probe:0123", dockerfile: "Dockerfile" });
+    await expect(failed).rejects.toThrow(/docker build of probe:0123 failed/);
+    await expect(failed).rejects.toThrow(/npm error 404 no such package/);
+  });
+
+  it("builds the folder under the tag, with the Dockerfile of the folder", async () => {
+    const folder = falseDocker("exit 0");
+    await dockerBuild("/context", { tag: "probe:0123", dockerfile: "Dockerfile" });
+    const args = readFileSync(join(folder, "args"), "utf8").trim().split("\n");
+    expect(args).toEqual(["build", "--progress=plain", "--tag", "probe:0123", "--file", "/context/Dockerfile", "/context"]);
   });
 });
