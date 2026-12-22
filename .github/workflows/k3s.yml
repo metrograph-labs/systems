@@ -139,7 +139,7 @@ jobs:
           node packages/harness/src/vm.ts root "$VM"
           echo "disk build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
       # the gate reads the record with vitest: this install comes after the disk, thus no node_modules go in that image
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: The arm
         run: |
           started="$(date +%s)"

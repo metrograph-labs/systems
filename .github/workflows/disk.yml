@@ -67,7 +67,7 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # The image builds once in the step, and each case starts a new container of it
       - name: The self-test of the disk tier
         env:
