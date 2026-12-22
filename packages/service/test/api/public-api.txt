@@ -1054,6 +1054,8 @@ LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
+type VerdictTelemetry: build/verdict-telemetry.d.ts#VerdictTelemetry
+type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptions
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
@@ -1062,6 +1064,7 @@ runScope: build/otel.d.ts#runScope
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
+verdictTelemetry: build/verdict-telemetry.d.ts#verdictTelemetry
 
 ## ./scope (build/scope.d.ts): names
 
@@ -1106,6 +1109,35 @@ pollSchedule: build/loop.d.ts#pollSchedule
 scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
+
+## ./removal (build/removal.d.ts): names
+
+REMOVAL_MACHINE: build/removal.d.ts#REMOVAL_MACHINE
+RemovalDecision: build/removal.d.ts#RemovalDecision
+RemovalGuard: build/removal.d.ts#RemovalGuard
+RemovalOptions: build/removal.d.ts#RemovalOptions
+RemovalReason: build/removal.d.ts#RemovalReason
+RemovalSpec: build/removal.d.ts#RemovalSpec
+Signal: build/removal.d.ts#Signal
+View: build/removal.d.ts#View
+removalGuard: build/removal.d.ts#removalGuard
+
+## ./canary (build/canary.d.ts): names
+
+Arm: build/canary.d.ts#Arm
+ArmTrials: build/canary.d.ts#ArmTrials
+CANARY_MACHINE: build/canary.d.ts#CANARY_MACHINE
+Canary: build/canary.d.ts#Canary
+CanaryOptions: build/canary.d.ts#CanaryOptions
+CanaryOutcome: build/canary.d.ts#CanaryOutcome
+CanaryReason: build/canary.d.ts#CanaryReason
+CanarySpec: build/canary.d.ts#CanarySpec
+CanaryVerdict: build/canary.d.ts#CanaryVerdict
+RunCanaryOptions: build/canary.d.ts#RunCanaryOptions
+Trial: build/canary.d.ts#Trial
+canary: build/canary.d.ts#canary
+canaryProblems: build/canary.d.ts#canaryProblems
+runCanary: build/canary.d.ts#runCanary
 
 ## Declarations
 
@@ -1198,6 +1230,83 @@ export interface CallContext {
 
 ### build/call-context.d.ts#IncomingHeaders
 export type IncomingHeaders = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+### build/canary.d.ts#Arm
+export type Arm = "canary" | "baseline";
+
+### build/canary.d.ts#ArmTrials
+export interface ArmTrials {
+  readonly passed: number;
+  readonly failed: number;
+  readonly indeterminate: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/canary.d.ts#CANARY_MACHINE
+export declare const CANARY_MACHINE: Machine;
+
+### build/canary.d.ts#Canary
+export interface Canary {
+  record(arm: Arm, outcome: Outcome): void;
+  readonly verdict: CanaryVerdict | null;
+  readonly settled: Promise<CanaryVerdict>;
+  stop(): void;
+}
+
+### build/canary.d.ts#CanaryOptions
+export interface CanaryOptions {
+  readonly clock?: Clock | undefined;
+  readonly onVerdict?: ((verdict: CanaryVerdict) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/canary.d.ts#CanaryOutcome
+export type CanaryOutcome = "ok" | "failed" | "indeterminate";
+
+### build/canary.d.ts#CanaryReason
+export type CanaryReason = "under-limit" | "over-limit" | "holds-limit" | "baseline-differs" | "deadline" | "stopped";
+
+### build/canary.d.ts#CanarySpec
+export interface CanarySpec {
+  readonly name: string;
+  readonly trials: number;
+  readonly limit: number;
+  readonly deadline: Quantity;
+  readonly baseline: "required" | "none";
+  readonly z?: number | undefined;
+}
+
+### build/canary.d.ts#CanaryVerdict
+export interface CanaryVerdict {
+  readonly name: string;
+  readonly outcome: CanaryOutcome;
+  readonly reason: CanaryReason;
+  readonly canary: ArmTrials;
+  readonly baseline: ArmTrials;
+  readonly took: number;
+}
+
+### build/canary.d.ts#RunCanaryOptions
+export interface RunCanaryOptions extends CanaryOptions {
+  readonly canary: Trial;
+  readonly baseline?: Trial | undefined;
+  readonly every: Quantity;
+  readonly timeout: Quantity;
+  readonly signal?: AbortSignal | undefined;
+}
+
+### build/canary.d.ts#Trial
+export type Trial = (signal: AbortSignal) => Outcome | void | Promise<Outcome | void>;
+
+### build/canary.d.ts#canary
+export declare const canary: (spec: CanarySpec, options?: CanaryOptions) => Canary;
+
+### build/canary.d.ts#canaryProblems
+export declare const canaryProblems: (spec: CanarySpec) => string[];
+
+### build/canary.d.ts#runCanary
+export declare const runCanary: (spec: CanarySpec, options: RunCanaryOptions) => Promise<CanaryVerdict>;
 
 ### build/channel.d.ts#Channel
 export declare class Channel<T> {
@@ -4936,6 +5045,59 @@ export declare const REDIS_OPERATIONS: Readonly<Record<string, Operation>>;
 ### build/redis/operations.d.ts#commandName
 export declare const commandName: (command: string, args: readonly unknown[]) => string;
 
+### build/removal.d.ts#REMOVAL_MACHINE
+export declare const REMOVAL_MACHINE: Machine;
+
+### build/removal.d.ts#RemovalDecision
+export interface RemovalDecision {
+  readonly service: string;
+  readonly action: "keep" | "remove";
+  readonly reason: RemovalReason;
+  readonly inside: Outcome;
+  readonly outside: Outcome;
+  readonly failing: readonly string[];
+  readonly passing: number;
+  readonly at: number;
+}
+
+### build/removal.d.ts#RemovalGuard
+export interface RemovalGuard {
+  report(signal: Signal): RemovalDecision;
+  decision(): RemovalDecision;
+  check(run: CheckFn, within: Quantity): CheckFn;
+}
+
+### build/removal.d.ts#RemovalOptions
+export interface RemovalOptions {
+  readonly clock?: Clock | undefined;
+  readonly onDecision?: ((decision: RemovalDecision) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/removal.d.ts#RemovalReason
+export type RemovalReason = "agree" | "inside-only" | "outside-only" | "unconfirmed" | "healthy" | "no-signal";
+
+### build/removal.d.ts#RemovalSpec
+export interface RemovalSpec {
+  readonly name: string;
+  readonly places: number;
+  readonly fresh: Quantity;
+  readonly silence: "error" | "indeterminate";
+}
+
+### build/removal.d.ts#Signal
+export interface Signal {
+  readonly view: View;
+  readonly from: string;
+  readonly outcome: Outcome;
+}
+
+### build/removal.d.ts#View
+export type View = "inside" | "outside";
+
+### build/removal.d.ts#removalGuard
+export declare const removalGuard: (spec: RemovalSpec, options?: RemovalOptions) => RemovalGuard;
+
 ### build/requests.d.ts#RequestEnd
 export type RequestEnd = {
   readonly kind: "done";
@@ -5300,6 +5462,23 @@ export interface UnitRequest<U> {
   readonly route: string | ((unit: U) => string);
   readonly detail?: ((unit: U) => unknown) | undefined;
 }
+
+### build/verdict-telemetry.d.ts#VerdictTelemetry
+export interface VerdictTelemetry {
+  readonly onDecision: (decision: RemovalDecision) => void;
+  readonly onVerdict: (verdict: CanaryVerdict) => void;
+  readonly span: (name: string, run: () => Promise<CanaryVerdict>) => Promise<CanaryVerdict>;
+}
+
+### build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+export interface VerdictTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/verdict-telemetry.d.ts#verdictTelemetry
+export declare const verdictTelemetry: (options?: VerdictTelemetryOptions) => VerdictTelemetry;
 
 ### build/watchdog.d.ts#Watchdog
 export interface Watchdog {
