@@ -2745,7 +2745,8 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
-- **Status:** in progress- **Area:** site
+- **Status:** in progress
+- **Area:** site
 - **Depends on:** SYS-119
 - **Started:** 2026-11-16
 - **Shipped:**
