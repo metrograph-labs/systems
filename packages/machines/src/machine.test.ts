@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import * as root from "./index.ts";
 import {
   DEADLINE_CALL,
+  DHCP_CLIENT,
   FAYE_CLIENT,
   HAPROXY_TCP,
   IOREDIS_STATUS,
@@ -36,7 +37,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(55);
+    expect(documents.length).toBe(56);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -317,6 +318,53 @@ describe("the machine documents", () => {
     ]);
     // the close of the socket, not its end, sets CLOSED
     expect(problems(["OPEN socket-end CLOSED"])).toEqual(["websocket 1: websocket-node-client has no transition from OPEN on socket-end to CLOSED"]);
+  });
+
+  it("gives a DHCP client three timers from the start of its lease, and waits that halve down to 60 s", () => {
+    const doc = DHCP_CLIENT;
+    const at = (lease: number) => (name: string) => (name === "lease" ? { value: lease, unit: "s" } : defaults(doc)(name));
+    const day = at(86_400);
+    // the server does not answer: T1, then T2, then the end of the lease
+    const silent = detection(doc, { state: "BOUND", inFlight: false }, { name: "blackhole", passes: [] }, day);
+    expect(silent.detectors.map(({ timer, duration }) => [timer, duration])).toEqual([
+      ["t1", { value: 43_200, unit: "s" }],
+      ["t2", { value: 75_600, unit: "s" }],
+      ["expiry", { value: 86_400, unit: "s" }],
+    ]);
+    // a DHCPACK or a DHCPNAK stops each wait of a request
+    for (const timer of ["retransmit", "renew", "rebind"]) for (const on of ["rx.ack", "rx.nak"]) expect(doc.timers[timer]?.cancels, timer).toContain(on);
+    const waits = (timer: string, values: ReturnType<typeof at>, count: number) => Array.from({ length: count }, (_, fired) => (timerOf(doc, timer, values, fired).duration as { readonly value: number }).value);
+    expect(waits("retransmit", day, 6)).toEqual([4, 8, 16, 32, 64, 64]);
+    expect(waits("renew", day, 4)).toEqual([16_200, 8_100, 4_050, 2_025]);
+    expect(waits("rebind", day, 3)).toEqual([5_400, 2_700, 1_350]);
+    // a lease of 10 minutes: half of the time that is left goes under 60 s at the third wait of the renewal
+    expect(waits("renew", at(600), 4)).toEqual([112.5, 60, 60, 60]);
+    for (const lease of [600, 3_600, 86_400]) for (const timer of ["renew", "rebind"]) for (const wait of waits(timer, at(lease), 12)) expect(wait).toBeGreaterThanOrEqual(60);
+  });
+
+  it("replays the life of a lease, and permits no use of the address after its end", () => {
+    /** This function replays the steps of one trace, each `from on to`, against the document. */
+    const problems = (steps: readonly string[]) =>
+      replay(
+        DHCP_CLIENT,
+        steps.map((step) => {
+          const [from = "", on = "", to = ""] = step.split(" ");
+          return { instance: "client 1", from, on, to };
+        }),
+      );
+    const bound = ["INIT app.start SELECTING", "SELECTING rx.offer SELECTING", "SELECTING app.request REQUESTING", "REQUESTING rx.ack BOUND"];
+    const cases: Record<string, readonly string[]> = {
+      "a renewal": [...bound, "BOUND timer.t1 RENEWING", "RENEWING rx.ack BOUND"],
+      "a server that is gone, and a second one that answers": [...bound, "BOUND timer.t1 RENEWING", "RENEWING timer.renew-again RENEWING", "RENEWING timer.t2 REBINDING", "REBINDING rx.ack BOUND"],
+      "no server until the end": [...bound, "BOUND timer.t1 RENEWING", "RENEWING timer.t2 REBINDING", "REBINDING timer.rebind-again REBINDING", "REBINDING timer.expiry INIT", "INIT app.start SELECTING"],
+      "a refused renewal": [...bound, "BOUND timer.t1 RENEWING", "RENEWING rx.nak INIT"],
+      "a restart in a different network": ["INIT-REBOOT app.start REBOOTING", "REBOOTING rx.nak INIT"],
+      "an address in use": [...bound, "BOUND local.conflict INIT"],
+      "a release": [...bound, "BOUND app.release RELEASED"],
+    };
+    for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
+    expect(problems(["REBINDING timer.expiry BOUND"])).toEqual(["client 1: dhcp-client has no transition from REBINDING on timer.expiry to BOUND"]);
+    expect(problems(["INIT rx.ack BOUND"])).toEqual(["client 1: dhcp-client has no transition from INIT on rx.ack to BOUND"]);
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {

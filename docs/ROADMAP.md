@@ -5533,6 +5533,24 @@ The runner `kind.test.ts` gives its phases to the same receiver. It has no expor
 
 The new option is a feature, thus the release of kind is a PATCH before 1.0.
 
+### SYS-165 · A DHCP server and a DNS server from records
+
+- **Status:** in progress
+- **Area:** server stack
+- **Depends on:** none
+- **Started:** 2026-12-22
+- **Shipped:**
+- **Links:**
+
+A DHCP server and a DNS server of our own take their leases, their reservations and their names from records. Thus a record and a server cannot differ. The parts:
+
+- **The lease, done:** `DHCP_CLIENT` of `@mark1russell7/machines` is the client of RFC 2131 and its lease, as a machine document. It gives T1, T2, the end of the lease and the wait before each retransmission.
+- **The home:** the code of the wire formats and of the servers has no home yet. No code of them starts before the home has a name.
+- **The wire format of DHCP:** a parser and a writer of RFC 2131 and RFC 2132, as plain functions with property tests.
+- **The wire format of DNS:** the same for RFC 1035, with the compression of names and a limit on its pointers.
+- **The servers:** each one is a service of `@mark1russell7/service`, with procedures, traces, metrics, logs and fault tests. The server keeps the state of each address: free, offered, bound or refused.
+- **The start of use:** first beside the old server on a test network, then in its place.
+
 ## Headroom at each level
 
 A lease is a share of memory, of processors or of a slot. A lease can hold child leases, at any depth. The items of this section give each level an arbiter of its leases. The arbiter of a level is data, and the code above it gets the same two things from each kind of arbiter.

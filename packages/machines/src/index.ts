@@ -6,6 +6,7 @@
 
 import type { Machine } from "@mark1russell7/algebra";
 import { DEADLINE_CALL } from "./call.ts";
+import { DHCP_CLIENT } from "./dhcp.ts";
 import { ETCD_SERVER, GRPC_GO_SERVER } from "./grpc/grpc-go-server.ts";
 import { GRPC_JS } from "./grpc/grpc-js.ts";
 import { GO_TRANSPORT } from "./http/go-transport.ts";
@@ -56,6 +57,7 @@ export {
   ATEN_DETECTOR,
   CADDY_HTTP2,
   DEADLINE_CALL,
+  DHCP_CLIENT,
   DOCKER_PROXY_LINK,
   ENVOY_HTTP2,
   ETCD_SERVER,
@@ -192,5 +194,6 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   PILOT_AGENT,
   ZTUNNEL_HBONE,
   DEADLINE_CALL,
+  DHCP_CLIENT,
   KUBELET_READINESS,
 ]);
