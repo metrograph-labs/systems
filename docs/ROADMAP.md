@@ -2559,7 +2559,7 @@ Each step is an item, in this order:
 - Each lens shows the computed band, the measured values of the cells and the facts of a network diagnosis.
 - SYS-120 to SYS-124 use the contract of today until the move.
 
-The next steps: SYS-120 part 2 (#567), SYS-121 part 2 (#566), SYS-122 (#569) and SYS-123 part 2 (#571) shipped on 2026-11-16. SYS-124 part 1 is the law of the egress queue. The measured values of the accept queue shipped on 2026-11-16 (#581). The measured values of the port range and the memory come next.
+The next steps: SYS-120 part 2 (#567), SYS-121 part 2 (#566), SYS-122 (#569) and SYS-123 part 2 (#571) shipped on 2026-11-16. SYS-124 has the laws of the egress queue and of the transmit ring, and its page. Its cells have no record. The measured values of the accept queue shipped on 2026-11-16 (#581). The measured values of the port range and the memory come next.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2700,8 +2700,7 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
-- **Status:** todo
-- **Area:** site
+- **Status:** in progress- **Area:** site
 - **Depends on:** SYS-119
 - **Started:** 2026-11-16
 - **Shipped:**
@@ -2709,7 +2708,7 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 A packet goes from the socket through the queue discipline and the ring of the NIC to the wire. The page shows the queues, the drops and the time of each step. The law comes from the sources of Linux and of the driver. New cells measure it in CI first, and then the lens ships with the measured values.
 
-Part 1 is the law of the egress queue in `@mark1russell7/algebra` 0.9.6, from `net/sched` of Linux 7.0. The function `netemSchedule` gives the time that each packet leaves a netem queue with a rate, or its drop at the limit. The function `tbfSchedule` gives the same for the token bucket of tbf. A veth has no ring, thus the cells of part 2 measure the qdisc and the rate. The ring of a NIC and its byte queue limits come later, from the sources of a driver. Part 3 is the lens and its page.
+Part 1 is the law of the egress queue in `@mark1russell7/algebra` 0.9.6, from `net/sched` of Linux 7.0. The function `netemSchedule` gives the time that each packet leaves a netem queue with a rate, or its drop at the limit. The function `tbfSchedule` gives the same for the token bucket of tbf. A veth has no ring, thus the cells of part 2 measure the qdisc and the rate. Part 3 is the lens and its page. Part 4 is the ring of a NIC and its byte queue limits, from the sources of a driver.
 
 Part 2 is the egress tier of the harness 0.16.8 and the cells `EQ.1` to `EQ.7` ([#583](https://github.com/metrograph-labs/systems/pull/583)).
 
@@ -2737,7 +2736,21 @@ Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/
 - The device lane ends when the last frame leaves.
 - A chart under the timeline has one row for each datagram, from its send to its departure, and what the qdisc holds at each time.
 - The presets are the settings of `EQ.1` to `EQ.7`. A test holds each outcome and each departure of the page inside the law of its cell.
-- The measured values come with the copy of the first records of the cells.
+- The page shows the newest copy of the records, `src/data/egress-<date>.json` of the site. With no copy, it says that the cells have no record.
+
+Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.21, and its lane on the page.
+
+- The function `ringSchedule` gives each frame of a pfifo queue its time in the ring, its end on the wire and its free time. The ring has the values of the igb driver of Linux 7.0.
+- The functions `dqlQueued` and `dqlCompleted` are the byte queue limits of `lib/dynamic_queue_limits.c`.
+- The ring lane has the settings of the ring: its size, the byte queue limits and the time between two interrupts.
+- With no byte queue limits, a small burst goes into the ring, and the qdisc drops no frame. With the limits, the frames wait in the qdisc, where a policy can act on them.
+
+The work that is left:
+
+- The cells `EQ.1` to `EQ.7` have no record. A dispatch of the Cells workflow with `only: ^EQ[.]` gives the first one.
+- A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
+- The term "the latest departure after its law" of the copy checks the late slack of 2 ms.
+- The law of the ring has no cell. A veth has no ring, thus the cell needs a machine with a driver of a NIC.
 
 ## The items of S3
 
