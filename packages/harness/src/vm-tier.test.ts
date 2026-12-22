@@ -45,7 +45,8 @@ const fsyncCase = (subject: string, says: string): VmLossCase => ({
   runsMin: VM_FAULT_PLAN.fsyncFails,
   ackedMin: 50,
   lostMs: "none",
-  // The writers go on for 5 s after the fault. A server that ignores the failed fsync acknowledges writes for that time.
+  // The writers go on for 5 s after the fault. ext4 goes read-only then, and that also stops a server that ignores its fsync.
+  // Thus the lost writes tell which server examines its fsync, and this limit tells that the fault is real.
   lastAckMaxMs: 1_000,
 });
 

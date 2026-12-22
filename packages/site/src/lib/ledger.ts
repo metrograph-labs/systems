@@ -18,6 +18,7 @@ import rabbitmq from "../data/rabbitmq-2026-12-12.json";
 import sentinel from "../data/sentinel-2026-12-12.json";
 import t15 from "../data/t15-2026-12-18.json";
 import topologies from "../data/topologies-2026-12-12.json";
+import { STAGE_0 } from "./stage0.ts";
 
 /** The count of the cells of each decision. */
 export interface Tally {
@@ -73,9 +74,8 @@ const unique = (items: readonly string[]): string[] => [...new Set(items)];
 const latest = (dates: readonly string[]): string => [...dates].sort().at(-1) ?? "";
 
 const s1 = harness.cells.filter((cell) => cell.group !== "calibration");
-const stage0 = harness.cells.filter((cell) => cell.group === "calibration");
 
-/** A harness cell of the S1 copy or the calibration, with the fields that the ledger reads. */
+/** A harness cell of the S1 copy, with the fields that the ledger reads. */
 type HarnessCell = (typeof harness.cells)[number];
 const harnessEntry = (key: string, href: string, label: string, tags: readonly string[], cells: readonly HarnessCell[]): Entry => ({
   key,
@@ -140,7 +140,20 @@ const portJudged: readonly PortVerdict[] = portRange.cells.flatMap((cell) => (ce
 
 /** The entries of the ledger, in the sequence of the program: the calibration first, then each step. */
 export const LEDGER: readonly Entry[] = [
-  harnessEntry("calibration", "results/calibration/", "Calibration", ["Stage 0"], stage0),
+  {
+    key: "calibration",
+    href: "results/calibration/",
+    label: "Calibration",
+    tags: ["Stage 0"],
+    ranAt: STAGE_0.ranAt,
+    kernel: short(STAGE_0.kernel),
+    hz: STAGE_0.hz,
+    cells: STAGE_0.cells.length,
+    tally: tallyOf(STAGE_0.cells.map((cell) => cell.verdict.decision)),
+    heldOnRerun: 0,
+    counted: sum(STAGE_0.cells, (cell) => cell.verdict.counted),
+    voided: sum(STAGE_0.cells, (cell) => cell.verdict.voided),
+  },
   harnessEntry("cells", "results/cells/", "The S1 cells", ["S1"], s1),
   {
     key: "faults",

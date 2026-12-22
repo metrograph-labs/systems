@@ -5,12 +5,13 @@
 # lab.ts stages the build context: this folder, under harness/image/kafka. The build gets each jar
 # from Maven Central, else from its Google mirror, and checks its SHA-256 (jars.sha256), thus a build cannot get
 # another jar. Central gives 429 to a burst of builds (8 shards at one time), so get() tries again after 15, 30, 60
-# and 120 s. A jar that the build context has in the folder jars (HARNESS_JARS) needs no network. The
+# and 120 s. A jar that the build context has beside that list (HARNESS_JARS) needs no network. The
 # jars are kafka-clients and each runtime dependency of its POM.
 FROM eclipse-temurin:21.0.12.1_1-jdk-alpine@sha256:0bfc69a4758a86710e5c474032d28400a8bd00874766f9e8b1642ac2fd293159 AS fetch
 WORKDIR /build
-# the pattern matches the jars of a warm cache (HARNESS_JARS), or no file: the list is always there
-COPY harness/image/kafka/jars.sha256 harness/image/kafka/jars/*.jar ./
+# the pattern matches the jars of a warm cache (HARNESS_JARS), or no file. A folder of their own fails the
+# build with a cold cache: the folder before a pattern must be in the context
+COPY harness/image/kafka/jars.sha256 harness/image/kafka/*.jar ./
 RUN get() { name="${1##*/}"; if [ -f "$name" ] && grep -F "  $name" jars.sha256 | sha256sum -c -; then return 0; fi; for wait in 0 15 30 60 120; do sleep "$wait"; for base in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do rm -f "$name"; wget -q "$base/$1" && return 0; done; done; echo "no mirror gave $1" >&2; return 1; } \
  && get org/apache/kafka/kafka-clients/4.3.2/kafka-clients-4.3.2.jar \
  && get org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar \

@@ -32,6 +32,7 @@ import { METASTABLE_CELLS } from "./mongo/metastable.ts";
 import { RESEND_CELLS } from "./resend.ts";
 import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "./recovery.ts";
 import { R3_CELLS } from "./r3.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 import { named, REFRESH_CELLS } from "./refresh.ts";
 import { T02_CELLS } from "./t02.ts";
 import { T03_CELLS } from "./t03.ts";
@@ -71,7 +72,8 @@ export interface Subjects {
  * (O29 and O30) and of a pool at its limit come next. The cells of the accept queue, of the port
  * range, of conntrack and of the routed fabric are after them. The retry count of T14 (O08) follows. The watch,
  * lease and read cells of etcd come next. The recovery drills follow, then the open-loop cells and the cells
- * of the border of a stable system. The ladder follows them, then the cells of the memory controller of a cgroup and of the jiffy terms. The egress cells are last.
+ * of the border of a stable system. The ladder follows them, then the cells of the memory controller of a cgroup and of the jiffy terms. The egress cells
+ * follow. The cells of stage 0, which measure the noise of the harness itself, are last.
  */
 export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
   const subjects: Subjects = { procedures: PROCEDURES, ...given };
@@ -126,6 +128,7 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...MEMORY_CELLS,
     ...HZ_CELLS,
     ...EGRESS_CELLS,
+    ...STAGE_0_CELLS,
   ];
 };
 

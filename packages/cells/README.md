@@ -460,7 +460,7 @@ The CAL catalog (`src/calibration.ts`) measures the own time of each proxy: HAPr
 
 ## The environments of stage 0
 
-Stage 0 measures δ_abs in each environment: the latency of the pipeline on a path that has no timer. `src/environments.ts` holds each runner image that it calibrated, by `$ImageOS $ImageVersion`.
+Stage 0 measures δ_abs in each environment: the latency of the pipeline on a path that has no timer. `src/stage0.ts` holds its cells: a reset on the next send, and the scaled keepalive of T01. Each one operates at 1, 4 and 8 environments at the same time. Round 0 of the refresh operates them each 28 days. `src/environments.ts` holds each runner image that it calibrated, by `$ImageOS $ImageVersion`.
 
 - The runner gives each cell the δ_abs of its image (`Cell.noise`), when the cell gives none. A band and the rule of a late timer read it.
 - The pairing of a program line with its kernel record reads the window of its run (SYS-25). That window is δ_abs, or the jitter bound that the run measured when it is longer. Each line of `summary.ndjson` gives that bound and window as `pairing`: `noise`, `bound`, `delta`, and `widened`, the count of runs with a longer window.

@@ -25,7 +25,7 @@ export interface JarAt {
 /** The line of one jar: 64 hex digits, two spaces and a file name with no folder. */
 const JAR_LINE = /^([0-9a-f]{64}) {2}([A-Za-z0-9][A-Za-z0-9._+-]*\.jar)$/;
 
-/** This function gives each jar of the lists of a build context. A jar goes in the folder `jars` beside its list. */
+/** This function gives each jar of the lists of a build context. A jar goes beside its list: that folder is in each context. */
 export const jarsOf = (files: readonly ContextFile[]): JarAt[] =>
   files
     .filter((file) => posix.basename(file.at) === JARS_LIST)
@@ -35,7 +35,7 @@ export const jarsOf = (files: readonly ContextFile[]): JarAt[] =>
         .split(/\r?\n/)
         .flatMap((line) => {
           const match = JAR_LINE.exec(line);
-          return match === null ? [] : [{ sha256: match[1]!, name: match[2]!, at: posix.join(posix.dirname(file.at), "jars", match[2]!) }];
+          return match === null ? [] : [{ sha256: match[1]!, name: match[2]!, at: posix.join(posix.dirname(file.at), match[2]!) }];
         }),
     );
 

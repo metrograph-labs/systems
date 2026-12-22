@@ -10,6 +10,7 @@ import { T01_PG } from "./pg/t01.ts";
 import { T03_HIKARI } from "./pg/t03.ts";
 import { T10_HIKARI, T10_PG } from "./pg/t10.ts";
 import { PORT_RANGE_CELLS } from "./port-range.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 import { T01_AMQP } from "./rabbit/t01.ts";
 import { T11_RABBIT } from "./rabbit/t11.ts";
 import { T02_CELLS } from "./t02.ts";
@@ -21,12 +22,14 @@ import { TOX_CELLS } from "./toxiproxy.ts";
  * A refresh operates the cells of a study of the site again, inside the age limit of its page (SYS-101, issue 368).
  * `page` is the path of the page in the stamps of the site, and `cells` are the cells of its copy. `exporter` is the
  * script in packages/site/scripts that writes its copy. `round` is the round of the schedule that operates the study.
+ * `also` are the other pages that show the same copy: the move of the copy moves them too.
  */
 export interface Refresh {
   readonly page: string;
   readonly cells: readonly Cell[];
   readonly exporter: string;
   readonly round: number;
+  readonly also?: readonly string[];
 }
 
 /** A study with a limit that no round operates yet, with what it needs first. */
@@ -52,11 +55,13 @@ export const REFRESH_SHARDS = 8;
 
 /**
  * These are the studies that the rounds operate. The file refresh-cost.json gives the measured seconds of each cell.
- * Round 0 takes approximately 15 runner hours, round 1 13, round 2 17 and round 3 19.
+ * Round 0 takes approximately 16 runner hours, round 1 13, round 2 17 and round 3 19. Stage 0 has planned seconds until
+ * its first run in a round.
  */
 export const REFRESHES: readonly Refresh[] = [
   { page: "results/mongodb/index.html", cells: MONGO_CELLS, exporter: "mongodb", round: 0 },
-  { page: "results/faults/index.html", cells: CELLS, exporter: "faults", round: 0 },
+  { page: "results/faults/index.html", cells: CELLS, exporter: "faults", round: 0, also: ["index.html", "lab/detection/index.html", "results/timers/index.html"] },
+  { page: "results/calibration/index.html", cells: STAGE_0_CELLS, exporter: "calibration", round: 0 },
   { page: "results/rabbitmq/index.html", cells: [...T01_AMQP, ...T11_RABBIT], exporter: "rabbitmq", round: 1 },
   { page: "results/sentinel/index.html", cells: [...T12_CELLS, T12_CAL], exporter: "sentinel", round: 1 },
   { page: "results/topologies/index.html", cells: [...T03_CELLS, ...T02_CELLS, ...TOX_CELLS], exporter: "topologies", round: 1 },

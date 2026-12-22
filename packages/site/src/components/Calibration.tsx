@@ -1,33 +1,30 @@
 /**
  * The calibration of the harness: the two reference cells at 1, 4 and 8 environments at the same time.
  * One chart shows each reset (the noise of the pipeline itself), and one shows each scaled keepalive
- * against its band. Each row is one level of concurrency.
+ * against its band. Each row is one level of concurrency. The page gives the study (`lib/stage0.ts`), thus the script of
+ * the page does not load a data file.
  */
 import type { ReactElement, ReactNode } from "react";
-import harness from "../data/harness-2026-10-13.json";
 import { duration, reading } from "../lib/format.ts";
+import type { Stage0, Stage0Cell } from "../lib/stage0.ts";
 import { axisOf } from "./CellFrame.tsx";
 import Frame from "./Frame.tsx";
 import Legend from "./Legend.tsx";
 import Strip from "./Strip.tsx";
 import Verdict from "./Verdict.tsx";
 
-type Cell = (typeof harness.cells)[number];
+type Cell = Stage0Cell;
 
-const LEVELS = [1, 4, 8] as const;
-const ROWS = LEVELS.map((level) => `×${level}`);
-const cellsOf = (prefix: string): Cell[] =>
-  LEVELS.map((level) => {
-    const cell = harness.cells.find((each) => each.name === `${prefix} ×${level}`);
-    if (cell === undefined) throw new Error(`no cell ${prefix} ×${level}`);
-    return cell;
-  });
+/** This function gives the cells of one reference cell, in the sequence of the levels. */
+const cellsOf = (study: Stage0, reference: string): Cell[] => study.cells.filter((cell) => cell.name.startsWith(`${reference} ×`));
+/** This function gives the level of a cell from its name: "×4". */
+const levelOf = (cell: Cell): string => cell.name.slice(cell.name.lastIndexOf("×"));
 
 /** each counted run of the cells, on the row of its level of concurrency */
 const runsOf = (cells: readonly Cell[]) =>
   cells.flatMap((cell, row) =>
     cell.runs.flatMap((run, n) =>
-      run.void !== null || run.elapsed === null ? [] : [{ t: run.elapsed * 1000, row, label: `${ROWS[row]}, run ${n + 1}` }],
+      run.void !== null || run.elapsed === null ? [] : [{ t: run.elapsed * 1000, row, label: `${levelOf(cell)}, run ${n + 1}` }],
     ),
   );
 
@@ -47,11 +44,11 @@ function Table(props: { readonly cells: readonly Cell[] }): ReactElement {
           </tr>
         </thead>
         <tbody>
-          {props.cells.map((cell, row) => {
+          {props.cells.map((cell) => {
             const times = cell.runs.flatMap((run) => (run.void === null && run.elapsed !== null ? [run.elapsed * 1000] : []));
             return (
               <tr key={cell.name}>
-                <td>{ROWS[row]}</td>
+                <td>{levelOf(cell)}</td>
                 <td className="num">{cell.verdict.counted}</td>
                 <td className="num">{cell.verdict.voided}</td>
                 <td className="num">{duration(Math.min(...times))}</td>
@@ -80,7 +77,7 @@ function Level(props: { readonly title: string; readonly cells: readonly Cell[];
       verdicts={<Verdict decision={holds ? "holds" : "fails"} text={holds ? "at each level" : "at a level"} />}
       readout={[
         { label: "Prediction", value: props.prediction },
-        { label: "Levels", value: ROWS.join(" · ") },
+        { label: "Levels", value: props.cells.map(levelOf).join(" · ") },
         { label: "Runs", value: `${counted} counted` },
       ]}
       views={["chart", "table"]}
@@ -91,14 +88,16 @@ function Level(props: { readonly title: string; readonly cells: readonly Cell[];
   );
 }
 
-export default function Calibration(): ReactElement {
-  const resets = cellsOf("reset on the next send");
-  const keepalives = cellsOf("scaled keepalive");
+export default function Calibration({ study }: { readonly study: Stage0 }): ReactElement {
+  const resets = cellsOf(study, "reset on the next send");
+  const keepalives = cellsOf(study, "scaled keepalive");
+  const rows = resets.map(levelOf);
+  const { jiffy, delta } = study.floor;
   const resetRuns = runsOf(resets);
   const worst = Math.max(...resetRuns.map((run) => run.t));
   const band = keepalives[0]!.prediction;
-  const low = ("low" in band ? band.low : 0) * 1000;
-  const high = ("high" in band ? band.high : 0) * 1000;
+  const low = band.low * 1000;
+  const high = band.high * 1000;
   const keepaliveRuns = runsOf(keepalives);
   const axis = axisOf([{ band: { low, high }, runs: keepaliveRuns }]);
   const reset = resets[0]!.prediction;
@@ -107,15 +106,15 @@ export default function Calibration(): ReactElement {
       <Level
         title="Reset on the next send: the noise of the harness"
         cells={resets}
-        prediction={`${reading(("low" in reset ? reset.low : 0) * 1000)} to ${reading(("high" in reset ? reset.high : 0) * 1000)}`}
+        prediction={`${reading(reset.low * 1000)} to ${reading(reset.high * 1000)}`}
         chart={
           <>
-            <Strip from={0} to={worst * 1.15} runs={resetRuns} rows={ROWS} label={`Each reset at 1, 4 and 8 environments at the same time. The slowest of ${resetRuns.length} took ${duration(worst)}.`} />
+            <Strip from={0} to={worst * 1.15} runs={resetRuns} rows={rows} label={`Each reset at 1, 4 and 8 environments at the same time. The slowest of ${resetRuns.length} took ${duration(worst)}.`} />
             <Legend runs />
           </>
         }
       >
-        <p className="sy-muted">The slowest of {resetRuns.length} resets took {duration(worst)}. The noise of the pipeline, δ_abs, has one jiffy (4 ms) as its minimum, thus δ_abs is 4 ms.</p>
+        <p className="sy-muted">The slowest of {resetRuns.length} resets took {duration(worst)}. The noise of the pipeline, δ_abs, has one jiffy ({duration(jiffy * 1000)}) as its minimum, and δ_abs is {duration(delta * 1000)}.</p>
       </Level>
       <Level
         title="Scaled keepalive: the spread of a timer"
@@ -123,7 +122,7 @@ export default function Calibration(): ReactElement {
         prediction={`${reading(low)} to ${reading(high)}`}
         chart={
           <>
-            <Strip from={axis.from} to={axis.to} band={{ low, high }} runs={keepaliveRuns} rows={ROWS} label={`Each scaled keepalive at 1, 4 and 8 environments at the same time, against the prediction of ${duration(low)} to ${duration(high)}.`} />
+            <Strip from={axis.from} to={axis.to} band={{ low, high }} runs={keepaliveRuns} rows={rows} label={`Each scaled keepalive at 1, 4 and 8 environments at the same time, against the prediction of ${duration(low)} to ${duration(high)}.`} />
             <Legend band runs />
           </>
         }

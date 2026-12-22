@@ -7,6 +7,7 @@ import { ALL } from "./all.ts";
 import { HZ } from "./catalog.ts";
 import { EGRESS_CELLS } from "./egress.ts";
 import { HZ_CELLS } from "./hz.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 import { BASE_MOST, growthTime, MEMORY_CELLS, MEMORY_SPECS, victimOf } from "./memory.ts";
 
 const PAGE = 4096;
@@ -38,7 +39,7 @@ const oomOf = (plan: string): MemoryOomPrediction => {
 describe("the cells of the memory controller", () => {
   it("comes before the HZ cells and the egress cells at the end of the catalog, four counted runs and one cell at a time, on an idle client", () => {
     expect(MEMORY_CELLS).toHaveLength(5);
-    const after = [...HZ_CELLS, ...EGRESS_CELLS];
+    const after = [...HZ_CELLS, ...EGRESS_CELLS, ...STAGE_0_CELLS];
     expect(ALL.slice(-(MEMORY_CELLS.length + after.length), -after.length)).toEqual(MEMORY_CELLS);
     expect(ALL.slice(-after.length)).toEqual(after);
     for (const cell of MEMORY_CELLS) {

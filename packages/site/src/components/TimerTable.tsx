@@ -1,23 +1,53 @@
 /**
- * This table counts the firings of the timers of each observed socket, from the records of the prober.
- * It tells how many fired on their wheel slot, and how many fired one jiffy late or more. It also tells
- * how many found their socket held by its owner. The totals row adds the S1 cells, not the calibration.
+ * This table counts the firings of the timers of each observed socket, from the records of the prober
+ * (`lib/timers.ts`). It tells how many fired on their wheel slot, and how many fired one jiffy late or more. It also
+ * tells how many found their socket held by its owner. `Timing` puts one number of the table in a sentence.
  */
 import type { ReactElement } from "react";
-import harness from "../data/harness-2026-10-13.json";
+import { count } from "../lib/format.ts";
+import { TIMERS } from "../lib/timers.ts";
+import { jiffies, type TimedCell } from "../lib/timing.ts";
 
-const cells = harness.cells.filter((cell) => cell.group !== "calibration");
-const total = cells.reduce(
-  (sum, cell) => ({
-    firings: sum.firings + cell.timers.firings,
-    onSlot: sum.onSlot + cell.timers.onSlot,
-    oneBehind: sum.oneBehind + cell.timers.oneBehind,
-    twoOrMore: sum.twoOrMore + cell.timers.twoOrMore,
-    owned: sum.owned + cell.timers.owned,
-    runs: sum.runs + cell.runs.length,
-    voided: sum.voided + cell.verdict.voided,
-  }),
-  { firings: 0, onSlot: 0, oneBehind: 0, twoOrMore: 0, owned: 0, runs: 0, voided: 0 },
+const NUMBERS = ["firings", "onSlot", "oneBehind", "twoOrMore", "owned"] as const;
+
+/** This is the name of one number that a sentence shows. `worst` is the longest delay behind a slot, in jiffies and as a time. */
+export type Shown = (typeof NUMBERS)[number] | "cells" | "runs" | "late" | "worst" | "day" | "kernel" | "place";
+
+/** This function gives one number of the runs as text. */
+export const timingText = (show: Shown): string => {
+  const { total, cells, ranAt, kernel, hz, runner } = TIMERS;
+  switch (show) {
+    case "cells":
+      return count(cells.length);
+    case "worst":
+      return jiffies(total.mostBehind, hz);
+    case "day":
+      return ranAt;
+    case "kernel":
+      return `Linux ${kernel.split(".").slice(0, 2).join(".")}, with HZ ${hz}`;
+    case "place":
+      return runner ? "the hosted runners of GitHub" : "one lab machine";
+    default:
+      return count(total[show]);
+  }
+};
+
+/** This component shows one number of the runs in a sentence of the page. */
+export function Timing(props: { readonly show: Shown }): ReactElement {
+  return <>{timingText(props.show)}</>;
+}
+
+const numbersOf = (cell: TimedCell): ReactElement => (
+  <>
+    {NUMBERS.map((key) => (
+      <td key={key} className="num">
+        {count(cell[key])}
+      </td>
+    ))}
+    <td className="num">
+      {cell.voided} of {cell.runs}
+    </td>
+  </>
 );
 
 export default function TimerTable(): ReactElement {
@@ -36,29 +66,15 @@ export default function TimerTable(): ReactElement {
           </tr>
         </thead>
         <tbody>
-          {cells.map((cell) => (
+          {TIMERS.cells.map((cell) => (
             <tr key={cell.name}>
               <td className="sy-text">{cell.name}</td>
-              <td className="num">{cell.timers.firings}</td>
-              <td className="num">{cell.timers.onSlot}</td>
-              <td className="num">{cell.timers.oneBehind}</td>
-              <td className="num">{cell.timers.twoOrMore}</td>
-              <td className="num">{cell.timers.owned}</td>
-              <td className="num">
-                {cell.verdict.voided} of {cell.runs.length}
-              </td>
+              {numbersOf(cell)}
             </tr>
           ))}
           <tr className="sy-total">
-            <th scope="row">All {cells.length} cells</th>
-            <td className="num">{total.firings}</td>
-            <td className="num">{total.onSlot}</td>
-            <td className="num">{total.oneBehind}</td>
-            <td className="num">{total.twoOrMore}</td>
-            <td className="num">{total.owned}</td>
-            <td className="num">
-              {total.voided} of {total.runs}
-            </td>
+            <th scope="row">{TIMERS.total.name}</th>
+            {numbersOf(TIMERS.total)}
           </tr>
         </tbody>
       </table>

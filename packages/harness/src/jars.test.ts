@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildOnce, planOf, shippedSource } from "./image.ts";
@@ -25,7 +25,7 @@ describe("the jars of a build", () => {
   it("reads the lists of a context, and puts each jar beside its list", () => {
     const list = `${sha("a")}  a-1.0.jar\n${sha("b")}  ../b-1.0.jar\nno jar\n`;
     expect(jarsOf([{ at: "harness/image/x/jars.sha256", content: list }, { at: "harness/image/x/notes.txt", content: `${sha("c")}  c-1.jar` }])).toEqual([
-      { name: "a-1.0.jar", sha256: sha("a"), at: "harness/image/x/jars/a-1.0.jar" },
+      { name: "a-1.0.jar", sha256: sha("a"), at: "harness/image/x/a-1.0.jar" },
     ]);
   });
 
@@ -34,12 +34,12 @@ describe("the jars of a build", () => {
     const context = folder();
     writeFileSync(join(cache, "good-1.jar"), "good");
     writeFileSync(join(cache, "changed-1.jar"), "other bytes");
-    const jar = (name: string, text: string) => ({ name, sha256: sha(text), at: `x/jars/${name}` });
+    const jar = (name: string, text: string) => ({ name, sha256: sha(text), at: `x/${name}` });
     expect(stageJars(context, [jar("good-1.jar", "good"), jar("changed-1.jar", "changed"), jar("gone-1.jar", "gone")], cache)).toEqual({
       cached: ["good-1.jar"],
       missing: ["changed-1.jar", "gone-1.jar"],
     });
-    expect(readdirSync(join(context, "x", "jars"))).toEqual(["good-1.jar"]);
+    expect(readdirSync(join(context, "x"))).toEqual(["good-1.jar"]);
   });
 
   it("gives the build of an image the jars of the folder, and its tag does not change", async () => {
@@ -53,7 +53,7 @@ describe("the jars of a build", () => {
     let staged: string[] = [];
     const tag = await buildOnce(plan, async (context) => void (staged = readdirSync(context, { recursive: true }).map(String)), [], cache);
     expect(tag).toBe(plan.tag);
-    expect(new Set(staged)).toEqual(new Set(["Dockerfile", "jars", join("jars", "one-1.jar"), "jars.sha256"]));
+    expect(new Set(staged)).toEqual(new Set(["Dockerfile", "one-1.jar", "jars.sha256"]));
   });
 });
 
@@ -108,6 +108,17 @@ describe.skipIf(process.platform === "win32").each(["hikari", "kafka"])("the Doc
     const run = fetchStep(image, Object.fromEntries(names.map((name, index) => [name, index === 0 ? "other bytes" : name])));
     expect(run.ok).toBe(false);
     expect(run.asked[0]).toMatch(new RegExp(`/${names[0]!.replaceAll(".", "\\.")}$`));
+  });
+
+  // Docker reads the folder before a pattern, and it fails when the context has no such folder
+  it("copies its jars from a folder that the context of a cold cache has", () => {
+    const plan = planOf(shippedSource(image as "hikari" | "kafka"));
+    if (plan.kind !== "build") throw new Error("a shipped image is a build");
+    const folders = new Set(plan.files.map(({ at }) => posix.dirname(at)));
+    const patterns = [...readFileSync(join(IMAGES, image, "Dockerfile"), "utf8").matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap((match) => match[1]!.split(" ").filter((source) => source.includes("*")));
+    expect(patterns).toHaveLength(1);
+    for (const pattern of patterns) expect(folders).toContain(posix.dirname(pattern));
+    for (const { at } of jarsOf([{ at: `harness/image/${image}/jars.sha256`, content: readFileSync(join(IMAGES, image, "jars.sha256")) }])) expect(posix.dirname(at)).toBe(posix.dirname(patterns[0]!));
   });
 
   it("has the stage that writes the jars for the cache, and its stages keep the pinned bases", () => {

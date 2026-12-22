@@ -2,6 +2,7 @@ import { recovery, timerOf } from "@mark1russell7/algebra";
 import { LINUX_TCP } from "@mark1russell7/machines";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
+import kind from "./kind-copy.ts";
 import { DEFAULTS, PRESETS, requestPath, say, tcpValues, type LayerId, type Settings } from "./request.ts";
 
 const preset = (id: string): Settings => {
@@ -91,8 +92,10 @@ describe("the whole path", () => {
   it("T18: the stalled pod leaves the Service in the band of the kind cell", () => {
     const kube = layer(preset("t18"), "kube");
     const [low, high] = seconds(kube.band);
-    expect(low).toBeCloseTo(21.022, 3);
-    expect(high).toBeCloseTo(31.134, 3);
+    // the probe gives 21 s to 31 s, and the copy of the kind cells gives the propagation
+    const { min, max } = kind.propagation.iptables.all;
+    expect(low).toBeCloseTo(21 + min, 3);
+    expect(high).toBeCloseTo(31 + max, 3);
     expect(kube.measured.some((m) => m.cell.startsWith("T18.defaults.4"))).toBe(true);
   });
   it("a black hole is past the NIC and past the probes of the kubelet", () => {
