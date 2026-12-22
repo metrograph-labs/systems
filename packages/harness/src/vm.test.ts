@@ -10,6 +10,7 @@ import {
   fragmentOf,
   guestOf,
   GUESTS,
+  hostsOf,
   hzOf,
   installArgs,
   kernelPinOf,
@@ -22,6 +23,7 @@ import {
   NODE0,
   nodeOf,
   pipeTo,
+  PROXMOX_GUEST,
   qemuArgs,
   sshArgs,
   type Guest,
@@ -158,6 +160,22 @@ describe("a guest as data", () => {
       expect(images.length).toBeGreaterThan(0);
       for (const image of images) expect(image).toMatch(/@sha256:[0-9a-f]{64}\b/);
     }
+  });
+
+  it("gives the name of a guest the loopback, or the address that its network unit sets", () => {
+    expect(hostsOf(LAB_GUEST)).toBe("127.0.0.1 localhost guest\n");
+    expect(hostsOf(PROXMOX_GUEST)).toBe("127.0.0.1 localhost\n10.0.2.15 guest\n");
+    expect(readFileSync(new URL("../vm/lab-net.service", import.meta.url), "utf8")).toContain(`ip address add ${String(PROXMOX_GUEST.address)}/24 dev eth0`);
+  });
+
+  it("pins the key of the Proxmox repository, and the version of each package of Proxmox", () => {
+    const text = readFileSync(new URL(`../vm/${PROXMOX_GUEST.dockerfile}`, import.meta.url), "utf8");
+    expect(text).toMatch(/^ADD --checksum=sha256:[0-9a-f]{64} .*proxmox-archive-keyring-trixie\.gpg /m);
+    const packages = [...text.matchAll(/^ {6}(\S+) \\$/gm)].map(([, name]) => name as string);
+    expect(packages.filter((name) => !name.includes("="))).toEqual(["postfix"]);
+    // the disk has one kernel, and the version of its package is in the name of that package
+    const kernels = packages.filter((name) => /^proxmox-kernel-\d.*-pve-signed=/.test(name));
+    expect(kernels).toEqual([expect.stringMatching(/^proxmox-kernel-(\S+)-pve-signed=\1$/)]);
   });
 
   it("boots the guest of the cells with no initrd, and the kernel of a disk with its initrd", () => {

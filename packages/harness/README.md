@@ -40,13 +40,13 @@ Each command is an argv array.
 
 ### A lab in a guest
 
-The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on. A guest is data: `GUESTS` in `src/vm.ts` gives its Dockerfile, the source of its kernel and the command that tells when it is ready.
+The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on. A guest is data: `GUESTS` in `src/vm.ts` gives its Dockerfile, the source of its kernel and the command that tells when it is ready. The guest `lab` operates the cells. The guest `proxmox` operates Proxmox VE 9 on the kernel of its packages, and `vm/proxmox-guest.ts` takes one machine through its life on that API. No run booted the guest `proxmox` at this time.
 
 `runCells` in that file is the one command of the cells for the runner and for a guest. Rule 3 of that document pairs the two in one job. A guest cannot read its runner, thus the runner gives its host in `LAB_RUNNER`. `substrateHere` writes E4 with that cloud and image, and with the kernel and HZ of the guest. A run also records `steal`, the share of the CPU that the host took (`stealShare`). A guest sees only the host above it, thus this number does not show the layer below a hosted runner.
 
 The command `run` of `src/vm.ts` and the workflow `vm-run.yml` operate one command of another repository in the guest (SYS-136). The guest copies a folder of the caller to `/work`, with no `node_modules`, and installs it from its lockfile. The argv starts in `/work` when Docker is ready. It writes its output to `/out`, and `/out` comes back to the runner, also after a failure.
 
-After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`.
+After the time limit, each process of the argv stops. The file `run.json` in `/out` tells why the run ended, the exit code and the kernel of the guest. A consumer adds one job that uses `vm-run.yml` at a commit of this repository. One file, `vm/linux.json`, pins the kernel for `vm.yml` and `vm-run.yml`. Its list `others` pins the second kernel of the timer bands.
 
 ### The gate of the VM tier
 

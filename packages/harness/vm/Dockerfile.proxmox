@@ -1,0 +1,48 @@
+# The root file system of a guest that operates Proxmox VE 9 (docs/S7.md). The command `root <out> proxmox` of
+# `src/vm.ts` builds this image on the runner and writes its files to a disk. The guest boots the kernel of the
+# Proxmox packages in `/boot`, with its initrd. Its API then listens on port 8006.
+#
+# The base image and the key of the repository have a digest. The list below pins each package of Proxmox that the API
+# and its machines operate. The versions are those of the repository `pve-no-subscription` on 2026-12-22.
+FROM node:26-trixie-slim@sha256:e4db4c914bf8ad241bd24804fc25d272d89bad97e68cdc8a1414862790a02c39
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends systemd systemd-sysv udev dbus openssh-server iproute2 kmod ca-certificates curl initramfs-tools zstd \
+ && rm -rf /var/lib/apt/lists/*
+ADD --checksum=sha256:136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45 --chmod=644 https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg /etc/apt/keyrings/proxmox-trixie.gpg
+# This image leaves out each file of `/usr/share/doc`, and the install of pve-manager reads this one
+RUN mkdir -p /usr/share/doc/pve-manager \
+ && touch /usr/share/doc/pve-manager/aplinfo.dat \
+ && echo "deb [signed-by=/etc/apt/keyrings/proxmox-trixie.gpg] http://download.proxmox.com/debian/pve trixie pve-no-subscription" > /etc/apt/sources.list.d/lab-pve.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+      proxmox-ve=9.3.0 \
+      pve-manager=9.3.1 \
+      qemu-server=9.2.26 \
+      pve-qemu-kvm=11.1.3-4 \
+      pve-container=6.1.30 \
+      lxc-pve=7.0.0-3 \
+      pve-cluster=9.1.18 \
+      pve-firewall=6.0.9 \
+      pve-ha-manager=5.2.8 \
+      libpve-access-control=9.2.6 \
+      libpve-storage-perl=9.1.26 \
+      proxmox-kernel-helper=9.2.3 \
+      proxmox-default-kernel=2.1.0 \
+      proxmox-kernel-7.0=7.0.14-36 \
+      proxmox-kernel-7.0.14-36-pve-signed=7.0.14-36 \
+      pve-firmware=3.18-10 \
+      postfix \
+ && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm@12.10.1
+COPY packages/harness/vm/lab-net.service /etc/systemd/system/
+# The NIC of this kernel is a module, and udev loads it. The unit of the network thus waits for the device
+RUN mkdir -p /etc/systemd/system/lab-net.service.d \
+ && printf '[Unit]\nRequires=sys-subsystem-net-devices-eth0.device\nAfter=sys-subsystem-net-devices-eth0.device\n' > /etc/systemd/system/lab-net.service.d/device.conf \
+ && ssh-keygen -A \
+ && systemctl enable ssh lab-net \
+ && systemctl mask serial-getty@ttyS0 getty@tty1
+WORKDIR /lab
+COPY packages/harness/package.json packages/harness/
+COPY packages/harness/src packages/harness/src
+COPY packages/harness/vm packages/harness/vm

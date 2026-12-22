@@ -73,13 +73,30 @@ export interface Guest {
   readonly kernel: "source" | "disk";
   /** The guest is ready when this argv gives status 0 in it. */
   readonly ready: Command;
+  /** This address is the one that the name of the guest has in its file `hosts`. The default is the loopback. */
+  readonly address?: string;
 }
 
 /** The guest of the cells: the kernel of `linux.json`, and the Docker version of the runner. */
 export const LAB_GUEST: Guest = { name: "lab", dockerfile: "Dockerfile", kernel: "source", ready: ["docker", "info"] };
 
+/**
+ * This guest operates Proxmox VE and its API, on the kernel of its packages. Its cluster file system refuses a node
+ * whose name has a loopback address. Thus the name has the address of `vm/lab-net.service`.
+ */
+export const PROXMOX_GUEST: Guest = {
+  name: "proxmox",
+  dockerfile: "Dockerfile.proxmox",
+  kernel: "disk",
+  ready: ["curl", "-fsSk", "-o", "/dev/null", "https://127.0.0.1:8006/"],
+  address: "10.0.2.15",
+};
+
 /** The guests of this tier. A new guest is one more value here, with its Dockerfile. */
-export const GUESTS: readonly Guest[] = [LAB_GUEST];
+export const GUESTS: readonly Guest[] = [LAB_GUEST, PROXMOX_GUEST];
+
+/** This function gives the text of the file `hosts` of a guest. */
+export const hostsOf = ({ address }: Guest): string => (address === undefined ? "127.0.0.1 localhost guest\n" : `127.0.0.1 localhost\n${address} guest\n`);
 
 /** This function gives the guest with a name. An error names the guests of this tier. */
 export const guestOf = (name: string, guests: readonly Guest[] = GUESTS): Guest => {
@@ -543,7 +560,7 @@ const buildDisk = async (out: string, guest: Guest): Promise<void> => {
   // an export has empty copies of these files, because Docker mounts them in a container
   asRoot(join(tree, "etc/resolv.conf"), "nameserver 10.0.2.3\n");
   asRoot(join(tree, "etc/hostname"), "guest\n");
-  asRoot(join(tree, "etc/hosts"), "127.0.0.1 localhost guest\n");
+  asRoot(join(tree, "etc/hosts"), hostsOf(guest));
   mustRun("sudo", ["mkdir", "-p", join(tree, "out")]);
   mustRun("sudo", ["mkfs.ext4", "-q", "-F", "-L", "root", "-d", tree, join(out, "root.img"), "40G"]);
   mustRun("sudo", ["chown", `${outputOf("id", ["-u"])}:${outputOf("id", ["-g"])}`, join(out, "root.img")]);
