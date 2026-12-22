@@ -658,7 +658,7 @@ if (!answer.ok) reply(503, { reason: answer.reason, resource: answer.resource })
 ```
 
 - **The cost is an input.** `costOf` is your function. It can be a law of the cost over the size of a request, from a measurement. A lease needs whole amounts, thus `wholeCost` rounds each amount up.
-- **The size.** For memory and connections, an amount is what the service has. For CPU time and event-loop time, an amount is the largest admitted work that is not complete. With 1 event loop and 50 ms, an admitted request waits behind 50 ms of work or less.
+- **The size.** For memory and connections, an amount is what the service has. For CPU time and event-loop time, an amount is the largest admitted work that is not complete. With 1 event loop and 50 ms, 50 ms of work or less is in front of a request at its admission.
 - **The queue has a bound.** The queue has a length and a longest wait. It is first in, first out: a large request at its head holds back the small requests behind it.
 - **The refusal tells why.** The reason is `too-large`, `queue-full`, `timeout`, `aborted` or `closed`. The refusal names the resource that has no room.
 - **The scale signal.** `reading().waiting` and the metric `admission.queue.length` give the length of the queue. Add an instance when the queue stays above 0.

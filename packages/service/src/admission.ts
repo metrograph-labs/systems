@@ -56,7 +56,7 @@ export interface AdmissionSpec {
   /**
    * These whole amounts are the size of the service. For memory and connections, the amount is what the service has. For
    * the time of a CPU or of an event loop, the amount is the largest admitted work that is not complete. With 1 event
-   * loop and a size of 50 ms, an admitted request waits behind 50 ms of work or less.
+   * loop and a size of 50 ms, 50 ms of work or less is in front of a request at its admission.
    */
   readonly size: Resources;
   readonly queue: {

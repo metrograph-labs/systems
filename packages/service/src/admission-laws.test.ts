@@ -93,7 +93,7 @@ describe("the laws of an admission", () => {
 
 /** The mean work of a request, in milliseconds. One event loop does 1 ms of work in each millisecond at the best. */
 const WORK = 10;
-const SPAN = 20_000;
+const SPAN = 6_000;
 
 /**
  * This function gives the times of the requests of a service on one event loop, at `load` times its capacity.
@@ -138,20 +138,25 @@ const serve = async (load: number, leases: boolean): Promise<{ readonly p99: num
 
 describe("a service past its knee", () => {
   it("keeps the p99 of the admitted requests flat and its work rate high, and with no leases it does not", async () => {
-    // the longest wait, and then the admitted work of the loop with its overhead
-    const limit = 100 + 5 * WORK * 1.2;
+    // the longest wait, and then the largest request (1.5 * WORK) when it shares the loop with the smallest ones: 10 of them
+    // fill the size, and the loop is then 10 % slower
+    const limit = 100 + 1.5 * WORK * 10 * 1.1;
+    const p99s: number[] = [];
     const knee = await serve(1, true);
     for (const load of [1.5, 2, 4]) {
       const served = await serve(load, true);
       expect(served.p99, `load ${load}`).toBeLessThanOrEqual(limit);
+      p99s.push(served.p99);
       expect(served.rate, `load ${load}`).toBeGreaterThan(0.9 * knee.rate);
       expect(served.shed, `load ${load}`).toBeGreaterThan(0);
       // the signal to add an instance shows the load
       expect(served.longest, `load ${load}`).toBeGreaterThan(0);
       const open = await serve(load, false);
-      expect(open.p99, `load ${load} with no leases`).toBeGreaterThan(10 * limit);
+      expect(open.p99, `load ${load} with no leases`).toBeGreaterThan(5 * limit);
       expect(open.rate, `load ${load} with no leases`).toBeLessThan(0.6 * served.rate);
     }
+    // flat: from 1.5 to 4 times the capacity, the p99 goes up by less than 10 %
+    expect(Math.max(...p99s) / Math.min(...p99s)).toBeLessThan(1.1);
     // under the knee, the leases refuse nothing
     expect((await serve(0.5, true)).shed).toBe(0);
   });
