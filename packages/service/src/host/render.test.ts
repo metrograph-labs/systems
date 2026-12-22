@@ -81,6 +81,11 @@ describe("serviceProblems", () => {
     expect(serviceProblems({ ...linuxSpec, stopGrace: { value: 0, unit: "s" } })).toEqual(["the stop grace is not a time above zero"]);
     expect(serviceProblems({ ...linuxSpec, stopGrace: { value: 5, unit: "MB" } })).toEqual(["the stop grace is not a time above zero"]);
     expect(serviceProblems({ ...linuxSpec, stopsChildren: "yes" as unknown as boolean })).toEqual(["the stopsChildren is not true or false"]);
+    expect(serviceProblems({ ...linuxSpec, keepsChildren: "yes" as unknown as boolean })).toEqual(["the keepsChildren is not true or false"]);
+    expect(serviceProblems({ ...linuxSpec, keepsChildren: true, stopsChildren: true })).toEqual([
+      "the program stops its children or keeps them: give stopsChildren or keepsChildren, not the two",
+    ]);
+    expect(serviceProblems({ ...linuxSpec, restart: { after: { value: 1, unit: "s" }, on: "always" as "stop" } })).toEqual(['the restart on "always" is not "stop" or "failure"']);
   });
 
   it("names a boot start that is not in the background, and a visible console in the background", () => {
@@ -223,6 +228,28 @@ RestartSec=10
 WantedBy=default.target
 `);
     expect(renderSystemdTimer(linuxSpec)).toBeNull();
+  });
+
+  it("keeps the children of a broker at a stop, and starts it again only after a failure", () => {
+    const broker: ServiceSpec = { ...linuxSpec, keepsChildren: true, restart: { after: { value: 10, unit: "s" }, on: "failure" } };
+    expect(renderSystemdUnit(broker)).toBe(`[Unit]
+Description=Demo host at 100%%
+
+[Service]
+Type=simple
+ExecStart="/opt/node runtime/bin/node" /srv/demo/host.js --name a$$b
+WorkingDirectory=/srv/demo 100%%
+Restart=on-failure
+RestartSec=10
+KillMode=process
+
+[Install]
+WantedBy=default.target
+`);
+    // The default values give the unit of a spec without them.
+    expect(renderSystemdUnit({ ...linuxSpec, keepsChildren: false, restart: { after: { value: 10, unit: "s" }, on: "stop" } })).toBe(renderSystemdUnit(linuxSpec));
+    // On Windows, the two fields change nothing.
+    expect(renderTaskXml({ ...windowsSpec, keepsChildren: true, restart: { ...windowsSpec.restart!, on: "failure" } }, context)).toBe(renderTaskXml(windowsSpec, context));
   });
 
   it("gives a supervisor the stop signal alone and a stop grace, in whole seconds", () => {

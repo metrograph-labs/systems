@@ -23,12 +23,21 @@ export interface CommandPort {
   run(file: string, args: readonly string[], options?: CommandOptions): Promise<CommandResult>;
 }
 
+/** These options go with the write of a file. */
+export interface WriteOptions {
+  /**
+   * True gives the file the mode `0600`, thus only the user of the host can read it. The file has the mode before it has its
+   * path. On Windows, it changes nothing: a file has the access rules of its folder. The default is false.
+   */
+  readonly private?: boolean | undefined;
+}
+
 /** A file port is the part of a file system that the host uses. Each path is a full path. */
 export interface FilePort {
   /** This method gives the text of a file in UTF-8, or null when the file does not exist. */
   read(path: string): Promise<string | null>;
   /** This method writes a file. It makes the folders of the path, and it replaces the file in one step. */
-  write(path: string, data: string | Uint8Array): Promise<void>;
+  write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   /** This method makes a file only when no file has the path, and tells if it made it. It makes the folders of the path. */
   create(path: string, data: string): Promise<boolean>;
   /** This method adds data at the end of a file. It makes the file and its folders when they do not exist. */

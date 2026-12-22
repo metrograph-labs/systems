@@ -1016,6 +1016,7 @@ type Rule: build/law.d.ts#Rule
 type AliveSpec: build/host/group.d.ts#AliveSpec
 type AliveStall: build/host/group.d.ts#AliveStall
 type ChildHandle: build/host/ports.d.ts#ChildHandle
+type CleanStop: build/host/install.d.ts#CleanStop
 type CommandOptions: build/host/ports.d.ts#CommandOptions
 type CommandPort: build/host/ports.d.ts#CommandPort
 type CommandRecord: build/host/install.d.ts#CommandRecord
@@ -1081,6 +1082,7 @@ type TreeStopOutcome: build/host/processes.d.ts#TreeStopOutcome
 type WatchOptions: build/host/watch.d.ts#WatchOptions
 type WatchSpec: build/host/watch.d.ts#WatchSpec
 type WatchTarget: build/host/watch.d.ts#WatchTarget
+type WriteOptions: build/host/ports.d.ts#WriteOptions
 acquireInstanceLock: build/host/lock.d.ts#acquireInstanceLock
 discoveryOf: build/host/discovery.d.ts#discoveryOf
 groupProblems: build/host/group.d.ts#groupProblems
@@ -3487,7 +3489,7 @@ export declare const readDiscovery: (path: string, ports: HostPorts, options?: R
 export declare const removeDiscovery: (path: string, ports: HostPorts, pid?: number) => Promise<boolean>;
 
 ### build/host/discovery.d.ts#writeDiscovery
-export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts) => Promise<void>;
+export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts, options?: WriteOptions) => Promise<void>;
 
 ### build/host/env.d.ts#EnvFile
 export interface EnvFile {
@@ -3512,6 +3514,7 @@ export interface FakeHost {
   readonly ports: HostPorts;
   readonly clock: FakeClock;
   readonly files: Map<string, string | Uint8Array>;
+  readonly privateFiles: Set<string>;
   readonly commands: RecordedCommand[];
   readonly signals: RecordedSignal[];
   readonly children: FakeChild[];
@@ -3712,6 +3715,12 @@ export declare const superviseGroup: (spec: GroupSpec, ports: HostPorts, options
 ### build/host/group.d.ts#supervisorNote
 export declare const supervisorNote: (at: number, level: LogLevel, message: string) => string;
 
+### build/host/install.d.ts#CleanStop
+export interface CleanStop {
+  readonly ask: (record: Discovery) => void | Promise<void>;
+  readonly wait?: Quantity | undefined;
+}
+
 ### build/host/install.d.ts#CommandRecord
 export interface CommandRecord {
   readonly file: string;
@@ -3728,6 +3737,7 @@ export interface InstallOptions {
 ### build/host/install.d.ts#InstanceOptions
 export interface InstanceOptions {
   readonly discovery?: string | undefined;
+  readonly cleanStop?: CleanStop | undefined;
 }
 
 ### build/host/install.d.ts#ServiceOutcome
@@ -3894,7 +3904,7 @@ export interface CommandResult {
 ### build/host/ports.d.ts#FilePort
 export interface FilePort {
   read(path: string): Promise<string | null>;
-  write(path: string, data: string | Uint8Array): Promise<void>;
+  write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   create(path: string, data: string): Promise<boolean>;
   append(path: string, data: string | Uint8Array): Promise<void>;
   size(path: string): Promise<number | null>;
@@ -3958,6 +3968,11 @@ export interface SpawnRequest {
 
 ### build/host/ports.d.ts#StopSignal
 export type StopSignal = "SIGINT" | "SIGTERM" | "SIGKILL";
+
+### build/host/ports.d.ts#WriteOptions
+export interface WriteOptions {
+  readonly private?: boolean | undefined;
+}
 
 ### build/host/ports.d.ts#joinPath
 export declare const joinPath: (platform: string, ...parts: readonly string[]) => string;
@@ -4025,6 +4040,7 @@ export declare const stopTree: (pid: number, ports: HostPorts) => Promise<TreeSt
 ### build/host/render.d.ts#RestartPolicy
 export interface RestartPolicy {
   readonly after: Quantity;
+  readonly on?: "stop" | "failure" | undefined;
 }
 
 ### build/host/render.d.ts#ServiceSpec
@@ -4042,6 +4058,7 @@ export interface ServiceSpec {
   readonly timeLimit?: Quantity | undefined;
   readonly stopGrace?: Quantity | undefined;
   readonly stopsChildren?: boolean | undefined;
+  readonly keepsChildren?: boolean | undefined;
 }
 
 ### build/host/render.d.ts#ServiceStart
