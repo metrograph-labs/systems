@@ -3738,7 +3738,7 @@ The test: one job of `vm-run-test.yml` gives a wrong commit in the input `harnes
 - **Depends on:** SYS-81
 - **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package/@mark1russell7/runner-dispatch) makes one machine for each job through the API of Proxmox VE. A fake of that API tests only the fake. A guest of the VM tier can operate Proxmox VE, and its API listens on port 8006. Thus the test of the provider meets the real API on a public runner.
 
@@ -3919,7 +3919,7 @@ Each push to main gives the artifact `coverage` for the ten packages with Vitest
 - **Depends on:** SYS-109
 - **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The unit tests do not start the labs of harness and kind. The containers and the kind clusters run only in the workflows Cells and Kind. Thus these two packages have the lowest coverage of main, 53 % and 62 % of their lines. This item merges the coverage of the lab code from those runs with the unit report. It starts only when a lab run already uploads its raw coverage, and the work is in CI only. It blocks no item.
 
@@ -3936,7 +3936,7 @@ The unit tests do not start the labs of harness and kind. The containers and the
 - **Depends on:**
 - **Started:** 2026-11-15
 - **Shipped:** 2026-12-22
-- **Links:** [#551, step 1](https://github.com/metrograph-labs/systems/pull/551)
+- **Links:** [#551, step 1](https://github.com/metrograph-labs/systems/pull/551), [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 testcontainers does not show the errors of an image build. A build that fails gives no error, and an old image with the same tag can stand in for the new one.
 
@@ -3977,7 +3977,7 @@ The test: a lab connects through the fault 20 times, and each connect succeeds. 
 - **Depends on:**
 - **Started:** 2026-12-22
 - **Shipped:** 2026-12-22
-- **Links:** [#560, the disk tier](https://github.com/metrograph-labs/systems/pull/560)
+- **Links:** [#560, the disk tier](https://github.com/metrograph-labs/systems/pull/560), [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The writer of the self-test of the disk tier (`disk-subject/writer.mts`) operates in a container with no packages. It kept its own copy of the stop protocol of `@mark1russell7/rigor-testkit/stop`. The entry `/stop-point` of rigor-testkit imports only `node:fs` and `node:os`, and a build gate of the package holds this.
 
