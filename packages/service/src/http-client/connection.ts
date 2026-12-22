@@ -1,4 +1,5 @@
 import type { ClientSocket, Factory } from "../client/core.ts";
+import type { DialPath, PathLookup } from "../client/path.ts";
 
 /** An HTTP socket is the socket of a client in the core: the join of the prober and the bounded close read it. */
 export type HttpSocket = ClientSocket;
@@ -22,6 +23,11 @@ export interface AgentRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;
+  /**
+   * This path is the path of the request after a `change-path`. The agent does not give the request a free socket of
+   * another path. Without it, the agent dials as Node does.
+   */
+  readonly dial?: DialPath | undefined;
 }
 
 /**
@@ -96,6 +102,8 @@ interface NodeHttp {
 interface NodeAgent {
   readonly sockets: Readonly<Record<string, readonly HttpSocket[] | undefined>>;
   readonly freeSockets: Readonly<Record<string, readonly HttpSocket[] | undefined>>;
+  /** This method gives the name of the pool of a request. The agent gives a free socket only to a request with the same name. */
+  getName(options?: { readonly dialPath?: number | undefined }): string;
   destroy(): void;
 }
 
@@ -122,6 +130,9 @@ interface NodeRequest {
   destroy(error?: Error): void;
 }
 
+/** This function gives the options of `http.request` for a path. A request with no path has none of them. */
+const dialOptions = (dial: DialPath | undefined): { readonly lookup?: PathLookup; readonly dialPath?: number } => (dial === undefined ? {} : { lookup: dial.lookup, dialPath: dial.id });
+
 /**
  * This factory makes an `http.Agent` of Node. It loads node:http only when a client connects.
  * Each request goes through `http.request` with the agent. The response settles at the end of its body.
@@ -130,11 +141,17 @@ interface NodeRequest {
 export const nodeAgent: AgentFactory = async (options) => {
   const specifier = "node:http";
   const http = (await import(specifier)) as NodeHttp;
-  const agent = new http.Agent(options);
+  // the sockets of each path are one pool: after a change of the path, no request gets a free socket of the old path
+  class PathAgent extends http.Agent {
+    override getName(given?: { readonly dialPath?: number | undefined }): string {
+      return given?.dialPath === undefined ? super.getName(given) : `${super.getName(given)}:path-${given.dialPath}`;
+    }
+  }
+  const agent = new PathAgent(options);
   const all = (lists: Readonly<Record<string, readonly HttpSocket[] | undefined>>): HttpSocket[] => Object.values(lists).flatMap((list) => list ?? []);
   return {
     request(request, events) {
-      const req = http.request({ host: request.host, port: request.port, method: request.method, path: request.path, headers: request.headers, agent });
+      const req = http.request({ host: request.host, port: request.port, method: request.method, path: request.path, headers: request.headers, agent, ...dialOptions(request.dial) });
       const response = new Promise<HttpResponse>((resolve, reject) => {
         req.on("socket", (socket) => {
           events.socket(socket, req.reusedSocket);

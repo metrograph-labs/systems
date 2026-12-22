@@ -4837,7 +4837,7 @@ The cost of the loops is a model of the capacity work: a rate of rounds times th
 - **Shipped:**
 - **Links:**
 
-Mark asked for it on 2026-11-18. Parts 1 and 3 are built. Parts 2 and 4 are open. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
+Mark asked for it on 2026-11-18. Parts 1, 2 and 3 are built. Part 4 is open. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
 
 The gap:
 
@@ -4917,7 +4917,7 @@ The metrics. The runner gives the verdicts as metrics through the entry `/otel`:
 | `diagnosis.declined` | counter | `{verdict}` | each verdict below the floor of its action |
 | `diagnosis.duration` | histogram | `ms` | the time from the failure to the verdict |
 | `diagnosis.probes` | counter | `{probe}` | each probe of the budget that a diagnosis spends |
-| `diagnosis.parked` | up-down counter | `{source}` | the sources that are parked now |
+| `diagnosis.parked` | up-down counter | `{source}` | the parked sources |
 | `diagnosis.park.duration` | histogram | `s` | each park, with its end: `bound`, `resume` or `stop` |
 | `diagnosis.stops` | counter | `{source}` | each source that stops, one time until its next pass |
 | `diagnosis.recovery.probes` | counter | `{probe}` | each probe of a wait, with its answer: `back`, `down` or `fault` |
@@ -4944,6 +4944,12 @@ The parts:
    - `onFailure` of `loop()` is the seam, and `diagnosed()` gives its value. The poller of the checks does not use it: the health runtime asks the port for a failed check (part 3).
    - The span of a failed round ended before the verdict. Thus the facts are on a span `diagnosis` in the trace of that round.
 2. **The actions of the transports.** The HTTP and WebSocket clients change the path: they dial the next address of the DNS answer. A driver with copies changes the copy. Each other transport backs off with the record of its reason. A PATCH.
+   - Before the first change, the client gives Node no lookup. Thus a client without a verdict dials as before.
+   - A change goes on from the last choice, and it does not take the address in use. Thus an address that does not answer gets no second try before the others.
+   - The chosen address is the first of the list, not the only one. Node can still connect when it does not answer.
+   - A free HTTP socket of the old path serves no request of the new path.
+   - The WebSocket client gives its own lost connections to the port. Its connect is not a loop, thus its retry schedule takes the actions and the park.
+   - No client of the package picks a copy. The driver of MongoDB does it itself. Thus `change-copy` waits for a client with copies.
 3. **The park.** The state `parked` for `wait-network` and `stop`, one probe loop for each key and the bound of a park. Also the cause in the health report and the one event of a stop. Laws 3 and 7. A PATCH.
    - The verdict that parked a source is old after the bound of its park. Without this rule, a `stop` shorter than its verdict parks the source again with no new question.
    - After the network of a key is back, its verdicts are old too. Each probe of a wait gets a new budget. Law 3 holds for it.

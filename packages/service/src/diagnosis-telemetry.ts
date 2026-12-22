@@ -26,7 +26,7 @@ export const DIAGNOSIS_PARK_BOUNDS: readonly number[] = [0.1, 0.5, 1, 5, 10, 30,
  * This map has the context of the span of each round that `tracedRound` starts, by the scope of the round. A round starts
  * its own trace after its scope, thus the scope does not have it.
  */
-export const roundTraces = new WeakMap<object, Context>();
+export const roundTraces: WeakMap<object, Context> = new WeakMap();
 
 /** This function tells if a value is a context of OpenTelemetry. The core keeps a trace as `unknown`. */
 export const isContext = (value: unknown): value is Context => typeof (value as Partial<Context> | null | undefined)?.getValue === "function";

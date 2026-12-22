@@ -35,8 +35,17 @@ export interface Retrier {
   cancel(): void;
 }
 
+/** A movable retrier can start a try again with another delay. The retry schedule of a client uses it for a diagnosis. */
+export interface MovableRetrier extends Retrier {
+  /**
+   * This method starts `run` after the delay in milliseconds, and it does not count a try. Without a delay, it uses the
+   * backoff of the count. A retry that waits stops.
+   */
+  again(run: () => void, delay?: number): number | null;
+}
+
 /** This function makes a retrier with no check of its policy. A client of the package uses it with its own knobs. */
-export const retrierOn = (clock: Clock, backoff: Backoff, random: () => number, signal?: AbortSignal): Retrier => {
+export const retrierOn = (clock: Clock, backoff: Backoff, random: () => number, signal?: AbortSignal): MovableRetrier => {
   let tries = 0;
   let timer: Cancel | null = null;
   const cancel = (): void => {
@@ -44,6 +53,16 @@ export const retrierOn = (clock: Clock, backoff: Backoff, random: () => number, 
     timer = null;
   };
   signal?.addEventListener("abort", cancel, { once: true });
+  const again = (run: () => void, delay = Math.round(backoffDelay(backoff, tries, random))): number | null => {
+    if (signal?.aborted === true) return null;
+    timer?.();
+    // the next try is work, thus the timer keeps the process alive. The owner stops the retrier (SYS-126)
+    timer = clock.after(delay, () => {
+      timer = null;
+      run();
+    });
+    return delay;
+  };
   return {
     get attempts() {
       return tries;
@@ -54,15 +73,9 @@ export const retrierOn = (clock: Clock, backoff: Backoff, random: () => number, 
     schedule(run) {
       if (signal?.aborted === true) return null;
       tries += 1;
-      const delay = Math.round(backoffDelay(backoff, tries, random));
-      timer?.();
-      // the next try is work, thus the timer keeps the process alive. The owner stops the retrier (SYS-126)
-      timer = clock.after(delay, () => {
-        timer = null;
-        run();
-      });
-      return delay;
+      return again(run);
     },
+    again,
     cancel,
     reset() {
       tries = 0;
