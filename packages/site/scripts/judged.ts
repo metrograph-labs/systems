@@ -109,6 +109,15 @@ export const findingOf = (why: string, options: WhyOptions = {}): string => {
   throw new Error(`the finding "${why}" has no text for the page`);
 };
 
+/**
+ * This function counts the runs whose time is in the band. A run that measured no time is not in the
+ * band: nothing detected its fault. A run with a time in the band and another finding stays in the count.
+ */
+export const inBand = (verdict: Verdict, counted: readonly Measured[]): number => {
+  const off = new Set(verdict.outside.filter((each) => OFF_BAND.test(each.why)).map((each) => each.run)).size;
+  return counted.filter((run) => run.elapsed !== null).length - off;
+};
+
 /** This function writes the verdict of a cell as the page shows it: what the counted runs measured, against the prediction. */
 export const whyOf = (reading: Reading, options: WhyOptions = {}): string => {
   const { cell, verdict, measured } = reading;
@@ -136,10 +145,9 @@ export const whyOf = (reading: Reading, options: WhyOptions = {}): string => {
   }
   const low = secondsOf(verdict.band.low)!;
   const high = secondsOf(verdict.band.high)!;
-  const off = new Set(verdict.outside.filter((each) => OFF_BAND.test(each.why)).map((each) => each.run)).size;
   const interval = verdict.medianInterval;
   const parts = [
-    `${counted.length - off} of the ${counted.length} counted runs are in the band of ${at(low)} to ${at(high)}.`,
+    `${inBand(verdict, counted)} of the ${counted.length} counted runs are in the band of ${at(low)} to ${at(high)}.`,
     `The median is ${at(median ?? 0)}, and its interval is ${at(secondsOf(interval?.low) ?? 0)} to ${at(secondsOf(interval?.high) ?? 0)}.`,
     ...(finding === null ? [] : [finding]),
   ];

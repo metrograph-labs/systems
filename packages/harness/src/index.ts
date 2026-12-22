@@ -414,3 +414,4 @@ export type { PauseCommit, PauseReading } from "./pause.ts";
 export { isFenceLine, logTimeOf, measurePause, namesGroup, pauseReady } from "./pause.ts";
 export type { CellResult } from "./run.ts";
 export { LINGER_MS, QUIET_MS, environmentCounts, judge, runCell, spread } from "./run.ts";
+export { killOf } from "./stop.ts";
