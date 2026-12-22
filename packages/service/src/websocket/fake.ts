@@ -115,7 +115,8 @@ export const fakeWsServer = (clock: Clock): FakeWsServer => {
           listeners = given;
           for (const event of held.splice(0)) event(given);
         },
-        send(data, callback) {
+        send(given, callback) {
+          const data = typeof given === "string" ? given : Buffer.from(given);
           if (!opened) throw new Error("WebSocket is not open: readyState 0 (CONNECTING)");
           if (ended) {
             queueMicrotask(() => callback(new Error("WebSocket is not open: readyState 3 (CLOSED)")));
@@ -130,7 +131,8 @@ export const fakeWsServer = (clock: Clock): FakeWsServer => {
             if (!ended && server.mode === "up") emit((given) => given.message(typeof reply === "string" ? Buffer.from(reply, "utf8") : reply, typeof reply !== "string"));
           });
         },
-        ping(data) {
+        ping(given) {
+          const data = Buffer.from(given);
           if (!opened) throw new Error("WebSocket is not open: readyState 0 (CONNECTING)");
           if (ended) return;
           pings.push(data);

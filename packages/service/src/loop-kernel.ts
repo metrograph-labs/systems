@@ -8,7 +8,7 @@ import type { Backoff } from "./backoff.ts";
 import { backoffDelay, backoffProblems } from "./backoff.ts";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
-import type { Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, Round, RoundContext } from "./loop.ts";
+import type { Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, Round, RoundContext, RoundEnd } from "./loop.ts";
 import type { Scope } from "./scope.ts";
 import { SCOPE_RANK, rootScope } from "./scope.ts";
 
@@ -91,11 +91,15 @@ interface Flight {
   done: boolean;
   /** `true` after the round used `reset()`. */
   proved: boolean;
+  /** From end: the end record of a round past its timeout, until the round settles. */
+  expired: RoundEnd | null;
 }
 
 /** The next timer of a lane. A lane has at most one. */
 interface Next {
   readonly kind: "first" | "period" | "now" | "backoff" | "window";
+  /** The time on the clock at which the timer fires. */
+  readonly at: number;
   cancel: Cancel | undefined;
 }
 
@@ -230,7 +234,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
   const arm = (lane: Lane, kind: Next["kind"], delay: number, planned: number): void => {
     cancel(lane);
     if (!Number.isFinite(delay)) return;
-    const next: Next = { kind, cancel: undefined };
+    const next: Next = { kind, at: clock.now() + Math.max(0, delay), cancel: undefined };
     lane.next = next;
     const timer = clock.after(Math.max(0, delay), () => {
       if (lane.next !== next || stopped) return;
@@ -243,6 +247,38 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
   const armBackoff = (lane: Lane, now: number): void => {
     const delay = backoffDelay(backoff!, lane.failures, random);
     arm(lane, "backoff", delay, now + delay);
+  };
+
+  /**
+   * A round failed, and its lane has its next timer. The report goes to `onFailure` after the change of state. Its
+   * `next` moves only the backoff of this failure: after that backoff fires or stops, it does nothing.
+   */
+  const failed = (lane: Lane, flight: Flight, end: RoundEnd): void => {
+    const tell = options.onFailure;
+    if (tell === undefined) return;
+    const failures = lane.failures;
+    let own = lane.next?.kind === "backoff" ? lane.next : null;
+    const next =
+      own === null
+        ? null
+        : {
+            retry: (): boolean => {
+              if (stopped || own === null || lane.next !== own || lane.flights.size > 0) return false;
+              due(lane, "retry", clock.now(), false);
+              return true;
+            },
+            hold: (until: number): boolean => {
+              if (stopped || own === null || lane.next !== own || !Number.isFinite(until)) return false;
+              if (until > own.at) {
+                arm(lane, "backoff", until - clock.now(), until);
+                own = lane.next;
+              }
+              return true;
+            },
+          };
+    out.push(() => {
+      if (!stopped) tell({ end, scope: flight.scope, failures, next });
+    });
   };
 
   /** From start: the next planned start after `planned` and after `now`. The planned starts that passed are one skip record. */
@@ -337,7 +373,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       trace: undefined,
       identity: undefined,
     });
-    const flight: Flight = { round: number, planned, start: now, scope, late: false, done: false, proved: false };
+    const flight: Flight = { round: number, planned, start: now, scope, late: false, done: false, proved: false, expired: null };
     lane.flights.add(flight);
     pending.add(flight);
     report({ kind: "start", loop: name, lane: lane.index, round: number, planned, start: now });
@@ -376,8 +412,15 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       const now = clock.now();
       flight.late = true;
       lane.failures = (proven(flight, now) ? 0 : lane.failures) + 1;
-      report({ kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome: "fail", timedOut: true, blocked: false, error: reason });
-      if (timing.from === "start" && backoff !== null) armBackoff(lane, now);
+      const end: RoundEnd = { kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome: "fail", timedOut: true, blocked: false, error: reason };
+      report(end);
+      if (timing.from === "end") {
+        // the lane has no timer until the round settles, thus the failure is told then
+        flight.expired = end;
+        return;
+      }
+      if (backoff !== null) armBackoff(lane, now);
+      failed(lane, flight, end);
     });
   };
 
@@ -399,6 +442,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
         act(lane, "late-answer", () => {
           lane.flights.delete(flight);
           if (timing.from === "end") wakeNow = rest(lane, "fail", clock.now());
+          if (flight.expired !== null) failed(lane, flight, flight.expired);
         });
       } else {
         const now = clock.now();
@@ -414,10 +458,12 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
           lane.flights.delete(flight);
           const before = proof ? 0 : lane.failures;
           lane.failures = outcome === "fail" ? before + 1 : 0;
-          report({ kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome, timedOut: false, blocked: false, error });
+          const end: RoundEnd = { kind: "end", loop: name, lane: lane.index, round: flight.round, planned: flight.planned, start: flight.start, end: now, outcome, timedOut: false, blocked: false, error };
+          report(end);
           if (timing.from === "end") wakeNow = rest(lane, outcome, now);
           else if (outcome === "more") arm(lane, "now", 0, now);
           else if (outcome === "fail" && backoff !== null) armBackoff(lane, now);
+          if (outcome === "fail") failed(lane, flight, end);
         });
       }
       // a reader of the settle can stop the loop: then no round starts

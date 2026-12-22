@@ -18,6 +18,7 @@
  * current.
  */
 export const IDENTITY_TYPES = [
+  "BrowserWsClient",
   "Client",
   "GrpcClient",
   "HttpClient",

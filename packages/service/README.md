@@ -586,6 +586,56 @@ sweeper.start();
 await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
 ```
 
+## The diagnosis port
+
+`@mark1russell7/service/diagnosis` asks an add-on for the cause of a failed round, and gives the action of the answer to the loop. The core names no topic: only the add-on reads a cause. The entry imports only the quantity package and the clock. Thus a client in a browser can use it.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord` |
+
+```ts
+const runner = diagnosis(port, { floors, park, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, { kind: "connection", name: "feed" }) });
+```
+
+- **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
+- **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
+- **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
+- **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. No loop takes `wait-network` and `stop` at this time.
+- **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
+- **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
+- **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
+- **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
+
+## A message with fallback paths
+
+`@mark1russell7/service/fallback` sends one message over some paths, one after another, until a path confirms it. The entry imports only the quantity package and the clock.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/fallback` | `fallback`, `FALLBACK_MACHINE` and the types `FallbackOptions`, `FallbackPath`, `FallbackResult`, `FallbackTry`, `FallbackRecord`, `TryEnd` |
+
+```ts
+const result = await fallback({
+  name: "alert",
+  signal: scope.signal,
+  trace: scope.trace,
+  next: (tried) => order(down).find((path) => !tried.includes(path.name)) ?? null,
+  ...fallbackTelemetry(),
+});
+// { state: "delivered", path: "call", tries: [...], took: 135, fault: null }
+```
+
+- **The order is not in the runner.** It asks `next` at each step. Thus a part that fails during the message changes the next path.
+- **The next path.** It starts when the newest path refuses the message, or at the end of its time-out.
+- **A late confirmation.** A path stays open after its time-out. Its confirmation ends the message, and the signal of each other path aborts.
+- **Two copies.** A slow path and the next path can both deliver. Give each message an id that the reader can compare.
+- **The end.** `delivered`, `exhausted` or `stopped`. The promise does not reject. A fault of `next` gives `exhausted`, and `fault` names it.
+- **The telemetry.** `fallbackTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `fallback.messages`, `fallback.tries` and `fallback.duration` (ms). The span `fallback` has one event for each try.
+
 ## The arbiter of a lease
 
 `@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
@@ -1280,6 +1330,38 @@ const watcher = watchTargets(
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (a ping on the connection of the application) and `dial` (the upgrade GET on a new connection, which must get 101).
 - **The close.** At the shutdown, the client waits for its calls in flight, then it sends a close frame. At its `close_bound`, `terminate()` destroys the socket, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `WS_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.
+
+## The service in a page
+
+`@mark1russell7/service/browser` gives the ports of a service in a page. Its HTTP client and its WebSocket client are the clients of the two sections above, on `fetch` and on the WebSocket of the browser. Their outcomes, their second try, their backoff and their trace headers are the same. The entry imports no `node:` module.
+
+```ts
+import { loop, pollSchedule } from "@mark1russell7/service/loop";
+import { service } from "@mark1russell7/service";
+import { beacon, browserHttpClient, pageProcess, pageRuns } from "@mark1russell7/service/browser";
+
+// lifecycle is a tracker of page-lifecycle-tracker
+pageRuns(lifecycle, async () => {
+  const api = browserHttpClient("api", { origin, system: null, knobs: { request_timeout, close_bound }, check: { method: "GET", path: "/health" } });
+  const svc = declare(service("page"), api); // the policies and the phases
+  const life = await svc.run({ process: pageProcess(lifecycle), telemetry: false });
+  await life.scope.use(openView, (view) => beacon("/closed", view.id));
+  loop(pollSchedule(poll), refresh, { name: "refresh", scope: life.scope }).start();
+  return life;
+});
+```
+
+- **The knobs of a page.** `browserHttpClient` takes `request_timeout` and `close_bound`. `browserWsClient` takes `connect_bound`, `request_timeout`, `retry_base`, `retry_cap` and `close_bound`. A browser holds each other knob: the timers and the counts of its pool, and the ping frames. A declaration with such a knob throws, and the error names the knob.
+- **The checks.** A page opens no socket of its own, thus no client has a `dial`. The HTTP client has `local-state` and `round-trip`. The WebSocket client has `local-state`. A check of another step throws.
+- **The check request.** `fetch` cannot send `OPTIONS *`, thus `check` is necessary for the HTTP client.
+- **The outcome.** `fetch` tells no connect. Thus each failed call left the page, and it is `indeterminate`. The client then sends an idempotent call again, in the bound of the call.
+- **The origin.** `fetchAgent` sends a request only to its own origin. A path with two slashes at its start, for example `//host/x`, does not leave the page.
+- **The stop.** `pageProcess(lifecycle)` is the `process` of `run()`. It gives the runtime a `SIGTERM` when the page closes, and when the browser freezes it. A page gets no time after that, thus the port is `immediate`. In the task of the event, each `fetch` aborts, each WebSocket sends its close frame, and each scope aborts. The close of each resource starts in that task too, the last one first. No phase holds.
+- **The return.** The back/forward cache can bring a page back. The old run stopped, thus `pageRuns(lifecycle, start)` starts a new one. `start` makes a new service each time.
+- **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
+- **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
+- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as in Node.
+- **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
 
 ## The gRPC client
 

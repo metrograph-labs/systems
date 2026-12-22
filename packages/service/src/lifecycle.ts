@@ -365,12 +365,30 @@ export const lifecycle = (
     port.exit(code);
   };
 
+  // true after a trigger of a process that gets no more time: no phase holds then
+  let atOnce = false;
+  /**
+   * This function stops the work of a process that gets no time after its trigger. It does so in the task of the trigger:
+   * it cuts each request, aborts each scope, and starts the close of each resource.
+   */
+  const stopNow = (cause: string): void => {
+    if (atOnce) return;
+    atOnce = true;
+    requests.stopIntake();
+    requests.cutAll(`the process stopped at once: ${cause}`);
+    const reason = new Error(`the process stopped at once: ${cause}`);
+    serviceScope.abort(reason);
+    if (ownsProcess) processScope.abort(reason);
+    void closeScopes();
+  };
+
   /**
    * This function receives a trigger of the process: the first one starts the shutdown. The cause
    * names the trigger, and a message that stands for a signal tells it.
    */
   const triggered = (trigger: ExitTrigger, cause: string = trigger): void => {
     if (exitState === "exited") return;
+    if (port.immediate === true) stopNow(cause);
     if (shutdownStarted || exitState === "stopping") {
       // a signal while the shutdown runs obeys the declared policy. Another trigger, for example the
       // end of stdin after a SIGTERM, has no effect
@@ -427,7 +445,7 @@ export const lifecycle = (
    */
   const runPhase = async (
     phase: Phase,
-    hold: boolean,
+    holds: boolean,
     work: ReadonlyArray<(context: PhaseContext) => Promise<void> | void>,
     excuse: (left: number) => string | null = () => null,
   ): Promise<{ readonly inTime: boolean; readonly excused: string | null }> => {
@@ -453,6 +471,8 @@ export const lifecycle = (
       cancelCap = clock.after(cap, () => resolve("cap"));
     });
     const first = await Promise.race([all.then(() => "work" as const), end]);
+    // a stop at once can come while the work runs, thus the phase reads it here
+    const hold = holds && !atOnce;
     if (first === "work" && hold) await end;
     // the work that is left is read at the cap, before the next phase changes it
     const excused = pending > 0 ? excuse(pending) : null;

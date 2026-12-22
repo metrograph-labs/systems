@@ -19,7 +19,10 @@ import * as httpClientEntry from "./http-client.ts";
 import * as httpFolderEntry from "./http-folder.ts";
 import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
+import * as browserEntry from "./browser.ts";
 import * as canaryEntry from "./canary.ts";
+import * as diagnosisEntry from "./diagnosis.ts";
+import * as fallbackEntry from "./fallback.ts";
 import * as loopEntry from "./loop.ts";
 import * as removalEntry from "./removal.ts";
 import * as otelEntry from "./otel.ts";
@@ -110,7 +113,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "handover.ts", "authority.ts", "admission.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -186,18 +189,18 @@ describe("the timer entries: a client in a browser can import them", () => {
 });
 
 describe("the pg entry: pg is an optional peer, loaded only at the connect", () => {
-  it("loads no pg at its import, and no node: module other than node:net", () => {
+  it("loads no pg at its import, and no node: module", () => {
     const { packages } = reach("pg.ts");
     expect(packages).not.toContain("pg");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
   });
 });
 
 describe("the mongodb entry: mongodb is an optional peer, loaded only at the connect", () => {
-  it("loads no mongodb at its import, and no node: module other than node:net", () => {
+  it("loads no mongodb at its import, and no node: module", () => {
     const { packages } = reach("mongodb.ts");
     expect(packages).not.toContain("mongodb");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -215,10 +218,10 @@ describe("the mongodb entry: mongodb is an optional peer, loaded only at the con
 });
 
 describe("the rabbitmq entry: amqplib is an optional peer, loaded only at the connect", () => {
-  it("loads no amqplib at its import, and no node: module other than node:net", () => {
+  it("loads no amqplib at its import, and no node: module", () => {
     const { packages } = reach("rabbitmq.ts");
     expect(packages).not.toContain("amqplib");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -240,9 +243,9 @@ describe("the rabbitmq entry: amqplib is an optional peer, loaded only at the co
 });
 
 describe("the http-client entry: node:http is a built-in, loaded only at the connect", () => {
-  it("loads no node:http at its import, and no node: module other than node:net", () => {
+  it("loads no node:http at its import, and no node: module", () => {
     const { packages } = reach("http-client.ts");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
     expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
   });
 
@@ -267,10 +270,10 @@ describe("the http-client entry: node:http is a built-in, loaded only at the con
 });
 
 describe("the websocket entry: ws is an optional peer, loaded only at the connect", () => {
-  it("loads no ws at its import, and no node: module other than node:net", () => {
+  it("loads no ws at its import, and no node: module", () => {
     const { packages } = reach("websocket.ts");
     expect(packages).not.toContain("ws");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
     expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
   });
 
@@ -295,10 +298,10 @@ describe("the websocket entry: ws is an optional peer, loaded only at the connec
 });
 
 describe("the grpc entry: @grpc/grpc-js is an optional peer, loaded only at the connect", () => {
-  it("loads no @grpc/grpc-js at its import, and no node: module other than node:net", () => {
+  it("loads no @grpc/grpc-js at its import, and no node: module", () => {
     const { packages } = reach("grpc.ts");
     expect(packages).not.toContain("@grpc/grpc-js");
-    expect(packages.filter((name) => name.startsWith("node:"))).toEqual(["node:net"]);
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
     expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
   });
 
@@ -377,6 +380,47 @@ describe("the http-folder entry: the files of a folder for the edge, on node:fs,
       expect(root, name).not.toHaveProperty(name);
       expect(httpEntry, name).not.toHaveProperty(name);
     }
+  });
+});
+
+describe("the browser entry: the ports of a service in a page", () => {
+  it("loads no node: module and no package outside this repository, at its import and in each import() of its modules", () => {
+    const { files, packages } = reach("browser.ts");
+    expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
+    expect(reachAll("browser.ts")).toEqual([]);
+    // the modules of its own folder load nothing later either
+    for (const file of files.filter((each) => each.startsWith("browser"))) expect(readFileSync(join(here, file), "utf8"), file).not.toMatch(/\bimport\(/);
+  });
+
+  it("does not load the fakes of its tests", () => {
+    expect(reach("browser.ts").files.filter((file) => file.includes("fake"))).toEqual([]);
+  });
+
+  it("gives its functions, and the root does not give them", () => {
+    expect(Object.keys(browserEntry).sort()).toEqual([
+      "BEACON_LIMIT",
+      "beacon",
+      "browserHttpClient",
+      "browserHttpMeetings",
+      "browserHttpProblems",
+      "browserWs",
+      "browserWsClient",
+      "browserWsMeetings",
+      "browserWsProblems",
+      "fetchAgent",
+      "pageProcess",
+      "pageRuns",
+    ]);
+    for (const name of Object.keys(browserEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./browser"]).toBe("./src/browser.ts");
+    expect(manifest.publishConfig.exports["./browser"]).toEqual({ types: "./build/browser.d.ts", default: "./build/browser.js" });
   });
 });
 
@@ -587,7 +631,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -596,6 +640,8 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
 
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
+      "DIAGNOSIS_BOUNDS",
+      "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
       "SERVICE_METER",
@@ -604,7 +650,9 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "authorityMetrics",
       "callContext",
       "currentScope",
+      "diagnosisTelemetry",
       "errorTypeOf",
+      "fallbackTelemetry",
       "loopErrorType",
       "loopMetrics",
       "runScope",
@@ -681,6 +729,41 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
     };
     expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
     expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
+  });
+});
+
+describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
+  it("loads only quantity and the clock of the algebra, and not the loop core", () => {
+    expect(reach("diagnosis.ts")).toEqual({ files: ["clock.ts", "diagnosis.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reachAll("diagnosis.ts")).toEqual([]);
+  });
+
+  it("gives the runner, the null port, the checks and the conformance cases, and the root gives none of them", () => {
+    expect(Object.keys(diagnosisEntry).sort()).toEqual(["diagnosed", "diagnosis", "nullPort", "portCases", "portProblems", "verdictProblem"]);
+    for (const name of Object.keys(diagnosisEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./diagnosis"]).toBe("./src/diagnosis.ts");
+    expect(manifest.publishConfig.exports["./diagnosis"]).toEqual({ types: "./build/diagnosis.d.ts", default: "./build/diagnosis.js" });
+  });
+});
+
+describe("the fallback entry: a client in a browser can import it", () => {
+  it("loads only quantity and the clock of the algebra, and the root gives none of its names", () => {
+    expect(reach("fallback.ts")).toEqual({ files: ["clock.ts", "fallback.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(Object.keys(fallbackEntry).sort()).toEqual(["FALLBACK_MACHINE", "fallback"]);
+    for (const name of Object.keys(fallbackEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, { types: string; default: string }> } };
+    expect(manifest.exports["./fallback"]).toBe("./src/fallback.ts");
+    expect(manifest.publishConfig.exports["./fallback"]).toEqual({ types: "./build/fallback.d.ts", default: "./build/fallback.js" });
   });
 });
 

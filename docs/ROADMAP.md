@@ -4630,10 +4630,10 @@ The parts:
 
 ### SYS-135 · The service package in a browser
 
-- **Status:** blocked
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-134
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -4682,6 +4682,8 @@ The parts:
 The test of part 5 operates in Chromium and in WebKit, with the Playwright browsers on the Ubuntu runners. The browsers of parts 1 to 5 start only in CI, not on a local machine.
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
+
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is a patch in `notes/`, because the author of the change cannot write a workflow file. WebKit waits for that job. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` waits for that package in the lockfile too.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 
@@ -4827,14 +4829,14 @@ The cost of the loops is a model of the capacity work: a rate of rounds times th
 
 ### SYS-139 · A diagnosis port: the cause of a failure and its action, for the recovery of each service
 
-- **Status:** blocked
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-138, SYS-134
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
-Mark asked for it on 2026-11-18. Part 1 needs part 2 of SYS-138. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
+Mark asked for it on 2026-11-18. Part 1 is built. Parts 2, 3 and 4 are open. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
 
 The gap:
 
@@ -4931,6 +4933,10 @@ The laws and their gate:
 The parts:
 
 1. **The port.** The entry `/diagnosis` with its types, its options, the null port and the conformance cases of a port. The loop core asks it after a failed round. Laws 1, 2, 4, 5 and 6. It is a feature, thus the release is a PATCH before 1.0.
+   - The loop starts its backoff first, and then it asks the port. The verdict moves that backoff. Thus a port that hangs costs the loop no time.
+   - A `retry` is for the first failure of a sequence only. Else a verdict that always tells `retry` removes the backoff of the loop.
+   - `onFailure` of `loop()` is the seam, and `diagnosed()` gives its value. The poller of the checks does not use it yet: the verdict in the health report is in part 3.
+   - The span of a failed round ended before the verdict. Thus the facts are on a span `diagnosis` in the trace of the scope of the failure.
 2. **The actions of the transports.** The HTTP and WebSocket clients change the path: they dial the next address of the DNS answer. A driver with copies changes the copy. Each other transport backs off with the record of its reason. A PATCH.
 3. **The park.** The state `parked` for `wait-network` and `stop`, one probe loop for each key and the bound of a park. Also the cause in the health report and the one event of a stop. Laws 3 and 7. A PATCH.
 4. **The gate of the actions.** A family of cells in the labs, one cell for each class of fault, with laws 8 and 9. The add-on gives the action of each cause of its catalog. The cells also set the floors: the default floor of each action gives the least expected cost over a matrix of costs, with calibrated probabilities. It also keeps the harm rate of each class under its limit. Its first read waits for free CI slots.

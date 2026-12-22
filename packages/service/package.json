@@ -39,6 +39,7 @@
     "./http-client": "./src/http-client.ts",
     "./websocket": "./src/websocket.ts",
     "./grpc": "./src/grpc.ts",
+    "./browser": "./src/browser.ts",
     "./clock": "./src/clock.ts",
     "./channel": "./src/channel.ts",
     "./slices": "./src/slices.ts",
@@ -52,6 +53,8 @@
     "./otel": "./src/otel.ts",
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
+    "./diagnosis": "./src/diagnosis.ts",
+    "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
     "./admission": "./src/admission.ts",
@@ -198,6 +201,10 @@
         "types": "./build/grpc.d.ts",
         "default": "./build/grpc.js"
       },
+      "./browser": {
+        "types": "./build/browser.d.ts",
+        "default": "./build/browser.js"
+      },
       "./clock": {
         "types": "./build/clock.d.ts",
         "default": "./build/clock.js"
@@ -249,6 +256,14 @@
       "./loop": {
         "types": "./build/loop.d.ts",
         "default": "./build/loop.js"
+      },
+      "./diagnosis": {
+        "types": "./build/diagnosis.d.ts",
+        "default": "./build/diagnosis.js"
+      },
+      "./fallback": {
+        "types": "./build/fallback.d.ts",
+        "default": "./build/fallback.js"
       },
       "./handover": {
         "types": "./build/handover.d.ts",

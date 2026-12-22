@@ -683,6 +683,15 @@ export interface ClientBounds {
   readonly request: number;
 }
 
+/**
+ * This function throws when a check names a step that the platform of a client cannot do. Without it, the service has no
+ * check for that step, and no error tells it. `has` gives the steps of the platform.
+ */
+export const platformSteps = (name: string, options: CheckOptions, has: readonly ClientStep[], platform: string): void => {
+  const missing = (Object.keys(options.steps) as ClientStep[]).filter((step) => !has.includes(step));
+  if (missing.length > 0) throw new Error(`${name}: ${platform} has no check for ${missing.join(", ")} (it has ${has.join(", ")})`);
+};
+
 /** This function gives the bounds of a client that `clientProblems` examines, from its knobs. */
 export const clientBounds = (knobs: ClientKnobs): ClientBounds => ({ close: ms(knobs.close_bound), request: ms(knobs.request_timeout) });
 

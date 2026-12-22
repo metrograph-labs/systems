@@ -1,8 +1,8 @@
 // The dial of a client: a new TCP connection that sends the first bytes of its protocol and reads
 // the answer. Each driver gives its bytes and its rule for the answer. The core keeps node:net out
-// of `core.ts`, thus only an entry that gives a dial loads it.
+// of `core.ts`. The dial loads node:net only when it operates, thus a browser can load each entry that gives a dial.
 
-import { connect as dialTcp } from "node:net";
+import type * as NodeNet from "node:net";
 import type { DialFn } from "./core.ts";
 
 /**
@@ -18,8 +18,13 @@ export type Judge = (received: Buffer) => Error | null | "more";
  */
 export const helloDial =
   (hello: string | Uint8Array, judge: Judge): DialFn =>
-  (host, port, signal) =>
-    new Promise((resolve, reject) => {
+  async (host, port, signal) => {
+    if (signal.aborted) throw new Error("the dial was aborted");
+    // the specifier is a value, thus a bundle for a browser does not try to resolve it
+    const specifier = "node:net";
+    const { connect: dialTcp } = (await import(specifier)) as typeof NodeNet;
+    return new Promise<void>((resolve, reject) => {
+      // the signal can abort during the load
       if (signal.aborted) {
         reject(new Error("the dial was aborted"));
         return;
@@ -44,6 +49,7 @@ export const helloDial =
       socket.once("error", (error) => end(error));
       socket.once("close", () => end(new Error("the server closed the dial")));
     });
+  };
 
 /** This function gives the authority of a host and a port for a Host header. An IPv6 address goes in brackets. */
 export const authority = (host: string, port: number): string => `${host.includes(":") ? `[${host}]` : host}:${port}`;

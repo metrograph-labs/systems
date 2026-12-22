@@ -104,6 +104,12 @@ export interface ProcessPort {
   hold?(): () => void;
   /** This method ends the process with a code: the code of the exit request, 1 after an error, or 0. */
   exit(code: number): void;
+  /**
+   * True tells that the process gets no time after a trigger, as a page that closes. The runtime then does its stop in the
+   * task of the trigger. It cuts each request, aborts the scopes, and starts the close of each resource. Then
+   * the phases start, and none of them holds.
+   */
+  readonly immediate?: boolean | undefined;
 }
 
 /** A host stream is the part of a stream of Node that the port uses. */
