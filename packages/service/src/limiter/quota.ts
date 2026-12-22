@@ -50,6 +50,7 @@ export interface QuotaSpec {
   readonly limit: Quantity;
   /** The gate keeps this count of units unused: from 0 to less than the limit. */
   readonly reserve: Quantity;
+  /** This window is the time in which the provider counts the units. */
   readonly window: QuotaWindow;
   /**
    * This value is the longest block that a reading of the provider can set: a time above zero, or
@@ -63,8 +64,11 @@ export interface QuotaSpec {
 
 /** A quota rule is a spec in numbers: each count as a number, and each time in milliseconds. */
 export interface QuotaRule {
+  /** This count is the count of units that the provider gives in one window. */
   readonly limit: number;
+  /** The gate keeps this count of units unused. */
   readonly reserve: number;
+  /** This window is the time in which the provider counts the units, with its times in milliseconds. */
   readonly window:
     | { readonly kind: "rolling"; readonly span: number; readonly buckets: number }
     | { readonly kind: "calendar"; readonly unit: "day" | "month"; readonly zone: string; readonly start: number };
@@ -165,8 +169,11 @@ export type QuotaEvent =
 
 /** A quota step is the next record of a key and its state. Only a take gives a verdict. */
 export interface QuotaStep {
+  /** This record is what the store keeps for the key. */
   readonly record: QuotaRecord;
+  /** This state is the state of the key after the step. */
   readonly state: QuotaState;
+  /** This verdict permits or refuses the take. Only a take has one. */
   readonly verdict?: QuotaVerdict | undefined;
 }
 

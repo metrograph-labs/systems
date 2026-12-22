@@ -86,11 +86,15 @@ export const KIND_NAMES: readonly Kind[] = Object.keys(KINDS) as Kind[];
 
 /** An atom is one named unit. Its factor converts one of it to the base units of its vector, exactly. */
 export interface Atom {
+  /** This text is the canonical symbol. */
   readonly symbol: string;
+  /** This text is the name in words. */
   readonly name: string;
   /** This text is how it prints, where that is not its symbol: °F, µs. */
   readonly display?: string;
+  /** This record gives the exponent of each base dimension. */
   readonly vector: Vector;
+  /** One of the unit is this number of the base units, exactly. */
   readonly factor: Rational;
   /** An affine unit (a temperature) has an offset: base = (value + offset) × factor. */
   readonly offset?: Rational;
@@ -110,6 +114,7 @@ export interface Atom {
   readonly param?: "hz";
   /** An amount keeps this many decimal places: money keeps the cent. */
   readonly decimals?: number;
+  /** These texts are other spellings of the unit. */
   readonly aliases?: readonly string[];
 }
 

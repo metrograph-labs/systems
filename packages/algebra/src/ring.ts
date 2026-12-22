@@ -208,8 +208,11 @@ export type RingOutcome =
 
 /** This record is one completion: the frames that one poll of the driver frees. */
 export interface RingCompletion {
+  /** This value is the time of the poll, in nanoseconds. */
   readonly at: number;
+  /** This count is the number of frames that the poll frees. */
   readonly frames: number;
+  /** This count is the number of bytes of those frames. */
   readonly bytes: number;
   /** This value is the byte limit after the completion, or null with no byte queue limits. */
   readonly limit: number | null;
@@ -217,7 +220,9 @@ export interface RingCompletion {
 
 /** This record is the story of a train of packets through the pfifo and the ring. */
 export interface RingSchedule {
+  /** These are the outcomes of the packets, in the order of the packets. */
   readonly outcomes: readonly RingOutcome[];
+  /** These are the completions, in the order of time. */
   readonly completions: readonly RingCompletion[];
 }
 

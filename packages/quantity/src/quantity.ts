@@ -16,13 +16,17 @@ export type { MeasuredOn } from "./system.ts";
 
 /** A quantity is an amount in a unit: `{ "value": 7200, "unit": "s" }`. Its unit is always canonical. */
 export interface Quantity {
+  /** This number is the amount, in the unit. */
   readonly value: number;
+  /** This text is the canonical symbol of the unit. */
   readonly unit: string;
 }
 
 /** An unbounded extent has no limit at all. A timer that nothing sets is the most frequent example. */
 export interface Unbounded {
+  /** This word tells that the extent has no limit. */
   readonly value: "infinite";
+  /** This text is the unit that a limit has. */
   readonly unit: string;
 }
 
@@ -30,7 +34,9 @@ export type Extent = Quantity | Unbounded;
 
 /** An unknown is a value that nobody can give, and the reason. A cloud does not publish most of its internals. */
 export interface Unknown {
+  /** This text is the reason that nobody can give the value. */
   readonly unknown: string;
+  /** This text is the unit of the value, when it is known. */
   readonly unit?: string | undefined;
 }
 

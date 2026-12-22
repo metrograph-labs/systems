@@ -127,7 +127,9 @@ export const memcgHighSleep = (
  * it reaches its cap of 2 s.
  */
 export interface MemcgSleepBounds {
+  /** This usage is the lowest usage that gives a sleep, in pages. */
   readonly first: number;
+  /** This usage is the lowest usage whose sleep is the cap of 2 s, in pages. */
   readonly capped: number;
 }
 
