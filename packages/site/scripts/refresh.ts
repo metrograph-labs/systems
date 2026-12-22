@@ -6,11 +6,12 @@
 // (own-refresh.ts). Each folder is the output of one shard of the run in its workflow. The script starts the exporter of each
 // study of the round on all the folders, and each exporter takes the records of its own catalog. Then it copies each
 // file of src/data that is new or changed to the out folder. A failing cell is a finding, thus the copy shows it. An exporter stops
-// only when it cannot read a record again. Then the script starts the next exporter, and it exits with 1 at the end.
+// only when it cannot read a record again. The copy names the run of CI that made the records. For the records of an
+// earlier run, set WORKFLOW_RUNS to its ID. Then the script starts the next exporter, and it exits with 1 at the end.
 
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
-import { exportCopies } from "./copies.ts";
+import { exportCopies, workflowRunsOf } from "./copies.ts";
 
 const [selection, out, ...folders] = process.argv.slice(2);
 if (selection === undefined || out === undefined || folders.length === 0) {
@@ -28,6 +29,7 @@ const { copies, failed } = exportCopies(
   studies.map((study) => study.exporter),
   out,
   folders,
+  workflowRunsOf(process.env),
 );
 process.stdout.write(`${selection}: ${copies.length} new or changed copies (${copies.join(", ")})\n`);
 if (failed.length > 0) {

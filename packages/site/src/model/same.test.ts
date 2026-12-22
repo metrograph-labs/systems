@@ -5,9 +5,12 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LINUX_66, detection, keepalive, retransmission, type Knobs, type Situation } from "./linux.ts";
 import { PRESETS, requestPath, say, sayBand, type Settings } from "./request.ts";
+
+// the golden files have the propagation of this copy: a refresh of the kind cells does not change the arithmetic
+vi.mock("./kind-copy.ts", () => import("../data/kind-2026-12-18.json"));
 
 const s = (value: number): Quantity => quantity(value, "s");
 const ms = (value: number): Quantity => quantity(value, "ms");

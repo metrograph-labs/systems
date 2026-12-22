@@ -5175,10 +5175,13 @@ The order of the work:
 
 - The runner hours come from the seconds of each cell in the original runs (`refresh-cost.json`). A test simulates each shard of each round with these seconds, and each shard stays below 300 minutes.
 - The job `export` starts the exporter of each study of the round on the records of all its shards. It uploads the new data files as the artifact `refresh`. A pull request then moves each page to its new copy.
-- **The move of the pages.** A token of a workflow cannot open a pull request that starts the checks. Thus a session downloads the artifact `refresh` and starts `packages/site/scripts/adopt.ts` on it. The script puts each copy into `src/data`, and each source of a page then names the new copy. The old file and its tests stay.
-  - The first sentence of the page of the study gets the day of the copy. The report of the script lists each other line with the old day, for the body of the pull request.
+- **The move of the pages.** On main, the job `export` moves the pages with `packages/site/scripts/open-refresh.ts` and opens the pull request. It does not merge the pull request. For a run of a different branch, a session downloads the artifact `refresh` and starts `packages/site/scripts/adopt.ts` on it. Each of the two scripts puts each copy into `src/data`, and each source of a page then names the new copy. The old file and its tests stay.
+  - A page reads each number of its study from its copy (`packages/site/src/lib/figures.ts`). These are the medians, the bands, the day, the kernel, the runs of CI and the counts. A test refuses a typed number that the copy gives.
+  - A sentence about an earlier run keeps its numbers and its day as text.
+  - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
-  - A key of a GitHub App lets the job open the pull request itself. The repository has no such key, and a key is a choice for Mark.
+  - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
+  - The step that starts `open-refresh.ts` is a change of `cells.yml` and `kind.yml`. Until these changes are on main, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
 - Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. Their copies of 2026-12-18 reach 30 days on 2027-01-17. A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages of the lab machine have no limit, thus they need no round.
 
