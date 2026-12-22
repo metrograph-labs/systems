@@ -2,10 +2,11 @@ import type { Extent } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
-import type { CooperativeFloor, Phase, ServiceDescription } from "./description.ts";
+import type { CooperativeFloor, Phase, ServiceDescription, Transport } from "./description.ts";
 import { lateHolds, ownStream, takeOutside } from "./drains.ts";
 import type { MachineName } from "./events.ts";
 import type { Health, Runtime, StartOptions } from "./health.ts";
+import type { LoopMetrics } from "./loop-metrics.ts";
 import type { ExitTrigger, ProcessPort, UncaughtOrigin } from "./process.ts";
 import { EXIT_SIGNALS, isExitCode, isExitSignal, matchesMessage, nodeProcess } from "./process.ts";
 import type { RequestFn, RequestOptions, RequestStream } from "./requests.ts";
@@ -24,9 +25,10 @@ export interface TransportImpl {
    * This method starts the transport. The lifecycle is the object that `run()` gives at the end of
    * the startup. Its request tracking operates from the start: a request before the startup ends
    * gets a retryable refusal, and `keepAlive()` is false. Do not wait for `life.started` here,
-   * because the startup waits for this method.
+   * because the startup waits for this method. The part tells the name of the transport in the declaration,
+   * and the instruments that `run()` gives it.
    */
-  start(signal: AbortSignal, life: Lifecycle): Promise<void> | void;
+  start(signal: AbortSignal, life: Lifecycle, part?: TransportPart): Promise<void> | void;
   stopIntake(): Promise<void> | void;
   /**
    * This method lets the work in flight end until `deadline` (milliseconds on the monotonic
@@ -35,6 +37,18 @@ export interface TransportImpl {
   drain(deadline: number, signal: AbortSignal): Promise<void> | void;
   inFlight(): number;
   close(): Promise<void> | void;
+}
+
+/** A transport part is the place of a transport in its service. The lifecycle gives it to `start()`. */
+export interface TransportPart {
+  /** This name is the name of the transport in the declaration, for example the name of `svc.worker(name, …)`. */
+  readonly name: string;
+  readonly kind: Transport["kind"];
+  /**
+   * These instruments take the records of a loop of the transport, with the name of the transport as `loop.name`.
+   * `run()` gives them when it has the API of OpenTelemetry. Without them, the transport records no metric.
+   */
+  readonly loopMetrics?: LoopMetrics | undefined;
 }
 
 /** A dependency handle connects to a dependency at the start, and closes the connection at the end. */
@@ -213,6 +227,8 @@ export interface Components {
   readonly choices?: ReadonlyMap<string, ReadonlyMap<string, OperationOf>> | undefined;
   /** This function stops the parts that the poller stage stops beside the checks: the watchdogs. */
   readonly stopPollers: () => void;
+  /** These instruments go to each transport in its part. `run()` makes them on the meter of the package. */
+  readonly loopMetrics?: LoopMetrics | undefined;
 }
 
 const message = (error: unknown): string =>
@@ -652,7 +668,8 @@ export const lifecycle = (
       }
       for (const transport of description.transports) {
         const impl = components.transports.get(transport.name)!;
-        await impl.start(serviceScope.signal, life);
+        const part: TransportPart = { name: transport.name, kind: transport.kind, ...(components.loopMetrics === undefined ? {} : { loopMetrics: components.loopMetrics }) };
+        await impl.start(serviceScope.signal, life, part);
         startedTransports.push([transport.name, impl]);
         started(`${transport.kind} ${transport.name}`);
       }

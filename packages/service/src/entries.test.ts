@@ -572,7 +572,9 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
 
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
+      "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
+      "SERVICE_METER",
       "SERVICE_TRACER",
       "authorityMetrics",
       "callContext",

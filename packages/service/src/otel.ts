@@ -20,22 +20,42 @@
 // span to each request of the HTTP transport, and a CLIENT span to each call of the HTTP client. `tracedRound` gives
 // each round of a loop a span in a new trace, with a link to its cause. Each job of the round is a child of that span.
 //
+// The same call context records the metrics of the calls: `http.server.request.duration` for each request and
+// `http.client.request.duration` for each call, on the meter `SERVICE_METER`.
+//
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
-import { type Attributes, type Context, context, createContextKey, isSpanContextValid, propagation, ROOT_CONTEXT, type Span, SpanKind, SpanStatusCode, trace, type Tracer } from "@opentelemetry/api";
+import {
+  type Attributes,
+  type Context,
+  context,
+  createContextKey,
+  type Histogram,
+  isSpanContextValid,
+  type Meter,
+  type MeterProvider,
+  metrics,
+  propagation,
+  ROOT_CONTEXT,
+  type Span,
+  SpanKind,
+  SpanStatusCode,
+  trace,
+  type Tracer,
+} from "@opentelemetry/api";
 import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
-import { errorTypeOf } from "./loop-metrics.ts";
+import { errorTypeOf, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
 export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
-export { errorTypeOf, LOOP_BOUNDS, loopErrorType, loopMetrics } from "./loop-metrics.ts";
+export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 
@@ -108,6 +128,76 @@ const traceHeaders = (from: Context): Record<string, string> => {
 /** This name is the name of the tracer of the spans of this package. */
 export const SERVICE_TRACER = "@mark1russell7/service";
 
+/** This name is the name of the meter of the metrics of this package. */
+export const SERVICE_METER = "@mark1russell7/service";
+
+/**
+ * This function makes the instruments of the loops on a meter. The default meter is the meter `SERVICE_METER` of the
+ * provider that the program registers. Before a registration, each instrument does nothing.
+ *
+ * - `loop.rounds`, `loop.failures`, `loop.skipped` and `loop.deferred` are counters of rounds. A blocked round (the
+ *   overlap `fail` on a busy lane) does not start: it is in `loop.failures` only.
+ * - `loop.lateness` and `loop.round.duration` are histograms in seconds.
+ * - `loop.inflight` counts the rounds whose scope did not close yet. A round past its timeout stays in it until it
+ *   settles. At the stop of a loop, its rounds leave it.
+ * - Each metric has the attributes `loop.name` and `loop.lane`. Each failure also has `error.type`.
+ *
+ * `run()` gives these instruments to each worker loop of the service, with the name of the worker as `loop.name`.
+ */
+export const loopMetrics = (meter: Meter = metrics.getMeter(SERVICE_METER)): LoopMetrics => loopInstruments(meter);
+
+/**
+ * These bounds of the buckets of the two HTTP histograms are in seconds. They are the advice of the semantic conventions
+ * for `http.server.request.duration` and `http.client.request.duration`.
+ */
+export const HTTP_DURATION_BOUNDS: readonly number[] = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10];
+
+/** These methods are the methods of the semantic conventions. A metric gives `_OTHER` for each other method. */
+const KNOWN_METHODS: ReadonlySet<string> = new Set(["CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "TRACE", "QUERY"]);
+
+/** This function gives the value of `http.request.method` of a metric: a known method, or `_OTHER`. The set of values stays small. */
+const methodOf = (method: string): string => (KNOWN_METHODS.has(method) ? method : "_OTHER");
+
+/** The two HTTP histograms of one meter. */
+interface HttpInstruments {
+  readonly server: Histogram;
+  readonly client: Histogram;
+}
+
+/** This function makes the two HTTP histograms on a meter. */
+const httpInstruments = (meter: Meter): HttpInstruments => ({
+  server: meter.createHistogram("http.server.request.duration", {
+    unit: "s",
+    description: "The duration of the HTTP requests that the server answered.",
+    advice: { explicitBucketBoundaries: [...HTTP_DURATION_BOUNDS] },
+  }),
+  client: meter.createHistogram("http.client.request.duration", {
+    unit: "s",
+    description: "The duration of the HTTP calls that the client sent, over each try.",
+    advice: { explicitBucketBoundaries: [...HTTP_DURATION_BOUNDS] },
+  }),
+});
+
+/**
+ * This function gives the HTTP instruments of a fixed meter, or else of the meter `SERVICE_METER` of the global provider.
+ * The global provider can change after the import of this entry, for example at `run()`. Thus the instruments follow it.
+ */
+const httpInstrumentsOf = (meter: Meter | undefined): (() => HttpInstruments) => {
+  if (meter !== undefined) {
+    const fixed = httpInstruments(meter);
+    return () => fixed;
+  }
+  let made: { readonly provider: MeterProvider; readonly instruments: HttpInstruments } | undefined;
+  return () => {
+    const provider = metrics.getMeterProvider();
+    if (made?.provider !== provider) made = { provider, instruments: httpInstruments(provider.getMeter(SERVICE_METER)) };
+    return made.instruments;
+  };
+};
+
+/** This function gives the time in milliseconds of the monotonic clock of the host. */
+const hostNow = (): number => globalThis.performance.now();
+
 /** These options change the spans of `tracedCallContext`. */
 export interface TracedCallContextOptions {
   /** This tracer makes each span. Without it, the spans come from the global tracer `SERVICE_TRACER`. */
@@ -117,6 +207,13 @@ export interface TracedCallContextOptions {
    * get them still has its span. Without it, each call gets them, because each HTTP client names one server of the service.
    */
   readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+  /**
+   * This meter makes the two HTTP histograms. Without it, the histograms come from the meter `SERVICE_METER` of the
+   * global provider at the time of each call. `false` records no metric.
+   */
+  readonly meter?: Meter | false | undefined;
+  /** This function gives the time in milliseconds for the durations of the metrics. The default is `performance.now()`. */
+  readonly now?: (() => number) | undefined;
 }
 
 /** This function sets the status of a span to ERROR, with the attribute `error.type`. */
@@ -146,22 +243,36 @@ const once = <A extends unknown[]>(fn: (...args: A) => void): ((...args: A) => v
  * - Each call of the HTTP client gets a CLIENT span over each try, a child of the active span. Its `traceparent` names
  *   that span. A status of 400 or more, or a call with no response, is an error.
  * - With no SDK, the spans do not record, and the headers name the span of the caller, as before.
+ * - Each request of the transport also goes into the histogram `http.server.request.duration`, and each call of the
+ *   client into `http.client.request.duration`. The unit is seconds. The attributes are those of the semantic
+ *   conventions with a small set of values: the method, the status, `error.type`, and the server of a call. The path
+ *   is not an attribute of a metric.
  */
 export const tracedCallContext = (options: TracedCallContextOptions = {}): CallContext => {
   const tracer = (): Tracer => options.tracer ?? trace.getTracer(SERVICE_TRACER);
+  const instruments = options.meter === false ? undefined : httpInstrumentsOf(options.meter);
+  const now = options.now ?? hostNow;
   const serve = (incoming: unknown, facts: ServerCallFacts): ServerSpan => {
     const parent = isContext(incoming) ? incoming : ROOT_CONTEXT;
     const attributes: Attributes = { "http.request.method": facts.method, "url.path": facts.path, "url.scheme": "http" };
     if (facts.protocol !== undefined) attributes["network.protocol.version"] = facts.protocol;
     const span = tracer().startSpan(facts.method, { kind: SpanKind.SERVER, attributes }, parent);
+    const began = now();
     return {
       trace: trace.setSpan(parent, span),
       end: once((status: number | undefined) => {
+        const measured: Attributes = { "http.request.method": methodOf(facts.method), "url.scheme": "http" };
+        if (facts.protocol !== undefined) measured["network.protocol.version"] = facts.protocol;
         if (status !== undefined) {
           span.setAttribute("http.response.status_code", status);
-          if (status >= 500) failSpan(span, String(status));
+          measured["http.response.status_code"] = status;
+          if (status >= 500) {
+            failSpan(span, String(status));
+            measured["error.type"] = String(status);
+          }
         }
         span.end();
+        instruments?.().server.record(Math.max(0, now() - began) / 1000, measured);
       }),
     };
   };
@@ -174,15 +285,25 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
       parent,
     );
     const permitted = options.propagateTo === undefined || options.propagateTo(facts);
+    const began = now();
     return {
       headers: permitted ? traceHeaders(trace.setSpan(parent, span)) : {},
       end: once((outcome: ClientCallOutcome) => {
+        const measured: Attributes = { "http.request.method": methodOf(facts.method), "server.address": facts.host, "server.port": facts.port, "url.scheme": "http" };
         if (outcome.attempts > 1) span.setAttribute("http.request.resend_count", outcome.attempts - 1);
         if (outcome.status !== undefined) {
           span.setAttribute("http.response.status_code", outcome.status);
-          if (outcome.status >= 400) failSpan(span, String(outcome.status));
-        } else failSpan(span, outcome.errorType ?? "_OTHER", outcome.error);
+          measured["http.response.status_code"] = outcome.status;
+          if (outcome.status >= 400) {
+            failSpan(span, String(outcome.status));
+            measured["error.type"] = String(outcome.status);
+          }
+        } else {
+          failSpan(span, outcome.errorType ?? "_OTHER", outcome.error);
+          measured["error.type"] = outcome.errorType ?? "_OTHER";
+        }
         span.end();
+        instruments?.().client.record(Math.max(0, now() - began) / 1000, measured);
       }),
     };
   };

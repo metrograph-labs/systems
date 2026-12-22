@@ -113,6 +113,10 @@ The format of a description is `mark1russell7.service/1`.
   - Each call of `httpClient` gets one CLIENT span over each try, a child of the active span. Its `traceparent` names that span. The span has `url.full` with no secret query values. A status of 400 or more, or a call with no response, is an error.
   - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
   - With no SDK, the spans do not record, and the headers name the span of the caller.
+- **The metrics of the calls.** The same call context records two histograms in seconds, with the bounds of `HTTP_DURATION_BOUNDS`. Their meter is `SERVICE_METER` of the provider at the time of each call, thus a provider that `run()` registers later gets them too. `tracedCallContext({ meter })` gives your meter, and `meter: false` records no metric:
+  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
+  - `http.client.request.duration` for each call of `httpClient`, over each try, with `http.request.method`, `server.address`, `server.port`, `url.scheme` and the status. A status of 400 or more, or a call with no response, adds `error.type`.
+  - A method that is not in the semantic conventions gives `_OTHER`. The path is not an attribute, thus the count of series stays small.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -187,6 +191,7 @@ The requirements that the lifecycle follows are in [the requirements of S6](http
 - **The sleep.** `worker_sleep` is the time from the end of one iteration to the start of the next. An iteration that gives `"more"` starts the next one after a zero sleep. A sleep without a bound waits for `wake()`.
 - **The first iteration.** The first iteration of each lane comes after the startup ends, because the service refuses a request before that end.
 - **The failures.** A throw is a failure, and the lane then waits its backoff. The first delay is `retry_base`, and each delay is two times longer, up to `retry_cap`, with a jitter up to the base. A success ends the sequence. `onError` gets each failure, and the loop does not end the process (A5).
+- **The metrics of a worker.** `run()` gives each worker loop the loop instruments of [the loop core](#the-loop), on the meter `@mark1russell7/service` of the provider that the program registers. The worker writes no code for them. `loop.name` is the name of `svc.worker(name, …)`. With `telemetry: false`, or without otel-ts, a worker records no metric. The lifecycle gives the instruments in the third argument of `start(signal, life, part)`, a `TransportPart`.
 - **`wake()`.** It ends each sleep at once, also a sleep that comes after the iteration in flight. Then the next iteration starts at the end of that iteration, with no timer. It does not end a backoff. After the stop of the intake, it gives false.
 - **The queue drain (S6 A11).** One taker takes a job from the source while a slot is free. `concurrency` is the number of slots, and a count without a bound takes each job that comes. The source is a function that takes the next job, or an async iterable.
 - **An empty source.** A take with no job waits `queue_poll_interval`, or until `wake()`. A failed take waits the backoff.

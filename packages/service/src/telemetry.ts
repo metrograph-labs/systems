@@ -2,6 +2,12 @@
 // otel-ts is an optional peer. This file loads it only when `run()` calls `startTelemetry`, with `require`
 // from `process.getBuiltinModule`. Thus the root entry loads no package and no `node:` module at its import,
 // and a program with no otel-ts starts as before.
+//
+// `runnerLoopMetrics` gives the instruments of the loops of the service, on the meter of the API that the program
+// registers. `run()` gives them to each worker loop, thus each app on the runner gets the metrics of its loops.
+
+import type { Meter } from "@opentelemetry/api";
+import { type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 
 /** These options set the telemetry of a service. `run()` starts it by default, and `false` turns it off. */
 export interface TelemetryOptions {
@@ -60,8 +66,11 @@ interface RuntimeInstrumentation {
 }
 
 interface ApiEntry {
-  readonly metrics: { getMeterProvider(): unknown };
+  readonly metrics: { getMeterProvider(): unknown; getMeter?(name: string, version?: string): Meter };
 }
+
+/** This name is the name of the meter of the metrics of the runner. It is `SERVICE_METER` of the entry `/otel`. */
+const RUNNER_METER = "@mark1russell7/service";
 
 /** The package of the metrics of the Node runtime: the delay and the use of the event loop, and the collections of the heap */
 export const RUNTIME_METRICS = "@opentelemetry/instrumentation-runtime-node";
@@ -150,4 +159,26 @@ export const startTelemetry = (
         await started.shutdown();
       })()),
   };
+};
+
+/**
+ * This function gives the instruments of the loops of a service, on the meter `@mark1russell7/service` of the provider
+ * that the program registers. `run()` gives them to each worker loop. It gives nothing when the telemetry is off, when
+ * otel-ts is not installed, or when the API of OpenTelemetry does not load. It does not throw. With no meter provider,
+ * the instruments do nothing.
+ */
+export const runnerLoopMetrics = (
+  started: StartedTelemetry | NoTelemetry,
+  // null, not undefined, is "no loader": undefined selects this default
+  load: Load | null = nodeLoad() ?? null,
+): LoopMetrics | undefined => {
+  if (started === "off" || started === "no otel-ts" || load === null) return undefined;
+  let meter: Meter | undefined;
+  try {
+    meter = (load("@opentelemetry/api") as ApiEntry).metrics.getMeter?.(RUNNER_METER);
+  } catch {
+    // a metric is not a cause to stop the start of a service
+    return undefined;
+  }
+  return meter === undefined ? undefined : loopInstruments(meter);
 };
