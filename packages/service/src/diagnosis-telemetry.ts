@@ -24,7 +24,8 @@ export const DIAGNOSIS_PARK_BOUNDS: readonly number[] = [0.1, 0.5, 1, 5, 10, 30,
 
 /**
  * This map has the context of the span of each round that `tracedRound` starts, by the scope of the round. A round starts
- * its own trace after its scope, thus the scope does not have it.
+ * its own trace after its scope, thus the scope does not have it. A round of another copy of service has no entry here,
+ * and its diagnosis then has a trace of its own.
  */
 export const roundTraces: WeakMap<object, Context> = new WeakMap();
 

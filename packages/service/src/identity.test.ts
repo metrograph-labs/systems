@@ -17,9 +17,16 @@ const IDENTITY_MAPS: Readonly<Record<string, number>> = { "drains.ts": 3, "http/
 /**
  * The maps inside a function. Each value that the function makes has its own map, and only that
  * value reads it. Thus a value of another copy of service loses no state in these maps. The
- * `keyedLimiter` of `limiter/store.ts` keeps the key of each lease that the limiter gave.
+ * `keyedLimiter` of `limiter/store.ts` keeps the key of each lease that the limiter gave. A poller
+ * keeps the error of each of its failed checks.
  */
-const LOCAL_MAPS: Readonly<Record<string, number>> = { "limiter/store.ts": 1 };
+const LOCAL_MAPS: Readonly<Record<string, number>> = { "limiter/store.ts": 1, "poller.ts": 1 };
+
+/**
+ * The maps that hold only the trace of a scope. With two copies of service, the span of a diagnosis loses its
+ * parent, and no work is lost. Thus their keys are not roots, and `Scope` does not make service a peer dependency.
+ */
+const TRACE_MAPS: Readonly<Record<string, number>> = { "diagnosis-telemetry.ts": 1 };
 
 /**
  * The roots. `Lifecycle` keys the late holds and the outside counts, and `RequestStream` keys the
@@ -184,7 +191,7 @@ describe("the types that service knows by identity", () => {
       [...modules].map(([file, module]) => [file, (module.blanked.match(/new Weak(Map|Set|Ref)\b/g) ?? []).length] as const).filter(([, count]) => count > 0),
     );
     const expected: Record<string, number> = { ...IDENTITY_MAPS };
-    for (const [file, count] of Object.entries(LOCAL_MAPS)) expected[file] = (expected[file] ?? 0) + count;
+    for (const [file, count] of [...Object.entries(LOCAL_MAPS), ...Object.entries(TRACE_MAPS)]) expected[file] = (expected[file] ?? 0) + count;
     expect(maps).toEqual(expected);
   });
 
