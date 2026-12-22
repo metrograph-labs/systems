@@ -16,6 +16,7 @@ import { jitterOf, measure, socketOf } from "./observe.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
 import type { ResourceReader, ResourceReading } from "./resources.ts";
 import { clusterOnce, openClusterLab } from "./cluster.ts";
+import { etcdOnce, openEtcdLab } from "./etcd.ts";
 import { kafkaOnce, kafkaPauseOnce, openKafkaLab } from "./kafka.ts";
 import { openStandby, pairOnce } from "./standby.ts";
 import { readCpu, readCpus, runCpusOf, stealShare } from "./substrate.ts";
@@ -822,6 +823,7 @@ const inEnvironment = async (
   if (cell.group !== undefined) return inGroupEnvironment(cell, environment, count, say);
   if (cell.replicaSet !== undefined) return inReplicaSetEnvironment(cell, environment, count, say);
   if (cell.cluster !== undefined) return inClusterEnvironment(cell, environment, count, say);
+  if (cell.etcd !== undefined) return inEtcdEnvironment(cell, environment, count, say);
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
   // the setup of the target comes before the hops: a hop can connect to the target at its start
@@ -977,6 +979,36 @@ const inClusterEnvironment = async (
     const runs: Run[] = [];
     for (let index = 0; index < count; index += 1) {
       const run = await clusterOnce(lab, cell, environment, index);
+      runs.push(run);
+      say(line(cell, run, measure(cell, run)));
+    }
+    return { manifest, runs, warmup };
+  } finally {
+    await lab.close();
+  }
+};
+
+/**
+ * This function does the part of the runs of an etcd cell in one environment. The warm-up is a whole
+ * run with its fault, as for a cluster of RabbitMQ. The cluster converges before each run. The
+ * client of the cell is an image (`Cell.client`): the image of `etcd-kv`, with the checker in it.
+ */
+const inEtcdEnvironment = async (
+  cell: Cell,
+  environment: number,
+  count: number,
+  say: (line: string) => void,
+): Promise<{ manifest: Manifest; runs: Run[]; warmup: Run }> => {
+  if (cell.client === undefined || typeof cell.client === "string") throw new Error(`the etcd cell ${cell.name} needs a client image`);
+  const lab = await openEtcdLab(cell.etcd!, cell.client);
+  try {
+    const manifest = await lab.manifest(await lab.sysctl(cell.sysctls));
+    const warmed = await etcdOnce(lab, cell, environment, -1);
+    const warmup: Run = { ...warmed, warmup: true };
+    say(line(cell, warmup, measure(cell, warmup)));
+    const runs: Run[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const run = await etcdOnce(lab, cell, environment, index);
       runs.push(run);
       say(line(cell, run, measure(cell, run)));
     }

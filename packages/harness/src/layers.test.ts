@@ -68,9 +68,9 @@ type Measured = Extract<Prediction, { readonly detects: null }>;
 /**
  * These keys of a measured prediction are not the laws of a limit. Some keys are the frame of the
  * measure. The other keys are the laws of a group, a request, a reconnect, the counts of lines, a paused
- * consumer and a load.
+ * consumer, a load and the history of a run.
  */
-const NOT_LIMITS = ["detects", "window", "why", "from", "ends", "group", "request", "reconnects", "counts", "pause", "load"] as const;
+const NOT_LIMITS = ["detects", "window", "why", "from", "ends", "group", "request", "reconnects", "counts", "pause", "load", "history"] as const;
 
 describe("the limits of a cell", () => {
   it("are each law of a resource in a measured prediction, and no other key", () => {
