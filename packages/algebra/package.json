@@ -32,6 +32,7 @@
     ".": "./src/index.ts",
     "./availability": "./src/availability.ts",
     "./clock": "./src/clock.ts",
+    "./cron": "./src/cron.ts",
     "./opening-hours": "./src/opening-hours.ts",
     "./replay": "./src/replay.ts",
     "./run": "./src/run.ts",
@@ -91,6 +92,10 @@
       "./clock": {
         "types": "./build/clock.d.ts",
         "default": "./build/clock.js"
+      },
+      "./cron": {
+        "types": "./build/cron.d.ts",
+        "default": "./build/cron.js"
       },
       "./opening-hours": {
         "types": "./build/opening-hours.d.ts",
