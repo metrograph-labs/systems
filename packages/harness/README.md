@@ -703,6 +703,31 @@ await lab.close();
   - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
   - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
+## The LAN lab
+
+A LAN lab opens a switched site from data, on the same containerlab as the fabric tier (`lan.ts`). The site has physical hosts on one switch and guests on the hosts. Each network has a VLAN, and one router has a rule for each pair of networks. Thus a planned site can lose a host or a cable before its parts exist.
+
+```ts
+import { SAMPLE_LAN, lanRecordProblems, openLanLab, runLanFault } from "@mark1russell7/harness";
+
+const lab = await openLanLab({ lan: SAMPLE_LAN, code: { commit, dirty: false } });
+const record = await runLanFault(lab, { kind: "partition", host: "alpha" });
+console.log(record.measured, lanRecordProblems(record));
+await lab.close();
+```
+
+- **The site is input data** (`Lan`). Keep a real site in your own repository. `SAMPLE_LAN` uses only the addresses for documentation of RFC 5737.
+  - `lanProblems` gives each problem of a site: a name or an address that two parts have, networks that overlap, or a guest with no network.
+- **The law** (`lanReach`) gives the guests that each guest reaches under a fault. It is a pure function, thus it answers with no lab.
+- **The faults** are in `LAN_FAULTS`.
+  - `host-cut` takes each port of a host down, thus its guests lose each other too.
+  - `partition` cuts the cable between a host and the switch. The guests of the host keep their own network inside the host.
+  - The host `router` names the router. Then each pair of networks is cut, and each network goes on.
+- **The measure** is ICMP echo from each guest to each other guest. The record (`harness-lan/1`) holds the reach of the law and the reach of the lab.
+  - It also holds the time from the clear to the reach of the whole site.
+- **The parts are containers on one kernel.** A lost host is thus a host with its ports down, and a disk has no fault here. The disk tier has a slow disk.
+- **The self-test** has four cases: the control, a cut cable, a lost host and a lost router. The workflow `fabric.yml` starts it.
+
 ## Runs
 
 - **`runCell(cell)`** (`run.ts`) divides the 11 runs of a cell across two new environments. It records the manifest of each environment, and it removes the fault after each run.

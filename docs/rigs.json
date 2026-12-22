@@ -40,6 +40,12 @@
       ]
     },
     {
+      "id": "systems.lan", "title": "A switched site with VLANs: a host off the network and a cut cable", "path": "packages/harness/src/lan.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
       "id": "systems.fabric-next", "title": "A failed ECMP path and three sites (SYS-78, SYS-80)", "state": "planned", "gated": true,
       "cells": [
         { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }
