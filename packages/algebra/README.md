@@ -48,6 +48,11 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `ringSchedule` gives the time that each packet leaves a pfifo, starts and ends on the wire, and leaves the ring. It also gives each completion with its byte limit. At 1 Gbit/s, 40 full frames wait in the pfifo with the byte queue limits. With no limits, all 40 enter the ring at once.
   - `dqlStart`, `dqlQueued`, `dqlFree` and `dqlCompleted` are the byte queue limits as a state machine. The limit starts at 0. It grows when the card has no more work, and it falls after one second of slack.
   - `ethernetWireTime` gives the time of a frame on the wire, with its checksum, preamble and gap. `IGB_RING` has the defaults of the ring of `igb`.
+- **The wire of Ethernet.** These functions follow IEEE Std 802.3. A rate is in bytes per second, and a time is in nanoseconds.
+  - `LINE_CODES` has the line codes from 10BASE-T to 100GBASE-R4: the lanes, the symbol rate, the levels and the bits of each symbol. `frameSymbols` gives the symbols of one frame on each lane.
+  - `propagationTime` gives the time of a signal on a cable, from its length and its velocity. A cable of 100 m at 0.68 of the speed of light takes 491 ns.
+  - `frameErrorChance` gives the chance that the check of a frame fails, from the bit error rate.
+  - `negotiateLink` gives the speed and the duplex of two ends on a twisted pair. An end that negotiates with an end fixed at 100 Mbit/s and full duplex gives a duplex mismatch.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.

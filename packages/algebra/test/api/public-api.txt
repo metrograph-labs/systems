@@ -12,6 +12,7 @@ type Detection: build/run.chunk.d.ts#Detection
 type Detector: build/run.chunk.d.ts#Detector
 type DqlSettings: build/index.d.ts#DqlSettings
 type DqlState: build/index.d.ts#DqlState
+type Duplex: build/index.d.ts#Duplex
 type EgressOutcome: build/index.d.ts#EgressOutcome
 type EgressPacket: build/index.d.ts#EgressPacket
 type EventKind: build/replay.chunk.d.ts#EventKind
@@ -20,6 +21,13 @@ FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
 IGB_RING: build/index.d.ts#IGB_RING
 type KnobValues: build/run.chunk.d.ts#KnobValues
+LIGHT: build/index.d.ts#LIGHT
+LINE_CODES: build/index.d.ts#LINE_CODES
+type LineCode: build/index.d.ts#LineCode
+type LineCodeName: build/index.d.ts#LineCodeName
+type LinkEnd: build/index.d.ts#LinkEnd
+type LinkMode: build/index.d.ts#LinkMode
+type LinkResult: build/index.d.ts#LinkResult
 type Machine: build/machine.chunk.d.ts#Machine
 type MachineRun: build/run.chunk.d.ts#MachineRun
 type Manifestation: build/run.chunk.d.ts#Manifestation
@@ -74,6 +82,8 @@ evaluate: build/run.chunk.d.ts#evaluate
 exprKnobs: build/machine.chunk.d.ts#exprKnobs
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
 firings: build/run.chunk.d.ts#firings
+frameErrorChance: build/index.d.ts#frameErrorChance
+frameSymbols: build/index.d.ts#frameSymbols
 fromStates: build/index.d.ts#fromStates
 gsoQdiscLength: build/index.d.ts#gsoQdiscLength
 machineProblems: build/machine.chunk.d.ts#machineProblems
@@ -82,6 +92,7 @@ memcgHighSleep: build/index.d.ts#memcgHighSleep
 memcgSleepBounds: build/index.d.ts#memcgSleepBounds
 memcgThrottle: build/index.d.ts#memcgThrottle
 modelSource: build/run.chunk.d.ts#modelSource
+negotiateLink: build/index.d.ts#negotiateLink
 netemPacketTime: build/index.d.ts#netemPacketTime
 netemSchedule: build/index.d.ts#netemSchedule
 oomBadness: build/index.d.ts#oomBadness
@@ -92,6 +103,7 @@ portSearchChain: build/index.d.ts#portSearchChain
 portSearchShares: build/index.d.ts#portSearchShares
 portSearchSpan: build/index.d.ts#portSearchSpan
 probeTrain: build/run.chunk.d.ts#probeTrain
+propagationTime: build/index.d.ts#propagationTime
 pschedFactor: build/index.d.ts#pschedFactor
 pschedLengthTime: build/index.d.ts#pschedLengthTime
 readsFired: build/machine.chunk.d.ts#readsFired
@@ -645,6 +657,9 @@ interface DqlState {
   readonly slackSince: number;
 }
 
+### build/index.d.ts#Duplex
+type Duplex = "full" | "half";
+
 ### build/index.d.ts#EgressOutcome
 type EgressOutcome = {
   readonly kind: "sent";
@@ -671,6 +686,55 @@ export declare const IGB_RING: {
   readonly most: 4096;
   readonly descriptorsPerFrame: 2;
   readonly poll: 128;
+};
+
+### build/index.d.ts#LIGHT
+export declare const LIGHT = 299792458;
+
+### build/index.d.ts#LINE_CODES
+export declare const LINE_CODES: Readonly<Record<LineCodeName, LineCode>>;
+
+### build/index.d.ts#LineCode
+interface LineCode {
+  readonly rate: number;
+  readonly lanes: number;
+  readonly symbolRate: number;
+  readonly levels: number;
+  readonly bits: number;
+  readonly symbols: number;
+  readonly code: string;
+  readonly clause: string;
+  readonly shared: boolean;
+}
+
+### build/index.d.ts#LineCodeName
+type LineCodeName = "10BASE-T" | "100BASE-TX" | "1000BASE-T" | "1000BASE-X" | "10GBASE-T" | "10GBASE-R" | "25GBASE-R" | "40GBASE-R4" | "100GBASE-R4" | "50GBASE-R";
+
+### build/index.d.ts#LinkEnd
+type LinkEnd = {
+  readonly auto: true;
+  readonly modes: readonly LinkMode[];
+} | ({
+  readonly auto: false;
+} & LinkMode);
+
+### build/index.d.ts#LinkMode
+interface LinkMode {
+  readonly speed: number;
+  readonly duplex: Duplex;
+}
+
+### build/index.d.ts#LinkResult
+type LinkResult = {
+  readonly up: true;
+  readonly speed: number;
+  readonly a: Duplex;
+  readonly b: Duplex;
+  readonly mismatch: boolean;
+  readonly why: "negotiated" | "sensed" | "fixed";
+} | {
+  readonly up: false;
+  readonly why: "no common mode" | "two speeds" | "the speed needs a negotiation";
 };
 
 ### build/index.d.ts#MemcgLevel
@@ -827,6 +891,12 @@ export declare const ethernetWireTime: (length: number, rate: number) => number;
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
 
+### build/index.d.ts#frameErrorChance
+export declare const frameErrorChance: (length: number, bitErrorRate: number) => number;
+
+### build/index.d.ts#frameSymbols
+export declare const frameSymbols: (length: number, line: LineCode) => number;
+
 ### build/index.d.ts#fromStates
 export declare const fromStates: (m: Pick<Machine, "states">, from: string | readonly string[]) => string[];
 
@@ -844,6 +914,9 @@ export declare const memcgSleepBounds: (high: number, debt: number, hz: number) 
 
 ### build/index.d.ts#memcgThrottle
 export declare const memcgThrottle: (levels: readonly MemcgLevel[], charges: number, hz: number, batch?: number) => MemcgThrottle;
+
+### build/index.d.ts#negotiateLink
+export declare const negotiateLink: (a: LinkEnd, b: LinkEnd) => LinkResult;
 
 ### build/index.d.ts#netemPacketTime
 export declare const netemPacketTime: (length: number, rate: NetemRate) => number;
@@ -865,6 +938,9 @@ export declare const portSearchShares: (size: number, rounds?: number) => Readon
 
 ### build/index.d.ts#portSearchSpan
 export declare const portSearchSpan: (size: number) => number;
+
+### build/index.d.ts#propagationTime
+export declare const propagationTime: (metres: number, velocity: number) => number;
 
 ### build/index.d.ts#pschedFactor
 export declare const pschedFactor: (rate: number) => PschedFactor;

@@ -144,8 +144,8 @@ export const dqlCompleted = (state: DqlState, bytes: number, settings: DqlSettin
 // ---------------------------------------------------------------------------------------------
 
 /** Ethernet pads a frame to 60 bytes. Then the wire adds a checksum of 4, a preamble of 8 and a gap of 12 bytes. */
-const LEAST_FRAME = 60n;
-const WIRE_EXTRA = 24n;
+export const LEAST_FRAME = 60n;
+export const WIRE_EXTRA = 24n;
 
 const wireBytes = (length: bigint): bigint => (length < LEAST_FRAME ? LEAST_FRAME : length) + WIRE_EXTRA;
 

@@ -1,4 +1,6 @@
 /** The sample scenes of the atlas, and their stories. Each page of the atlas adds its own scene. */
+import { KINDS_SCENE } from "./kinds.ts";
+import { WIRE_SCENES } from "./wire.ts";
 import type { Scene } from "./scene.ts";
 import { inSequence, type Story } from "./story.ts";
 
@@ -36,4 +38,4 @@ export const REQUEST_STORY: Story = {
 };
 
 /** Each scene of the atlas. The gauge reads this list. */
-export const SCENES: readonly Scene[] = [REQUEST_SCENE];
+export const SCENES: readonly Scene[] = [REQUEST_SCENE, ...WIRE_SCENES, KINDS_SCENE];

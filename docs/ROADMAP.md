@@ -2871,11 +2871,11 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 
 ### SYS-157 · The physical layer and the kinds of NIC
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156
-- **Started:**
-- **Shipped:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
 - **Links:**
 
 The bottom level of the atlas shows how a frame goes on a wire, and how each kind of NIC holds it.
@@ -2885,6 +2885,14 @@ The bottom level of the atlas shows how a frame goes on a wire, and how each kin
 - **The features.** Each kind of NIC is one record with its features: the count of queues, RSS, the offloads and the timestamps. The same record shows a real NIC (SYS-162).
 - **The animation.** A frame becomes symbols on the wire, and the far end makes the frame again. The link negotiation sets the speed and the duplex.
 - **The faults.** The faults are a cut, errors on the line, a flap of the link and two ends with different speeds.
+
+**What is here.** The page `atlas/wire` of the docs site shows one frame between two hosts, and one host with each kind of NIC.
+
+- The laws are in `@mark1russell7/algebra`: `LINE_CODES`, `frameSymbols`, `propagationTime`, `frameErrorChance` and `negotiateLink`.
+- The knobs are the medium, the two ends, the length of the cable, the length of the frame, the wrong bits and the fault.
+- Each kind of NIC has one part record and one record of features. The reader of a real host gives the same record of features.
+
+**What is not here.** The time in a PHY and in a module has no law, because each chip has its own value. The radio is a sketch, because no law gives the time of its channel.
 
 ### SYS-158 · The path in the host: the ALU, the caches, MMIO, DMA and the bus master
 
