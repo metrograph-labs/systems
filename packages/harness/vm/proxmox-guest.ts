@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { release } from "node:os";
 import { join } from "node:path";
@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
  */
 
 const API = { host: "127.0.0.1", port: 8006 } as const;
+/** The node signs the certificate of its API with this authority. The certificate names the loopback address. */
+const AUTHORITY = "/etc/pve/pve-root-ca.pem";
 const VMID = 100;
 const POLL_MS = 500;
 /** A task of the API ends in this time, in ms. The machine operates in the emulation of QEMU, and it has no disk. */
@@ -89,12 +91,12 @@ const textOfCommand = (file: string, ...args: readonly string[]): string => {
   return result.stdout.trim();
 };
 
-/** This function gives the calls of the API with a token. The certificate of the guest has no authority, and the address is the loopback. */
-const callWith = (token: string): ProxmoxCall => (method, path, form) =>
+/** This function gives the calls of the API with a token. Each call examines the certificate against the authority of the node. */
+const callWith = (token: string, ca: string): ProxmoxCall => (method, path, form) =>
   new Promise((resolve, reject) => {
     const body = form === undefined ? "" : new URLSearchParams(form).toString();
     const headers = { Authorization: `PVEAPIToken=${token}`, "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(body) };
-    const sent = request({ ...API, method, path: `/api2/json${path}`, headers, rejectUnauthorized: false, timeout: 30_000 }, (response) => {
+    const sent = request({ ...API, method, path: `/api2/json${path}`, headers, ca, timeout: 30_000 }, (response) => {
       const chunks: Buffer[] = [];
       response.on("data", (chunk: Buffer) => chunks.push(chunk));
       response.on("error", reject);
@@ -111,7 +113,7 @@ const callWith = (token: string): ProxmoxCall => (method, path, form) =>
 
 const main = async (): Promise<void> => {
   const made = JSON.parse(textOfCommand("pveum", "user", "token", "add", "root@pam", "lab", "--privsep", "0", "--output-format", "json")) as { readonly "full-tokenid": string; readonly value: string };
-  const call = callWith(`${made["full-tokenid"]}=${made.value}`);
+  const call = callWith(`${made["full-tokenid"]}=${made.value}`, readFileSync(AUTHORITY, "utf8"));
   const { version } = (await call("GET", "/version")) as { readonly version: string };
   const installed = textOfCommand("dpkg-query", "-W", "-f", "${Version}", "pve-manager");
   if (version !== installed) throw new Error(`the API gives the version ${version}, and the disk has pve-manager ${installed}`);
