@@ -445,7 +445,7 @@ export const lifecycle = (
    */
   const runPhase = async (
     phase: Phase,
-    hold: boolean,
+    holds: boolean,
     work: ReadonlyArray<(context: PhaseContext) => Promise<void> | void>,
     excuse: (left: number) => string | null = () => null,
   ): Promise<{ readonly inTime: boolean; readonly excused: string | null }> => {
@@ -471,7 +471,9 @@ export const lifecycle = (
       cancelCap = clock.after(cap, () => resolve("cap"));
     });
     const first = await Promise.race([all.then(() => "work" as const), end]);
-    if (first === "work" && hold && !atOnce) await end;
+    // a stop at once can come while the work runs, thus the phase reads it here
+    const hold = holds && !atOnce;
+    if (first === "work" && hold) await end;
     // the work that is left is read at the cap, before the next phase changes it
     const excused = pending > 0 ? excuse(pending) : null;
     cancelCap();
