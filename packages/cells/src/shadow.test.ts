@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
+import { ARM_LEASES, withoutKeepAlivePeriod } from "../targets/etcd-shadow/arms.ts";
 import { LAST_END, LEASES, leasesOf, shadowAgreement, shadowProcedures } from "./shadow.ts";
 
 const TARGET = fileURLToPath(new URL("../targets/etcd-shadow/", import.meta.url));
@@ -94,11 +95,17 @@ describe("the client of the agreement test", () => {
 
   it("asks for the count of leases that the comparison wants, in each arm", () => {
     expect(readFileSync(join(TARGET, "shadow.yaml"), "utf8")).toContain(`http://server:2379 ${LEASES}\n`);
-    expect(readFileSync(join(TARGET, "arms.sh"), "utf8")).toContain(`http://127.0.0.1:2379 ${LEASES} >`);
+    expect(ARM_LEASES).toBe(LEASES);
+  });
+
+  it("removes the keep-alive period from the listener of etcd, and refuses a source with no such call", () => {
+    const call = '\tif err := kac.SetKeepAlivePeriod(30 * time.Second); err != nil {\n\t\treturn nil, fmt.Errorf("SetKeepAlivePeriod failed, %w", err)\n\t}\n';
+    expect(withoutKeepAlivePeriod(`import (\n\t"net"\n\t"time"\n)\n${call}\treturn kac, nil\n`)).toBe('import (\n\t"net"\n)\n\treturn kac, nil\n');
+    expect(() => withoutKeepAlivePeriod("\treturn kac, nil\n")).toThrow("does not have the call");
   });
 });
 
-// The workflow gives the folder of the records of arms.sh. The first run in CI decides the claims.
+// The workflow gives the folder of the records of arms.ts. The first run in CI decides the claims.
 const RECORDS = process.env["SHADOW_RECORDS"];
 describe.skipIf(RECORDS === undefined)("the records of a run in CI", () => {
   it("holds the law, the timers and the replay", () => {

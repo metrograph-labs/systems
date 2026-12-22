@@ -34,7 +34,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
-import { roleOf } from "./sockets.mjs";
+import { roleOf } from "./sockets.mts";
 
 const now = () => process.hrtime.bigint();
 const emit = (ev, fields = {}, at = now()) => process.stdout.write(`${JSON.stringify({ ev, t: Number(at), ...fields })}\n`);

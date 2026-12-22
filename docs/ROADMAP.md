@@ -3586,7 +3586,7 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 - **Depends on:** 
 - **Started:** 2026-12-22
 - **Shipped:**
-- **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.sh)
+- **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.ts)
 
 Shadow runs real binaries on its own TCP, thus it says nothing of Linux timers. Its use is an exact replay of application timers at scale. This item runs one etcd cell on Shadow and on E1. It records what agrees, and it decides what Shadow can claim.
 

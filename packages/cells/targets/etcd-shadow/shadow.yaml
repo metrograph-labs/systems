@@ -1,5 +1,5 @@
 # The Shadow arm of the agreement test (SYS-89): one etcd and one client, on two hosts of Shadow v3.3.0.
-# The paths are the ones of build.sh. A process gets no environment of the runner.
+# The paths are the ones of arms.ts. A process gets no environment of the runner.
 general:
   stop_time: 240s
   # the replay: two runs with one seed must write the same lines

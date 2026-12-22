@@ -1,4 +1,4 @@
-// The open-loop load of a client that tries again, with no driver in it. load-mongo.mjs gives it the
+// The open-loop load of a client that tries again, with no driver in it. load-mongo.mts gives it the
 // operation and the clock, and open-load.test.ts gives it a model of both. Node removes the types.
 
 /** An arrival is one request of the schedule: its index and its planned time in ms from the start. */
