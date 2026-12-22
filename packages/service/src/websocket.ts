@@ -24,6 +24,7 @@ export type {
   SendOptions,
   Sent,
 } from "./client/core.ts";
+export type { PathAddress, Resolve } from "./client/path.ts";
 export { STARTING_POLL, readyWait, retryBackoff, retryProblems, retrySchedule } from "./client/core.ts";
 export type { Judge } from "./client/dial.ts";
 export { statusLineJudge } from "./client/dial.ts";

@@ -758,6 +758,8 @@ await lab.close();
   - An HTTP client in a gap counts its gap from its own first reply, thus the pause does not change it. Its run ends at the end of its second request (`done`).
 - **An HTTP client.** A run of an HTTP client in flight ends at the end of its second request, after a new try of the client. The client waits one second after it (`LINGER_MS`), thus its own close comes after the window.
 - **A program with its own detector.** The wait for the detection also ends at a `drop` line of the client, or of a target that writes lines. After the harness removes the fault, the run waits for the tries that the prediction gives: one `dial` line for each.
+  - The option `open` gives another function in the place of `openLab`. Thus the caller selects where the parts of a lab operate, and the cell stays the same. `openKindTopology` of `@mark1russell7/kind` opens the lab in a cluster. A cell that opens a lab of its own, for example a group, refuses this option.
+- **`labActs(parts)`** (`acts.ts`) gives the acts of a lab from its places: the sysctls, the faults, netem and the settings of the target. Each place has one function that starts a command there. Thus each tier of the lab has the same code for a fault.
 - **`judge(cell, runs)`** (`run.ts`) measures and judges the raw records of a cell with the code at this time. `runCell` uses it during a cell. A holder of raw records can judge them again after a change to `observe.ts` or to the verdict.
 - **Testcontainers loads when a lab first opens.** Code that only measures and judges does not load it.
 

@@ -34,7 +34,10 @@ import {
 } from "../client/core.ts";
 import type { Judge } from "../client/dial.ts";
 import { authority, helloDial, statusLineJudge } from "../client/dial.ts";
+import type { Resolve } from "../client/path.ts";
+import { addressPath, NO_PATH } from "../client/path.ts";
 import type { Dependency } from "../description.ts";
+import type { Recovery } from "../diagnosis.ts";
 import type { DependencyHandle } from "../lifecycle.ts";
 import type { Operation } from "../operation.ts";
 import type { AgentExchange, AgentFactory, HttpAgent, HttpAgentOptions, HttpResponse, HttpSocket } from "./connection.ts";
@@ -111,6 +114,8 @@ export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends Cl
    * a scope does not make it longer. `callContext` of the entry `/otel` gives one.
    */
   readonly callContext?: CallContext | undefined;
+  /** This function gives the addresses of the host after a `change-path`. The default is the resolver of the platform. */
+  readonly resolve?: Resolve | undefined;
 }
 
 /** An HTTP call is one request. A string body goes as UTF-8, with its `content-length`. */
@@ -127,6 +132,11 @@ export interface HttpCall {
 export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   /** This text is the state of the client, as `HTTP_CLIENT_MACHINE` names it. */
   readonly status: string;
+  /**
+   * This recovery takes the action `change-path` of a diagnosis. The next new connection dials the next address of the DNS
+   * answer. No request gets a free socket of the old path. Give it as the `transport` of a loop that uses the client.
+   */
+  readonly transport: Recovery;
   /**
    * This method sends a request, and gives its outcome in three values. A whole response of each
    * status is `ok`. The client sends again only an idempotent operation, one time at most, after an
@@ -246,6 +256,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
   const connectBound = ms(knobs.connect_bound);
   const check = spec.check ?? OPTIONS_STAR;
 
+  const path = addressPath(spec.host, options.resolve);
+
   let agent: HttpAgent<Bytes> | null = null;
   let status = "none";
   const joins: ClientJoin[] = [];
@@ -322,7 +334,7 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
       decide(true);
     };
     exchange = a.request(
-      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body },
+      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body, dial: path.current() },
       {
         socket(given, isReused) {
           socket = given;
@@ -340,7 +352,9 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
         },
         connect() {
           const generation = joins.length + 1;
-          joins.push({ generation, at: clock.now(), ...socketEnds(socket) });
+          const ends = socketEnds(socket);
+          joins.push({ generation, at: clock.now(), ...ends });
+          path.used(ends.remoteAddress);
           record("join", closing() ? status : "ready", `socket ${generation}`);
           ready();
         },
@@ -526,6 +540,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
       return status;
     },
     joins,
+    // a browser holds its connections, thus the client cannot change their path
+    transport: platform === null ? path.transport : NO_PATH,
     request,
     checks,
     attach: (svc, checkOptions) => attachClient(svc, name, declaration, handle, checks(checkOptions)),

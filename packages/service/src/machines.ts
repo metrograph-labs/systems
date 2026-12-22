@@ -221,6 +221,7 @@ export const LOOP_MACHINE: Machine = {
     hung: { note: "a round is past its timeout, and it is still in flight" },
     backoff: { note: "no round is in flight, and the backoff after a failure runs" },
     deferred: { note: "a round is due, and it waits for the window of the budget" },
+    parked: { note: "no round is in flight, and the lane waits for a recovery or for the bound of its park" },
     stopped: { final: true },
   },
   events: {
@@ -234,6 +235,9 @@ export const LOOP_MACHINE: Machine = {
     fail: { kind: "local" },
     timeout: { kind: "timer" },
     "late-answer": { kind: "local" },
+    park: { kind: "local", note: "an action of a diagnosis: wait for the network, or stop the source" },
+    unpark: { kind: "timer" },
+    resume: { kind: "local", note: "the network of the key of the park is back" },
     stop: { kind: "local" },
   },
   knobs: {
@@ -242,6 +246,7 @@ export const LOOP_MACHINE: Machine = {
     timeout: { key: "schedule.timeout", scope: "loop", unit: "s", default: null },
     backoff: { key: "schedule.backoff", scope: "loop", unit: "s", default: null },
     window: { key: "schedule.budget.per", scope: "loop", unit: "s", default: null },
+    park: { key: "diagnosis.park", scope: "service", unit: "s", default: null },
   },
   timers: {
     first: {
@@ -268,7 +273,7 @@ export const LOOP_MACHINE: Machine = {
     backoff: {
       duration: { knob: "backoff", unit: "s" },
       arms: ["enter:backoff"],
-      cancels: ["stop"],
+      cancels: ["park", "stop"],
       fires: "retry",
       note: "the delay of the backoff policy for the count of failures in sequence",
     },
@@ -278,6 +283,13 @@ export const LOOP_MACHINE: Machine = {
       cancels: ["stop"],
       fires: "window",
       note: "at most this window, until the first start of the budget leaves it",
+    },
+    park: {
+      duration: { knob: "park", unit: "s" },
+      arms: ["park"],
+      cancels: ["resume", "stop"],
+      fires: "unpark",
+      note: "at most this time: the verdict and its action can give an earlier end",
     },
   },
   transitions: [
@@ -310,7 +322,14 @@ export const LOOP_MACHINE: Machine = {
     t("late-answer-deferred", "hung", "late-answer", "deferred", { guard: "a round of the lane waits for the window" }),
     t("late-answer-busy", "hung", "late-answer", "calling", { guard: "another round of the lane is in flight" }),
     t("late-answer-hung", "hung", "late-answer", "hung", { guard: "another round of the lane is past its timeout" }),
-    t("stop", ["idle", "waiting", "calling", "hung", "backoff", "deferred"], "stop", "stopped"),
+    // a park takes the place of the backoff. A round past its timeout can be in flight: the lane then stays hung
+    t("park", "backoff", "park", "parked"),
+    t("park-hung", "hung", "park", "hung", { guard: "a round past its timeout is in flight" }),
+    t("late-answer-parked", "hung", "late-answer", "parked", { guard: "no other round is in flight, and a park" }),
+    t("unpark", "parked", "unpark", "backoff", { timer: "park" }),
+    t("resume", "parked", "resume", "backoff", { note: "the backoff is then a jittered delay of the recovery" }),
+    t("park-ends-hung", "hung", ["unpark", "resume"], "hung", { guard: "a round past its timeout is in flight" }),
+    t("stop", ["idle", "waiting", "calling", "hung", "backoff", "deferred", "parked"], "stop", "stopped"),
   ],
 };
 

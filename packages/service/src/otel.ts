@@ -53,6 +53,7 @@ import {
   type Tracer,
 } from "@opentelemetry/api";
 import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
+import { roundTraces } from "./diagnosis-telemetry.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
 import { errorTypeOf, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
@@ -67,7 +68,7 @@ export { admissionMetrics, tracedAdmission } from "./admission-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 export type { DiagnosisTelemetry, DiagnosisTelemetryOptions } from "./diagnosis-telemetry.ts";
-export { DIAGNOSIS_BOUNDS, diagnosisTelemetry } from "./diagnosis-telemetry.ts";
+export { DIAGNOSIS_BOUNDS, DIAGNOSIS_PARK_BOUNDS, diagnosisTelemetry } from "./diagnosis-telemetry.ts";
 export type { FallbackTelemetry, FallbackTelemetryOptions } from "./fallback-telemetry.ts";
 export { FALLBACK_BOUNDS, fallbackTelemetry } from "./fallback-telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
@@ -368,6 +369,8 @@ export const tracedRound = (name: string, round: Round, options: TracedRoundOpti
       causes,
       () => {
         const span = trace.getActiveSpan();
+        // the diagnosis of a failed round reads its trace here
+        roundTraces.set(rc.scope, context.active());
         const settle = <T>(value: T): T => {
           if (span !== undefined && rc.signal.aborted && isTimeout(rc.signal.reason)) failSpan(span, "timeout");
           return value;

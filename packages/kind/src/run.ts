@@ -7,7 +7,7 @@ import type { RecordCode } from "@mark1russell7/harness";
 import { buildRecordOf, imageOf, substrateKey, substrateOf, substrateOn } from "@mark1russell7/harness";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import type { PhaseWatch } from "./bound.ts";
+import type { PhaseRecord, PhaseWatch } from "./bound.ts";
 import { BOUND_FACTOR, boundCell, endsWithin, skippedRun, stopRun, stopWhy, writePhase } from "./bound.ts";
 import type { Cycle, KindCell, KindRun, Replica } from "./cell.ts";
 import type { CiliumImages } from "./cilium.ts";
@@ -65,6 +65,11 @@ export interface RunOptions {
    * in that environment.
    */
   readonly bound?: number;
+  /**
+   * This function receives each phase record of each cell, at the time of the phase. `phase.ndjson` gets the
+   * same records. A host makes its spans and its metrics from them.
+   */
+  readonly onPhase?: ((cell: KindCell, env: number, record: PhaseRecord) => void) | undefined;
 }
 
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1248,7 +1253,13 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
             const bound = cellBound(cell, share, factor);
             const done = { runs: [] as KindRun[], loads: [] as LoadSample[] };
             const began = Date.now();
-            const outcome = await boundCell((watch) => doCell(cell, at === 0, share, watch, done), { bound, record: (line) => writePhase(options.out, cell, env, line) });
+            const outcome = await boundCell((watch) => doCell(cell, at === 0, share, watch, done), {
+              bound,
+              record: (line) => {
+                writePhase(options.out, cell, env, line);
+                options.onPhase?.(cell, env, line);
+              },
+            });
             // a copy: the work of a stopped cell can still add to its lists
             runs.push(...done.runs);
             loads.push(...done.loads);

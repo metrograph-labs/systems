@@ -28,7 +28,7 @@ describe("the loop machine document", () => {
     expect(machineSchema.safeParse(LOOP_MACHINE).success).toBe(true);
     expect(machineProblems(LOOP_MACHINE)).toEqual([]);
     expect(algebraProblems(LOOP_MACHINE)).toEqual([]);
-    expect(Object.keys(LOOP_MACHINE.states).sort()).toEqual(["backoff", "calling", "deferred", "hung", "idle", "stopped", "waiting"]);
+    expect(Object.keys(LOOP_MACHINE.states).sort()).toEqual(["backoff", "calling", "deferred", "hung", "idle", "parked", "stopped", "waiting"]);
   });
 });
 

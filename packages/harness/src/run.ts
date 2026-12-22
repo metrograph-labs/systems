@@ -8,7 +8,7 @@ import { drillOnce } from "./drill.ts";
 import { countOf, longestOf, settled as driverSettled } from "./driver.ts";
 import { laterMove } from "./fabric.ts";
 import { groupOnce, openGroupLab } from "./group.ts";
-import type { FaultOptions, Lab, Manifest, Probe } from "./lab.ts";
+import type { FaultOptions, Lab, Manifest, OpenLab, Probe } from "./lab.ts";
 import { openLab } from "./lab.ts";
 import { LOAD_PATH, SCHEDULE_PATH, loadEnds, loadPlanOf } from "./load.ts";
 import type { Measured } from "./observe.ts";
@@ -831,6 +831,7 @@ const inEnvironment = async (
   environment: number,
   count: number,
   say: (line: string) => void,
+  open: OpenLab,
 ): Promise<{ manifest: Manifest; runs: Run[]; warmup: Run }> => {
   if (cell.group !== undefined) return inGroupEnvironment(cell, environment, count, say);
   if (cell.replicaSet !== undefined) return inReplicaSetEnvironment(cell, environment, count, say);
@@ -839,7 +840,7 @@ const inEnvironment = async (
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
   // the setup of the target comes before the hops: a hop can connect to the target at its start
-  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup, cell.prober === false ? { prober: false } : {});
+  const lab = await open(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup, cell.prober === false ? { prober: false } : {});
   try {
     // the settings of the target first: Redis applies tcp-keepalive to a client when it accepts it
     const settings = await lab.configure(cell.targetSettings ?? {});
@@ -1059,6 +1060,15 @@ const inKafkaEnvironment = async (
   }
 };
 
+/** These are the parts of a cell that open a lab of their own: a group, or a cluster of a subject. */
+const OWN_LABS = ["group", "replicaSet", "cluster", "etcd", "kafka", "pair"] as const;
+
+/** These are the options of the runs of a cell. */
+export interface RunCellOptions {
+  /** This function opens each environment. Without it, an environment is containers of Docker (`openLab`). */
+  readonly open?: OpenLab;
+}
+
 /**
  * This function does the runs of a cell. They go across new environments, and each environment records
  * its manifest. Then the verdict judges the runs. A median across the edge of the band extends
@@ -1071,9 +1081,13 @@ const inKafkaEnvironment = async (
 export const runCell = async (
   cell: Cell,
   say: (line: string) => void = () => {},
+  options: RunCellOptions = {},
 ): Promise<CellResult> => {
   const problems = environmentProblems(cell);
   if (problems.length > 0) throw new Error(problems.join(", "));
+  const { open = openLab } = options;
+  const own = OWN_LABS.filter((part) => cell[part] !== undefined);
+  if (options.open !== undefined && own.length > 0) throw new Error(`${cell.name}: a cell with ${own.join(" and ")} opens a lab of its own, not the lab of the caller`);
   const started = new Date().toISOString();
   const manifests: Manifest[] = [];
   const runs: Run[] = [];
@@ -1086,7 +1100,7 @@ export const runCell = async (
     for (let at = 0; at < counts.length; at += concurrency) {
       const batch = counts.slice(at, at + concurrency).map((count) => ({ count, env: next++ }));
       const done = await Promise.all(
-        batch.map(({ count, env }) => inEnvironment(cell, env, count, say)),
+        batch.map(({ count, env }) => inEnvironment(cell, env, count, say, open)),
       );
       for (const each of done) {
         manifests.push(each.manifest);

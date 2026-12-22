@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { NextRound } from "../loop.ts";
 import { GRPC_CLIENT_MACHINE, GRPC_CLIENT_STARTING_KNOBS, GRPC_CLIENT_STARTING_POLL, grpcMeetings } from "../grpc.ts";
 import { HTTP_CLIENT_MACHINE, HTTP_CLIENT_STARTING_KNOBS, HTTP_CLIENT_STARTING_POLL, httpClientMeetings } from "../http-client.ts";
 import { MONGO_CLIENT_MACHINE, MONGO_STARTING_KNOBS, MONGO_STARTING_POLL, mongoMeetings } from "../mongodb.ts";
@@ -136,7 +137,7 @@ describe("the schedule of the tries to connect (rabbitmq and websocket)", () => 
     const clock = fakeClock(0);
     const retries = retrySchedule(clock, retryBackoff({ retry_base: ms(100), retry_cap: ms(400) }), () => 0.5);
     const due: Array<[number, number]> = [];
-    const schedule = (): void => retries.schedule(() => due.push([clock.now(), retries.tries]));
+    const schedule = () => retries.schedule(() => due.push([clock.now(), retries.tries]));
     schedule();
     await clock.advance(150);
     schedule();
@@ -156,6 +157,63 @@ describe("the schedule of the tries to connect (rabbitmq and websocket)", () => 
     await clock.advance(1000);
     expect(due).toHaveLength(3);
     expect(retries.tries).toBe(1);
+  });
+
+  describe("the answer moves only its own try, for a diagnosis (SYS-139)", () => {
+    const scheduled = () => {
+      const clock = fakeClock(0);
+      const retries = retrySchedule(clock, retryBackoff({ retry_base: ms(100), retry_cap: ms(100) }), () => 0);
+      const due: number[] = [];
+      const start = (): NextRound => retries.schedule(() => due.push(clock.now()));
+      return { clock, retries, due, start };
+    };
+
+    it("starts the try at once, or holds it to a later time, and never makes it earlier", async () => {
+      const { clock, due, start, retries } = scheduled();
+      expect(start().retry()).toBe(true);
+      await clock.advance(0);
+      expect(due).toEqual([0]);
+      const held = start();
+      expect(held.hold(10)).toBe(true);
+      expect(held.hold(500)).toBe(true);
+      expect(held.hold(Number.POSITIVE_INFINITY)).toBe(false);
+      await clock.advance(499);
+      expect(due).toEqual([0]);
+      await clock.advance(1);
+      expect(due).toEqual([0, 500]);
+      expect(retries.tries).toBe(2);
+      expect(held.retry()).toBe(false);
+    });
+
+    it("parks the try: it goes on after its bound and the backoff, or after a resume, and a cancel ends the park", async () => {
+      const { clock, due, start, retries } = scheduled();
+      const ends: string[] = [];
+      const park = (until: number) => start().park(until, (by) => ends.push(by));
+      expect(park(1000)?.until).toBe(1000);
+      await clock.advance(1100);
+      expect(due).toEqual([1100]);
+      const lane = park(5000);
+      expect(lane?.resume(20)).toBe(true);
+      expect(lane?.resume(20)).toBe(false);
+      await clock.advance(20);
+      expect(due).toEqual([1100, 1120]);
+      park(9000);
+      retries.cancel();
+      await clock.advance(20_000);
+      expect(due).toHaveLength(2);
+      expect(ends).toEqual(["bound", "resume", "stop"]);
+      expect(start().park(clock.now())).toBeNull();
+    });
+
+    it("does not move the try of a later failure with the answer of an older one", async () => {
+      const { clock, due, start, retries } = scheduled();
+      const old = start();
+      retries.cancel();
+      start();
+      expect([old.retry(), old.hold(900), old.park(900)]).toEqual([false, false, null]);
+      await clock.advance(100);
+      expect(due).toEqual([100]);
+    });
   });
 });
 

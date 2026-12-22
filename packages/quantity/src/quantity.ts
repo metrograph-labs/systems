@@ -155,11 +155,18 @@ export const compare = (a: Extent, b: Extent): number => {
 export const min = <T extends Extent>(a: T, b: T): T => (compare(a, b) <= 0 ? a : b);
 export const max = <T extends Extent>(a: T, b: T): T => (compare(a, b) >= 0 ? a : b);
 
-/** This function multiplies an amount by a plain number: a count of probes, or a share. */
-export const scale = (amount: Quantity, by: number): Quantity => ({
-  value: q.toNumber(q.mul(q.fromNumber(amount.value), q.fromNumber(by))),
-  unit: amount.unit,
-});
+/**
+ * This function multiplies an amount by a plain number: a count of probes, or a share. A factor
+ * that is not finite gives a `UnitError`.
+ */
+export const scale = (amount: Quantity, by: number): Quantity => {
+  if (!Number.isFinite(by))
+    throw new UnitError(`cannot scale ${String(amount.value)} ${amount.unit} by ${String(by)}`);
+  return {
+    value: q.toNumber(q.mul(q.fromNumber(amount.value), q.fromNumber(by))),
+    unit: amount.unit,
+  };
+};
 
 /**
  * This function gives the product of two amounts, in the product of their units (`multiplyUnits`).

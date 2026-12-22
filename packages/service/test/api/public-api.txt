@@ -599,6 +599,8 @@ MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
 OPTIONS_STAR: build/http-client/client.d.ts#OPTIONS_STAR
+type PathAddress: build/client/path.d.ts#PathAddress
+type Resolve: build/client/path.d.ts#Resolve
 SESSION_CHECK_CLOSE: build/http-client/session.d.ts#SESSION_CHECK_CLOSE
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
 type SendOptions: build/client/core.d.ts#SendOptions
@@ -640,7 +642,9 @@ type Judge: build/client/dial.d.ts#Judge
 MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
+type PathAddress: build/client/path.d.ts#PathAddress
 type ReadyWait: build/client/core.d.ts#ReadyWait
+type Resolve: build/client/path.d.ts#Resolve
 type RetryKnobs: build/client/core.d.ts#RetryKnobs
 type RetrySchedule: build/client/core.d.ts#RetrySchedule
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
@@ -1129,6 +1133,7 @@ type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
 type ClientSpan: build/call-context.d.ts#ClientSpan
 DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+DIAGNOSIS_PARK_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
 type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
@@ -1200,11 +1205,14 @@ LoopOptions: build/loop.d.ts#LoopOptions
 LoopRecord: build/loop.d.ts#LoopRecord
 LoopState: build/loop.d.ts#LoopState
 NextRound: build/loop.d.ts#NextRound
+ParkEnd: build/loop.d.ts#ParkEnd
+ParkedLane: build/loop.d.ts#ParkedLane
 Round: build/loop.d.ts#Round
 RoundContext: build/loop.d.ts#RoundContext
 RoundDefer: build/loop.d.ts#RoundDefer
 RoundEnd: build/loop.d.ts#RoundEnd
 RoundFailure: build/loop.d.ts#RoundFailure
+RoundRecovery: build/loop.d.ts#RoundRecovery
 RoundSkip: build/loop.d.ts#RoundSkip
 RoundStart: build/loop.d.ts#RoundStart
 Schedule: build/loop.d.ts#Schedule
@@ -1220,15 +1228,18 @@ Action: build/diagnosis.d.ts#Action
 ActionKind: build/diagnosis.d.ts#ActionKind
 DeclineReason: build/diagnosis.d.ts#DeclineReason
 Diagnosis: build/diagnosis.d.ts#Diagnosis
+DiagnosisEvent: build/diagnosis.d.ts#DiagnosisEvent
 DiagnosisOptions: build/diagnosis.d.ts#DiagnosisOptions
 DiagnosisPort: build/diagnosis.d.ts#DiagnosisPort
 DiagnosisRecord: build/diagnosis.d.ts#DiagnosisRecord
 Failure: build/diagnosis.d.ts#Failure
 LoopSource: build/diagnosis.d.ts#LoopSource
+ParkKind: build/diagnosis.d.ts#ParkKind
 PortCaseOptions: build/diagnosis.d.ts#PortCaseOptions
 PortOptions: build/diagnosis.d.ts#PortOptions
 ProbeBudget: build/diagnosis.d.ts#ProbeBudget
 Recovery: build/diagnosis.d.ts#Recovery
+SourceState: build/diagnosis.d.ts#SourceState
 Verdict: build/diagnosis.d.ts#Verdict
 diagnosed: build/diagnosis.d.ts#diagnosed
 diagnosis: build/diagnosis.d.ts#diagnosis
@@ -2420,7 +2431,7 @@ export interface RetryKnobs {
 ### build/client/core.d.ts#RetrySchedule
 export interface RetrySchedule {
   readonly tries: number;
-  schedule(due: () => void): void;
+  schedule(due: () => void): NextRound;
   cancel(): void;
   reset(): void;
 }
@@ -2500,6 +2511,15 @@ export declare const unwatched: (meets: readonly Meeting[]) => Array<{
   readonly manifestation: string;
   readonly situation: Situation;
 }>;
+
+### build/client/path.d.ts#PathAddress
+export interface PathAddress {
+  readonly address: string;
+  readonly family: number;
+}
+
+### build/client/path.d.ts#Resolve
+export type Resolve = (host: string) => Promise<readonly PathAddress[]>;
 
 ### build/conformance.d.ts#CallerView
 export interface CallerView {
@@ -2689,9 +2709,13 @@ export interface Transport {
 ### build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
 export declare const DIAGNOSIS_BOUNDS: readonly number[];
 
+### build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
+export declare const DIAGNOSIS_PARK_BOUNDS: readonly number[];
+
 ### build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 export interface DiagnosisTelemetry {
   readonly record: (record: DiagnosisRecord) => void;
+  readonly event: (event: DiagnosisEvent) => void;
 }
 
 ### build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
@@ -2734,13 +2758,49 @@ export type DeclineReason = "floor" | "cannot-take" | "retry-spent" | "late" | "
 export interface Diagnosis {
   readonly park: number;
   recover(failure: Failure, recovery: Recovery): Promise<DiagnosisRecord>;
+  passed(source: Failure["source"]): void;
+  sources(): readonly SourceState[];
   close(): void;
 }
+
+### build/diagnosis.d.ts#DiagnosisEvent
+export type DiagnosisEvent = {
+  readonly kind: "parked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+} | {
+  readonly kind: "unparked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly by: ParkEnd;
+  readonly took: number;
+} | {
+  readonly kind: "probed";
+  readonly key: string;
+  readonly at: number;
+  readonly back: boolean;
+  readonly probes: number;
+  readonly took: number;
+  readonly fault: string | null;
+} | {
+  readonly kind: "stopped";
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+};
 
 ### build/diagnosis.d.ts#DiagnosisOptions
 export interface DiagnosisOptions extends PortOptions {
   readonly clock?: Clock | undefined;
   readonly record?: ((record: DiagnosisRecord) => void) | undefined;
+  readonly event?: ((event: DiagnosisEvent) => void) | undefined;
+  readonly random?: (() => number) | undefined;
 }
 
 ### build/diagnosis.d.ts#DiagnosisPort
@@ -2791,6 +2851,9 @@ export interface LoopSource {
   readonly transport?: Recovery | undefined;
 }
 
+### build/diagnosis.d.ts#ParkKind
+export type ParkKind = "wait-network" | "stop";
+
 ### build/diagnosis.d.ts#PortCaseOptions
 export interface PortCaseOptions {
   readonly clock?: Clock | undefined;
@@ -2801,6 +2864,10 @@ export interface PortCaseOptions {
 export interface PortOptions {
   readonly floors: { readonly [K in Exclude<ActionKind, "none">]: number; };
   readonly park: Quantity;
+  readonly probe: {
+    readonly every: Quantity;
+    readonly spread: Quantity;
+  };
   readonly budget: {
     readonly time: Quantity;
     readonly probes: number;
@@ -2820,6 +2887,19 @@ export interface Recovery {
   readonly actions: readonly ActionKind[];
   readonly labels?: readonly string[] | undefined;
   take(action: Action): boolean;
+  readonly park?: ((until: number, ended: (by: ParkEnd) => void) => ParkedLane | null) | undefined;
+}
+
+### build/diagnosis.d.ts#SourceState
+export interface SourceState {
+  readonly source: Failure["source"];
+  readonly cause: string;
+  readonly confidence: number;
+  readonly action: ActionKind;
+  readonly taken: ActionKind;
+  readonly facts: readonly string[];
+  readonly since: number;
+  readonly parkedUntil: number | null;
 }
 
 ### build/diagnosis.d.ts#Verdict
@@ -2832,7 +2912,7 @@ export interface Verdict {
 }
 
 ### build/diagnosis.d.ts#diagnosed
-export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => ((failure: RoundFailure) => void);
+export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => Required<Pick<LoopOptions, "onFailure" | "onRecovery">>;
 
 ### build/diagnosis.d.ts#diagnosis
 export declare const diagnosis: (port: DiagnosisPort, options: DiagnosisOptions) => Diagnosis;
@@ -3380,6 +3460,7 @@ export interface HealthVerdict {
     readonly elapsed: number;
     readonly overBudget: boolean;
   };
+  readonly diagnoses?: readonly SourceState[] | undefined;
 }
 
 ### build/health.d.ts#ProbeAnswer
@@ -3406,6 +3487,7 @@ export interface StartOptions {
   readonly record?: Recorder | undefined;
   readonly logger?: Logger | undefined;
   readonly wrapCheck?: ((check: Check, run: CheckFn) => CheckFn) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
 }
 
 ### build/heartbeat.d.ts#Heartbeat
@@ -4168,6 +4250,7 @@ export interface HttpCall {
 ### build/http-client/client.d.ts#HttpClient
 export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   readonly status: string;
+  readonly transport: Recovery;
   request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse<Bytes>>>;
 }
 
@@ -4186,6 +4269,7 @@ export interface HttpClientKnobs extends ClientKnobs {
 ### build/http-client/client.d.ts#HttpClientOptions
 export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<AgentFactory<Bytes>> {
   readonly callContext?: CallContext | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/http-client/client.d.ts#HttpClientSpec
@@ -4242,6 +4326,7 @@ export interface AgentRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;
+  readonly dial?: DialPath | undefined;
 }
 
 ### build/http-client/connection.d.ts#HttpAgent
@@ -5380,7 +5465,7 @@ export interface Loop {
 }
 
 ### build/loop.d.ts#LoopEvent
-export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "stop";
+export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "park" | "unpark" | "resume" | "stop";
 
 ### build/loop.d.ts#LoopOptions
 export interface LoopOptions {
@@ -5390,6 +5475,7 @@ export interface LoopOptions {
   readonly random?: (() => number) | undefined;
   readonly record?: ((record: LoopRecord) => void) | undefined;
   readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
+  readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 
@@ -5397,12 +5483,22 @@ export interface LoopOptions {
 export type LoopRecord = RoundStart | RoundEnd | RoundSkip | RoundDefer;
 
 ### build/loop.d.ts#LoopState
-export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "stopped";
+export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "parked" | "stopped";
 
 ### build/loop.d.ts#NextRound
 export interface NextRound {
   retry(): boolean;
   hold(until: number): boolean;
+  park(until: number, ended?: (by: ParkEnd) => void): ParkedLane | null;
+}
+
+### build/loop.d.ts#ParkEnd
+export type ParkEnd = "bound" | "resume" | "stop";
+
+### build/loop.d.ts#ParkedLane
+export interface ParkedLane {
+  readonly until: number;
+  resume(delay: number): boolean;
 }
 
 ### build/loop.d.ts#Round
@@ -5450,6 +5546,15 @@ export interface RoundFailure {
   readonly scope: Scope;
   readonly failures: number;
   readonly next: NextRound | null;
+}
+
+### build/loop.d.ts#RoundRecovery
+export interface RoundRecovery {
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  readonly at: number;
+  readonly failures: number;
 }
 
 ### build/loop.d.ts#RoundSkip
@@ -6905,6 +7010,7 @@ export declare const WS_OPERATIONS: Readonly<Record<string, Operation>>;
 ### build/websocket/client.d.ts#WsClient
 export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   readonly status: string;
+  readonly transport: Recovery;
   request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse<Bytes>>>;
   ping(options?: SendOptions): Promise<Sent<void>>;
   send(data: string | Uint8Array): boolean;
@@ -6915,6 +7021,8 @@ export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<Clie
 export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<WsFactory<Bytes>> {
   readonly random?: (() => number) | undefined;
   readonly turn?: (() => Promise<void>) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/websocket/client.d.ts#WsClientSpec
@@ -7019,6 +7127,7 @@ export interface WsDriverOptions {
   readonly keepAlive: boolean;
   readonly keepAliveInitialDelay?: number | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly lookup?: PathLookup | undefined;
 }
 
 ### build/websocket/connection.d.ts#WsFactory

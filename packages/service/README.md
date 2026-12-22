@@ -592,23 +592,36 @@ await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord` |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord`, `DiagnosisEvent`, `SourceState` |
 
 ```ts
-const runner = diagnosis(port, { floors, park, budget, ...diagnosisTelemetry() });
-const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, { kind: "connection", name: "feed" }) });
+const runner = diagnosis(port, { floors, park, probe, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", ...diagnosed(runner, { kind: "connection", name: "feed" }) });
+const health = await svc.start({ diagnosis: runner }); // the report names the causes
 ```
 
 - **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
 - **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
 - **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
 - **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
-- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. No loop takes `wait-network` and `stop` at this time.
+- **The clients that change the path.** The clients of `./http-client` and `./websocket` have a `transport` for `change-path`. Give it to the source of a loop that uses the client. The labels are `ipv4` and `ipv6`.
+  - The next new connection dials the next address of the DNS answer first, and the other addresses after it. An open connection stays.
+  - Before the first change, Node dials with its own lookup. A host that is an address has no other path, and a browser holds its own connections. In both, the transport takes no action.
+  - The WebSocket client has a connection of its own, thus it has the option `diagnosis`. The runner gets each lost connection and each failed connect, and its action moves the next try.
+  - No client of the package picks a copy, thus `change-copy` gets `cannot-take`. The driver of MongoDB picks its server itself.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. A loop with no backoff takes no action of a loop.
+- **The park.** `wait-network` and `stop` move a lane to the state `parked`: it starts no round, and a wake does not end the park.
+- **The bound of a park.** A park ends at the first of three times: the `until` of the verdict, the `until` of the stop and the `park` of the options. Then the lane goes back to its backoff, and its next failure asks the port again.
+- **The wait on the network.** The loops with the same key wait together. One loop asks `recovered(key, budget)` each `probe.every`, with a new budget each time. When the network is back, each parked loop starts after a random delay below `probe.spread`.
+- **The stop.** A source that stops gives one event `stopped` to the option `event`. It gives the next one only after a pass. Give this event to the alert path.
+- **The causes.** `sources()` gives the cause of each source that fails, until its next pass. With the start option `diagnosis`, the health report has the same list in `diagnoses`, and each failed check asks the port too. A check takes no action.
 - **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
 - **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
 - **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
-- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
+- **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
+- **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.
 
 ## A message with fallback paths
 
@@ -1309,6 +1322,7 @@ const watcher = watchTargets(
 - **Idempotency for each method.** The table names each method by RFC 9110. GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent, and POST and PATCH are not. A spec can name a keyed operation, for example a POST with an `Idempotency-Key`.
 - **The keep-alive race.** A server can close a free socket while a request goes on it. The client then sends again only an idempotent operation, one time, on a new socket. It records `reuse.failed`.
 - **The join.** At each new socket, the client records the ends of the socket (`joins`). HTTP gives no id of a connection.
+- **The path.** After a `change-path`, no request gets a free socket of the old path. Each path has its own limit `pool.max`, thus the count of sockets can be higher until the old ones close.
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (the check request through the pool, which fails at a status of 500 or more) and `dial` (`OPTIONS *` on a new connection). The check request is `OPTIONS *`, or the `check` of the spec.
 - **The close.** At the shutdown, the client waits for its calls in flight. At its `close_bound`, it destroys each socket of the agent, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `HTTP_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.

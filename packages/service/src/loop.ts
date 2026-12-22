@@ -65,10 +65,10 @@ export interface Schedule {
 }
 
 /** These are the states of a lane, as in `LOOP_MACHINE`. */
-export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "stopped";
+export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "parked" | "stopped";
 
 /** These are the events of a lane, as in `LOOP_MACHINE`. */
-export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "stop";
+export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "park" | "unpark" | "resume" | "stop";
 
 /** This record tells that a round started. Each time is on the clock of the loop, in milliseconds. */
 export interface RoundStart {
@@ -153,6 +153,29 @@ export interface NextRound {
   retry(): boolean;
   /** This method keeps the next round back until this time on the clock, in milliseconds. It does not make the backoff shorter. */
   hold(until: number): boolean;
+  /**
+   * This method moves the lane to `parked`, until this time on the clock at most. At that time, the lane goes back to its
+   * backoff. A wake does not end a park. `ended` tells one time how the park ended. The method gives null for a time that
+   * passed, and when the backoff is over.
+   */
+  park(until: number, ended?: (by: ParkEnd) => void): ParkedLane | null;
+}
+
+/**
+ * This text tells how a park ended:
+ *
+ * - `bound`: its time passed, and the lane is in its backoff.
+ * - `resume`: `resume()` ended it.
+ * - `stop`: the loop stopped.
+ */
+export type ParkEnd = "bound" | "resume" | "stop";
+
+/** A parked lane starts no round until the end of its park. */
+export interface ParkedLane {
+  /** This time on the clock, in milliseconds, is the bound of the park. */
+  readonly until: number;
+  /** This method ends the park: the next round starts after this delay in milliseconds. It gives false when the park is over. */
+  resume(delay: number): boolean;
 }
 
 /** A round failure is a round that failed, after its lane has its next timer. */
@@ -164,6 +187,17 @@ export interface RoundFailure {
   readonly failures: number;
   /** This value moves the backoff of this failure. It is `null` when the lane has no backoff after the failure. */
   readonly next: NextRound | null;
+}
+
+/** A round recovery is the first proof that a lane works after one or more failures. */
+export interface RoundRecovery {
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  /** This time is on the clock of the loop, in milliseconds. */
+  readonly at: number;
+  /** This count is the number of failures in sequence that ended. */
+  readonly failures: number;
 }
 
 /** A round gives `"more"` for the next round at once, or nothing for a pass. A throw or a rejection is a failure. */
@@ -190,6 +224,11 @@ export interface LoopOptions {
    * a function for this option.
    */
   readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
+  /**
+   * This function gets the end of each sequence of failures: the first pass of the lane, or the first `reset()` of a
+   * round. The entry `/diagnosis` gives a function for this option too.
+   */
+  readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
   /** This function gets each transition of each lane, for `replay` of `@mark1russell7/algebra/replay`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
@@ -203,8 +242,8 @@ export interface Loop {
   /** This method starts each lane. A second start, or a start after the stop, does nothing. */
   start(): void;
   /**
-   * This method makes a round due at once on each lane that waits for its period. It does not end a backoff or the wait of
-   * a budget. A lane from `end` with a round in flight starts its next round at once after that round, in its settle,
+   * This method makes a round due at once on each lane that waits for its period. It does not end a backoff, a park or the
+   * wait of a budget. A lane from `end` with a round in flight starts its next round at once after that round, in its settle,
    * with no timer. A failure with a backoff comes first: then the lane waits its backoff. It gives true when it changed a
    * lane, and false before the start and after the stop.
    */
