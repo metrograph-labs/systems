@@ -1,0 +1,47 @@
+# @mark1russell7/service
+
+## 0.14.0
+
+### Minor Changes
+
+- e28ef1d: The service as a graph of nodes: the format `mark1russell7.service/2` on the new entry `@mark1russell7/service/graph` (`graphOf`, `descriptionOf`, `edgesOf`), and `graph()` on the builder. `describe()` still gives the format v1.
+- e28ef1d: The entry `/otel` makes spans for the HTTP calls and for the rounds of a loop.
+- e28ef1d: The runner starts the metrics of the Node runtime with `startRuntimeMetrics()` of `@mark1russell7/otel-ts/node/env`, and no longer has its own copy of that start. The function is in otel-ts 0.12.4 and later: with an older otel-ts, the service records no runtime metrics. The metrics start in the next ticks after `run()` starts the context, and the shutdown waits for that start. With `@mark1russell7/lag` installed, the service also records the blocks of the event loop.
+
+### Patch Changes
+
+- e28ef1d: The entry `/removal` takes a service from its callers only when its inside report and its outside checks both see the failure. The entry `/canary` compares a new version with its baseline, and gives `ok`, `failed` or `indeterminate`. The entry `/otel` gives the metrics, the log entries and the span of the two.
+- a7fa5fe: The new entry `/admission` gives each request a lease of its cost before the request operates.
+  
+  - `openAdmission` holds the size of a service, for example memory, event-loop time and connections. A request that does not fit waits in a queue with a bound, or gets a refusal with its reason and its resource.
+  - `runAdmitted` takes the lease, starts the work and gives the lease back. `wholeCost` rounds a cost up to whole amounts.
+  - The entry `/otel` has `admissionMetrics` and `tracedAdmission`: the answers, the waits, the length of the queue, the used amounts and a span for each request for a lease.
+- e28ef1d: The new entry `/authority` is the arbiter of a lease as data.
+- f789645: The new entry `./browser` gives the ports of a service in a page. They are an HTTP client over `fetch`, a WebSocket client over the WebSocket of the browser, and the process port of a page. `ProcessPort` has the optional field `immediate`, for a process that gets no time after its trigger. The entries of the clients load `node:net` only at a dial.
+- 250ce04: A service of `run()` records the requests, the calls, the pools and the restarts with no code. The feature is compatible with the callers of today, thus the version raises PATCH before 1.0.0.
+  
+  - Each `httpTransport`, `httpClient` and `grpcClient` of the service gets a call context from `run()`. `callContext: false` removes it.
+  - `run({ telemetry: { propagateTo } })` is the allow-list of the hosts that get `traceparent`, the baggage and `timeout-ms` from that call context. Without it, no host gets them.
+  - A call of these clients in the scope of a request ends at the deadline of that scope, when that time is earlier than its own bound.
+  - The HTTP server histogram and the server span have `http.route`: the route or the pattern that the controller declares.
+  - `workerPool` and `queueDrain` record the queue, the active jobs, the wait and the time of each job. `Channel` has `waiting`.
+  - The supervisor of a group counts each start again with its cause.
+  - `runnerInstruments()` and `POOL_BOUNDS` of `/otel` give the instruments for a meter of your own.
+  - A host that `propagateTo` of `tracedCallContext()` refuses gets no `timeout-ms` too.
+- f789645: The new entry `./diagnosis` is a port for the cause of a failure and its action. `diagnosis(port, options)` shares one diagnosis for each key, applies the floors and holds the budget of the probes. `diagnosed(runner, source)` gives the new options `onFailure` and `onRecovery` of `loop()`. A loop takes `retry`, `back-off`, `wait-network` and `stop`. The last two move a lane to the new state `parked`, always up to a bound. One loop of probes for each key ends a wait on the network. The HTTP and WebSocket clients have a `transport` that takes `change-path`: the next connection dials the next address of the DNS answer. The WebSocket client has the new option `diagnosis`, and its runner moves the next connect. The new start option `diagnosis` puts the causes in the health report. `portCases` gives the conformance cases of a port, and `diagnosisTelemetry()` of `./otel` gives the metrics and the span.
+- f789645: The new entry `./fallback` sends one message over some paths, one after another, until a path confirms it. The caller gives the next path at each step. `fallbackTelemetry` of the entry `./otel` gives the messages and the tries as metrics and spans.
+- e28ef1d: The new entry `/handover` keeps the ports open across a restart of the worker.
+- 250ce04: The host entry has four new options. `keepsChildren` of a service spec keeps the children of the program at a stop (`KillMode=process`). `on: "failure"` of a restart policy starts the program again only after a failure (`Restart=on-failure`). `writeDiscovery` with `{ private: true }` writes a file that only the user of the host can read. `cleanStop` asks an instance to stop before the host stops it by force.
+- e28ef1d: The entry `/otel` gives request, call and worker metrics with no setup.
+- 250ce04: A service of `run()` makes a span for its start, for each iteration of a `workerLoop` and for each job of a `queueDrain`, with no code. Each one starts a new trace. A round has a link to the start of the service, and a job has a link to the trace that `entry(job)` gives. The scope of a job then has the trace of its span, and not the trace of the message. The option `callContext: false` of the worker or the consumer keeps the trace of the message in the scope. The feature adds options and no caller must change, thus the version raises PATCH before 1.0.0.
+- 250ce04: Each field of a result has a doc comment. A tool that reads the types can show this text. The values and the types do not
+  change.
+- Updated dependencies [e28ef1d]
+- Updated dependencies [1945091]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [5852519]
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+  - @mark1russell7/algebra@0.9.19
+  - @mark1russell7/quantity@0.6.0

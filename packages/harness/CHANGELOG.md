@@ -1,0 +1,26 @@
+# @mark1russell7/harness
+
+## 0.16.36
+
+### Patch Changes
+
+- e28ef1d: Repairs of the drills, the stops of a server and the image builds of the labs.
+- e28ef1d: The harness runs the read cells of etcd and gives their history to a checker of linearizability.
+- e28ef1d: The fabric tier has BFD, and the VM tier has faults of the clock and of the power.
+- 250ce04: `runCell` has the option `open`, which gives another function in the place of `openLab`. `labActs` gives the acts of a lab from its places.
+- 1945091: A LAN lab opens a switched site from data: hosts, guests, a VLAN for each network and the rules of a router. `openLanLab` and `runLanFault` cut a cable or lose a host, and compare the reach of the guests with the law of the site (`lanReach`).
+- e28ef1d: A load cell can run with no prober.
+- 250ce04: A transport for the merge of two branches of a document after a partition. `openMergePeer` holds the connection between two sites, and the document is a parameter (`BranchDocument`). `mergeLaw` gives the time from the heal to equal documents, and `logDocument` is the control that does almost no work.
+- 250ce04: The path tier fails one path of an equal-cost set and leaves each route up. `runPathFault` reads the path of each flow from the hash of the kernel, and compares it with what each client saw. `hitShare` gives the share of the flows that stop.
+- e28ef1d: A cell can wait for the lull of its load before the next step of a recovery.
+- 250ce04: Three sites on routed links with a real delay. `openSitesLab` starts etcd, Valkey, PostgreSQL and Kafka with a replica in each site, and it fails or moves the direct route between two of them. `ackTrip` and `needsB` give the time of a write and tell if it waits. `monitorRoutes` is one function for each lab with routers.
+- 5944a86: The power-off and the failed fsync of the VM tier also judge etcd and MongoDB.
+- 5944a86: The VM tier applies a power-off and a step of the clock to one member of a group of etcd and of Redis, in a second guest.
+- 5944a86: The VM tier pins a second kernel, and it has a guest that operates Proxmox VE and its API.
+- 250ce04: A VIP that BGP announces. `openBgpLab` joins the workers of a kind cluster to a router of FRRouting, and MetalLB or kube-vip announces the VIP. `drainOf` gives the order of the route withdraw and the drain of a pod: which connections fail and which ones break. `installMetallb` takes other objects than those of L2 mode. The harness exports `EQUAL_COST_SYSCTLS`, `containerlabVersion`, `host` and `monitorRoutes`.
+- e28ef1d: The entry `/shares` is a lab of memory shares: a host gives a pool to children over messages that a fault plan drops, doubles, delays or reorders. The client `mongodb-load` sends an open-loop load to MongoDB, and `loadOf` gives the result of each window of the schedule. The Java images take their jars from a cache folder.
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+  - @mark1russell7/prober@0.3.8
+  - @mark1russell7/quantity@0.6.0
