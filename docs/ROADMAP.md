@@ -5519,12 +5519,12 @@ The test: the lab fails on a broker with no rule for silence, and it passes on a
 
 ### SYS-170 · Lab: a link cut and a promote, one owner for each job id
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-166
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [PR #825](https://github.com/metrograph-labs/systems/pull/825)
 
 The lab has two hosts and the arbiter of their group. It cuts the link, stops the primary and promotes the standby. The checks:
 
@@ -5533,6 +5533,18 @@ The lab has two hosts and the arbiter of their group. It cuts the link, stops th
 - The claims are linearizable, as in SYS-75.
 
 The test: the lab fails on a dispatcher with no claims, because one job id gets two VMs. It passes with one claim for each job id.
+
+`packages/cells/src/claims.ts` is the lab. It operates two hosts on a virtual clock, with the epochs of `openAuthority` of the service package. The dispatcher has three rules, and a test breaks one rule at a time:
+
+- **`claim`:** a host starts a VM only after a claim of the job id.
+- **`ack`:** a claim counts only when the standby has it. After a promote, the new primary counts it alone until the other host has the new epoch.
+- **`fence`:** a host refuses each write of an epoch that is older than its own.
+
+The sweep has 144 sets of acts. The cut comes at eight points of a tick, and the promote comes early, late or not at all. In some runs the old primary does not stop. Each set operates one time alone and four times with lost, late, double and reordered messages. The three rules pass all the 720 runs, and each job id gets a VM.
+
+A promote and a restart can take the same epoch number, because each host counts from its own copy of the log. The lab lets the promote win. `openAuthority` has no rule for this case.
+
+The procedures `lab.claims.sweep`, `lab.claims.trace` and `lab.claims.check` operate the lab, each with a span and counts. `lab.claims.check` reads only a trace, thus a lab of real hosts can use the same checks. That lab is not made at this time.
 
 ### SYS-171 · The kind `elected` (Raft) of `/authority` and its labs
 

@@ -15,8 +15,8 @@ import type { CellPhase, CellStop, KindCell, KindRun } from "./cell.ts";
 export const BOUND_FACTOR = 3;
 
 /**
- * A phase record is one line of `phase.ndjson`: the start of a phase of a cell, the end of the work of
- * the cell, or the stop of the cell at its bound. A cell has one `ended` or one `stopped`, as its last record.
+ * A phase record is one line of `phase.ndjson`. It tells the start of a phase, the end of the work of the cell, or
+ * its stop at the bound. A cell has one `ended` or one `stopped`, as its last record.
  */
 export interface PhaseRecord {
   readonly event: "start" | "ended" | "stopped";
