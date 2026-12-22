@@ -5056,14 +5056,29 @@ A recovery rung says nothing of the load that a design holds. SYS-93 holds that 
 
 ### SYS-113 · Recovery rung 10,000
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-97, SYS-85
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:** [SYS-98](#sys-98--recovery-rung-10)
 
-Rung 10,000 has an RPO of 10 s and an RTO of 5 min, on k3s with shards of synthetic tenants. It needs SYS-85 for its place and SYS-97 for the size of its restore. It has no date until SYS-85 has one, because a rung counts only at its own place.
+Rung 10,000 has an RPO of 10 s and an RTO of 5 min, on k3s with shards of synthetic tenants. It needs SYS-85 for its place and SYS-97 for the size of its restore. A rung counts only at its own place.
+
+The plan and the law are in `packages/cells/src/recovery-shards.ts`. The function `shardPlanProblems` gives each reason why a plan does not hold the two budgets. The law gives these facts before a drill:
+
+- **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
+- **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
+- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
+
+| Loss | The cluster sees it | Restores on one disk | RTO by the law |
+| --- | --- | --- | --- |
+| One shard | 0 s | 1 | 32.5 s |
+| One node | 51.7 s | 5 | 142.5 s |
+| Each disk | 0 s | 5 | 90.8 s |
+
+The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
