@@ -8,6 +8,7 @@ import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import type { BuildImage, Client, ClientImage, ImageSource, Shipped, ShippedImage, Subject, Target } from "./cell.ts";
+import { JARS_LIST, JARS_VARIABLE, jarsOf, stageJars } from "./jars.ts";
 import { LOCK_NAMES, locksOf, npmDrift, versionsOf, type ContextFile } from "./locks.ts";
 
 /** These are the manifests of packages that `versionsOf` reads beside the lockfiles. */
@@ -451,11 +452,15 @@ export const BUILD_WAITS: readonly number[] = [5_000, 20_000];
  * copies the files into. Docker keeps its layers between runs. A build that fails tries again after
  * each wait (`waits`), and it writes each failure to stderr. A build that fails each try leaves the
  * cache. Thus a later cell builds again after a fault of Docker or of the network.
+ *
+ * A folder of jars (`HARNESS_JARS`) gives the build each jar that its list of SHA-256 pins. The build gets only the other
+ * jars from the network.
  */
 export const buildOnce = (
   plan: Extract<ImagePlan, { readonly kind: "build" }>,
   builder: (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>) => Promise<void> = dockerBuild,
   waits: readonly number[] = BUILD_WAITS,
+  jars: string | undefined = process.env[JARS_VARIABLE],
 ): Promise<string> => {
   let tag = built.get(plan.tag);
   if (tag === undefined) {
@@ -465,6 +470,12 @@ export const buildOnce = (
         for (const { file, at } of plan.files) {
           mkdirSync(dirname(join(context, at)), { recursive: true });
           copyFileSync(file, join(context, at));
+        }
+        if (jars !== undefined && jars !== "") {
+          const lists = plan.files.filter(({ at }) => posix.basename(at) === JARS_LIST).map(({ file, at }) => ({ at, content: readFileSync(file) }));
+          const { cached, missing } = stageJars(context, jarsOf(lists), jars);
+          if (missing.length > 0)
+            process.stderr.write(`the build of ${plan.tag} takes ${cached.length} jars from ${JARS_VARIABLE} and gets the others from the network: ${missing.join(", ")}\n`);
         }
         for (let attempt = 0; ; attempt += 1) {
           try {
