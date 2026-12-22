@@ -3376,7 +3376,7 @@ The first records show the block on a real runner. Kind run 41856630889 of the P
 
 A client and Redis connect through four FRR routers in containerlab. A bridge repeats a T01 black hole on the fabric, and the band of E1 must hold. A silent drop on the active spine then tests the order of BFD, the BGP hold timer and the retransmissions of TCP. [The first slice](S7.md#the-first-slice-sys-77) has the cells, the law and the prediction.
 
-The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records.
+The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records. The order held in the [first read](S7.md#the-first-slice-sys-77): BFD moved the leaves at 0.65 s, and the hold timer moved them at 5.41 s.
 
 What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. One start of `cells.yml` by hand reads them with the two cells `SB.` of SYS-69. Its input `only` is `^(SB|E3)[.]`, and its input `shards` is 1.
 
@@ -3472,7 +3472,7 @@ What is left:
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
-The arm `e4` of `vm.yml` now cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary.
+The arm `e4` of `vm.yml` cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary. The first read of the power-off held each prediction.
 
 **What is left:** the same faults for etcd and MongoDB, and a power-off of one member of a replicated group. That fault needs a second guest.
 
@@ -3487,7 +3487,7 @@ The arm `e4` of `vm.yml` now cuts the power of its guest three times, and it fai
 
 Each VM has its own clock, thus a cell can step one clock forward or back. The cells extend SYS-73 from a paused holder to a holder with a wrong clock. The question is which systems depend on a real-time clock for safety.
 
-The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back by 5 s, with a control of no step. A lease of Redis and a lease row of PostgreSQL depend on the wall clock, and a lease of etcd does not.
+The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back by 5 s, with a control of no step. A lease of Redis and a lease row of PostgreSQL depend on the wall clock, and a lease of etcd does not. The first read held each prediction.
 
 **What is left:** a step on one member of a group, where the other members keep their clocks. That fault needs a second guest.
 

@@ -219,6 +219,12 @@ const present = async (subject: VmSubject): Promise<VmPresent> => {
 
 const dmsetup = (command: string, ...args: readonly string[]): string => must("dmsetup", command, "--noudevrules", "--noudevsync", DEVICE, ...args);
 
+/**
+ * This function gives the block device of the mapper. The kernel makes this node. The name in `/dev/mapper` comes from
+ * the library of `dmsetup` or from udev, and the guest has no such name.
+ */
+const nodeOf = (): string => `/dev/dm-${must("dmsetup", "info", "--columns", "--noheadings", "--options", "minor", DEVICE)}`;
+
 /** This function gives the device a new table. The suspend writes the dirty pages of the file system first. */
 const tableOf = (target: string): void => {
   const loop = must("losetup", "--noheadings", "--output", "NAME", "--associated", DEVICE_FILE);
@@ -240,9 +246,9 @@ const device = (): void => {
   must("truncate", "--size", "2G", DEVICE_FILE);
   const loop = must("losetup", "--find", "--show", DEVICE_FILE);
   dmsetup("create", "--table", `0 ${must("blockdev", "--getsz", loop)} linear ${loop} 0`);
-  must("mkfs.ext4", "-q", "-F", `/dev/mapper/${DEVICE}`);
+  must("mkfs.ext4", "-q", "-F", nodeOf());
   mkdirSync(mount, { recursive: true });
-  must("mount", `/dev/mapper/${DEVICE}`, mount);
+  must("mount", nodeOf(), mount);
 };
 
 /** This function stops the servers, drops their page cache with the mount, and mounts the healed device again. */
@@ -251,7 +257,7 @@ const heal = async (): Promise<void> => {
   for (const subject of VM_SUBJECTS) run("docker", "kill", boxOf(subject));
   await retry(20_000, () => must("umount", mount));
   tableOf("linear");
-  must("mount", `/dev/mapper/${DEVICE}`, mount);
+  must("mount", nodeOf(), mount);
 };
 
 const LEASE_PORTS: Readonly<Record<VmLeaseSystem, number>> = { redis: 6399, postgres: 5449, etcd: 2379 };
