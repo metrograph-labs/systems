@@ -20,7 +20,10 @@ import { fileURLToPath } from "node:url";
  * folder of the runner into the guest, and the output of the command comes back. The command
  * `guest-run` is the side of `run` in the guest.
  *
- * This tier has one guest, and it holds the whole lab. A fault that needs a second kernel adds a
+ * A guest is data (`Guest`): the Dockerfile of its disk, the source of its kernel and the command that tells when it is
+ * ready. The command `root` takes the name of a guest and writes it beside the disk, and each boot reads it there.
+ *
+ * This tier boots one guest at a time, and it holds the whole lab. A fault that needs a second kernel adds a
  * second node, on its own overlay of the disk (`GuestNode`). The k3s rung (`k3s.ts`) has two nodes.
  */
 
@@ -28,9 +31,12 @@ const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
 const VM_FOLDER = join(REPOSITORY, "packages/harness/vm");
 const GUEST_PORT = 2222;
 const GUEST_MEMORY = "12G";
-/** This limit is the time that a guest gets to give Docker. */
+/** This limit is the time that a guest gets to be ready. */
 const BOOT_LIMIT_MS = 180_000;
 const BOOT_POLL_MS = 2_000;
+/** The command `root` writes the name of the guest of the disk to this file of the folder of the tier. */
+const GUEST_FILE = "guest";
+const INITRD = "initrd.img";
 const POWEROFF_LIMIT_MS = 60_000;
 /** The install of the folder of a run gets this time, before the time limit of its argv starts. */
 const INSTALL_LIMIT_MS = 900_000;
@@ -44,6 +50,56 @@ export const LIMIT_STATUS = 124;
 export const GRACE_MS = 10_000;
 /** The cells workflow gives the runner this size of the conntrack table, thus each layer has one size. */
 const KERNEL_LINE = "console=ttyS0 root=/dev/vda rw net.ifnames=0 panic=1 nf_conntrack.hashsize=16384";
+
+/** One guest as data: what its disk holds, where its kernel comes from, and when it is ready. */
+export interface Guest {
+  readonly name: string;
+  /** This text is a Dockerfile of the folder `vm`. Its first image has a digest, thus the disk starts from pinned bytes. */
+  readonly dockerfile: string;
+  /**
+   * `source` is the kernel of the command `kernel`, pinned in `linux.json`. `disk` is the kernel that the packages of the
+   * disk install in `/boot`, with its initrd. A distribution with its own kernel takes `disk`.
+   */
+  readonly kernel: "source" | "disk";
+  /** The guest is ready when this argv gives status 0 in it. */
+  readonly ready: Command;
+}
+
+/** The guest of the cells: the kernel of `linux.json`, and the Docker version of the runner. */
+export const LAB_GUEST: Guest = { name: "lab", dockerfile: "Dockerfile", kernel: "source", ready: ["docker", "info"] };
+
+/** The guests of this tier. A new guest is one more value here, with its Dockerfile. */
+export const GUESTS: readonly Guest[] = [LAB_GUEST];
+
+/** This function gives the guest with a name. An error names the guests of this tier. */
+export const guestOf = (name: string, guests: readonly Guest[] = GUESTS): Guest => {
+  const guest = guests.find((each) => each.name === name);
+  if (guest === undefined) throw new Error(`no guest ${name}: the guests are ${guests.map((each) => each.name).join(", ")}`);
+  return guest;
+};
+
+/** The release of a kernel in the folder `/boot` of a disk, and the names of its files in that folder. */
+export interface DiskKernel {
+  readonly release: string;
+  readonly image: string;
+  readonly initrd: string;
+  readonly config: string;
+}
+
+/**
+ * This function gives the kernel of a disk from the names of the files in its folder `/boot`. The disk must hold one
+ * kernel: with two, the boot loader chooses one, and a guest of this tier has no boot loader. The drivers of the disk of
+ * a distribution are modules, thus the initrd must be there. The configuration gives the HZ to each cell.
+ */
+export const diskKernelOf = (files: readonly string[]): DiskKernel => {
+  const releases = files.filter((file) => file.startsWith("vmlinuz-")).map((file) => file.slice("vmlinuz-".length));
+  const [kernel, ...others] = releases;
+  if (kernel === undefined) throw new Error("the disk has no kernel in /boot");
+  if (others.length > 0) throw new Error(`the disk has more than one kernel in /boot: ${releases.join(", ")}`);
+  const found = { release: kernel, image: `vmlinuz-${kernel}`, initrd: `initrd.img-${kernel}`, config: `config-${kernel}` };
+  for (const file of [found.initrd, found.config]) if (!files.includes(file)) throw new Error(`the disk has no ${file} in /boot`);
+  return found;
+};
 
 /** The format of the boot record of an arm in a guest. The gate of the tier reads it (`vm-tier.ts`). */
 export const VM_BOOT_FORMAT: VmBoot["format"] = "harness-vm-boot/1";
@@ -95,6 +151,8 @@ export interface GuestNode {
   readonly name: string;
   /** This text is the file of the disk of the guest, an overlay of `root.img`. */
   readonly drive: string;
+  /** This text is the file of the initrd. A guest with the kernel of `linux.json` has none. */
+  readonly initrd?: string;
   /** This text is the file of the serial console. */
   readonly console: string;
   /** This text is the file of the process ID of QEMU. A power-off of the guest sends SIGKILL to that process. */
@@ -109,6 +167,9 @@ export interface GuestNode {
 
 /** The one guest of the VM tier. Its argv is the argv of the tier before a guest had a second network. */
 export const NODE0: GuestNode = { name: "node0", drive: "node0.qcow2", console: "console.log", pid: "qemu.pid", memory: GUEST_MEMORY, sshPort: GUEST_PORT };
+
+/** This function gives the node that boots a guest of the VM tier. A kernel from the disk needs its initrd. */
+export const nodeOf = (guest: Guest): GuestNode => (guest.kernel === "disk" ? { ...NODE0, initrd: INITRD } : NODE0);
 
 const linkArgs = (link: GuestLink | undefined): readonly string[] =>
   link === undefined ? [] : ["-netdev", `socket,id=net1,${link.mode}=127.0.0.1:${link.port}`, "-device", `virtio-net-pci,netdev=net1,mac=${link.mac}`];
@@ -128,6 +189,7 @@ export const qemuArgs = (out: string, cpus: number, node: GuestNode = NODE0): re
   "none",
   "-kernel",
   join(out, "bzImage"),
+  ...(node.initrd === undefined ? [] : ["-initrd", join(out, node.initrd)]),
   "-append",
   KERNEL_LINE,
   "-drive",
@@ -385,16 +447,29 @@ const buildKernel = (out: string, version: string, sum: string, hz: string): voi
   rmSync(source, { recursive: true, force: true });
 };
 
-const buildDisk = async (out: string): Promise<void> => {
+/** This function copies the kernel of a disk from its tree to the folder of the tier, under the names of a built kernel. */
+const takeDiskKernel = (out: string, tree: string): void => {
+  const boot = join(tree, "boot");
+  // the initrd of a distribution is for root only
+  const found = diskKernelOf(outputOf("sudo", ["ls", "-1", boot]).split("\n"));
+  const owner = [outputOf("id", ["-u"]), outputOf("id", ["-g"])] as const;
+  for (const [from, to] of [[found.image, "bzImage"], [found.initrd, INITRD], [found.config, "config"]] as const) {
+    mustRun("sudo", ["install", "-m", "644", "-o", owner[0], "-g", owner[1], join(boot, from), join(out, to)]);
+  }
+  writeFileSync(join(out, "release"), `${found.release}\n`);
+};
+
+const buildDisk = async (out: string, guest: Guest): Promise<void> => {
   const tree = join(out, "tree");
-  const kernel = readFileSync(join(out, "release"), "utf8").trim();
   const asRoot = (path: string, text: string): void => mustRun("sudo", ["tee", path], { input: text, quiet: true });
-  mustRun("docker", ["build", "-q", "-f", join(VM_FOLDER, "Dockerfile"), "-t", "lab-guest", REPOSITORY], { quiet: true });
+  mustRun("docker", ["build", "-q", "-f", join(VM_FOLDER, guest.dockerfile), "-t", "lab-guest", REPOSITORY], { quiet: true });
   mustRun("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", join(out, "key")]);
   const container = outputOf("docker", ["create", "lab-guest"]);
   mustRun("sudo", ["mkdir", "-p", tree]);
   await pipeTo(["docker", "export", container], ["sudo", "tar", "-xf", "-", "-C", tree]);
   mustRun("docker", ["rm", container], { quiet: true });
+  if (guest.kernel === "disk") takeDiskKernel(out, tree);
+  const kernel = readFileSync(join(out, "release"), "utf8").trim();
   // `readHost` and `runCells` read the HZ from this file, as on the runner
   mustRun("sudo", ["install", "-D", "-m", "644", join(out, "config"), join(tree, `boot/config-${kernel}`)]);
   mustRun("sudo", ["install", "-D", "-m", "600", join(out, "key.pub"), join(tree, "root/.ssh/authorized_keys")]);
@@ -410,23 +485,25 @@ const buildDisk = async (out: string): Promise<void> => {
   mustRun("docker", ["image", "rm", "-f", "lab-guest"], { quiet: true });
   mustRun("docker", ["builder", "prune", "-af"], { quiet: true });
   mustRun("qemu-img", ["create", "-q", "-f", "qcow2", "-b", join(out, "root.img"), "-F", "raw", join(out, "node0.qcow2")]);
+  writeFileSync(join(out, GUEST_FILE), `${guest.name}\n`);
 };
 
 const startGuest = async (out: string): Promise<VmBoot> => {
-  mustRun("qemu-system-x86_64", qemuArgs(out, availableParallelism()));
+  const guest = guestOf(readFileSync(join(out, GUEST_FILE), "utf8").trim());
+  mustRun("qemu-system-x86_64", qemuArgs(out, availableParallelism(), nodeOf(guest)));
   const started = Date.now();
-  // the time to the first ssh reply and to Docker is the boot time of this layer
-  while (statusOf("ssh", sshArgs(out, ["docker", "info"]), { silent: true }) !== 0) {
+  // the time to the first ssh reply and to a ready guest is the boot time of this layer
+  while (statusOf("ssh", sshArgs(out, guest.ready), { silent: true }) !== 0) {
     if (Date.now() - started >= BOOT_LIMIT_MS) {
       const log = join(out, "console.log");
       if (existsSync(log)) process.stdout.write(`${readFileSync(log, "utf8").split("\n").slice(-40).join("\n")}\n`);
-      throw new Error(`the guest gave no Docker in ${BOOT_LIMIT_MS / 1000} s`);
+      throw new Error(`the guest ${guest.name} was not ready in ${BOOT_LIMIT_MS / 1000} s: ${guest.ready.join(" ")}`);
     }
     await sleep(BOOT_POLL_MS);
   }
   const ms = Date.now() - started;
   const kernel = outputOf("ssh", sshArgs(out, ["uname", "-r"]));
-  process.stdout.write(`boot: ${Math.round(ms / 1000)} s to Docker, kernel ${kernel}\n`);
+  process.stdout.write(`boot: ${Math.round(ms / 1000)} s to ${guest.ready.join(" ")}, kernel ${kernel}\n`);
   return { format: VM_BOOT_FORMAT, ms, kernel };
 };
 
@@ -576,8 +653,8 @@ const main = async (args: readonly string[]): Promise<number> => {
       return 0;
     }
     case "root": {
-      const [out] = inputs(1) as readonly [string];
-      await buildDisk(out);
+      const [out, name = LAB_GUEST.name] = rest.length === 2 ? rest : inputs(1);
+      await buildDisk(out as string, guestOf(name));
       return 0;
     }
     case "arm": {

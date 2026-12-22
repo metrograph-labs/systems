@@ -3731,10 +3731,10 @@ The test: one job of `vm-run-test.yml` gives a wrong commit in the input `harnes
 
 ### SYS-114 · A Proxmox VE guest: a real API for the provider of runner-dispatch
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -3744,6 +3744,10 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 - **The disk.** The packages of Proxmox VE install on Debian, at a pinned version. The kernel of the guest comes from that disk.
 - **The machines in the guest.** The guest gives no KVM to its own machines. Thus a machine that the provider makes is a container of LXC, or a VM with the emulation of QEMU.
 - **The test.** The provider asks for a machine, waits until it starts, and removes it. A fault cell stops the API in the middle of a request, and the provider must leave no machine behind.
+
+**The guest is data (2026-12-22).** `Guest` in `src/vm.ts` gives the Dockerfile of the disk, the source of the kernel and the command that tells when the guest is ready. `GUESTS` holds the guest of SYS-81, and its argv of QEMU does not change. A guest can also take the kernel and the initrd that the packages of its disk install in `/boot`. The command `root` takes the name of the guest and writes it beside the disk.
+
+**What is left.** The Dockerfile of Proxmox VE, with the digest of its base image and the version of each package. Then its value in `GUESTS`, a job that boots it on a runner with KVM, and the test of the provider with its fault cell. No run used the kernel of a disk at this time.
 
 ### SYS-130 · The layers as data, with the faults of each layer
 
