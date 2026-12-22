@@ -324,6 +324,7 @@ interface DayTextOptions {
   readonly weekday?: boolean | undefined;
   readonly clock?: boolean | undefined;
   readonly date?: boolean | undefined;
+  readonly locale?: string | undefined;
 }
 
 ### build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT

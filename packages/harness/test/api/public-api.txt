@@ -171,6 +171,9 @@ type KafkaMember: build/index.d.ts#KafkaMember
 type KafkaPause: build/cell.chunk.d.ts#KafkaPause
 type KernelRecord: @mark1russell7/prober#KernelRecord (external)
 type KvProbe: build/cell.chunk.d.ts#KvProbe
+LAN_FAULTS: build/index.d.ts#LAN_FAULTS
+LAN_RECORD_FORMAT: build/index.d.ts#LAN_RECORD_FORMAT
+LAN_ROUTER: build/index.d.ts#LAN_ROUTER
 LAYERS: build/layers.d.ts#LAYERS
 LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
 LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
@@ -184,6 +187,18 @@ LOCK_NAMES: build/index.d.ts#LOCK_NAMES
 LOSS_MARGIN: build/index.d.ts#LOSS_MARGIN
 type Lab: build/index.d.ts#Lab
 type LabOptions: build/index.d.ts#LabOptions
+type Lan: build/index.d.ts#Lan
+type LanCommand: build/index.d.ts#LanCommand
+type LanControl: build/index.d.ts#LanControl
+type LanFault: build/index.d.ts#LanFault
+type LanFaultKind: build/index.d.ts#LanFaultKind
+type LanGuest: build/index.d.ts#LanGuest
+type LanLab: build/index.d.ts#LanLab
+type LanLabOptions: build/index.d.ts#LanLabOptions
+type LanNetwork: build/index.d.ts#LanNetwork
+type LanReach: build/index.d.ts#LanReach
+type LanRecord: build/index.d.ts#LanRecord
+type LanRule: build/index.d.ts#LanRule
 type Layer: build/layers.d.ts#Layer
 type LayerFacts: build/layers.d.ts#LayerFacts
 type LayerState: build/layers.d.ts#LayerState
@@ -308,6 +323,7 @@ type RunResources: build/cell.chunk.d.ts#RunResources
 type RunRoute: build/cell.chunk.d.ts#RunRoute
 type RunStream: build/cell.chunk.d.ts#RunStream
 type RunTopology: build/cell.chunk.d.ts#RunTopology
+SAMPLE_LAN: build/index.d.ts#SAMPLE_LAN
 SCHEDULE_PATH: build/index.d.ts#SCHEDULE_PATH
 SEED_DOCUMENT: build/index.d.ts#SEED_DOCUMENT
 SHIPPED_CLIENTS: build/index.d.ts#SHIPPED_CLIENTS
@@ -474,6 +490,15 @@ kafkaPauseOnce: build/index.d.ts#kafkaPauseOnce
 kafkaViewOf: build/index.d.ts#kafkaViewOf
 killOf: build/index.d.ts#killOf
 lagsOf: build/index.d.ts#lagsOf
+lanFaultCommands: build/index.d.ts#lanFaultCommands
+lanFaultProblems: build/index.d.ts#lanFaultProblems
+lanHosts: build/index.d.ts#lanHosts
+lanProblems: build/index.d.ts#lanProblems
+lanReach: build/index.d.ts#lanReach
+lanReachProblems: build/index.d.ts#lanReachProblems
+lanRecordProblems: build/index.d.ts#lanRecordProblems
+lanScripts: build/index.d.ts#lanScripts
+lanTopology: build/index.d.ts#lanTopology
 laterMove: build/index.d.ts#laterMove
 latestEndOf: build/cell.chunk.d.ts#latestEndOf
 layerOf: build/layers.d.ts#layerOf
@@ -532,6 +557,7 @@ openFabricLab: build/index.d.ts#openFabricLab
 openGroupLab: build/index.d.ts#openGroupLab
 openKafkaLab: build/index.d.ts#openKafkaLab
 openLab: build/index.d.ts#openLab
+openLanLab: build/index.d.ts#openLanLab
 openReplicaSetLab: build/index.d.ts#openReplicaSetLab
 openStandby: build/index.d.ts#openStandby
 pairArgs: build/index.d.ts#pairArgs
@@ -583,6 +609,7 @@ runCell: build/index.d.ts#runCell
 runCpusOf: build/index.d.ts#runCpusOf
 runDiskFault: build/index.d.ts#runDiskFault
 runFabricFault: build/index.d.ts#runFabricFault
+runLanFault: build/index.d.ts#runLanFault
 seedScript: build/index.d.ts#seedScript
 sentinelConfig: build/index.d.ts#sentinelConfig
 sessionsOf: build/index.d.ts#sessionsOf
@@ -2879,6 +2906,15 @@ interface KafkaMember extends GroupClient {
   signal(signal: "STOP" | "CONT", at?: number): Promise<Stamp>;
 }
 
+### build/index.d.ts#LAN_FAULTS
+export declare const LAN_FAULTS: readonly LanFaultKind[];
+
+### build/index.d.ts#LAN_RECORD_FORMAT
+export declare const LAN_RECORD_FORMAT = "harness-lan/1";
+
+### build/index.d.ts#LAN_ROUTER
+export declare const LAN_ROUTER = "router";
+
 ### build/index.d.ts#LINGER_MS
 export declare const LINGER_MS = 1e3;
 
@@ -2973,6 +3009,90 @@ interface Lab {
 ### build/index.d.ts#LabOptions
 interface LabOptions {
   readonly prober?: false;
+}
+
+### build/index.d.ts#Lan
+interface Lan {
+  readonly networks: readonly LanNetwork[];
+  readonly guests: readonly LanGuest[];
+  readonly allow: readonly LanRule[];
+}
+
+### build/index.d.ts#LanCommand
+interface LanCommand {
+  readonly part: string;
+  readonly argv: readonly string[];
+}
+
+### build/index.d.ts#LanControl
+interface LanControl {
+  readonly kind: "none";
+}
+
+### build/index.d.ts#LanFault
+interface LanFault {
+  readonly kind: LanFaultKind;
+  readonly host: string;
+}
+
+### build/index.d.ts#LanFaultKind
+type LanFaultKind = "host-cut" | "partition";
+
+### build/index.d.ts#LanGuest
+interface LanGuest {
+  readonly name: string;
+  readonly host: string;
+  readonly network: string;
+  readonly address: string;
+}
+
+### build/index.d.ts#LanLab
+interface LanLab {
+  readonly lan: Lan;
+  readonly code: RecordCode;
+  readonly image: FabricImage;
+  readonly containerlab: string;
+  readonly substrate: Substrate;
+  run(command: LanCommand): Promise<string>;
+  reach(): Promise<LanReach>;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#LanLabOptions
+interface LanLabOptions {
+  readonly lan: Lan;
+  readonly code: RecordCode;
+}
+
+### build/index.d.ts#LanNetwork
+interface LanNetwork {
+  readonly name: string;
+  readonly vlan: number;
+  readonly router: string;
+}
+
+### build/index.d.ts#LanReach
+type LanReach = Readonly<Record<string, readonly string[]>>;
+
+### build/index.d.ts#LanRecord
+interface LanRecord {
+  readonly format: typeof LAN_RECORD_FORMAT;
+  readonly fault: LanFault | LanControl;
+  readonly at: string;
+  readonly code: RecordCode;
+  readonly substrate: Substrate;
+  readonly image: FabricImage;
+  readonly containerlab: string;
+  readonly lan: Lan;
+  readonly expected: LanReach;
+  readonly measured: LanReach;
+  readonly restoredMs: number;
+}
+
+### build/index.d.ts#LanRule
+interface LanRule {
+  readonly from: string;
+  readonly to: string;
 }
 
 ### build/index.d.ts#LeafSessions
@@ -3487,6 +3607,9 @@ type RunLoad = LoadMeasure & {
   readonly failed?: number;
   readonly windows?: readonly WindowCount[];
 };
+
+### build/index.d.ts#SAMPLE_LAN
+export declare const SAMPLE_LAN: Lan;
 
 ### build/index.d.ts#SCHEDULE_PATH
 export declare const SCHEDULE_PATH = "/tmp/schedule.json";
@@ -4154,6 +4277,33 @@ export declare const killOf: (program: string) => readonly string[];
 ### build/index.d.ts#lagsOf
 export declare const lagsOf: (run: Run, kernel: readonly KernelRecord[]) => Quantity[];
 
+### build/index.d.ts#lanFaultCommands
+export declare const lanFaultCommands: (lan: Lan, fault: LanFault | LanControl, state: "down" | "up") => LanCommand[];
+
+### build/index.d.ts#lanFaultProblems
+export declare const lanFaultProblems: (lan: Lan, fault: LanFault | LanControl) => string[];
+
+### build/index.d.ts#lanHosts
+export declare const lanHosts: (lan: Lan) => string[];
+
+### build/index.d.ts#lanProblems
+export declare const lanProblems: (lan: Lan) => string[];
+
+### build/index.d.ts#lanReach
+export declare const lanReach: (lan: Lan, fault?: LanFault | LanControl) => LanReach;
+
+### build/index.d.ts#lanReachProblems
+export declare const lanReachProblems: (expected: LanReach, measured: LanReach) => string[];
+
+### build/index.d.ts#lanRecordProblems
+export declare const lanRecordProblems: (record: Pick<LanRecord, "code" | "image" | "expected" | "measured">) => string[];
+
+### build/index.d.ts#lanScripts
+export declare const lanScripts: (lan: Lan) => Readonly<Record<string, string>>;
+
+### build/index.d.ts#lanTopology
+export declare const lanTopology: (lab: string, dir: string, image: string, lan: Lan) => string;
+
 ### build/index.d.ts#laterMove
 export declare const laterMove: (routes: readonly RunRoute[], after: number) => number | null;
 
@@ -4322,6 +4472,9 @@ export declare const openKafkaLab: (kafka: Kafka) => Promise<KafkaLab>;
 ### build/index.d.ts#openLab
 export declare const openLab: (target: Target, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
 
+### build/index.d.ts#openLanLab
+export declare const openLanLab: (options: LanLabOptions) => Promise<LanLab>;
+
 ### build/index.d.ts#openReplicaSetLab
 export declare const openReplicaSetLab: (set: ReplicaSet, backups?: boolean) => Promise<ReplicaSetLab>;
 
@@ -4479,6 +4632,9 @@ export declare const runDiskFault: (lab: DiskLab, fault: DiskFault) => Promise<D
 
 ### build/index.d.ts#runFabricFault
 export declare const runFabricFault: (lab: FabricTierLab, fault: FabricFault | FabricControl) => Promise<FabricRecord>;
+
+### build/index.d.ts#runLanFault
+export declare const runLanFault: (lab: LanLab, fault: LanFault | LanControl) => Promise<LanRecord>;
 
 ### build/index.d.ts#seedScript
 export declare const seedScript: (drill: Drill, copies: number) => string;
