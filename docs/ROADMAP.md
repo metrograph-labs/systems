@@ -3681,17 +3681,28 @@ A new export is a feature, thus the release of kind is a PATCH before 1.0.
 
 ### SYS-148 · The first election of a restored replica set is not a failover
 
-- **Status:** active
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-94
 - **Started:** 2026-11-22
-- **Shipped:**
-- **Links:** [the weekly Cells run of 2026-11-22](https://github.com/metrograph-labs/systems/actions/runs/45007998288)
+- **Shipped:** 2026-11-22
+- **Links:** [the weekly Cells run of 2026-11-22](https://github.com/metrograph-labs/systems/actions/runs/45007998288), [#648](https://github.com/metrograph-labs/systems/pull/648), [the run of 2026-12-20](https://github.com/metrograph-labs/systems/actions/runs/50642055781)
 
 The weekly Cells run of 2026-11-22 failed on `RD.100.restore`: 3 of 4 runs held, and the run "env 1 run 0" had the finding "the group failed over 14.794275 s after the fault, where it should not". The cause is in the measure, not in the runner or the commit. After a restore of each disk, the set starts again at term 0. Its first election (term 1, 14.4 to 14.8 s after the fault) can go to any member: m1, the old primary, won in "env 0 run 0", and m2 won in "env 1 run 0". The stage `elected` counted each election that a member other than the old primary wins.
 
 - **The rule.** A failover follows a primary of the same set, so its term is 2 or more. The stage `elected` skips the line "Election succeeded" with term 1, so the failover finding does not read the start of a new set.
 - **The test.** A unit test of `replset.test.ts` gives the election line the term 1 and then the term 2. With term 1, there is no stage and no failover. With term 2, there are the stage and the finding.
+
+The rule merged as #648 (05a6dfe), in harness `0.16.24`. The four weekly runs after it hold `RD.100.restore` in 16 of 16 runs, with no void run and no failover finding:
+
+| Weekly run | Held | Median of the outage |
+| --- | --- | --- |
+| [2026-11-29](https://github.com/metrograph-labs/systems/actions/runs/46290760229) | 4 of 4 | 15.71 s |
+| [2026-12-06](https://github.com/metrograph-labs/systems/actions/runs/47681111725) | 4 of 4 | 17.44 s |
+| [2026-12-13](https://github.com/metrograph-labs/systems/actions/runs/49187066126) | 4 of 4 | 14.56 s |
+| [2026-12-20](https://github.com/metrograph-labs/systems/actions/runs/50642055781) | 4 of 4 | 15.57 s |
+
+In these runs, the old primary won each first election. Thus only the unit test examines a first election that another member wins.
 
 ### SYS-146 · The harness image builds in the guest of the VM tier
 
