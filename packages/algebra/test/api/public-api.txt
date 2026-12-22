@@ -153,6 +153,7 @@ TimeSpan: build/clock.chunk.d.ts#TimeSpan
 TimeWindow: build/clock.chunk.d.ts#TimeWindow
 UtcForm: build/clock.chunk.d.ts#UtcForm
 WallClock: build/clock.chunk.d.ts#WallClock
+WallPrecision: build/clock.chunk.d.ts#WallPrecision
 WindowBoundary: build/clock.chunk.d.ts#WindowBoundary
 addDays: build/clock.chunk.d.ts#addDays
 addMonths: build/clock.chunk.d.ts#addMonths
@@ -188,6 +189,8 @@ scheduleSpans: build/clock.chunk.d.ts#scheduleSpans
 unrefClock: build/clock.chunk.d.ts#unrefClock
 utcText: build/clock.chunk.d.ts#utcText
 wallClock: build/clock.chunk.d.ts#wallClock
+wallInstant: build/clock.chunk.d.ts#wallInstant
+wallText: build/clock.chunk.d.ts#wallText
 weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
 windowProblems: build/clock.chunk.d.ts#windowProblems
 
@@ -446,6 +449,9 @@ interface WallClock {
   after(ms: number, run: () => void): Cancel;
 }
 
+### build/clock.chunk.d.ts#WallPrecision
+type WallPrecision = "minute" | "second" | "ms";
+
 ### build/clock.chunk.d.ts#WindowBoundary
 interface WindowBoundary {
   readonly at: number;
@@ -554,6 +560,12 @@ declare function utcText(instant: number, form?: UtcForm): string | undefined;
 
 ### build/clock.chunk.d.ts#wallClock
 declare const wallClock: (options?: PlatformClockOptions) => WallClock;
+
+### build/clock.chunk.d.ts#wallInstant
+declare function wallInstant(text: string, zone: string): number | undefined;
+
+### build/clock.chunk.d.ts#wallText
+declare function wallText(instant: number, zone: string, precision?: WallPrecision): string | undefined;
 
 ### build/clock.chunk.d.ts#weekdayOfDate
 declare function weekdayOfDate(date: CivilDate): number | undefined;
