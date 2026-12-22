@@ -55,6 +55,8 @@ export interface TransportPart {
    * `run()` gives `callContext` of the entry `/otel` when it has OpenTelemetry.
    */
   readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. Each unit of work with no other cause gets a link to it. */
+  readonly startTrace?: unknown;
 }
 
 /** A dependency part is the place of a dependency in its service. The lifecycle gives it to `connect()`. */
@@ -250,6 +252,8 @@ export interface Components {
   readonly loopMetrics?: LoopMetrics | undefined;
   /** This call context goes to each transport and to each dependency in its part. */
   readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. It goes to each transport in its part. */
+  readonly startTrace?: unknown;
 }
 
 const message = (error: unknown): string =>
@@ -716,6 +720,7 @@ export const lifecycle = (
           kind: transport.kind,
           ...(components.loopMetrics === undefined ? {} : { loopMetrics: components.loopMetrics }),
           ...calls,
+          ...(components.startTrace === undefined ? {} : { startTrace: components.startTrace }),
         };
         await impl.start(serviceScope.signal, life, part);
         startedTransports.push([transport.name, impl]);

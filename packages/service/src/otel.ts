@@ -52,13 +52,13 @@ import {
   trace,
   type Tracer,
 } from "@opentelemetry/api";
-import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
+import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
 import { errorTypeOf, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
-export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan } from "./call-context.ts";
+export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
@@ -232,6 +232,9 @@ export interface TracedCallContextOptions {
   readonly now?: (() => number) | undefined;
 }
 
+/** This function tells if a reason of an abort is the timeout of a scope. */
+const isTimeout = (reason: unknown): boolean => typeof reason === "object" && reason !== null && (reason as { readonly name?: unknown }).name === "TimeoutError";
+
 /** This function sets the status of a span to ERROR, with the attribute `error.type`. */
 const failSpan = (span: Span, type: string, message?: string): void => {
   span.setAttribute("error.type", type);
@@ -248,6 +251,22 @@ const once = <A extends unknown[]>(fn: (...args: A) => void): ((...args: A) => v
   };
 };
 
+/** This function gives the attributes of the span of a unit of work: the names of the loop metrics and of the pool metrics. */
+const workAttributes = (facts: WorkFacts): Attributes =>
+  facts.kind === "round"
+    ? { "loop.name": facts.name, "loop.lane": facts.lane, "loop.round": facts.round }
+    : facts.kind === "job"
+      ? { "pool.name": facts.name, ...(Number.isFinite(facts.delivery) ? { "pool.job.delivery": facts.delivery } : {}) }
+      : {};
+
+/** This function sets the end of a unit of work on its span. */
+const endWork = (span: Span | undefined, facts: WorkFacts, outcome: WorkOutcome): void => {
+  if (facts.kind === "job") span?.setAttribute("pool.job.outcome", outcome.kind);
+  if (span === undefined || outcome.kind === "done" || outcome.kind === "cut") return;
+  if (outcome.kind === "refused") failSpan(span, "refused");
+  else failSpan(span, isTimeout(outcome.error) ? "timeout" : errorTypeOf(outcome.error), outcome.error instanceof Error ? outcome.error.message : undefined);
+};
+
 /**
  * This function gives a call context that uses the propagator and the context manager that the program registers.
  * The trace of an incoming call starts from the root context, thus it gets no value of the context that runs the
@@ -258,6 +277,8 @@ const once = <A extends unknown[]>(fn: (...args: A) => void): ((...args: A) => v
  *   of the method and of the route that its handler named, and the HTTP attributes of the semantic conventions. A status of 500 or more is an error.
  * - Each call of the HTTP client gets a CLIENT span over each try, a child of the active span. Its `traceparent` names
  *   that span. A status of 400 or more, or a call with no response, is an error.
+ * - Each round of a worker and each job of a consumer gets a span in a new trace, with a link to its cause. The cause of a
+ *   round is the start of the service. The cause of a job is the trace of its message, or else the start of the service.
  * - With no SDK, the spans do not record, and the headers name the span of the caller, as before.
  * - Each request of the transport also goes into the histogram `http.server.request.duration`, and each call of the
  *   client into `http.client.request.duration`. The unit is seconds. The attributes are those of the semantic
@@ -328,6 +349,22 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
       }),
     };
   };
+  const work = <T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T> => {
+    // the unit keeps the baggage of its cause, and its span starts a new trace
+    const from = isContext(cause) ? cause : context.active();
+    return context.with(from, () =>
+      runInLinkedSpan(
+        `${facts.name} ${facts.kind}`,
+        [captureLink(from)],
+        () => {
+          // the end can come from a different context, thus the span is read here
+          const span = trace.getActiveSpan();
+          return fn(context.active(), once((outcome) => endWork(span, facts, outcome)));
+        },
+        { kind: facts.kind === "job" ? SpanKind.CONSUMER : SpanKind.INTERNAL, attributes: workAttributes(facts), tracer: tracer() },
+      ),
+    );
+  };
   return {
     trace: traceOf,
     run: runScope,
@@ -335,6 +372,7 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
     headers: (scope) => traceHeaders(scope === undefined ? context.active() : contextOf(scope)),
     serve,
     call,
+    work,
     ...(options.propagateTo === undefined ? {} : { sendsTo: options.propagateTo }),
   };
 };
@@ -355,9 +393,6 @@ export interface TracedRoundOptions {
    */
   readonly causes?: readonly (LinkSource | undefined)[] | undefined;
 }
-
-/** This function tells if a reason of an abort is the timeout of a scope. */
-const isTimeout = (reason: unknown): boolean => typeof reason === "object" && reason !== null && (reason as { readonly name?: unknown }).name === "TimeoutError";
 
 /**
  * This function gives a round that operates in a span, for `loop()`. A round of a loop is not a part of its cause.

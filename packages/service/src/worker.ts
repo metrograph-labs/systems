@@ -1,4 +1,5 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
+import type { CallContext } from "./call-context.ts";
 import type { Clock } from "./clock.ts";
 import { realClock } from "./clock.ts";
 import type { ServiceDescription } from "./description.ts";
@@ -9,7 +10,7 @@ import type { LoopMetrics } from "./loop-metrics.ts";
 import { loop, workerSchedule } from "./loop.ts";
 import type { Scope } from "./scope.ts";
 import type { UnitEnd, UnitRequest } from "./units.ts";
-import { boundProblems, closeWork, flights, retryOf, runUnit, settleWithin } from "./units.ts";
+import { boundProblems, closeWork, flights, retryOf, runUnit, settleWithin, workIn } from "./units.ts";
 
 /**
  * These are the knobs of a worker loop, by the names of the ordering law where the law has them.
@@ -82,6 +83,12 @@ export interface WorkerLoopOptions<S> {
    * service is a failure too. An error of the close of a scope comes with the count 0.
    */
   readonly onError?: ((error: unknown, failures: number) => void) | undefined;
+  /**
+   * With this call context, each iteration operates in a span of a new trace, with a link to the start of the service.
+   * Its scope is the active scope, thus each call of its work is in the trace of the span. In a service of
+   * `run()`, the worker gets one with no option. The value `false` gives no context.
+   */
+  readonly callContext?: CallContext | false | undefined;
 }
 
 /** A worker loop is a transport of the lifecycle whose work is a loop of iterations (S6 A10). */
@@ -177,11 +184,12 @@ export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoo
   const iterate = async (context: RoundContext): Promise<"more" | undefined> => {
     const { work, life } = begun!;
     const remove = running.add();
-    const end = await runUnit({
+    const calls = callContext;
+    const unit = (trace: unknown): Promise<UnitEnd> => runUnit({
       work,
       kind: "round",
       name: `lane ${context.lane}`,
-      trace: undefined,
+      trace,
       identity: work.identity,
       facts: { intake: intake.signal, state: state as S, lane: context.lane, failures: context.failures, life },
       bound,
@@ -189,8 +197,12 @@ export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoo
       request: options.request,
       unit: context.lane,
       onError: (error) => report(error, 0),
-      handle: (scope) => keep((async () => options.iteration(scope))()),
+      handle: (scope) => {
+        const iteration = async (): Promise<unknown> => options.iteration(scope);
+        return keep(calls === undefined ? iteration() : calls.run(scope, iteration));
+      },
     }).catch((error: unknown): UnitEnd => ({ kind: "failed", error }));
+    const end = await workIn(calls, spans.startTrace, { kind: "round", name: spans.name, lane: context.lane, round: context.round }, unit);
     remove();
     // the shutdown cut the iteration: that is not a failure, and the loop ends (A10): the stop ends each lane
     if (end.kind === "cut") {
@@ -205,6 +217,8 @@ export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoo
   };
   // the instruments and the name of the part of the start: the loop core names each record OWNER, and the metrics
   // name the worker of the declaration
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
+  let spans: { readonly name: string; readonly startTrace?: unknown } = { name: OWNER };
   let meters: { readonly to: LoopMetrics; readonly name: string } | null = null;
   const ticks = loop({ ...workerSchedule(knobs), timeout: UNBOUNDED }, iterate, {
     name: OWNER,
@@ -220,6 +234,8 @@ export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoo
       if (closing !== null) throw new Error(`${OWNER}: a closed loop does not start again`);
       if (started) throw new Error(`${OWNER}: the loop started already`);
       started = true;
+      if (part !== undefined) spans = part;
+      if (options.callContext === undefined) callContext = part?.callContext;
       if (part?.loopMetrics !== undefined) meters = { to: part.loopMetrics, name: part.name };
       // the work scope: each iteration is an entry under it, and the cooperative abort and the close abort it
       const work = running.open(life.scope, OWNER);

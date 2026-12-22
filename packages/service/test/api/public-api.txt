@@ -1154,6 +1154,8 @@ type TracedLogOptions: build/authority-metrics.d.ts#TracedLogOptions
 TracedRoundOptions: build/otel.d.ts#TracedRoundOptions
 type VerdictTelemetry: build/verdict-telemetry.d.ts#VerdictTelemetry
 type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+type WorkFacts: build/call-context.d.ts#WorkFacts
+type WorkOutcome: build/call-context.d.ts#WorkOutcome
 admissionMetrics: build/admission-metrics.d.ts#admissionMetrics
 authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
@@ -2089,6 +2091,7 @@ export interface CallContext {
   serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
   call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
   sendsTo?(facts: ClientCallFacts): boolean;
+  work?<T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T>;
 }
 
 ### build/call-context.d.ts#ClientCallFacts
@@ -2127,6 +2130,27 @@ export interface ServerCallFacts {
 export interface ServerSpan {
   readonly trace: unknown;
   end(status: number | undefined, route?: string): void;
+}
+
+### build/call-context.d.ts#WorkFacts
+export type WorkFacts = {
+  readonly kind: "start";
+  readonly name: string;
+} | {
+  readonly kind: "round";
+  readonly name: string;
+  readonly lane: number;
+  readonly round: number;
+} | {
+  readonly kind: "job";
+  readonly name: string;
+  readonly delivery: number;
+};
+
+### build/call-context.d.ts#WorkOutcome
+export interface WorkOutcome {
+  readonly kind: "done" | "failed" | "refused" | "cut";
+  readonly error?: unknown;
 }
 
 ### build/canary.d.ts#Arm
@@ -4767,6 +4791,7 @@ export interface TransportPart {
   readonly kind: Transport["kind"];
   readonly loopMetrics?: LoopMetrics | undefined;
   readonly callContext?: CallContext | undefined;
+  readonly startTrace?: unknown;
 }
 
 ### build/lifecycle.d.ts#UncaughtOptions
@@ -6143,6 +6168,7 @@ export interface QueueDrainOptions<J> {
   readonly waiting?: (() => number) | undefined;
   readonly waited?: ((job: J) => number | undefined) | undefined;
   readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/queue.d.ts#QueueKnobs
@@ -7149,6 +7175,7 @@ export interface WorkerLoopOptions<S> {
   readonly random?: (() => number) | undefined;
   readonly request?: UnitRequest<number> | undefined;
   readonly onError?: ((error: unknown, failures: number) => void) | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/worker.d.ts#workerLoop

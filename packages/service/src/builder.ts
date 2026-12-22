@@ -14,6 +14,7 @@ import type {
   ServiceDescription,
   Transport,
 } from "./description.ts";
+import type { WorkOutcome } from "./call-context.ts";
 import { FORMAT } from "./description.ts";
 import type { ServiceGraph } from "./graph.ts";
 import { graphOf } from "./graph.ts";
@@ -700,6 +701,18 @@ export const service = (name: string): ServiceBuilder => {
         // the meter of the provider that the start registered, or of the provider of the program: each loop records on it
         const loopMetrics = runnerLoopMetrics(startedTelemetry);
         const callContext = runnerCallContext(startedTelemetry, undefined, options.telemetry === false ? undefined : options.telemetry?.propagateTo);
+        // the span of the start: each round and each job gets a link to it. It is not active, thus no timer of the app is in it
+        let startTrace: unknown;
+        let endStart: (outcome: WorkOutcome) => void = () => {};
+        void callContext?.work?.(undefined, { kind: "start", name }, (trace, end) => {
+          startTrace = trace;
+          return new Promise<void>((resolve) => {
+            endStart = (outcome) => {
+              end(outcome);
+              resolve();
+            };
+          });
+        });
         const poolMetrics = runnerPoolMetrics(startedTelemetry);
         // the pools and the supervisors of the process read these metrics until the exit
         const endMetrics = poolMetrics === undefined ? () => {} : useRunnerMetrics(poolMetrics);
@@ -712,11 +725,12 @@ export const service = (name: string): ServiceBuilder => {
         let ran: Lifecycle;
         try {
           // the builder holds the lifecycle before the first transport starts
-          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics, callContext }, made.options, (given) => {
+          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics, callContext, startTrace }, made.options, (given) => {
             life = given;
           });
         } catch (error) {
           endMetrics();
+          endStart({ kind: "failed", error });
           void telemetry?.shutdown();
           throw error;
         }
@@ -724,6 +738,13 @@ export const service = (name: string): ServiceBuilder => {
         // exit, for a process port that does not end the process (a test). A second shutdown does nothing
         if (telemetry !== undefined) void ran.done.then(() => telemetry.shutdown()).catch(() => undefined);
         void ran.done.then(endMetrics).catch(() => undefined);
+        ran.started.then(
+          // a failed startup ends `started` too, with its error as text
+          () => endStart(ran.errors.length === 0 ? { kind: "done" } : { kind: "failed", error: new Error(ran.errors[0]) }),
+          (error: unknown) => endStart({ kind: "failed", error }),
+        );
+        // a shutdown before the end of the startup
+        void ran.done.then(() => endStart({ kind: "cut" })).catch(() => undefined);
         running = ran.started.then(() => ran);
       } catch (error) {
         return Promise.reject(error);

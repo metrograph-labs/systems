@@ -1,5 +1,6 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import { backoffDelay } from "./backoff.ts";
+import type { CallContext } from "./call-context.ts";
 import type { Clock } from "./clock.ts";
 import { realClock } from "./clock.ts";
 import type { ServiceDescription } from "./description.ts";
@@ -9,7 +10,7 @@ import { errorTypeOf } from "./loop-metrics.ts";
 import { type RunnerMetrics, runnerMetrics, watchPool } from "./runner-metrics.ts";
 import type { Principal, Scope } from "./scope.ts";
 import type { UnitEnd, UnitRequest } from "./units.ts";
-import { boundProblems, closeWork, flights, retryOf, runUnit, settleWithin, sleeper, untilAbort } from "./units.ts";
+import { boundProblems, closeWork, flights, retryOf, runUnit, settleWithin, sleeper, untilAbort, workIn } from "./units.ts";
 
 /**
  * These are the knobs of a queue drain, by the names of the ordering law where the law has them.
@@ -146,6 +147,13 @@ export interface QueueDrainOptions<J> {
    * uses the metrics of the service that runs in this process.
    */
   readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
+  /**
+   * With this call context, each job operates in a span of a new trace, with a link to the trace that `entry` gives. A job
+   * with no such trace gets a link to the start of the service. The scope of the job is the active scope, thus each call of
+   * its work is in the trace of the span. In a service of `run()`, the consumer gets one with no option. The value
+   * `false` gives no context, and the scope of a job then has the trace of `entry`.
+   */
+  readonly callContext?: CallContext | false | undefined;
 }
 
 /** A queue drain is a transport of the lifecycle whose work is the jobs of a queue (S6 A11). */
@@ -218,6 +226,9 @@ export const queueDrain = <J>(knobs: QueueKnobs, options: QueueDrainOptions<J>):
   let closing: Promise<void> | null = null;
   // the name of the consumer in the declaration: the metrics of the jobs have it as pool.name
   let name = OWNER;
+  // the call context and the trace of the start: the options or the part of the start give them
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
+  let startTrace: unknown;
   let watched: { readonly leave: () => void } | null = null;
 
   const report = (error: unknown, job: J | undefined): void => {
@@ -295,11 +306,12 @@ export const queueDrain = <J>(knobs: QueueKnobs, options: QueueDrainOptions<J>):
     } catch (error) {
       return { kind: "failed", error };
     }
-    return runUnit({
+    const calls = callContext;
+    const unit = (trace: unknown): Promise<UnitEnd> => runUnit({
       work,
       kind: "job",
       name: typeof options.request?.route === "string" ? options.request.route : "job",
-      trace: from.trace,
+      trace: trace ?? from.trace,
       identity: from.identity,
       facts: { intake: intake.signal, delivery, life },
       bound,
@@ -307,8 +319,9 @@ export const queueDrain = <J>(knobs: QueueKnobs, options: QueueDrainOptions<J>):
       request: options.request,
       unit: job,
       onError: (error) => report(error, job),
-      handle: (scope) => options.handle(job, scope),
+      handle: (scope) => (calls === undefined ? options.handle(job, scope) : calls.run(scope, () => options.handle(job, scope))),
     });
+    return workIn(calls, from.trace ?? startTrace, { kind: "job", name, delivery }, unit);
   };
 
   /** This function gives the wait of a job from the option `waited`. A throw is an error of the metric only, thus the job starts. */
@@ -445,6 +458,8 @@ export const queueDrain = <J>(knobs: QueueKnobs, options: QueueDrainOptions<J>):
       if (started) throw new Error(`${OWNER}: the drain started already`);
       started = true;
       if (part !== undefined) name = part.name;
+      startTrace = part?.startTrace;
+      if (options.callContext === undefined) callContext = part?.callContext;
       const { waiting } = options;
       watched = watchPool(name, () => ({
         ...(waiting === undefined ? {} : { waiting: waiting() }),
