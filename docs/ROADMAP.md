@@ -3720,12 +3720,12 @@ What is left:
 
 ### SYS-83 · A power-off: the writes in the page cache
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-81
 - **Started:** 2026-12-22
-- **Shipped:**
-- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
+- **Shipped:** 2026-12-22
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84), [#827](https://github.com/metrograph-labs/systems/pull/827)
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
@@ -3733,16 +3733,16 @@ The arm `e4` of `vm.yml` cuts the power of its guest three times, and it fails t
 
 The code of the rest is ready from 2026-12-22. Etcd and MongoDB get the same faults. A power-off also stops one member of a group of etcd and of Redis, in a second guest.
 
-**What is left:** the first read of those rows. The predictions are in S7, and the gate of `vm.yml` reads them on the pull request of this change.
+Each prediction held in the first read of those rows, [run 51075326832](https://github.com/metrograph-labs/systems/actions/runs/51075326832).
 
 ### SYS-84 · A step of a clock: leases and locks
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-81
 - **Started:** 2026-12-22
-- **Shipped:**
-- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84)
+- **Shipped:** 2026-12-22
+- **Links:** [The power and the clock of a guest](S7.md#the-power-and-the-clock-of-a-guest-sys-83-and-sys-84), [#827](https://github.com/metrograph-labs/systems/pull/827)
 
 Each VM has its own clock, thus a cell can step one clock forward or back. The cells extend SYS-73 from a paused holder to a holder with a wrong clock. The question is which systems depend on a real-time clock for safety.
 
@@ -3750,7 +3750,7 @@ The arm `e4` of `vm.yml` steps the clock of its guest forward by 60 s and back b
 
 The step on one member of a group is ready from 2026-12-22: the other member keeps its clock in a second guest.
 
-**What is left:** the first read of that step, in the gate of `vm.yml` on the pull request of this change.
+Each prediction held in the first read of that step, [run 51075326832](https://github.com/metrograph-labs/systems/actions/runs/51075326832).
 
 ### SYS-85 · k3s on VMs: the loss of a node
 
