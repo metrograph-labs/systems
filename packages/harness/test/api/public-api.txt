@@ -58,6 +58,7 @@ type DiskImage: build/index.d.ts#DiskImage
 type DiskLab: build/index.d.ts#DiskLab
 type DiskLabOptions: build/index.d.ts#DiskLabOptions
 type DiskLayerRecord: build/index.d.ts#DiskLayerRecord
+type DiskPackage: build/index.d.ts#DiskPackage
 type DiskPinnable: build/index.d.ts#DiskPinnable
 type DiskRecord: build/index.d.ts#DiskRecord
 type DiskSubject: build/index.d.ts#DiskSubject
@@ -381,6 +382,7 @@ diskLayerCommand: build/index.d.ts#diskLayerCommand
 diskRecordProblems: build/index.d.ts#diskRecordProblems
 diskSubjectProblems: build/index.d.ts#diskSubjectProblems
 diskTornCommand: build/index.d.ts#diskTornCommand
+dockerBuild: build/index.d.ts#dockerBuild
 drillOnce: build/index.d.ts#drillOnce
 drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
@@ -400,6 +402,7 @@ fieldOf: build/index.d.ts#fieldOf
 fieldsOf: build/index.d.ts#fieldsOf
 firstUnanswered: build/index.d.ts#firstUnanswered
 folderDigest: build/index.d.ts#folderDigest
+folderPackages: build/index.d.ts#folderPackages
 frrConf: build/index.d.ts#frrConf
 goHttpImage: build/index.d.ts#goHttpImage
 goVersions: build/index.d.ts#goVersions
@@ -433,6 +436,7 @@ kafkaCutOf: build/index.d.ts#kafkaCutOf
 kafkaOnce: build/index.d.ts#kafkaOnce
 kafkaPauseOnce: build/index.d.ts#kafkaPauseOnce
 kafkaViewOf: build/index.d.ts#kafkaViewOf
+killOf: build/index.d.ts#killOf
 lagsOf: build/index.d.ts#lagsOf
 laterMove: build/index.d.ts#laterMove
 latestEndOf: build/cell.chunk.d.ts#latestEndOf
@@ -2018,6 +2022,7 @@ interface DiskImage {
 interface DiskLab {
   readonly subject: DiskSubject;
   readonly digest: string;
+  readonly packages?: Readonly<Record<string, DiskPackage>>;
   readonly image: DiskImage;
   readonly code: RecordCode;
   readonly substrate: Substrate;
@@ -2037,6 +2042,12 @@ interface DiskLayerRecord {
   readonly first: readonly string[];
 }
 
+### build/index.d.ts#DiskPackage
+interface DiskPackage {
+  readonly version: string;
+  readonly digest: string;
+}
+
 ### build/index.d.ts#DiskPinnable
 interface DiskPinnable {
   readonly code?: RecordCode | undefined;
@@ -2050,6 +2061,7 @@ interface DiskRecord {
   readonly subject: {
     readonly name: string;
     readonly digest: string;
+    readonly packages?: Readonly<Record<string, DiskPackage>>;
   };
   readonly image: DiskImage & {
     readonly id: string;
@@ -3608,6 +3620,12 @@ export declare const diskSubjectProblems: (subject: DiskSubject) => string[];
 ### build/index.d.ts#diskTornCommand
 export declare const diskTornCommand: (file: string, keep: number) => string;
 
+### build/index.d.ts#dockerBuild
+export declare const dockerBuild: (context: string, plan: {
+  readonly tag: string;
+  readonly dockerfile: string;
+}) => Promise<void>;
+
 ### build/index.d.ts#drillOnce
 export declare const drillOnce: (lab: ReplicaSetLab, cell: Cell, environment: number, index: number) => Promise<Run>;
 
@@ -3664,6 +3682,9 @@ export declare const firstUnanswered: (pings: readonly ProgramEvent[], socket: r
 
 ### build/index.d.ts#folderDigest
 export declare const folderDigest: (folder: string) => string;
+
+### build/index.d.ts#folderPackages
+export declare const folderPackages: (folder: string) => Readonly<Record<string, DiskPackage>>;
 
 ### build/index.d.ts#frrConf
 export declare const frrConf: (router: Router, fabric: Fabric) => string;
@@ -3769,6 +3790,9 @@ export declare const kafkaPauseOnce: (lab: KafkaLab, cell: Cell, environment: nu
 
 ### build/index.d.ts#kafkaViewOf
 export declare const kafkaViewOf: (kafka: Kafka, view: PartitionView) => GroupView;
+
+### build/index.d.ts#killOf
+export declare const killOf: (program: string) => readonly string[];
 
 ### build/index.d.ts#lagsOf
 export declare const lagsOf: (run: Run, kernel: readonly KernelRecord[]) => Quantity[];
