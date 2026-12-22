@@ -82,6 +82,7 @@ const GRPC_GO: Target = {
   ready: '"ev":"listening"',
   lines: true,
   program: "grpc-go-server",
+  // test-ports: the server binds this port in its own container
   command: held("grpc-go-server --port 50051"),
   kill: ["sh", "-c", 'kill -KILL "$(cat /tmp/server.pid)"'],
 };
@@ -620,6 +621,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       'import http from "node:http";',
       "const emit = (ev, f = {}) => process.stdout.write(JSON.stringify({ ev, t: Number(process.hrtime.bigint()), ...f }) + '\\n');",
       'const server = http.createServer((req, res) => { req.resume(); res.on("finish", () => emit("finished")); res.end("ok\\n"); });',
+      // test-ports: the server binds this port in its own container
       'server.listen(8080, "0.0.0.0", () => emit("listening", { keepAliveTimeout: server.keepAliveTimeout }));',
     ].join("\n");
     // the stock image is a subject pinned by its digest: the lab pulls it
@@ -670,6 +672,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       subject: image,
       port: 8080,
       ready: '"ev":"listening"',
+      // test-ports: the server binds this port in its own container
       command: [...programOf(subject, "server"), "--port", "8080", "--tcp-keepalive", "off", "--heartbeat", "off"],
       lines: true,
     };

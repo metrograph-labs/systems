@@ -33,6 +33,7 @@ const CLIENT = "10.0.0.8";
 
 describe("a replica set as data", () => {
   it("starts each member with the name of the set, and the set with the address of each member", () => {
+    // test-ports: this text is data, and no program of the test binds the port
     expect(memberCommand(SET)).toBe("mongod --replSet rs0 --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.25");
     const script = initiateScript(SET, IPS);
     expect(script).toContain('"members":[{"_id":0,"host":"10.0.0.2:27017"},{"_id":1,"host":"10.0.0.3:27017"},{"_id":2,"host":"10.0.0.4:27017"}]');

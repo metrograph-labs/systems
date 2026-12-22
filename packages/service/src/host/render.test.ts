@@ -6,6 +6,7 @@ const windowsSpec: ServiceSpec = {
   name: "demo-host",
   description: "The demo host & its <tasks>",
   program: "Z:\\Node Runtime\\node.exe",
+  // test-ports: this text is data, and no program of the test binds the port
   args: ["Z:\\demo dir\\host.js", "--port", "8080"],
   cwd: "Z:\\demo dir",
   start: "logon",
@@ -35,6 +36,9 @@ const dailySpec: ServiceSpec = {
   stateDir: "/home/test/.demo",
   timeLimit: { value: 30, unit: "min" },
 };
+
+/** The port in the arguments of the program: data of the text, and nothing binds it. */
+const PORT = "8080";
 
 describe("windowsArg quotes by the rules of CommandLineToArgvW", () => {
   it("keeps a plain argument, and quotes an empty one, a space and a quote", () => {
@@ -134,7 +138,7 @@ describe("renderTaskXml", () => {
   it("runs the program through conhost --headless, with each path that has a space in quotes", () => {
     expect(xml).toContain(`    <Exec>
       <Command>Z:\\Windows\\System32\\conhost.exe</Command>
-      <Arguments>--headless &quot;Z:\\Node Runtime\\node.exe&quot; &quot;Z:\\demo dir\\host.js&quot; --port 8080</Arguments>
+      <Arguments>--headless &quot;Z:\\Node Runtime\\node.exe&quot; &quot;Z:\\demo dir\\host.js&quot; --port ${PORT}</Arguments>
       <WorkingDirectory>Z:\\demo dir</WorkingDirectory>
     </Exec>`);
   });
@@ -142,7 +146,7 @@ describe("renderTaskXml", () => {
   it("runs a visible program itself, and a daily job at its time with its limit", () => {
     const visible = renderTaskXml({ ...windowsSpec, console: "visible", cwd: undefined }, context);
     expect(visible).toContain(`      <Command>&quot;Z:\\Node Runtime\\node.exe&quot;</Command>
-      <Arguments>&quot;Z:\\demo dir\\host.js&quot; --port 8080</Arguments>
+      <Arguments>&quot;Z:\\demo dir\\host.js&quot; --port ${PORT}</Arguments>
     </Exec>`);
     const daily = renderTaskXml({ ...dailySpec, program: "Z:\\node.exe", args: [] }, context);
     expect(daily).toContain(`    <CalendarTrigger>

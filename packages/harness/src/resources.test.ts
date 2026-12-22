@@ -424,6 +424,7 @@ const SERVER = [
   '  res.end("ok");',
   "});",
   "server.keepAliveTimeout = 60_000;",
+  // test-ports: the server binds this port in its own container
   'server.listen(8080, "0.0.0.0", () => emit("listening"));',
 ].join("\n");
 

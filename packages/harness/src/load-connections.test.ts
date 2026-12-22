@@ -44,6 +44,7 @@ const SERVER = [
   "});",
   'server.on("connection", (socket) => { count += 1; socket.conn = count; socket.inflight = 0; emit("connection", { conn: count }); });',
   "server.keepAliveTimeout = 60_000;",
+  // test-ports: the server binds this port in its own container
   'server.listen(8080, "0.0.0.0", () => emit("listening"));',
 ].join("\n");
 
