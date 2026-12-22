@@ -1,0 +1,39 @@
+/** The sample scenes of the atlas, and their stories. Each page of the atlas adds its own scene. */
+import type { Scene } from "./scene.ts";
+import { inSequence, type Story } from "./story.ts";
+
+/** One request, from the program to the switch: a part of each level. */
+export const REQUEST_SCENE: Scene = {
+  id: "request",
+  title: "One request, from the program to the switch",
+  kind: "sample",
+  nodes: ["program", "socket", "tcp", "routes", "qdisc", "tx-ring", "nic", "cable", "switch"].map((part) => ({ id: part, part })),
+  links: [
+    { from: "program", to: "socket", kind: "call" },
+    { from: "socket", to: "tcp", kind: "call" },
+    { from: "tcp", to: "routes", kind: "lookup" },
+    { from: "routes", to: "qdisc", kind: "call" },
+    { from: "qdisc", to: "tx-ring", kind: "memory" },
+    { from: "tx-ring", to: "nic", kind: "bus" },
+    { from: "nic", to: "cable", kind: "wire" },
+    { from: "cable", to: "switch", kind: "wire" },
+  ],
+};
+
+/** The steps of the request have no law on this page, thus each step takes one part of the player and no time. */
+export const REQUEST_STORY: Story = {
+  headline: "One request goes through nine parts before it is at the switch.",
+  hops: inSequence([
+    { token: "call", from: "program", to: "socket", label: "The program writes the request to the socket.", takes: 0 },
+    { token: "packet", from: "socket", to: "tcp", label: "TCP takes the bytes and makes a segment.", takes: 0 },
+    { token: "packet", from: "tcp", to: "routes", label: "The kernel looks for the route of the destination.", takes: 0 },
+    { token: "packet", from: "routes", to: "qdisc", label: "The packet waits in the queue of the device.", takes: 0 },
+    { token: "descriptor", from: "qdisc", to: "tx-ring", label: "The driver writes a descriptor into the ring.", takes: 0 },
+    { token: "packet", from: "tx-ring", to: "nic", label: "The card reads the descriptor and the frame.", takes: 0 },
+    { token: "symbols", from: "nic", to: "cable", label: "The card puts the frame on the wire as symbols.", takes: 0 },
+    { token: "symbols", from: "cable", to: "switch", label: "The switch makes the frame from the symbols.", takes: 0 },
+  ]),
+};
+
+/** Each scene of the atlas. The gauge reads this list. */
+export const SCENES: readonly Scene[] = [REQUEST_SCENE];

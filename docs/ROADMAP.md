@@ -2842,10 +2842,10 @@ The work that is left:
 
 ### SYS-156 · The atlas: one visual for each part of a network, composed from records
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119, SYS-122
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -2859,6 +2859,15 @@ The atlas is one catalog of the parts of a network, with one visual for each kin
 - **The gauge of coverage.** Each concept of the docs, each cell, each fault of the labs and each part of the repository gets a visual. The gauge shows each gap, and a test holds the gauge.
 
 The general parts go to `@mark1russell7/visuals`: the marks of a part, the tokens on a path and the zoom between levels. This repository keeps the part records of the network, and their laws stay in `@mark1russell7/algebra` and `@mark1russell7/machines`.
+
+**What is here.** The page `atlas/parts` of the docs site has the catalog, the stage and the gauge.
+
+- A part has one record in `packages/site/src/atlas/`. A scene is a composition of parts, and a story moves the tokens on its links with the player of SYS-119.
+- The flat view and the stacked view read the same records. A card opens the parts inside a part.
+- Each level names its words of the network diagnosis and of the rig map. A test shows that each word of the rig map is on one level only.
+- The gauge counts the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
+
+**What is left.** The marks, the tokens and the zoom move to `@mark1russell7/visuals` when this repository can use its version with the shared marks. The stacked view then moves to the 3D stage of that package.
 
 ### SYS-157 · The physical layer and the kinds of NIC
 

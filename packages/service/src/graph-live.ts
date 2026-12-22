@@ -100,7 +100,7 @@ export const graphLayers = (nodes: readonly ServiceNode[]): string[][] =>
   );
 
 /** This function gives the text of a node for a comparison. The sequence of its fields and the short form of an edge have no effect. */
-const textOf = (node: ServiceNode): string => {
+const comparableNode = (node: ServiceNode): string => {
   const { dependencies: _dependencies, ...config } = node;
   const edges = edgesOf(node);
   // the slots of a map have no sequence
@@ -120,7 +120,7 @@ export const graphChange = (from: readonly ServiceNode[], to: readonly ServiceNo
   const after = new Map(to.map((node) => [node.id, node]));
   const left = from.filter(({ id }) => !after.has(id)).map(({ id }) => id);
   const came = to.filter(({ id }) => !before.has(id)).map(({ id }) => id);
-  const changed = to.filter((node) => before.has(node.id) && textOf(before.get(node.id)!) !== textOf(node)).map(({ id }) => id);
+  const changed = to.filter((node) => before.has(node.id) && comparableNode(before.get(node.id)!) !== comparableNode(node)).map(({ id }) => id);
   const starts = new Set([...came, ...changed]);
   const layers = graphLayers(to);
   // a dependency is in a lower layer than its dependents, thus one pass over the layers finds each path
