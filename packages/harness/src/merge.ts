@@ -5,8 +5,8 @@
  * The protocol has three frames. At a new connection, each peer sends the version of its document. A peer answers a version
  * with the update that the other one does not have. A beat shows that the connection is alive.
  *
- * The law gives the time from the heal of the route to two equal documents, after a partition that ended the old connection. It has
- * four terms: the wait for a connection, the round trips of the protocol, the slow start of TCP, and the merge of the library.
+ * The law gives the time from the heal of the route to two equal documents, after a partition that ended the old connection. Its
+ * terms are the wait for a connection, the round trips, the slow start of TCP, and the merge of the library.
  * The first three have no part of the library. A control with a document that does no work (`logDocument`) measures them alone.
  *
  * This file holds the frames, the law and the control as pure functions.
