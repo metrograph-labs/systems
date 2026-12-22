@@ -10,13 +10,16 @@ import type { Substrate } from "./substrate.ts";
  * routers of the two other sites. The leader of each store is in site `a`, and it has one replica in `b` and one in `c`.
  * Then the direct route between `a` and `b` fails or moves, and the packets go through `c`.
  *
- * The law has three terms:
+ * The law has these terms:
  *
  * - The time of a write is the round trip to the last replica whose reply it needs, plus the work of the disks. A write that
  *   needs one of two replies takes the shorter round trip. A write that needs the two takes the longer one.
  * - A route that moves changes that round trip, and it loses no packet. Thus no write waits longer than the new round trip.
  * - A route that fails loses each packet until the two routers move. A write that needs the reply of `b` waits until the next
  *   retransmission of TCP after the later move. A write with a sufficient count of other replies does not wait.
+ *
+ * The two streams of Valkey share one connection to each replica, and that link is a fourth term. A replica holds a reply while an
+ * earlier reply on the connection has no acknowledgement (Nagle). Thus a reply can wait for one more round trip, and only the fastest writes have the round trip alone.
  *
  * No fault here starts a failover, because `c` connects each pair of sites. Thus the set of the lost writes is empty. The cells
  * of the failover are in docs/S3.md.
@@ -193,10 +196,12 @@ export interface SiteWrite {
   readonly ms: number | null;
 }
 
-/** The writes of one stream, and the errors that its client got. */
+/** The writes of one stream, the errors that its client got, and the time when its client stopped. */
 export interface StreamReading {
   readonly writes: readonly SiteWrite[];
   readonly errors: readonly string[];
+  /** The time in ms from the fault when the client stopped, or null when its output has no such line. */
+  readonly stopped: number | null;
 }
 
 /** The record of one run of the lab of three sites. Each time is in ms from the fault. */
@@ -261,10 +266,14 @@ export const streamOf = (text: string, origin: number): StreamReading => {
   const sent = new Map<number, number>();
   const ended = new Map<number, number>();
   const errors: string[] = [];
+  let stopped: number | null = null;
   for (const raw of text.split("\n")) {
     if (!raw.startsWith("{")) continue;
     const line = JSON.parse(raw) as ClientLine;
-    if (line.ev === "done") break;
+    if (line.ev === "done") {
+      stopped = round((line.t - origin) / 1e6);
+      break;
+    }
     if (line.ev === "sent" && line.n !== undefined) sent.set(line.n, line.t);
     else if (line.ev === "ack" && line.n !== undefined) ended.set(line.n, line.t);
     else if (line.ev === "fail") errors.push(raw);
@@ -273,14 +282,16 @@ export const streamOf = (text: string, origin: number): StreamReading => {
     const end = ended.get(n);
     return { start: round((t - origin) / 1e6), ms: end === undefined ? null : round((end - t) / 1e6) };
   });
-  return { writes, errors };
+  return { writes, errors, stopped };
 };
 
-/** The three numbers of a stream: the median before the fault, the longest write after it starts, and the median after the recovery. */
+/** The numbers of a stream: the median before the fault, the longest write after it starts, and the median after the recovery. */
 export interface StreamTimes {
   readonly before: number | null;
   readonly longest: number;
   readonly after: number | null;
+  /** The fastest write before the fault, and after the recovery. */
+  readonly fastest: Readonly<Record<"before" | "after", number | null>>;
 }
 
 /** This function gives the time in ms when each stream has its new round trip: the recovery of TCP after the later move. */
@@ -289,20 +300,37 @@ export const settledAt = (moved: SitesRecord["moved"]): number => {
   return tcpRecoveryLimit(later) + 2 * siteTrips("detour").b;
 };
 
-/** This function gives the numbers of a stream. A write with no reply counts from its start to the end of the run. */
-export const streamTimes = (record: Pick<SitesRecord, "moved" | "end">, stream: StreamReading): StreamTimes => {
-  const lasted = (write: SiteWrite): number => write.ms ?? record.end - write.start;
-  const middle = (writes: readonly SiteWrite[]): number | null => {
-    const ended = writes.flatMap((write) => (write.ms === null ? [] : [write.ms]));
-    return ended.length < LEAST_WRITES ? null : median(ended);
-  };
+/** This function gives the time in ms of a write. A write with no reply counts from its start to the stop of its client. */
+const lasted = (record: Pick<SitesRecord, "end">, stream: StreamReading, write: SiteWrite): number => write.ms ?? (stream.stopped ?? record.end) - write.start;
+
+/** This function gives the writes with a reply that a median reads: before the fault, or after the recovery. */
+const steadyWrites = (record: Pick<SitesRecord, "moved" | "end">, stream: StreamReading, when: "before" | "after"): readonly SiteWrite[] => {
   const settled = settledAt(record.moved);
+  const steady = when === "after" ? stream.writes.filter((write) => write.start > settled) : stream.writes.slice(WARM_WRITES).filter((write) => write.start + lasted(record, stream, write) < 0);
+  return steady.filter((write) => write.ms !== null);
+};
+
+/** This function gives the numbers of a stream. A write with no reply counts from its start to the stop of its client. */
+export const streamTimes = (record: Pick<SitesRecord, "moved" | "end">, stream: StreamReading): StreamTimes => {
+  const read = (when: "before" | "after", of: (times: readonly number[]) => number): number | null => {
+    const writes = steadyWrites(record, stream, when);
+    return writes.length < LEAST_WRITES ? null : of(writes.map((write) => write.ms!));
+  };
+  const least = (times: readonly number[]): number => Math.min(...times);
+  const time = (write: SiteWrite): number => lasted(record, stream, write);
   return {
-    before: middle(stream.writes.slice(WARM_WRITES).filter((write) => write.start + lasted(write) < 0)),
-    longest: Math.max(0, ...stream.writes.filter((write) => write.start + lasted(write) >= 0).map(lasted)),
-    after: middle(stream.writes.filter((write) => write.start > settled)),
+    before: read("before", median),
+    longest: Math.max(0, ...stream.writes.filter((write) => write.start + time(write) >= 0).map(time)),
+    after: read("after", median),
+    fastest: { before: read("before", least), after: read("after", least) },
   };
 };
+
+/**
+ * The two streams of Valkey. They have one store, thus their replies share one connection from each replica. A replica also
+ * reports its position each second on that connection.
+ */
+export const SHARED_LINK: readonly StoreStream[] = ["valkey-wait-1", "valkey-wait-2"];
 
 /** This function gives each problem of the pins of a record: its commit and each of its images. */
 const sitesPinProblems = (record: Pick<SitesRecord, "code" | "images">): string[] => [
@@ -340,13 +368,19 @@ const streamProblems = (record: SitesRecord, name: StoreStream): string[] => {
   const problems: string[] = [];
   const acks = STORE_ACKS[name];
   const stream = record.streams[name];
-  const { before, longest, after } = streamTimes(record, stream);
+  const { before, longest, after, fastest } = streamTimes(record, stream);
   const first = ackTrip(acks, siteTrips("direct"));
   const last = ackTrip(acks, siteTrips(record.fault === "none" ? "direct" : "detour"));
+  const shared = SHARED_LINK.includes(name);
   if (stream.errors.length > 0) problems.push(`${name}: ${stream.errors.length} writes failed, the first with ${stream.errors[0]}`);
   for (const [when, value, law] of [["before", before, first], ["after", after, last]] as const) {
     if (value === null) problems.push(`${name}: the client has less than ${LEAST_WRITES} writes ${when} the fault`);
-    else if (value < law || value > law + WORK_MS) problems.push(`${name}: a write takes ${value} ms ${when} the fault, not ${law} ms to ${law + WORK_MS} ms`);
+    else {
+      const most = law * (shared ? 2 : 1) + WORK_MS;
+      if (value < law || value > most) problems.push(`${name}: a write takes ${value} ms ${when} the fault, not ${law} ms to ${most} ms`);
+      const quick = fastest[when]!;
+      if (shared && quick > law + WORK_MS) problems.push(`${name}: the fastest write takes ${quick} ms ${when} the fault, not ${law} ms to ${law + WORK_MS} ms`);
+    }
   }
   const { a, b } = record.moved;
   if (record.fault === "fail" && needsB(acks)) {

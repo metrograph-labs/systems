@@ -3637,12 +3637,12 @@ What is left is the first read of the six cells `E3.`: the bridge of T01, the ex
 
 ### SYS-78 · One failed path of an equal-cost set
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-92
 - **Started:** 2026-12-22
-- **Shipped:**
-- **Links:**
+- **Shipped:** 2026-12-22
+- **Links:** [#826](https://github.com/metrograph-labs/systems/pull/826), [run 51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)
 
 One path of an equal-cost set drops each packet, while each route stays up. A share of the flows stops, and the rest stay healthy. The cell predicts that share from the hash, and it measures what each client sees.
 
@@ -3650,7 +3650,9 @@ The path tier of the harness ([`path-tier.ts`](../packages/harness/src/path-tier
 
 This item did not wait for the graph of SYS-92: the fabric keeps its fixed form, and it gets one option for equal costs.
 
-The first read of the three cases is of 2026-12-22 (run 51063623366). The prediction of each flow held: 0, 128 and 102 of 128 flows stopped. The first law gave 1/2 for one seed, and the read refused it. The two leaves had opposite picks for each flow, thus one failed path stopped all of them. The law has the order of the paths as a term. What is left is a read with that order in the record.
+The first read of the three cases is of 2026-12-22 (run 51063623366). The prediction of each flow held: 0, 128 and 102 of 128 flows stopped. The first law gave 1/2 for one seed, and the read refused it. The two leaves had opposite picks for each flow, thus one failed path stopped all of them. The law has the order of the paths as a term.
+
+The second read ([51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)) has the order in its record. The two leaves had the same order, thus the law gave 1/2 for one seed. 69 of 128 flows crossed the failed path, and the same 69 stopped. With a seed for each leaf, 94 flows stopped, near the 96 of the law. With no fault, none stopped.
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
@@ -3682,7 +3684,25 @@ The replication of PostgreSQL, Valkey, Kafka and etcd crosses routed links with 
 
 The harness has the lab ([`sites-lab.ts`](../packages/harness/src/sites-lab.ts)) and the law ([`sites.ts`](../packages/harness/src/sites.ts)). The round trips are 40, 80 and 60 ms. The six streams of writes operate at the same time, and each one has a rule of its own for the replies that it needs. The law is the k-th shortest round trip, and a stall only for a rule that needs the site behind the failed route.
 
-The workflow `fabric.yml` starts the control, a move and a failure on each change of the fabric. The record holds the memory of the host, with a gate of 12 GB. The item did not wait for the graph of SYS-92: the lab has its own topology of three routers. What is left is the first read of the three cases.
+The workflow `fabric.yml` starts the control, a move and a failure on each change of the fabric. The record holds the memory of the host, with a gate of 12 GB. The item did not wait for the graph of SYS-92: the lab has its own topology of three routers.
+
+The first read is of 2026-12-22 ([51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)). BFD moved the two routes 1,257 ms and 1,389 ms after the failure, and the command moved them in 130 ms. The host used 2.9 GB. Each time is a median in ms:
+
+| Stream | Before | After the move | After the failure | Longest write of the failure |
+| --- | --- | --- | --- | --- |
+| etcd | 42 | 82 | 82 | 84 |
+| Valkey, `WAIT 1` | 40 | 80 | 81 | 141 |
+| Valkey, `WAIT 2` | 80 | 185 | 189 | 2,130 |
+| PostgreSQL, `FIRST 1 (b)` | 41 | 141 | 141 | 1,917 |
+| PostgreSQL, `ANY 1 (b, c)` | 41 | 81 | 81 | 82 |
+| Kafka, `acks=all` | 85 | 144 | 144 | 1,955 |
+
+The read refused two parts of the first law:
+
+- `WAIT 2` took 185 ms and not 140 ms. The two streams of Valkey share one connection from each replica, and Nagle holds a reply behind an earlier one. A model of that hold, with a report of each replica each second, gives 240 of 249 writes within 5 ms. The round trip alone gives 178. The phase of the reports is a fit. No capture of the packets proves the cause.
+- One write of etcd in the control counted 754 ms. Its client had stopped 38 ms after the start of that write. A write with no reply counts to the stop of its own client.
+
+The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law. What is left is a run that is not the source of that repair.
 
 ### SYS-81 · The VM tier: QEMU on a runner, and its bridge
 

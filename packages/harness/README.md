@@ -757,6 +757,7 @@ The time of a write is the round trip to the last replica whose reply it needs (
 - **A route that fails** (`fail`) loses each packet until BFD moves the two routers, 1 s to 1.5 s after the fault. A write that needs `b` waits for the next retransmission of TCP after the later move (`settledAt`).
 - **No write is lost.** Site `c` connects each pair of sites, thus no fault here starts a failover.
 - **One fault, each rule.** The six streams operate at the same time. Valkey and PostgreSQL each have two rules, thus a difference in a pair comes from the rule alone.
+- **Held replies.** The two streams of Valkey share one connection from each replica (`SHARED_LINK`). A reply waits there for the acknowledgement of an earlier one, for one more round trip at most. The fastest write shows the round trip alone.
 - **The memory.** The record holds the memory of the host with the whole lab open. The gate is 12 GB, thus the lab fits a runner of 16 GB.
 - **The self-test** has the control and the two faults. The workflow `fabric.yml` starts it. The record is `harness-sites/1`.
 

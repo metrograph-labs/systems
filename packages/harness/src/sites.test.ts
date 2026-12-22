@@ -17,6 +17,7 @@ import {
   SITE_ROUTERS,
   STORE_ACKS,
   STORE_STREAMS,
+  WORK_MS,
   WRITE_GAP_MS,
   ackTrip,
   needsB,
@@ -66,7 +67,7 @@ const sampleOf = (fault: SitesFault, change: Partial<SitesRecord> = {}): SitesRe
   moved: { fail: { a: MOVED - 100, b: MOVED }, move: { a: 60, b: 90 }, none: { a: null, b: null } }[fault],
   drops: fault === "fail" ? 40 : null,
   trips: { before: { b: 40.3, c: 80.2 }, after: fault === "none" ? { b: 40.3, c: 80.2 } : { b: 140.4, c: 80.2 } },
-  streams: Object.fromEntries(STORE_STREAMS.map((name) => [name, { writes: lawful(name, fault), errors: [] }])) as unknown as SitesRecord["streams"],
+  streams: Object.fromEntries(STORE_STREAMS.map((name) => [name, { writes: lawful(name, fault), errors: [], stopped: END }])) as unknown as SitesRecord["streams"],
   end: END,
   memory: { total: 16_000, used: 6_000 },
   ...change,
@@ -74,7 +75,7 @@ const sampleOf = (fault: SitesFault, change: Partial<SitesRecord> = {}): SitesRe
 
 const withStream = (record: SitesRecord, name: StoreStream, writes: readonly SiteWrite[], errors: readonly string[] = []): SitesRecord => ({
   ...record,
-  streams: { ...record.streams, [name]: { writes, errors } },
+  streams: { ...record.streams, [name]: { writes, errors, stopped: END } },
 });
 
 describe("the plan of the three sites", () => {
@@ -153,11 +154,44 @@ describe("the reading of a client", () => {
       { start: 300, ms: null },
     ]);
     expect(stream.errors).toHaveLength(1);
+    expect(stream.stopped).toBe(400);
   });
 
-  it("gives no median for a short stream, and counts an open write to the end of the run", () => {
-    const times = streamTimes({ moved: { a: null, b: null }, end: 5_000 }, { writes: [{ start: 1_000, ms: null }], errors: [] });
-    expect(times).toEqual({ before: null, longest: 4_000, after: null });
+  it("gives no median for a short stream, and counts an open write to the stop of its client", () => {
+    const run = { moved: { a: null, b: null }, end: 5_000 };
+    const writes = [{ start: 1_000, ms: null }];
+    // the other clients stop later, and that time is no wait of this write
+    expect(streamTimes(run, { writes, errors: [], stopped: 1_038 })).toEqual({ before: null, longest: 38, after: null, fastest: { before: null, after: null } });
+    expect(streamTimes(run, { writes, errors: [], stopped: null })).toEqual({ before: null, longest: 4_000, after: null, fastest: { before: null, after: null } });
+  });
+});
+
+/** The writes of the two streams of Valkey after the move of the route, from the CI run 51066178436: the start and the time in ms. */
+const MOVED_WRITES = {
+  "valkey-wait-1": [[2302, 80.3], [2682.7, 80.3], [3063.3, 80.3], [3444, 80.3], [3824.7, 166.7], [4291.8, 97.5], [4689.7, 141.3], [5131.3, 80.5], [5512.2, 80.3], [5892.7, 80.3], [6273.3, 120.3], [6694, 140.4], [7134.8, 80.4], [7515.3, 80.3], [7896, 80.4], [8276.8, 120.8], [8698.1, 140.3], [9138.5, 80.5], [9519.4, 80.3], [9899.8, 80.3], [10280.6, 120.2], [10701.2, 140.4], [11142.1, 80.4], [11522.9, 80.4], [11903.7, 80.5]],
+  "valkey-wait-2": [[2302, 140.4], [2742.7, 226.5], [3269.3, 140.3], [3710.1, 218.4], [4228.9, 140.4], [4669.7, 169.2], [5139.3, 272.7], [5712.3, 220.5], [6233.2, 140.3], [6673.9, 174.5], [7148.9, 266.4], [7715.7, 220.1], [8237.2, 140.4], [8678, 179], [9157.3, 261.7], [9719.3, 220.6], [10240.4, 140.4], [10681.2, 182.7], [11164.3, 258.2], [11722.9, 220.7]],
+} as const;
+
+describe("the shared connection of a replica", () => {
+  const record = sampleOf("move");
+  const writes = (name: keyof typeof MOVED_WRITES, change: (ms: number) => number = (ms) => ms): SiteWrite[] => [
+    ...record.streams[name].writes.filter((write) => write.start < 0),
+    ...MOVED_WRITES[name].map(([start, ms]) => ({ start, ms: change(ms) })),
+  ];
+
+  it("finds no problem in the writes that a run measured, with their held replies", () => {
+    const run = withStream(withStream(record, "valkey-wait-2", writes("valkey-wait-2")), "valkey-wait-1", writes("valkey-wait-1"));
+    expect(streamTimes(run, run.streams["valkey-wait-2"]).after).toBeGreaterThan(140 + WORK_MS);
+    expect(sitesRecordProblems(run)).toEqual([]);
+  });
+
+  it("finds a stream whose fastest write also waits, and a stream that is faster than its round trip", () => {
+    expect(sitesRecordProblems(withStream(record, "valkey-wait-2", writes("valkey-wait-2", (ms) => ms + 40)))).toEqual([expect.stringMatching(/^valkey-wait-2: the fastest write takes 180.3 ms after/)]);
+    expect(sitesRecordProblems(withStream(record, "valkey-wait-2", writes("valkey-wait-1")))).toEqual([expect.stringMatching(/45 ms before the fault, not 80 ms/), expect.stringMatching(/80.4 ms after the fault, not 140 ms/)]);
+  });
+
+  it("gives no other stream the time of a held reply", () => {
+    expect(sitesRecordProblems(withStream(record, "kafka-acks-all", writes("valkey-wait-2"))).join("\n")).toMatch(/^kafka-acks-all: a write takes .* ms after the fault, not 140 ms to 175 ms/);
   });
 });
 

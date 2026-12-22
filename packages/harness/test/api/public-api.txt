@@ -4030,6 +4030,7 @@ type StoreStream = "etcd" | "valkey-wait-1" | "valkey-wait-2" | "postgres-first-
 interface StreamReading {
   readonly writes: readonly SiteWrite[];
   readonly errors: readonly string[];
+  readonly stopped: number | null;
 }
 
 ### build/index.d.ts#StreamTimes
@@ -4037,6 +4038,7 @@ interface StreamTimes {
   readonly before: number | null;
   readonly longest: number;
   readonly after: number | null;
+  readonly fastest: Readonly<Record<"before" | "after", number | null>>;
 }
 
 ### build/index.d.ts#Substrate
