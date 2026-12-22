@@ -72,6 +72,7 @@ type DriverBand: build/cell.chunk.d.ts#DriverBand
 type DriverSocket: build/index.d.ts#DriverSocket
 type DriverStep: build/cell.chunk.d.ts#DriverStep
 type DriverStepTime: build/index.d.ts#DriverStepTime
+EQUAL_COST_SYSCTLS: build/index.d.ts#EQUAL_COST_SYSCTLS
 type EgressBurst: build/cell.chunk.d.ts#EgressBurst
 type EgressPacketLaw: build/cell.chunk.d.ts#EgressPacketLaw
 type EgressPacketReading: build/index.d.ts#EgressPacketReading
@@ -328,6 +329,7 @@ type ResourceTraffic: build/cell.chunk.d.ts#ResourceTraffic
 type RigTerm: build/layers.d.ts#RigTerm
 type RigTermCell: build/layers.d.ts#RigTermCell
 type RouteLine: build/index.d.ts#RouteLine
+type Router: build/index.d.ts#Router
 type RouterHop: build/cell.chunk.d.ts#RouterHop
 type RttRange: build/cell.chunk.d.ts#RttRange
 type Run: build/cell.chunk.d.ts#Run
@@ -446,6 +448,7 @@ commitProblems: build/index.d.ts#commitProblems
 commitVoid: build/index.d.ts#commitVoid
 comparable: build/index.d.ts#comparable
 connectionsProblems: build/index.d.ts#connectionsProblems
+containerlabVersion: build/index.d.ts#containerlabVersion
 controllerEnv: build/index.d.ts#controllerEnv
 cpuMaxOf: build/cell.chunk.d.ts#cpuMaxOf
 cpuShares: build/index.d.ts#cpuShares
@@ -507,6 +510,7 @@ historyOf: build/index.d.ts#historyOf
 historyText: build/index.d.ts#historyText
 hitBy: build/index.d.ts#hitBy
 hitShare: build/index.d.ts#hitShare
+host: build/index.d.ts#host
 hostLimitsOf: build/cell.chunk.d.ts#hostLimitsOf
 hzOf: build/index.d.ts#hzOf
 imageOf: build/index.d.ts#imageOf
@@ -572,6 +576,7 @@ memberConfig: build/index.d.ts#memberConfig
 memberLineOf: build/index.d.ts#memberLineOf
 memoryStatOf: build/cell.chunk.d.ts#memoryStatOf
 mongoClientImage: build/index.d.ts#mongoClientImage
+monitorRoutes: build/index.d.ts#monitorRoutes
 monotonicAt: build/index.d.ts#monotonicAt
 monotonicOf: build/index.d.ts#monotonicOf
 namesGroup: build/index.d.ts#namesGroup
@@ -2348,6 +2353,9 @@ interface DriverStepTime {
   readonly elapsed: Quantity | null;
 }
 
+### build/index.d.ts#EQUAL_COST_SYSCTLS
+export declare const EQUAL_COST_SYSCTLS: readonly string[];
+
 ### build/index.d.ts#EgressPacketReading
 interface EgressPacketReading {
   readonly key: number;
@@ -3795,6 +3803,21 @@ interface RouteLine {
   readonly dev: string | null;
 }
 
+### build/index.d.ts#Router
+interface Router {
+  readonly name: string;
+  readonly as: number;
+  readonly id: string;
+  readonly interfaces: Readonly<Record<string, string>>;
+  readonly neighbors: ReadonlyArray<{
+    readonly address: string;
+    readonly as: number;
+    readonly weight?: number;
+  }>;
+  readonly network?: string;
+  readonly remote?: string;
+}
+
 ### build/index.d.ts#RunEstimate
 type RunEstimate = LoadMeasure & {
   readonly hidden: number;
@@ -4315,6 +4338,9 @@ export declare const comparable: (a: Substrate, b: Substrate) => boolean;
 ### build/index.d.ts#connectionsProblems
 export declare const connectionsProblems: (connections: LoadConnections) => string[];
 
+### build/index.d.ts#containerlabVersion
+export declare const containerlabVersion: () => Promise<string>;
+
 ### build/index.d.ts#controllerEnv
 export declare const controllerEnv: (kafka: Kafka) => Record<string, string>;
 
@@ -4494,6 +4520,9 @@ export declare const hitBy: (path: FlowPath, failed: Spine) => boolean;
 
 ### build/index.d.ts#hitShare
 export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) => number;
+
+### build/index.d.ts#host
+export declare const host: (program: string, args: readonly string[]) => Promise<string>;
 
 ### build/index.d.ts#hzOf
 export declare const hzOf: (first: {
@@ -4685,6 +4714,9 @@ export declare const memberLineOf: (member: string, text: string) => MemberLine 
 
 ### build/index.d.ts#mongoClientImage
 export declare const mongoClientImage: () => Promise<string>;
+
+### build/index.d.ts#monitorRoutes
+export declare const monitorRoutes: (image: string, container: string, listen: (route: Omit<RunRoute, "leaf">) => void) => Promise<StartedTestContainer>;
 
 ### build/index.d.ts#monotonicAt
 export declare const monotonicAt: (wall: number, pair: ClockPair) => number;

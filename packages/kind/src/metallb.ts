@@ -194,14 +194,17 @@ export const metallbValues = (images: MetallbImages): Record<string, unknown> =>
   };
 };
 
-/** This function gives the pool of the VIP and its L2Advertisement. The pool has only the VIP. */
+/** This function gives the pool of the VIP. The pool has only the VIP. */
+export const metallbPool = (vip: string): unknown => ({
+  apiVersion: "metallb.io/v1beta1",
+  kind: "IPAddressPool",
+  metadata: { name: METALLB_POOL, namespace: METALLB_NAMESPACE },
+  spec: { addresses: [`${vip}/32`] },
+});
+
+/** This function gives the pool of the VIP and its L2Advertisement. */
 export const metallbObjects = (vip: string): unknown[] => [
-  {
-    apiVersion: "metallb.io/v1beta1",
-    kind: "IPAddressPool",
-    metadata: { name: METALLB_POOL, namespace: METALLB_NAMESPACE },
-    spec: { addresses: [`${vip}/32`] },
-  },
+  metallbPool(vip),
   {
     apiVersion: "metallb.io/v1beta1",
     kind: "L2Advertisement",
@@ -305,8 +308,17 @@ export const holdMetallb = async (cluster: Pick<Cluster, "kubectl">, owner: stri
  * With `memberlist`, the ConfigMap of the config file comes before the speakers. Then the function
  * checks that each speaker logged the load of the file (speakerlist.go, line 393). Without it, the
  * function checks that the ConfigMap does not exist.
+ *
+ * `objects` is the pool and its advertisement. The default is L2 mode (`metallbObjects`).
  */
-export const installMetallb = async (cluster: Cluster, images: MetallbImages, nodes: readonly string[], vip: string, memberlist?: MemberlistSettings): Promise<void> => {
+export const installMetallb = async (
+  cluster: Cluster,
+  images: MetallbImages,
+  nodes: readonly string[],
+  vip: string,
+  memberlist?: MemberlistSettings,
+  objects: readonly unknown[] = metallbObjects(vip),
+): Promise<void> => {
   try {
     for (const node of nodes) await cluster.kubectl(["label", "node", node, `${VIP_LABEL}=1`, "--overwrite"]);
     if (memberlist !== undefined) {
@@ -319,7 +331,7 @@ export const installMetallb = async (cluster: Cluster, images: MetallbImages, no
     let failure: unknown = null;
     const end = Date.now() + 180_000;
     do {
-      failure = await cluster.apply(metallbObjects(vip)).then(
+      failure = await cluster.apply(objects).then(
         () => null,
         (error: unknown) => error,
       );

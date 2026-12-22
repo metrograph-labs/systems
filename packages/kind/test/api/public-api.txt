@@ -9,11 +9,20 @@
 ACCESS_LOG_FORMAT: build/index.d.ts#ACCESS_LOG_FORMAT
 ANNOUNCE_ANNOTATION: build/index.d.ts#ANNOUNCE_ANNOTATION
 type Announcement: build/index.d.ts#Announcement
+BGP_RECORD_FORMAT: build/index.d.ts#BGP_RECORD_FORMAT
+BGP_VIP: build/index.d.ts#BGP_VIP
 BOUND_FACTOR: build/index.d.ts#BOUND_FACTOR
 type BacklogTerm: build/judge.chunk.d.ts#BacklogTerm
 type Backoff: build/judge.chunk.d.ts#Backoff
 type Band: build/judge.chunk.d.ts#Band
+type BandMs: build/index.d.ts#BandMs
 type BandV1: build/judge.chunk.d.ts#BandV1
+type BgpAnnouncer: build/index.d.ts#BgpAnnouncer
+type BgpLab: build/index.d.ts#BgpLab
+type BgpLink: build/index.d.ts#BgpLink
+type BgpRecord: build/index.d.ts#BgpRecord
+type BgpRequest: build/index.d.ts#BgpRequest
+type BgpStream: build/index.d.ts#BgpStream
 type Broker: build/index.d.ts#Broker
 CHANNEL_USE: build/index.d.ts#CHANNEL_USE
 CILIUM_CHART: build/index.d.ts#CILIUM_CHART
@@ -42,6 +51,8 @@ type Dataplane: build/judge.chunk.d.ts#Dataplane
 type Declaration: build/judge.chunk.d.ts#Declaration
 type Deleted: build/judge.chunk.d.ts#Deleted
 type DeletionWindow: build/index.d.ts#DeletionWindow
+type DrainPlan: build/index.d.ts#DrainPlan
+type DrainPrediction: build/index.d.ts#DrainPrediction
 EDS_EVERY: build/index.d.ts#EDS_EVERY
 type EdgeProtocol: build/judge.chunk.d.ts#EdgeProtocol
 type EdsSpec: build/index.d.ts#EdsSpec
@@ -203,6 +214,7 @@ type Target: build/index.d.ts#Target
 type Template: build/judge.chunk.d.ts#Template
 type TimeSpread: build/judge.chunk.d.ts#TimeSpread
 type Tool: build/index.d.ts#Tool
+type TrafficPolicy: build/index.d.ts#TrafficPolicy
 type Trigger: build/judge.chunk.d.ts#Trigger
 type TriggerKind: build/judge.chunk.d.ts#TriggerKind
 type TriggerV1: build/judge.chunk.d.ts#TriggerV1
@@ -218,7 +230,9 @@ type VipNetwork: build/index.d.ts#VipNetwork
 type VipService: build/index.d.ts#VipService
 type VipSettings: build/judge.chunk.d.ts#VipSettings
 WATCHDOG: build/index.d.ts#WATCHDOG
+WITHDRAW_TRIGGERS: build/index.d.ts#WITHDRAW_TRIGGERS
 type WindowPrediction: build/judge.chunk.d.ts#WindowPrediction
+type WithdrawTrigger: build/index.d.ts#WithdrawTrigger
 type Workload: build/judge.chunk.d.ts#Workload
 ZONE_KEPT: build/judge.chunk.d.ts#ZONE_KEPT
 ZONE_LABEL: build/judge.chunk.d.ts#ZONE_LABEL
@@ -233,6 +247,7 @@ backendsOf: build/index.d.ts#backendsOf
 backlogEnd: build/judge.chunk.d.ts#backlogEnd
 bandOf: build/judge.chunk.d.ts#bandOf
 baselineOf: build/index.d.ts#baselineOf
+bgpRecordProblems: build/index.d.ts#bgpRecordProblems
 brokerOfHost: build/index.d.ts#brokerOfHost
 brokersOf: build/index.d.ts#brokersOf
 byClients: build/judge.chunk.d.ts#byClients
@@ -262,6 +277,8 @@ deletionsOf: build/judge.chunk.d.ts#deletionsOf
 describeCell: build/index.d.ts#describeCell
 dnsCommands: build/index.d.ts#dnsCommands
 drainBand: build/judge.chunk.d.ts#drainBand
+drainOf: build/index.d.ts#drainOf
+drainProblems: build/index.d.ts#drainProblems
 dropOf: build/judge.chunk.d.ts#dropOf
 emptyOf: build/judge.chunk.d.ts#emptyOf
 ensureChart: build/index.d.ts#ensureChart
@@ -335,6 +352,7 @@ nodeNames: build/judge.chunk.d.ts#nodeNames
 nodeReturnBand: build/index.d.ts#nodeReturnBand
 observationAfter: build/judge.chunk.d.ts#observationAfter
 observationEnd: build/judge.chunk.d.ts#observationEnd
+openBgpLab: build/index.d.ts#openBgpLab
 openKindLab: build/index.d.ts#openKindLab
 outboundCluster: build/index.d.ts#outboundCluster
 outcomesOf: build/judge.chunk.d.ts#outcomesOf
@@ -406,6 +424,7 @@ timeSpread: build/judge.chunk.d.ts#timeSpread
 toolPath: build/index.d.ts#toolPath
 transitionOf: build/judge.chunk.d.ts#transitionOf
 triesOf: build/judge.chunk.d.ts#triesOf
+triggersOf: build/index.d.ts#triggersOf
 tunnelsOf: build/judge.chunk.d.ts#tunnelsOf
 unitOf: build/judge.chunk.d.ts#unitOf
 updatesOf: build/judge.chunk.d.ts#updatesOf
@@ -605,8 +624,69 @@ interface Announcement {
   readonly created: string | null;
 }
 
+### build/index.d.ts#BGP_RECORD_FORMAT
+export declare const BGP_RECORD_FORMAT: "kind-bgp/1";
+
+### build/index.d.ts#BGP_VIP
+export declare const BGP_VIP = "10.92.0.1";
+
 ### build/index.d.ts#BOUND_FACTOR
 export declare const BOUND_FACTOR = 3;
+
+### build/index.d.ts#BandMs
+interface BandMs {
+  readonly lo: number;
+  readonly hi: number;
+}
+
+### build/index.d.ts#BgpAnnouncer
+type BgpAnnouncer = "metallb" | "kube-vip";
+
+### build/index.d.ts#BgpLab
+interface BgpLab {
+  run(plan: DrainPlan): Promise<BgpRecord>;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#BgpLink
+interface BgpLink {
+  readonly device: string;
+  readonly router: string;
+  readonly worker: string;
+}
+
+### build/index.d.ts#BgpRecord
+interface BgpRecord {
+  readonly format: typeof BGP_RECORD_FORMAT;
+  readonly at: string;
+  readonly code: {
+    readonly commit: string;
+    readonly dirty: boolean;
+  };
+  readonly announcer: BgpAnnouncer;
+  readonly policy: TrafficPolicy;
+  readonly preStopMs: number;
+  readonly drained: string;
+  readonly withdrawn: number | null;
+  readonly requests: readonly BgpRequest[];
+  readonly streams: readonly BgpStream[];
+}
+
+### build/index.d.ts#BgpRequest
+interface BgpRequest {
+  readonly t: number;
+  readonly ok: boolean;
+  readonly pod: string | null;
+  readonly message: string | null;
+}
+
+### build/index.d.ts#BgpStream
+interface BgpStream {
+  readonly end: number;
+  readonly ok: boolean;
+  readonly pod: string | null;
+  readonly message: string | null;
+}
 
 ### build/index.d.ts#Broker
 interface Broker {
@@ -695,6 +775,19 @@ interface DeletionWindow {
   readonly empty: boolean;
   readonly end: Band;
   readonly intake: Quantity;
+}
+
+### build/index.d.ts#DrainPlan
+interface DrainPlan {
+  readonly policy: TrafficPolicy;
+  readonly preStop: Quantity;
+}
+
+### build/index.d.ts#DrainPrediction
+interface DrainPrediction {
+  readonly withdraw: BandMs | null;
+  readonly refused: BandMs | null;
+  readonly broken: BandMs | null;
 }
 
 ### build/index.d.ts#EDS_EVERY
@@ -1199,6 +1292,9 @@ interface Tool {
   readonly entry?: string | undefined;
 }
 
+### build/index.d.ts#TrafficPolicy
+type TrafficPolicy = "Local" | "Cluster";
+
 ### build/index.d.ts#VIP_LABEL
 export declare const VIP_LABEL = "lab.systems/vip";
 
@@ -1241,6 +1337,12 @@ interface VipService {
 ### build/index.d.ts#WATCHDOG
 export declare const WATCHDOG = "self.event-loop";
 
+### build/index.d.ts#WITHDRAW_TRIGGERS
+export declare const WITHDRAW_TRIGGERS: readonly WithdrawTrigger[];
+
+### build/index.d.ts#WithdrawTrigger
+type WithdrawTrigger = "deletion" | "stop";
+
 ### build/index.d.ts#ZTUNNEL_PODS
 export declare const ZTUNNEL_PODS = "app=ztunnel";
 
@@ -1261,6 +1363,9 @@ export declare const baselineOf: (previous: number | null, samples: ReadonlyArra
   readonly idle: number;
   readonly foreign: readonly string[];
 }>) => number | null;
+
+### build/index.d.ts#bgpRecordProblems
+export declare const bgpRecordProblems: (record: BgpRecord) => string[];
 
 ### build/index.d.ts#brokerOfHost
 export declare const brokerOfHost: (brokers: readonly Broker[], host: string) => Broker | undefined;
@@ -1316,6 +1421,12 @@ export declare const describeCell: (cell: KindCell) => ServiceDescription;
 ### build/index.d.ts#dnsCommands
 export declare const dnsCommands: (on: boolean) => string[][];
 
+### build/index.d.ts#drainOf
+export declare const drainOf: (plan: DrainPlan, trigger: WithdrawTrigger) => DrainPrediction;
+
+### build/index.d.ts#drainProblems
+export declare const drainProblems: (record: BgpRecord, trigger: WithdrawTrigger) => string[];
+
 ### build/index.d.ts#ensureChart
 export declare const ensureChart: (cache?: string) => Promise<string>;
 
@@ -1367,7 +1478,7 @@ export declare const installKubeVip: (cluster: Cluster, image: string, holder: s
 export declare const installMesh: (cluster: Cluster, flavor: MeshFlavor, images: MeshImages) => Promise<void>;
 
 ### build/index.d.ts#installMetallb
-export declare const installMetallb: (cluster: Cluster, images: MetallbImages, nodes: readonly string[], vip: string, memberlist?: MemberlistSettings) => Promise<void>;
+export declare const installMetallb: (cluster: Cluster, images: MetallbImages, nodes: readonly string[], vip: string, memberlist?: MemberlistSettings, objects?: readonly unknown[]) => Promise<void>;
 
 ### build/index.d.ts#installPulsar
 export declare const installPulsar: (cluster: Cluster, image: string) => Promise<void>;
@@ -1473,6 +1584,12 @@ export declare const nodeLossBand: (lifecycle: NodeLifecycle, propagation: Propa
 
 ### build/index.d.ts#nodeReturnBand
 export declare const nodeReturnBand: (lifecycle: NodeLifecycle) => Band;
+
+### build/index.d.ts#openBgpLab
+export declare const openBgpLab: (options: {
+  readonly announcer: BgpAnnouncer;
+  readonly code: BgpRecord["code"];
+}) => Promise<BgpLab>;
 
 ### build/index.d.ts#openKindLab
 export declare const openKindLab: (cluster: Cluster, image: string) => Promise<KindLab>;
@@ -1582,6 +1699,9 @@ export declare const tarEntry: (gzipped: Uint8Array, entry: string) => Uint8Arra
 
 ### build/index.d.ts#toolPath
 export declare const toolPath: (tool: Tool, key?: string, cache?: string) => string;
+
+### build/index.d.ts#triggersOf
+export declare const triggersOf: (record: BgpRecord) => WithdrawTrigger[];
 
 ### build/index.d.ts#verdictsOf
 export declare const verdictsOf: (findings: readonly Finding[]) => Verdicts;

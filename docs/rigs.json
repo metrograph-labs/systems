@@ -58,6 +58,12 @@
       ]
     },
     {
+      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. The workflow is in notes/workflow-bgp.patch, thus no run did a case yet.",
+      "cells": [
+        { "env": ["kind"], "fault": ["route-flap"], "layer": ["L3", "L4"], "load": ["constant"] }
+      ]
+    },
+    {
       "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },

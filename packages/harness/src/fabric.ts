@@ -183,15 +183,15 @@ export const frrConf = (router: Router, fabric: Fabric): string => {
 };
 
 /**
- * These sysctls of a router make the hash of a flow from its two addresses, its protocol and its two ports. They are the
- * bits 0x01, 0x02, 0x04, 0x10 and 0x20 of the fields.
+ * These lines of a topology file are the sysctls of a router with equal costs. The hash of a flow is from its two addresses,
+ * its protocol and its two ports. They are the bits 0x01, 0x02, 0x04, 0x10 and 0x20 of the fields.
  *
  * The policy 1 of the kernel names the same five numbers, but it is wrong on one kernel. It takes the hash that the socket
  * of the sender put on the packet, and a veth pair keeps that hash. TCP changes that hash at each
  * expiry of its retransmission timer. Thus a flow leaves a failed path, which no router between two machines permits. The
  * policy 3 always reads the header of the packet.
  */
-const EQUAL_COST_SYSCTLS: readonly string[] = [
+export const EQUAL_COST_SYSCTLS: readonly string[] = [
   "        net.ipv4.fib_multipath_hash_policy: 3",
   "        net.ipv4.fib_multipath_hash_fields: 55",
 ];

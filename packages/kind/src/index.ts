@@ -88,6 +88,10 @@ export {
 } from "./kubevip.ts";
 export type { VipAnnouncer, VipService } from "./announcer.ts";
 export { KUBE_VIP_ANNOUNCER, METALLB_ANNOUNCER, announcerOf, macsAt } from "./announcer.ts";
+export type { BandMs, BgpAnnouncer, BgpLink, BgpRecord, BgpRequest, BgpStream, DrainPlan, DrainPrediction, TrafficPolicy, WithdrawTrigger } from "./bgp.ts";
+export { BGP_RECORD_FORMAT, BGP_VIP, WITHDRAW_TRIGGERS, bgpRecordProblems, drainOf, drainProblems, triggersOf } from "./bgp.ts";
+export type { BgpLab } from "./bgp-lab.ts";
+export { openBgpLab } from "./bgp-lab.ts";
 export type { PinnedChart } from "./helm.ts";
 export { ensurePinnedChart, helmInstall } from "./helm.ts";
 export type { Announcement, MetallbImages } from "./metallb.ts";

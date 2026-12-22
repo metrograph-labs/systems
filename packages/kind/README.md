@@ -155,6 +155,33 @@ From 0.7.0, a cell can restart ztunnel, and it can set the environment of ztunne
 
 A new member of the union `Template` breaks a reader that switches on it. That is a breaking change before 1.0.0, thus the version is 0.3.0. The record format stays `/2`, with the optional field `mesh`. A judge before 0.3.0 cannot read a record of T15.
 
+## A VIP over BGP
+
+containerlab joins the two workers of a cluster to one router of FRRouting, and a client is behind the router (`bgp.ts`, `bgp-lab.ts`). MetalLB or kube-vip announces the VIP from each worker. Then one of the two pods stops.
+
+```ts
+import { bgpRecordProblems, openBgpLab, triggersOf } from "@mark1russell7/kind";
+
+const lab = await openBgpLab({ announcer: "metallb", code: { commit, dirty: false } });
+const record = await lab.run({ policy: "Local", preStop: { value: 5, unit: "s" } });
+console.log(triggersOf(record), bgpRecordProblems(record));
+await lab.close();
+```
+
+`drainOf` gives the order of two events: the withdraw of the route of the node, and the stop of the listener of the pod.
+
+| Policy | The withdraw follows | New connections fail | Open connections of the node |
+| --- | --- | --- | --- |
+| `Local` | the deletion of the pod | only with a preStop sleep below 2 s | break at the withdraw |
+| `Local` | the end of `serving` | from the end of the sleep to the withdraw | break at the withdraw |
+| `Cluster` | nothing, the route stays | only with a preStop sleep below 2 s | go to their end |
+
+- **The policy `Local` has no safe sleep.** A withdraw moves the packets of each open connection to the other node. That node does not know them, thus its pod answers with a reset.
+- **The policy `Cluster` keeps the route.** Its cost is a second hop, and the pod does not see the address of the client.
+- **`triggersOf` reads the event that an announcer follows.** The two cases with a sleep of 0 s cannot tell the two events apart, and a sleep of 5 s can.
+
+The test `src/bgp-tier.test.ts` does three drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
+
 ## The image
 
 The lab image (`image/`) holds the service of a cell on `@mark1russell7/service`, its clients, the agent and the watcher, on Node 24.21.0. Its base is pinned by digest, and `npm-lock.json` pins the packages from npm. `stageLabImage()` stages its context, and `labImage()` gives the tag of the image.

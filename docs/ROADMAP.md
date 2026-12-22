@@ -3654,14 +3654,20 @@ The first read of the three cases is of 2026-12-22 (run 51063623366). The predic
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-77
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
+
+The lab is `openBgpLab` in the kind package, and its plan and law are in `packages/kind/src/bgp.ts`. The program containerlab joins the two workers of a kind cluster to one router of FRRouting, which holds them as an equal-cost set. MetalLB 0.16.1 in its native BGP mode, then kube-vip 1.3.1 in BGP mode, announces the VIP. One of two pods stops, and a client behind the router sends new connections and holds long responses.
+
+The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, or the end of its condition `serving`. With the policy `Local`, no preStop sleep saves the new and the open connections together. A withdraw moves the open connections to a node that does not know them. With the policy `Cluster`, no route changes. The lab reads the trigger of each announcer (`triggersOf`), because no source of the two programs was read for it.
+
+What is left is the workflow (`notes/workflow-bgp.patch`) and the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
