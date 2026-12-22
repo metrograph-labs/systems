@@ -509,6 +509,54 @@ sweeper.start();
 await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
 ```
 
+## The guard against a false removal
+
+`@mark1russell7/service/removal` removes a service only when two views agree: the report from its inside, and the checks of its callers from the outside. One check from one place can be wrong. For example, a readiness check that reads a shared dependency fails on each replica at the same time. The root of the package does not give its functions.
+
+```ts
+import { removalGuard } from "@mark1russell7/service/removal";
+
+const s = (value: number) => ({ value, unit: "s" });
+const guard = removalGuard({ name: "api", places: 2, fresh: s(30), silence: "indeterminate" });
+
+svc.check({ name: "db.round-trip", dependency: "db", step: "round-trip", ownConnection: true, gates: "readiness", poll }, guard.check(ping, s(2)));
+// an observer in each zone reports what it sees
+guard.report({ view: "outside", from: "zone-a", outcome: "error" });
+```
+
+- **The outside view** fails when `places` observers or more see the failure, and they are more than the observers that see the service work. Each place has one vote: its latest signal.
+- **A stale signal** is older than `fresh`, and it tells nothing. `silence` gives the meaning of an inside that stopped its reports.
+- **The return.** A removed service comes back when its inside passes and the outside does not fail. Silence does not bring it back.
+- **The guarded check** fails only when the guard removes the service. A service still earns its first readiness. Keep the bound of the check under the timeout of its poll.
+- **The outside view needs observers.** With no outside signal, the guard removes nothing. Keep the liveness probe of the platform for a process that stops.
+
+## The canary
+
+`@mark1russell7/service/canary` does real work on a new version, beside the version that operates today. Its answer has three outcomes, and a gate goes on at `ok` only.
+
+| Outcome | When |
+| --- | --- |
+| `ok` | The interval of the failure rate of the canary is under `limit` |
+| `failed` | The interval is over `limit`, and the baseline passes |
+| `indeterminate` | The interval holds the limit, the baseline fails too, the deadline came, or the owner stopped the canary |
+
+```ts
+import { runCanary } from "@mark1russell7/service/canary";
+
+const verdict = await runCanary(
+  { name: "broker 2.1", trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required" },
+  { canary: (signal) => lease(next, signal), baseline: (signal) => lease(current, signal), every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+);
+if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
+```
+
+- **The count of trials is fixed**, thus a look after each trial does not make a false answer more probable. The canary answers sooner only when the other trials cannot change the answer.
+- **The interval** is the Wilson interval of `rigor-statistics`, at 95 % or at the `z` of the declaration.
+- **A gate that cannot pass is refused.** For example, 10 trials with no failure have an interval up to 0.278. Thus 10 trials cannot show a failure rate under 0.1.
+- **A trial with no answer** in its timeout is `indeterminate`, and it does not count.
+
+`verdictTelemetry()` of the entry `/otel` gives the decisions and the answers as metrics, log entries and spans. The metrics are `service.removal.decisions`, `service.removal.removed`, `service.canary.answers` and `service.canary.duration`.
+
 ## The channels
 
 `@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock and `@mark1russell7/collections`: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
@@ -1223,6 +1271,7 @@ for await (const event of stream) {
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.
+- **The guard and the canary.** On random signals, a service leaves only when the two views fail. A readiness check behind the guard keeps its service while one view fails, and the same check with no guard removes it. The canary gives the same answer in each order of its trials.
 - **The loops on the core (SYS-138).** Law 8 compared the heartbeat, the watchdog, the ticker, the poller and the worker loop on the core with their old code. The old code and law 8 went in one pull request for each loop. Three tests hold the grid of the heartbeat, the watchdog and the poller after a block. Law 9 holds the spans on the schedule of a loop. A latch trips and recovers inside them for each seed, and a second test reaches each end of each span.
 - **The scopes (SYS-134).** A model test on fast-check builds random trees of scopes, with aborts and steps of a test clock. It holds laws 1, 2, 4 and 5 against a plain model. It checks the reach and the reason of each abort, each deadline, the trace, the identity, and the count of the children and the timers.
 - **The resources and the keys of a scope.** A property test holds the close order and each error of each close (law 3). Another one holds the meet of each key (law 6). One more test holds the deadline across a hop, for each skew of the two clocks. After 100,000 requests, the service scope keeps no child, no timer and no listener.

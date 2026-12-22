@@ -16,7 +16,9 @@ import * as httpClientEntry from "./http-client.ts";
 import * as httpFolderEntry from "./http-folder.ts";
 import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
+import * as canaryEntry from "./canary.ts";
 import * as loopEntry from "./loop.ts";
+import * as removalEntry from "./removal.ts";
 import * as otelEntry from "./otel.ts";
 import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
@@ -558,13 +560,13 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
   it("loads only @opentelemetry/api, the context entry of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
-    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@opentelemetry/api"] });
+    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@opentelemetry/api"] });
     // the context entry of otel-ts loads only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
   });
 
   it("gives the source of the trace ids, the call context, the scope functions and the loop metrics, and the root gives none of them", () => {
-    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "callContext", "currentScope", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf"]);
+    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "callContext", "currentScope", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf", "verdictTelemetry"]);
     for (const name of Object.keys(otelEntry)) expect(root, name).not.toHaveProperty(name);
   });
 
@@ -629,6 +631,31 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
     };
     expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
     expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
+  });
+});
+
+describe("the removal entry and the canary entry: a client in a browser can import them", () => {
+  it("load no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reach("canary.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
+    expect(reachAll("removal.ts")).toEqual([]);
+  });
+
+  it("give the guard and the canary, and the root gives none of them", () => {
+    expect(Object.keys(removalEntry).sort()).toEqual(["REMOVAL_MACHINE", "removalGuard"]);
+    expect(Object.keys(canaryEntry).sort()).toEqual(["CANARY_MACHINE", "canary", "canaryProblems", "runCanary"]);
+    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry)]) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("are in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    for (const entry of ["removal", "canary"]) {
+      expect(manifest.exports[`./${entry}`]).toBe(`./src/${entry}.ts`);
+      expect(manifest.publishConfig.exports[`./${entry}`]).toEqual({ types: `./build/${entry}.d.ts`, default: `./build/${entry}.js` });
+    }
   });
 });
 
