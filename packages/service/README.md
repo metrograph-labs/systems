@@ -586,6 +586,30 @@ sweeper.start();
 await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
 ```
 
+## The diagnosis port
+
+`@mark1russell7/service/diagnosis` asks an add-on for the cause of a failed round, and gives the action of the answer to the loop. The core names no topic: only the add-on reads a cause. The entry imports only the quantity package and the clock. Thus a client in a browser can use it.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord` |
+
+```ts
+const runner = diagnosis(port, { floors, park, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, { kind: "connection", name: "feed" }) });
+```
+
+- **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
+- **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
+- **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
+- **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. No loop takes `wait-network` and `stop` at this time.
+- **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
+- **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
+- **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
+- **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
+
 ## The arbiter of a lease
 
 `@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.

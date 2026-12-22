@@ -20,6 +20,7 @@ import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
 import * as browserEntry from "./browser.ts";
 import * as canaryEntry from "./canary.ts";
+import * as diagnosisEntry from "./diagnosis.ts";
 import * as loopEntry from "./loop.ts";
 import * as removalEntry from "./removal.ts";
 import * as otelEntry from "./otel.ts";
@@ -110,7 +111,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "handover.ts", "authority.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "handover.ts", "authority.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -628,7 +629,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter take only the types of the entry /authority
     expect(reach("otel.ts")).toEqual({
-      files: ["authority-metrics.ts", "clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -637,6 +638,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
 
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
+      "DIAGNOSIS_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
       "SERVICE_METER",
@@ -644,6 +646,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "authorityMetrics",
       "callContext",
       "currentScope",
+      "diagnosisTelemetry",
       "errorTypeOf",
       "loopErrorType",
       "loopMetrics",
@@ -720,6 +723,27 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
     };
     expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
     expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
+  });
+});
+
+describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
+  it("loads only quantity and the clock of the algebra, and not the loop core", () => {
+    expect(reach("diagnosis.ts")).toEqual({ files: ["clock.ts", "diagnosis.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reachAll("diagnosis.ts")).toEqual([]);
+  });
+
+  it("gives the runner, the null port, the checks and the conformance cases, and the root gives none of them", () => {
+    expect(Object.keys(diagnosisEntry).sort()).toEqual(["diagnosed", "diagnosis", "nullPort", "portCases", "portProblems", "verdictProblem"]);
+    for (const name of Object.keys(diagnosisEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./diagnosis"]).toBe("./src/diagnosis.ts");
+    expect(manifest.publishConfig.exports["./diagnosis"]).toEqual({ types: "./build/diagnosis.d.ts", default: "./build/diagnosis.js" });
   });
 });
 

@@ -26,6 +26,8 @@
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 //
+// `diagnosisTelemetry` gives the records of the runners of `@mark1russell7/service/diagnosis` as metrics and spans.
+//
 // `verdictTelemetry` gives the decisions of the removal guard and the answers of a canary as metrics, log entries and spans.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
@@ -60,6 +62,8 @@ export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
+export type { DiagnosisTelemetry, DiagnosisTelemetryOptions } from "./diagnosis-telemetry.ts";
+export { DIAGNOSIS_BOUNDS, diagnosisTelemetry } from "./diagnosis-telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
 export { verdictTelemetry } from "./verdict-telemetry.ts";
 

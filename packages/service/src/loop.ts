@@ -147,6 +147,25 @@ export interface RoundContext {
   reset(): void;
 }
 
+/** A next round is the backoff of a lane after one failure. Each method gives false when that backoff is over. */
+export interface NextRound {
+  /** This method starts the next round at once, in place of the backoff. The budget of the schedule still applies. */
+  retry(): boolean;
+  /** This method keeps the next round back until this time on the clock, in milliseconds. It does not make the backoff shorter. */
+  hold(until: number): boolean;
+}
+
+/** A round failure is a round that failed, after its lane has its next timer. */
+export interface RoundFailure {
+  readonly end: RoundEnd;
+  /** This scope is the scope of the failed round. It is closed, or it closes when the round settles. */
+  readonly scope: Scope;
+  /** This count is the number of failures in sequence of the lane, with this failure. */
+  readonly failures: number;
+  /** This value moves the backoff of this failure. It is `null` when the lane has no backoff after the failure. */
+  readonly next: NextRound | null;
+}
+
 /** A round gives `"more"` for the next round at once, or nothing for a pass. A throw or a rejection is a failure. */
 export type Round = (context: RoundContext) => void | "more" | PromiseLike<void | "more">;
 
@@ -165,6 +184,12 @@ export interface LoopOptions {
   readonly random?: (() => number) | undefined;
   /** This function gets each record. An error of it goes to the host as an error that nothing catches, and the loop goes on. */
   readonly record?: ((record: LoopRecord) => void) | undefined;
+  /**
+   * This function gets each failed round, after its lane has its next timer. A blocked round did not start, thus the
+   * function does not get it. From `end`, a round past its timeout comes when it settles. The entry `/diagnosis` gives
+   * a function for this option.
+   */
+  readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
   /** This function gets each transition of each lane, for `replay` of `@mark1russell7/algebra/replay`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }

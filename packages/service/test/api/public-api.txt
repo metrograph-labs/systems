@@ -1127,6 +1127,9 @@ type CallContext: build/call-context.d.ts#CallContext
 type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
 type ClientSpan: build/call-context.d.ts#ClientSpan
+DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
+type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
 HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
@@ -1145,6 +1148,7 @@ type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptio
 authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
+diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
@@ -1188,10 +1192,12 @@ LoopEvent: build/loop.d.ts#LoopEvent
 LoopOptions: build/loop.d.ts#LoopOptions
 LoopRecord: build/loop.d.ts#LoopRecord
 LoopState: build/loop.d.ts#LoopState
+NextRound: build/loop.d.ts#NextRound
 Round: build/loop.d.ts#Round
 RoundContext: build/loop.d.ts#RoundContext
 RoundDefer: build/loop.d.ts#RoundDefer
 RoundEnd: build/loop.d.ts#RoundEnd
+RoundFailure: build/loop.d.ts#RoundFailure
 RoundSkip: build/loop.d.ts#RoundSkip
 RoundStart: build/loop.d.ts#RoundStart
 Schedule: build/loop.d.ts#Schedule
@@ -1200,6 +1206,29 @@ pollSchedule: build/loop.d.ts#pollSchedule
 scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
+
+## ./diagnosis (build/diagnosis.d.ts): names
+
+Action: build/diagnosis.d.ts#Action
+ActionKind: build/diagnosis.d.ts#ActionKind
+DeclineReason: build/diagnosis.d.ts#DeclineReason
+Diagnosis: build/diagnosis.d.ts#Diagnosis
+DiagnosisOptions: build/diagnosis.d.ts#DiagnosisOptions
+DiagnosisPort: build/diagnosis.d.ts#DiagnosisPort
+DiagnosisRecord: build/diagnosis.d.ts#DiagnosisRecord
+Failure: build/diagnosis.d.ts#Failure
+LoopSource: build/diagnosis.d.ts#LoopSource
+PortCaseOptions: build/diagnosis.d.ts#PortCaseOptions
+PortOptions: build/diagnosis.d.ts#PortOptions
+ProbeBudget: build/diagnosis.d.ts#ProbeBudget
+Recovery: build/diagnosis.d.ts#Recovery
+Verdict: build/diagnosis.d.ts#Verdict
+diagnosed: build/diagnosis.d.ts#diagnosed
+diagnosis: build/diagnosis.d.ts#diagnosis
+nullPort: build/diagnosis.d.ts#nullPort
+portCases: build/diagnosis.d.ts#portCases
+portProblems: build/diagnosis.d.ts#portProblems
+verdictProblem: build/diagnosis.d.ts#verdictProblem
 
 ## ./handover (build/handover.d.ts): names
 
@@ -2523,6 +2552,169 @@ export interface Transport {
   readonly kind: "server" | "consumer" | "worker";
   readonly knobs: Readonly<Record<string, Extent>>;
 }
+
+### build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+export declare const DIAGNOSIS_BOUNDS: readonly number[];
+
+### build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
+export interface DiagnosisTelemetry {
+  readonly record: (record: DiagnosisRecord) => void;
+}
+
+### build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
+export interface DiagnosisTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/diagnosis-telemetry.d.ts#diagnosisTelemetry
+export declare const diagnosisTelemetry: (options?: DiagnosisTelemetryOptions) => DiagnosisTelemetry;
+
+### build/diagnosis.d.ts#Action
+export type Action = {
+  readonly kind: "retry";
+} | {
+  readonly kind: "back-off";
+  readonly least: Quantity;
+} | {
+  readonly kind: "change-path";
+  readonly prefer?: string | undefined;
+} | {
+  readonly kind: "change-copy";
+} | {
+  readonly kind: "wait-network";
+  readonly key: string;
+} | {
+  readonly kind: "stop";
+  readonly until: Quantity | null;
+} | {
+  readonly kind: "none";
+};
+
+### build/diagnosis.d.ts#ActionKind
+export type ActionKind = Action["kind"];
+
+### build/diagnosis.d.ts#DeclineReason
+export type DeclineReason = "floor" | "cannot-take" | "retry-spent" | "late" | "fault";
+
+### build/diagnosis.d.ts#Diagnosis
+export interface Diagnosis {
+  readonly park: number;
+  recover(failure: Failure, recovery: Recovery): Promise<DiagnosisRecord>;
+  close(): void;
+}
+
+### build/diagnosis.d.ts#DiagnosisOptions
+export interface DiagnosisOptions extends PortOptions {
+  readonly clock?: Clock | undefined;
+  readonly record?: ((record: DiagnosisRecord) => void) | undefined;
+}
+
+### build/diagnosis.d.ts#DiagnosisPort
+export interface DiagnosisPort {
+  key(failure: Failure): string;
+  diagnose(failure: Failure, budget: ProbeBudget): Promise<Verdict>;
+  recovered(key: string, budget: ProbeBudget): Promise<boolean>;
+}
+
+### build/diagnosis.d.ts#DiagnosisRecord
+export interface DiagnosisRecord {
+  readonly failure: Failure;
+  readonly key: string | null;
+  readonly verdict: Verdict;
+  readonly taken: ActionKind;
+  readonly reason: DeclineReason | null;
+  readonly droppedLabel: string | null;
+  readonly fault: string | null;
+  readonly shared: boolean;
+  readonly took: number;
+  readonly probes: number;
+}
+
+### build/diagnosis.d.ts#Failure
+export interface Failure {
+  readonly source: {
+    readonly kind: "check" | "call" | "connection";
+    readonly name: string;
+  };
+  readonly target: {
+    readonly scheme: string;
+    readonly host: string;
+    readonly port: number;
+  } | null;
+  readonly cause: string;
+  readonly code: string | null;
+  readonly timedOut: boolean;
+  readonly took: Quantity;
+  readonly sequence: number;
+  readonly scope: Scope;
+}
+
+### build/diagnosis.d.ts#LoopSource
+export interface LoopSource {
+  readonly kind: Failure["source"]["kind"];
+  readonly name: string;
+  readonly target?: Failure["target"] | undefined;
+  readonly transport?: Recovery | undefined;
+}
+
+### build/diagnosis.d.ts#PortCaseOptions
+export interface PortCaseOptions {
+  readonly clock?: Clock | undefined;
+  readonly within?: number | undefined;
+}
+
+### build/diagnosis.d.ts#PortOptions
+export interface PortOptions {
+  readonly floors: { readonly [K in Exclude<ActionKind, "none">]: number; };
+  readonly park: Quantity;
+  readonly budget: {
+    readonly time: Quantity;
+    readonly probes: number;
+    readonly bytes: number;
+  };
+}
+
+### build/diagnosis.d.ts#ProbeBudget
+export interface ProbeBudget {
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+  spend(bytes: number): boolean;
+}
+
+### build/diagnosis.d.ts#Recovery
+export interface Recovery {
+  readonly actions: readonly ActionKind[];
+  readonly labels?: readonly string[] | undefined;
+  take(action: Action): boolean;
+}
+
+### build/diagnosis.d.ts#Verdict
+export interface Verdict {
+  readonly cause: string;
+  readonly confidence: number;
+  readonly action: Action;
+  readonly until: number;
+  readonly facts: readonly string[];
+}
+
+### build/diagnosis.d.ts#diagnosed
+export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => ((failure: RoundFailure) => void);
+
+### build/diagnosis.d.ts#diagnosis
+export declare const diagnosis: (port: DiagnosisPort, options: DiagnosisOptions) => Diagnosis;
+
+### build/diagnosis.d.ts#nullPort
+export declare const nullPort: DiagnosisPort;
+
+### build/diagnosis.d.ts#portCases
+export declare const portCases: (make: () => DiagnosisPort, failures: readonly Failure[], options?: PortCaseOptions) => ContractCase[];
+
+### build/diagnosis.d.ts#portProblems
+export declare const portProblems: (options: PortOptions) => string[];
+
+### build/diagnosis.d.ts#verdictProblem
+export declare const verdictProblem: (value: unknown) => string | null;
 
 ### build/events.d.ts#LifecycleEvent
 export interface LifecycleEvent {
@@ -4996,6 +5188,7 @@ export interface LoopOptions {
   readonly clock?: Clock | undefined;
   readonly random?: (() => number) | undefined;
   readonly record?: ((record: LoopRecord) => void) | undefined;
+  readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 
@@ -5004,6 +5197,12 @@ export type LoopRecord = RoundStart | RoundEnd | RoundSkip | RoundDefer;
 
 ### build/loop.d.ts#LoopState
 export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "stopped";
+
+### build/loop.d.ts#NextRound
+export interface NextRound {
+  retry(): boolean;
+  hold(until: number): boolean;
+}
 
 ### build/loop.d.ts#Round
 export type Round = (context: RoundContext) => void | "more" | PromiseLike<void | "more">;
@@ -5042,6 +5241,14 @@ export interface RoundEnd {
   readonly timedOut: boolean;
   readonly blocked: boolean;
   readonly error: unknown;
+}
+
+### build/loop.d.ts#RoundFailure
+export interface RoundFailure {
+  readonly end: RoundEnd;
+  readonly scope: Scope;
+  readonly failures: number;
+  readonly next: NextRound | null;
 }
 
 ### build/loop.d.ts#RoundSkip

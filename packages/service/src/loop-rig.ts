@@ -7,7 +7,7 @@ import fc from "fast-check";
 import type { Backoff } from "./backoff.ts";
 import type { Clock } from "./clock.ts";
 import type { FakeClock } from "./fakes.ts";
-import type { Loop, LoopRecord, Round, RoundEnd, Schedule } from "./loop.ts";
+import type { Loop, LoopRecord, Round, RoundEnd, RoundFailure, Schedule } from "./loop.ts";
 import { loop } from "./loop.ts";
 import { fakeClock, seeded } from "./testing.ts";
 
@@ -97,6 +97,8 @@ export interface Rig {
 export interface RigOptions {
   readonly random?: () => number;
   readonly tap?: { readonly record: (record: LoopRecord) => void; readonly onTransition: (transition: Transition) => void };
+  /** This function makes the option `onFailure` of the loop on the clock of the rig. */
+  readonly onFailure?: (clock: Clock) => (failure: RoundFailure) => void;
 }
 
 export const rig = (schedule: Schedule, script: (round: number) => Script, options: RigOptions = {}): Rig => {
@@ -137,6 +139,7 @@ export const rig = (schedule: Schedule, script: (round: number) => Script, optio
     name: "l",
     clock,
     random: options.random ?? seeded(7),
+    onFailure: options.onFailure?.(fake),
     record: (record) => {
       records.push(record);
       options.tap?.record(record);
