@@ -5596,10 +5596,10 @@ The test: a fixture with a failed canary. The second cell keeps the old version.
 
 ### SYS-169 · Lab: the memory sum under lost, doubled and late messages
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -5610,6 +5610,16 @@ The lab runs on the VM tier of SYS-81: a host daemon, two VM daemons and a pool.
 - No VM starts in a slot that was given back.
 
 The test: the lab fails on a broker with no rule for silence, and it passes on a broker with that rule.
+
+The entry `@mark1russell7/harness/shares` is the lab on a virtual clock, with the three checks. The procedures `lab.shares.sweep`, `lab.shares.trace` and `lab.shares.check` operate it.
+
+The real broker is the pair of modules of the rooms in `mark1russell7/headroom`. The adapter `packages/cells/targets/headroom-rooms/rooms.ts` puts them in the lab. The workflow Shares reads their source at a pinned commit, and it operates 3,085 runs:
+
+- The broker breaks no check, and each job starts.
+- The same broker breaks the three checks when a box does not follow the rule of silence.
+- A box that applies an answer after the limit of its call breaks the check of silence.
+
+The policy that divides the memory is that of the lab, because the broker has no policy. The rest is a run with real daemons on the VM tier. It needs a policy in the host daemon, and a daemon that writes the trace `harness-shares/1`.
 
 ### SYS-170 · Lab: a link cut and a promote, one owner for each job id
 
