@@ -131,7 +131,7 @@ describe("a number of a copy", () => {
   it("tells where the runs operated: in the runs of CI, or on the lab machine", () => {
     const html = (of: StudyName): string => renderToStaticMarkup(createElement(Origin, { of }));
     expect(html("pg")).toContain(`the hosted runners of GitHub, in the run <span><a href="https://github.com/metrograph-labs/systems/actions/runs/${workflowRunsOf("pg")[0]}">`);
-    expect(html("calibration")).toBe(isFromCi("calibration") ? expect.stringContaining("the hosted runners of GitHub") : "one lab machine");
+    expect(html("calibration")).toMatch(isFromCi("calibration") ? /^the hosted runners of GitHub/u : /^one lab machine$/u);
   });
 
   it("leaves out a void run, because a page gives the counted runs", () => {
