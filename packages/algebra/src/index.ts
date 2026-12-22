@@ -55,6 +55,8 @@ export type { DqlSettings, DqlState, NicQueue, RingCompletion, RingOutcome, Ring
 export { DQL_MAX_LIMIT, IGB_RING, dqlCompleted, dqlFree, dqlQueued, dqlStart, ethernetWireTime, ringSchedule } from "./ring.ts";
 export type { Duplex, LineCode, LineCodeName, LinkEnd, LinkMode, LinkResult } from "./wire.ts";
 export { LIGHT, LINE_CODES, frameErrorChance, frameSymbols, negotiateLink, propagationTime } from "./wire.ts";
+export type { HostCosts, HostPath, HostPlaces, HostStep, PcieLink, ReceiveOutcome, ReceiveRing, ReceiveSchedule, ReceiveStepId, SendStepId } from "./host-path.ts";
+export { hostReceive, hostSend, pcieRate, pcieTime, receiveSchedule } from "./host-path.ts";
 export type { MemcgLevel, MemcgSleepBounds, MemcgThrottle, OomTask } from "./memcg.ts";
 export {
   memcgHighDelay,

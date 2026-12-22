@@ -10,7 +10,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { CATALOG } from "../atlas/catalog.ts";
 import type { Shape } from "../atlas/part.ts";
 import { LIFT, curveOf, insideOf, layoutOf, partOf, pointAt, stackOf, stateOf, trailOf, type Box, type Layout, type Point, type Scene, type SceneNode } from "../atlas/scene.ts";
-import { endOf, spansOf, tokensAt, totalsOf, type Pace, type Story } from "../atlas/story.ts";
+import { endOf, nodesOf, spansOf, tokensAt, totalsOf, type Pace, type Story } from "../atlas/story.ts";
 import { say } from "../model/lens.ts";
 import { usePlayer, type Player } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
@@ -126,7 +126,12 @@ export function SceneDrawing(props: {
   const tokens = story === null ? [] : tokensAt(story, props.pace, props.progress);
   const spans = story === null ? [] : spansOf(story, props.pace);
   // a mark lights when a token was at it
-  const lit = new Set(story === null ? [] : story.hops.flatMap((hop, index) => [...(props.progress >= spans[index]![0] ? [hop.from] : []), ...(props.progress >= spans[index]![1] ? [hop.to] : [])]));
+  const lit = new Set(story === null ? [] : story.hops.flatMap((hop, index) => {
+    const [start, end] = spans[index]!;
+    // the nodes of a hop light one after the other
+    const way = nodesOf(hop);
+    return way.filter((_, place) => props.progress >= start + ((end - start) * place) / (way.length - 1));
+  }));
   const height = stacked ? stack.height : layout.height;
   return (
     <svg className="at-scene" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={props.label}>
@@ -134,7 +139,7 @@ export function SceneDrawing(props: {
         ? stack.plates.map((plate) => (
             <g key={plate.level}>
               <polygon className="at-plate" points={polygon(plate.corners)} />
-              <text className="at-level" x={plate.corners[0]!.x + 8} y={plate.corners[0]!.y + 12}>
+              <text className="at-level" x={plate.corners[0]!.x} y={plate.corners[0]!.y - 5}>
                 {plate.title}
               </text>
             </g>
@@ -161,7 +166,10 @@ export function SceneDrawing(props: {
       {tokens.map(({ hop, index, share }) => {
         const box = layout.boxes.get(hop.from)!;
         const still = place({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
-        const { x, y } = hop.from === hop.to ? { x: still.x, y: still.y - lift } : pointAt(curve(hop.from, hop.to), share);
+        const way = nodesOf(hop);
+        // a hop with nodes between its ends goes along each link, with an equal part of its time
+        const link = Math.min(Math.floor(share * (way.length - 1)), way.length - 2);
+        const { x, y } = hop.from === hop.to ? { x: still.x, y: still.y - lift } : pointAt(curve(way[link]!, way[link + 1]!), share * (way.length - 1) - link);
         return (
           <circle key={index} className="at-token" data-token={hop.token} cx={x} cy={y} r={7}>
             <title>{hop.label}</title>

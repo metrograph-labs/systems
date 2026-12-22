@@ -14,6 +14,8 @@ export interface Hop {
   readonly token: TokenKind;
   readonly from: string;
   readonly to: string;
+  /** the nodes between the two, when the move has one time and more than one link */
+  readonly via?: readonly string[];
   readonly start: Quantity;
   readonly end: Quantity;
   /** one short sentence: what occurs */
@@ -47,14 +49,20 @@ export const inSequence = (steps: readonly Step[], from = 0): Hop[] => {
   });
 };
 
+/** This function gives the nodes of a hop in their sequence. Work in one part has one node two times. */
+export const nodesOf = (hop: Pick<Hop, "from" | "to" | "via">): string[] => [hop.from, ...(hop.via ?? []), hop.to];
+
 /** This function gives the problems of a story, as text. A problem is an unknown node, a move with no link, or a hop that goes back in time. */
 export const storyProblems = (story: Story, scene: Scene): string[] => {
   const nodes = new Set(scene.nodes.map((node) => node.id));
   const links = new Set(scene.links.flatMap((link) => [`${link.from} ${link.to}`, `${link.to} ${link.from}`]));
   return story.hops.flatMap((hop, index) => {
     const at = `${scene.id}, hop ${index + 1}`;
-    if (!nodes.has(hop.from) || !nodes.has(hop.to)) return [`${at}: the scene does not have ${nodes.has(hop.from) ? hop.to : hop.from}`];
-    if (hop.from !== hop.to && !links.has(`${hop.from} ${hop.to}`)) return [`${at}: no link joins ${hop.from} and ${hop.to}`];
+    const way = nodesOf(hop);
+    const unknown = way.find((node) => !nodes.has(node));
+    if (unknown !== undefined) return [`${at}: the scene does not have ${unknown}`];
+    const gap = way.slice(1).findIndex((node, step) => way[step] !== node && !links.has(`${way[step]} ${node}`));
+    if (gap >= 0) return [`${at}: no link joins ${way[gap]} and ${way[gap + 1]}`];
     return nanos(hop.end) < nanos(hop.start) ? [`${at}: the end is before the start`] : [];
   });
 };

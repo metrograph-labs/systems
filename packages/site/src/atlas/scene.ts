@@ -227,7 +227,8 @@ export const stackOf = (layout: Layout): Stack => {
   const deepest = Math.max(0, ...layout.bands.map((band) => band.h));
   const scale = layout.width / (layout.width + deepest * LEAN);
   const tops = new Map<LevelId, number>();
-  let top = LIFT;
+  // the title of a plate is above the plate, thus no mark covers it
+  let top = PLATE_GAP;
   for (const band of layout.bands) {
     tops.set(band.level, top);
     top += band.h * FLAT + PLATE_GAP;

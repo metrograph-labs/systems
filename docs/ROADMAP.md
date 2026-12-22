@@ -2896,11 +2896,11 @@ The bottom level of the atlas shows how a frame goes on a wire, and how each kin
 
 ### SYS-158 · The path in the host: the ALU, the caches, MMIO, DMA and the bus master
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-157
-- **Started:**
-- **Shipped:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
 - **Links:**
 
 This level shows how the data of a program goes from the memory to the NIC, and back.
@@ -2910,6 +2910,15 @@ This level shows how the data of a program goes from the memory to the NIC, and 
 - **One receive.** The steps go in the opposite direction. The NIC writes the frame into a buffer of the ring by DMA, and NAPI gives it to the stack.
 - **The knobs.** The knobs are the size of the ring, the coalescing of the interrupts, the affinity of each IRQ and the NUMA node of the NIC.
 - **The lanes.** A lane shows the time of each step, each copy of the data and each cross between two NUMA nodes.
+
+**What is here.** The page `atlas/host` of the docs site shows one send or one receive on a machine with two NUMA nodes. It also shows a train of frames in the receive ring.
+
+- The laws are in `@mark1russell7/algebra`: `pcieRate`, `pcieTime`, `hostSend`, `hostReceive` and `receiveSchedule`.
+- The knobs are the ring, the coalescing, the PCIe link and the node of the program, of the interrupt and of the card.
+- The chart shows each copy and each move between two nodes. A move through many parts goes along each link of the scene.
+- The page has the cgroup and the page cache too, thus the gauge has the concepts of the memory.
+
+**What is an assumption.** The costs of the machine are inputs. The page gives sample costs with that name, and no run measured them. A cell on a machine with a real card can give them later, as the cell of SYS-124 needs one.
 
 ### SYS-159 · The network stack of Linux: from the driver to the socket
 

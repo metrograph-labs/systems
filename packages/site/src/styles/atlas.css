@@ -268,3 +268,30 @@
 .at-support[data-support="below"] {
   color: var(--color-ink-muted);
 }
+
+.at-ring {
+  display: block;
+}
+
+.at-ring-frame {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.at-ring-irq {
+  stroke: var(--color-ink-muted);
+  stroke-dasharray: 3 3;
+}
+
+.at-ring-drop {
+  fill: none;
+  stroke: var(--color-mark);
+  stroke-width: 2;
+}
+
+.at-ring-tick {
+  fill: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}

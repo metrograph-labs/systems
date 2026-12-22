@@ -73,7 +73,6 @@ export const KNOWN_GAPS: Readonly<Record<string, string>> = {
     "SYN cookie",
   ]),
   ...because("concept", "The dataplanes of Kubernetes come with the virtual paths.", ["Cilium", "readiness probe", "kubelet", "EndpointSlice"]),
-  ...because("concept", "The page of the memory of a process shows it. The atlas gets the part with the path in the host.", ["cgroup", "page cache", "reclaim", "memory.high", "memory.max", "memory.pressure", "OOM killer", "oom_score_adj"]),
 };
 
 /** This function compares the gaps of the rows with a list of known gaps. */

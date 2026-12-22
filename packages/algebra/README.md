@@ -53,6 +53,10 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `propagationTime` gives the time of a signal on a cable, from its length and its velocity. A cable of 100 m at 0.68 of the speed of light takes 491 ns.
   - `frameErrorChance` gives the chance that the check of a frame fails, from the bit error rate.
   - `negotiateLink` gives the speed and the duplex of two ends on a twisted pair. An end that negotiates with an end fixed at 100 Mbit/s and full duplex gives a duplex mismatch.
+- **The path between a program and a network card.** The costs of a machine are inputs, thus the package has no default for them. A time is in nanoseconds.
+  - `pcieRate` gives the rate of a PCIe link, and `pcieTime` gives the time of a DMA transfer with its headers.
+  - `hostSend` and `hostReceive` give the steps of one frame: the copies, the DMA, the interrupt and each move between two NUMA nodes.
+  - `receiveSchedule` gives the interrupts of a train of frames, the time that each frame is done, and the drops at a full ring. The settings are `rx-usecs` and `rx-frames` of `ethtool`.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.

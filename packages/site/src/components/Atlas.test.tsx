@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
+import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
 import { withFault } from "../atlas/scene.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
+import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasStage, { HopTable, PartCard, SceneDrawing } from "./AtlasStage.tsx";
@@ -92,5 +94,33 @@ describe("the pages of the atlas", () => {
     const html = renderToStaticMarkup(<AtlasNics />);
     expect(count(html, '<th scope="row">')).toBe(12);
     expect(html).toContain("Device below");
+  });
+
+  it("show the path in the host, and the ring for a receive only", () => {
+    const send = renderToStaticMarkup(<AtlasHost />);
+    expect(send).toContain("How does the data of a program get to the card, and back?");
+    expect(send).not.toContain("What does the ring do");
+    const receive = renderToStaticMarkup(<AtlasHost start={{ direction: "receive", program: 1 }} />);
+    expect(receive).toContain("What does the ring do with a train of frames?");
+    expect(receive).toContain("Crosses between two NUMA nodes: 2.");
+    expect(renderToStaticMarkup(<AtlasMemory />)).toContain("above memory.high");
+  });
+
+  it("draw each frame of a train, with its drops and its interrupts", () => {
+    const schedule = trainOf({ ...HOST_DEFAULTS, usecs: 50, ring: 16, train: 48 });
+    const html = renderToStaticMarkup(<RingChart schedule={schedule} width={600} />);
+    const dropped = schedule.outcomes.filter((outcome) => outcome.kind === "dropped").length;
+    expect(dropped).toBeGreaterThan(0);
+    expect([count(html, 'class="at-ring-frame"'), count(html, 'class="at-ring-drop"'), count(html, 'class="at-ring-irq"')]).toEqual([48 - dropped, dropped, schedule.interrupts.length]);
+  });
+
+  it("move a token along each link of a hop with nodes between its ends", () => {
+    const { scene, story } = hostOf(HOST_DEFAULTS);
+    const doorbell = story.hops.findIndex((hop) => hop.to === "bar");
+    const at = (share: number): string => renderToStaticMarkup(<SceneDrawing scene={scene} story={story} pace="steps" progress={(doorbell + share) / story.hops.length} stacked={false} width={640} selected={null} select={() => undefined} label="" />);
+    const token = (html: string): string => /at-token"[^>]*cx="([\d.]+)" cy="([\d.]+)"/.exec(html)!.slice(1).join(" ");
+    expect(new Set([0.01, 0.49, 0.51, 0.99].map((share) => token(at(share)))).size).toBe(4);
+    // the root complex lights at one half of the hop
+    expect(count(at(0.51), 'data-lit="true"') - count(at(0.49), 'data-lit="true"')).toBe(1);
   });
 });
