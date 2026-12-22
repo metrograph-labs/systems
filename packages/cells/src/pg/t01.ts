@@ -31,7 +31,7 @@ export const PG_IMAGE = "postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74
 /**
  * This target is PostgreSQL as the child of a shell, with trust authentication. The entrypoint
  * first starts a server on a Unix socket only, to initialize the cluster. Thus the line of the TCP
- * listener tells that the real server serves. A `fin` fault kills all the postgres processes as one
+ * listener tells that the real server serves. A `fin` fault stops all the postgres processes as one
  * act (`killOf`), thus no backend tells its client that the postmaster died. A freeze stops them
  * with SIGSTOP (`program`).
  */

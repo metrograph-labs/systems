@@ -213,7 +213,7 @@ const firstAcks = (events: readonly ProbeEvent[], second: number | null): Map<nu
 /**
  * This function gives the reason that a drill cannot count the writes after its last backup, or null. The client writes
  * before the first backup, thus each backup of a restore holds writes. A last backup with no last write in its record is
- * thus a gap of the record: a cutoff of zero gives each accepted write as a write after the backup.
+ * thus a gap of the record. A cutoff of zero gives each accepted write as a write after the backup.
  */
 export const lastWriteVoidOf = (drill: Drill, run: Run): string | null => {
   const record = run.group?.drill;
