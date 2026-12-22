@@ -58,6 +58,8 @@ export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, Incom
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
+export type { AdmissionMetrics } from "./admission-metrics.ts";
+export { admissionMetrics, tracedAdmission } from "./admission-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
