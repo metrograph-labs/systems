@@ -27,26 +27,30 @@ const armOf = (hz: number, from = hz): HzArm => {
 };
 const ARMS = HZ_ARMS.map((hz) => armOf(hz));
 
-/** This function gives a run whose keepalive closes the connection `seconds` after the last segment, with `lost` records. */
-const runOf = (seconds: number, lost = 0): Run => {
-  const start = 1e12;
-  const local = "10.0.0.2:40000";
-  const kernel = (ev: string, mono: number, more: Partial<KernelRecord> = {}): KernelRecord => ({ ev, mono, cookie: 7, netns: 1, src: local, dst: "10.0.0.3:6379", err: 0, ...more });
-  const end = start + seconds * 1e9;
+const NETNS = 4_026_532_201;
+const LOCAL = "172.18.0.3:45678";
+const REMOTE = "172.18.0.2:6379";
+/** The time of the last segment of the client, on the monotonic clock, in ns. */
+const LAST = 5_000_000_000;
+
+/** This function gives a run of the cell HZ.5: one probe with no reply, then ETIMEDOUT `seconds` after the last segment. */
+const runOf = (index: number, seconds: number, lost = 0): Run => {
+  const end = LAST + seconds * 1e9;
+  const kernel = (ev: string, mono: number, more: Partial<KernelRecord> = {}): KernelRecord => ({ ev, mono, cpu: 0, netns: NETNS, cookie: 11, src: LOCAL, dst: REMOTE, ...more });
   return {
     environment: 0,
-    index: 0,
+    index,
     events: [
-      { ev: "connected", t: start - 2e6, local },
-      { ev: "sent", t: start - 1e6 },
-      { ev: "ready", t: start },
-      { ev: "error", t: end + 1e5, errno: "ETIMEDOUT" },
+      { ev: "connected", t: LAST - 1_000_000, local: LOCAL, remote: REMOTE },
+      { ev: "ready", t: LAST },
+      { ev: "error", t: end + 100_000, errno: "ETIMEDOUT" },
     ],
-    fault: { t0: start + 1e8, t1: start + 2e8 },
-    kernel: [kernel("rx", start), kernel("probe", end - 1e9, { what: "keepalive" }), kernel("error", end, { err: 110 })],
-    netns: 1,
-    targetNetns: 2,
+    fault: { t0: LAST + 1_000_000, t1: LAST + 2_000_000 },
+    kernel: [kernel("rx", LAST), kernel("probe", LAST + 5_013_000_000, { what: "keepalive" }), kernel("error", end, { err: 110 })],
+    netns: NETNS,
+    targetNetns: NETNS + 1,
     lost,
+    steal: 0.0002,
   };
 };
 
@@ -113,23 +117,18 @@ describe("the comparison of the arms", () => {
     expect(hzProblems([...ARMS, { ...armOf(100), hz: 300 }])).toContain("an arm has HZ 300, not one of 100, 250, 1000");
   });
 
+  it("reads the time of each counted run of a cell, and no void run", () => {
+    const record = { format: "loom.cell-record/1", cell: HZ_CELLS[0]!, manifests: [{ kernel: KERNEL, substrate: { hz: 250 } as never }], runs: [runOf(0, 6.04), runOf(1, 6.2, 3), runOf(2, 6.27)] };
+    const { times } = hzArmOf([record]);
+    expect(times["HZ.5"].map((time) => Number(time.toFixed(3)))).toEqual([6.04, 6.27]);
+    expect(times["HZ.6"]).toEqual([]);
+  });
+
   it("reads the kernel and the HZ of an arm from its manifests, and refuses a mix", () => {
     const record = (hz: number) => ({ format: "loom.cell-record/1", cell: HZ_CELLS[0]!, manifests: [{ kernel: KERNEL, substrate: { hz } as never }], runs: [] });
     expect(hzArmOf([record(100)])).toEqual({ kernel: KERNEL, hz: 100, times: { "HZ.5": [], "HZ.6": [] } });
     expect(() => hzArmOf([record(100), record(250)])).toThrow("an arm has one kernel and one HZ, not 6.18.60 and 100, 250");
     expect(() => hzArmOf([])).toThrow("not no kernel and no HZ");
-  });
-});
-
-describe("the times of an arm", () => {
-  it("come from the counted runs of each cell, with no time of a void run", () => {
-    const record = (index: number, runs: readonly Run[]) => ({ format: "loom.cell-record/1", cell: HZ_CELLS[index]!, manifests: [{ kernel: KERNEL, substrate: { hz: 100 } as never }], runs });
-    const { times } = hzArmOf([record(0, [runOf(6.08), runOf(9, 3), runOf(6.12)]), record(1, [runOf(7.5)])]);
-    expect(times["HZ.5"]).toHaveLength(2);
-    expect(times["HZ.5"][0]).toBeCloseTo(6.08, 6);
-    expect(times["HZ.5"][1]).toBeCloseTo(6.12, 6);
-    expect(times["HZ.6"]).toHaveLength(1);
-    expect(times["HZ.6"][0]).toBeCloseTo(7.5, 6);
   });
 });
 

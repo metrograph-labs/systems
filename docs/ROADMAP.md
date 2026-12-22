@@ -3727,7 +3727,7 @@ What is left:
 
 QEMU stops a VM with no flush. The cells ask which acknowledged writes each server loses, at each durability setting. A failed `fsync` follows, from a device that fails on request. The checker of S3 judges each history.
 
-The arm `e4` of `vm.yml` cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary. The first read of the power-off held each prediction.
+The arm `e4` of `vm.yml` cuts the power of its guest three times, and it fails the device of six servers two times. The servers are Redis with three settings of `appendfsync` and PostgreSQL with three settings of its commit. Each writer writes each key one time, thus a comparison of two sets judges the history, and no solver is necessary. The first reads of the power-off and of the failed fsync held each prediction.
 
 **What is left:** the same faults for etcd and MongoDB, and a power-off of one member of a replicated group. That fault needs a second guest.
 
