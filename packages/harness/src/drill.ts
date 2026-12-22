@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { valueIn } from "@mark1russell7/quantity";
-import type { Cell, Drill, DrillRoom, ProbeEvent, Run, RunBackup } from "./cell.ts";
+import type { Cell, Drill, DrillRoom, Run, RunBackup } from "./cell.ts";
 import type { GroupClient, Stamp } from "./group.ts";
 import { deadlineOf } from "./group.ts";
 import type { OplogTime } from "./recovery.ts";
@@ -42,6 +42,8 @@ import { STATUS_SCRIPT, STEADY, TAIL_MS, clockOffsetOf, droppedSoFar, initiateSc
 const VAULT = "/backup";
 /** This time is the longest wait for a server to answer, in ms. */
 const STARTS_WITHIN = 60_000;
+/** This time is the longest wait for the line of a write that a backup holds, in ms. */
+const LINE_WITHIN = 10_000;
 
 /**
  * This function waits until a check holds, or it stops the run after `within` ms. At the stop, the
@@ -77,10 +79,18 @@ const writableIn = async (lab: ReplicaSetLab): Promise<boolean> => {
   return false;
 };
 
-/** This function gives the time that the client sent a write. Zero is no write. */
-const writeOf = (events: readonly ProbeEvent[], n: number): RunBackup["last"] => {
-  const sent = n === 0 ? undefined : events.find((event) => event.ev === "sent" && Number(event["n"]) === n);
-  return sent === undefined ? null : { n, t: sent.t };
+/**
+ * This function gives the last write of a backup: its sequence number, and the time that the client sent it. Zero is no write.
+ *
+ * The lines of the client come as a stream, and a line can come after the backup that holds its write. Thus the function
+ * waits for the line of the write, for `within` ms at most. A write with no line is an error: with no last write, a run
+ * cannot tell which writes came after the backup.
+ */
+export const lastWriteOf = async (client: GroupClient, n: number, within: number = LINE_WITHIN): Promise<RunBackup["last"]> => {
+  if (n === 0) return null;
+  const sent = await waitFor(client, (event) => event.ev === "sent" && Number(event["n"]) === n, within);
+  if (sent === undefined) throw new Error(`a backup holds the write ${n}, and the client gave no line of that write in ${within} ms`);
+  return { n, t: sent.t };
 };
 
 /** This function gives the size of a folder of the backup host. */
@@ -114,7 +124,7 @@ const backupsOf = async (lab: ReplicaSetLab, drill: Drill, primary: string, writ
   if (oplog.last === null) throw new Error("the oplog of the dump has no entry");
   let highest = Math.max(oplog.highest ?? 0, held ?? 0);
   let from: OplogTime = oplog.last;
-  const backups: RunBackup[] = [{ kind: "dump", started, ended, last: writeOf(writer.events, highest), size: await sizeOf(lab, `${VAULT}/dump-0`) }];
+  const backups: RunBackup[] = [{ kind: "dump", started, ended, last: await lastWriteOf(writer, highest), size: await sizeOf(lab, `${VAULT}/dump-0`) }];
   const every = valueIn(drill.sliceEvery, "s") * 1_000;
   for (let slice = 1; slice <= drill.slices; slice += 1) {
     await sleep(Math.max(0, ended + slice * every - Date.now()));
@@ -125,7 +135,7 @@ const backupsOf = async (lab: ReplicaSetLab, drill: Drill, primary: string, writ
     const read = readOplog(await lab.vault(["bsondump", "--quiet", `${out}/local/oplog.rs.bson`]));
     highest = Math.max(highest, read.highest ?? 0);
     from = read.last ?? from;
-    backups.push({ kind: "slice", started: begun, ended: finished, last: writeOf(writer.events, highest), size: await sizeOf(lab, out) });
+    backups.push({ kind: "slice", started: begun, ended: finished, last: await lastWriteOf(writer, highest), size: await sizeOf(lab, out) });
   }
   return backups;
 };

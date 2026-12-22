@@ -3,7 +3,7 @@ import { quantity, valueIn } from "@mark1russell7/quantity";
 import type { Cell, ClusterStage, KernelRecord, ProbeEvent, ReplicaSetStage, Run, SentinelEvent, SentinelStage, Stage } from "./cell.ts";
 import { socketsOf } from "./driver.ts";
 import type { RecoveryMeasured } from "./recovery.ts";
-import { recoveryFindings, recoveryOf, roomVoidOf } from "./recovery.ts";
+import { lastWriteVoidOf, recoveryFindings, recoveryOf, roomVoidOf } from "./recovery.ts";
 import type { TimeFromFault } from "./verdict.ts";
 import { INJECT, commitVoid, noiseOf } from "./verdict.ts";
 
@@ -379,6 +379,9 @@ export const measureGroup = (cell: Cell, run: Run): GroupReading => {
   if (run.lost === null)
     return { ...silent, void: "the prober wrote no clock line after the run, so nothing says what it dropped", group: empty };
   if (run.lost > 0) return { ...silent, void: `the prober dropped ${run.lost} records`, group: empty };
+  // a restore with no last write of its last backup has no cutoff: a finding from it is not a loss of the store
+  const cutoff = cell.drill === undefined ? null : lastWriteVoidOf(cell.drill, run);
+  if (cutoff !== null) return { ...silent, void: cutoff, group: empty };
   const timeline = run.group?.timeline ?? [];
   const heal = run.heal ?? null;
   const lands = expected?.lands ?? "new";

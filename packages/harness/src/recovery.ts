@@ -192,7 +192,7 @@ export interface RecoveryMeasured {
   readonly excess: Quantity | null;
   /** These are the accepted writes that the store lost, below a write that it kept. A restore must leave none. */
   readonly holes: readonly number[];
-  /** This count is the number of accepted writes after the last write of the last backup, or null without a backup. */
+  /** This count is the number of accepted writes after the last write of the last backup. It is null without a backup, and null when the record has no last write. */
   readonly afterBackup: number | null;
   /** This flag tells if the tenants have the same data after the recovery, or null when that is not known. */
   readonly sameData: boolean | null;
@@ -210,6 +210,20 @@ const firstAcks = (events: readonly ProbeEvent[], second: number | null): Map<nu
   return acks;
 };
 
+/**
+ * This function gives the reason that a drill cannot count the writes after its last backup, or null. The client writes
+ * before the first backup, thus each backup of a restore holds writes. A last backup with no last write in its record is
+ * thus a gap of the record: a cutoff of zero gives each accepted write as a write after the backup.
+ */
+export const lastWriteVoidOf = (drill: Drill, run: Run): string | null => {
+  const record = run.group?.drill;
+  const newest = record?.backups.at(-1);
+  if (drill.recovery === "election" || record === undefined || newest === undefined || newest.last !== null) return null;
+  return firstAcks(run.events, record.second).size === 0
+    ? null
+    : `the record of the last backup (${newest.kind} ${record.backups.length - 1}) has no last write, thus nothing tells which writes came after it`;
+};
+
 /** This function gives the measurement of a drill, from its run. `t0` is the fault. */
 export const recoveryOf = (drill: Drill, run: Run, t0: number): RecoveryMeasured => {
   const record = run.group?.drill;
@@ -218,7 +232,7 @@ export const recoveryOf = (drill: Drill, run: Run, t0: number): RecoveryMeasured
   const acks = firstAcks(run.events, record.second);
   const accepted = [...acks.keys()].sort((a, b) => a - b);
   const cutoff = record.backups.at(-1)?.last?.n ?? 0;
-  const afterBackup = accepted.filter((n) => n > cutoff).length;
+  const afterBackup = lastWriteVoidOf(drill, run) === null ? accepted.filter((n) => n > cutoff).length : null;
   const holds = run.group?.holds ?? null;
   if (holds === null) return { rpo: null, excess: null, holes: [], afterBackup, sameData };
   const kept = new Set(holds);
