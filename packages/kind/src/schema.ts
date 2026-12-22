@@ -167,6 +167,7 @@ const manifest = z
       mode: z.string(),
       docker: z.string(),
       nodes: z.array(z.object({ name: z.string(), kubelet: z.string(), kernel: z.string(), runtime: z.string(), os: z.string() })),
+      k3s: z.object({ version: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).exactOptional(),
     }),
     images: z.record(z.string(), z.string()),
     builds: z.record(z.string(), buildRecord).optional(),

@@ -44,6 +44,8 @@ type CountBand: build/judge.chunk.d.ts#CountBand
 type Credentials: build/index.d.ts#Credentials
 type Cycle: build/judge.chunk.d.ts#Cycle
 DATAPLANES: build/judge.chunk.d.ts#DATAPLANES
+DISTRIBUTIONS: build/index.d.ts#DISTRIBUTIONS
+DISTRIBUTION_PARTS: build/index.d.ts#DISTRIBUTION_PARTS
 DNS_PORT: build/index.d.ts#DNS_PORT
 DOCUMENTED: build/index.d.ts#DOCUMENTED
 DRAIN_RULES: @mark1russell7/service/rules#DRAIN_RULES (external)
@@ -51,6 +53,11 @@ type Dataplane: build/judge.chunk.d.ts#Dataplane
 type Declaration: build/judge.chunk.d.ts#Declaration
 type Deleted: build/judge.chunk.d.ts#Deleted
 type DeletionWindow: build/index.d.ts#DeletionWindow
+type Distribution: build/index.d.ts#Distribution
+type DistributionPair: build/index.d.ts#DistributionPair
+type DistributionPart: build/index.d.ts#DistributionPart
+type DistributionReading: build/index.d.ts#DistributionReading
+type DistributionResult: build/index.d.ts#DistributionResult
 type DrainPlan: build/index.d.ts#DrainPlan
 type DrainPrediction: build/index.d.ts#DrainPrediction
 EDS_EVERY: build/index.d.ts#EDS_EVERY
@@ -70,6 +77,12 @@ ISTIOCTL: build/index.d.ts#ISTIOCTL
 ISTIO_IMAGES: build/index.d.ts#ISTIO_IMAGES
 ISTIO_VERSION: build/index.d.ts#ISTIO_VERSION
 type Judged: build/judge.chunk.d.ts#Judged
+K3S: build/index.d.ts#K3S
+K3S_API_PORT: build/index.d.ts#K3S_API_PORT
+K3S_IMAGES_FOLDER: build/index.d.ts#K3S_IMAGES_FOLDER
+K3S_START_SCRIPT: build/index.d.ts#K3S_START_SCRIPT
+K3S_TOKEN_VARIABLE: build/index.d.ts#K3S_TOKEN_VARIABLE
+type K3sFolders: build/index.d.ts#K3sFolders
 KEPT_KERNEL: build/index.d.ts#KEPT_KERNEL
 KIND: build/index.d.ts#KIND
 KIND_FAULT_OUTCOME: build/index.d.ts#KIND_FAULT_OUTCOME
@@ -269,12 +282,17 @@ clusterFilter: build/index.d.ts#clusterFilter
 clusterNameOf: build/index.d.ts#clusterNameOf
 compose: build/index.d.ts#compose
 createCluster: build/index.d.ts#createCluster
+createK3sCluster: build/index.d.ts#createK3sCluster
 cyclesOf: build/judge.chunk.d.ts#cyclesOf
 deletes: build/index.d.ts#deletes
 deletionOf: build/judge.chunk.d.ts#deletionOf
 deletionWindow: build/index.d.ts#deletionWindow
 deletionsOf: build/judge.chunk.d.ts#deletionsOf
 describeCell: build/index.d.ts#describeCell
+distributionPairs: build/index.d.ts#distributionPairs
+distributionProblems: build/index.d.ts#distributionProblems
+distributionReading: build/index.d.ts#distributionReading
+distributionTable: build/index.d.ts#distributionTable
 dnsCommands: build/index.d.ts#dnsCommands
 drainBand: build/judge.chunk.d.ts#drainBand
 drainOf: build/index.d.ts#drainOf
@@ -309,6 +327,10 @@ istioOperator: build/index.d.ts#istioOperator
 judge: build/judge.chunk.d.ts#judge
 judgeKind: build/judge.chunk.d.ts#judgeKind
 judgeReconnects: build/judge.chunk.d.ts#judgeReconnects
+k3sArguments: build/index.d.ts#k3sArguments
+k3sKubeconfig: build/index.d.ts#k3sKubeconfig
+k3sNodeArguments: build/index.d.ts#k3sNodeArguments
+k3sProblems: build/index.d.ts#k3sProblems
 keptKernel: build/index.d.ts#keptKernel
 kernelCounts: build/judge.chunk.d.ts#kernelCounts
 kindCellRecordSchema: build/judge.chunk.d.ts#kindCellRecordSchema
@@ -764,6 +786,12 @@ interface Credentials {
   readonly key: string;
 }
 
+### build/index.d.ts#DISTRIBUTIONS
+export declare const DISTRIBUTIONS: readonly Distribution[];
+
+### build/index.d.ts#DISTRIBUTION_PARTS
+export declare const DISTRIBUTION_PARTS: readonly DistributionPart[];
+
 ### build/index.d.ts#DNS_PORT
 export declare const DNS_PORT = 53;
 
@@ -775,6 +803,37 @@ interface DeletionWindow {
   readonly empty: boolean;
   readonly end: Band;
   readonly intake: Quantity;
+}
+
+### build/index.d.ts#Distribution
+type Distribution = "kind" | "k3s";
+
+### build/index.d.ts#DistributionPair
+interface DistributionPair {
+  readonly name: string;
+  readonly kind: DistributionResult | null;
+  readonly k3s: DistributionResult | null;
+  readonly reading: DistributionReading;
+}
+
+### build/index.d.ts#DistributionPart
+interface DistributionPart {
+  readonly part: string;
+  readonly kind: string;
+  readonly k3s: string;
+}
+
+### build/index.d.ts#DistributionReading
+type DistributionReading = "law" | "kind-only" | "k3s-only" | "neither" | "undecided";
+
+### build/index.d.ts#DistributionResult
+interface DistributionResult {
+  readonly name: string;
+  readonly decision: KindDecision;
+  readonly median: {
+    readonly value: number;
+    readonly unit: string;
+  } | null;
 }
 
 ### build/index.d.ts#DrainPlan
@@ -833,6 +892,27 @@ export declare const ISTIO_IMAGES: {
 
 ### build/index.d.ts#ISTIO_VERSION
 export declare const ISTIO_VERSION = "1.31.3";
+
+### build/index.d.ts#K3S
+export declare const K3S: Tool;
+
+### build/index.d.ts#K3S_API_PORT
+export declare const K3S_API_PORT = 6443;
+
+### build/index.d.ts#K3S_IMAGES_FOLDER
+export declare const K3S_IMAGES_FOLDER = "/lab-images";
+
+### build/index.d.ts#K3S_START_SCRIPT
+export declare const K3S_START_SCRIPT: string;
+
+### build/index.d.ts#K3S_TOKEN_VARIABLE
+export declare const K3S_TOKEN_VARIABLE = "K3S_TOKEN";
+
+### build/index.d.ts#K3sFolders
+interface K3sFolders {
+  readonly binary: string;
+  readonly images: string;
+}
 
 ### build/index.d.ts#KEPT_KERNEL
 export declare const KEPT_KERNEL: ReadonlySet<string>;
@@ -1184,6 +1264,7 @@ interface RunOptions {
   readonly work?: string;
   readonly code?: RecordCode | undefined;
   readonly bound?: number;
+  readonly distribution?: Distribution;
 }
 
 ### build/index.d.ts#SESSION
@@ -1283,7 +1364,7 @@ type Target = "server" | "redis" | "kube-proxy" | "broker" | "servers" | "client
 
 ### build/index.d.ts#Tool
 interface Tool {
-  readonly name: "kind" | "kubectl" | "istioctl" | "helm";
+  readonly name: "kind" | "kubectl" | "istioctl" | "helm" | "k3s";
   readonly version: string;
   readonly assets: Readonly<Record<string, {
     readonly url: string;
@@ -1409,6 +1490,9 @@ export declare const compose: (name: string, declaration: Declaration, parts?: P
 ### build/index.d.ts#createCluster
 export declare const createCluster: (scenario: KindScenario, dir: string) => Promise<Cluster>;
 
+### build/index.d.ts#createK3sCluster
+export declare const createK3sCluster: (scenario: KindScenario, dir: string) => Promise<Cluster>;
+
 ### build/index.d.ts#deletes
 export declare const deletes: (cell: KindCell) => boolean;
 
@@ -1417,6 +1501,18 @@ export declare const deletionWindow: (declaration: Declaration, preStop: Quantit
 
 ### build/index.d.ts#describeCell
 export declare const describeCell: (cell: KindCell) => ServiceDescription;
+
+### build/index.d.ts#distributionPairs
+export declare const distributionPairs: (kind: readonly DistributionResult[], k3s: readonly DistributionResult[]) => DistributionPair[];
+
+### build/index.d.ts#distributionProblems
+export declare const distributionProblems: (cell: Pick<KindCell, "mode" | "mesh" | "vip" | "pulsar" | "template" | "trigger">) => string[];
+
+### build/index.d.ts#distributionReading
+export declare const distributionReading: (kind: KindDecision, k3s: KindDecision) => DistributionReading;
+
+### build/index.d.ts#distributionTable
+export declare const distributionTable: (pairs: readonly DistributionPair[]) => string;
 
 ### build/index.d.ts#dnsCommands
 export declare const dnsCommands: (on: boolean) => string[][];
@@ -1488,6 +1584,18 @@ export declare const intakeAfter: (declaration: Declaration, preStop: Quantity) 
 
 ### build/index.d.ts#istioOperator
 export declare const istioOperator: (flavor: MeshFlavor, images: MeshImages) => Record<string, unknown>;
+
+### build/index.d.ts#k3sArguments
+export declare const k3sArguments: (s: KindScenario, node: string) => string[];
+
+### build/index.d.ts#k3sKubeconfig
+export declare const k3sKubeconfig: (text: string, server: string) => string;
+
+### build/index.d.ts#k3sNodeArguments
+export declare const k3sNodeArguments: (s: KindScenario, node: string, network: string, folders: K3sFolders) => string[];
+
+### build/index.d.ts#k3sProblems
+export declare const k3sProblems: (s: KindScenario) => string[];
 
 ### build/index.d.ts#keptKernel
 export declare const keptKernel: (record: Readonly<Record<string, unknown>>) => boolean;
@@ -1789,6 +1897,10 @@ interface ClusterManifest {
     readonly runtime: string;
     readonly os: string;
   }>;
+  readonly k3s?: {
+    readonly version: string;
+    readonly sha256: string;
+  };
 }
 
 ### build/judge.chunk.d.ts#CountBand

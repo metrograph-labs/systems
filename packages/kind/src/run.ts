@@ -14,6 +14,9 @@ import type { CiliumImages } from "./cilium.ts";
 import { CILIUM_IMAGES, CILIUM_VERSION, installCilium } from "./cilium.ts";
 import type { Cluster } from "./cluster.ts";
 import { command, createCluster } from "./cluster.ts";
+import type { Distribution } from "./distribution.ts";
+import { distributionProblems } from "./distribution.ts";
+import { createK3sCluster } from "./k3s-cluster.ts";
 import type { Step, Target } from "./faults.ts";
 import { NODE, POD, POD_LINK, VERSION, deletes as deletesAPod, dnsCommands, faultSpan, middleboxCommands, middleboxRemoval, placementOf, planOf, sysctlCommand } from "./faults.ts";
 import { labBuildRecord, labImage } from "./image.ts";
@@ -65,6 +68,8 @@ export interface RunOptions {
    * in that environment.
    */
   readonly bound?: number;
+  /** This distribution of Kubernetes makes the clusters. The default is kind. The function refuses a cell that k3s cannot hold. */
+  readonly distribution?: Distribution;
 }
 
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1072,6 +1077,9 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
   const environments = options.environments ?? 2;
   const factor = options.bound ?? BOUND_FACTOR;
   if (!(Number.isFinite(factor) && factor > 0)) throw new RangeError(`The bound of a cell is a factor of its estimate above 0, not ${factor}`);
+  const distribution = options.distribution ?? "kind";
+  const refused = distribution === "kind" ? [] : cells.flatMap((cell) => distributionProblems(cell).map((why) => `${cell.name}: ${why}`));
+  if (refused.length > 0) throw new Error(`k3s cannot hold each cell: ${refused.join("; ")}`);
   const image = await labImage();
   const labBuild = await labBuildRecord();
   const redisImage = await localPin(REDIS_IMAGE);
@@ -1133,11 +1141,11 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
       const s = scenario(clusterNameOf(group[0]!, env), group[0]!.mode, group[0]!.workers, undefined, zoned(group[0]!));
       const dir = join(options.work ?? join(tmpdir(), "systems-kind-work"), s.name);
       const mesh = group[0]!.mesh;
-      options.log(`cluster ${s.name}: ${s.dataplane}, ${s.workers} workers${mesh === undefined ? "" : `, Istio ${mesh.flavor}`}`);
+      options.log(`cluster ${s.name} of ${distribution}: ${s.dataplane}, ${s.workers} workers${mesh === undefined ? "" : `, Istio ${mesh.flavor}`}`);
       const parts: EnvironmentParts = { cluster: null, lab: null, loader: null, manifest: null, vip: null, ours: new Set() };
       /** This function makes the parts of the environment: the cluster, its installs, the lab and the loader. The first cell does it, within its bound. */
       const setUp = async (signal: AbortSignal, log: (line: string) => void): Promise<void> => {
-        const cluster = await createCluster(s, dir);
+        const cluster = await (distribution === "k3s" ? createK3sCluster : createCluster)(s, dir);
         parts.cluster = cluster;
         signal.throwIfAborted();
         // the CNI first: with no CNI, no pod of the lab can start

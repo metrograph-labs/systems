@@ -17,6 +17,24 @@ export type { Parts } from "./compose.ts";
 export { CONTROLLER, FLAG_CHECK, ROUTE, WATCHDOG, compose, sharedGate } from "./compose.ts";
 export type { ClusterHosts } from "./eds.ts";
 export { clusterFilter, hostsOf, outboundCluster } from "./eds.ts";
+export type { Distribution, DistributionPair, DistributionPart, DistributionReading, DistributionResult, K3sFolders } from "./distribution.ts";
+export {
+  DISTRIBUTIONS,
+  DISTRIBUTION_PARTS,
+  K3S_API_PORT,
+  K3S_IMAGES_FOLDER,
+  K3S_START_SCRIPT,
+  K3S_TOKEN_VARIABLE,
+  distributionPairs,
+  distributionProblems,
+  distributionReading,
+  distributionTable,
+  k3sArguments,
+  k3sKubeconfig,
+  k3sNodeArguments,
+  k3sProblems,
+} from "./distribution.ts";
+export { createK3sCluster } from "./k3s-cluster.ts";
 export type { FaultPlan, Step, Target } from "./faults.ts";
 export {
   CHANNEL_USE,
@@ -190,4 +208,4 @@ export {
   zoneOf,
 } from "./scenario.ts";
 export type { Tool } from "./tools.ts";
-export { HELM, ISTIOCTL, KIND, KUBECTL, cacheFolder, ensureTool, platformKey, sha256, tarEntry, toolPath } from "./tools.ts";
+export { HELM, ISTIOCTL, K3S, KIND, KUBECTL, cacheFolder, ensureTool, platformKey, sha256, tarEntry, toolPath } from "./tools.ts";
