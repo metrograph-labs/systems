@@ -187,7 +187,7 @@ importers:
         version: 0.12.0
       '@mark1russell7/template-cli':
         specifier: ^0.1.2
-        version: 0.1.16
+        version: 0.1.18
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -1884,8 +1884,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/template-cli@0.1.16':
-    resolution: {integrity: sha512-kb2xlT7NsnXQFHxumrcjdOQ9h2DF1B3EsgaTRj+Jhu065mUj2i6HbzvSY8wTjes6LdEY225PtOX47dZz970d2w==}
+  '@mark1russell7/template-cli@0.1.18':
+    resolution: {integrity: sha512-dFltiepqFAoaK5gOKtUM6ACQV35q0DL5qRcmSyAkDlT256IqGtrKWMYb2abwvWw1LiBCAUuZA8qiRlhxJMOUqg==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -5773,7 +5773,7 @@ snapshots:
       '@mark1russell7/files': 0.0.13
       typescript: 6.0.3
 
-  '@mark1russell7/template-cli@0.1.16':
+  '@mark1russell7/template-cli@0.1.18':
     dependencies:
       '@clack/prompts': 1.8.1
 
