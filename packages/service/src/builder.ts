@@ -15,6 +15,8 @@ import type {
   Transport,
 } from "./description.ts";
 import { FORMAT } from "./description.ts";
+import type { ServiceGraph } from "./graph.ts";
+import { graphOf } from "./graph.ts";
 import { realClock, unrefClock } from "./clock.ts";
 import type { Health, Runtime, StartOptions } from "./health.ts";
 import type { Limiter, LimiterSpec } from "./limiter/policy.ts";
@@ -126,6 +128,11 @@ export interface ServiceBuilder {
   profile(profile: Profile): ServiceBuilder;
   /** This method gives the service as data, and it starts nothing. */
   describe(): ServiceDescription;
+  /**
+   * This method gives the service as a list of nodes with edges, and it starts nothing. It has the same
+   * parts as `describe()`, and it refuses the same declarations.
+   */
+  graph(): ServiceGraph;
   /**
    * This method closes the composition, starts the health runtime, and gives it after one warm-up
    * sweep of each check. A part that joins after it starts tripped, and it makes the export
@@ -651,6 +658,9 @@ export const service = (name: string): ServiceBuilder => {
           ...(Object.keys(exitCodes).length === 0 ? {} : { exitCodes: { ...exitCodes } }),
         },
       };
+    },
+    graph() {
+      return graphOf(builder.describe());
     },
     start(options = {}) {
       // the start needs the whole graph: describe() is the check, and the runtime reads it

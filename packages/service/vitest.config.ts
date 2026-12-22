@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     coverage: { thresholds: floors },
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // each service that a test describes also converts to a graph and back, with no change
+    setupFiles: ["test/graph-gate.ts"],
   },
 });

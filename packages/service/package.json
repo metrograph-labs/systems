@@ -52,6 +52,7 @@
     "./otel": "./src/otel.ts",
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
+    "./graph": "./src/graph.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -241,6 +242,10 @@
       "./loop": {
         "types": "./build/loop.d.ts",
         "default": "./build/loop.js"
+      },
+      "./graph": {
+        "types": "./build/graph.d.ts",
+        "default": "./build/graph.js"
       },
       "./package.json": "./package.json"
     }
