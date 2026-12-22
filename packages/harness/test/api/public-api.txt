@@ -200,6 +200,7 @@ type LoadPrediction: build/cell.chunk.d.ts#LoadPrediction
 type LoadSpread: build/index.d.ts#LoadSpread
 type LoadStream: build/cell.chunk.d.ts#LoadStream
 type LoadVerdict: build/index.d.ts#LoadVerdict
+type LoadWindow: build/cell.chunk.d.ts#LoadWindow
 MEMBER_MARKS: build/index.d.ts#MEMBER_MARKS
 MONITOR_DOWN: build/index.d.ts#MONITOR_DOWN
 type Manifest: build/index.d.ts#Manifest
@@ -362,6 +363,7 @@ type VmLoss: build/index.d.ts#VmLoss
 type VmLossCase: build/index.d.ts#VmLossCase
 type VmPowerOff: build/index.d.ts#VmPowerOff
 type WallStamp: build/index.d.ts#WallStamp
+type WindowCount: build/index.d.ts#WindowCount
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
 amqpClientImage: build/index.d.ts#amqpClientImage
@@ -654,6 +656,40 @@ layerOf: build/layers.d.ts#layerOf
 limitsOf: build/layers.d.ts#limitsOf
 rigTermsOf: build/layers.d.ts#rigTermsOf
 
+## ./shares (build/shares.d.ts): names
+
+ChildBroker: build/shares.d.ts#ChildBroker
+DownFrame: build/shares.d.ts#DownFrame
+HostBroker: build/shares.d.ts#HostBroker
+MESSAGE_FAULTS: build/shares.d.ts#MESSAGE_FAULTS
+NO_FAULTS: build/shares.d.ts#NO_FAULTS
+SHARES_END: build/shares.d.ts#SHARES_END
+SHARES_JOBS: build/shares.d.ts#SHARES_JOBS
+SHARES_TOPOLOGY: build/shares.d.ts#SHARES_TOPOLOGY
+SHARES_TRACE_FORMAT: build/shares.d.ts#SHARES_TRACE_FORMAT
+SHARE_CHECKS: build/shares.d.ts#SHARE_CHECKS
+SHARE_RULES: build/shares.d.ts#SHARE_RULES
+ShareBrokers: build/shares.d.ts#ShareBrokers
+ShareCheck: build/shares.d.ts#ShareCheck
+ShareChild: build/shares.d.ts#ShareChild
+ShareEvent: build/shares.d.ts#ShareEvent
+ShareFinding: build/shares.d.ts#ShareFinding
+ShareJob: build/shares.d.ts#ShareJob
+ShareRule: build/shares.d.ts#ShareRule
+SharesRun: build/shares.d.ts#SharesRun
+SharesSweep: build/shares.d.ts#SharesSweep
+SharesSweepOptions: build/shares.d.ts#SharesSweepOptions
+SharesTopology: build/shares.d.ts#SharesTopology
+SharesTrace: build/shares.d.ts#SharesTrace
+UpFrame: build/shares.d.ts#UpFrame
+fairShares: build/shares.d.ts#fairShares
+messageChannel: build/shares.d.ts#messageChannel
+referenceBrokers: build/shares.d.ts#referenceBrokers
+sharesFindings: build/shares.d.ts#sharesFindings
+sharesPlans: build/shares.d.ts#sharesPlans
+sharesTrace: build/shares.d.ts#sharesTrace
+sweepShares: build/shares.d.ts#sweepShares
+
 ## Declarations
 
 ### build/cell.chunk.d.ts#BuildImage
@@ -692,6 +728,13 @@ interface Cell {
       readonly name: "mongodb";
       readonly set: string;
       readonly op?: "write" | "read-long";
+    } | {
+      readonly name: "mongodb-load";
+      readonly set: string;
+      readonly attempts: number;
+      readonly timeout: Quantity;
+      readonly capacity: number;
+      readonly documents: number;
     } | {
       readonly name: "pg";
       readonly query?: string;
@@ -762,7 +805,7 @@ interface Cell {
 }
 
 ### build/cell.chunk.d.ts#Client
-type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "pg" | "hikari" | "amqp" | "grpc" | "load";
+type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "mongodb-load" | "pg" | "hikari" | "amqp" | "grpc" | "load";
 
 ### build/cell.chunk.d.ts#ClientCapability
 type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
@@ -1168,6 +1211,7 @@ interface LoadPrediction {
   readonly lag: Quantity;
   readonly bands: readonly LoadBand[];
   readonly failures?: number;
+  readonly windows?: readonly LoadWindow[];
 }
 
 ### build/cell.chunk.d.ts#LoadStream
@@ -1176,6 +1220,17 @@ interface LoadStream {
   readonly plan: LoadPlan;
   readonly requests: readonly string[];
   readonly connections?: LoadConnections;
+}
+
+### build/cell.chunk.d.ts#LoadWindow
+interface LoadWindow {
+  readonly from: Quantity;
+  readonly to: Quantity;
+  readonly failures: {
+    readonly least: number;
+  } | {
+    readonly most: number;
+  };
 }
 
 ### build/cell.chunk.d.ts#MemoryLimits
@@ -2963,6 +3018,7 @@ interface LoadVerdict {
   readonly lag: LoadSpread | null;
   readonly bands: readonly string[];
   readonly failures?: string;
+  readonly windows?: readonly string[];
 }
 
 ### build/index.d.ts#MEMBER_MARKS
@@ -3429,6 +3485,7 @@ type RunEstimate = LoadMeasure & {
 ### build/index.d.ts#RunLoad
 type RunLoad = LoadMeasure & {
   readonly failed?: number;
+  readonly windows?: readonly WindowCount[];
 };
 
 ### build/index.d.ts#SCHEDULE_PATH
@@ -3753,6 +3810,12 @@ interface VmPowerOff {
 interface WallStamp {
   readonly wall0: number;
   readonly wall1: number;
+}
+
+### build/index.d.ts#WindowCount
+interface WindowCount {
+  readonly planned: number;
+  readonly failed: number;
 }
 
 ### build/index.d.ts#Writes
@@ -4104,7 +4167,7 @@ export declare const leafRouteAfter: (routes: readonly RunRoute[], leaf: string,
 export declare const leftAfter: (socket: readonly KernelRecord[], line: ProbeEvent) => Quantity | null;
 
 ### build/index.d.ts#loadOf
-export declare const loadOf: (events: readonly ProbeEvent[], plan: Schedule) => RunLoad | null;
+export declare const loadOf: (events: readonly ProbeEvent[], plan: Schedule, windows?: readonly LoadWindow[]) => RunLoad | null;
 
 ### build/index.d.ts#loadPlanOf
 export declare const loadPlanOf: (streams: readonly LoadStream[]) => {
@@ -4645,3 +4708,194 @@ export declare const imageSourceSchema: z.ZodType<ImageSource>;
 
 ### build/schema.d.ts#subjectSchema
 export declare const subjectSchema: z.ZodType<Subject>;
+
+### build/shares.d.ts#ChildBroker
+export interface ChildBroker {
+  receive(frame: DownFrame, at: number): void;
+  tick(at: number, used: number, want: number): readonly UpFrame[];
+  limit(): number;
+  room(): number;
+}
+
+### build/shares.d.ts#DownFrame
+export interface DownFrame {
+  readonly kind: "grow" | "shrink" | "keep";
+  readonly child: string;
+  readonly seq: number;
+  readonly limit: number;
+  readonly answers: number;
+}
+
+### build/shares.d.ts#HostBroker
+export interface HostBroker {
+  receive(frame: UpFrame, at: number): void;
+  tick(at: number): readonly DownFrame[];
+}
+
+### build/shares.d.ts#MESSAGE_FAULTS
+export declare const MESSAGE_FAULTS: readonly ["drop", "duplicate", "delay", "reorder"];
+
+### build/shares.d.ts#NO_FAULTS
+export declare const NO_FAULTS: FaultPlan;
+
+### build/shares.d.ts#SHARES_END
+export declare const SHARES_END = 12e4;
+
+### build/shares.d.ts#SHARES_JOBS
+export declare const SHARES_JOBS: readonly ShareJob[];
+
+### build/shares.d.ts#SHARES_TOPOLOGY
+export declare const SHARES_TOPOLOGY: SharesTopology;
+
+### build/shares.d.ts#SHARES_TRACE_FORMAT
+export declare const SHARES_TRACE_FORMAT = "harness-shares/1";
+
+### build/shares.d.ts#SHARE_CHECKS
+export declare const SHARE_CHECKS: readonly ["sum", "silence", "slot"];
+
+### build/shares.d.ts#SHARE_RULES
+export declare const SHARE_RULES: readonly ["silence", "fence", "answer", "booking", "reclaim"];
+
+### build/shares.d.ts#ShareBrokers
+export interface ShareBrokers {
+  host(topology: SharesTopology): HostBroker;
+  child(topology: SharesTopology, child: ShareChild): ChildBroker;
+}
+
+### build/shares.d.ts#ShareCheck
+export type ShareCheck = (typeof SHARE_CHECKS)[number];
+
+### build/shares.d.ts#ShareChild
+export interface ShareChild {
+  readonly name: string;
+  readonly kind: "daemon" | "pool";
+  readonly floor: number;
+  readonly most: number;
+  readonly slot?: number;
+}
+
+### build/shares.d.ts#ShareEvent
+export type ShareEvent = {
+  readonly at: number;
+  readonly ev: "limit";
+  readonly child: string;
+  readonly limit: number;
+} | {
+  readonly at: number;
+  readonly ev: "word";
+  readonly child: string;
+  readonly sent: number;
+  readonly limit: number;
+} | {
+  readonly at: number;
+  readonly ev: "start";
+  readonly child: string;
+  readonly job: number;
+  readonly memory: number;
+  readonly slot?: number;
+} | {
+  readonly at: number;
+  readonly ev: "end";
+  readonly child: string;
+  readonly job: number;
+};
+
+### build/shares.d.ts#ShareFinding
+export interface ShareFinding {
+  readonly check: ShareCheck;
+  readonly at: number;
+  readonly child: string;
+  readonly why: string;
+}
+
+### build/shares.d.ts#ShareJob
+export interface ShareJob {
+  readonly child: string;
+  readonly at: number;
+  readonly memory: number;
+  readonly ms: number;
+}
+
+### build/shares.d.ts#ShareRule
+export type ShareRule = (typeof SHARE_RULES)[number];
+
+### build/shares.d.ts#SharesRun
+export interface SharesRun {
+  readonly topology: SharesTopology;
+  readonly jobs: readonly ShareJob[];
+  readonly plan: FaultPlan;
+  readonly end: number;
+}
+
+### build/shares.d.ts#SharesSweep
+export interface SharesSweep {
+  readonly runs: number;
+  readonly broken: Readonly<Record<ShareCheck, number>>;
+  readonly stuck: number;
+  readonly first: {
+    readonly plan: FaultPlan;
+    readonly findings: readonly ShareFinding[];
+  } | null;
+}
+
+### build/shares.d.ts#SharesSweepOptions
+export interface SharesSweepOptions {
+  readonly late?: number;
+  readonly lost?: number;
+  readonly drawn?: number;
+  readonly seed?: string;
+}
+
+### build/shares.d.ts#SharesTopology
+export interface SharesTopology {
+  readonly host: string;
+  readonly memory: number;
+  readonly children: readonly ShareChild[];
+  readonly tick: number;
+  readonly silence: number;
+  readonly latency: number;
+}
+
+### build/shares.d.ts#SharesTrace
+export interface SharesTrace {
+  readonly format: typeof SHARES_TRACE_FORMAT;
+  readonly plan: FaultPlan;
+  readonly events: readonly ShareEvent[];
+  readonly frames: ReadonlyArray<Readonly<Record<Direction, number>>>;
+  readonly waiting: readonly number[];
+}
+
+### build/shares.d.ts#UpFrame
+export interface UpFrame {
+  readonly kind: "attach" | "report" | "shrink-done";
+  readonly child: string;
+  readonly seq: number;
+  readonly applied: number;
+  readonly limit: number;
+  readonly used: number;
+  readonly want: number;
+}
+
+### build/shares.d.ts#fairShares
+export declare const fairShares: (memory: number, children: ReadonlyArray<{
+  readonly floor: number;
+  readonly want: number;
+}>) => readonly number[];
+
+### build/shares.d.ts#messageChannel
+export declare const messageChannel: (plan: FaultPlan, latency: number) => ((connection: number, direction: Direction, frame: number, at: number) => readonly number[]);
+
+### build/shares.d.ts#referenceBrokers
+export declare const referenceBrokers: (broken?: readonly ShareRule[]) => ShareBrokers;
+
+### build/shares.d.ts#sharesFindings
+export declare const sharesFindings: (topology: SharesTopology, events: readonly ShareEvent[]) => readonly ShareFinding[];
+
+### build/shares.d.ts#sharesPlans
+export declare const sharesPlans: (frames: SharesTrace["frames"], options?: SharesSweepOptions) => readonly FaultPlan[];
+
+### build/shares.d.ts#sharesTrace
+export declare const sharesTrace: (brokers: ShareBrokers, { topology, jobs, plan, end }: SharesRun) => SharesTrace;
+
+### build/shares.d.ts#sweepShares
+export declare const sweepShares: (brokers: ShareBrokers, run: Omit<SharesRun, "plan">, options?: SharesSweepOptions) => SharesSweep;

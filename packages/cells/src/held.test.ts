@@ -145,6 +145,18 @@ describe("the injected fault on a load (SYS-93)", () => {
     expect(verdictOf(openLoop(prediction).prediction, loaded(loadOf(10)), s(0.001)).decision).toBe("holds");
     expect(faultedVerdict(openLoop(prediction), loaded(loadOf(10))).decision).toBe("fails");
   });
+
+  it("puts each window on the other side of its limit", () => {
+    const [from, to] = [ms(0), ms(100)];
+    const prediction: LoadPrediction = { lag: ms(50), bands: [], windows: [{ from, to, failures: { most: 0.05 } }, { from, to, failures: { least: 0.5 } }] };
+    const held = { ...loadOf(400), windows: [{ planned: 400, failed: 0 }, { planned: 400, failed: 400 }] };
+    const load = faultedLoad(prediction, held);
+    expect(load.windows).toEqual([{ planned: 400, failed: 400 }, { planned: 400, failed: 0 }]);
+    // the windows are the claim, thus the schedule stays
+    expect(load.lag).toEqual(held.lag);
+    expect(verdictOf(openLoop(prediction).prediction, loaded(held), s(0.001)).decision).toBe("holds");
+    expect(faultedVerdict(openLoop(prediction), loaded(held)).decision).toBe("fails");
+  });
 });
 
 describe("the power of a cell", () => {

@@ -176,6 +176,14 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     args.push("--max-s", String(Math.ceil(longest * 2 + 10)));
     return args;
   }
+  if (probe.driver?.name === "mongodb-load") {
+    // the open-loop client of the MongoDB driver: its schedule, its tries and the capacity that it calibrates
+    const { set, attempts, timeout, capacity, documents } = probe.driver;
+    if (probe.plan === undefined) throw new RangeError(`${cell.name}: the client mongodb-load needs probe.plan`);
+    args.push("--set", set, "--schedule", SCHEDULE_PATH, "--attempts", String(attempts), "--attempt-timeout-ms", String(valueIn(timeout, "ms")));
+    args.push("--capacity", String(capacity), "--documents", String(documents), "--max-s", String(Math.ceil(longest + 60)));
+    return args;
+  }
   if (probe.driver !== undefined) {
     // a driver sets its socket options from its own options: the keepAlive of ioredis
     args.push("--keepalive-ms", String(valueIn(probe.driver.keepAlive, "ms")));

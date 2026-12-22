@@ -88,6 +88,23 @@ The fault is a power-off of the agent: SIGKILL to its QEMU process. The kernel o
 
 A run that starts before the agent is Ready with no taint of the controller is void. A void arm does not pass. `K3S_TIER_FAULTS` names the fault of the gate, and the rig `systems.k3s` of `docs/rigs.json` names the same fault.
 
+## The lab of the memory shares
+
+The entry `@mark1russell7/harness/shares` asks if the brokers of a memory budget stay correct when their messages do not arrive in order. One host divides its memory between the daemons of two VMs and a pool of slots. The two sides agree only by messages.
+
+```ts no-run
+import { SHARES_END, SHARES_JOBS, SHARES_TOPOLOGY, referenceBrokers, sweepShares } from "@mark1russell7/harness/shares";
+
+const { broken, first } = sweepShares(referenceBrokers(), { topology: SHARES_TOPOLOGY, jobs: SHARES_JOBS, end: SHARES_END });
+```
+
+- **The faults.** A sweep loses, doubles and delays each message of a run, one message in each plan. Then it adds a long silence from each message, and seeded plans of `@mark1russell7/rigor-chaos` with many faults. The default is approximately 3000 plans.
+- **The checks.** `sharesFindings` reads a trace. `sum` keeps the sum of the limits within the memory. `silence` permits no growth without a new word of the host. `slot` permits no VM in a slot that the pool gave back.
+- **The brokers.** A pair of brokers is a `ShareBrokers`: one for the host, and one for each child. `referenceBrokers()` keeps five rules. `referenceBrokers(["silence"])` breaks one rule, and the lab must fail it. The tests hold that for each rule.
+- **The clock.** A run is on a virtual clock, thus the same inputs give the same trace. A lab of real daemons can write a trace of the same format (`harness-shares/1`).
+
+The procedures `lab.shares.sweep`, `lab.shares.trace` and `lab.shares.check` are in `packages/cells/src/shares.ts`, with their spans and metrics.
+
 ## The topologies
 
 A topology (`Topology`) is the chain of hops from the client to the target, as data. Each hop is on two networks, one for each side. Network j joins element j and element j + 1: the client is element 0, and the target is the last element.

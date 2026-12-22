@@ -394,3 +394,45 @@ describe("the estimate of the open loop of a closed-loop stream", () => {
     expect(estimateVerdict([undefined])).toBeUndefined();
   });
 });
+
+describe("the windows of a schedule", () => {
+  // 100 arrivals each second for 5 s, and each arrival from 2 s to 5 s fails
+  const windows = [
+    { from: quantity(0, "s"), to: quantity(2, "s"), failures: { most: 0.05 } },
+    { from: quantity(3, "s"), to: quantity(5, "s"), failures: { least: 0.5 } },
+  ] as const;
+  const prediction: LoadPrediction = { lag: quantity(50, "ms"), bands: [], windows };
+  const events = (failed: (planned: number) => "no reply" | 200 | 504) => [
+    line("scheduled", 0),
+    ...PLAN.times.flatMap((planned, i) => {
+      const status = failed(planned);
+      return [line("sent", planned, { i }), ...(status === "no reply" ? [] : [line("replied", planned + 1, { i, status })])];
+    }),
+  ];
+  const verdict = (loads: ReadonlyArray<ReturnType<typeof loadOf>>) => loadVerdict(prediction, loads.map((load, at) => ({ name: `run ${at}`, load: load ?? undefined })));
+  const down = loadOf(events((planned) => (planned < 2_000 ? 200 : 504)), PLAN, windows);
+  const up = loadOf(events(() => 200), PLAN, windows);
+
+  it("counts the failed arrivals of each window by their planned times", () => {
+    expect(down?.windows).toEqual([{ planned: 200, failed: 0 }, { planned: 200, failed: 200 }]);
+    expect(loadOf(events((planned) => (planned < 2_000 ? 200 : "no reply")), PLAN, windows)?.windows).toEqual(down?.windows);
+    expect(loadOf(events(() => 200), PLAN)).not.toHaveProperty("windows");
+  });
+
+  it("holds for a system that stays down after its trigger, and fails for a system that came back", () => {
+    expect(verdict([down, down])).toMatchObject({ holds: true, outside: [] });
+    const back = verdict([up, up]);
+    expect(back.holds).toBe(false);
+    expect(back.outside[0]).toEqual({ run: "run 0", why: "0 of 200 arrivals from 3 s to 5 s failed, wanted 50 % or more" });
+  });
+
+  it("names the one run that came back, though the pooled share keeps the limit", () => {
+    const mixed = verdict([down, down, down, up]);
+    expect(mixed.holds).toBe(false);
+    expect(mixed.outside.map((each) => each.run)).toEqual(["run 3"]);
+  });
+
+  it("fails for a run whose measure has no windows", () => {
+    expect(verdict([loadOf(events(() => 200), PLAN)]).outside).toContainEqual({ run: "run 0", why: "the window from 0 s to 2 s has no arrival" });
+  });
+});

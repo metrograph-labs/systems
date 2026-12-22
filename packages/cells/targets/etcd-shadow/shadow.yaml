@@ -1,0 +1,41 @@
+# The Shadow arm of the agreement test (SYS-89): one etcd and one client, on two hosts of Shadow v3.3.0.
+# The paths are the ones of arms.ts. A process gets no environment of the runner.
+general:
+  stop_time: 240s
+  # the replay: two runs with one seed must write the same lines
+  seed: 1
+  # a program that reads the clock in a loop and does no system call that blocks moves the time also
+  model_unblocked_syscall_latency: true
+
+network:
+  graph:
+    type: gml
+    inline: |
+      graph [
+        node [
+          id 0
+          host_bandwidth_down "1 Gbit"
+          host_bandwidth_up "1 Gbit"
+        ]
+        edge [
+          source 0
+          target 0
+          latency "1 ms"
+          packet_loss 0.0
+        ]
+      ]
+
+hosts:
+  server:
+    network_node_id: 0
+    processes:
+      - path: /tmp/etcd-shadow/etcd
+        args: --name server --data-dir data --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://server:2379
+        expected_final_state: running
+  client:
+    network_node_id: 0
+    processes:
+      - path: /usr/bin/python3
+        args: /tmp/etcd-shadow/leases.py http://server:2379 60
+        # a different start for each program, because Go takes its random seed from the time (shadow/shadow#2858)
+        start_time: 1s

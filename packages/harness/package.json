@@ -43,6 +43,7 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./layers": "./src/layers.ts",
+    "./shares": "./src/shares.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -68,6 +69,9 @@
     "image/node-http/client-undici.mjs",
     "image/mongo/Dockerfile",
     "image/mongo/client-mongo.mjs",
+    "image/mongo/load-mongo.mts",
+    "image/mongo/open-load.mts",
+    "image/mongo/sockets.mts",
     "image/mongo/stepdown-mongo.mjs",
     "image/mongo/package.json",
     "image/mongo/npm-lock.json",
@@ -163,6 +167,10 @@
       "./layers": {
         "types": "./build/layers.d.ts",
         "default": "./build/layers.js"
+      },
+      "./shares": {
+        "types": "./build/shares.d.ts",
+        "default": "./build/shares.js"
       },
       "./package.json": "./package.json"
     }

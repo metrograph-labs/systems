@@ -8,7 +8,8 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   // The schemas are an entry of their own: the root entry does not import zod.
   // The layers are an entry of their own: a page in a browser reads them, and they import no node: module.
-  entry: ["src/index.ts", "src/schema.ts", "src/layers.ts"],
+  // The lab of the memory shares is an entry of its own: a broker under test imports it with no Docker client.
+  entry: ["src/index.ts", "src/schema.ts", "src/layers.ts", "src/shares.ts"],
   outDir: "build",
   format: "esm",
   platform: "neutral",

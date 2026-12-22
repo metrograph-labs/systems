@@ -34,6 +34,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
+import { roleOf } from "./sockets.mts";
 
 const now = () => process.hrtime.bigint();
 const emit = (ev, fields = {}, at = now()) => process.stdout.write(`${JSON.stringify({ ev, t: Number(at), ...fields })}\n`);
@@ -70,12 +71,6 @@ clocks();
 setInterval(clocks, 1000).unref();
 
 // ---- each socket of the driver, by its role: the stack of the call that makes it names the caller
-const roleOf = (stack) => {
-  if (/measureRoundTripTime/.test(stack)) return "rtt";
-  if (/sdam[\\/]monitor\.js/.test(stack)) return "monitor";
-  if (/cmap[\\/]connection_pool\.js/.test(stack)) return "pool";
-  return "other";
-};
 let connected = null;
 const createConnection = net.createConnection;
 Error.stackTraceLimit = 50;

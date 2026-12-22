@@ -23,10 +23,10 @@ SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a sta
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. The first CI read of the five cells `MEM` waits for free CI slots, and the measured values of the page come from it.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
-- **SYS-75**, **SYS-87**, **SYS-102** and **SYS-103:** their cells wait for free CI slots.
+- **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
-- **S2** and **S3:** their items hold the work.
+- **S3:** its items hold the work. S2 is done.
 
 An item goes back to `in progress` when one of the three ships.
 
@@ -39,7 +39,7 @@ The program started again on 2026-11-02, after the pause of 2026-10-28. A gap th
    <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 3. **VIZ:** The site gets an interactive demo of the path of a request, from the process to the NIC. The packages of this repository run live in the browser.
 4. **S2:** CoreDNS (SYS-50), kube-vip (SYS-51), MetalLB (SYS-53) and Pulsar (SYS-56) are done. Do one intermediary in each context. Write the prediction before the dispatch.
-   - Pulsar ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)) is in progress. A crash of the owner of a topic tests the expiry of its session and the backoff of each producer. The first run fails its law, and the second run tests the corrected law.
+   - Pulsar ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)) is done. A crash of the owner of a topic tests the expiry of its session and the backoff of each producer. The first run failed its law, and the second run held the corrected law.
 5. **S3:** [The plan](S3.md) has the items SYS-58 to SYS-75. SYS-58 is the first cell. The Q17 line reuses the labs of S1, thus it comes first.
 6. **S7:** [The plan](S7.md) has the items SYS-76 to SYS-92. It starts after the open cells of S3, with SYS-76 and the first fabric, SYS-77.
 7. **The scale ladder:** [The items](#the-items-of-the-scale-ladder) are SYS-93 and SYS-94. SYS-94 starts beside the open cells of S3, and SYS-93 follows SYS-68.
@@ -85,11 +85,11 @@ H2 was the last system of the set, and its last cell held on 2026-10-25. Thus ea
 
 ### S2 · Intermediaries and Kubernetes
 
-- **Status:** later
+- **Status:** done
 - **Area:** program
 - **Depends on:** S1
 - **Started:** 2026-10-15
-- **Shipped:**
+- **Shipped:** 2026-11-04
 - **Links:** [The kind results](https://metrograph-labs.github.io/systems/results/kind/)
 
 kube-proxy in each mode, Cilium, Istio, kube-vip, CoreDNS, MetalLB and Pulsar, with drains and the lifecycle of a pod. kind checks each one.
@@ -104,11 +104,21 @@ CoreDNS is the next intermediary ([SYS-50](#sys-50--coredns-a-client-by-name-whe
 
 kube-vip is the intermediary after it ([SYS-51](#sys-51--kube-vip-callers-outside-the-cluster-when-the-holder-of-a-vip-is-gone)). Callers outside the cluster learn that the holder of a VIP is gone only at the first gratuitous ARP of the new holder. That comes one take of the Lease and up to one ARP tick after the fault. Kind run 41568679669 held the cell in each counted run, with takes 15.1 s to 19.3 s after the fault. Each take is in the band of the election law, but only 2 of 4 are in the naive band.
 
-MetalLB is the intermediary after kube-vip ([SYS-53](#sys-53--metallb-callers-outside-the-cluster-when-the-announcer-of-a-vip-is-gone)). Its speakers answer ARP for a VIP in user space, and memberlist finds a lost speaker. The law gives the new announcer 5 s to 7 s after the fault: one probe, its deadline and a suspicion timeout of 4 s. Two kind runs held the cell in each of 4 counted runs, and the clients saw the new announcer 5.1 s to 7.0 s after the fault. A tick with no probe of memberlist put two deaths past the band of the law. Pulsar is the next intermediary.
+MetalLB is the intermediary after kube-vip ([SYS-53](#sys-53--metallb-callers-outside-the-cluster-when-the-announcer-of-a-vip-is-gone)). Its speakers answer ARP for a VIP in user space, and memberlist finds a lost speaker. The law gives the new announcer 5 s to 7 s after the fault: one probe, its deadline and a suspicion timeout of 4 s. Two kind runs held the cell in each of 4 counted runs, and the clients saw the new announcer 5.1 s to 7.0 s after the fault. A tick with no probe of memberlist put two deaths past the band of the law.
+
+Pulsar is the last intermediary ([SYS-56](#sys-56--pulsar-producers-when-the-broker-that-owns-their-topic-is-gone)). It shipped on 2026-11-04, and it completes the set. The table gives the evidence for each part of S2.
+
+| Part | Evidence |
+| --- | --- |
+| kube-proxy in each mode, and the drains A, B and C | Kind run 40358038728: the 9 cells of T07 hold |
+| Cilium | Kind runs 40558968382 and 40643221421 |
+| Istio, sidecar and ambient | The 16 cells of T15 in kind runs 40181243549, 40202010754 and 40220699919: 14 hold and 2 are calibrations ([the results](https://metrograph-labs.github.io/systems/results/mesh/)) |
+| CoreDNS, kube-vip and MetalLB | SYS-50, SYS-51 and SYS-53 |
+| Pulsar | Kind runs 41748374742 and 41870080724 |
 
 ### S3 · Outcomes under failure and load
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** program
 - **Depends on:** S1
 - **Started:** 2026-11-03
@@ -120,6 +130,8 @@ Histories of operations and their checkers, load, exhaustion, retry storms and m
 S1 already records a history of writes for each group cell, thus S3 starts from a law for those counts. [SYS-58](#sys-58--valkey-the-accepted-writes-that-a-failover-loses) is the first cell. Its law predicts the writes that a Valkey failover loses, with `min-replicas-to-write` set. [The items of S3](#the-items-of-s3) give the order of the rest.
 
 The schedules of faults, of latency and of load come from `@mark1russell7/rigor-chaos`, the item R8 of the rigor repository. S3 keeps the laws, the cells and the checkers of histories. When a cell needs a schedule that the package does not have, the change goes to rigor.
+
+**What is left (2026-12-22).** The checkers of histories for etcd are in [#375](https://github.com/metrograph-labs/systems/pull/375). [SYS-69](#sys-69--the-border-of-a-stable-system) and [SYS-70](#sys-70--a-metastable-failure-on-mongodb) have their cells, and they wait for a first dispatch.
 
 ### S4 · The host, the NIC and the cloud
 
@@ -148,11 +160,33 @@ The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-
 
 Later, until S4 starts. Then the research of the cards comes first, and a hub ask gives Mark three options. Option 1 is an SR-IOV NIC in a box of Mark's. Option 2 is a cloud account with VMs. Option 3 is the two. The choice costs money, thus Mark makes it.
 
-The NIC part of S4 tests the virtual functions of SR-IOV, their failover, and a firmware upgrade of the card. The hosted runners of GitHub cannot test these. Their VM has no physical NIC, thus it cannot make virtual functions, fail them over or change firmware.
+The NIC part of S4 tests the virtual functions of SR-IOV, their failover, and a firmware upgrade of the card. The hosted runners of GitHub have no physical NIC. Thus they cannot test a real card or its firmware. The research below found one part that they can test: the virtual functions of an emulated card.
 
 A cloud account gives the managed load balancers and the real zones of S4. It does not give the NIC tests: the provider keeps the physical function and the firmware. Thus option (1) covers the NIC, option (2) covers the cloud, and the two are separate choices.
 
 The research for option (1) names cards that support SR-IOV and the failover of a virtual function under Linux. It also names the cards whose firmware a Linux tool can upgrade. It checks first if a box of yours already has such a card.
+
+**The research of 2026-12-22.** Each row cites the page that gives the fact. A cell with "not found" is an open point, not a "no".
+
+| Card | SR-IOV | Firmware by a Linux tool | Price |
+| --- | --- | --- | --- |
+| NVIDIA ConnectX-4 Lx (driver `mlx5`) | Yes, by the datasheet of the vendor. The driver has the parameters `enable_sriov` and `total_vfs` ([devlink mlx5](https://docs.kernel.org/networking/devlink/mlx5.html)). | Yes: [mstflint](https://github.com/Mellanox/mstflint) queries and burns the firmware of the cards of Mellanox | Used cards with two ports: about US$ 28 to 70 on one day of search |
+| Intel E810 (driver `ice`) | Yes ([devlink ice](https://docs.kernel.org/networking/devlink/ice.html)) | Yes: `devlink dev flash`, then `devlink dev reload` with `fw_activate` starts it | Not found |
+| Intel X710 (driver `i40e`) | Yes ([devlink i40e](https://docs.kernel.org/networking/devlink/i40e.html)) | Not found: the page of the driver names no flash | Not found |
+| Broadcom (driver `bnxt`) | The driver has the parameter `enable_sriov` ([devlink bnxt](https://docs.kernel.org/networking/devlink/bnxt.html)) | Not found: the page of the driver names no flash | Not found |
+
+- **The failover of a virtual function.** The module [`net_failover`](https://docs.kernel.org/networking/net_failover.html) of Linux joins a virtual function and a virtio NIC with the same MAC address. The virtual function is the primary device, and the virtio NIC is the standby.
+- **An emulated card.** QEMU emulates the Intel 82576 as [`igb`](https://www.qemu.org/docs/master/system/devices/igb.html), "to test SR-IOV networking without requiring physical hardware". It also composes an SR-IOV device from `virtio-net-pci` ([QEMU SR-IOV](https://www.qemu.org/docs/master/system/sriov.html)). QEMU accepts only a PCIe network device as the primary device of a [failover pair](https://www.qemu.org/docs/master/system/virtio-net-failover.html).
+- **The cloud.** The current EC2 types use SR-IOV for enhanced networking ([EC2 Nitro](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-nitro-instances.html)). The provider keeps the card. No page that the research read tells if a guest can make virtual functions.
+
+| Option | What it tests | What it does not test | Cost |
+| --- | --- | --- | --- |
+| 0. The emulated card in the VM tier | How Linux makes virtual functions, and the failover to the standby | The times of a real card, its faults and its firmware | None: public CI |
+| 1. One used card with SR-IOV | Option 0 on real silicon, and the upgrade of the firmware | The load balancers and the zones of a cloud | One buy, and a free PCIe slot |
+| 2. A cloud account | Managed load balancers and real zones | The physical function and the firmware | Each month, by use |
+| 3. Options 1 and 2 | The two parts | | The sum |
+
+The research adds option 0, and it recommends that option first. It costs no money, and its cells are the base of each cell of option 1. For option 1, the ConnectX-4 Lx has the best facts: SR-IOV, an open tool for its firmware and a low price. A buy and a cloud account stay the choice of Mark. A check of the NICs that a box already has is also open.
 
 ### S5 · Silicon
 
@@ -3141,12 +3175,12 @@ The queue holds `min(backlog, somaxconn) + 1` connections. A later SYN meets the
 
 ### SYS-103 · A declared listen backlog
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-63
 - **Started:** 2026-11-08
-- **Shipped:**
-- **Links:** [the result of SYS-63](#sys-63--the-accept-queue-its-count-and-what-a-client-sees), [the cells](../packages/cells/README.md#the-cells-of-the-accept-queue)
+- **Shipped:** 2026-11-16
+- **Links:** [run 43954861254](https://github.com/metrograph-labs/systems/actions/runs/43954861254), [#437](https://github.com/metrograph-labs/systems/pull/437), [the result of SYS-63](#sys-63--the-accept-queue-its-count-and-what-a-client-sees), [the cells](../packages/cells/README.md#the-cells-of-the-accept-queue)
 
 The HTTP transport of the service calls `server.listen` with the options of the caller, and it sets no backlog. The host of procedures gives only a port and a host. Thus each server gets the default of Node, 511, and `somaxconn` clamps it.
 
@@ -3157,6 +3191,8 @@ The first part is the knob. `httpTransport` reads the optional knob `server_list
 The second part is the test. The cells `AQ.1` to `AQ.7` operate the server of the native image, not a server of the service. Thus a new target (`packages/cells/targets/service-backlog/`) operates `httpTransport` of service 0.7.3 from npm with the knob. The cells `AQ.8` to `AQ.10` give it the backlogs of `AQ.1` to `AQ.3`. The main thread of the target blocks, thus Node accepts nothing. A worker serves the protocol of the native target, thus the client is the same. The host of procedures is in the client repository: a backlog option there is a request to that repository.
 
 **A finding of the design.** Node calls listen(2) with `backlog || 511` ([`lib/net.js` of Node 24.21.0, line 2325](https://github.com/nodejs/node/blob/v24.21.0/lib/net.js#L2325)). Thus the knob 0 of service 0.7.3 gives the kernel 511, not 0. `AQ.10` measures this limit, and [#437](https://github.com/metrograph-labs/systems/pull/437) refuses the knob 0.
+
+**The result.** Run 43954861254 of 2026-11-16 held `AQ.8`, `AQ.9` and `AQ.10` in each of their 4 counted runs. Thus a server of the service with a declared backlog gives the count of the law. A backlog option of the host of procedures stays a request to the client repository.
 
 ### SYS-64 · The port range: its count and its error
 
@@ -3377,14 +3413,33 @@ The code of the cells is on main. What is left is their first read, by hand, wit
 
 ### SYS-70 · A metastable failure on MongoDB
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-69
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [the cells](../packages/cells/src/mongo/metastable.ts), [the load client](../packages/harness/image/mongo/load-mongo.mjs)
 
 A sustaining retry loop keeps goodput low after the trigger stops. The cells scale the reproduction of OSDI 2022 to one runner with a CPU quota, and they use a horizon of 500 s.
+
+**The law.** The server divides C scans each second between the tries in it. Each request does up to k tries of T seconds, with no pause between them. While the server is down, L arrivals each second are `L · k` tries each second, and `L · k · T` tries share the CPU. Each try gets `C / (L · k)` of its scan before its client gives up. Thus the failure holds itself if and only if `L · k > C`. This is Theorem 2 with `wL = k` and `wC = 1`. T does not enter the border.
+
+**The capacity.** A runner has no known capacity. Thus the client scales the size of the scan before the schedule, until the server gives 5 scans each second within 10 %. A capacity that does not settle ends the run as a failure of its client.
+
+| Cell | Load | Tries of 3 s | `L · k / C` | Trigger | From 200 s to 500 s | Probability |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MS.loop` | 3 each second | 5 | 3 | 15 each second, from 60 s to 90 s | 50 % or more of the requests fail | 0.6 |
+| `MS.below` | 0.5 each second | 5 | 0.5 | The same | 5 % or less fail | 0.8 |
+| `MS.once` | 3 each second | 1 | 0.6 | The same | 5 % or less fail | 0.75 |
+| `MS.quiet` | 3 each second | 5 | 3 | None | 5 % or less fail | 0.75 |
+
+Each control changes one term of `MS.loop`. The model of the server and its clients gives the same four states, also with a capacity that is wrong by 15 %.
+
+**The risk of the prediction.** The model divides the CPU equally between the tries. MongoDB 9.0 has admission control, and a scan waits for a read ticket. A queue in front of the tickets can end some tries in time, thus `MS.loop` can come back.
+
+**The decision rule.** Each cell needs 4 counted runs. A cell with a void run gets one more dispatch, alone. Each window reads the pooled share of failed requests, and each run by itself. No limit changes after a result.
+
+**What is left.** The first dispatch in CI. No cell has a result yet.
 
 ### SYS-71 · Kafka: the writes at each `acks`
 
@@ -3748,14 +3803,30 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 
 ### SYS-89 · Shadow: an agreement test
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** 
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.ts)
 
 Shadow runs real binaries on its own TCP, thus it says nothing of Linux timers. Its use is an exact replay of application timers at scale. This item runs one etcd cell on Shadow and on E1. It records what agrees, and it decides what Shadow can claim.
+
+The cell is the end of a lease that no client renews, from [SYS-73](#sys-73--etcd-a-lock-holder-past-its-lease). Its time comes from the TTL and the expiry loop of etcd, thus no term of it is a term of a kernel. One etcd binary and one client operate in three arms: on the kernel of a runner, and two times on Shadow with one seed. Each arm has 60 leases.
+
+| Claim | It holds when | Probability |
+| --- | --- | --- |
+| `law` | Each lease asks for 1 s, gets 2 s and ends 2000 ms to 2830 ms after its grant, on each arm | 0.8 |
+| `timers` | The 95 % interval of the difference of the two median ends is in 250 ms, half of the expiry loop | 0.8 |
+| `replay` | The two arms of Shadow are the same, byte for byte | 0.75 |
+
+The time of a grant has no claim. A grant writes to a disk, and Shadow has no cost of a disk.
+
+**The decision rule.** The first run in which each arm does its 60 leases decides. A claim that does not hold leaves the table of [S7](S7.md). No limit changes after a result.
+
+**The limits of the arms.** Shadow puts a library into a program, thus etcd is a dynamic build with cgo. The build removes the keep-alive period from etcd, because Shadow does not have that socket option. The Linux arm uses the same binary. The Linux arm has no container: it is the kernel of E1 with no network of Docker.
+
+**What is left.** The first run in CI. The claims have no result yet.
 
 ### SYS-90 · A vendor router on E5
 
