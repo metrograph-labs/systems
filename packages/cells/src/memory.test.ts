@@ -36,7 +36,7 @@ const oomOf = (plan: string): MemoryOomPrediction => {
 };
 
 describe("the cells of the memory controller", () => {
-  it("comes before the jiffy cells and the egress cells at the end of the catalog, four counted runs and one cell at a time, on an idle client", () => {
+  it("comes before the HZ cells and the egress cells at the end of the catalog, four counted runs and one cell at a time, on an idle client", () => {
     expect(MEMORY_CELLS).toHaveLength(5);
     const after = [...HZ_CELLS, ...EGRESS_CELLS];
     expect(ALL.slice(-(MEMORY_CELLS.length + after.length), -after.length)).toEqual(MEMORY_CELLS);

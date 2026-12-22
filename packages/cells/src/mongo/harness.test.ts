@@ -26,6 +26,7 @@ import { CONFIRM_CELLS } from "../rabbit/confirms.ts";
 import { T11_RABBIT } from "../rabbit/t11.ts";
 import { LADDER_CELLS } from "../ladder.ts";
 import { EGRESS_CELLS } from "../egress.ts";
+import { HZ_CELLS } from "../hz.ts";
 import { MEMORY_CELLS } from "../memory.ts";
 import { OPEN_LOOP_CELLS } from "../open-loop.ts";
 import { BORDER_CELLS } from "../stability.ts";
