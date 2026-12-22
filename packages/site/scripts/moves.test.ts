@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
-import { copyOf, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf, turnsOf } from "./moves.ts";
+import { copyOf, isGlobbed, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf, turnsOf } from "./moves.ts";
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
 
@@ -146,6 +146,30 @@ describe("the move of the pages of a refresh", () => {
     expect(text("src/data/http-2026-10-17.json")).toBe('{"again":1}\n');
   });
 
+  it("moves a series that a source reads by a glob, with no edit of that source", () => {
+    const lib = 'export const STUDY = newest(import.meta.glob("../data/noise-*.json"));\n';
+    put("src/lib/noise.ts", lib);
+    put("src/content/docs/results/noise.mdx", 'These are the results of the noise cells, from <Day of="noise" />.\n\nThe run of 2026-10-17 had a fault.\n');
+    put("src/data/noise-2026-10-17.json", '{"cells":[{"name":"reset","verdict":{"decision":"holds"}}]}');
+    writeFileSync(join(copies, "noise-2026-11-11.json"), '{"cells":[{"name":"reset","verdict":{"decision":"fails"}}]}');
+    const page = "src/content/docs/results/noise.mdx";
+    const [move] = moveCopies(site, copies, { noise: page });
+    expect(move).toMatchObject({ from: "noise-2026-10-17.json", files: [], page, review: [`${page}:3: The run of 2026-10-17 had a fault.`] });
+    expect(move?.turns).toEqual([{ cell: "reset", from: "holds", to: "fails" }]);
+    expect(text("src/lib/noise.ts")).toBe(lib);
+    expect(existsSync(join(site, "src/data/noise-2026-11-11.json"))).toBe(true);
+  });
+
+  it("accepts the first copy of a series that a source reads by a glob", () => {
+    put("src/lib/noise.ts", 'import.meta.glob("../data/noise-*.json");\n');
+    writeFileSync(join(copies, "noise-2026-11-11.json"), '{"cells":[{"name":"reset","verdict":{"decision":"holds"}}]}');
+    const moves = moveCopies(site, copies, {});
+    expect(moves).toMatchObject([{ first: true, from: undefined, files: [], turns: [] }]);
+    expect(reportOf(moves)).toContain("| `noise-2026-11-11.json` | none, the first copy | 0 |");
+    // the glob of one series is not the glob of a series whose name ends the same
+    expect(isGlobbed(['glob("../data/white-noise-*.json")'], "noise")).toBe(false);
+  });
+
   it("refuses a copy that no page shows, before it writes a file", () => {
     writeFileSync(join(copies, "pg-2026-11-11.json"), "{}\n");
     expect(() => moveCopies(site, copies, PAGES)).toThrow(/No page shows the series pg/);
@@ -162,8 +186,7 @@ describe("the pages of the refresh in the site", () => {
     // the second series of the page of Kubernetes has no first sentence of its own
     expect(studies.filter((each) => pages[each.series] === undefined).map((each) => each.series)).toEqual(["s2-pulsar"]);
     for (const each of studies) {
-      const [current] = namedFiles(texts, each.series).slice(-1);
-      expect(current, each.series).toBeDefined();
+      expect(namedFiles(texts, each.series).length > 0 || isGlobbed(texts, each.series), each.series).toBe(true);
       const page = pages[each.series];
       if (page === undefined) continue;
       const first = readFileSync(join(SITE, page), "utf8")

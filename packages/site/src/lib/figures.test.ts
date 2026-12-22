@@ -3,15 +3,15 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CiRuns, Outcome, Read } from "../components/Figures.tsx";
-import { cellsOf, dayOf, numberAt, linuxOf, outcomeOf, readOf, seconds, STUDY_NAMES, workflowRunsOf, type Stat, type StudyName } from "./figures.ts";
+import { CiRuns, Origin, Outcome, Read } from "../components/Figures.tsx";
+import { cellsOf, dayOf, numberAt, isFromCi, linuxOf, outcomeOf, readOf, seconds, STUDY_NAMES, workflowRunsOf, type Stat, type StudyName } from "./figures.ts";
 import { fullNameOf, judgedOf } from "./study.ts";
 
 const pageText = (name: StudyName): string => readFileSync(fileURLToPath(new URL(`../content/docs/results/${name}.mdx`, import.meta.url)), "utf8");
 
 /** Each use of a component of Figures.tsx in a page: its name and its properties. */
 const usesOf = (text: string) =>
-  [...text.matchAll(/<(Read|Day|Kernel|Outcome|CiRuns) ([^>]*?) \/>/g)].map((use) => {
+  [...text.matchAll(/<(Read|Day|Kernel|Outcome|CiRuns|Origin) ([^>]*?) \/>/g)].map((use) => {
     const props = [...(use[2] ?? "").matchAll(/([\w-]+)=(?:"([^"]*)"|\{(\[[^}]*\])\})/g)].map(([, key, plain, list]) => [key, plain ?? (JSON.parse(list ?? "") as string[])] as const);
     return { component: use[1] ?? "", props: Object.fromEntries(props) as Readonly<Record<string, string | string[]>>, source: use[0] };
   });
@@ -22,6 +22,7 @@ const shown = ({ component, props }: ReturnType<typeof usesOf>[number]): string 
   if (component === "Read") return props["at"] === undefined ? readOf(of, props["cell"] ?? "", props["stat"] as Stat | undefined, props["field"] as string | undefined) : numberAt(of, props["at"] as string);
   if (component === "Day") return dayOf(of);
   if (component === "Kernel") return linuxOf(of);
+  if (component === "Origin") return renderToStaticMarkup(createElement(Origin, { of }));
   if (component === "CiRuns") return workflowRunsOf(of).join(", ");
   return outcomeOf(of, props["law"] as string | undefined).cells;
 };
@@ -61,7 +62,7 @@ function typedIn(name: StudyName, text: string): readonly string[] {
   return text.split("\n").flatMap((line) => {
     const found: string[] = [];
     if (/^These are the .*from \d{4}-/.test(line)) found.push(dayOf(name));
-    for (const run of workflowRunsOf(name)) if (line.includes(run)) found.push(run);
+    for (const run of isFromCi(name) ? workflowRunsOf(name) : []) if (line.includes(run)) found.push(run);
     for (const sentence of line.split(/(?<=\.)\s+/)) {
       if (HISTORY.test(sentence)) continue;
       found.push(...(/\b(?:[Oo]f|[Oo]f the|[Ee]ach of the) \d+ cells\b.*\bholds?\b/.exec(sentence)?.slice(0, 1) ?? []));
@@ -78,8 +79,8 @@ describe("the numbers of the pages", () => {
       expect(use.props["of"], use.source).toBe(name);
       expect(shown(use), use.source).not.toBe("");
     }
-    // the day, the kernel, the runs of CI and the outcome are in each page
-    expect(new Set(uses.map((use) => use.component))).toEqual(new Set(["Read", "Day", "Kernel", "Outcome", "CiRuns"]));
+    // the day, the kernel, the runs of CI and the outcome are in each page. The first runs of stage 0 have no run of CI
+    expect(new Set(uses.map((use) => use.component))).toEqual(new Set(["Read", "Day", "Kernel", "Outcome", name === "calibration" ? "Origin" : "CiRuns"]));
   });
 
   it.each(STUDY_NAMES)("%s has no typed number that its copy gives", (name) => {
@@ -125,6 +126,26 @@ describe("a number of a copy", () => {
     expect(renderToStaticMarkup(createElement(Read, { of: "pg", cell: "T01.defaults.122" }))).toBe(readOf("pg", "T01.defaults.122"));
     const [run] = workflowRunsOf("pg");
     expect(renderToStaticMarkup(createElement(CiRuns, { of: "pg" }))).toBe(`<span><a href="https://github.com/metrograph-labs/systems/actions/runs/${run}">${run}</a></span>`);
+  });
+
+  it("tells where the runs operated: in the runs of CI, or on the lab machine", () => {
+    const html = (of: StudyName): string => renderToStaticMarkup(createElement(Origin, { of }));
+    expect(html("pg")).toContain(`the hosted runners of GitHub, in the run <span><a href="https://github.com/metrograph-labs/systems/actions/runs/${workflowRunsOf("pg")[0]}">`);
+    expect(html("calibration")).toBe(isFromCi("calibration") ? expect.stringContaining("the hosted runners of GitHub") : "one lab machine");
+  });
+
+  it("leaves out a void run, because a page gives the counted runs", () => {
+    const [cell] = cellsOf("calibration");
+    const { runs } = cell as unknown as { readonly runs: { elapsed: number | null; void: string | null }[] };
+    const kept = { ...runs[0]! };
+    try {
+      Object.assign(runs[0]!, { elapsed: 99, void: "its keepalive timer ran 9 jiffies behind its wheel slot" });
+      expect(readOf("calibration", fullNameOf(cell!), "max")).not.toBe("99 s");
+      Object.assign(runs[0]!, { elapsed: 99, void: null });
+      expect(readOf("calibration", fullNameOf(cell!), "max")).toBe("99 s");
+    } finally {
+      Object.assign(runs[0]!, kept);
+    }
   });
 
   it("names each cell that fails after the outcome of the page", () => {

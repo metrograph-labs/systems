@@ -7,6 +7,7 @@ hero:
 ---
 
 import DetectionLab from "../../components/DetectionLab.tsx";
+import { DETECTION_RUNS } from "../../lib/detection-runs.ts";
 import HomeStamp from "../../components/HomeStamp.astro";
 import Findings, { Parts } from "../../components/Findings.tsx";
 import { Answers } from "../../components/Overview.tsx";
@@ -19,7 +20,7 @@ Linux 6.6 has default settings for each TCP timer. With these settings, the clie
 
 The lab below computes these times for your settings. Select a harness cell to see the runs that the harness measured. Change a setting to see the new prediction.
 
-<DetectionLab client:visible />
+<DetectionLab client:visible measured={DETECTION_RUNS} />
 
 <HomeStamp />
 

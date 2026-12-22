@@ -16,6 +16,7 @@ import { median } from "@mark1russell7/rigor-statistics";
 import type { Cell, Manifest, Measured, Run, Verdict } from "../../harness/src/index.ts";
 import { judge, NOISE } from "../../harness/src/index.ts";
 import { commitOf } from "./records.ts";
+import { timingOf } from "./timing.ts";
 
 const folders = process.argv.slice(2);
 if (folders.length === 0) {
@@ -191,6 +192,7 @@ const cells = CELLS.map((catalog) => {
     prediction: predictionOf(cell),
     verdict: verdictOf(cell, verdict),
     firstRun: first,
+    timers: timingOf(cell, record.runs),
     runs: measured.map((run) => ({
       environment: run.environment,
       outcome: outcomeOf(run),

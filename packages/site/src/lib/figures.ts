@@ -19,6 +19,7 @@ import sentinel from "../data/sentinel-2026-12-12.json";
 import t15 from "../data/t15-2026-12-18.json";
 import topologies from "../data/topologies-2026-12-12.json";
 import { count, duration } from "./format.ts";
+import { STAGE_0 } from "./stage0.ts";
 import { fullNameOf, judgedOf, type StudyCell } from "./study.ts";
 
 /** This is a copy of a study that a refresh writes again. */
@@ -32,10 +33,10 @@ interface Study {
 }
 
 /** The copies of the studies that a refresh writes again, by the name of their page. */
-const STUDIES = { faults, topologies, sentinel, http, mongodb, pg, rabbitmq, grpc, kind, mesh: t15, r3, "port-range": portRange } as unknown as Readonly<Record<StudyName, Study>>;
+const STUDIES = { faults, topologies, sentinel, http, mongodb, pg, rabbitmq, grpc, kind, mesh: t15, r3, "port-range": portRange, calibration: STAGE_0 } as unknown as Readonly<Record<StudyName, Study>>;
 
 /** The name of a page whose study a refresh writes again. */
-export type StudyName = "faults" | "topologies" | "sentinel" | "http" | "mongodb" | "pg" | "rabbitmq" | "grpc" | "kind" | "mesh" | "r3" | "port-range";
+export type StudyName = "faults" | "topologies" | "sentinel" | "http" | "mongodb" | "pg" | "rabbitmq" | "grpc" | "kind" | "mesh" | "r3" | "port-range" | "calibration";
 
 /** These are the names of the pages whose numbers come from their copy. */
 export const STUDY_NAMES = Object.keys(STUDIES) as readonly StudyName[];
@@ -71,10 +72,12 @@ const cellOf = (of: StudyName, key: string): StudyCell => {
 const at = (record: unknown, path: string): unknown =>
   path.split("/").reduce<unknown>((value, key) => (typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[key] : undefined), record);
 
-/** This function gives the values of the runs of a cell: the numbers, or the `field` of each run that is a record. */
+/** This function gives the values of the counted runs of a cell: the numbers, or the `field` of each run that is a record. */
 const valuesOf = (cell: StudyCell, field: string): readonly number[] =>
   (cell.runs ?? cell.result?.runs ?? cell.values ?? [])
     .flat()
+    // a copy that keeps its void runs gives the reason of each one
+    .filter((run) => typeof at(run, "void") !== "string")
     .map((run) => (typeof run === "number" ? run : at(run, field)))
     .filter((value) => typeof value === "number");
 
@@ -140,6 +143,9 @@ export const dayOf = (of: StudyName): string => studyOf(of).ranAt;
 
 /** This function gives each kernel of the runs of a page and its clock: "Linux 7.0, with HZ 1000". */
 export const linuxOf = (of: StudyName): string => `Linux ${studyOf(of).kernel.replace(/(\d+\.\d+)[\d.]*/g, "$1")}, with HZ ${studyOf(of).hz}`;
+
+/** This function tells if the runs of a page operated in CI. The first runs of stage 0 operated on one lab machine. */
+export const isFromCi = (of: StudyName): boolean => (studyOf(of).workflowRuns ?? []).length > 0;
 
 /** This function gives the ids of the runs of CI that gave the copy of a page. */
 export const workflowRunsOf = (of: StudyName): readonly string[] => {

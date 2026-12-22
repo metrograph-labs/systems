@@ -18,6 +18,8 @@ export interface Move {
   readonly copy: Copy;
   /** This is the old data file of the pages. It is undefined when a copy overwrites a file of the same name. */
   readonly from: string | undefined;
+  /** This flag tells that the copy is the first one of its series. */
+  readonly first?: true;
   /** These are the source files that name the new copy after the move, relative to the site. */
   readonly files: readonly string[];
   /** This is the page of the study, relative to the site, when its first sentence shows the new day. */
@@ -85,6 +87,18 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\
 /** A name in a source starts after a character that cannot be in a name, thus `ohttp-<day>.json` is not `http-<day>.json`. */
 const START = "(?<![\\w-])";
 
+/**
+ * This function tells if a source reads a series by a glob, `../data/<series>-*.json`, and takes the newest file. Then a new
+ * copy needs no edit of a source, and the first copy of the series has no old file.
+ */
+export const isGlobbed = (texts: readonly string[], series: string): boolean => {
+  const pattern = new RegExp(`${START}${escape(series)}-\\*\\.json`);
+  return texts.some((text) => pattern.test(text));
+};
+
+/** This function gives the data files of a series in a folder. */
+const filesOf = (data: string, series: string): string[] => readdirSync(data).filter((name) => DATED.test(name) && copyOf(name).series === series);
+
 /** This function gives the old data files of a series that the sources name, oldest first. */
 export function namedFiles(texts: readonly string[], series: string): string[] {
   const pattern = new RegExp(`${START}${escape(series)}-(\\d{4}-\\d{2}-\\d{2})\\.json`, "g");
@@ -105,7 +119,8 @@ const FIRST_SENTENCE = /^These are the (?:results|cells)\b.*, from (\d{4}-\d{2}-
  * This function moves each copy of the folder `copies` into the site. Each copy goes into `src/data`. Then each source
  * that names the newest older file of its series names the copy. `pages` gives the page of each series, relative to
  * the site, for example `src/content/docs/results/http.mdx`. Its first sentence gets the day of the copy, and each other
- * line with the old day goes to `review`. The cells with a different decision go to `turns`. A copy that no source names stops the move, because no page shows it.
+ * line with the old day goes to `review`. The cells with a different decision go to `turns`. A copy that no source names or
+ * finds by a glob stops the move, because no page shows it.
  */
 export function moveCopies(site: string, copies: string, pages: Readonly<Record<string, string>>): Move[] {
   const data = join(site, "src", "data");
@@ -114,17 +129,20 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
   for (const name of readdirSync(copies).filter((each) => each.endsWith(".json")).sort()) {
     const copy = copyOf(name);
     const texts = sources.map((path) => readFileSync(path, "utf8"));
-    const named = namedFiles(texts, copy.series);
+    const literal = namedFiles(texts, copy.series);
+    const globbed = literal.length === 0 && isGlobbed(texts, copy.series);
+    const named = globbed ? filesOf(data, copy.series).sort() : literal;
     const older = named.filter((each) => copyOf(each).date < copy.date);
-    if (older.length === 0 && !named.includes(name)) throw new Error(`No page shows the series ${copy.series}, thus the copy ${name} has no page.`);
+    const first = globbed && older.length === 0 && !named.includes(name);
+    if (older.length === 0 && !named.includes(name) && !first) throw new Error(`No page shows the series ${copy.series}, thus the copy ${name} has no page.`);
     const from = named.includes(name) ? undefined : older.at(-1);
-    const turns = turnsOf(readFileSync(join(data, from ?? name), "utf8"), readFileSync(join(copies, name), "utf8"));
+    const turns = first ? [] : turnsOf(readFileSync(join(data, from ?? name), "utf8"), readFileSync(join(copies, name), "utf8"));
     copyFileSync(join(copies, name), join(data, name));
     const files: string[] = [];
     const review: string[] = [];
     let page: string | undefined;
-    if (from !== undefined) {
-      const pattern = new RegExp(`${START}${escape(from)}`, "g");
+    if (from !== undefined || first) {
+      const pattern = new RegExp(`${START}${escape(from ?? name)}`, "g");
       sources.forEach((path, at) => {
         const text = texts[at] ?? "";
         const moved = text.replace(pattern, name);
@@ -132,7 +150,7 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
         writeFileSync(path, moved);
         files.push(relative(site, path).replaceAll("\\", "/"));
       });
-      const old = copyOf(from).date;
+      const old = from === undefined ? undefined : copyOf(from).date;
       const at = pages[copy.series];
       if (at === undefined) review.push(`the series ${copy.series} has no first sentence of its own: examine the text of each page that shows it`);
       else {
@@ -140,16 +158,17 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
         lines.forEach((line, index) => {
           const days = FIRST_SENTENCE.exec(line)?.[1];
           if (page === undefined && days?.startsWith("<")) page = at;
+          else if (old === undefined) return;
           else if (page === undefined && days !== undefined && days.split(/, | and /).at(-1) === old) {
             lines[index] = line.replace(`, from ${days}.`, `, from ${copy.date}.`);
             page = at;
           } else if (line.includes(old)) review.push(`${at}:${index + 1}: ${line.trim()}`);
         });
         if (page !== undefined) writeFileSync(join(site, at), lines.join("\n"));
-        else review.unshift(`${at}: no first sentence names ${old}, thus the page keeps its text`);
+        else review.unshift(`${at}: no first sentence names ${old ?? "a day"}, thus the page keeps its text`);
       }
     }
-    moves.push({ copy, from, files, page, review, turns });
+    moves.push({ copy, from, ...(first ? { first: true as const } : {}), files, page, review, turns });
   }
   return moves;
 }
@@ -173,7 +192,7 @@ export const pagesOf = (refreshes: readonly { readonly exporter: string; readonl
 /** This function writes the report of the moves in Markdown, for the body of the pull request. */
 export function reportOf(moves: readonly Move[]): string {
   const lines = ["| Copy | Old file | Changed sources |", "| --- | --- | --- |"];
-  for (const move of moves) lines.push(`| \`${move.copy.name}\` | ${move.from === undefined ? "the same name" : `\`${move.from}\``} | ${move.files.length} |`);
+  for (const move of moves) lines.push(`| \`${move.copy.name}\` | ${move.from === undefined ? (move.first === true ? "none, the first copy" : "the same name") : `\`${move.from}\``} | ${move.files.length} |`);
   const review = moves.flatMap((move) => move.review);
   if (review.length > 0) lines.push("", "These lines name the day of an old file. Examine each one against the new copy:", "", ...review.map((line) => `- ${line}`));
   const turns = moves.flatMap((move) => move.turns.map((turn) => `- ${move.copy.series}: \`${turn.cell}\`: ${turn.from ?? "no cell"} → ${turn.to ?? "no cell"}`));

@@ -2,6 +2,7 @@ import type { Cell, ClientImage, EgressPacketLaw, EgressPrediction } from "@mark
 import { describe, expect, it } from "vitest";
 import { ALL } from "./all.ts";
 import { EGRESS_CELLS, EGRESS_SPECS, lawsOf, qdiscWords, rateWords } from "./egress.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 
 const MS = 1_000_000;
 const s = (value: number) => ({ value, unit: "s" });
@@ -23,9 +24,9 @@ const outcomes = (packets: readonly EgressPacketLaw[]): string[] =>
   packets.map((packet) => (packet.kind === "sent" ? "sent" : `dropped at the ${packet.why}`));
 
 describe("the cells of the egress qdisc", () => {
-  it("joins the end of the catalog, four counted runs and one cell at a time, on an idle client with NET_ADMIN", () => {
+  it("comes before the cells of stage 0 at the end of the catalog, four counted runs and one cell at a time, on an idle client with NET_ADMIN", () => {
     expect(EGRESS_CELLS).toHaveLength(7);
-    expect(ALL.slice(-EGRESS_CELLS.length)).toEqual(EGRESS_CELLS);
+    expect(ALL.slice(-(EGRESS_CELLS.length + STAGE_0_CELLS.length), -STAGE_0_CELLS.length)).toEqual(EGRESS_CELLS);
     for (const cell of EGRESS_CELLS) {
       expect(cell.runs).toBe(4);
       expect(cell.concurrency).toBe(1);

@@ -11,15 +11,14 @@ const tally = (key: string) => {
 const sumOf = (value: (entry: (typeof LEDGER)[number]) => number): number => LEDGER.reduce((sum, entry) => sum + value(entry), 0);
 
 // A refresh changes the counts of the pages with a copy. Thus these tests compare two reads of the copy, and only the
-// pages of the lab machine have fixed numbers.
+// page of the lab machine has fixed numbers.
 describe("the ledger of the results", () => {
-  it("counts the cells of the two pages of the lab machine as their text gives them", () => {
-    expect(tally("calibration")).toEqual([6, 6, 0, 0, 0]);
+  it("counts the cells of the page of the lab machine as its text gives them", () => {
     expect(tally("cells")).toEqual([12, 12, 0, 0, 0]);
   });
 
   it("counts the cells and the runs of each page as the page shows them", () => {
-    expect([...STUDY_NAMES, "calibration", "cells"].sort()).toEqual(LEDGER.map((entry) => entry.key).sort());
+    expect([...STUDY_NAMES, "cells"].sort()).toEqual(LEDGER.map((entry) => entry.key).sort());
     for (const name of STUDY_NAMES) {
       const entry = entryOf(name);
       const outcome = outcomeOf(name);
@@ -46,6 +45,7 @@ describe("the ledger of the results", () => {
     expect(entryOf("kind").tags).toEqual(["T07", "T18"]);
     expect(entryOf("mesh").tags).toEqual(["T15"]);
     expect(entryOf("port-range").tags).toEqual(["PR"]);
+    expect(entryOf("calibration").tags).toEqual(["Stage 0"]);
   });
 
   it("adds the pages into one total", () => {
