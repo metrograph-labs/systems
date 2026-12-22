@@ -2772,7 +2772,7 @@ The page shipped on 2026-11-16 in #569. The measured values of part 3 of SYS-120
 
 ### SYS-123 · The memory of a process: a lens, its law and its cells
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119
 - **Started:** 2026-11-16
@@ -5250,7 +5250,7 @@ These assertions have no flip:
 
 ### SYS-101 · A 30-day limit for the studies of the site that depend on current code
 
-- **Status:** todo
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-99
 - **Started:** 2026-11-05
