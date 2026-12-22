@@ -9,6 +9,7 @@
 AWS_FROM: build/index.d.ts#AWS_FROM
 type AckSet: build/index.d.ts#AckSet
 type Agent: build/index.d.ts#Agent
+type BranchDocument: build/index.d.ts#BranchDocument
 type BuildImage: build/cell.chunk.d.ts#BuildImage
 type BuildRecord: build/index.d.ts#BuildRecord
 CELL_RECORD_FORMAT: build/index.d.ts#CELL_RECORD_FORMAT
@@ -96,8 +97,11 @@ FABRIC_TARGET: build/index.d.ts#FABRIC_TARGET
 FABRIC_TIER_BFD_TIMERS: build/index.d.ts#FABRIC_TIER_BFD_TIMERS
 FABRIC_TIER_FAULTS: build/index.d.ts#FABRIC_TIER_FAULTS
 FABRIC_TIER_TIMERS: build/index.d.ts#FABRIC_TIER_TIMERS
+FIRST_FLIGHT: build/index.d.ts#FIRST_FLIGHT
 FLOWS: build/index.d.ts#FLOWS
 FLOW_INTERVAL_MS: build/index.d.ts#FLOW_INTERVAL_MS
+FRAME_KINDS: build/index.d.ts#FRAME_KINDS
+FRAME_LIMIT: build/index.d.ts#FRAME_LIMIT
 FRR_IMAGE: build/index.d.ts#FRR_IMAGE
 type Fabric: build/cell.chunk.d.ts#Fabric
 type FabricArrival: build/index.d.ts#FabricArrival
@@ -126,6 +130,8 @@ type FaultSide: build/index.d.ts#FaultSide
 type FlowPath: build/index.d.ts#FlowPath
 type FlowReading: build/index.d.ts#FlowReading
 type FlowsReading: build/index.d.ts#FlowsReading
+type Frame: build/index.d.ts#Frame
+type FrameKind: build/index.d.ts#FrameKind
 GIVES_AWAY: build/index.d.ts#GIVES_AWAY
 type Group: build/cell.chunk.d.ts#Group
 type GroupClient: build/index.d.ts#GroupClient
@@ -224,6 +230,7 @@ type LoadSpread: build/index.d.ts#LoadSpread
 type LoadStream: build/cell.chunk.d.ts#LoadStream
 type LoadVerdict: build/index.d.ts#LoadVerdict
 type LoadWindow: build/cell.chunk.d.ts#LoadWindow
+type LogDocument: build/index.d.ts#LogDocument
 MEMBER_MARKS: build/index.d.ts#MEMBER_MARKS
 MONITOR_DOWN: build/index.d.ts#MONITOR_DOWN
 type Manifest: build/index.d.ts#Manifest
@@ -239,6 +246,12 @@ type MemoryStep: build/cell.chunk.d.ts#MemoryStep
 type MemoryStepReading: build/index.d.ts#MemoryStepReading
 type MemoryTaskReading: build/index.d.ts#MemoryTaskReading
 type MemoryThrottlePrediction: build/cell.chunk.d.ts#MemoryThrottlePrediction
+type MergeEvent: build/index.d.ts#MergeEvent
+type MergeLaw: build/index.d.ts#MergeLaw
+type MergePeer: build/index.d.ts#MergePeer
+type MergePeerOptions: build/index.d.ts#MergePeerOptions
+type MergePlan: build/index.d.ts#MergePlan
+type MergeTimers: build/index.d.ts#MergeTimers
 type MiddleboxEvent: build/cell.chunk.d.ts#MiddleboxEvent
 type MiddleboxExpectation: build/cell.chunk.d.ts#MiddleboxExpectation
 type MiddleboxForm: build/cell.chunk.d.ts#MiddleboxForm
@@ -471,6 +484,7 @@ drillOnce: build/index.d.ts#drillOnce
 drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
 dropOf: build/index.d.ts#dropOf
+encodeFrame: build/index.d.ts#encodeFrame
 endpointAfter: build/index.d.ts#endpointAfter
 envOf: build/index.d.ts#envOf
 environmentCounts: build/index.d.ts#environmentCounts
@@ -491,9 +505,11 @@ fabricStreamOf: build/index.d.ts#fabricStreamOf
 fieldOf: build/index.d.ts#fieldOf
 fieldsOf: build/index.d.ts#fieldsOf
 firstUnanswered: build/index.d.ts#firstUnanswered
+flightTrips: build/index.d.ts#flightTrips
 folderDigest: build/index.d.ts#folderDigest
 folderPackages: build/index.d.ts#folderPackages
 forwardDrops: build/index.d.ts#forwardDrops
+frameReader: build/index.d.ts#frameReader
 frrConf: build/index.d.ts#frrConf
 goHttpImage: build/index.d.ts#goHttpImage
 goVersions: build/index.d.ts#goVersions
@@ -555,6 +571,7 @@ loadOf: build/index.d.ts#loadOf
 loadPlanOf: build/index.d.ts#loadPlanOf
 loadVerdict: build/index.d.ts#loadVerdict
 locksOf: build/index.d.ts#locksOf
+logDocument: build/index.d.ts#logDocument
 logNameOf: build/index.d.ts#logNameOf
 logTimeOf: build/index.d.ts#logTimeOf
 manifestProblems: build/index.d.ts#manifestProblems
@@ -575,6 +592,7 @@ memberCommand: build/index.d.ts#memberCommand
 memberConfig: build/index.d.ts#memberConfig
 memberLineOf: build/index.d.ts#memberLineOf
 memoryStatOf: build/cell.chunk.d.ts#memoryStatOf
+mergeLaw: build/index.d.ts#mergeLaw
 mongoClientImage: build/index.d.ts#mongoClientImage
 monitorRoutes: build/index.d.ts#monitorRoutes
 monotonicAt: build/index.d.ts#monotonicAt
@@ -604,6 +622,7 @@ openGroupLab: build/index.d.ts#openGroupLab
 openKafkaLab: build/index.d.ts#openKafkaLab
 openLab: build/index.d.ts#openLab
 openLanLab: build/index.d.ts#openLanLab
+openMergePeer: build/index.d.ts#openMergePeer
 openPathLab: build/index.d.ts#openPathLab
 openReplicaSetLab: build/index.d.ts#openReplicaSetLab
 openSitesLab: build/index.d.ts#openSitesLab
@@ -2062,6 +2081,14 @@ interface Agent {
   stop(): Promise<void>;
 }
 
+### build/index.d.ts#BranchDocument
+interface BranchDocument {
+  version(): Uint8Array;
+  updateSince(version: Uint8Array): Uint8Array;
+  merge(update: Uint8Array): void;
+  digest(): string;
+}
+
 ### build/index.d.ts#BuildRecord
 interface BuildRecord {
   readonly tag: string;
@@ -2462,11 +2489,24 @@ export declare const FABRIC_TIER_FAULTS: readonly FabricFaultKind[];
 ### build/index.d.ts#FABRIC_TIER_TIMERS
 export declare const FABRIC_TIER_TIMERS: Fabric;
 
+### build/index.d.ts#FIRST_FLIGHT
+export declare const FIRST_FLIGHT: number;
+
 ### build/index.d.ts#FLOWS
 export declare const FLOWS = 128;
 
 ### build/index.d.ts#FLOW_INTERVAL_MS
 export declare const FLOW_INTERVAL_MS = 100;
+
+### build/index.d.ts#FRAME_KINDS
+export declare const FRAME_KINDS: {
+  readonly version: 1;
+  readonly update: 2;
+  readonly beat: 3;
+};
+
+### build/index.d.ts#FRAME_LIMIT
+export declare const FRAME_LIMIT: number;
 
 ### build/index.d.ts#FRR_IMAGE
 export declare const FRR_IMAGE = "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2";
@@ -2712,6 +2752,15 @@ interface FlowsReading {
   readonly flows: readonly FlowReading[];
   readonly redials: readonly RedialReading[];
 }
+
+### build/index.d.ts#Frame
+interface Frame {
+  readonly kind: FrameKind;
+  readonly body: Uint8Array;
+}
+
+### build/index.d.ts#FrameKind
+type FrameKind = keyof typeof FRAME_KINDS;
 
 ### build/index.d.ts#GIVES_AWAY
 export declare const GIVES_AWAY: RegExp;
@@ -3259,6 +3308,11 @@ interface LoadVerdict {
   readonly windows?: readonly string[];
 }
 
+### build/index.d.ts#LogDocument
+interface LogDocument extends BranchDocument {
+  append(line: string): void;
+}
+
 ### build/index.d.ts#MEMBER_MARKS
 export declare const MEMBER_MARKS: Readonly<Record<Exclude<ReplicaSetStage, "discovered" | "written-off" | "first-write">, MemberMark>>;
 
@@ -3417,6 +3471,60 @@ interface MemoryTaskReading {
   readonly name: string;
   readonly outcome: string;
   readonly signal: number | null;
+}
+
+### build/index.d.ts#MergeEvent
+interface MergeEvent {
+  readonly ev: "listen" | "open" | "sent" | "merged" | "close";
+  readonly t: number;
+  readonly bytes?: number;
+  readonly ms?: number;
+  readonly digest?: string;
+  readonly why?: string;
+}
+
+### build/index.d.ts#MergeLaw
+type MergeLaw = Readonly<Record<"a" | "b", {
+  readonly least: number;
+  readonly most: number;
+}>>;
+
+### build/index.d.ts#MergePeer
+interface MergePeer {
+  readonly port: number | null;
+  push(): void;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#MergePeerOptions
+interface MergePeerOptions {
+  readonly document: BranchDocument;
+  readonly at: {
+    readonly listen: number;
+    readonly host?: string;
+  } | {
+    readonly connect: number;
+    readonly host: string;
+  };
+  readonly timers: MergeTimers;
+  readonly emit: (event: MergeEvent) => void;
+}
+
+### build/index.d.ts#MergePlan
+interface MergePlan {
+  readonly trip: number;
+  readonly connectMs: number;
+  readonly retryMs: number;
+  readonly sent: Readonly<Record<"a" | "b", number>>;
+  readonly merge: Readonly<Record<"a" | "b", number>>;
+}
+
+### build/index.d.ts#MergeTimers
+interface MergeTimers {
+  readonly connectMs: number;
+  readonly retryMs: number;
+  readonly beatMs: number;
+  readonly silenceMs: number;
 }
 
 ### build/index.d.ts#NODE_MARKS
@@ -4403,6 +4511,9 @@ export declare const dropFinding: (expected: "frame" | "close", drop: ProgramEve
 ### build/index.d.ts#dropOf
 export declare const dropOf: (lines: readonly ProbeEvent[], socket: readonly KernelRecord[], local: unknown, delta?: Quantity) => ProgramEvent | undefined;
 
+### build/index.d.ts#encodeFrame
+export declare const encodeFrame: ({ kind, body }: Frame) => Uint8Array;
+
 ### build/index.d.ts#endpointAfter
 export declare const endpointAfter: (hops: readonly Pick<Hop, "kind">[], element: number) => number;
 
@@ -4463,6 +4574,9 @@ export declare const fieldsOf: (text: string) => Array<Record<string, string>>;
 ### build/index.d.ts#firstUnanswered
 export declare const firstUnanswered: (pings: readonly ProgramEvent[], socket: readonly KernelRecord[], until?: number) => ProgramEvent | undefined;
 
+### build/index.d.ts#flightTrips
+export declare const flightTrips: (bytes: number) => number;
+
 ### build/index.d.ts#folderDigest
 export declare const folderDigest: (folder: string) => string;
 
@@ -4471,6 +4585,9 @@ export declare const folderPackages: (folder: string) => Readonly<Record<string,
 
 ### build/index.d.ts#forwardDrops
 export declare const forwardDrops: (text: string) => number | null;
+
+### build/index.d.ts#frameReader
+export declare const frameReader: () => ((chunk: Uint8Array) => Frame[]);
 
 ### build/index.d.ts#frrConf
 export declare const frrConf: (router: Router, fabric: Fabric) => string;
@@ -4655,6 +4772,9 @@ export declare const loadVerdict: (prediction: LoadPrediction, runs: ReadonlyArr
 ### build/index.d.ts#locksOf
 export declare const locksOf: (files: readonly ContextFile[]) => Record<string, string>;
 
+### build/index.d.ts#logDocument
+export declare const logDocument: (author: string) => LogDocument;
+
 ### build/index.d.ts#logNameOf
 export declare const logNameOf: (queue: string) => string;
 
@@ -4713,6 +4833,9 @@ export declare const memberConfig: (group: Group, primary: string | null) => str
 
 ### build/index.d.ts#memberLineOf
 export declare const memberLineOf: (member: string, text: string) => MemberLine | null;
+
+### build/index.d.ts#mergeLaw
+export declare const mergeLaw: (plan: MergePlan) => MergeLaw;
 
 ### build/index.d.ts#mongoClientImage
 export declare const mongoClientImage: () => Promise<string>;
@@ -4801,6 +4924,9 @@ export declare const openLab: (target: Target, kind?: Client | ClientImage, topo
 
 ### build/index.d.ts#openLanLab
 export declare const openLanLab: (options: LanLabOptions) => Promise<LanLab>;
+
+### build/index.d.ts#openMergePeer
+export declare const openMergePeer: ({ document, at, timers, emit }: MergePeerOptions) => Promise<MergePeer>;
 
 ### build/index.d.ts#openPathLab
 export declare const openPathLab: (options: {

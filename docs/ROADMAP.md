@@ -3832,14 +3832,18 @@ The work has two slices:
 
 ### SYS-88 · Loro: a merge after a long partition
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-80
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 Loro is a CRDT library with no transport. Its claim is a fast merge of long branches. A cell can measure the merge after a partition between sites, with a harness of its own for the transport.
+
+The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts`), and the document is a parameter of it. At a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. The function `mergeLaw` gives the time from the heal to two equal documents. The document `logDocument` does almost no work in a merge, thus a run with it measures the transport alone. Tests over the loopback cut the route, also in the middle of an update.
+
+Three parts stay. The first is the adapter of Loro, with the package `loro-crdt` pinned in the lockfile. The second is a peer in the sites `a` and `b` of the sites lab, with a fault that also cuts the route through `c`. The third is the read of the law: first with the control, then with branches of 1,000, 10,000 and 100,000 edits.
 
 ### SYS-89 · Shadow: an agreement test
 

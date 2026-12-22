@@ -761,6 +761,29 @@ The time of a write is the round trip to the last replica whose reply it needs (
 - **The memory.** The record holds the memory of the host with the whole lab open. The gate is 12 GB, thus the lab fits a runner of 16 GB.
 - **The self-test** has the control and the two faults. The workflow `fabric.yml` starts it. The record is `harness-sites/1`.
 
+## A merge after a partition
+
+A CRDT library has no transport. Thus the harness has one for the test of a merge between two sites, and the document is a parameter (`merge.ts`, `merge-peer.ts`).
+
+```ts
+import { logDocument, mergeLaw, openMergePeer } from "@mark1russell7/harness";
+
+const timers = { connectMs: 1_000, retryMs: 200, beatMs: 500, silenceMs: 3_000 };
+const document = logDocument("a");
+const peer = await openMergePeer({ document, at: { connect: 7000, host: "site-b" }, timers, emit: console.log });
+document.append("a line of this branch");
+peer.push();
+console.log(mergeLaw({ trip: 140, ...timers, sent: { a: 40_000, b: 40_000 }, merge: { a: 0, b: 0 } }));
+await peer.close();
+```
+
+- **The document** is a `BranchDocument` of five methods: its version, the update since a version, the merge of an update, and a digest. An adapter of a library gives these.
+- **The protocol:** at a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. An update that a partition cuts does nothing.
+- **The partition:** a beat goes out at a fixed interval. A connection with no byte for `silenceMs` is dead, and the peer that connects tries again.
+- **The law** (`mergeLaw`) gives the time from the heal to equal documents. It adds the wait for a connection, the round trips, the slow start of TCP and the merge of the library.
+- **The control** (`logDocument`) does almost no work in a merge. Thus its time is the time of the transport, and the difference to a library is the cost of the library.
+- **What is not there:** no run between the three sites and no adapter of a library. The law comes from the protocol, and no lab has measured it.
+
 ## The LAN lab
 
 A LAN lab opens a switched site from data, on the same containerlab as the fabric tier (`lan.ts`). The site has physical hosts on one switch and guests on the hosts. Each network has a VLAN, and one router has a rule for each pair of networks. Thus a planned site can lose a host or a cable before its parts exist.
