@@ -46,7 +46,13 @@
       ]
     },
     {
-      "id": "systems.fabric-next", "title": "A failed ECMP path and three sites (SYS-78, SYS-80)", "state": "planned", "gated": true,
+      "id": "systems.path-tier", "title": "One failed path of an equal-cost set, and the share of the flows that it stops", "path": "packages/harness/src/path-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole"], "layer": ["L3"], "load": ["constant"] }
+      ]
+    },
+    {
+      "id": "systems.fabric-next", "title": "Three sites (SYS-80)", "state": "planned", "gated": true,
       "cells": [
         { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }
       ]

@@ -3637,14 +3637,18 @@ What is left is the first read of the six cells `E3.`: the bridge of T01, the ex
 
 ### SYS-78 · One failed path of an equal-cost set
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-92
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 One path of an equal-cost set drops each packet, while each route stays up. A share of the flows stops, and the rest stay healthy. The cell predicts that share from the hash, and it measures what each client sees.
+
+The path tier of the harness ([`path-tier.ts`](../packages/harness/src/path-tier.ts)) has the lab, the law and the gate. The two leaves of the first fabric hold the two spines at the same cost, and spine1 drops each packet that it forwards. The kernel of each leaf gives the path of each of 128 connections before the fault. The share is 1/2 when the two leaves have one seed of the hash, and 3/4 when each leaf has its own. The workflow `fabric.yml` starts the control and the two kinds of seeds on each change of the fabric.
+
+This item did not wait for the graph of SYS-92: the fabric keeps its fixed form, and it gets one option for equal costs. What is left is the first read of the three cases.
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
@@ -5421,10 +5425,10 @@ A lease is a share of memory, of processors or of a slot. A lease can hold child
 
 ### SYS-166 · The entry `/authority` of `@mark1russell7/service`: the arbiter of a level as data
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:**
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:** [template#741](https://github.com/mark1russell7/template/pull/741) (the map row)
 
@@ -5443,6 +5447,12 @@ The test:
 
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
+
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. What is left:
+
+- The kind `elected`.
+- The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
+- The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
 ### SYS-167 · The service runner removes a service only when two signals agree, and it has a canary
 

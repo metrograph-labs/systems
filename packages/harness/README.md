@@ -703,6 +703,30 @@ await lab.close();
   - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
   - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
+## The path tier
+
+The path tier fails one path of an equal-cost set, on the same routers as the fabric tier (`path-tier.ts`). Each leaf holds a route through each spine at the same cost, and a hash of the five numbers of a flow picks one. Then spine1 drops each packet that it forwards, and it still speaks BGP. Thus each route stays, and no detector sees the fault.
+
+```ts
+import { openPathLab, pathRecordProblems, pathShareOf, runPathFault } from "@mark1russell7/harness";
+
+const lab = await openPathLab({ code: { commit, dirty: false } });
+const record = await runPathFault(lab, { fault: "path", seeds: "own" });
+console.log(pathShareOf(record), pathRecordProblems(record));
+await lab.close();
+```
+
+- **The law:** a flow stops when its request or its reply goes through the failed path. Each other flow stays healthy.
+- **The prediction** of each flow comes before the fault. The kernel of each leaf gives the path for the five numbers of the flow (`ip route get`).
+- **The share** (`hitShare`) comes from the count of the paths. With one seed in the two leaves, a flow and its reply take the same spine, thus 1/2 of the flows stop.
+  - With a seed for each leaf, the reply picks again, thus 3/4 of the flows stop. Real routers have a seed of their own.
+  - The seed is `net.ipv4.fib_multipath_hash_seed`, from Linux 6.11. On an older kernel, `seeds` is null in the record.
+- **What a client sees.** 128 TCP connections each send a line in each 100 ms. The record holds the longest interval with no answer for each one.
+  - A connection keeps its ports, thus it stays on the failed path until the path heals.
+  - At the time of the fault, the client also connects again from a new port for each flow. A new port picks a new path, thus some of these connections succeed at once.
+- **The hash reads the header of the packet** (policy 3 of the kernel). Policy 1 takes the hash of the socket of the sender when the packet still has it, as it does on one kernel. Then TCP changes the path at each retransmission, which it cannot do through real routers.
+- **The self-test** has three cases: the control and the two kinds of seeds. The workflow `fabric.yml` starts it. The record is `harness-path/1`.
+
 ## The LAN lab
 
 A LAN lab opens a switched site from data, on the same containerlab as the fabric tier (`lan.ts`). The site has physical hosts on one switch and guests on the hosts. Each network has a VLAN, and one router has a rule for each pair of networks. Thus a planned site can lose a host or a cable before its parts exist.

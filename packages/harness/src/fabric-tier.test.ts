@@ -29,6 +29,7 @@ import {
 } from "./fabric-tier.ts";
 import { FRR_IMAGE } from "./fabric.ts";
 import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
+import { FLOWS, openPathLab, pathRecordProblems, pathShareOf, runPathFault, type PathLab, type PathRecord } from "./path-tier.ts";
 import type { BuildRecord } from "./image.ts";
 import { DIRTY } from "./pins.ts";
 import type { Fabric } from "./cell.ts";
@@ -507,6 +508,41 @@ describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () =
     expect(blackholes.bfd, "the blackhole with BFD gave no record").toBeDefined();
     expect(detectorOrderProblems(blackholes.bgp!, blackholes.bfd!)).toEqual([]);
   });
+});
+
+/**
+ * The cases of the path tier. The control comes first: a flow that stops with no fault makes each later case false. The two
+ * kinds of seeds give two shares of the flows, thus a prediction that ignores the reply fails the last case.
+ */
+const PATH_CASES: ReadonlyArray<Pick<PathRecord, "fault"> & { readonly seeds: "one" | "own"; readonly name: string }> = [
+  { name: "the control: no flow stops, and each new connection succeeds", fault: "none", seeds: "own" },
+  { name: "one seed in the two leaves: half of the flows stop", fault: "path", seeds: "one" },
+  { name: "a seed for each leaf: three quarters of the flows stop", fault: "path", seeds: "own" },
+];
+
+// The path tier needs the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.
+describe.skipIf(!RUN)("the path tier on containerlab (HARNESS_FABRIC=1)", () => {
+  let lab: PathLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openPathLab({ code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const [index, { name, ...options }] of PATH_CASES.entries()) {
+    it(name, async (context) => {
+      const record = await runPathFault(lab!, options);
+      if (OUT !== undefined) writeFileSync(join(OUT, `path-${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      const share = pathShareOf(record);
+      console.log(`${name}: ${share.predicted} of ${share.flows} flows are on the failed path, ${share.stopped} stopped, ${share.escaped} of ${FLOWS} new connections succeeded, seeds ${String(record.seeds)}`);
+      expect(pathRecordProblems(record)).toEqual([]);
+      expect(share.stopped).toBe(share.predicted);
+      if (record.seeds === null) context.skip("the kernel has no sysctl for the seed of the hash, thus the two leaves have one seed");
+    }, 180_000);
+  }
 });
 
 /** The cases of the LAN lab. Each fault changes the reach of the sample site, thus a fault that does nothing fails its case. */

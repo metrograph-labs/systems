@@ -11,6 +11,8 @@
 // the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
 // slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
 // fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
+// The path tier fails one path of an equal-cost set, and compares each flow with the path that the hash of the kernel picks
+// for it (`openPathLab`, `runPathFault`, `hitShare`).
 // A LAN lab opens a switched site from data: hosts, guests, VLANs and the rules of a router. It loses a host or a cable, and
 // it compares the reach of the guests with the law of the site (`openLanLab`, `runLanFault`, `lanReach`).
 // The gate of the VM tier compares the records of one arm in a guest of QEMU with the cases of its self-test (`vmArmProblems`).
@@ -236,6 +238,7 @@ export {
   FABRIC_TARGET,
   FRR_IMAGE,
   ROUTERS,
+  forwardDrops,
   frrConf,
   laterMove,
   leafLacks,
@@ -285,6 +288,27 @@ export {
   tcpErrorOf,
   tcpRecoveryLimit,
 } from "./fabric-tier.ts";
+export type { FlowPath, FlowReading, FlowsReading, PathFlow, PathLab, PathRecord, PathRedial, PathSeeds, PathShare, RedialReading } from "./path-tier.ts";
+export {
+  FLOWS,
+  FLOW_INTERVAL_MS,
+  HEALTHY_MS,
+  PATHS,
+  PATH_FLOWS_SCRIPT,
+  PATH_RECORD_FORMAT,
+  PATH_SEEDS,
+  PATH_TIER_FABRIC,
+  hitBy,
+  hitShare,
+  openPathLab,
+  pathFlowsOf,
+  pathRecordProblems,
+  pathRedialsOf,
+  pathShareOf,
+  routeQueries,
+  runPathFault,
+  spinesOf,
+} from "./path-tier.ts";
 export type { Lan, LanCommand, LanControl, LanFault, LanFaultKind, LanGuest, LanLab, LanLabOptions, LanNetwork, LanReach, LanRecord, LanRule } from "./lan.ts";
 export {
   LAN_FAULTS,

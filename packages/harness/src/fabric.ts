@@ -15,6 +15,9 @@ import type { Fabric, FabricManifest, RunRoute } from "./cell.ts";
  * spine1 by a weight, and spine2 holds the other path. A cell silences spine1, and the routes of
  * the leaves move to spine2 when a detector of the routers fires.
  *
+ * With `Fabric.equalCost`, each leaf holds the two paths at the same cost, and a hash picks one for each flow. The path tier
+ * (`path-tier.ts`) fails one of them.
+ *
  * This file holds the plan of the fabric as pure functions, and `openFabric` that starts it. A lab
  * opens a fabric with `Topology.fabric`. Thus the client, the target, the prober and the verdict
  * stay the same as on layer E1. The fabric needs a Linux host with containerlab and sudo.
@@ -33,6 +36,8 @@ export const FABRIC_TARGET = "10.2.0.2";
 
 /** This device of a leaf goes to spine1, thus a route on it is on the preferred path. */
 const PREFERRED_DEVICE = "eth1";
+/** This device of a leaf goes to spine2. */
+const OTHER_DEVICE = "eth2";
 /** This limit is the time that the sessions and the routes get to come back before a run. */
 const READY_MS = 90_000;
 const READY_POLL_MS = 250;
@@ -128,6 +133,9 @@ export const DAEMONS: string = [
  * This function gives the configuration of a router. Graceful restart is off: after a hold expiry,
  * a helper can keep the stale routes, and the move that a cell measures does not come.
  * `maximum-paths 1` keeps one path, thus a move is one change of one route.
+ *
+ * A fabric with `equalCost` has no weight and `maximum-paths 2`. The two spines have different AS numbers, thus BGP makes
+ * one set of the two paths only with `multipath-relax`.
  */
 export const frrConf = (router: Router, fabric: Fabric): string => {
   const keepalive = valueIn(fabric.keepalive, "s");
@@ -154,6 +162,7 @@ export const frrConf = (router: Router, fabric: Fabric): string => {
     " no bgp ebgp-requires-policy",
     " no bgp network import-check",
     " bgp graceful-restart-disable",
+    ...(fabric.equalCost === true ? [" bgp bestpath as-path multipath-relax"] : []),
   );
   for (const neighbor of router.neighbors) {
     out.push(
@@ -166,12 +175,26 @@ export const frrConf = (router: Router, fabric: Fabric): string => {
   }
   out.push(" !", " address-family ipv4 unicast");
   if (router.network !== undefined) out.push(`  network ${router.network}`);
-  out.push("  maximum-paths 1");
+  out.push(`  maximum-paths ${fabric.equalCost === true ? 2 : 1}`);
   for (const neighbor of router.neighbors)
-    if (neighbor.weight !== undefined) out.push(`  neighbor ${neighbor.address} weight ${neighbor.weight}`);
+    if (neighbor.weight !== undefined && fabric.equalCost !== true) out.push(`  neighbor ${neighbor.address} weight ${neighbor.weight}`);
   out.push(" exit-address-family", "exit", "");
   return out.join("\n");
 };
+
+/**
+ * These sysctls of a router make the hash of a flow from its two addresses, its protocol and its two ports. They are the
+ * bits 0x01, 0x02, 0x04, 0x10 and 0x20 of the fields.
+ *
+ * The policy 1 of the kernel names the same five numbers, but it is wrong on one kernel. It takes the hash that the socket
+ * of the sender put on the packet, and a veth pair keeps that hash. TCP changes that hash at each
+ * expiry of its retransmission timer. Thus a flow leaves a failed path, which no router between two machines permits. The
+ * policy 3 always reads the header of the packet.
+ */
+const EQUAL_COST_SYSCTLS: readonly string[] = [
+  "        net.ipv4.fib_multipath_hash_policy: 3",
+  "        net.ipv4.fib_multipath_hash_fields: 55",
+];
 
 /**
  * This function gives the topology file of containerlab. The client and the target are containers
@@ -179,7 +202,7 @@ export const frrConf = (router: Router, fabric: Fabric): string => {
  * a segment is as long as on layer E1. The default of containerlab is 9500. The management network
  * belongs to the lab, and Docker chooses its subnet.
  */
-export const topologyOf = (lab: string, dir: string, client: string, target: string): string => {
+export const topologyOf = (lab: string, dir: string, client: string, target: string, fabric?: Fabric): string => {
   const nodes = ROUTERS.flatMap((router) => [
     `    ${router.name}:`,
     "      kind: linux",
@@ -191,6 +214,7 @@ export const topologyOf = (lab: string, dir: string, client: string, target: str
     "        net.ipv4.ip_forward: 1",
     "        net.ipv4.conf.all.rp_filter: 0",
     "        net.ipv4.conf.default.rp_filter: 0",
+    ...(fabric?.equalCost === true ? EQUAL_COST_SYSCTLS : []),
   ]);
   const links = [...LINKS, ["leaf1:eth3", `${client}:${FABRIC_DEVICE}`], ["leaf2:eth3", `${target}:${FABRIC_DEVICE}`]];
   return [
@@ -282,16 +306,19 @@ export interface LeafViews {
   readonly paths: string;
   /** This text is `show bfd peers json`, or null when the fabric has no BFD. */
   readonly bfd: string | null;
+  /** With true, the route must hold the two spines. */
+  readonly equalCost?: boolean;
 }
 
 /**
  * This function tells what a leaf still lacks before a run, or it gives null. The two sessions must
  * be up and the route must be on spine1. Spine2 must hold the other path. Without these, the fault
- * of a run acts on another path, or nothing can take over.
+ * of a run acts on another path, or nothing can take over. With `equalCost`, the route must be on the two spines.
  */
 export const leafLacks = (views: LeafViews): string | null => {
   const { up } = sessionsOf(views.neighbors);
   if (up < 2) return `${up} of 2 BGP sessions are up`;
+  if (views.equalCost === true && !views.route.includes(` dev ${OTHER_DEVICE} `)) return `the route is not on spine2: ${views.route || "no route"}`;
   if (!views.route.includes(` dev ${PREFERRED_DEVICE} `)) return `the route is not on spine1: ${views.route || "no route"}`;
   const paths = (JSON.parse(views.paths) as { paths?: unknown[] }).paths?.length ?? 0;
   if (paths < 2) return `BGP holds ${paths} of 2 paths`;
@@ -354,6 +381,15 @@ export const silenceDrops = (text: string): SilenceDrops | null => {
   return input === undefined || output === undefined || forward === undefined ? null : { input, output, forward };
 };
 
+/**
+ * This function reads the drops of a failed path from the output of `iptables-save -c`. The rule is in the chain FORWARD,
+ * with no match and the target `DROP`. It gives null when there is no such rule.
+ */
+export const forwardDrops = (text: string): number | null => {
+  const found = [...text.matchAll(/^\[(\d+):\d+\] -A FORWARD -j DROP$/gm)];
+  return found.length === 0 ? null : found.reduce((sum, each) => sum + Number(each[1]), 0);
+};
+
 /** A fabric lab is the open fabric of a lab. */
 export interface FabricLab {
   /** These are the lines of the route monitors of the leaves, on the monotonic clock. */
@@ -364,7 +400,20 @@ export interface FabricLab {
   clear(): Promise<{ t0: number; t1: number }>;
   /** This method gives the drops of the silence at this time, or null when spine1 is not silent. */
   drops(): Promise<SilenceDrops | null>;
-  /** This method waits until each leaf is on spine1 with each session up. */
+  /**
+   * This method fails the path through spine1: spine1 drops each packet that it forwards, and it still speaks BGP. Thus no
+   * detector sees the fault, and each route stays. The stamps are the monotonic clock before and after the command.
+   */
+  failPath(): Promise<{ t0: number; t1: number }>;
+  /** This method ends the fault of `failPath`. It rejects when the path did not fail. */
+  healPath(): Promise<{ t0: number; t1: number }>;
+  /** This method gives the count of the packets that a failed path dropped, or null when the path is not failed. */
+  pathDrops(): Promise<number | null>;
+  /** This method starts a program in the network namespace of a router, from the image of the harness, and gives its output. */
+  at(router: string, argv: readonly string[]): Promise<string>;
+  /** This method sets a sysctl of a router. It rejects when the kernel does not have the sysctl. */
+  sysctl(router: string, name: string, value: string): Promise<void>;
+  /** This method waits until each leaf is on spine1 with each session up. With `equalCost`, each leaf is on the two spines. */
   ready(): Promise<void>;
   /** This method gives the count of established sessions of each leaf so far. */
   sessions(): Promise<Readonly<Record<string, number>>>;
@@ -418,7 +467,7 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
   const file = join(dir, "lab.clab.yml");
   await writeFile(join(dir, "daemons"), DAEMONS);
   for (const router of ROUTERS) await writeFile(join(dir, `${router.name}.conf`), frrConf(router, fabric));
-  await writeFile(file, topologyOf(lab, dir, nameOf(parts.client), nameOf(parts.server)));
+  await writeFile(file, topologyOf(lab, dir, nameOf(parts.client), nameOf(parts.server), fabric));
   const close = async (): Promise<void> => {
     await host("sudo", ["containerlab", "destroy", "-t", file, "--cleanup"]).catch(() => undefined);
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -465,12 +514,28 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
       const { t0, t1 } = JSON.parse(last) as { t0: number; t1: number };
       return { t0, t1 };
     };
+    const timed = async (argv: string[]): Promise<{ t0: number; t1: number }> => {
+      const t0 = clockPair().mono;
+      await output(silencer, argv);
+      return { t0, t1: clockPair().mono };
+    };
     const vtysh = (leaf: string, view: string) => host("docker", ["exec", node(leaf), "vtysh", "-c", view]);
     return {
       routes,
       silence: () => stamp("silence"),
       clear: () => stamp("clear-silence"),
       drops: async () => silenceDrops(await output(silencer, ["iptables-save", "-c", "-t", "filter"])),
+      failPath: () => timed(["iptables", "-I", "FORWARD", "-j", "DROP"]),
+      healPath: () => timed(["iptables", "-D", "FORWARD", "-j", "DROP"]),
+      pathDrops: async () => forwardDrops(await output(silencer, ["iptables-save", "-c", "-t", "filter"])),
+      async at(router, argv) {
+        const sidecar = router === "spine1" ? silencer : monitors.get(router);
+        if (sidecar === undefined) throw new RangeError(`the fabric has no sidecar at ${router}`);
+        return output(sidecar, [...argv]);
+      },
+      async sysctl(router, name, value) {
+        await host("docker", ["exec", node(router), "sysctl", "-w", `${name}=${value}`]);
+      },
       async ready() {
         const deadline = Date.now() + READY_MS;
         for (;;) {
@@ -484,6 +549,7 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
                 route: `${await output(monitors.get(leaf.name)!, ["ip", "-o", "route", "show", prefix])} `,
                 paths: await vtysh(leaf.name, `show bgp ipv4 unicast ${prefix} json`),
                 bfd: fabric.bfd === null ? null : await vtysh(leaf.name, "show bfd peers json"),
+                equalCost: fabric.equalCost === true,
               }))().catch((error: unknown) => String(error));
             if (lacking !== null) lacks.push(`${leaf.name}: ${lacking}`);
           }
