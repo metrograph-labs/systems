@@ -288,8 +288,8 @@ export type { ContextFile } from "./locks.ts";
 export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
-export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
-export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPackage, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, folderPackages, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,
