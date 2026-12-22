@@ -25,6 +25,8 @@
 //
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
+//
+// `verdictTelemetry` gives the decisions of the removal guard and the answers of a canary as metrics, log entries and spans.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
@@ -58,6 +60,8 @@ export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
+export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
+export { verdictTelemetry } from "./verdict-telemetry.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {

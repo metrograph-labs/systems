@@ -541,6 +541,9 @@ importers:
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.19
         version: 0.1.19
+      '@mark1russell7/rigor-statistics':
+        specifier: ^0.2.11
+        version: 0.2.42
       '@mark1russell7/text':
         specifier: ^0.0.6
         version: 0.0.6
@@ -5587,7 +5590,7 @@ snapshots:
     dependencies:
       '@mark1russell7/algebra': 0.8.3(zod@4.6.7)
       '@mark1russell7/optional': 1.2.0
-      '@mark1russell7/rigor-statistics': 0.2.11
+      '@mark1russell7/rigor-statistics': 0.2.42
     transitivePeerDependencies:
       - zod
 
