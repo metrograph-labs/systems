@@ -114,6 +114,7 @@ jobs:
         with:
           paths: |
             .github/workflows/cells.yml
+            .github/actions/jar-cache/**
             packages/harness/**
 
   probe:
@@ -147,6 +148,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      # the jars of the Java images come from the cache of GitHub, thus a 429 of Maven Central fails no build
+      - uses: ./.github/actions/jar-cache
       # the lab test of the procedures WebSocket client builds the subject of the client repository
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -275,6 +278,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      # the jars of the Java images come from the cache of GitHub, thus a 429 of Maven Central fails no build
+      - uses: ./.github/actions/jar-cache
       - name: The runner, beside the records
         run: |
           mkdir -p "$RUNNER_TEMP/cells"

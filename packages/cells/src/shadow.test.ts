@@ -105,6 +105,24 @@ describe("the client of the agreement test", () => {
   });
 });
 
+describe("the workflow Shadow", () => {
+  const workflow = readFileSync(new URL("../../../.github/workflows/shadow.yml", import.meta.url), "utf8");
+
+  it("builds the programs, operates the arms, and gives their folder to this test", () => {
+    const steps = ["targets/etcd-shadow/arms.ts build", 'targets/etcd-shadow/arms.ts run "$RUNNER_TEMP/shadow"', "SHADOW_RECORDS: ${{ runner.temp }}/shadow", "vitest run --silent=false src/shadow.test.ts"];
+    const places = steps.map((step) => workflow.indexOf(step));
+    expect(places.every((place) => place > 0), String(places)).toBe(true);
+    expect([...places].sort((a, b) => a - b)).toEqual(places);
+  });
+
+  it("starts for each file of the test that a pull request changes, and not for a draft", () => {
+    for (const path of [".github/workflows/shadow.yml", "packages/cells/src/shadow.ts", "packages/cells/src/shadow.test.ts", "packages/cells/src/etcd-lease.ts", "packages/cells/targets/etcd-shadow/**"]) expect(workflow).toContain(`            ${path}\n`);
+    expect(workflow).toContain("if: needs.changes.outputs.match == 'true' && !github.event.pull_request.draft\n");
+    // the default types do not have the end of the draft, thus the work would never start
+    expect(workflow).toContain("types: [opened, synchronize, reopened, ready_for_review]");
+  });
+});
+
 // The workflow gives the folder of the records of arms.ts. The first run in CI decides the claims.
 const RECORDS = process.env["SHADOW_RECORDS"];
 describe.skipIf(RECORDS === undefined)("the records of a run in CI", () => {

@@ -3885,6 +3885,8 @@ The time of a grant has no claim. A grant writes to a disk, and Shadow has no co
 
 **The limits of the arms.** Shadow puts a library into a program, thus etcd is a dynamic build with cgo. The build removes the keep-alive period from etcd, because Shadow does not have that socket option. The Linux arm uses the same binary. The Linux arm has no container: it is the kernel of E1 with no network of Docker.
 
+**The workflow.** `shadow.yml` builds the programs, operates the three arms and gives their lines to the test. A pull request that changes the test or its arms starts it after its draft.
+
 **What is left.** The first run in CI. The claims have no result yet.
 
 ### SYS-90 · A vendor router on E5

@@ -57,6 +57,21 @@ describe("the jars of a build", () => {
   });
 });
 
+describe("the workflow Cells", () => {
+  it("fills the folder of the jars in each job that builds an image, before its first build", () => {
+    const workflow = readFileSync(new URL("../../../.github/workflows/cells.yml", import.meta.url), "utf8");
+    const jobs = workflow.slice(workflow.indexOf("\njobs:\n")).split(/\n(?= {2}[a-z-]+:\n)/);
+    // the lab test and the cells build the images of the harness
+    const builders = [/^ {2}probe:/, /^ {2}cells:/].map((name) => jobs.find((job) => name.test(job)) ?? "");
+    const first = ["name: The harness's lab test", "name: The runner, beside the records"];
+    builders.forEach((job, index) => {
+      const cache = job.indexOf("uses: ./.github/actions/jar-cache");
+      expect(cache, first[index]).toBeGreaterThan(job.indexOf("actions/pnpm-install@"));
+      expect(cache, first[index]).toBeLessThan(job.indexOf(first[index]!));
+    });
+  });
+});
+
 /**
  * This function runs the step of a Dockerfile that gets the jars, in a shell of this machine. The network is a false `wget`
  * that writes each URL to a file, and it answers as Maven Central does in a burst: with a failure. The false `sleep` does
