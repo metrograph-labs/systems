@@ -4,7 +4,7 @@ import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Redis } from "ioredis";
 import { MongoClient } from "mongodb";
-import type { VmServer } from "../src/vm-faults.ts";
+import type { VmPresent, VmServer } from "../src/vm-faults.ts";
 
 /**
  * This file has the parts that the programs of a guest share: `faults-guest.ts` for one guest, and `group-guest.ts` for
@@ -19,6 +19,15 @@ export const READY_MS = 30_000;
 
 /** This function writes one value as a line of JSON on the output. */
 export const reply = (value: unknown): void => void writeSync(1, `${JSON.stringify(value)}\n`);
+
+/** This function writes one line of a writer. The runner closes the output to end the writers, thus a closed output ends the program. */
+export const line = (text: string): void => {
+  try {
+    writeSync(1, `${text}\n`);
+  } catch {
+    process.exit(0);
+  }
+};
 
 /** This function operates a command and gives its exit code and its text. */
 export const run = (file: string, ...args: readonly string[]): { readonly status: number; readonly text: string } => {
@@ -125,6 +134,48 @@ export const removeBoxes = (names: readonly string[]): void => void run("docker"
 export const pull = async (images: readonly string[]): Promise<void> => {
   for (const image of images) {
     if (run("docker", "image", "inspect", image).status !== 0) await retry(120_000, () => must("docker", "pull", "-q", image));
+  }
+};
+
+/** One server that starts again on its files after a fault: its ID in the record, and its container. */
+export interface GuestServer {
+  readonly id: string;
+  readonly server: VmServer;
+  readonly box: string;
+}
+
+/** This function starts one server again on its files, and it reads the writes that the server has. */
+export const readAgain = async ({ id, server, box }: GuestServer, seqs: () => Promise<readonly number[]>): Promise<VmPresent> => {
+  const read = async (): Promise<readonly number[]> => {
+    must("docker", "start", box);
+    const end = performance.now() + READY_MS;
+    for (;;) {
+      try {
+        return await seqs();
+      } catch (error) {
+        // a server that refuses its files ends at once
+        const ended = run("docker", "inspect", "-f", "{{.State.Running}}", box).text !== "true";
+        if (ended || performance.now() >= end) throw error;
+        await sleep(200);
+      }
+    }
+  };
+  try {
+    return { subject: id, seqs: await read(), repaired: false, error: null };
+  } catch (error) {
+    const reason = `${error instanceof Error ? error.message : String(error)}; ${run("docker", "logs", "--tail", "12", box).text}`;
+    process.stderr.write(`${id} did not start: ${reason}\n`);
+    if (server !== "redis") return { subject: id, seqs: [], repaired: false, error: reason };
+    // Redis refuses a log with bytes that are not a command, and its own tool cuts them off
+    run("docker", "rm", "-f", "faults-repair");
+    const files = `${must("docker", "inspect", "-f", "{{range .Mounts}}{{.Source}}{{end}}", box)}:/data`;
+    const fix = run("docker", "run", "--rm", "--name", "faults-repair", "-v", files, IMAGES.redis, "sh", "-c", "yes | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest");
+    process.stderr.write(`${id} repair, status ${fix.status}: ${fix.text.slice(-600)}\n`);
+    try {
+      return { subject: id, seqs: await read(), repaired: true, error: null };
+    } catch (second) {
+      return { subject: id, seqs: [], repaired: true, error: `${reason}; after the repair: ${second instanceof Error ? second.message : String(second)}` };
+    }
   }
 };
 

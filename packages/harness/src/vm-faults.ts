@@ -228,10 +228,13 @@ const COMMAND_LIMIT_MS = 300_000;
 /** The last acknowledgements can be in the pipe of ssh when the guest stops. The runner reads for this time more. */
 const DRAIN_MS = 500;
 
-/** This function operates one command in the guest, with no block of the event loop, and gives its last line as JSON. */
-const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> =>
+/** This function gives the argv that operates one command of a program in a guest. */
+export type VmCommand = VmFaultHost["command"];
+
+/** This function operates one command in a guest, with no block of the event loop, and gives its last line as JSON. */
+export const askGuest = (command: VmCommand, ...words: readonly string[]): Promise<unknown> =>
   new Promise((resolve, reject) => {
-    const [file, ...args] = host.command(words);
+    const [file, ...args] = command(words);
     const child = spawn(file, args, { stdio: ["ignore", "pipe", "inherit"], timeout: COMMAND_LIMIT_MS });
     let last = "null";
     createInterface({ input: child.stdout }).on("line", (line) => {
@@ -248,16 +251,19 @@ const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> =
     });
   });
 
-/** The writers in the guest, as the runner reads them. */
-interface Writers {
+const ask = (host: VmFaultHost, ...words: readonly string[]): Promise<unknown> => askGuest(host.command, ...words);
+
+/** The writers in a guest, as the runner reads them. */
+export interface VmWriters {
   readonly acks: ReadonlyMap<string, readonly VmAck[]>;
   readonly end: () => Promise<void>;
 }
 
-const startWriters = async (host: VmFaultHost): Promise<Writers> => {
-  const [file, ...args] = host.command(["write"]);
+/** This function starts the command `write` in a guest, and keeps the arrival time of each acknowledgement of these subjects. */
+export const startWriters = async (command: VmCommand, subjects: readonly string[]): Promise<VmWriters> => {
+  const [file, ...args] = command(["write"]);
   const child = spawn(file, args, { stdio: ["ignore", "pipe", "inherit"] });
-  const acks = new Map<string, VmAck[]>(VM_SUBJECTS.map((subject) => [subject.id, []]));
+  const acks = new Map<string, VmAck[]>(subjects.map((id) => [id, []]));
   const ended = new Promise<void>((resolve) => {
     child.once("close", () => resolve());
     child.once("error", () => resolve());
@@ -284,14 +290,16 @@ const startWriters = async (host: VmFaultHost): Promise<Writers> => {
   };
 };
 
-const lossesOf = (writers: Writers, present: unknown, faultAt: number): readonly VmLoss[] => {
+const SUBJECT_IDS = VM_SUBJECTS.map(({ id }) => id);
+
+const lossesOf = (writers: VmWriters, present: unknown, faultAt: number): readonly VmLoss[] => {
   const reads = present as readonly VmPresent[];
   return VM_SUBJECTS.map(({ id }) => lossOf(id, writers.acks.get(id) ?? [], reads.find((each) => each.subject === id), faultAt));
 };
 
 const powerOff = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Promise<VmPowerOff> => {
   await ask(host, "up", "disk");
-  const writers = await startWriters(host);
+  const writers = await startWriters(host.command, SUBJECT_IDS);
   await sleep(plan.writeMs);
   const cutAt = Date.now();
   await host.cut();
@@ -303,7 +311,7 @@ const powerOff = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Pr
 const fsyncFail = async (host: VmFaultHost, plan: VmFaultPlan, index: number): Promise<VmFsyncFail> => {
   await ask(host, "device");
   await ask(host, "up", "device");
-  const writers = await startWriters(host);
+  const writers = await startWriters(host.command, SUBJECT_IDS);
   await sleep(plan.failMs);
   // the switch of the device drains its queue first, thus an acknowledgement before its reply is before the fault
   await ask(host, "fail");

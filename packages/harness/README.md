@@ -63,16 +63,20 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no`, for `fsync` off and for `--unsafe-no-fsync` of etcd. |
 | failed fsync | The four servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
 | step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
+| power-off of one member of a group | etcd loses no acknowledged write, and it acknowledges a write again in 0.8 s to 5 s. The replica of Redis misses 0.5 s of writes or less. A primary with `appendfsync no` returns with a loss of 5 s or more, and its replica then has the same loss. |
+| step of the clock of one member | A lease of etcd holds 10 s with no election, also when the clock of the leader steps. A lease in the primary of Redis holds 10 s. A read of the replica shows the lease as free after a step forward. |
 
 A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` and `VM_GUEST_FAULTS` name the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
 
-The last five rows need the kernel of the guest. `src/vm-faults.ts` applies them after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
+The rows from the power-off need the kernel of the guest. `src/vm-faults.ts` applies the first five after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
 
 - **The power-off** is SIGKILL to QEMU while ten servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
 - **The failed fsync** comes from `dm-flakey`, a target of the device mapper that fails each write of its device.
 - **The step of the clock** is a new wall time in the guest. The monotonic clock of the guest measures each lease.
 
 The record `<arm>.faults.json` (format `harness-vm-faults/1`) keeps the count and the age of the lost writes, and the time of each lease. `vm/servers.json` pins the images of the servers.
+
+The last two rows need a second guest. `src/vm-group.ts` applies them after the faults of the first guest, and `vm/group-guest.ts` is its side in the two guests. The guest `base` keeps its power and its clock, and the guest `fault` gets each fault. The record is `<arm>.group.json` (format `harness-vm-group/1`).
 
 ### The k3s rung
 

@@ -1,8 +1,8 @@
-import { mkdirSync, rmSync, writeSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
-import { VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmClockStep, type VmLease, type VmLeaseSystem, type VmPresent, type VmSubject } from "../src/vm-faults.ts";
-import { HOST, IMAGES, READY_MS, etcdAcquire, etcdCall, etcdKeys, etcdPut, mongoClient, must, offsetMs, pgClient, pull, redisClient, removeBoxes, reply, retry, run, setClock, start } from "./guest-kit.ts";
+import { VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmClockStep, type VmLease, type VmLeaseSystem, type VmSubject } from "../src/vm-faults.ts";
+import { HOST, IMAGES, READY_MS, etcdAcquire, etcdCall, etcdKeys, etcdPut, line, mongoClient, must, offsetMs, pgClient, pull, readAgain, redisClient, removeBoxes, reply, retry, run, setClock, start } from "./guest-kit.ts";
 
 /**
  * This program is the side of `src/vm-faults.ts` in the guest of the VM tier. It operates as root in the guest only:
@@ -131,14 +131,6 @@ const up = async (place: string): Promise<void> => {
 
 const write = async (): Promise<void> => {
   const stores = await Promise.all(VM_SUBJECTS.map(async (subject) => ({ subject, store: await storeOf(subject) })));
-  const line = (text: string): void => {
-    try {
-      writeSync(1, `${text}\n`);
-    } catch {
-      // the runner closed the output
-      process.exit(0);
-    }
-  };
   line("ready");
   await Promise.all(
     stores.map(async ({ subject, store }) => {
@@ -153,41 +145,6 @@ const write = async (): Promise<void> => {
       }
     }),
   );
-};
-
-/** This function starts one server again on its files, and it reads the writes that the server has. */
-const present = async (subject: VmSubject): Promise<VmPresent> => {
-  const read = async (): Promise<readonly number[]> => {
-    must("docker", "start", boxOf(subject));
-    const end = performance.now() + READY_MS;
-    for (;;) {
-      try {
-        return await (await storeOf(subject)).seqs();
-      } catch (error) {
-        // a server that refuses its files ends at once
-        const ended = run("docker", "inspect", "-f", "{{.State.Running}}", boxOf(subject)).text !== "true";
-        if (ended || performance.now() >= end) throw error;
-        await sleep(200);
-      }
-    }
-  };
-  try {
-    return { subject: subject.id, seqs: await read(), repaired: false, error: null };
-  } catch (error) {
-    const reason = `${error instanceof Error ? error.message : String(error)}; ${run("docker", "logs", "--tail", "12", boxOf(subject)).text}`;
-    process.stderr.write(`${subject.id} did not start: ${reason}\n`);
-    if (subject.server !== "redis") return { subject: subject.id, seqs: [], repaired: false, error: reason };
-    // Redis refuses a log with bytes that are not a command, and its own tool cuts them off
-    run("docker", "rm", "-f", "faults-repair");
-    const files = `${must("docker", "inspect", "-f", "{{range .Mounts}}{{.Source}}{{end}}", boxOf(subject))}:/data`;
-    const fix = run("docker", "run", "--rm", "--name", "faults-repair", "-v", files, IMAGES.redis, "sh", "-c", "yes | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest");
-    process.stderr.write(`${subject.id} repair, status ${fix.status}: ${fix.text.slice(-600)}\n`);
-    try {
-      return { subject: subject.id, seqs: await read(), repaired: true, error: null };
-    } catch (second) {
-      return { subject: subject.id, seqs: [], repaired: true, error: `${reason}; after the repair: ${second instanceof Error ? second.message : String(second)}` };
-    }
-  }
 };
 
 const dmsetup = (command: string, ...args: readonly string[]): string => must("dmsetup", command, "--noudevrules", "--noudevsync", DEVICE, ...args);
@@ -319,7 +276,7 @@ const main = async ([command, input = ""]: readonly string[]): Promise<unknown> 
     case "write":
       return write();
     case "read":
-      return Promise.all(VM_SUBJECTS.map(present));
+      return Promise.all(VM_SUBJECTS.map((subject) => readAgain({ id: subject.id, server: subject.server, box: boxOf(subject) }, async () => (await storeOf(subject)).seqs())));
     case "device":
       return device();
     case "fail":
