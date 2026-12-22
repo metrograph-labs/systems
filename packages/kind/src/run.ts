@@ -7,6 +7,8 @@ import type { RecordCode } from "@mark1russell7/harness";
 import { buildRecordOf, imageOf, substrateKey, substrateOf, substrateOn } from "@mark1russell7/harness";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
+import type { PhaseWatch } from "./bound.ts";
+import { BOUND_FACTOR, boundCell, endsWithin, skippedRun, stopRun, stopWhy, writePhase } from "./bound.ts";
 import type { Cycle, KindCell, KindRun, Replica } from "./cell.ts";
 import type { CiliumImages } from "./cilium.ts";
 import { CILIUM_IMAGES, CILIUM_VERSION, installCilium } from "./cilium.ts";
@@ -29,8 +31,9 @@ import { QUIET_GATE, baselineOf, neededIdle, quietWhy } from "./quiet.ts";
 import { CLIENT, REDIS, REDIS_IMAGE, SERVER, clientObjects, namespaceObject, namespaceOf, redisObjects, serverObjects, stackOf } from "./manifests.ts";
 import type { PodLine, Request } from "./observe.ts";
 import { byClients, ztunnelReplaced } from "./observe.ts";
-import type { EnvironmentManifest, KindCellRecord, KindCellResult, LoadSample } from "./record.ts";
+import type { ClusterManifest, EnvironmentManifest, KindCellRecord, KindCellResult, LoadSample } from "./record.ts";
 import { FORMAT } from "./record.ts";
+import type { KindScenario } from "./scenario.ts";
 import { scenario } from "./scenario.ts";
 import { judgeKind, observationAfter, observationEnd } from "./verdict.ts";
 
@@ -56,6 +59,12 @@ export interface RunOptions {
    * changes. Each raw record holds it. A record without it does not pin its code (SYS-101).
    */
   readonly code?: RecordCode | undefined;
+  /**
+   * This factor of the estimate of a cell gives the bound of the cell in each environment (`cellBound`).
+   * The default is `BOUND_FACTOR`. A cell at its bound stops, and the other cells of its group get no run
+   * in that environment.
+   */
+  readonly bound?: number;
 }
 
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -185,7 +194,12 @@ interface Context {
   speaker?: { readonly node: string; readonly pid: number; readonly pod: PodLine | null } | undefined;
   /** This broker is the owner of the topic at the start of the run, for a cell with a broker. It has its pod, its node, and the host that the lookups name. */
   broker: { readonly pod: string; readonly node: string; readonly host: string } | null;
+  /** This watch tells the bound of the cell its phase. Its signal ends each wait of the cell at the stop. */
+  readonly watch: PhaseWatch;
 }
+
+/** This function waits `ms` milliseconds. The abort of the signal ends the wait with a failure. */
+const pause = (ms: number, signal: AbortSignal): Promise<void> => sleep(ms, undefined, { signal });
 
 /** This function tells why the cell is not at rest, or gives null when it is. */
 const unsteady = (ctx: Context): string | null => {
@@ -232,7 +246,7 @@ const steady = async (ctx: Context, within: number): Promise<string | null> => {
   const end = Date.now() + within;
   let why = unsteady(ctx);
   while (why !== null && Date.now() < end) {
-    await sleep(200);
+    await pause(200, ctx.watch.signal);
     why = unsteady(ctx);
   }
   return why;
@@ -259,11 +273,11 @@ const nodeUnsteady = async (cluster: Cluster, name: string): Promise<string | nu
 };
 
 /** This function waits until a node is at rest for the node lifecycle controller. It gives null, or the reason when the node is not at rest in time. */
-const nodeSteady = async (cluster: Cluster, name: string, within: number): Promise<string | null> => {
+const nodeSteady = async (cluster: Cluster, name: string, within: number, signal: AbortSignal): Promise<string | null> => {
   const end = Date.now() + within;
   let why = await nodeUnsteady(cluster, name);
   while (why !== null && Date.now() < end) {
-    await sleep(1000);
+    await pause(1000, signal);
     why = await nodeUnsteady(cluster, name);
   }
   return why;
@@ -304,7 +318,7 @@ const oursAt = (ctx: Context, ours: ReadonlySet<string>): ReadonlySet<string> =>
  */
 const takeBaseline = async (ctx: Context, ours: ReadonlySet<string>): Promise<void> => {
   if (ctx.settled) return;
-  await sleep(Math.max(0, ctx.deployed + ctx.gate.settle - Date.now()));
+  await pause(Math.max(0, ctx.deployed + ctx.gate.settle - Date.now()), ctx.watch.signal);
   const samples: LoadSample[] = [];
   for (let index = 0; index < ctx.gate.samples; index += 1) samples.push(await sample(ctx, oursAt(ctx, ours)));
   ctx.loads.push(...samples);
@@ -336,7 +350,7 @@ const quiet = async (ctx: Context, ours: ReadonlySet<string>, within = QUIET_WIT
     const why = quietWhy(load.idle, needed, load.foreign);
     if (Date.now() >= end) return `the VM was not quiet in ${within / 1000} s: ${why}`;
     ctx.log(`  waiting: ${why}`);
-    await sleep(30_000);
+    await pause(30_000, ctx.watch.signal);
   }
 };
 
@@ -677,7 +691,7 @@ const doStep = async (ctx: Context, step: Step, replicas: readonly Replica[], ba
       return lab.act(at.node, { op: "stall", pid: at.pid, ms: valueIn(step.time, "ms") });
     }
     case "wait":
-      await sleep(valueIn(step.time, "ms"));
+      await pause(valueIn(step.time, "ms"), ctx.watch.signal);
       return null;
     case "apply": {
       // the marks are in the strings of the object: its JSON keeps them as they are
@@ -799,12 +813,16 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
   const empty = (why: string, start: number): KindRun => ({
     env, index, warmup, start, end: start, acts: { fault: null, heal: null, resume: null }, target: null, paused: null, replicas: [], void: why, lines: lab.take(), dropped: {},
   });
+  // the first counted run of an environment takes the baseline: its phase is baseline until then
+  if (warmup) ctx.watch.enter("warm-up");
+  else ctx.watch.enter(ctx.settled ? "run" : "baseline", index);
   const atRest = await steady(ctx, 300_000);
   if (atRest !== null) return empty(`the cell was not at rest: ${atRest}`, await lab.now());
   await probeThePods(ctx);
   await pollListeners(ctx);
   if (!warmup) {
     await takeBaseline(ctx, ours);
+    ctx.watch.enter("run", index);
     await startPlannedLoad(ctx);
   }
   const loud = await quiet(ctx, ours);
@@ -814,7 +832,7 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
   }
   const zoneLoss = cell.trigger.kind === "zone-loss";
   // the node of a zone loss must be ready for the node lifecycle controller too, with no taint of the last loss
-  const lost = zoneLoss ? await nodeSteady(cluster, lostNodeOf(cluster), 300_000) : null;
+  const lost = zoneLoss ? await nodeSteady(cluster, lostNodeOf(cluster), 300_000, ctx.watch.signal) : null;
   if (lost !== null) return empty(`the node of the lost zone was not at rest: ${lost}`, await lab.now());
   // the holder of a VIP is the node of the lost zone at the start of each run, with its announcer
   // ready on each worker. Then the run waits until each client outside sends to the MAC address of the
@@ -831,11 +849,11 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
     const end = Date.now() + valueIn(announcer.settle, "ms") + 10_000;
     let moved = macsAt(await lab.outsideMacs(ctx.vip), mac, cell.vip.clients);
     while (moved !== null && Date.now() < end) {
-      await sleep(250);
+      await pause(250, ctx.watch.signal);
       moved = macsAt(await lab.outsideMacs(ctx.vip), mac, cell.vip.clients);
     }
     if (moved !== null) return empty(`the clients outside do not send to ${holder} (${mac}): ${moved}`, await lab.now());
-    await sleep(valueIn(announcer.settle, "ms") + valueIn(cell.workload.timeout, "ms") + 1000);
+    await pause(valueIn(announcer.settle, "ms") + valueIn(cell.workload.timeout, "ms") + 1000, ctx.watch.signal);
   }
   if ((await steady(ctx, 300_000)) !== null) return empty("the cell was not at rest after the wait for a quiet VM", await lab.now());
   // the broker that owns the topic: each broker is ready, each producer sends, and each lookup names that broker
@@ -887,7 +905,7 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
   // the heal of one fault, `hold` after its stamp: the stamp of its first act, or null
   const healAfter = async (from: number | null, hold: Quantity): Promise<number | null> => {
     const now = await lab.now();
-    await sleep(Math.max(0, valueIn(hold, "ms") - (now - (from ?? now))));
+    await pause(Math.max(0, valueIn(hold, "ms") - (now - (from ?? now))), ctx.watch.signal);
     let stamped: number | null = null;
     for (const step of plan.heal) {
       try {
@@ -906,7 +924,7 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
     // each flap: the rest from the heal before it, the inject again, and its heal after its own hold
     for (const flap of plan.flaps ?? []) {
       const now = await lab.now();
-      await sleep(Math.max(0, valueIn(flap.rest, "ms") - (now - (heal ?? now))));
+      await pause(Math.max(0, valueIn(flap.rest, "ms") - (now - (heal ?? now))), ctx.watch.signal);
       let again: number | null = null;
       for (const step of plan.inject) {
         try {
@@ -930,13 +948,13 @@ const runOnce = async (ctx: Context, env: number, index: number, warmup: boolean
   }
   // the observation: at least 3 s after the last act, until the trigger happened and the cell is at rest again
   const limit = Date.now() + 240_000 + valueIn(cell.pod.grace, "ms") + valueIn(cell.pod.preStop, "ms");
-  await sleep(3000);
-  while (Date.now() < limit && !over(ctx, { target, replicas, restarts }, lab.lines)) await sleep(250);
+  await pause(3000, ctx.watch.signal);
+  while (Date.now() < limit && !over(ctx, { target, replicas, restarts }, lab.lines)) await pause(250, ctx.watch.signal);
   // then until each predicted window can close and each request that started in it ended (`observationEnd`)
   const until = observationEnd(cell, { start, acts: { fault, heal, resume, ...flapping }, target: stoppedOf(cell, replicas, target, lab.lines), replicas, lines: lab.lines });
   if (until !== null) {
     const wait = Math.min(until - (await lab.now()), limit - Date.now());
-    if (wait > 0) await sleep(wait);
+    if (wait > 0) await pause(wait, ctx.watch.signal);
   }
   const end = await lab.now();
   const timedOut = Date.now() >= limit;
@@ -986,6 +1004,7 @@ export const writeResult = (out: string, result: KindCellResult, code?: RecordCo
   const record: KindCellRecord = { format: FORMAT, ...result, ...(code === undefined ? {} : { code }) };
   writeFileSync(join(out, `${slug(result.cell.name)}.json`), JSON.stringify(record));
   const { verdict, cell } = result;
+  const stop = result.runs.find((run) => run.stopped !== undefined);
   writeFileSync(
     join(out, "summary.ndjson"),
     `${JSON.stringify({
@@ -1001,19 +1020,58 @@ export const writeResult = (out: string, result: KindCellResult, code?: RecordCo
       median: verdict.median,
       why: verdict.why,
       substrate: substrateKey(substrateOf(result.manifests[0] ?? {}, result.at, "E2")),
+      // the first stop of the cell at its bound, with its environment
+      ...(stop?.stopped === undefined ? {} : { stopped: { env: stop.env, ...stop.stopped } }),
     })}\n`,
     { flag: "a" },
   );
 };
+
+/** These are the parts of one environment. The first cell of a group makes them, within its bound. */
+interface EnvironmentParts {
+  cluster: Cluster | null;
+  lab: KindLab | null;
+  loader: StartedTestContainer | null;
+  manifest: ClusterManifest | null;
+  vip: string | null;
+  readonly ours: Set<string>;
+}
+
+/** This time (ms) is the wait for the end of the work of a stopped cell, before the lab removes its environment. */
+const STOP_GRACE = 30_000;
+/** This time (ms) is the wait for the end of the work of a stopped cell after the removal of its cluster. */
+const REMOVE_GRACE = 300_000;
+
+/** This function removes the loader, the lab and the cluster of an environment, each one time. */
+const removeParts = async (parts: EnvironmentParts): Promise<void> => {
+  const { loader, lab, cluster } = parts;
+  parts.loader = null;
+  parts.lab = null;
+  parts.cluster = null;
+  if (loader !== null) await loader.stop({ timeout: 0 }).catch(() => undefined);
+  if (lab !== null) await lab.close();
+  if (cluster !== null) await cluster.delete();
+};
+
+/** This function gives the count of the counted runs of a cell in one environment: the environments share the runs. */
+const shareOf = (cell: KindCell, env: number, environments: number): number =>
+  Math.ceil(cell.runs / environments) - (env < cell.runs % environments || cell.runs % environments === 0 ? 0 : 1);
 
 /**
  * This function does the runs of a catalog of kind cells. The cells of one kube-proxy mode and node
  * count share a cluster. Each group gets new clusters in sequence, one for each environment. Each
  * environment does its share of the runs of each cell, after one warm-up. The function deletes each
  * cluster after its cells.
+ *
+ * Each cell has a bound in each environment (`cellBound`). At the bound, the lab stops the cell and
+ * gives it a void run that names the phase of the stop. The lab also writes each phase of each cell
+ * to `phase.ndjson`. After a stop, the other cells of the group get no run in that environment, and
+ * the next environment starts.
  */
 export const runKindCells = async (cells: readonly KindCell[], options: RunOptions): Promise<KindCellResult[]> => {
   const environments = options.environments ?? 2;
+  const factor = options.bound ?? BOUND_FACTOR;
+  if (!(Number.isFinite(factor) && factor > 0)) throw new RangeError(`The bound of a cell is a factor of its estimate above 0, not ${factor}`);
   const image = await labImage();
   const labBuild = await labBuildRecord();
   const redisImage = await localPin(REDIS_IMAGE);
@@ -1047,6 +1105,28 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
   for (const cell of cells) groups.set(clusterKey(cell), [...(groups.get(clusterKey(cell)) ?? []), cell]);
   const results: KindCellResult[] = [];
   const baselines = new Map<string, number>();
+  /** This function gives the manifest of an environment of a cell: its cluster, its images and their builds. */
+  const manifestOf = (cell: KindCell, env: number, s: KindScenario, cluster: ClusterManifest): EnvironmentManifest => ({
+    env,
+    scenario: s,
+    cluster,
+    substrate: substrateOn("E2"),
+    images: {
+      lab: image,
+      // the cluster runs the local tag of this reference, by the same digest
+      redis: REDIS_IMAGE,
+      ...(stackOf(cell) === "grpc" ? { grpc: grpcImage! } : {}),
+      ...(cell.mesh === undefined ? {} : Object.fromEntries(MESH_IMAGES[cell.mesh.flavor].map((name) => [`istio-${name}`, ISTIO_IMAGES[name]]))),
+      ...(s.cni === "cilium" ? Object.fromEntries(Object.entries(CILIUM_IMAGES).map(([name, ref]) => [`cilium-${name}`, ref])) : {}),
+      ...(cell.vip === undefined ? {} : announcerOf(cell).images),
+      ...(cell.pulsar === undefined ? {} : { pulsar: PULSAR_IMAGE }),
+    },
+    // each image that a build makes has its build record, by the name of the image
+    builds: {
+      ...(labBuild === undefined ? {} : { lab: labBuild }),
+      ...(stackOf(cell) === "grpc" && grpcBuild !== undefined ? { grpc: grpcBuild } : {}),
+    },
+  });
   for (const group of groups.values()) {
     const partial = new Map<string, { runs: KindRun[]; manifests: EnvironmentManifest[]; loads: LoadSample[] }>();
     for (let env = 0; env < environments; env += 1) {
@@ -1054,21 +1134,25 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
       const dir = join(options.work ?? join(tmpdir(), "systems-kind-work"), s.name);
       const mesh = group[0]!.mesh;
       options.log(`cluster ${s.name}: ${s.dataplane}, ${s.workers} workers${mesh === undefined ? "" : `, Istio ${mesh.flavor}`}`);
-      const cluster = await createCluster(s, dir);
-      let lab: KindLab | null = null;
-      let loader: StartedTestContainer | null = null;
-      try {
+      const parts: EnvironmentParts = { cluster: null, lab: null, loader: null, manifest: null, vip: null, ours: new Set() };
+      /** This function makes the parts of the environment: the cluster, its installs, the lab and the loader. The first cell does it, within its bound. */
+      const setUp = async (signal: AbortSignal, log: (line: string) => void): Promise<void> => {
+        const cluster = await createCluster(s, dir);
+        parts.cluster = cluster;
+        signal.throwIfAborted();
         // the CNI first: with no CNI, no pod of the lab can start
         if (s.cni === "cilium") {
           if (cilium === undefined) throw new Error(`${group[0]!.name}: the run has no images of Cilium`);
           for (const each of [cilium.agent, cilium.operator, cilium.envoy]) await cluster.load(each);
           const began = Date.now();
           await installCilium(cluster, cilium);
-          options.log(`  Cilium ${CILIUM_VERSION} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          log(`  Cilium ${CILIUM_VERSION} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          signal.throwIfAborted();
         }
         await cluster.load(image);
         await cluster.load(redisImage);
         if (grpcImage !== undefined && group.some((cell) => stackOf(cell) === "grpc")) await cluster.load(grpcImage);
+        signal.throwIfAborted();
         if (mesh !== undefined) {
           if (images.mesh === undefined) throw new Error(`${group[0]!.name}: the run has no images of Istio`);
           for (const name of MESH_IMAGES[mesh.flavor]) {
@@ -1078,19 +1162,21 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
           }
           const began = Date.now();
           await installMesh(cluster, mesh.flavor, images.mesh);
-          options.log(`  Istio ${mesh.flavor} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          log(`  Istio ${mesh.flavor} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          signal.throwIfAborted();
         }
         // the announcer on each worker, and the VIP on the node of the lost zone: its address near the end of the Docker network
-        let vip: string | null = null;
         if (group[0]!.vip !== undefined) {
           const announcer = announcerOf(group[0]!);
           const pinned = announcerImages.get(announcer.name);
           if (pinned === undefined) throw new Error(`${group[0]!.name}: the run has no images of ${announcer.name}`);
           for (const each of Object.values(pinned)) await cluster.load(each);
           const began = Date.now();
-          vip = announcer.vipOf((await vipNetworkOf(cluster.network)).subnet, lostNodeOf(cluster), workersOf(cluster));
+          const vip = announcer.vipOf((await vipNetworkOf(cluster.network)).subnet, lostNodeOf(cluster), workersOf(cluster));
+          parts.vip = vip;
           await announcer.install(cluster, pinned, lostNodeOf(cluster), workersOf(cluster), vip, group[0]!.vip);
-          options.log(`  ${announcer.name} installed in ${Math.round((Date.now() - began) / 100) / 10} s, the VIP ${vip}`);
+          log(`  ${announcer.name} installed in ${Math.round((Date.now() - began) / 100) / 10} s, the VIP ${vip}`);
+          signal.throwIfAborted();
         }
         // Pulsar: one ZooKeeper, one bookie and two brokers, for the cells with a broker
         if (group[0]!.pulsar !== undefined) {
@@ -1098,9 +1184,11 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
           await cluster.load(pulsarImage);
           const began = Date.now();
           await installPulsar(cluster, pulsarImage);
-          options.log(`  Pulsar ${PULSAR_VERSION} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          log(`  Pulsar ${PULSAR_VERSION} installed in ${Math.round((Date.now() - began) / 100) / 10} s`);
+          signal.throwIfAborted();
         }
-        lab = await openKindLab(cluster, image);
+        parts.lab = await openKindLab(cluster, image);
+        signal.throwIfAborted();
         const { GenericContainer } = await import("testcontainers");
         const Shared = class extends GenericContainer {
           withPidMode(mode: string): this {
@@ -1108,67 +1196,87 @@ export const runKindCells = async (cells: readonly KindCell[], options: RunOptio
             return this;
           }
         };
-        loader = await new Shared(image).withPidMode("host").withNetworkMode("none").withCommand(["sleep", "infinity"]).start();
-        const manifest = await cluster.manifest();
-        const ours = new Set<string>([...cluster.nodes]);
-        for (const cell of group) {
-          const namespace = namespaceOf(cell);
-          options.log(`${cell.name} (${cell.id}), environment ${env}`);
-          const tracker = new Tracker();
-          const off = lab.listen(tracker.see);
+        parts.loader = await new Shared(image).withPidMode("host").withNetworkMode("none").withCommand(["sleep", "infinity"]).start();
+        signal.throwIfAborted();
+        parts.manifest = await cluster.manifest();
+        for (const node of cluster.nodes) parts.ours.add(node);
+      };
+      /** This function does the work of a cell in the environment: the setup of the first cell, the deploy, the warm-up and the counted runs. */
+      const doCell = async (cell: KindCell, first: boolean, share: number, watch: PhaseWatch, done: { readonly runs: KindRun[]; readonly loads: LoadSample[] }): Promise<void> => {
+        // a line after the stop comes from a call that had no signal: the line tells it
+        const log = (line: string): void => options.log(watch.signal.aborted ? `  after the stop: ${line.trim()}` : line);
+        if (first) await setUp(watch.signal, log);
+        const { cluster, lab, loader } = parts;
+        if (cluster === null || lab === null || loader === null) throw new Error(`${cell.name}: the environment ${env} has no cluster`);
+        const namespace = namespaceOf(cell);
+        log(`${cell.name} (${cell.id}), environment ${env}`);
+        const tracker = new Tracker();
+        const off = lab.listen(tracker.see);
+        // the environment of ztunnel for the cell, before its pods: thus its rollout ends no flow of the cell
+        const ztunnelEnv = cell.mesh?.ztunnel;
+        try {
+          if (ztunnelEnv !== undefined) await setZtunnelEnv(cluster, ztunnelEnv, false);
+          const clusterIp = await deploy(lab, cluster, cell, namespace, images, parts.vip);
+          for (const name of [...lab.own(), loader.getName().replace(/^\//, "")]) parts.ours.add(name);
+          const ctx: Context = { lab, cluster, cell, namespace, tracker, clusterIp, vip: cell.vip === undefined ? null : parts.vip, loads: done.loads, loader, gate: { ...QUIET_GATE, flat: options.idle ?? QUIET_GATE.flat }, baselines, deployed: Date.now(), settled: false, log, version: 1, probed: "", listened: "", expected: cell.pod.replicas, pids: new Map(), broker: null, watch };
+          done.runs.push(await runOnce(ctx, env, -1, true, parts.ours));
+          for (let index = 0; index < share; index += 1) done.runs.push(await runOnce(ctx, env, index, false, parts.ours));
+        } finally {
+          off();
+          await lab.outside(null).catch(() => undefined);
+          await lab.rules(null).catch(() => undefined);
+          await lab.eds(null).catch(() => undefined);
+          await lab.lds(null).catch(() => undefined);
+          await lab.stopProbe();
+          await cluster.kubectl(["delete", "namespace", namespace, "--wait=true", "--timeout=300s"]).catch((error: unknown) => log(`  ${String(error)}`));
+          if (ztunnelEnv !== undefined) await setZtunnelEnv(cluster, ztunnelEnv, true).catch((error: unknown) => log(`  the undo of the environment of ztunnel failed: ${String(error)}`));
+        }
+      };
+      // the first stop of a cell in this environment: each cell after it in the group gets no run here
+      let stopped: { readonly cell: KindCell; readonly ended: Promise<void> } | null = null;
+      try {
+        for (const [at, cell] of group.entries()) {
+          const entry = partial.get(cell.name) ?? { runs: [], manifests: [], loads: [] };
+          partial.set(cell.name, entry);
+          const runs: KindRun[] = [];
           const loads: LoadSample[] = [];
-          // the environment of ztunnel for the cell, before its pods: thus its rollout ends no flow of the cell
-          const ztunnelEnv = cell.mesh?.ztunnel;
-          try {
-            if (ztunnelEnv !== undefined) await setZtunnelEnv(cluster, ztunnelEnv, false);
-            const clusterIp = await deploy(lab, cluster, cell, namespace, images, vip);
-            for (const name of [...lab.own(), loader.getName().replace(/^\//, "")]) ours.add(name);
-            const ctx: Context = { lab, cluster, cell, namespace, tracker, clusterIp, vip: cell.vip === undefined ? null : vip, loads, loader, gate: { ...QUIET_GATE, flat: options.idle ?? QUIET_GATE.flat }, baselines, deployed: Date.now(), settled: false, log: options.log, version: 1, probed: "", listened: "", expected: cell.pod.replicas, pids: new Map(), broker: null };
-            const share = Math.ceil(cell.runs / environments) - (env < cell.runs % environments || cell.runs % environments === 0 ? 0 : 1);
-            const runs: KindRun[] = [await runOnce(ctx, env, -1, true, ours)];
-            for (let index = 0; index < share; index += 1) runs.push(await runOnce(ctx, env, index, false, ours));
-            const entry = partial.get(cell.name) ?? { runs: [], manifests: [], loads: [] };
-            entry.runs.push(...runs);
-            entry.manifests.push({
-              env,
-              scenario: s,
-              cluster: manifest,
-              substrate: substrateOn("E2"),
-              images: {
-                lab: image,
-                // the cluster runs the local tag of this reference, by the same digest
-                redis: REDIS_IMAGE,
-                ...(stackOf(cell) === "grpc" ? { grpc: grpcImage! } : {}),
-                ...(cell.mesh === undefined ? {} : Object.fromEntries(MESH_IMAGES[cell.mesh.flavor].map((name) => [`istio-${name}`, ISTIO_IMAGES[name]]))),
-                ...(s.cni === "cilium" ? Object.fromEntries(Object.entries(CILIUM_IMAGES).map(([name, ref]) => [`cilium-${name}`, ref])) : {}),
-                ...(cell.vip === undefined ? {} : announcerOf(cell).images),
-                ...(cell.pulsar === undefined ? {} : { pulsar: PULSAR_IMAGE }),
-              },
-              // each image that a build makes has its build record, by the name of the image
-              builds: {
-                ...(labBuild === undefined ? {} : { lab: labBuild }),
-                ...(stackOf(cell) === "grpc" && grpcBuild !== undefined ? { grpc: grpcBuild } : {}),
-              },
-            });
-            entry.loads.push(...loads);
-            partial.set(cell.name, entry);
-            mkdirSync(join(options.out, "partial"), { recursive: true });
-            writeFileSync(join(options.out, "partial", `${slug(cell.name)}.env${env}.json`), JSON.stringify({ cell, runs, manifest, loads }));
-          } finally {
-            off();
-            await lab.outside(null).catch(() => undefined);
-            await lab.rules(null).catch(() => undefined);
-            await lab.eds(null).catch(() => undefined);
-            await lab.lds(null).catch(() => undefined);
-            await lab.stopProbe();
-            await cluster.kubectl(["delete", "namespace", namespace, "--wait=true", "--timeout=300s"]).catch((error: unknown) => options.log(`  ${String(error)}`));
-            if (ztunnelEnv !== undefined) await setZtunnelEnv(cluster, ztunnelEnv, true).catch((error: unknown) => options.log(`  the undo of the environment of ztunnel failed: ${String(error)}`));
+          if (stopped !== null) {
+            runs.push(skippedRun(env, stopped.cell.name));
+            options.log(`${cell.name} (${cell.id}), environment ${env}: no run, the bound of ${stopped.cell.name} ended the environment`);
+          } else {
+            const share = shareOf(cell, env, environments);
+            const bound = cellBound(cell, share, factor);
+            const done = { runs: [] as KindRun[], loads: [] as LoadSample[] };
+            const began = Date.now();
+            const outcome = await boundCell((watch) => doCell(cell, at === 0, share, watch, done), { bound, record: (line) => writePhase(options.out, cell, env, line) });
+            // a copy: the work of a stopped cell can still add to its lists
+            runs.push(...done.runs);
+            loads.push(...done.loads);
+            if (outcome.ok) options.log(`  ${cell.name}: ${sec(Date.now() - began)} s of its bound of ${valueIn(bound, "s")} s`);
+            else {
+              stopped = { cell, ended: outcome.ended };
+              runs.push(stopRun(env, outcome.stop));
+              options.log(`  ${cell.name}: ${stopWhy(outcome.stop)}`);
+            }
           }
+          // the manifest of the environment, also for a cell with no run in it: the setup of the environment ended
+          if (parts.manifest !== null) entry.manifests.push(manifestOf(cell, env, s, parts.manifest));
+          entry.runs.push(...runs);
+          entry.loads.push(...loads);
+          mkdirSync(join(options.out, "partial"), { recursive: true });
+          writeFileSync(join(options.out, "partial", `${slug(cell.name)}.env${env}.json`), JSON.stringify({ cell, runs, manifest: parts.manifest, loads }));
         }
       } finally {
-        if (loader !== null) await loader.stop({ timeout: 0 }).catch(() => undefined);
-        if (lab !== null) await lab.close();
-        await cluster.delete();
+        if (stopped !== null && !(await endsWithin(stopped.ended, STOP_GRACE))) {
+          // a call with no signal still waits: the removal of the cluster makes each call on it fail
+          options.log(`the work of ${stopped.cell.name} did not end in ${STOP_GRACE / 1000} s after its stop: the lab removes the environment`);
+          await removeParts(parts).catch((error: unknown) => options.log(`  ${String(error)}`));
+          if (!(await endsWithin(stopped.ended, REMOVE_GRACE))) {
+            options.log(`the work of ${stopped.cell.name} did not end in ${REMOVE_GRACE / 1000} s more: the lab removes each part that it makes after this`);
+            void stopped.ended.then(() => removeParts(parts)).catch((error: unknown) => options.log(`the late removal of ${s.name} failed: ${String(error)}`));
+          }
+        }
+        await removeParts(parts);
         options.log(`cluster ${s.name} deleted`);
       }
     }
@@ -1232,6 +1340,13 @@ const estimate = (cell: KindCell, environments = 2): number => {
  * cell is at rest again.
  */
 export const estimatedTime = (cell: KindCell, environments = 2): Quantity => ({ value: estimate(cell, environments), unit: "s" });
+
+/**
+ * This function gives the bound of a cell in one environment: `factor` times the estimate of its
+ * work there, with `runs` counted runs. The work is the setup, the warm-up and the counted runs. At
+ * the bound, the lab stops the cell and records the phase where it stopped.
+ */
+export const cellBound = (cell: KindCell, runs: number, factor: number = BOUND_FACTOR): Quantity => ({ value: factor * estimate({ ...cell, runs }, 1), unit: "s" });
 
 /**
  * This function gives the share of a shard of a catalog: cells in sequence. Thus the cells of one

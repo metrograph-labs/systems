@@ -46,7 +46,7 @@ import { SENTINEL } from "./sentinel.ts";
 import { ENGINEIO_CLIENT } from "./engineio.ts";
 import { MQTTJS_CLIENT } from "./mqttjs.ts";
 import { SOCKJS_CLIENT } from "./sockjs.ts";
-import { SOCKETIO_CLIENT, SOCKETIO_SERVER } from "./socketio.ts";
+import { SOCKETIO_CLIENT, SOCKETIO_SERVER, SOCKETIO_SESSION } from "./socketio.ts";
 import { WS_CLIENT } from "./ws.ts";
 import { FAYE_CLIENT } from "./faye.ts";
 import { WEBSOCKET_NODE_CLIENT } from "./websocket-node.ts";
@@ -96,6 +96,7 @@ export {
   SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  SOCKETIO_SESSION,
   WS_CLIENT,
   FAYE_CLIENT,
   WEBSOCKET_NODE_CLIENT,
@@ -155,6 +156,7 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  SOCKETIO_SESSION,
   WS_CLIENT,
   FAYE_CLIENT,
   WEBSOCKET_NODE_CLIENT,

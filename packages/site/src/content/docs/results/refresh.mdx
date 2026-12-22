@@ -13,24 +13,28 @@ The workflow `cells.yml` operates one round each Wednesday at 12:30 UTC. There a
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
-| 0 | [mongodb](../mongodb/), [faults](../faults/) | 15 |
+| 0 | [mongodb](../mongodb/), [faults](../faults/), [calibration](../calibration/) | 16 |
 | 1 | [rabbitmq](../rabbitmq/), [sentinel](../sentinel/), [topologies](../topologies/), [http](../http/), [port-range](../port-range/) | 13 |
 | 2 | [pg](../pg/) | 17 |
 | 3 | [grpc](../grpc/) | 19 |
 
-The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read.
+The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate.
 
-The job `export` of the round writes the new copy of each of its studies, with the exporter of the site. A pull request then moves each page to its new copy. A failing cell at a refresh is a finding. No band gets wider to hide it.
+The study of the network failures shows on more pages than its own. The [detection lab](../../lab/detection/) and the home page show the runs of four of its cells. The page of the [timers](../timers/) counts the firings of the timers in all its cells. Thus one round refreshes these pages together.
+
+The job `export` of the round writes the new copy of each of its studies, with the exporter of the site. A pull request then moves each page to its new copy. A page reads its numbers from its copy, thus no person types them. The text of the pull request lists each cell whose decision changed, because a sentence about that cell can be false. A failing cell at a refresh is a finding. No band gets wider to hide it.
 
 ## The studies with no round
 
 These studies have a limit, but no round operates them yet. Until a round operates them, the build of the site on a schedule fails for each one that is older than its limit.
 
-- [r3](../r3/): its cells are compiled from the corpus into a file at a ref. Thus a round needs that file on a branch.
-- [kind](../kind/) and [mesh](../mesh/): the workflow `kind.yml` needs a check that fails on a failing cell first. Then `kind.yml` gets a schedule.
+- [r3](../r3/): its cells take approximately 41 runner hours, thus they do not fit in a round.
+- [kind](../kind/) and [mesh](../mesh/): their cells operate in the workflow `kind.yml`, not in `cells.yml`.
+
+Each one has a plan of its own in `packages/cells/src/own-refresh.ts`: its cells, its shards and its week. The workflow that starts these plans is not on yet.
 
 ## The pages with no limit
 
 The pages [harness](../harness/) and [cells](../cells/) are records of history from one lab machine. No current run can reproduce them, and they claim nothing about the current code.
 
-The pages [calibration](../calibration/), [timers](../timers/) and [detection](../../lab/detection/) and the home page show runs of the same lab machine. Thus they have no limit too. The stamp of each page gives the age of its runs, and it says what the page claims nothing about. A study on the runners of GitHub can give these pages a limit again.
+The pages [calibration](../calibration/) and [timers](../timers/) show runs of the same lab machine until their first copy from a runner of GitHub. Round 0 writes these copies. Until then, the stamp of each page gives the age of its runs, and it says what the page claims nothing about. The first copy gives its page the limit of 30 days, with no change of the site.

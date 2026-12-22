@@ -5,19 +5,20 @@ tableOfContents: false
 ---
 
 import EgressQueue from "../../../components/EgressQueue.tsx";
+import EgressResults from "../../../components/EgressResults.tsx";
 import Term from "../../../components/Term.tsx";
 
-A program sends UDP datagrams faster than its link takes them. Each datagram waits in the <Term name="qdisc" /> of the device, and a full qdisc drops it. With <Term name="netem" />, the queue holds a count of packets. With <Term name="tbf" />, the queue holds bytes, and its bucket lets a burst leave at once. This page computes, in your browser, when each datagram leaves and which datagrams drop.
+A program sends UDP datagrams faster than its link takes them. Each datagram waits in the <Term name="qdisc" /> of the device, and a full qdisc drops it. With <Term name="netem" />, the queue holds a count of packets. With <Term name="tbf" />, the queue holds bytes, and its bucket lets a burst leave at once. With <Term name="pfifo" />, the <Term name="NIC" /> behind the queue has the rate, and its <Term name="ring" /> is a second queue. This page computes, in your browser, when each datagram leaves and which datagrams drop.
 
 <EgressQueue client:visible />
 
 ## How to read the page
 
 - **The headline** tells how many datagrams drop, who knows of the drops, and when the last frame leaves.
-- **The timeline** has three lanes. The program lane shows each burst and the first ENOBUFS. The qdisc lane shows the first drop. The device lane ends when the last frame leaves. Press **Play** to see the story.
-- **The chart** under the timeline has one row for each datagram. A line goes from its send to its departure, and a cross marks a drop. The lower part shows what the qdisc holds, with its limit.
+- **The timeline** has a lane for the program, the qdisc and the device. The program lane shows each burst and the first ENOBUFS. The qdisc lane shows the first drop. The device lane ends when the last frame leaves. A pfifo adds the lane of the ring. Press **Play** to see the story.
+- **The chart** under the timeline has one row for each datagram. A line goes from its send to its departure, and a cross marks a drop. The lower part shows what the qdisc holds, with its limit. With a ring, a second color shows the time and the frames in the ring.
 - **The cards** below the timeline give each lane, with its knobs. Change a knob, and each time on the page changes.
-- **The presets** EQ.1 to EQ.7 are the settings of the cells of the harness.
+- **The presets** EQ.1 to EQ.7 are the settings of the cells of the harness. The two presets of a NIC differ only in the byte queue limits.
 
 ## Who knows of a drop
 
@@ -36,9 +37,28 @@ The netem qdisc holds each frame until it leaves, thus the delay counts in the l
 
 The tbf qdisc counts its tokens in nanoseconds. Its bucket is full at the first frame, and it gains one token for each nanosecond, up to its depth. A frame leaves when the tokens cover the time of its length. Thus a bucket of 3,000 B at 1 Mbit/s sends 3 frames of 1,000 B at once, and then one frame each 8 ms. It drops a frame longer than its bucket before its queue. Its bfifo drops a frame that puts its bytes above the limit.
 
+## The ring of the network card
+
+A pfifo has no rate. It gives each frame to the driver, and the driver puts the frame in the transmit ring. The card reads the ring and sends one frame at a time. On a link of 1 Gbit/s, a full frame takes 12.3 µs, with its preamble, its checksum and the gap after it.
+
+The card does not free a frame at its end on the wire. It gives an interrupt, and the driver then frees each frame that is done. The interval of the interrupts puts many frames in one interrupt.
+
+The ring is a queue that the qdisc does not see. A ring of 256 descriptors holds 118 full UDP frames, because each one takes two descriptors. That is 1.45 ms of a link of 1 Gbit/s. A frame that enters the ring cannot leave it early, thus no qdisc can put an urgent frame before it.
+
+The <Term name="BQL">byte queue limits</Term> keep the ring short. The kernel counts the bytes in the ring, and it stops the queue above a limit. The limit starts at 0 B.
+
+- **It grows** when the card had no more work at an interrupt.
+- **It falls** when the card had too much work for one second.
+
+Compare the two presets of a NIC. With the limits, the frames wait in the pfifo. The pfifo of 20 fills, and it drops 19 of 40 frames. With no limits, all 40 frames enter the ring at once. The pfifo stays empty, and no frame drops. But the last frame waits 479.9 µs in a queue that `tc -s qdisc show` does not count.
+
+## The measured values
+
+<EgressResults />
+
 ## Where the numbers come from
 
-The times are the law of `netemSchedule` and `tbfSchedule` of `@mark1russell7/algebra`. Each one follows the kernel: `packet_time_ns` of netem, and `psched_l2t_ns` of tbf. The kernel multiplies by a factor and does not divide, thus a time of tbf can be 1 ns short. The length of a frame is `udpFrameLength`: the payload, 8 B of UDP, 20 B of IPv4 and 14 B of Ethernet.
+The times are the law of `netemSchedule`, `tbfSchedule` and `ringSchedule` of `@mark1russell7/algebra`. Each one follows the kernel: `packet_time_ns` of netem, and `psched_l2t_ns` of tbf. The kernel multiplies by a factor and does not divide, thus a time of tbf can be 1 ns short. The ring follows the driver `igb` and `lib/dynamic_queue_limits.c` of Linux 7.0. The length of a frame is `udpFrameLength`: the payload, 8 B of UDP, 20 B of IPv4 and 14 B of Ethernet.
 
 Each amount prints through `format` of `@mark1russell7/quantity`. The page does no queue arithmetic of its own.
 
@@ -47,5 +67,9 @@ Each amount prints through `format` of `@mark1russell7/quantity`. The page does 
 - The page sends the datagrams of a burst at one time. A real program sends them one after the other, a few microseconds apart.
 - A payload above the MTU less 28 B leaves in fragments. The page counts one frame for it, and the device card shows a warning.
 - The page shows one qdisc. A tbf with a netem child, or a qdisc on the other host, adds a queue of its own.
-- A NIC with its own ring of frames adds its own delay after the qdisc. The page does not show that ring.
-- The page shows no measured value yet. The cells EQ.1 to EQ.7 add their medians after their first records.
+- The page shows the ring only behind a pfifo. A qdisc with a rate below the rate of the link gives the ring approximately one frame at a time.
+- The ring has the constants of the driver `igb`. Another driver has other constants, and a card with many rings has one queue for each.
+- The interval of the interrupts is constant on the page. The default of `igb` changes it with the load.
+- A frame is done at its end on the wire. A real card can report it earlier, when it has read the frame.
+- The time of the processor is 0. The byte limit starts at 0 B, as after a start of the device. On a busy device, it has the value of the traffic before.
+- No cell measures the ring: the virtual device of a container has none.

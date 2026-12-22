@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DiskFault } from "@mark1russell7/rigor-chaos";
+import { STOP_ENV, parseProgress, stopOrderOf } from "@mark1russell7/rigor-testkit/stop";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DISK_RECORD_FORMAT,
@@ -13,6 +14,7 @@ import {
   diskSubjectProblems,
   diskTornCommand,
   folderDigest,
+  folderPackages,
   openDiskLab,
   runDiskFault,
   type DiskLab,
@@ -31,6 +33,7 @@ const OUT = process.env["HARNESS_DISK_OUT"] || undefined;
 
 /** The self-test subject: a writer that writes each line to one file with an fsync, and to a second file with none. */
 const FOLDER = fileURLToPath(new URL("./disk-subject", import.meta.url));
+const TESTKIT = "@mark1russell7/rigor-testkit";
 const SUBJECT: DiskSubject = {
   name: "self-test",
   folder: FOLDER,
@@ -56,6 +59,25 @@ const folderWith = (files: Readonly<Record<string, string>>): string => {
 afterAll(() => {
   for (const folder of folders) rmSync(folder, { recursive: true, force: true });
 });
+
+/**
+ * This function gives a copy of the subject folder with the entry `/stop-point` of rigor-testkit in its `node_modules`.
+ * The entry imports only modules of Node.js, thus the container needs no more files than its built file and a
+ * `package.json`. That `package.json` keeps the version of the installed package, and the record names it.
+ */
+const subjectFolder = (): string => {
+  const folder = mkdtempSync(join(tmpdir(), "harness-disk-"));
+  folders.push(folder);
+  cpSync(FOLDER, folder, { recursive: true });
+  const built = fileURLToPath(import.meta.resolve(`${TESTKIT}/stop-point`));
+  const { version } = JSON.parse(readFileSync(join(built, "..", "..", "package.json"), "utf8")) as { readonly version: string };
+  const copy = join(folder, "node_modules", TESTKIT);
+  mkdirSync(join(copy, "build"), { recursive: true });
+  copyFileSync(built, join(copy, "build", "stop-point.js"));
+  const manifest = { name: TESTKIT, version, type: "module", exports: { "./stop-point": "./build/stop-point.js" } };
+  writeFileSync(join(copy, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  return folder;
+};
 
 describe("the subject of the disk tier", () => {
   it("takes a folder with a writer and a check", () => {
@@ -103,6 +125,53 @@ describe("the digest of a subject folder", () => {
   it("does not read the output of a local build or the packages of the folder", () => {
     const plain = folderDigest(folderWith({ "writer.mts": "a" }));
     expect(folderDigest(folderWith({ "writer.mts": "a", "node_modules/x/index.js": "x", "target/out": "y" }))).toBe(plain);
+  });
+});
+
+describe("the packages of a subject folder", () => {
+  const manifest = (version: string): string => JSON.stringify({ name: "x", version });
+
+  it("gives the version and the content digest of each package, also of one with a scope", () => {
+    const files = { "writer.mts": "a", "node_modules/x/package.json": manifest("1.2.3"), "node_modules/x/index.js": "x", "node_modules/@s/y/package.json": manifest("0.1.0"), "node_modules/.bin/x": "x" };
+    const packages = folderPackages(folderWith(files));
+    expect(Object.keys(packages)).toEqual(["@s/y", "x"]);
+    expect(packages["x"]).toEqual({ version: "1.2.3", digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string });
+    // the same version with another content is another package
+    expect(folderPackages(folderWith({ ...files, "node_modules/x/index.js": "z" }))["x"]).not.toEqual(packages["x"]);
+  });
+
+  it("gives nothing for a folder with no packages, and refuses a package with no version", () => {
+    expect(folderPackages(folderWith({ "writer.mts": "a" }))).toEqual({});
+    expect(() => folderPackages(folderWith({ "node_modules/x/package.json": "{}" }))).toThrow("the package x of the subject folder has no version");
+  });
+});
+
+describe("the writer of the self-test, with the stop point of rigor-testkit", () => {
+  /** This function runs the writer in a folder of its own on this machine, with the order of a step. */
+  const write = (step: number | undefined) => {
+    const subject = subjectFolder();
+    const disk = folderWith({});
+    const progress = join(disk, "progress.ndjson");
+    const order = stopOrderOf(step === undefined ? undefined : { at: { step }, signal: "SIGKILL" }, progress);
+    const run = spawnSync(process.execPath, [join(subject, "writer.mts")], { cwd: disk, env: { ...process.env, DISK_STEPS: "4", [STOP_ENV]: JSON.stringify(order) }, encoding: "utf8" });
+    return { subject, run, lines: parseProgress(readFileSync(progress, "utf8")), synced: readFileSync(join(disk, "synced.log"), "utf8") };
+  };
+
+  it("stops itself at the step of the order, with no code of the protocol in the writer", () => {
+    const { run, lines, synced } = write(2);
+    expect(run.signal).toBe("SIGKILL");
+    expect(lines).toEqual([{ step: 0, label: "write 0" }, { step: 1, label: "write 1" }, { step: 2, label: "write 2", stop: true }]);
+    expect(synced).toBe("line 0\nline 1\nline 2\n");
+    expect(readFileSync(join(FOLDER, "writer.mts"), "utf8")).not.toMatch(/RIGOR_STOP|SIGKILL|process\.kill/);
+  });
+
+  it("writes each step with no stop, and the record names the version of the copied file", () => {
+    const { subject, run, lines } = write(undefined);
+    expect(run.status).toBe(0);
+    expect(lines).toHaveLength(4);
+    expect(folderPackages(subject)[TESTKIT]?.version).toMatch(/^\d+\.\d+\.\d+$/);
+    // the copy of the package is not in the digest of the subject
+    expect(folderDigest(subject)).toBe(folderDigest(FOLDER));
   });
 });
 
@@ -364,10 +433,11 @@ const git = (args: readonly string[]): string => execFileSync("git", [...args], 
 describe.skipIf(!RUN)("the disk tier on Docker (HARNESS_DISK=1)", () => {
   const labs = new Map<string, DiskLab>();
   beforeAll(async () => {
+    const folder = subjectFolder();
     const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
     for (const each of SELF_TEST) {
       const key = JSON.stringify(each.env ?? {});
-      if (!labs.has(key)) labs.set(key, await openDiskLab({ subject: { ...SUBJECT, ...(each.env === undefined ? {} : { env: each.env }) }, code }));
+      if (!labs.has(key)) labs.set(key, await openDiskLab({ subject: { ...SUBJECT, folder, ...(each.env === undefined ? {} : { env: each.env }) }, code }));
     }
     if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
   }, 900_000);
@@ -379,6 +449,7 @@ describe.skipIf(!RUN)("the disk tier on Docker (HARNESS_DISK=1)", () => {
       expect(record.format).toBe(DISK_RECORD_FORMAT);
       expect(record.image.id).toMatch(/^sha256:[0-9a-f]{64}$/);
       expect(diskRecordProblems(record)).toEqual([]);
+      expect(Object.keys(record.subject.packages ?? {})).toEqual([TESTKIT]);
       expect(selfTestProblems(record, each)).toEqual([]);
     }, 180_000);
   }

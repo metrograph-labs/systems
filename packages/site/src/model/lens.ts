@@ -223,7 +223,7 @@ export const bandOf = (low: Quantity, high: Quantity = low): Band => ({ low: con
 export const finite = (extent: Extent | Unknown | undefined): extent is Quantity => extent !== undefined && !("unknown" in extent) && !isUnbounded(extent);
 
 /**
- * This function prints a time for a reader: "204 ms", "6.528 s", "15 min 24.6 s", "never". Each form
+ * This function prints a time for a reader: "12.3 µs", "204 ms", "6.528 s", "15 min 24.6 s", "never". Each form
  * comes from `format` or `formatDuration` of the quantity package, in a unit that suits the size.
  */
 export const say = (extent: Extent | Unknown | undefined): string => {
@@ -232,6 +232,7 @@ export const say = (extent: Extent | Unknown | undefined): string => {
   if (isUnbounded(extent)) return "never";
   const seconds = valueIn(extent, "s");
   if (seconds === 0) return format(s(0));
+  if (Math.abs(seconds) < 0.001) return format(convert(extent, "us"), { digits: 1 });
   if (Math.abs(seconds) < 1) return format(convert(extent, "ms"), { digits: Math.abs(seconds) < 0.01 ? 2 : 1 });
   if (Math.abs(seconds) < 120) return format(convert(extent, "s"), { digits: 3 });
   return formatDuration(extent, 3);

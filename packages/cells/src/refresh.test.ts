@@ -4,15 +4,21 @@ import { fileURLToPath } from "node:url";
 import { repositoryOfRemote, scheduleMinute } from "@mark1russell7/conventions";
 import { describe, expect, it } from "vitest";
 import { catalogs, SCHEDULED_CELLS, selectedOf } from "./all.ts";
+import { OWN_REFRESHES } from "./own-refresh.ts";
 import { REFRESH_CELLS, REFRESH_CRON, REFRESH_EPOCH, REFRESH_SHARDS, REFRESHES, ROUNDS, refreshOf, roundAt, UNSCHEDULED } from "./refresh.ts";
 
 const workflow = readFileSync(new URL("../../../.github/workflows/cells.yml", import.meta.url), "utf8");
 
-/** The seconds of each cell in the original runs of the studies (refresh-cost.json names the runs). */
+/**
+ * The seconds of each cell in the original runs of the studies (refresh-cost.json names the runs). The planned seconds are
+ * the estimate of a cell that no round has operated.
+ */
 const cost = JSON.parse(readFileSync(new URL("./refresh-cost.json", import.meta.url), "utf8")) as {
   readonly runs: readonly number[];
   readonly seconds: Readonly<Record<string, number>>;
+  readonly planned: { readonly rule: string; readonly seconds: Readonly<Record<string, number>> };
 };
+const costOf = (name: string): number | undefined => cost.seconds[name] ?? cost.planned.seconds[name];
 
 /** A job of the workflow Cells stops after 340 minutes. A shard keeps 40 minutes for its setup and its images. */
 const SHARD_BUDGET = 300 * 60;
@@ -42,6 +48,18 @@ describe("the studies of the refresh", () => {
     }
     const pages = [...REFRESHES, ...UNSCHEDULED].map((each) => each.page);
     expect(new Set(pages).size).toBe(pages.length);
+    // a page that shows the copy of another study has no study of its own, thus one copy gives its age
+    const also = REFRESHES.flatMap((each) => each.also ?? []);
+    expect(new Set(also).size).toBe(also.length);
+    expect(also.filter((page) => pages.includes(page))).toEqual([]);
+  });
+
+  it("take planned seconds only for a cell of a study with no measured seconds", () => {
+    const cells = new Set(REFRESHES.flatMap((each) => each.cells.map((cell) => cell.name)));
+    for (const name of Object.keys(cost.planned.seconds)) {
+      expect(cells.has(name), name).toBe(true);
+      expect(cost.seconds[name], name).toBeUndefined();
+    }
   });
 
   it("give each round a selection of exactly the cells of its studies", () => {
@@ -59,10 +77,10 @@ describe("the studies of the refresh", () => {
       // a cell with no measure gets the mean of the measured cells of its study
       const secondsOf = new Map<string, number>();
       for (const study of studies) {
-        const measured = study.cells.flatMap((cell) => (cost.seconds[cell.name] === undefined ? [] : [cost.seconds[cell.name]!]));
+        const measured = study.cells.flatMap((cell) => costOf(cell.name) ?? []);
         expect(measured.length / study.cells.length, `${study.page}: the share of its cells with a measure`).toBeGreaterThanOrEqual(0.9);
         const mean = measured.reduce((sum, each) => sum + each, 0) / measured.length;
-        for (const cell of study.cells) secondsOf.set(cell.name, cost.seconds[cell.name] ?? mean);
+        for (const cell of study.cells) secondsOf.set(cell.name, costOf(cell.name) ?? mean);
       }
       for (let shard = 0; shard < REFRESH_SHARDS; shard += 1) {
         const seconds = selectedOf(catalogs(), refreshOf(round), shard, REFRESH_SHARDS).reduce((sum, cell) => sum + secondsOf.get(cell.name)!, 0);
@@ -120,7 +138,9 @@ describe("the workflow Cells", () => {
 
   it("refuses in its plan each selection that is not a scheduled selection", () => {
     const names = Object.keys(SCHEDULED_CELLS).filter((name) => !name.startsWith("refresh-"));
-    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]) ;;`);
+    const waits = new Set(UNSCHEDULED.map((each) => each.page));
+    const own = OWN_REFRESHES.filter((each) => each.workflow === "cells.yml" && !waits.has(each.page)).map((each) => each.selection);
+    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]${own.map((name) => `|${name}`).join("")}) ;;`);
   });
 
   it("checks a dispatch of the selection night or drills as it checks the schedule of that selection", () => {

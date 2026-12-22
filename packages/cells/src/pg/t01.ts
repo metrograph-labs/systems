@@ -1,6 +1,7 @@
 import type { Detector, KnobValues, Manifestation } from "@mark1russell7/algebra";
 import { detection, errnoOf, overValues, timerOf, timerUnder, transitionOn } from "@mark1russell7/algebra";
 import type { Cell, Prediction, ProxyHop, RouterHop, Target } from "@mark1russell7/harness";
+import { killOf } from "@mark1russell7/harness";
 import { LINUX_TCP, NF_CONNTRACK_TCP, NODE_POSTGRES } from "@mark1russell7/machines";
 import type { Extent } from "@mark1russell7/quantity";
 import { HZ, RTT_MS, RUNS, count, given, predict, s, seconds, sysctlsOf } from "../catalog.ts";
@@ -30,8 +31,9 @@ export const PG_IMAGE = "postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74
 /**
  * This target is PostgreSQL as the child of a shell, with trust authentication. The entrypoint
  * first starts a server on a Unix socket only, to initialize the cluster. Thus the line of the TCP
- * listener tells that the real server serves. A `fin` fault stops each postgres process with
- * SIGKILL, and a freeze stops them with SIGSTOP (`program`).
+ * listener tells that the real server serves. A `fin` fault stops all the postgres processes as one
+ * act (`killOf`), thus no backend tells its client that the postmaster died. A freeze stops them
+ * with SIGSTOP (`program`).
  */
 export const PG_TARGET: Target = {
   image: PG_IMAGE,
@@ -39,7 +41,7 @@ export const PG_TARGET: Target = {
   ready: 'listening on IPv4 address "0.0.0.0", port 5432',
   program: "postgres",
   command: ["sh", "-c", "POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = postgres ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("postgres"),
 };
 
 /** This text is the version of the client that each cell loads, as the lockfile of its image pins it. */

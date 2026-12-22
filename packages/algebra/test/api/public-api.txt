@@ -7,14 +7,18 @@
 ## . (build/index.d.ts): names
 
 type Band: build/run.chunk.d.ts#Band
+DQL_MAX_LIMIT: build/index.d.ts#DQL_MAX_LIMIT
 type Detection: build/run.chunk.d.ts#Detection
 type Detector: build/run.chunk.d.ts#Detector
+type DqlSettings: build/index.d.ts#DqlSettings
+type DqlState: build/index.d.ts#DqlState
 type EgressOutcome: build/index.d.ts#EgressOutcome
 type EgressPacket: build/index.d.ts#EgressPacket
 type EventKind: build/replay.chunk.d.ts#EventKind
 type Expr: build/machine.chunk.d.ts#Expr
 FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
+IGB_RING: build/index.d.ts#IGB_RING
 type KnobValues: build/run.chunk.d.ts#KnobValues
 type Machine: build/machine.chunk.d.ts#Machine
 type MachineRun: build/run.chunk.d.ts#MachineRun
@@ -25,6 +29,7 @@ type MemcgThrottle: build/index.d.ts#MemcgThrottle
 NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 type NetemQueue: build/index.d.ts#NetemQueue
 type NetemRate: build/index.d.ts#NetemRate
+type NicQueue: build/index.d.ts#NicQueue
 type Node: build/run.chunk.d.ts#Node
 type OomTask: build/index.d.ts#OomTask
 type Over: build/machine.chunk.d.ts#Over
@@ -35,6 +40,9 @@ type Realization: build/machine.chunk.d.ts#Realization
 type Recovery: build/run.chunk.d.ts#Recovery
 type ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
 type Replayable: build/replay.chunk.d.ts#Replayable
+type RingCompletion: build/index.d.ts#RingCompletion
+type RingOutcome: build/index.d.ts#RingOutcome
+type RingSchedule: build/index.d.ts#RingSchedule
 type RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
 type ScheduleOptions: build/run.chunk.d.ts#ScheduleOptions
 type Scheduled: build/run.chunk.d.ts#Scheduled
@@ -56,7 +64,12 @@ algebraProblems: build/run.chunk.d.ts#algebraProblems
 arr: build/index.d.ts#arr
 conntrackFloor: build/index.d.ts#conntrackFloor
 detection: build/run.chunk.d.ts#detection
+dqlCompleted: build/index.d.ts#dqlCompleted
+dqlFree: build/index.d.ts#dqlFree
+dqlQueued: build/index.d.ts#dqlQueued
+dqlStart: build/index.d.ts#dqlStart
 errnoOf: build/run.chunk.d.ts#errnoOf
+ethernetWireTime: build/index.d.ts#ethernetWireTime
 evaluate: build/run.chunk.d.ts#evaluate
 exprKnobs: build/machine.chunk.d.ts#exprKnobs
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
@@ -87,6 +100,7 @@ realizationOf: build/run.chunk.d.ts#realizationOf
 recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
+ringSchedule: build/index.d.ts#ringSchedule
 runMachine: build/run.chunk.d.ts#runMachine
 stackedDetection: build/run.chunk.d.ts#stackedDetection
 synGiveUpSends: build/run.chunk.d.ts#synGiveUpSends
@@ -176,6 +190,19 @@ utcText: build/clock.chunk.d.ts#utcText
 wallClock: build/clock.chunk.d.ts#wallClock
 weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
 windowProblems: build/clock.chunk.d.ts#windowProblems
+
+## ./cron (build/cron.d.ts): names
+
+Cron: build/cron.d.ts#Cron
+CronFieldName: build/cron.d.ts#CronFieldName
+CronOptions: build/cron.d.ts#CronOptions
+CronParsed: build/cron.d.ts#CronParsed
+CronRefused: build/cron.d.ts#CronRefused
+CronResult: build/cron.d.ts#CronResult
+FireTimesOptions: build/cron.d.ts#FireTimesOptions
+fireTimes: build/cron.d.ts#fireTimes
+nextFire: build/cron.d.ts#nextFire
+parseCron: build/cron.d.ts#parseCron
 
 ## ./opening-hours (build/opening-hours.d.ts): names
 
@@ -296,6 +323,7 @@ interface DayTextOptions {
   readonly year?: boolean | undefined;
   readonly weekday?: boolean | undefined;
   readonly clock?: boolean | undefined;
+  readonly date?: boolean | undefined;
 }
 
 ### build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
@@ -532,6 +560,78 @@ declare function weekdayOfDate(date: CivilDate): number | undefined;
 ### build/clock.chunk.d.ts#windowProblems
 declare function windowProblems(window: TimeWindow): string[];
 
+### build/cron.d.ts#Cron
+export interface Cron {
+  readonly minutes: readonly number[];
+  readonly hours: readonly number[];
+  readonly days: readonly number[];
+  readonly months: readonly number[];
+  readonly weekdays: readonly number[];
+  readonly stars: readonly CronFieldName[];
+}
+
+### build/cron.d.ts#CronFieldName
+export type CronFieldName = "minute" | "hour" | "day" | "month" | "weekday";
+
+### build/cron.d.ts#CronOptions
+export interface CronOptions {
+  readonly zone?: string | undefined;
+}
+
+### build/cron.d.ts#CronParsed
+export interface CronParsed {
+  readonly ok: true;
+  readonly cron: Cron;
+}
+
+### build/cron.d.ts#CronRefused
+export interface CronRefused {
+  readonly ok: false;
+  readonly why: string;
+  readonly at?: number | undefined;
+}
+
+### build/cron.d.ts#CronResult
+export type CronResult = CronParsed | CronRefused;
+
+### build/cron.d.ts#FireTimesOptions
+export interface FireTimesOptions extends CronOptions {
+  readonly limit?: number | undefined;
+}
+
+### build/cron.d.ts#fireTimes
+export declare function fireTimes(cron: Cron, from: number, until: number, options?: FireTimesOptions): number[];
+
+### build/cron.d.ts#nextFire
+export declare function nextFire(cron: Cron, after: number, options?: CronOptions): number | undefined;
+
+### build/cron.d.ts#parseCron
+export declare function parseCron(text: string): CronResult;
+
+### build/index.d.ts#DQL_MAX_LIMIT
+export declare const DQL_MAX_LIMIT = 1879048192;
+
+### build/index.d.ts#DqlSettings
+interface DqlSettings {
+  readonly min?: number;
+  readonly max?: number;
+  readonly hold: number;
+}
+
+### build/index.d.ts#DqlState
+interface DqlState {
+  readonly limit: number;
+  readonly adjusted: number;
+  readonly queued: number;
+  readonly completed: number;
+  readonly last: number;
+  readonly beforeQueued: number;
+  readonly beforeOver: number;
+  readonly beforeLast: number;
+  readonly slack: number | null;
+  readonly slackSince: number;
+}
+
 ### build/index.d.ts#EgressOutcome
 type EgressOutcome = {
   readonly kind: "sent";
@@ -550,6 +650,15 @@ interface EgressPacket {
   readonly at: number;
   readonly length: number;
 }
+
+### build/index.d.ts#IGB_RING
+export declare const IGB_RING: {
+  readonly descriptors: 256;
+  readonly least: 64;
+  readonly most: 4096;
+  readonly descriptorsPerFrame: 2;
+  readonly poll: 128;
+};
 
 ### build/index.d.ts#MemcgLevel
 interface MemcgLevel {
@@ -586,6 +695,20 @@ interface NetemRate {
   readonly cellOverhead?: number;
 }
 
+### build/index.d.ts#NicQueue
+interface NicQueue {
+  readonly limit: number;
+  readonly rate: number;
+  readonly descriptors?: number;
+  readonly descriptorsPerFrame?: number;
+  readonly interval?: number;
+  readonly bql?: {
+    readonly min?: number;
+    readonly max?: number;
+  } | null;
+  readonly hz?: number;
+}
+
 ### build/index.d.ts#OomTask
 interface OomTask {
   readonly rss: number;
@@ -609,6 +732,36 @@ interface PschedRate {
   readonly overhead?: number;
   readonly mpu?: number;
   readonly linklayer?: "ethernet" | "atm";
+}
+
+### build/index.d.ts#RingCompletion
+interface RingCompletion {
+  readonly at: number;
+  readonly frames: number;
+  readonly bytes: number;
+  readonly limit: number | null;
+}
+
+### build/index.d.ts#RingOutcome
+type RingOutcome = {
+  readonly kind: "sent";
+  readonly at: number;
+  readonly ahead: number;
+  readonly bytes: number;
+  readonly starts: number;
+  readonly ends: number;
+  readonly freed: number;
+} | {
+  readonly kind: "dropped";
+  readonly why: "limit";
+  readonly ahead: number;
+  readonly bytes: number;
+};
+
+### build/index.d.ts#RingSchedule
+interface RingSchedule {
+  readonly outcomes: readonly RingOutcome[];
+  readonly completions: readonly RingCompletion[];
 }
 
 ### build/index.d.ts#TbfBuckets
@@ -642,6 +795,21 @@ export declare const arr: <T>(value: T | readonly T[]) => readonly T[];
 
 ### build/index.d.ts#conntrackFloor
 export declare const conntrackFloor: (max: number, hz: number, expired?: number) => number;
+
+### build/index.d.ts#dqlCompleted
+export declare const dqlCompleted: (state: DqlState, bytes: number, settings: DqlSettings, tick: number) => DqlState;
+
+### build/index.d.ts#dqlFree
+export declare const dqlFree: (state: DqlState) => number;
+
+### build/index.d.ts#dqlQueued
+export declare const dqlQueued: (state: DqlState, bytes: number) => DqlState;
+
+### build/index.d.ts#dqlStart
+export declare const dqlStart: (settings: DqlSettings, tick?: number) => DqlState;
+
+### build/index.d.ts#ethernetWireTime
+export declare const ethernetWireTime: (length: number, rate: number) => number;
 
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
@@ -690,6 +858,9 @@ export declare const pschedFactor: (rate: number) => PschedFactor;
 
 ### build/index.d.ts#pschedLengthTime
 export declare const pschedLengthTime: (length: number, rate: PschedRate) => number;
+
+### build/index.d.ts#ringSchedule
+export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
 
 ### build/index.d.ts#tbfBuckets
 export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;

@@ -16,6 +16,7 @@ import { jitterOf, measure, socketOf } from "./observe.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
 import type { ResourceReader, ResourceReading } from "./resources.ts";
 import { clusterOnce, openClusterLab } from "./cluster.ts";
+import { etcdOnce, openEtcdLab } from "./etcd.ts";
 import { kafkaOnce, kafkaPauseOnce, openKafkaLab } from "./kafka.ts";
 import { openStandby, pairOnce } from "./standby.ts";
 import { readCpu, readCpus, runCpusOf, stealShare } from "./substrate.ts";
@@ -112,6 +113,7 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     args.push("--connection-timeout-ms", String(valueIn(ws.connectionTimeout, "ms")));
     if (ws.hold !== undefined) args.push("--hold-ms", String(valueIn(ws.hold, "ms")));
     if (ws.retries !== undefined) args.push("--retries", String(ws.retries));
+    if (ws.lull !== undefined) args.push("--lull-ms", String(valueIn(ws.lull, "ms")));
     // a stream of a WebSocket client sends `count` events, one each `interval`, from its sender
     const stream = probe.mode === "stream" ? streamLength(cell) : 0;
     if (probe.mode === "stream")
@@ -123,7 +125,8 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
         "--sender",
         probe.sender ?? "client",
       );
-    args.push("--max-s", String(Math.ceil((longest + waits + stream) * 2 + 10)));
+    const lull = ws.lull === undefined ? 0 : valueIn(ws.lull, "s");
+    args.push("--max-s", String(Math.ceil((longest + waits + stream + lull) * 2 + 10)));
     return args;
   }
   if (probe.http !== undefined) {
@@ -171,6 +174,14 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     if (cell.before === true) args.push("--before");
     if (cell.driverOptions !== undefined) args.push("--options", JSON.stringify(cell.driverOptions));
     args.push("--max-s", String(Math.ceil(longest * 2 + 10)));
+    return args;
+  }
+  if (probe.driver?.name === "mongodb-load") {
+    // the open-loop client of the MongoDB driver: its schedule, its tries and the capacity that it calibrates
+    const { set, attempts, timeout, capacity, documents } = probe.driver;
+    if (probe.plan === undefined) throw new RangeError(`${cell.name}: the client mongodb-load needs probe.plan`);
+    args.push("--set", set, "--schedule", SCHEDULE_PATH, "--attempts", String(attempts), "--attempt-timeout-ms", String(valueIn(timeout, "ms")));
+    args.push("--capacity", String(capacity), "--documents", String(documents), "--max-s", String(Math.ceil(longest + 60)));
     return args;
   }
   if (probe.driver !== undefined) {
@@ -457,7 +468,9 @@ const once = async (
   let cpusAtStart: ReadonlyMap<number, CpuStates> | null = null;
   let cpusAtEnd: ReadonlyMap<number, CpuStates> | null = null;
   try {
-    await probe.until(["ready"], 15_000);
+    // a client with a lull writes `ready` that quiet time after its start
+    const lull = cell.probe.ws?.lull === undefined ? 0 : valueIn(cell.probe.ws.lull, "ms");
+    await probe.until(["ready"], 15_000 + lull);
     if (cell.resources !== undefined) {
       reader = await lab.resources(cell.resources);
       start = await reader.read();
@@ -822,10 +835,11 @@ const inEnvironment = async (
   if (cell.group !== undefined) return inGroupEnvironment(cell, environment, count, say);
   if (cell.replicaSet !== undefined) return inReplicaSetEnvironment(cell, environment, count, say);
   if (cell.cluster !== undefined) return inClusterEnvironment(cell, environment, count, say);
+  if (cell.etcd !== undefined) return inEtcdEnvironment(cell, environment, count, say);
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
   // the setup of the target comes before the hops: a hop can connect to the target at its start
-  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup);
+  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup, cell.prober === false ? { prober: false } : {});
   try {
     // the settings of the target first: Redis applies tcp-keepalive to a client when it accepts it
     const settings = await lab.configure(cell.targetSettings ?? {});
@@ -977,6 +991,36 @@ const inClusterEnvironment = async (
     const runs: Run[] = [];
     for (let index = 0; index < count; index += 1) {
       const run = await clusterOnce(lab, cell, environment, index);
+      runs.push(run);
+      say(line(cell, run, measure(cell, run)));
+    }
+    return { manifest, runs, warmup };
+  } finally {
+    await lab.close();
+  }
+};
+
+/**
+ * This function does the part of the runs of an etcd cell in one environment. The warm-up is a whole
+ * run with its fault, as for a cluster of RabbitMQ. The cluster converges before each run. The
+ * client of the cell is an image (`Cell.client`): the image of `etcd-kv`, with the checker in it.
+ */
+const inEtcdEnvironment = async (
+  cell: Cell,
+  environment: number,
+  count: number,
+  say: (line: string) => void,
+): Promise<{ manifest: Manifest; runs: Run[]; warmup: Run }> => {
+  if (cell.client === undefined || typeof cell.client === "string") throw new Error(`the etcd cell ${cell.name} needs a client image`);
+  const lab = await openEtcdLab(cell.etcd!, cell.client);
+  try {
+    const manifest = await lab.manifest(await lab.sysctl(cell.sysctls));
+    const warmed = await etcdOnce(lab, cell, environment, -1);
+    const warmup: Run = { ...warmed, warmup: true };
+    say(line(cell, warmup, measure(cell, warmup)));
+    const runs: Run[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const run = await etcdOnce(lab, cell, environment, index);
       runs.push(run);
       say(line(cell, run, measure(cell, run)));
     }

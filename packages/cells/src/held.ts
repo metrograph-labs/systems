@@ -94,6 +94,7 @@ const over = (limit: number): number => (limit === 0 ? 1 : limit * FAULT_FACTOR)
  * `FAULT_FACTOR` times the highest top. With a limit of failures, the run gets `FAULT_FACTOR` times
  * that share of its planned arrivals as failed arrivals. A limit of 0 gets 1 failed arrival. A cell
  * with neither claim gets the fault on its schedule: each lag reads `FAULT_FACTOR` times its limit.
+ * With windows, each window reads the other side of its limit.
  */
 export const faultedLoad = (prediction: LoadPrediction, load: RunLoad): RunLoad => {
   const tops = prediction.bands.map((band) => valueIn(band.high, "ms"));
@@ -105,8 +106,13 @@ export const faultedLoad = (prediction: LoadPrediction, load: RunLoad): RunLoad 
   const lost = load.unsent + load.unfinished + failed;
   const wanted = failures === undefined ? lost : Math.min(load.planned, Math.ceil(failures === 0 ? 1 : load.planned * failures * FAULT_FACTOR));
   const added = Math.max(0, Math.min(wanted, load.planned) - lost);
-  const lag = slow === null && failures === undefined ? load.lag.map(() => over(valueIn(prediction.lag, "ms"))) : load.lag;
-  return { ...load, latency, censored, lag, ...(added === 0 && load.failed === undefined ? {} : { failed: failed + added }) };
+  const lag = slow === null && failures === undefined && prediction.windows === undefined ? load.lag.map(() => over(valueIn(prediction.lag, "ms"))) : load.lag;
+  // each window reads the other side of its limit: a system that serves reads down, and a system that is down reads up
+  const windows = prediction.windows === undefined ? {} : { windows: prediction.windows.map((window, at) => {
+    const planned = load.windows?.[at]?.planned ?? 0;
+    return { planned, failed: "least" in window.failures ? 0 : planned };
+  }) };
+  return { ...load, latency, censored, lag, ...windows, ...(added === 0 && load.failed === undefined ? {} : { failed: failed + added }) };
 };
 
 /**

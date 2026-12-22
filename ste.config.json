@@ -37,6 +37,7 @@
     "harness",
     "jiffy",
     "keepalive",
+    "kill",
     "middlebox",
     "peer",
     "probe",

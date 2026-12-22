@@ -3,11 +3,13 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import * as authorityEntry from "./authority.ts";
 import * as backoffEntry from "./backoff.ts";
 import { retrySchedule } from "./client/core.ts";
 import { statusLineJudge } from "./client/dial.ts";
 import * as channelEntry from "./channel.ts";
 import * as clockEntry from "./clock.ts";
+import * as graphEntry from "./graph.ts";
 import * as grpcEntry from "./grpc.ts";
 import * as heartbeatEntry from "./heartbeat.ts";
 import * as hostEntry from "./host.ts";
@@ -16,7 +18,9 @@ import * as httpClientEntry from "./http-client.ts";
 import * as httpFolderEntry from "./http-folder.ts";
 import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
+import * as canaryEntry from "./canary.ts";
 import * as loopEntry from "./loop.ts";
+import * as removalEntry from "./removal.ts";
 import * as otelEntry from "./otel.ts";
 import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
@@ -105,10 +109,12 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "handover.ts", "authority.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
+    // the handover of ports loads no other package, and only the net module of Node: the holder accepts the connections
+    expect(reachAll("handover.ts")).toEqual(["node:net"]);
     // only the entry of the trace ids loads the API of OpenTelemetry
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
     // the negative control: the schema entry of quantity loads zod, and the search finds it
@@ -465,6 +471,26 @@ describe("the limiter entry: a client in a browser can import it (SYS-28)", () =
   });
 });
 
+describe("the graph entry: a page in a browser can import it", () => {
+  it("loads no package at run time: no node: module and no zod", () => {
+    expect(reach("graph.ts")).toEqual({ files: ["description.ts", "graph.ts"], packages: [] });
+  });
+
+  it("gives the converters, and the root gives them too", () => {
+    expect(Object.keys(graphEntry).sort()).toEqual(["EDGE_KINDS", "GRAPH_FORMAT", "V1_NODE_TYPES", "descriptionOf", "edgesOf", "graphOf", "nodeId"]);
+    for (const name of Object.keys(graphEntry)) expect(root[name as keyof typeof root], name).toBe(graphEntry[name as keyof typeof graphEntry]);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./graph"]).toBe("./src/graph.ts");
+    expect(manifest.publishConfig.exports["./graph"]).toEqual({ types: "./build/graph.d.ts", default: "./build/graph.js" });
+  });
+});
+
 describe("the rules entry: the drain rules as data, without kind and its Testcontainers (SYS-32)", () => {
   it("loads no module at run time: no Testcontainers, no node: module and no zod", () => {
     expect(reach("rules.ts")).toEqual({ files: ["rules.ts"], packages: [] });
@@ -556,15 +582,38 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 });
 
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
-  it("loads only @opentelemetry/api, the context entry of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
+  it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry and the loop metrics, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
-    expect(reach("otel.ts")).toEqual({ files: ["clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@opentelemetry/api"] });
-    // the context entry of otel-ts loads only the API, not the SDKs of otel-ts
+    // the metrics of an arbiter take only the types of the entry /authority
+    expect(reach("otel.ts")).toEqual({
+      files: ["authority-metrics.ts", "clock.ts", "loop-metrics.ts", "otel.ts", "scope.ts", "verdict-telemetry.ts"],
+      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
+    });
+    // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
   });
 
-  it("gives the source of the trace ids, the call context, the scope functions and the loop metrics, and the root gives none of them", () => {
-    expect(Object.keys(otelEntry).sort()).toEqual(["LOOP_BOUNDS", "callContext", "currentScope", "loopErrorType", "loopMetrics", "runScope", "scopeHeaders", "traceIds", "traceOf"]);
+  it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
+    expect(Object.keys(otelEntry).sort()).toEqual([
+      "HTTP_DURATION_BOUNDS",
+      "LOOP_BOUNDS",
+      "SERVICE_METER",
+      "SERVICE_TRACER",
+      "authorityMetrics",
+      "callContext",
+      "currentScope",
+      "errorTypeOf",
+      "loopErrorType",
+      "loopMetrics",
+      "runScope",
+      "scopeHeaders",
+      "traceIds",
+      "traceOf",
+      "tracedAuthorityLog",
+      "tracedCallContext",
+      "tracedRound",
+      "verdictTelemetry",
+    ]);
     for (const name of Object.keys(otelEntry)) expect(root, name).not.toHaveProperty(name);
   });
 
@@ -629,6 +678,74 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
     };
     expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
     expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
+  });
+});
+
+describe("the authority entry: a client in a browser can import it", () => {
+  it("loads only the clock of the algebra: no node: module, no zod, no SQLite and no API of OpenTelemetry", () => {
+    expect(reach("authority.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("authority.ts")).toEqual([]);
+  });
+
+  it("gives the record, its checks, the log port and the processes of an arbiter, and the root gives none of them", () => {
+    expect(Object.keys(authorityEntry).sort()).toEqual([
+      "ARBITER_KINDS",
+      "AUTHORITY_BOX_MACHINE",
+      "AUTHORITY_HOLDER_MACHINE",
+      "AUTHORITY_MACHINES",
+      "AUTHORITY_WRITER_MACHINE",
+      "BOX_STATES",
+      "SILENT_AFTER",
+      "arbiterOf",
+      "defaultArbiter",
+      "domainOf",
+      "grantInbox",
+      "leaseProblems",
+      "memoryLog",
+      "needsAgreement",
+      "openAuthority",
+      "overflowOf",
+      "processesOf",
+      "splitterOf",
+      "totalOf",
+      "walkLeases",
+      "writerInstance",
+    ]);
+    for (const name of Object.keys(authorityEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./authority"]).toBe("./src/authority.ts");
+    expect(manifest.publishConfig.exports["./authority"]).toEqual({ types: "./build/authority.d.ts", default: "./build/authority.js" });
+  });
+});
+
+describe("the removal entry and the canary entry: a client in a browser can import them", () => {
+  it("load no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reach("canary.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
+    expect(reachAll("removal.ts")).toEqual([]);
+  });
+
+  it("give the guard and the canary, and the root gives none of them", () => {
+    expect(Object.keys(removalEntry).sort()).toEqual(["REMOVAL_MACHINE", "removalGuard"]);
+    expect(Object.keys(canaryEntry).sort()).toEqual(["CANARY_MACHINE", "canary", "canaryProblems", "runCanary"]);
+    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry)]) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("are in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    for (const entry of ["removal", "canary"]) {
+      expect(manifest.exports[`./${entry}`]).toBe(`./src/${entry}.ts`);
+      expect(manifest.publishConfig.exports[`./${entry}`]).toEqual({ types: `./build/${entry}.d.ts`, default: `./build/${entry}.js` });
+    }
   });
 });
 

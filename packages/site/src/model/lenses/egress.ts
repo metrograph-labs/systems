@@ -5,26 +5,38 @@
  * and then one frame for each new set of tokens. A full queue drops a frame. The tbf qdisc also drops a
  * frame longer than its bucket.
  *
- * The model is the egress law of `@mark1russell7/algebra`: `netemSchedule` and `tbfSchedule`. The page
- * does no queue arithmetic of its own. Each time counts from the start of the first burst.
+ * The pfifo qdisc has no rate of its own. It is in front of the transmit ring of a network card (NIC), and the
+ * link gives the rate. The byte queue limits (BQL) of the kernel keep the ring short, thus the frames
+ * wait in the qdisc. With no limits the frames wait in the ring, where the qdisc does not count them.
  *
- * Three lanes tell the story:
+ * The model is the egress law of `@mark1russell7/algebra`: `netemSchedule`, `tbfSchedule` and
+ * `ringSchedule`. The page does no queue arithmetic of its own. Each time counts from the start of the
+ * first burst.
+ *
+ * These lanes tell the story:
  *
  * - The program sends each burst. With IP_RECVERR, a drop gives ENOBUFS to its send. With the default
  *   of Linux, each send succeeds, and the program does not learn of a drop.
  * - The qdisc counts each drop in its own statistics, at the arrival of the frame.
+ * - The ring holds each frame from the qdisc to the interrupt that frees it. Only the pfifo has this lane.
  * - The device sends the last frame, and the queue is empty again.
  */
 import {
+  IGB_RING,
+  ethernetWireTime,
   netemPacketTime,
   netemSchedule,
   pschedLengthTime,
+  ringSchedule,
   tbfBuckets,
   tbfSchedule,
   udpFrameLength,
   type EgressOutcome,
   type EgressPacket,
   type NetemQueue,
+  type NicQueue,
+  type RingCompletion,
+  type RingOutcome,
   type TbfQueue,
 } from "@mark1russell7/algebra";
 import { convert, format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
@@ -34,7 +46,7 @@ import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from ".
 // the settings
 // ---------------------------------------------------------------------------------------------
 
-export type Qdisc = "netem" | "tbf";
+export type Qdisc = "netem" | "tbf" | "pfifo";
 
 /** A burst is a set of datagrams that the program sends together, at one time from the start. */
 export interface TrainBurst {
@@ -44,14 +56,14 @@ export interface TrainBurst {
   readonly payload: Quantity;
 }
 
-/** The settings of the egress queue. The knob `mtu` is the knob of the path of one request. */
+/** The settings of the egress queue. The knobs `mtu` and `rate` are the knobs of the path of one request. */
 export interface EgressSettings {
   readonly qdisc: Qdisc;
   /** the rate of the qdisc. The knob `rate` is the rate of the link, thus this knob has a name of its own */
   readonly shapeRate: Quantity;
   /** the delay of netem */
   readonly delay: Quantity;
-  /** the limit of netem, in packets */
+  /** the limit of netem or of pfifo, in packets */
   readonly packetLimit: number;
   /** the depth of the bucket of tbf */
   readonly bucket: Quantity;
@@ -62,6 +74,14 @@ export interface EgressSettings {
   /** the socket option IP_RECVERR. Linux sets it off */
   readonly recverr: boolean;
   readonly mtu: Quantity;
+  /** the rate of the link behind the ring */
+  readonly rate: Quantity;
+  /** the descriptors of the transmit ring */
+  readonly ringSize: number;
+  /** the byte queue limits of the kernel. Linux sets them on for a driver that supports them */
+  readonly bql: boolean;
+  /** the least time between two interrupts of the card */
+  readonly interruptGap: Quantity;
 }
 
 const B = (value: number): Quantity => quantity(value, "B");
@@ -81,6 +101,11 @@ export const EGRESS_DEFAULTS: EgressSettings = {
   train: [{ at: ms(0), frames: 10, payload: B(1472) }],
   recverr: false,
   mtu: B(1500),
+  rate: quantity(1, "Gbit/s"),
+  ringSize: IGB_RING.descriptors,
+  bql: true,
+  // igb starts at approximately 6,000 interrupts each second: 648 units of 0.25 µs (igb.h, line 31)
+  interruptGap: quantity(162, "us"),
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -98,13 +123,26 @@ export interface EgressFrame {
   /** the qdisc length of the frame, in bytes */
   readonly length: number;
   readonly outcome: EgressOutcome;
+  /** the frame in the ring and on the wire, or null for a drop and for a qdisc with no ring */
+  readonly wire: Extract<RingOutcome, { kind: "sent" }> | null;
 }
 
-/** A step of the backlog: the packets and the bytes that the qdisc holds from the time `t`, in nanoseconds. */
+/** A step of the backlog: the packets and the bytes that a queue holds from the time `t`, in nanoseconds. */
 export interface BacklogStep {
   readonly t: number;
   readonly packets: number;
   readonly bytes: number;
+}
+
+/** The ring of the card: what it holds, and what the byte queue limits do. */
+export interface RingModel {
+  readonly backlog: readonly BacklogStep[];
+  readonly peak: { readonly packets: number; readonly bytes: number };
+  readonly completions: readonly RingCompletion[];
+  /** the longest time from the qdisc to the start on the wire, in nanoseconds. The qdisc does not see this time */
+  readonly longestWait: number;
+  /** the time with no frame on the wire between the first frame and the last one, in nanoseconds */
+  readonly idle: number;
 }
 
 export interface EgressModel {
@@ -114,18 +152,23 @@ export interface EgressModel {
   readonly sizeDrops: number;
   /** the first frame that the qdisc drops, or null */
   readonly firstDrop: EgressFrame | null;
-  /** the first departure and the last departure, in nanoseconds, or null when no frame leaves */
+  /**
+   * the first departure and the last departure, in nanoseconds, or null when no frame leaves. A frame
+   * departs from the qdisc, or it ends on the wire when the page has a ring
+   */
   readonly firstLeave: number | null;
   readonly drain: number | null;
-  /** the time of the first frame at the rate of the qdisc, in nanoseconds */
+  /** the time of the first frame at the rate of the qdisc or of the link, in nanoseconds */
   readonly frameTime: number;
-  /** the largest frame that tbf takes, in bytes, or null for netem */
+  /** the largest frame that tbf takes, in bytes, or null for the other qdiscs */
   readonly maxSize: number | null;
-  /** the depth of the bucket of tbf, in nanoseconds, or null for netem */
+  /** the depth of the bucket of tbf, in nanoseconds, or null for the other qdiscs */
   readonly buffer: number | null;
   readonly backlog: readonly BacklogStep[];
   readonly peak: { readonly packets: number; readonly bytes: number };
-  /** the last event of the story, in nanoseconds: the last departure or the last arrival */
+  /** the ring of the card behind a pfifo, or null for a qdisc with a rate */
+  readonly ring: RingModel | null;
+  /** the last event of the story, in nanoseconds: the last departure, the last arrival or the last interrupt */
   readonly end: number;
   /** the bursts in the order of their times */
   readonly bursts: readonly TrainBurst[];
@@ -144,12 +187,28 @@ export const netemOf = (settings: EgressSettings): NetemQueue => ({ rate: rateOf
 /** This function gives the tbf queue of the settings, in the units of the algebra. */
 export const tbfOf = (settings: EgressSettings): TbfQueue => ({ rate: { rate: rateOf(settings) }, burst: Math.max(1, bytesOf(settings.bucket)), limit: bytesOf(settings.byteLimit) });
 
+/** This function gives the pfifo and the ring of the settings, in the units of the algebra. */
+export const ringOf = (settings: EgressSettings): NicQueue => ({
+  limit: Math.max(0, Math.round(settings.packetLimit)),
+  rate: Math.max(1, Math.round(valueIn(settings.rate, "B/s"))),
+  descriptors: settings.ringSize,
+  interval: nsOf(settings.interruptGap),
+  bql: settings.bql ? {} : null,
+});
+
 /** This function gives the bursts in the order of their times. Two bursts at one time keep their order. */
 const burstsOf = (settings: EgressSettings): TrainBurst[] => [...settings.train].sort((a, b) => nsOf(a.at) - nsOf(b.at));
 
-/** This function gives the backlog of the qdisc: each sent frame is in the queue from its arrival to its departure. */
-const backlogOf = (frames: readonly EgressFrame[]): BacklogStep[] => {
-  const events = frames.flatMap((frame) => (frame.outcome.kind === "sent" ? [{ t: frame.at, packets: 1, bytes: frame.length }, { t: frame.outcome.at, packets: -1, bytes: -frame.length }] : []));
+/** A stay is the time of one frame in a queue: from its arrival to its departure. */
+interface Stay {
+  readonly from: number;
+  readonly to: number;
+  readonly length: number;
+}
+
+/** This function gives the backlog of a queue from the stay of each frame. */
+const backlogOf = (stays: readonly Stay[]): BacklogStep[] => {
+  const events = stays.flatMap((stay) => [{ t: stay.from, packets: 1, bytes: stay.length }, { t: stay.to, packets: -1, bytes: -stay.length }]);
   // a frame that leaves at the arrival of another frame is gone first, as in the algebra
   events.sort((a, b) => a.t - b.t || a.packets - b.packets);
   const steps: BacklogStep[] = [{ t: 0, packets: 0, bytes: 0 }];
@@ -163,6 +222,21 @@ const backlogOf = (frames: readonly EgressFrame[]): BacklogStep[] => {
     else steps.push({ t: event.t, packets, bytes });
   }
   return steps;
+};
+
+const peakOf = (backlog: readonly BacklogStep[]): { packets: number; bytes: number } => ({ packets: Math.max(...backlog.map((step) => step.packets)), bytes: Math.max(...backlog.map((step) => step.bytes)) });
+
+/** This function gives what the ring holds, from the frames that go through it. */
+const ringModelOf = (frames: readonly EgressFrame[], completions: readonly RingCompletion[]): RingModel => {
+  const sent = frames.flatMap((frame) => (frame.wire === null ? [] : [{ ...frame.wire, length: frame.length }]));
+  const backlog = backlogOf(sent.map((frame) => ({ from: frame.at, to: frame.freed, length: frame.length })));
+  return {
+    backlog,
+    peak: peakOf(backlog),
+    completions,
+    longestWait: Math.max(0, ...sent.map((frame) => frame.starts - frame.at)),
+    idle: sent.slice(1).reduce((sum, frame, index) => sum + (frame.starts - sent[index]!.ends), 0),
+  };
 };
 
 /** This function computes what the qdisc does with each datagram of the train. */
@@ -179,13 +253,20 @@ export const egressModel = memo((settings: EgressSettings): EgressModel => {
     }
   });
   const tbf = settings.qdisc === "tbf" ? tbfOf(settings) : null;
-  const outcomes = tbf === null ? netemSchedule(packets, netemOf(settings)) : tbfSchedule(packets, tbf);
-  const frames: EgressFrame[] = places.map((place, index) => ({ n: index + 1, ...place, outcome: outcomes[index]! }));
-  const leaves = frames.flatMap((frame) => (frame.outcome.kind === "sent" ? [frame.outcome.at] : []));
+  const nic = settings.qdisc === "pfifo" ? ringOf(settings) : null;
+  const story = nic === null ? null : ringSchedule(packets, nic);
+  const outcomes: readonly EgressOutcome[] = story !== null ? story.outcomes : tbf === null ? netemSchedule(packets, netemOf(settings)) : tbfSchedule(packets, tbf);
+  const frames: EgressFrame[] = places.map((place, index) => {
+    const posted = story?.outcomes[index];
+    return { n: index + 1, ...place, outcome: outcomes[index]!, wire: posted?.kind === "sent" ? posted : null };
+  });
+  const leaves = frames.flatMap((frame) => (frame.outcome.kind === "sent" ? [frame.wire?.ends ?? frame.outcome.at] : []));
   const firstLength = places[0]?.length ?? udpFrameLength(0);
-  const frameTime = tbf === null ? netemPacketTime(firstLength, { rate: rateOf(settings) }) : pschedLengthTime(firstLength, tbf.rate);
+  const frameTime =
+    nic !== null ? ethernetWireTime(firstLength, nic.rate) : tbf === null ? netemPacketTime(firstLength, { rate: rateOf(settings) }) : pschedLengthTime(firstLength, tbf.rate);
   const buckets = tbf === null ? null : tbfBuckets(tbf);
-  const backlog = backlogOf(frames);
+  const backlog = backlogOf(frames.flatMap((frame) => (frame.outcome.kind === "sent" ? [{ from: frame.at, to: frame.outcome.at, length: frame.length }] : [])));
+  const ring = story === null ? null : ringModelOf(frames, story.completions);
   const firstLeave = leaves.length === 0 ? null : Math.min(...leaves);
   const drain = leaves.length === 0 ? null : Math.max(...leaves);
   return {
@@ -200,8 +281,9 @@ export const egressModel = memo((settings: EgressSettings): EgressModel => {
     maxSize: buckets?.maxSize ?? null,
     buffer: buckets?.buffer ?? null,
     backlog,
-    peak: { packets: Math.max(...backlog.map((step) => step.packets)), bytes: Math.max(...backlog.map((step) => step.bytes)) },
-    end: Math.max(drain ?? 0, ...places.map((place) => place.at)),
+    peak: peakOf(backlog),
+    ring,
+    end: Math.max(drain ?? 0, ring?.completions.at(-1)?.at ?? 0, ...places.map((place) => place.at)),
     bursts,
   };
 });
@@ -211,17 +293,19 @@ export const egressModel = memo((settings: EgressSettings): EgressModel => {
 // ---------------------------------------------------------------------------------------------
 
 const count = (n: number): string => format(quantity(n, "count"));
+const framesText = (n: number): string => (n === 1 ? "1 frame" : `${count(n)} frames`);
 const datagrams = (n: number): string => (n === 1 ? "1 datagram" : `${count(n)} datagrams`);
 
 /** This function gives the qdisc of the settings in the words of `tc`. */
 export const qdiscText = (settings: EgressSettings): string => {
   const rate = format(settings.shapeRate);
+  if (settings.qdisc === "pfifo") return `pfifo limit ${count(settings.packetLimit)}`;
   if (settings.qdisc === "tbf") return `tbf rate ${rate} burst ${format(settings.bucket)} limit ${format(settings.byteLimit)}`;
   const delay = valueIn(settings.delay, "ns") > 0 ? ` delay ${say(settings.delay)}` : "";
   return `netem${delay} rate ${rate} limit ${count(settings.packetLimit)}`;
 };
 
-/** This function gives the limit of the qdisc for a reader: packets for netem, bytes for tbf. */
+/** This function gives the limit of the qdisc for a reader: bytes for tbf, and packets for the other qdiscs. */
 export const limitText = (settings: EgressSettings): string => (settings.qdisc === "tbf" ? format(settings.byteLimit) : `${count(settings.packetLimit)} packets`);
 
 /** This function gives the warning of the settings, or null: a payload above the MTU leaves in fragments. */
@@ -237,7 +321,7 @@ const fragmentWarning = (settings: EgressSettings): string | null => {
 // the lanes
 // ---------------------------------------------------------------------------------------------
 
-export type EgressLaneId = "program" | "qdisc" | "device";
+export type EgressLaneId = "program" | "qdisc" | "ring" | "device";
 
 const programLane = (settings: EgressSettings): Lane<"program"> => {
   const model = egressModel(settings);
@@ -275,7 +359,7 @@ const qdiscLane = (settings: EgressSettings): Lane<"qdisc"> => {
   const held = settings.qdisc === "tbf" ? format(B(model.peak.bytes)) : `${count(model.peak.packets)} packets`;
   const facts: Fact[] = [
     { label: "The qdisc", value: qdiscText(settings) },
-    { label: "One frame", value: `${format(B(model.frames[0]?.length ?? 0))} in ${say(sec(model.frameTime))}` },
+    { label: model.ring === null ? "One frame" : "One frame on the wire", value: `${format(B(model.frames[0]?.length ?? 0))} in ${say(sec(model.frameTime))}` },
     { label: "The most it holds", value: `${held} of ${limitText(settings)}` },
     ...(model.maxSize === null || model.buffer === null ? [] : [{ label: "The bucket", value: `${format(B(model.maxSize))}, ${say(sec(model.buffer))} of tokens` }]),
     { label: "Drops", value: drops === 0 ? "None" : `${count(model.limitDrops)} at the limit, ${count(model.sizeDrops)} by their size` },
@@ -298,6 +382,33 @@ const qdiscLane = (settings: EgressSettings): Lane<"qdisc"> => {
   };
 };
 
+/** The lane of the ring. A qdisc with a rate of its own has no such lane: its rate is far below the rate of the link. */
+const ringLane = (settings: EgressSettings): Array<Lane<"ring">> => {
+  const model = egressModel(settings);
+  const ring = model.ring;
+  if (ring === null) return [];
+  const limits = ring.completions.flatMap((completion) => (completion.limit === null ? [] : [completion.limit]));
+  const most = `${framesText(ring.peak.packets)}, ${format(B(ring.peak.bytes))}`;
+  const facts: Fact[] = [
+    { label: "The ring", value: `${count(settings.ringSize)} descriptors, ${IGB_RING.descriptorsPerFrame} for each frame` },
+    { label: "The most it holds", value: most },
+    { label: "The byte limit", value: settings.bql ? `0 B at the start, then up to ${format(B(Math.max(0, ...limits)))}` : "Off" },
+    { label: "The longest wait in it", value: say(sec(ring.longestWait)) },
+    { label: "The wire with no frame", value: say(sec(ring.idle)) },
+    { label: "Interrupts", value: count(new Set(ring.completions.map((completion) => completion.at)).size) },
+  ];
+  const last = ring.completions.at(-1);
+  const first = ring.completions[0];
+  const marks: Mark[] = [
+    ...(first === undefined ? [] : [{ t: sec(first.at), label: `The first interrupt frees ${framesText(first.frames)}`, kind: "fire" as const }]),
+    ...(last === undefined || last === first ? [] : [{ t: sec(last.at), label: "The last interrupt: the ring is empty", kind: "fire" as const }]),
+  ];
+  const summary = settings.bql
+    ? `The byte limit starts at 0 B and grows at the interrupts, thus the ring holds at most ${most}. The other frames wait in the qdisc.`
+    : `The ring takes each frame that fits, at most ${most}. A frame waits there for up to ${say(sec(ring.longestWait))}, and the qdisc does not count it.`;
+  return [{ id: "ring", verdict: "silent", band: null, summary, facts, marks, measured: [], warning: null }];
+};
+
 const deviceLane = (settings: EgressSettings): Lane<"device"> => {
   const model = egressModel(settings);
   const warning = fragmentWarning(settings);
@@ -310,6 +421,7 @@ const deviceLane = (settings: EgressSettings): Lane<"device"> => {
   const span = model.drain - model.firstLeave;
   const facts: Fact[] = [
     { label: "Frames sent", value: `${count(model.sent)} of ${count(model.frames.length)}` },
+    ...(model.ring === null ? [] : [{ label: "The link", value: format(settings.rate) }]),
     { label: "The first frame leaves", value: say(sec(model.firstLeave)) },
     { label: "The last frame leaves", value: say(sec(model.drain)) },
     ...(span > 0 ? [{ label: "The rate of the departures", value: format(convert(quantity(after / (span / 1e9), "B/s"), "Mbit/s"), { digits: 3 }) }] : []),
@@ -318,7 +430,7 @@ const deviceLane = (settings: EgressSettings): Lane<"device"> => {
     id: "device",
     verdict: "recovers",
     band: bandOf(sec(model.drain)),
-    summary: `The first frame leaves at ${say(sec(model.firstLeave))} and the last at ${say(sec(model.drain))}. The queue is empty again then.`,
+    summary: `The first frame leaves at ${say(sec(model.firstLeave))} and the last at ${say(sec(model.drain))}. ${model.ring === null ? "The queue is empty again then." : "The wire is free again then."}`,
     facts,
     marks: [
       { t: sec(model.firstLeave), label: "The first frame leaves", kind: "send" },
@@ -342,6 +454,7 @@ const THOUSAND = B(958);
 const cell = (settings: Partial<EgressSettings>): EgressSettings => ({ ...EGRESS_DEFAULTS, recverr: true, ...settings });
 const netem = (rate: Quantity, packetLimit: number, delay: Quantity = ms(0)): Partial<EgressSettings> => ({ qdisc: "netem", shapeRate: rate, packetLimit, delay });
 const tbf = (bucket: number, byteLimit: number): Partial<EgressSettings> => ({ qdisc: "tbf", shapeRate: MBIT, bucket: B(bucket), byteLimit: B(byteLimit) });
+const pfifo = (packetLimit: number, bql: boolean): EgressSettings => ({ ...EGRESS_DEFAULTS, qdisc: "pfifo", packetLimit, bql, train: [{ at: ms(0), frames: 40, payload: FULL }] });
 const TWO_BURSTS: readonly TrainBurst[] = [
   { at: ms(0), frames: 8, payload: FULL },
   { at: ms(30), frames: 8, payload: FULL },
@@ -356,7 +469,7 @@ export interface EgressPreset {
   readonly note: string | null;
 }
 
-/** The presets of the page: the defaults of Linux, and the settings of the cells of the harness. The cells set IP_RECVERR. */
+/** The presets of the page: the defaults of Linux, the settings of the cells of the harness, and a network card with a ring. The cells set IP_RECVERR. */
 export const EGRESS_PRESETS: readonly EgressPreset[] = [
   { id: "defaults", label: "One burst", settings: EGRESS_DEFAULTS, cell: null, note: "Ten full frames into netem at 1 Mbit/s, with IP_RECVERR off as in Linux." },
   { id: "eq1", label: "EQ.1", settings: cell({ ...netem(MBIT, 1000), train: [{ at: ms(0), frames: 10, payload: FULL }] }), cell: "EQ.1", note: "The settings of the cell EQ.1: netem sends one full frame each 12.112 ms." },
@@ -386,6 +499,8 @@ export const EGRESS_PRESETS: readonly EgressPreset[] = [
     cell: "EQ.7",
     note: "The settings of the cell EQ.7: a frame of 1,501 B is longer than the bucket of 1,500 B.",
   },
+  { id: "ring", label: "A NIC with BQL", settings: pfifo(20, true), cell: null, note: "Forty full frames into a pfifo of 20 at 1 Gbit/s. The byte queue limits keep the ring short, thus the pfifo fills and drops." },
+  { id: "ring-hidden", label: "A NIC with no BQL", settings: pfifo(20, false), cell: null, note: "The same burst with no byte queue limits: each frame goes into the ring at once, and the pfifo stays empty." },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -406,7 +521,7 @@ export const headlineOf = (settings: EgressSettings): string => {
 // the lenses
 // ---------------------------------------------------------------------------------------------
 
-/** The three lenses of the egress queue. The measured values come with the copy of the EQ cells. */
+/** The lenses of the egress queue. The lens of the ring gives a lane only for a pfifo. The measured values come with the copy of the EQ cells. */
 export const EGRESS_LENSES = {
   program: {
     id: "program",
@@ -419,6 +534,12 @@ export const EGRESS_LENSES = {
     names: { title: "The qdisc", label: "Qdisc", short: "Qdisc", term: "qdisc" },
     knobs: ["qdisc", "shapeRate", "delay", "packetLimit", "bucket", "byteLimit"],
     lanes: (settings) => [qdiscLane(settings)],
+  },
+  ring: {
+    id: "ring",
+    names: { title: "The ring of the NIC", label: "Ring", short: "Ring", term: "ring" },
+    knobs: ["rate", "ringSize", "bql", "interruptGap"],
+    lanes: ringLane,
   },
   device: {
     id: "device",

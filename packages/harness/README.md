@@ -40,7 +40,7 @@ Each command is an argv array.
 
 ### A lab in a guest
 
-The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on.
+The folder `vm/`, the file `src/vm.ts` and the workflow `vm.yml` operate a lab in a guest of QEMU, layer E4 of `docs/S7.md`. `src/vm.ts` builds a pinned kernel and a disk, then boots that kernel directly, with no boot loader. The guest has systemd, sshd and the Docker of the runner. The images build in the guest, because the prober compiles against the BTF of the kernel that it operates on. A guest is data: `GUESTS` in `src/vm.ts` gives its Dockerfile, the source of its kernel and the command that tells when it is ready.
 
 `runCells` in that file is the one command of the cells for the runner and for a guest. Rule 3 of that document pairs the two in one job. A guest cannot read its runner, thus the runner gives its host in `LAB_RUNNER`. `substrateHere` writes E4 with that cloud and image, and with the kernel and HZ of the guest. A run also records `steal`, the share of the CPU that the host took (`stealShare`). A guest sees only the host above it, thus this number does not show the layer below a hosted runner.
 
@@ -58,8 +58,21 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | idle blackhole | Each run ends with `ETIMEDOUT`. The median of the times is from 11.0 s to 12.0 s. |
 | in-flight blackhole | Each run ends with `ETIMEDOUT` from 5.9 s to 6.5 s after the fault. |
 | stall of 1 s | Each run gets its answer from 1.5 s to 1.9 s after the fault. |
+| power-off, a server that flushes before its reply | Redis with `appendfsync always` and PostgreSQL with `synchronous_commit` on lose no acknowledged write. |
+| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, and 1.5 s or less for `synchronous_commit` off. |
+| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no` and for `fsync` off. |
+| failed fsync | The two servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
+| step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
 
-A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` names the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
+A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` and `VM_GUEST_FAULTS` name the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
+
+The last five rows need the kernel of the guest. `src/vm-faults.ts` applies them after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
+
+- **The power-off** is SIGKILL to QEMU while six servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
+- **The failed fsync** comes from `dm-flakey`, a target of the device mapper that fails each write of its device.
+- **The step of the clock** is a new wall time in the guest. The monotonic clock of the guest measures each lease.
+
+The record `<arm>.faults.json` (format `harness-vm-faults/1`) keeps the count and the age of the lost writes, and the time of each lease. `vm/servers.json` pins the images of the servers.
 
 ### The k3s rung
 
@@ -74,6 +87,23 @@ The fault is a power-off of the agent: SIGKILL to its QEMU process. The kernel o
 | return | After the agent boots again, its pod has a new sandbox or a higher restart count. |
 
 A run that starts before the agent is Ready with no taint of the controller is void. A void arm does not pass. `K3S_TIER_FAULTS` names the fault of the gate, and the rig `systems.k3s` of `docs/rigs.json` names the same fault.
+
+## The lab of the memory shares
+
+The entry `@mark1russell7/harness/shares` asks if the brokers of a memory budget stay correct when their messages do not arrive in order. One host divides its memory between the daemons of two VMs and a pool of slots. The two sides agree only by messages.
+
+```ts no-run
+import { SHARES_END, SHARES_JOBS, SHARES_TOPOLOGY, referenceBrokers, sweepShares } from "@mark1russell7/harness/shares";
+
+const { broken, first } = sweepShares(referenceBrokers(), { topology: SHARES_TOPOLOGY, jobs: SHARES_JOBS, end: SHARES_END });
+```
+
+- **The faults.** A sweep loses, doubles and delays each message of a run, one message in each plan. Then it adds a long silence from each message, and seeded plans of `@mark1russell7/rigor-chaos` with many faults. The default is approximately 3000 plans.
+- **The checks.** `sharesFindings` reads a trace. `sum` keeps the sum of the limits within the memory. `silence` permits no growth without a new word of the host. `slot` permits no VM in a slot that the pool gave back.
+- **The brokers.** A pair of brokers is a `ShareBrokers`: one for the host, and one for each child. `referenceBrokers()` keeps five rules. `referenceBrokers(["silence"])` breaks one rule, and the lab must fail it. The tests hold that for each rule.
+- **The clock.** A run is on a virtual clock, thus the same inputs give the same trace. A lab of real daemons can write a trace of the same format (`harness-shares/1`).
+
+The procedures `lab.shares.sweep`, `lab.shares.trace` and `lab.shares.check` are in `packages/cells/src/shares.ts`, with their spans and metrics.
 
 ## The topologies
 
@@ -180,6 +210,17 @@ Each run starts from a queue that converged (`rabbitmq-queues quorum_status`): o
 
 A step-down (`step-down`) moves the leadership to the first follower (`rabbitmq-queues transfer_leadership`). A drain (`drain`) puts the node in maintenance mode (`rabbitmq-upgrade drain`), and the run revives the node after it. Each of them starts an Erlang VM for the tools first. Thus its stamp is a line of the log, and not the command. For a step-down it is the NOTICE of the old leader that gives the leadership away (`GIVES_AWAY`). A drain stops the member of the leader, thus its stamp is the first follower that sees its monitor of the leader go down (`MONITOR_DOWN`).
 
+## The clusters of etcd
+
+A cluster of etcd (`EtcdCluster`, `Cell.etcd`) is a cluster of etcd members, as data. The members elect their leader by Raft. The cluster replaces the target of its cell, and a checker of linearizability judges the history of each run.
+
+- **The members.** Each member is a container of one image in its own network namespace, for example the etcd image of the harness (`{ kind: "shipped", name: "etcd" }`). Its hostname is its name, and the members form the cluster from the list of their names. Its server is the child of a shell, and each member has an injector sidecar.
+- **The commander.** The client of the cell is an image (`Cell.client`) with the client `etcd-kv`, the checker `linearizability` and etcdctl. The lab reads the cluster with `etcdctl endpoint status` from it, and it runs the checker in it.
+- **The client.** The client runs in the network namespace of the holder. Each worker has its own client of clientv3 with one member, and it puts unique values or gets keys (`probe.kv`). Its gets are linearizable or serializable. It writes one `op` line for each operation, with its call, its return and its result.
+- **The faults.** A partition cuts one member from the other members (`cuts: "group"`), and its clients stay connected to it. A blackhole or a reset cuts it from all. A freeze stops its server.
+
+Each run starts from a cluster that converged: each member names one leader, in one term and at one applied index. The run then waits for 20 operations, and it applies the fault to the member that `Cell.faultAt` names. After the run, the cluster converges again.
+
 A Kafka group (`Kafka`, `Cell.kafka`) is a group of Kafka brokers in KRaft mode with one controller, as data. The group replaces the target of its cell.
 
 - **The nodes.** Each node is a container from one stock image, pinned by digest, in its own network namespace. The image starts by its own command, and each setting comes from the environment (`envOf`). The controller is a node of its own. A fault does not go on it.
@@ -190,6 +231,7 @@ A Kafka group (`Kafka`, `Cell.kafka`) is a group of Kafka brokers in KRaft mode 
 
 ## The clients and the agents
 
+- **The jars of a Java image** come from Maven Central, or from the Google mirror after five tries. When the variable `HARNESS_JARS` names a folder with those jars, a build takes them from there. The build checks the SHA-256 of each jar in both cases. The action `.github/actions/jar-cache` fills that folder from the cache of GitHub, thus a 429 of Maven Central fails no build.
 - **A client image** (`ClientImage`, `Cell.client`) replaces the TCP client of the harness in each run. It operates in the namespace of the client. Its command gets the arguments of the TCP client, and it prints the same JSON lines. Its image is a stock image by its name, or the source of the image of a subject (`ImageSource`).
 - **A client by its name** (`Cell.client`) is a client that the harness ships (`SHIPPED_CLIENTS`): the source of its image and its command. Thus each client of the harness is data too.
 - **An HTTP client** (`Cell.client`: `go-http`, `http-agent` or `undici`) is a client of the harness from its own image. It sends a GET of the root, then a second request (`probe.http`):
@@ -510,6 +552,7 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
   - The run waits until the receiver gets the last event, or until the client stops. It gives the count of the lost events, the extra copies, and the field `recovered` of the second connection of the client.
   - A count outside its band is a finding. An event that the sender did not emit, or a stream without its last event, is a finding too (`deliveryFinding`).
   - With `ws.retries`, the client sends each event again after `requestTimeout` without an acknowledgement, that count of times at most.
+  - With `ws.lull`, the client asks for the stream, waits that quiet time, then waits for its next pong before it writes `ready`. Thus the fault comes that time after the start of the stream. The run waits that much longer for `ready`.
 - **A stream.** In a stream (`probe.mode` is `stream`), the client sends `count` requests. The run keeps the time from each send to the last byte of its reply (`samples`). A record without `replied` lines gives the time to the first data.
 - **Reordering.** A measurement-only run also gives what reordering, duplicates and losses did (`reordering`). At the client, it counts the arrivals beyond a hole and the arrivals of data that it had already, against `rcv_nxt`. From the sender, it gives the most SACKed and lost segments, the DSACKs, the fast retransmissions, and the reordering degree and count of the kernel.
 - **An arrival is not always one segment.** The segments that arrive while the owner holds the socket wait in its backlog, and the kernel joins the contiguous ones. Thus the kernel counts out-of-order segments (`rcv_ooopack`), and the prober counts arrivals.
@@ -534,6 +577,9 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
   - **The timeline.** A log line of a member marks each stage. The first stages are a member that marks the old primary DOWN, the start of an election and its win. The last stages are the end of the catch-up, the first write of the new primary, and the step-down of the old primary.
   - The lines of the client mark the discovery of the new primary, the write-off of the old one, and the first accepted write.
   - A stage that the prediction names as quiet (`GroupPrediction.quiet`) is a finding when a run shows it. An election that another member wins is a failover.
+- **A cluster of etcd** (`measureEtcd`, `history.ts`). The outcome is the verdict of the checker on the history of the run. The run also counts each operation by its result, and the operations of the cut member in the hold by their kind.
+  - A run is void with no `ready` or no `done` line of the client, thus the history can miss an operation. It is void with no operation of the cut member in the hold. It is also void with no verdict, or when the check reaches its timeout on a key.
+  - A verdict other than the one of the prediction (`Prediction.history`) is a finding, with each key that has no linearization.
 - **A driver band** (`measureDriver`, `driver.ts`). A driver with more than one socket names the socket of its band (`DriverBand.socket`).
   - The band counts from its reference on that socket. It ends at a line of the client (`ends`), or at the report of the kernel on the socket.
   - A band that a line ends is a timer of the driver. It counts from the last segment with data that the socket received or sent. The idle timer of a Node socket starts again at each read and each write of data.
@@ -572,6 +618,7 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
   - A run that did not announce the stage is outside too. A stage outside its band fails that stage. The decision of the cell stays the decision of its band.
   - The verdict also gives the median of each stage, the lost writes of each run, and the errors on the way.
 
+- **A history** (`Prediction.history`). The cell holds when each counted run gives the verdict of the prediction. The reason gives the count of each verdict.
 - **An HTTP client** (`Verdict.requests`). The verdict counts each outcome of the second request over the counted runs. A measurement-only cell also gives them in its reason.
 - **The reconnect** (`Verdict.reconnect`). A wait outside its band is a finding of its run, thus the cell fails. The verdict gives the spread of each wait, of the first SYN, of the first ESTABLISHED and of the work before each connect(2). Its reason says the medians.
 - **A call in flight** (`Verdict.calls`). The verdict counts each outcome of the call in flight of a WebSocket client, and its reason says them.
@@ -624,7 +671,7 @@ for (const fault of plan.faults) console.log((await runDiskFault(lab, fault)).pe
 
 ## The fabric tier
 
-The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s and no BFD. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms.
+The fabric tier applies a fault to the routed fabric of layer E3, with no cell and no target service (`fabric-tier.ts`). It opens the fabric of `openFabric` with the BGP timers 2 s and 6 s, and with no BFD when you give no `timers`. A client behind leaf1 sends a numbered UDP datagram to a target behind leaf2 each 50 ms. On one TCP connection, the client sends each number as a line, and the target sends the line back.
 
 ```ts
 import { openFabricLab, runFabricFault } from "@mark1russell7/harness";
@@ -640,14 +687,19 @@ await lab.close();
   - `blackhole` silences spine1 until each leaf moves its route to spine2.
   - `route-flap` is a blackhole, then the clear, until each leaf is back on spine1.
   - The control `none` applies no fault for `ms`.
+- **The timers** are an option: `openFabricLab({ code, timers: FABRIC_TIER_BFD_TIMERS })` adds BFD at 240 ms times 3 to the same BGP timers.
+- **The order of the timers** is one pure check. `detectorOrderProblems(bgp, bfd)` compares the records of the same blackhole under the hold timer alone and under BFD.
+  - BFD moves each leaf before the hold timer moves one.
+  - TCP does not fail. It recovers after the later move, at the next firing of its retransmission timer (`tcpRecoveryLimit`).
 - **The fault type is local to the harness at this time.** SYS-92 moves the faults of a topology to `@mark1russell7/rigor-chaos`.
 - **The stream** operates in two containers of Node.js, pinned by digest. The target writes the number of each datagram and its time on CLOCK_MONOTONIC.
 - **The record** (`harness-fabric/1`) holds the fault, the stamps of the injector and the drops of the three rules of the silence.
   - It also holds the move and the return of each leaf in ms, the routes in the window, and the BGP sessions before and after.
+  - `tcp` holds the lines that came back, the time of the recovery after the later move, and the first error of the connection.
   - It also holds the gaps of the stream, the FRR image with its digest, the version of containerlab, the substrate (layer E3) and the commit.
   - `fabricRecordProblems` gives each problem of the pins of a record. A record with a problem is not a record.
 - **containerlab needs Docker and sudo.** Thus the tier operates only in CI, in the workflow `fabric.yml`.
-- **The self-test** (`HARNESS_FABRIC=1`) has four cases as data: the control, a stall of 2 s, a blackhole and a route flap.
+- **The self-test** (`HARNESS_FABRIC=1`) has two labs. With the hold timer alone, it has four cases as data: the control, a stall of 2 s, a blackhole and a route flap. With BFD, it has the control, the blackhole and the route flap. Then it compares the two blackholes.
   - The gate of each case reads the record. A fault that does nothing fails the stall and the blackhole.
   - The bounds come from the timers. A move comes 4 s to 6 s after the silence: the last keepalive arrived 0 s to 2 s before it.
 
@@ -657,6 +709,7 @@ await lab.close();
   - Each environment does one warm-up before its counted runs. On a loaded machine, a new environment is sometimes slow at first. A reset cell once measured 23 ms against a median of 0.3 ms. The result keeps the warm-ups apart (`warmups`), and the verdict does not count them. A cell whose fault ends its environment, a client `fin`, does a dry warm-up without the fault.
   - A cell with `fresh` also does a dry warm-up: its fault can change the environment for the runs after it. Behind a black hole, Pgpool-II can detach its only server, and then it refuses each new client. Such a cell has an environment for each run.
   - The `concurrency` of a cell sets how many environments operate at the same time, each with its own prober.
+  - A load cell with `prober: false` starts no prober, and its runs keep no record of the kernel. The records grow with each arrival. Thus a long run or a high rate can give a raw result that is too large for one JSON text. The measure reads the lines of the client. `rtt` is then null, `reordering` is absent, and `probes`, `retransmissions` and `acks` are 0. `environmentProblems` refuses the option for a cell whose measure reads the kernel: a fault, a topology, a detection, a group or a calibration.
   - The manifest holds the kernel release, the architecture, the boot id and the Docker version. It also holds the image ids, the packages of the image, the client and the sysctls as read back.
   - Each image that the harness builds has a build record in the manifest (`BuildRecord`). It gives the tag, the bases by digest and the sha256 of each lockfile. It also gives the versions of the packages that the manifests of the image name. The harness, the client and the image of a subject have one. The harness record also has the version of the package.
   - `manifestProblems(manifest)` gives each image of a manifest that does not pin its programs. Such an image is a pulled image without a digest, or a build without its build record. `commitProblems(commit)` examines the commit of a record. A record without a pin for each program is not a record, because nobody can reproduce its numbers.

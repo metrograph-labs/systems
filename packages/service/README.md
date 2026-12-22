@@ -92,7 +92,7 @@ The format of a description is `mark1russell7.service/1`.
 - **No export without an endpoint.** Without `OTEL_EXPORTER_OTLP_ENDPOINT`, no span leaves the process, and the exporters do not load. With it, the spans go to the exporters of `exportSpanProcessors()` of otel-ts.
 - **Metrics with an endpoint.** With otel-ts 0.11.2 or later, the metrics also go to the meter provider of `exportMeterProvider()`. `OTEL_METRICS_EXPORTER=none` turns them off.
 - **Log records with an endpoint.** With otel-ts 0.12.1 or later, the log records of the API go to the logger provider of `exportLoggerProvider()`. Each record has its severity and the trace id and span id of the active span. `diagnostics()` of otel-ts writes such records. `OTEL_LOGS_EXPORTER=none` turns them off.
-- **The metrics of the Node runtime.** The optional peer `@opentelemetry/instrumentation-runtime-node` (`RUNTIME_METRICS`) uses that meter provider. It records the delay and the use of the event loop and the heap of V8, for example `nodejs.eventloop.delay.p99`. Without the package, the service starts with no runtime metrics. The shutdown stops them before it flushes the meter provider.
+- **The metrics of the Node runtime.** With otel-ts 0.12.4 or later, `run()` calls `startRuntimeMetrics()` of `@mark1russell7/otel-ts/node/env`. The metrics go to that meter provider. otel-ts records the delay and the use of the event loop. It also records the heap of V8. An example is `nodejs.eventloop.delay.p99`. It needs the optional peer `@opentelemetry/instrumentation-runtime-node` (`RUNTIME_METRICS`). It also records the blocks of the event loop when `@mark1russell7/lag` is installed. Without the packages, the service starts with no runtime metrics. The function is async, so the metrics start in the next ticks. The shutdown waits for that start, and stops the metrics before it flushes the meter provider.
 - **No second context.** `run()` starts nothing when `contextOwner()` of otel-ts gives an owner: the program started its own context, or a test captures the telemetry. The service then uses that context.
 - **Without otel-ts.** otel-ts is an optional peer. When it, or a package of its entry `/node/context`, is not installed, `run()` starts nothing, and the service starts as before.
 - **The options.** `run({ telemetry: { env, version } })` gives the environment of the endpoint (the default is `process.env`) and the resource attribute `service.version`. `run({ telemetry: false })` turns the telemetry off.
@@ -108,6 +108,15 @@ The format of a description is `mark1russell7.service/1`.
   - `httpTransport(server, knobs, { callContext })` does each handler in the scope of its request ([The HTTP edge](#the-http-edge)). The request joins the trace of `traceparent`. Its `baggage` is dropped, unless `trustBaggage(req)` gives true, for example after a token check.
   - `httpClient(name, spec, { callContext })` sends the trace headers of the active scope with each call, for example `traceparent`, and the remaining time of the scope in `timeout-ms`. A header of the call with the same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope.
   - `grpcClient(name, spec, { callContext })` sends the trace headers of the active scope in the metadata of each call. Metadata of the spec or of the call with the same name stays. The deadline of the call is the earlier of `request_timeout` and the deadline of the scope.
+- **The spans of the calls.** `callContext` also makes the spans of the HTTP calls, with the span helpers of otel-ts. `tracedCallContext({ tracer, propagateTo })` gives one with your tracer:
+  - Each request of `httpTransport` gets a SERVER span, a child of the span in its `traceparent`. The span has the name of the method, `url.path` and the status. A status of 500 or more is an error. The scope of the request holds the span, thus each span of the handler is its child.
+  - Each call of `httpClient` gets one CLIENT span over each try, a child of the active span. Its `traceparent` names that span. The span has `url.full` with no secret query values. A status of 400 or more, or a call with no response, is an error.
+  - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
+  - With no SDK, the spans do not record, and the headers name the span of the caller.
+- **The metrics of the calls.** The same call context records two histograms in seconds, with the bounds of `HTTP_DURATION_BOUNDS`. Their meter is `SERVICE_METER` of the provider at the time of each call, thus a provider that `run()` registers later gets them too. `tracedCallContext({ meter })` gives your meter, and `meter: false` records no metric:
+  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
+  - `http.client.request.duration` for each call of `httpClient`, over each try, with `http.request.method`, `server.address`, `server.port`, `url.scheme` and the status. A status of 400 or more, or a call with no response, adds `error.type`.
+  - A method that is not in the semantic conventions gives `_OTHER`. The path is not an attribute, thus the count of series stays small.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -174,6 +183,28 @@ const life = await svc.run(); // only the entry calls run(), and the process exi
 
 The requirements that the lifecycle follows are in [the requirements of S6](https://github.com/metrograph-labs/systems/blob/main/docs/S6.md).
 
+## The service as a graph
+
+`svc.graph()` gives the same service as a list of nodes. The format is `mark1russell7.service/2`. A node has an id, a type and its dependencies. Each other field is the config of its type. A dependency, a server, a consumer, a worker, a controller, a check and a limiter are all nodes. The policies, the couplings and the shutdown belong to the whole process, thus they stay beside the nodes.
+
+```ts
+import { descriptionOf, edgesOf, graphOf } from "@mark1russell7/service/graph";
+
+const graph = svc.graph(); // the same as graphOf(svc.describe())
+graph.nodes[0]; // { id: "dependency/weather", type: "dependency", name: "weather", system: null, knobs, operations }
+graph.nodes[2]; // { id: "controller/forecast", type: "controller", dependencies: ["dependency/weather"], name, routes }
+edgesOf(graph.nodes[2]); // [{ slot: null, ref: "dependency/weather", edge: "hard" }]
+descriptionOf(graph); // the description again, with no change
+```
+
+- **The dependencies of a node.** They are a list, or a map of named slots. An id alone is a `hard` edge, and `{ ref, edge }` gives another kind. `edgesOf(node)` gives one form for the two.
+- **The three kinds of an edge.** A `hard` edge orders the start and gates the readiness. A `soft` edge orders the start, but it does not gate the readiness. A cache is an example. An `after` edge only orders the start.
+- **The edges of a description.** A controller has a `hard` edge to each dependency that it uses. A check has a `soft` edge to the dependency that it examines, in the slot `examines`. A limiter with a shared store has a `soft` edge in the slot `store`. The converter adds no other edge.
+- **The way back.** The format v1 has fewer forms than a graph. Thus `descriptionOf` refuses a graph with a part that v1 has no place for, and its error names each such part. An empty list of limiters comes back as no list.
+- **What it does not do.** The runtime still reads the description, and the edges of a graph do not change the start or the stop. `descriptionOf` does not examine the values of the fields.
+
+The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
+
 ## Workers and queues
 
 `workerLoop(knobs, options)` makes a worker from a loop, and `queueDrain(knobs, options)` makes a consumer from a queue. Each one is a `TransportImpl`, with no defaults. Give `loop.knobs` to `svc.worker(name, knobs, impl)`, and `drain.knobs` to `svc.consumer(…)`. Thus the declaration and the law read the same knobs.
@@ -182,6 +213,7 @@ The requirements that the lifecycle follows are in [the requirements of S6](http
 - **The sleep.** `worker_sleep` is the time from the end of one iteration to the start of the next. An iteration that gives `"more"` starts the next one after a zero sleep. A sleep without a bound waits for `wake()`.
 - **The first iteration.** The first iteration of each lane comes after the startup ends, because the service refuses a request before that end.
 - **The failures.** A throw is a failure, and the lane then waits its backoff. The first delay is `retry_base`, and each delay is two times longer, up to `retry_cap`, with a jitter up to the base. A success ends the sequence. `onError` gets each failure, and the loop does not end the process (A5).
+- **The metrics of a worker.** `run()` gives each worker loop the loop instruments of [the loop core](#the-loop), on the meter `@mark1russell7/service` of the provider that the program registers. The worker writes no code for them. `loop.name` is the name of `svc.worker(name, …)`. With `telemetry: false`, or without otel-ts, a worker records no metric. The lifecycle gives the instruments in the third argument of `start(signal, life, part)`, a `TransportPart`.
 - **`wake()`.** It ends each sleep at once, also a sleep that comes after the iteration in flight. Then the next iteration starts at the end of that iteration, with no timer. It does not end a backoff. After the stop of the intake, it gives false.
 - **The queue drain (S6 A11).** One taker takes a job from the source while a slot is free. `concurrency` is the number of slots, and a count without a bound takes each job that comes. The source is a function that takes the next job, or an async iterable.
 - **An empty source.** A take with no job waits `queue_poll_interval`, or until `wake()`. A failed take waits the backoff.
@@ -411,6 +443,47 @@ const response = await retry(
 );
 ```
 
+## The handover of ports
+
+`@mark1russell7/service/handover` keeps the ports of a service open across a restart of its worker process. Before it, each restart refused connections for some seconds. The entry loads only `node:net` and the clock.
+
+- A holder process opens each port with `pauseOnConnect`. It gives each accepted socket to the live worker on the IPC channel. Thus the worker sees the real address of each client.
+- A swap starts the new worker first. The new worker gets the new connections after its ready message. Then the old worker gets the stop message.
+- After an exit of the live worker, the holder starts a new worker with a backoff. The sockets wait in a queue with a limit.
+- A limit: the holder does not read a socket that waits. Thus a socket stays in the queue after its client closes it, and the next worker reads its end.
+- The holder tells the live worker when no other worker runs. A job that permits one copy only starts at that message (`whenAlone`).
+- The option `handover` of `httpTransport` keeps the open connections through the stop. Each later answer closes its connection. Thus a client of an idle connection does not get a reset.
+
+| Import | Gives |
+| --- | --- |
+| `@mark1russell7/service/handover` | `portHolder`, `heldListen`, `handoverReady`, `whenAlone`, `askSwap`, `HANDOVER_STOP`, `HANDOVER_KIND`, `isHandoverMessage` and their types |
+
+```ts
+// the holder process
+import { fork } from "node:child_process";
+import { portHolder } from "@mark1russell7/service/handover";
+
+const holder = portHolder({
+  listeners: { web: { host: "127.0.0.1", port: 8080 } },
+  spawn: () => fork("worker.ts"),
+  readyWithin: 120_000,
+  stopWithin: 45_000,
+});
+await holder.start();
+// later, for new code on the disk
+await holder.swap("new code");
+```
+
+```ts
+// the worker process, under run()
+import { HANDOVER_STOP, handoverReady, heldListen } from "@mark1russell7/service/handover";
+import { httpTransport } from "@mark1russell7/service/http";
+
+const web = httpTransport(createServer(), knobs, { listen: heldListen("web"), handover: true });
+// declare .trigger("ipc-message", { match: HANDOVER_STOP, as: "SIGTERM" }), then send the ready message after the start
+handoverReady();
+```
+
 ## The loop
 
 `@mark1russell7/service/loop` is the one loop core of the service. A loop starts rounds on a schedule, on a clock, with a scope for each round. The entry imports only the quantity package and the clock: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
@@ -435,6 +508,10 @@ const response = await retry(
 - **`wake()`.** It starts a round at once on each lane that waits for its period. A lane from `end` with a round in flight starts its next round at once after that round, in its settle, with no timer. A wake does not end a backoff.
 - **The stop.** `stop()` aborts and closes the scope of each round in flight. No round starts after it, and no timer of the schedule stays. A second stop gives the same promise.
 - **The scope.** The scope of a loop is a `process`, `service` or `phase` scope. An abort of it stops the loop. Without a scope, the loop makes a root scope of the kind `service` and closes it at the stop.
+- **The spans.** `tracedRound(name, round, { tracer, causes })` from `@mark1russell7/service/otel` gives a round that operates in a span:
+  - A round is not a part of its cause, thus each span starts a new trace with a link to each cause. Without `causes`, the link is the span that is active at `tracedRound()`, for example the span of the start of the service.
+  - The round operates with its scope as the active scope. Thus each span of its work is a child of the round span. Each HTTP call of its work sends the trace of that span.
+  - A round that throws, rejects or ends after its timeout sets the status ERROR, with `error.type`.
 - **The metrics.** `loopMetrics()` from `@mark1russell7/service/otel` gives a `record` and an `onTransition` for the options of `loop()`. They count the records as instruments of OpenTelemetry, with the names and units of the table below. Each metric has `loop.name` and `loop.lane`, and each failure has `error.type`: `timeout`, `blocked`, `unproved`, the class of the error, or `_OTHER`. `LOOP_BOUNDS` gives the bounds of the buckets in seconds.
 - **The loops on the core.** The heartbeat, the watchdog, the poller of the checks and the ticker of a channel are loops of this core, from `start`. Their ticks keep the grid. After a block of the event loop, the late tick comes at once, and the next tick comes at its planned time. The worker loop is a loop of this core from `end`, with `workerSchedule(knobs)`.
 
@@ -508,6 +585,98 @@ refresher.start();
 sweeper.start();
 await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
 ```
+
+## The arbiter of a lease
+
+`@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
+
+The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a browser can use it. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
+
+- **Three kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines.
+- **One check at each depth.** `leaseProblems(tree)` checks each lease with the same rules: the children fit, each amount is whole, each id is unique. The code knows no count of levels.
+- **The default rule.** `defaultArbiter` gives `dedicated` to a top lease over two or more machines, `local` to a machine and `inline` to a lease in a machine. A record can change it.
+- **One writer in each epoch.** `start` and `promote` take the next epoch in the log. The log refuses each write of an older epoch. Thus an old writer that wakes up changes nothing. When the log already has the same event, another process wrote it. The answer is then `stale-epoch`.
+- **The room is the granted size.** The children of a lease fit in its grant, not only in its size in the tree. An inline lease with no grant has no room. When the parent has another log, give the option `granted`.
+- **Shrink first.** The arbiter refuses a size below the sum of the grants inside the child. Make the grants inside smaller first.
+- **The state of a box.** A box is a child lease that the arbiter grants. `boxes()` gives `live`, `frozen` or `silent` for each box:
+  - `frozen`: the arbiter refuses grants for the box, until the log keeps a grant for it. A process without the newest epoch sees each box as `frozen`.
+  - `silent`: the arbiter got no reading for 3 intervals. Call `read(child)` at each reading, and give the option `interval`.
+  - A box in each state keeps its last grant. The arbiter has no timer, thus call `boxes()` at each interval.
+- **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
+- **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
+- **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
+- **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
+- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines. The kind `elected` (a vote of three or more processes) is planned.
+
+```ts
+import { grantInbox, memoryLog, openAuthority } from "@mark1russell7/service/authority";
+
+const log = memoryLog();
+const primary = openAuthority({ tree, lease: "all", process: "host-a", log, interval: 5000 });
+primary.start(); // epoch 1
+const granted = primary.grant("all", "host-a", { memory: 64 });
+primary.read("host-a"); // a reading of the box arrived
+primary.boxes().get("host-a"); // "live", and "silent" after 15 s with no reading
+
+const standby = openAuthority({ tree, lease: "all", process: "host-b", log });
+standby.promote(); // epoch 2: each later write of the primary gets the refusal stale-epoch
+
+const holder = grantInbox("host-a");
+if (granted.ok) holder.offer(granted.frame);
+```
+
+## The guard against a false removal
+
+`@mark1russell7/service/removal` removes a service only when two views agree: the report from its inside, and the checks of its callers from the outside. One check from one place can be wrong. For example, a readiness check that reads a shared dependency fails on each replica at the same time. The root of the package does not give its functions.
+
+```ts
+import { removalGuard } from "@mark1russell7/service/removal";
+
+const s = (value: number) => ({ value, unit: "s" });
+const guard = removalGuard({ name: "api", places: 2, fresh: s(30), silence: "indeterminate" });
+
+svc.check({ name: "db.round-trip", dependency: "db", step: "round-trip", ownConnection: true, gates: "readiness", poll }, guard.check(ping, s(2)));
+// an observer in each zone reports what it sees
+guard.report({ view: "outside", from: "zone-a", outcome: "error" });
+```
+
+- **The outside view** fails when `places` observers or more see the failure, and they are more than the observers that see the service work. Each place has one vote: its latest signal.
+- **A stale signal** is older than `fresh`, and it tells nothing. `silence` gives the meaning of an inside that stopped its reports.
+- **The return.** A removed service comes back when its inside passes and the outside does not fail. Silence does not bring it back.
+- **The guarded check** fails only when the guard removes the service. A service still earns its first readiness. Keep the bound of the check under the timeout of its poll.
+- **The outside view needs observers.** With no outside signal, the guard removes nothing. Keep the liveness probe of the platform for a process that stops.
+
+## The canary
+
+`@mark1russell7/service/canary` does real work on a new version, beside the version that operates today. Its answer has three outcomes, and a gate goes on at `ok` only.
+
+| Outcome | When |
+| --- | --- |
+| `ok` | The interval of the failure rate of the canary is under `limit` |
+| `failed` | The interval is over `limit`, and the baseline passes |
+| `indeterminate` | The interval holds the limit, the baseline fails too, the deadline came, or the owner stopped the canary |
+
+```ts
+import { runCanary } from "@mark1russell7/service/canary";
+
+const verdict = await runCanary(
+  { name: "broker 2.1", trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required" },
+  { canary: (signal) => lease(next, signal), baseline: (signal) => lease(current, signal), every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+);
+if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
+```
+
+- **The count of trials is fixed**, thus a look after each trial does not make a false answer more probable. The canary answers sooner only when the other trials cannot change the answer.
+- **The interval** is the Wilson interval of `rigor-statistics`, at 95 % or at the `z` of the declaration.
+- **A gate that cannot pass is refused.** For example, 10 trials with no failure have an interval up to 0.278. Thus 10 trials cannot show a failure rate under 0.1.
+- **A trial with no answer** in its timeout is `indeterminate`, and it does not count.
+
+`verdictTelemetry()` of the entry `/otel` gives the decisions and the answers as metrics, log entries and spans. The metrics are `service.removal.decisions`, `service.removal.removed`, `service.canary.answers` and `service.canary.duration`.
 
 ## The channels
 
@@ -1102,7 +1271,7 @@ pnpm add @mark1russell7/service
 
 For the Redis client, the application also installs `ioredis@6`. For the PostgreSQL client, it installs `pg@8`. For the MongoDB client, it installs `mongodb@7`. For the RabbitMQ client, it installs `amqplib@2`. For the WebSocket client, it installs `ws@8`.
 
-For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` 0.11 (`0.11.1` or later). The entry loads only the context of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2.
+For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` 0.16 (`0.16.9` or later). The entry loads only the context and the span helpers of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2. The start of the runtime metrics needs otel-ts 0.12.4.
 
 ### One copy of service
 
@@ -1221,8 +1390,10 @@ for await (const event of stream) {
 - **The gRPC client.** These tests use a fake channel and a fake clock. They cover the declaration, the outcome of each status code, the methods that the client sends again or not, the keepalive and the IDLE channel. They also cover a GOAWAY, the close, the checks and the manifestations. Seven scenarios replay against the document of the client. One test sends calls through grpc-js to a server of the loopback.
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
+- **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.
+- **The guard and the canary.** On random signals, a service leaves only when the two views fail. A readiness check behind the guard keeps its service while one view fails, and the same check with no guard removes it. The canary gives the same answer in each order of its trials.
 - **The loops on the core (SYS-138).** Law 8 compared the heartbeat, the watchdog, the ticker, the poller and the worker loop on the core with their old code. The old code and law 8 went in one pull request for each loop. Three tests hold the grid of the heartbeat, the watchdog and the poller after a block. Law 9 holds the spans on the schedule of a loop. A latch trips and recovers inside them for each seed, and a second test reaches each end of each span.
 - **The scopes (SYS-134).** A model test on fast-check builds random trees of scopes, with aborts and steps of a test clock. It holds laws 1, 2, 4 and 5 against a plain model. It checks the reach and the reason of each abort, each deadline, the trace, the identity, and the count of the children and the timers.
 - **The resources and the keys of a scope.** A property test holds the close order and each error of each close (law 3). Another one holds the meet of each key (law 6). One more test holds the deadline across a hop, for each skew of the two clocks. After 100,000 requests, the service scope keeps no child, no timer and no listener.

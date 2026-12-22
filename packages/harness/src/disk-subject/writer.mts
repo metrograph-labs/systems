@@ -3,9 +3,9 @@
  * each step, it writes one line to `synced.log` with an fsync, and one line to `unsynced.log` with no fsync. Then it
  * gets to a stop point.
  *
- * The container has no packages, thus this file speaks the stop protocol of `@mark1russell7/rigor-testkit/stop` itself.
- * The protocol is data: the order in the variable `RIGOR_STOP`, and one JSON line for each stop point in the progress
- * file of the order. Thus a subject in each language can speak it. `DISK_STEPS` and `DISK_PAUSE_MS` set the steps.
+ * The stop point comes from the entry `/stop-point` of `@mark1russell7/rigor-testkit`, which imports only modules of
+ * Node.js. The container has no packages, thus the self-test copies the built file of the entry into the `node_modules` of
+ * the subject folder. `DISK_STEPS` and `DISK_PAUSE_MS` set the steps.
  * `DISK_PAD` adds a space and that count of `x` to each line. Thus each eighth of a torn write is whole bytes.
  * With `DISK_RETRY=1`, the writer does a failed fsync again once, and continues when the second fsync passes.
  * This is the error of a program that trusts a retry of a failed fsync. Linux dropped the writes, and the retry does not
@@ -13,27 +13,7 @@
  */
 import { fsyncSync, openSync, writeSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-
-interface Order {
-  readonly progress: string;
-  readonly step?: number;
-  readonly signal?: string;
-}
-
-const text = process.env["RIGOR_STOP"];
-const order: Order | undefined = text === undefined ? undefined : (JSON.parse(text) as Order);
-const progress = order === undefined ? undefined : openSync(order.progress, "a");
-let next = 0;
-
-/** This function writes the line of the next stop point, and stops this process at the step of the order. */
-const stopPoint = (label: string): void => {
-  if (order === undefined || progress === undefined) return;
-  const step = next;
-  next += 1;
-  const stops = step === order.step;
-  writeSync(progress, `${JSON.stringify({ step, label, ...(stops ? { stop: true } : {}) })}\n`);
-  if (stops) process.kill(process.pid, order.signal ?? "SIGKILL");
-};
+import { stopPoint } from "@mark1russell7/rigor-testkit/stop-point";
 
 const steps = Number(process.env["DISK_STEPS"] ?? "8");
 const pauseMs = Number(process.env["DISK_PAUSE_MS"] ?? "0");

@@ -40,9 +40,11 @@ type DelayBand: build/backoff.d.ts#DelayBand
 type Dependency: build/description.d.ts#Dependency
 type DependencyHandle: build/lifecycle.d.ts#DependencyHandle
 type DurationHistogram: build/metrics.d.ts#DurationHistogram
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
 EPISODES_KEPT: build/metrics.d.ts#EPISODES_KEPT
 EXIT_MACHINE: build/machines.d.ts#EXIT_MACHINE
 EXIT_SIGNALS: build/process.d.ts#EXIT_SIGNALS
+type EdgeKind: build/graph.d.ts#EdgeKind
 type EmbeddedProcess: build/process.d.ts#EmbeddedProcess
 type Episode: build/metrics.d.ts#Episode
 type Epochs: build/lint.d.ts#Epochs
@@ -54,6 +56,7 @@ FORMAT: build/description.d.ts#FORMAT
 type FailsBy: build/timing.d.ts#FailsBy
 type Finding: build/lint.d.ts#Finding
 GATE_MACHINE: build/machines.d.ts#GATE_MACHINE
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
 type Gate: build/description.d.ts#Gate
 type Health: build/health.d.ts#Health
 type HealthMetrics: build/metrics.d.ts#HealthMetrics
@@ -102,6 +105,7 @@ type LogFields: build/logger.d.ts#LogFields
 type LogFormat: build/logger.d.ts#LogFormat
 type LogLevel: build/logger.d.ts#LogLevel
 type Logger: build/logger.d.ts#Logger
+type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
 MACHINES: build/machines.d.ts#MACHINES
 type MachineName: build/events.d.ts#MachineName
 type MemoryQuotaStore: build/limiter/quota.d.ts#MemoryQuotaStore
@@ -109,6 +113,9 @@ type MemoryStore: build/limiter/store.d.ts#MemoryStore
 type MessageShape: build/process.d.ts#MessageShape
 type MessageTrigger: build/description.d.ts#MessageTrigger
 NAME_RULE: build/lint.d.ts#NAME_RULE
+type NodeDependencies: build/graph.d.ts#NodeDependencies
+type NodeEdge: build/graph.d.ts#NodeEdge
+type NodeReference: build/graph.d.ts#NodeReference
 O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
@@ -192,6 +199,8 @@ type ScopeKind: build/scope.d.ts#ScopeKind
 type ScopedChange: build/lint.d.ts#ScopedChange
 type ServiceBuilder: build/builder.d.ts#ServiceBuilder
 type ServiceDescription: build/description.d.ts#ServiceDescription
+type ServiceGraph: build/graph.d.ts#ServiceGraph
+type ServiceNode: build/graph.d.ts#ServiceNode
 type ShutdownOptions: build/lifecycle.d.ts#ShutdownOptions
 type Side: build/law.d.ts#Side
 type SlidingWindow: build/limiter/policy.d.ts#SlidingWindow
@@ -217,11 +226,14 @@ type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
 type Transport: build/description.d.ts#Transport
 type TransportImpl: build/lifecycle.d.ts#TransportImpl
+type TransportPart: build/lifecycle.d.ts#TransportPart
 UNCAUGHT_ORIGINS: build/process.d.ts#UNCAUGHT_ORIGINS
 UNIT_BOUND_RULE: build/lint.d.ts#UNIT_BOUND_RULE
 type UncaughtOptions: build/lifecycle.d.ts#UncaughtOptions
 type UncaughtOrigin: build/process.d.ts#UncaughtOrigin
 type UnitRequest: build/units.d.ts#UnitRequest
+type V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
 type Verdict: build/law.d.ts#Verdict
 WATCHDOG_MACHINE: build/machines.d.ts#WATCHDOG_MACHINE
 WINDOW_MACHINE: build/machines.d.ts#WINDOW_MACHINE
@@ -247,14 +259,17 @@ consoleLogger: build/logger.d.ts#consoleLogger
 cooperativeAbortAt: build/lifecycle.d.ts#cooperativeAbortAt
 daemon: build/profiles.d.ts#daemon
 decide: build/limiter/policy.d.ts#decide
+descriptionOf: build/graph.d.ts#descriptionOf
 detectionTime: build/heartbeat.d.ts#detectionTime
 doublingBackoff: build/backoff.d.ts#doublingBackoff
 drainMachine: build/machines.d.ts#drainMachine
+edgesOf: build/graph.d.ts#edgesOf
 embeddedProcess: build/process.d.ts#embeddedProcess
 ephemeral: build/profiles.d.ts#ephemeral
 evaluate: build/law.d.ts#evaluate
 failSpan: build/timing.d.ts#failSpan
 freeAt: build/limiter/policy.d.ts#freeAt
+graphOf: build/graph.d.ts#graphOf
 heartbeat: build/heartbeat.d.ts#heartbeat
 heartbeatDetection: build/timing.d.ts#heartbeatDetection
 idleSpan: build/limiter/policy.d.ts#idleSpan
@@ -278,6 +293,7 @@ matchesMessage: build/process.d.ts#matchesMessage
 mayReissue: build/operation.d.ts#mayReissue
 memoryQuotaStore: build/limiter/quota.d.ts#memoryQuotaStore
 memoryStore: build/limiter/store.d.ts#memoryStore
+nodeId: build/graph.d.ts#nodeId
 nodeProcess: build/process.d.ts#nodeProcess
 overCapacity: build/limiter/policy.d.ts#overCapacity
 platformClock: @mark1russell7/algebra/clock#platformClock (external)
@@ -1048,20 +1064,40 @@ writeDiscovery: build/host/discovery.d.ts#writeDiscovery
 
 ## ./otel (build/otel.d.ts): names
 
+type AuthorityMetrics: build/authority-metrics.d.ts#AuthorityMetrics
 type CallContext: build/call-context.d.ts#CallContext
+type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
+type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
+type ClientSpan: build/call-context.d.ts#ClientSpan
+HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
 type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+SERVICE_METER: build/otel.d.ts#SERVICE_METER
+SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
+type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
+type ServerSpan: build/call-context.d.ts#ServerSpan
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
+TracedCallContextOptions: build/otel.d.ts#TracedCallContextOptions
+type TracedLogOptions: build/authority-metrics.d.ts#TracedLogOptions
+TracedRoundOptions: build/otel.d.ts#TracedRoundOptions
+type VerdictTelemetry: build/verdict-telemetry.d.ts#VerdictTelemetry
+type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
+errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
-loopMetrics: build/loop-metrics.d.ts#loopMetrics
+loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
 scopeHeaders: build/otel.d.ts#scopeHeaders
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
+tracedAuthorityLog: build/authority-metrics.d.ts#tracedAuthorityLog
+tracedCallContext: build/otel.d.ts#tracedCallContext
+tracedRound: build/otel.d.ts#tracedRound
+verdictTelemetry: build/verdict-telemetry.d.ts#verdictTelemetry
 
 ## ./scope (build/scope.d.ts): names
 
@@ -1107,7 +1143,467 @@ scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
 
+## ./handover (build/handover.d.ts): names
+
+type AloneMessage: build/handover/protocol.d.ts#AloneMessage
+type ConnectionTarget: build/handover/worker.d.ts#ConnectionTarget
+HANDOVER_KIND: build/handover/protocol.d.ts#HANDOVER_KIND
+HANDOVER_STOP: build/handover/protocol.d.ts#HANDOVER_STOP
+type HandoverMessage: build/handover/protocol.d.ts#HandoverMessage
+type HolderChannel: build/handover/worker.d.ts#HolderChannel
+type HolderEvent: build/handover/holder.d.ts#HolderEvent
+type PortHolder: build/handover/holder.d.ts#PortHolder
+type PortHolderOptions: build/handover/holder.d.ts#PortHolderOptions
+type ReadyMessage: build/handover/protocol.d.ts#ReadyMessage
+type SocketMessage: build/handover/protocol.d.ts#SocketMessage
+type StopMessage: build/handover/protocol.d.ts#StopMessage
+type SwapMessage: build/handover/protocol.d.ts#SwapMessage
+type SwapOutcome: build/handover/holder.d.ts#SwapOutcome
+type WorkerChannel: build/handover/holder.d.ts#WorkerChannel
+askSwap: build/handover/worker.d.ts#askSwap
+handoverReady: build/handover/worker.d.ts#handoverReady
+heldListen: build/handover/worker.d.ts#heldListen
+isHandoverMessage: build/handover/protocol.d.ts#isHandoverMessage
+portHolder: build/handover/holder.d.ts#portHolder
+whenAlone: build/handover/worker.d.ts#whenAlone
+
+## ./authority (build/authority.d.ts): names
+
+ARBITER_KINDS: build/authority.d.ts#ARBITER_KINDS
+AUTHORITY_BOX_MACHINE: build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+AUTHORITY_HOLDER_MACHINE: build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+AUTHORITY_MACHINES: build/authority-machines.d.ts#AUTHORITY_MACHINES
+AUTHORITY_WRITER_MACHINE: build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+Appended: build/authority.d.ts#Appended
+Arbiter: build/authority.d.ts#Arbiter
+ArbiterKind: build/authority.d.ts#ArbiterKind
+Authority: build/authority.d.ts#Authority
+AuthorityAction: build/authority.d.ts#AuthorityAction
+AuthorityEvent: build/authority.d.ts#AuthorityEvent
+AuthorityLog: build/authority.d.ts#AuthorityLog
+AuthorityOptions: build/authority.d.ts#AuthorityOptions
+AuthorityRecord: build/authority.d.ts#AuthorityRecord
+AuthorityResult: build/authority.d.ts#AuthorityResult
+AuthorityState: build/authority.d.ts#AuthorityState
+BOX_STATES: build/authority.d.ts#BOX_STATES
+BoxState: build/authority.d.ts#BoxState
+EpochEvent: build/authority.d.ts#EpochEvent
+EpochReason: build/authority.d.ts#EpochReason
+GrantEvent: build/authority.d.ts#GrantEvent
+GrantFrame: build/authority.d.ts#GrantFrame
+GrantInbox: build/authority.d.ts#GrantInbox
+Lease: build/authority.d.ts#Lease
+LeaseFinding: build/authority.d.ts#LeaseFinding
+LeaseRule: build/authority.d.ts#LeaseRule
+Offered: build/authority.d.ts#Offered
+Placed: build/authority.d.ts#Placed
+Refusal: build/authority.d.ts#Refusal
+RefusalKind: build/authority.d.ts#RefusalKind
+Resources: build/authority.d.ts#Resources
+SILENT_AFTER: build/authority.d.ts#SILENT_AFTER
+arbiterOf: build/authority.d.ts#arbiterOf
+defaultArbiter: build/authority.d.ts#defaultArbiter
+domainOf: build/authority.d.ts#domainOf
+grantInbox: build/authority.d.ts#grantInbox
+leaseProblems: build/authority.d.ts#leaseProblems
+memoryLog: build/authority.d.ts#memoryLog
+needsAgreement: build/authority.d.ts#needsAgreement
+openAuthority: build/authority.d.ts#openAuthority
+overflowOf: build/authority.d.ts#overflowOf
+processesOf: build/authority.d.ts#processesOf
+splitterOf: build/authority.d.ts#splitterOf
+totalOf: build/authority.d.ts#totalOf
+walkLeases: build/authority.d.ts#walkLeases
+writerInstance: build/authority.d.ts#writerInstance
+
+## ./graph (build/graph.d.ts): names
+
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
+EdgeKind: build/graph.d.ts#EdgeKind
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
+NodeDependencies: build/graph.d.ts#NodeDependencies
+NodeEdge: build/graph.d.ts#NodeEdge
+NodeReference: build/graph.d.ts#NodeReference
+ServiceGraph: build/graph.d.ts#ServiceGraph
+ServiceNode: build/graph.d.ts#ServiceNode
+V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
+descriptionOf: build/graph.d.ts#descriptionOf
+edgesOf: build/graph.d.ts#edgesOf
+graphOf: build/graph.d.ts#graphOf
+nodeId: build/graph.d.ts#nodeId
+
+## ./removal (build/removal.d.ts): names
+
+REMOVAL_MACHINE: build/removal.d.ts#REMOVAL_MACHINE
+RemovalDecision: build/removal.d.ts#RemovalDecision
+RemovalGuard: build/removal.d.ts#RemovalGuard
+RemovalOptions: build/removal.d.ts#RemovalOptions
+RemovalReason: build/removal.d.ts#RemovalReason
+RemovalSpec: build/removal.d.ts#RemovalSpec
+Signal: build/removal.d.ts#Signal
+View: build/removal.d.ts#View
+removalGuard: build/removal.d.ts#removalGuard
+
+## ./canary (build/canary.d.ts): names
+
+Arm: build/canary.d.ts#Arm
+ArmTrials: build/canary.d.ts#ArmTrials
+CANARY_MACHINE: build/canary.d.ts#CANARY_MACHINE
+Canary: build/canary.d.ts#Canary
+CanaryOptions: build/canary.d.ts#CanaryOptions
+CanaryOutcome: build/canary.d.ts#CanaryOutcome
+CanaryReason: build/canary.d.ts#CanaryReason
+CanarySpec: build/canary.d.ts#CanarySpec
+CanaryVerdict: build/canary.d.ts#CanaryVerdict
+RunCanaryOptions: build/canary.d.ts#RunCanaryOptions
+Trial: build/canary.d.ts#Trial
+canary: build/canary.d.ts#canary
+canaryProblems: build/canary.d.ts#canaryProblems
+runCanary: build/canary.d.ts#runCanary
+
 ## Declarations
+
+### build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+export declare const AUTHORITY_BOX_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+export declare const AUTHORITY_HOLDER_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_MACHINES
+export declare const AUTHORITY_MACHINES: {
+  readonly writer: Machine;
+  readonly holder: Machine;
+  readonly box: Machine;
+};
+
+### build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+export declare const AUTHORITY_WRITER_MACHINE: Machine;
+
+### build/authority-metrics.d.ts#AuthorityMetrics
+export interface AuthorityMetrics {
+  readonly record: (record: AuthorityRecord) => void;
+}
+
+### build/authority-metrics.d.ts#TracedLogOptions
+export interface TracedLogOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly system?: string | undefined;
+  readonly collection?: string | undefined;
+}
+
+### build/authority-metrics.d.ts#authorityMetrics
+export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
+
+### build/authority-metrics.d.ts#tracedAuthorityLog
+export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
+
+### build/authority.d.ts#ARBITER_KINDS
+export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated"];
+
+### build/authority.d.ts#Appended
+export type Appended<E, P> = {
+  readonly kind: "added";
+  readonly seq: number;
+} | {
+  readonly kind: "duplicate";
+  readonly seq: number;
+} | {
+  readonly kind: "conflict";
+  readonly seq: number;
+  readonly stored: E;
+} | {
+  readonly kind: "refused";
+  readonly problem: P;
+};
+
+### build/authority.d.ts#Arbiter
+export type Arbiter = {
+  readonly kind: "inline";
+} | {
+  readonly kind: "local";
+  readonly at: string;
+} | {
+  readonly kind: "dedicated";
+  readonly primary: string;
+  readonly standby: readonly string[];
+  readonly promote: "by-hand";
+};
+
+### build/authority.d.ts#ArbiterKind
+export type ArbiterKind = (typeof ARBITER_KINDS)[number];
+
+### build/authority.d.ts#Authority
+export interface Authority {
+  readonly lease: string;
+  readonly process: string;
+  readonly arbiter: Arbiter;
+  epoch(): number | undefined;
+  start(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  promote(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  grant(split: string, child: string, size: Resources): AuthorityResult<{
+    readonly frame: GrantFrame;
+  }>;
+  state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
+}
+
+### build/authority.d.ts#AuthorityAction
+export type AuthorityAction = "start" | "promote" | "grant";
+
+### build/authority.d.ts#AuthorityEvent
+export type AuthorityEvent = EpochEvent | GrantEvent;
+
+### build/authority.d.ts#AuthorityLog
+export interface AuthorityLog {
+  append<P = never>(event: AuthorityEvent, accept?: (event: AuthorityEvent) => P | undefined): Appended<AuthorityEvent, P>;
+  entries(options?: {
+    readonly after?: number | undefined;
+  }): Iterable<{
+    readonly seq: number;
+    readonly event: AuthorityEvent;
+  }>;
+  head(): number;
+}
+
+### build/authority.d.ts#AuthorityOptions
+export interface AuthorityOptions {
+  readonly tree: Lease;
+  readonly lease: string;
+  readonly process: string;
+  readonly log: AuthorityLog;
+  readonly instance?: string | undefined;
+  readonly granted?: (() => Resources | undefined) | undefined;
+  readonly interval?: number | undefined;
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+  readonly record?: ((record: AuthorityRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/authority.d.ts#AuthorityRecord
+export type AuthorityRecord = {
+  readonly kind: "epoch";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly reason: EpochReason;
+} | {
+  readonly kind: "grant";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "refused";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly action: AuthorityAction;
+  readonly refusal: Refusal;
+} | {
+  readonly kind: "box";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly child: string;
+  readonly from: BoxState;
+  readonly to: BoxState;
+};
+
+### build/authority.d.ts#AuthorityResult
+export type AuthorityResult<T> = ({
+  readonly ok: true;
+  readonly epoch: number;
+  readonly seq: number;
+} & T) | {
+  readonly ok: false;
+  readonly refusal: Refusal;
+};
+
+### build/authority.d.ts#AuthorityState
+export interface AuthorityState {
+  readonly epoch: number;
+  readonly writer: string | undefined;
+  readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
+  readonly head: number;
+}
+
+### build/authority.d.ts#BOX_STATES
+export declare const BOX_STATES: readonly ["live", "frozen", "silent"];
+
+### build/authority.d.ts#BoxState
+export type BoxState = (typeof BOX_STATES)[number];
+
+### build/authority.d.ts#EpochEvent
+export interface EpochEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "epoch";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly reason: EpochReason;
+}
+
+### build/authority.d.ts#EpochReason
+export type EpochReason = "start" | "restart" | "promote";
+
+### build/authority.d.ts#GrantEvent
+export interface GrantEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "grant";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly split: string;
+  readonly child: string;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantFrame
+export interface GrantFrame {
+  readonly lease: string;
+  readonly split: string;
+  readonly child: string;
+  readonly epoch: number;
+  readonly seq: number;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantInbox
+export interface GrantInbox {
+  offer(frame: GrantFrame): Offered;
+  current(): GrantFrame | undefined;
+}
+
+### build/authority.d.ts#Lease
+export interface Lease {
+  readonly id: string;
+  readonly size: Resources;
+  readonly holder: string;
+  readonly machine?: string | undefined;
+  readonly arbiter?: Arbiter | undefined;
+  readonly children: readonly Lease[];
+}
+
+### build/authority.d.ts#LeaseFinding
+export interface LeaseFinding {
+  readonly lease: string;
+  readonly rule: LeaseRule;
+  readonly text: string;
+}
+
+### build/authority.d.ts#LeaseRule
+export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby";
+
+### build/authority.d.ts#Offered
+export type Offered = "kept" | "stale" | "copy" | "other";
+
+### build/authority.d.ts#Placed
+export interface Placed {
+  readonly lease: Lease;
+  readonly parent: Lease | undefined;
+  readonly depth: number;
+}
+
+### build/authority.d.ts#Refusal
+export type Refusal = {
+  readonly kind: "stale-epoch";
+  readonly epoch: number;
+  readonly writer: string | undefined;
+} | {
+  readonly kind: "no-epoch";
+} | {
+  readonly kind: "not-member";
+  readonly process: string;
+} | {
+  readonly kind: "not-writer";
+  readonly writer: string;
+} | {
+  readonly kind: "not-in-domain";
+  readonly split: string;
+} | {
+  readonly kind: "not-child";
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "not-whole";
+} | {
+  readonly kind: "no-fit";
+  readonly split: string;
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | {
+  readonly kind: "conflict";
+  readonly id: string;
+};
+
+### build/authority.d.ts#RefusalKind
+export type RefusalKind = Refusal["kind"];
+
+### build/authority.d.ts#Resources
+export type Resources = Readonly<Record<string, number>>;
+
+### build/authority.d.ts#SILENT_AFTER
+export declare const SILENT_AFTER = 3;
+
+### build/authority.d.ts#arbiterOf
+export declare const arbiterOf: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#defaultArbiter
+export declare const defaultArbiter: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#domainOf
+export declare const domainOf: (top: Lease, id: string) => Lease[];
+
+### build/authority.d.ts#grantInbox
+export declare const grantInbox: (child: string, onTransition?: (transition: Transition) => void) => GrantInbox;
+
+### build/authority.d.ts#leaseProblems
+export declare const leaseProblems: (top: Lease) => LeaseFinding[];
+
+### build/authority.d.ts#memoryLog
+export declare const memoryLog: () => AuthorityLog;
+
+### build/authority.d.ts#needsAgreement
+export declare const needsAgreement: (arbiter: Arbiter) => boolean;
+
+### build/authority.d.ts#openAuthority
+export declare const openAuthority: (options: AuthorityOptions) => Authority;
+
+### build/authority.d.ts#overflowOf
+export declare const overflowOf: (used: Resources, size: Resources) => {
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | undefined;
+
+### build/authority.d.ts#processesOf
+export declare const processesOf: (arbiter: Arbiter) => readonly string[];
+
+### build/authority.d.ts#splitterOf
+export declare const splitterOf: (top: Lease, id: string) => Placed | undefined;
+
+### build/authority.d.ts#totalOf
+export declare const totalOf: (amounts: Iterable<Resources>) => Resources;
+
+### build/authority.d.ts#walkLeases
+export declare const walkLeases: (top: Lease) => Placed[];
+
+### build/authority.d.ts#writerInstance
+export declare const writerInstance: (lease: string, process: string, open: string) => string;
 
 ### build/backoff.d.ts#Backoff
 export interface Backoff {
@@ -1179,6 +1675,7 @@ export interface ServiceBuilder {
   exitCode(trigger: ExitTrigger, code: number): ServiceBuilder;
   profile(profile: Profile): ServiceBuilder;
   describe(): ServiceDescription;
+  graph(): ServiceGraph;
   start(options?: StartOptions): Promise<Health>;
   run(options?: RunOptions): Promise<Lifecycle>;
   readonly health: Health | null;
@@ -1194,10 +1691,124 @@ export interface CallContext {
   run<T>(scope: Scope, fn: () => T): T;
   current(): Scope | undefined;
   headers(scope?: Scope): Record<string, string>;
+  serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
+  call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+}
+
+### build/call-context.d.ts#ClientCallFacts
+export interface ClientCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly host: string;
+  readonly port: number;
+}
+
+### build/call-context.d.ts#ClientCallOutcome
+export interface ClientCallOutcome {
+  readonly status?: number | undefined;
+  readonly errorType?: string | undefined;
+  readonly error?: string | undefined;
+  readonly attempts: number;
+}
+
+### build/call-context.d.ts#ClientSpan
+export interface ClientSpan {
+  readonly headers: Record<string, string>;
+  end(outcome: ClientCallOutcome): void;
 }
 
 ### build/call-context.d.ts#IncomingHeaders
 export type IncomingHeaders = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+### build/call-context.d.ts#ServerCallFacts
+export interface ServerCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly protocol?: string | undefined;
+}
+
+### build/call-context.d.ts#ServerSpan
+export interface ServerSpan {
+  readonly trace: unknown;
+  end(status: number | undefined): void;
+}
+
+### build/canary.d.ts#Arm
+export type Arm = "canary" | "baseline";
+
+### build/canary.d.ts#ArmTrials
+export interface ArmTrials {
+  readonly passed: number;
+  readonly failed: number;
+  readonly indeterminate: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/canary.d.ts#CANARY_MACHINE
+export declare const CANARY_MACHINE: Machine;
+
+### build/canary.d.ts#Canary
+export interface Canary {
+  record(arm: Arm, outcome: Outcome): void;
+  readonly verdict: CanaryVerdict | null;
+  readonly settled: Promise<CanaryVerdict>;
+  stop(): void;
+}
+
+### build/canary.d.ts#CanaryOptions
+export interface CanaryOptions {
+  readonly clock?: Clock | undefined;
+  readonly onVerdict?: ((verdict: CanaryVerdict) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/canary.d.ts#CanaryOutcome
+export type CanaryOutcome = "ok" | "failed" | "indeterminate";
+
+### build/canary.d.ts#CanaryReason
+export type CanaryReason = "under-limit" | "over-limit" | "holds-limit" | "baseline-differs" | "deadline" | "stopped";
+
+### build/canary.d.ts#CanarySpec
+export interface CanarySpec {
+  readonly name: string;
+  readonly trials: number;
+  readonly limit: number;
+  readonly deadline: Quantity;
+  readonly baseline: "required" | "none";
+  readonly z?: number | undefined;
+}
+
+### build/canary.d.ts#CanaryVerdict
+export interface CanaryVerdict {
+  readonly name: string;
+  readonly outcome: CanaryOutcome;
+  readonly reason: CanaryReason;
+  readonly canary: ArmTrials;
+  readonly baseline: ArmTrials;
+  readonly took: number;
+}
+
+### build/canary.d.ts#RunCanaryOptions
+export interface RunCanaryOptions extends CanaryOptions {
+  readonly canary: Trial;
+  readonly baseline?: Trial | undefined;
+  readonly every: Quantity;
+  readonly timeout: Quantity;
+  readonly signal?: AbortSignal | undefined;
+}
+
+### build/canary.d.ts#Trial
+export type Trial = (signal: AbortSignal) => Outcome | void | Promise<Outcome | void>;
+
+### build/canary.d.ts#canary
+export declare const canary: (spec: CanarySpec, options?: CanaryOptions) => Canary;
+
+### build/canary.d.ts#canaryProblems
+export declare const canaryProblems: (spec: CanarySpec) => string[];
+
+### build/canary.d.ts#runCanary
+export declare const runCanary: (spec: CanarySpec, options: RunCanaryOptions) => Promise<CanaryVerdict>;
 
 ### build/channel.d.ts#Channel
 export declare class Channel<T> {
@@ -1721,7 +2332,7 @@ export interface FakeProcess extends ProcessPort {
 ### build/fakes.d.ts#FakeProcessOptions
 export interface FakeProcessOptions {
   readonly flush?: (() => Promise<void> | void) | undefined;
-  readonly clock?: Clock | undefined;
+  readonly clock?: Clock$1 | undefined;
 }
 
 ### build/fakes.d.ts#fakeProcess
@@ -1729,6 +2340,68 @@ export declare const fakeProcess: (options?: FakeProcessOptions) => FakeProcess;
 
 ### build/fakes.d.ts#seeded
 export declare const seeded: (seed: number) => (() => number);
+
+### build/graph.d.ts#EDGE_KINDS
+export declare const EDGE_KINDS: readonly EdgeKind[];
+
+### build/graph.d.ts#EdgeKind
+export type EdgeKind = "hard" | "soft" | "after";
+
+### build/graph.d.ts#GRAPH_FORMAT
+export declare const GRAPH_FORMAT = "mark1russell7.service/2";
+
+### build/graph.d.ts#NodeDependencies
+export type NodeDependencies = ReadonlyArray<string | NodeReference> | Readonly<Record<string, string | NodeReference>>;
+
+### build/graph.d.ts#NodeEdge
+export interface NodeEdge {
+  readonly slot: string | null;
+  readonly ref: string;
+  readonly edge: EdgeKind;
+}
+
+### build/graph.d.ts#NodeReference
+export interface NodeReference {
+  readonly ref: string;
+  readonly edge?: EdgeKind | undefined;
+}
+
+### build/graph.d.ts#ServiceGraph
+export interface ServiceGraph {
+  readonly format: typeof GRAPH_FORMAT;
+  readonly name: string;
+  readonly partial: boolean;
+  readonly nodes: readonly ServiceNode[];
+  readonly policies: ServiceDescription["policies"];
+  readonly couplings: ServiceDescription["couplings"];
+  readonly shutdown: ServiceDescription["shutdown"];
+}
+
+### build/graph.d.ts#ServiceNode
+export interface ServiceNode {
+  readonly id: string;
+  readonly type: string;
+  readonly dependencies?: NodeDependencies | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/graph.d.ts#V1NodeType
+export type V1NodeType = "dependency" | "limiter" | Transport["kind"] | "controller" | "check";
+
+### build/graph.d.ts#V1_NODE_TYPES
+export declare const V1_NODE_TYPES: readonly V1NodeType[];
+
+### build/graph.d.ts#descriptionOf
+export declare const descriptionOf: (graph: ServiceGraph) => ServiceDescription;
+
+### build/graph.d.ts#edgesOf
+export declare const edgesOf: (node: ServiceNode) => NodeEdge[];
+
+### build/graph.d.ts#graphOf
+export declare const graphOf: (description: ServiceDescription) => ServiceGraph;
+
+### build/graph.d.ts#nodeId
+export declare const nodeId: (type: V1NodeType, name: string) => string;
 
 ### build/grpc/client.d.ts#GRPC_CODES
 export declare const GRPC_CODES: readonly ["OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS", "UNAUTHENTICATED"];
@@ -1893,6 +2566,164 @@ export declare const GRPC_CLIENT_STARTING_POLL: Poll;
 
 ### build/grpc/starting.d.ts#GRPC_CLIENT_STARTING_WITHOUT_CALLS
 export declare const GRPC_CLIENT_STARTING_WITHOUT_CALLS: boolean;
+
+### build/handover/holder.d.ts#HolderEvent
+export type HolderEvent = {
+  readonly type: "listening";
+  readonly addresses: Readonly<Record<string, AddressInfo>>;
+} | {
+  readonly type: "started";
+  readonly pid: number | undefined;
+} | {
+  readonly type: "ready";
+  readonly pid: number | undefined;
+  readonly ms: number;
+} | {
+  readonly type: "swapped";
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly reason: string;
+  readonly ms: number;
+} | {
+  readonly type: "swap-failed";
+  readonly reason: string;
+  readonly problem: string;
+} | {
+  readonly type: "exit";
+  readonly pid: number | undefined;
+  readonly code: number | null;
+  readonly signal: string | null;
+  readonly expected: boolean;
+} | {
+  readonly type: "restart";
+  readonly attempt: number;
+  readonly delay: number;
+} | {
+  readonly type: "ended";
+  readonly pid: number | undefined;
+  readonly why: "not ready" | "no exit after stop";
+} | {
+  readonly type: "queue-full";
+  readonly listener: string;
+};
+
+### build/handover/holder.d.ts#PortHolder
+export interface PortHolder {
+  start(): Promise<void>;
+  swap(reason?: string): Promise<SwapOutcome>;
+  stop(): Promise<void>;
+  readonly live: number | undefined;
+  readonly waiting: number;
+  addresses(): Readonly<Record<string, AddressInfo>>;
+}
+
+### build/handover/holder.d.ts#PortHolderOptions
+export interface PortHolderOptions {
+  readonly listeners: Readonly<Record<string, ListenOptions>>;
+  readonly spawn: () => WorkerChannel;
+  readonly readyWithin: number;
+  readonly stopWithin: number;
+  readonly queueLimit?: number | undefined;
+  readonly restart?: Backoff | undefined;
+  readonly clock?: Clock | undefined;
+  readonly onEvent?: ((event: HolderEvent) => void) | undefined;
+}
+
+### build/handover/holder.d.ts#SwapOutcome
+export type SwapOutcome = {
+  readonly swapped: true;
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly ms: number;
+} | {
+  readonly swapped: false;
+  readonly problem: string;
+};
+
+### build/handover/holder.d.ts#WorkerChannel
+export interface WorkerChannel {
+  readonly pid?: number | undefined;
+  send(message: HandoverMessage, handle?: Socket, callback?: (error: Error | null) => void): boolean;
+  on(event: "message", listener: (message: unknown) => void): unknown;
+  on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
+  kill(): boolean;
+}
+
+### build/handover/holder.d.ts#portHolder
+export declare const portHolder: (options: PortHolderOptions) => PortHolder;
+
+### build/handover/protocol.d.ts#AloneMessage
+export interface AloneMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "alone";
+}
+
+### build/handover/protocol.d.ts#HANDOVER_KIND
+export declare const HANDOVER_KIND = "service-handover";
+
+### build/handover/protocol.d.ts#HANDOVER_STOP
+export declare const HANDOVER_STOP: {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+};
+
+### build/handover/protocol.d.ts#HandoverMessage
+export type HandoverMessage = SocketMessage | ReadyMessage | StopMessage | AloneMessage | SwapMessage;
+
+### build/handover/protocol.d.ts#ReadyMessage
+export interface ReadyMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "ready";
+}
+
+### build/handover/protocol.d.ts#SocketMessage
+export interface SocketMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "socket";
+  readonly listener: string;
+}
+
+### build/handover/protocol.d.ts#StopMessage
+export interface StopMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+}
+
+### build/handover/protocol.d.ts#SwapMessage
+export interface SwapMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "swap";
+  readonly reason?: string | undefined;
+}
+
+### build/handover/protocol.d.ts#isHandoverMessage
+export declare const isHandoverMessage: (value: unknown) => value is HandoverMessage;
+
+### build/handover/worker.d.ts#ConnectionTarget
+export interface ConnectionTarget {
+  emit(event: "connection", socket: Socket): boolean;
+  emit(event: "listening"): boolean;
+  once(event: "close", listener: () => void): unknown;
+}
+
+### build/handover/worker.d.ts#HolderChannel
+export interface HolderChannel {
+  send?: ((message: unknown) => boolean) | undefined;
+  on(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+  off(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+}
+
+### build/handover/worker.d.ts#askSwap
+export declare const askSwap: (reason: string, channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#handoverReady
+export declare const handoverReady: (channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#heldListen
+export declare const heldListen: (name: string, channel?: HolderChannel) => ((server: ConnectionTarget) => void);
+
+### build/handover/worker.d.ts#whenAlone
+export declare const whenAlone: (channel?: HolderChannel) => Promise<void>;
 
 ### build/health.d.ts#CheckVerdict
 export interface CheckVerdict {
@@ -3058,6 +3889,7 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   readonly onError?: ((error: unknown, req: IncomingMessage) => void) | undefined;
   readonly callContext?: CallContext | undefined;
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  readonly handover?: boolean | undefined;
 }
 
 ### build/http/transport.d.ts#MountContext
@@ -3282,11 +4114,18 @@ export type Stage = (typeof STAGES)[number];
 
 ### build/lifecycle.d.ts#TransportImpl
 export interface TransportImpl {
-  start(signal: AbortSignal, life: Lifecycle): Promise<void> | void;
+  start(signal: AbortSignal, life: Lifecycle, part?: TransportPart): Promise<void> | void;
   stopIntake(): Promise<void> | void;
   drain(deadline: number, signal: AbortSignal): Promise<void> | void;
   inFlight(): number;
   close(): Promise<void> | void;
+}
+
+### build/lifecycle.d.ts#TransportPart
+export interface TransportPart {
+  readonly name: string;
+  readonly kind: Transport["kind"];
+  readonly loopMetrics?: LoopMetrics | undefined;
 }
 
 ### build/lifecycle.d.ts#UncaughtOptions
@@ -3895,11 +4734,11 @@ export interface LoopMetrics {
   readonly onTransition: (transition: Transition) => void;
 }
 
+### build/loop-metrics.d.ts#errorTypeOf
+export declare const errorTypeOf: (error: unknown) => string;
+
 ### build/loop-metrics.d.ts#loopErrorType
 export declare const loopErrorType: (end: RoundEnd) => string;
-
-### build/loop-metrics.d.ts#loopMetrics
-export declare const loopMetrics: (meter?: Meter) => LoopMetrics;
 
 ### build/loop.d.ts#Budget
 export interface Budget {
@@ -4298,11 +5137,37 @@ export interface Operation {
 ### build/operation.d.ts#mayReissue
 export declare const mayReissue: (operation: Operation, since: Quantity) => boolean;
 
+### build/otel.d.ts#HTTP_DURATION_BOUNDS
+export declare const HTTP_DURATION_BOUNDS: readonly number[];
+
+### build/otel.d.ts#SERVICE_METER
+export declare const SERVICE_METER = "@mark1russell7/service";
+
+### build/otel.d.ts#SERVICE_TRACER
+export declare const SERVICE_TRACER = "@mark1russell7/service";
+
+### build/otel.d.ts#TracedCallContextOptions
+export interface TracedCallContextOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+  readonly meter?: Meter | false | undefined;
+  readonly now?: (() => number) | undefined;
+}
+
+### build/otel.d.ts#TracedRoundOptions
+export interface TracedRoundOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly causes?: readonly (LinkSource | undefined)[] | undefined;
+}
+
 ### build/otel.d.ts#callContext
 export declare const callContext: CallContext;
 
 ### build/otel.d.ts#currentScope
 export declare const currentScope: () => Scope | undefined;
+
+### build/otel.d.ts#loopMetrics
+export declare const loopMetrics: (meter?: Meter) => LoopMetrics;
 
 ### build/otel.d.ts#runScope
 export declare const runScope: <T>(scope: Scope, fn: () => T) => T;
@@ -4315,6 +5180,12 @@ export declare const traceIds: () => TraceIds | undefined;
 
 ### build/otel.d.ts#traceOf
 export declare const traceOf: (headers: IncomingHeaders, trusted: boolean) => Context;
+
+### build/otel.d.ts#tracedCallContext
+export declare const tracedCallContext: (options?: TracedCallContextOptions) => CallContext;
+
+### build/otel.d.ts#tracedRound
+export declare const tracedRound: (name: string, round: Round, options?: TracedRoundOptions) => Round;
 
 ### build/pg/client.d.ts#PgClient
 export interface PgClient extends Client<PgStep, PgJoin> {
@@ -4936,6 +5807,59 @@ export declare const REDIS_OPERATIONS: Readonly<Record<string, Operation>>;
 ### build/redis/operations.d.ts#commandName
 export declare const commandName: (command: string, args: readonly unknown[]) => string;
 
+### build/removal.d.ts#REMOVAL_MACHINE
+export declare const REMOVAL_MACHINE: Machine;
+
+### build/removal.d.ts#RemovalDecision
+export interface RemovalDecision {
+  readonly service: string;
+  readonly action: "keep" | "remove";
+  readonly reason: RemovalReason;
+  readonly inside: Outcome;
+  readonly outside: Outcome;
+  readonly failing: readonly string[];
+  readonly passing: number;
+  readonly at: number;
+}
+
+### build/removal.d.ts#RemovalGuard
+export interface RemovalGuard {
+  report(signal: Signal): RemovalDecision;
+  decision(): RemovalDecision;
+  check(run: CheckFn, within: Quantity): CheckFn;
+}
+
+### build/removal.d.ts#RemovalOptions
+export interface RemovalOptions {
+  readonly clock?: Clock | undefined;
+  readonly onDecision?: ((decision: RemovalDecision) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/removal.d.ts#RemovalReason
+export type RemovalReason = "agree" | "inside-only" | "outside-only" | "unconfirmed" | "healthy" | "no-signal";
+
+### build/removal.d.ts#RemovalSpec
+export interface RemovalSpec {
+  readonly name: string;
+  readonly places: number;
+  readonly fresh: Quantity;
+  readonly silence: "error" | "indeterminate";
+}
+
+### build/removal.d.ts#Signal
+export interface Signal {
+  readonly view: View;
+  readonly from: string;
+  readonly outcome: Outcome;
+}
+
+### build/removal.d.ts#View
+export type View = "inside" | "outside";
+
+### build/removal.d.ts#removalGuard
+export declare const removalGuard: (spec: RemovalSpec, options?: RemovalOptions) => RemovalGuard;
+
 ### build/requests.d.ts#RequestEnd
 export type RequestEnd = {
   readonly kind: "done";
@@ -5300,6 +6224,23 @@ export interface UnitRequest<U> {
   readonly route: string | ((unit: U) => string);
   readonly detail?: ((unit: U) => unknown) | undefined;
 }
+
+### build/verdict-telemetry.d.ts#VerdictTelemetry
+export interface VerdictTelemetry {
+  readonly onDecision: (decision: RemovalDecision) => void;
+  readonly onVerdict: (verdict: CanaryVerdict) => void;
+  readonly span: (name: string, run: () => Promise<CanaryVerdict>) => Promise<CanaryVerdict>;
+}
+
+### build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+export interface VerdictTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/verdict-telemetry.d.ts#verdictTelemetry
+export declare const verdictTelemetry: (options?: VerdictTelemetryOptions) => VerdictTelemetry;
 
 ### build/watchdog.d.ts#Watchdog
 export interface Watchdog {

@@ -10,6 +10,7 @@ import { T01_PG } from "./pg/t01.ts";
 import { T03_HIKARI } from "./pg/t03.ts";
 import { T10_HIKARI, T10_PG } from "./pg/t10.ts";
 import { PORT_RANGE_CELLS } from "./port-range.ts";
+import { STAGE_0_CELLS } from "./stage0.ts";
 import { T01_AMQP } from "./rabbit/t01.ts";
 import { T11_RABBIT } from "./rabbit/t11.ts";
 import { T02_CELLS } from "./t02.ts";
@@ -21,12 +22,14 @@ import { TOX_CELLS } from "./toxiproxy.ts";
  * A refresh operates the cells of a study of the site again, inside the age limit of its page (SYS-101, issue 368).
  * `page` is the path of the page in the stamps of the site, and `cells` are the cells of its copy. `exporter` is the
  * script in packages/site/scripts that writes its copy. `round` is the round of the schedule that operates the study.
+ * `also` are the other pages that show the same copy: the move of the copy moves them too.
  */
 export interface Refresh {
   readonly page: string;
   readonly cells: readonly Cell[];
   readonly exporter: string;
   readonly round: number;
+  readonly also?: readonly string[];
 }
 
 /** A study with a limit that no round operates yet, with what it needs first. */
@@ -52,11 +55,13 @@ export const REFRESH_SHARDS = 8;
 
 /**
  * These are the studies that the rounds operate. The file refresh-cost.json gives the measured seconds of each cell.
- * Round 0 takes approximately 15 runner hours, round 1 13, round 2 17 and round 3 19.
+ * Round 0 takes approximately 16 runner hours, round 1 13, round 2 17 and round 3 19. Stage 0 has planned seconds until
+ * its first run in a round.
  */
 export const REFRESHES: readonly Refresh[] = [
   { page: "results/mongodb/index.html", cells: MONGO_CELLS, exporter: "mongodb", round: 0 },
-  { page: "results/faults/index.html", cells: CELLS, exporter: "faults", round: 0 },
+  { page: "results/faults/index.html", cells: CELLS, exporter: "faults", round: 0, also: ["index.html", "lab/detection/index.html", "results/timers/index.html"] },
+  { page: "results/calibration/index.html", cells: STAGE_0_CELLS, exporter: "calibration", round: 0 },
   { page: "results/rabbitmq/index.html", cells: [...T01_AMQP, ...T11_RABBIT], exporter: "rabbitmq", round: 1 },
   { page: "results/sentinel/index.html", cells: [...T12_CELLS, T12_CAL], exporter: "sentinel", round: 1 },
   { page: "results/topologies/index.html", cells: [...T03_CELLS, ...T02_CELLS, ...TOX_CELLS], exporter: "topologies", round: 1 },
@@ -66,11 +71,15 @@ export const REFRESHES: readonly Refresh[] = [
   { page: "results/grpc/index.html", cells: [...T01_GRPC, ...T03_GRPC, ...T02_GRPC], exporter: "grpc", round: 3 },
 ];
 
-/** These studies have a limit, but no round operates them yet. Each one needs a round, and the page of the refresh says what it needs. */
+/**
+ * These studies have a limit, but no schedule operates them yet. Each one has its plan in own-refresh.ts: its selection,
+ * its shards and its week. The workflow Studies starts that plan. A test compares this list with that workflow, thus a
+ * study cannot stay in the list when the workflow is there.
+ */
 export const UNSCHEDULED: readonly Unscheduled[] = [
-  { page: "results/r3/index.html", needs: "its cells are compiled from the corpus into a file at a ref, thus a round needs that file on a branch" },
-  { page: "results/kind/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
-  { page: "results/mesh/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
+  { page: "results/r3/index.html", needs: "the workflow Studies, which starts refresh-r3" },
+  { page: "results/kind/index.html", needs: "the workflow Studies, which starts refresh-kind and refresh-pulsar" },
+  { page: "results/mesh/index.html", needs: "the workflow Studies, which starts refresh-mesh" },
 ];
 
 const DAY = 86_400_000;
@@ -85,11 +94,14 @@ export const roundAt = (at: Date): number => {
 /** This function writes a text that a regular expression matches as it is. */
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** This function gives the selection of the cells with these names: each name as a whole. */
+export const named = (names: readonly string[]): RegExp => new RegExp(`^(?:${names.map(literal).join("|")})$`);
+
 /** This function gives the selection of a round: each cell of its studies, by its whole name. */
 export const refreshOf = (round: number): RegExp => {
-  const names = REFRESHES.filter((each) => each.round === round).flatMap((each) => each.cells.map((cell) => literal(cell.name)));
+  const names = REFRESHES.filter((each) => each.round === round).flatMap((each) => each.cells.map((cell) => cell.name));
   if (names.length === 0) throw new Error(`the round ${round} has no study`);
-  return new RegExp(`^(?:${names.join("|")})$`);
+  return named(names);
 };
 
 /** These are the selections of the rounds, by name: `refresh-0` to `refresh-3`. */

@@ -32,7 +32,7 @@ const folders = runs.flatMap((run, at) => {
   return shards.map((shard) => join(into, shard));
 });
 
-const { copies, failed } = exportCopies([exporter], out, folders);
+const { copies, failed } = exportCopies([exporter], out, folders, runs);
 process.stdout.write(`${exporter}: ${copies.length} new or changed copies (${copies.join(", ")})\n`);
 if (failed.length > 0 || copies.length === 0) {
   process.stderr.write(`no new copy: the exporter ${exporter} ${failed.length > 0 ? "stopped" : "wrote no new file"}\n`);

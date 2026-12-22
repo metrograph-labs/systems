@@ -3,7 +3,8 @@
 // environments that code builds (Testcontainers), measures on the one monotonic clock of the VM,
 // and gives each cell a verdict. A topology is a chain of hops, a replicated group under its
 // Sentinels, a replica set whose members elect their own primary, or a cluster of RabbitMQ whose
-// quorum queue elects its leader. A program with its own
+// quorum queue elects its leader, or a cluster of etcd whose history a checker of linearizability
+// judges. A program with its own
 // detector, a WebSocket heartbeat, writes lines that the kernel stamps. The subject of a cell is
 // data: an image pinned by digest, a build context, or an image that the harness ships. The disk
 // tier applies a disk plan to the files of a program on LazyFS: a power cut loses each write after
@@ -29,6 +30,7 @@ export type {
   ClusterStage,
   DriverBand,
   DriverStep,
+  EtcdCluster,
   FaultPlace,
   Group,
   GroupPlace,
@@ -40,10 +42,12 @@ export type {
   HopEvent,
   HopPlace,
   HopSignal,
+  HistoryVerdict,
   HopWrite,
   HttpProbe,
   Jitter,
   ImageSource,
+  KvProbe,
   LineCount,
   LineMatch,
   MiddleboxEvent,
@@ -67,6 +71,7 @@ export type {
   LoadPlan,
   LoadStream,
   LoadPrediction,
+  LoadWindow,
   MemoryLimits,
   MemoryOomPrediction,
   MemoryOomTask,
@@ -138,7 +143,7 @@ export {
 } from "./application.ts";
 export type { DeliveryReading, DeliveryStream } from "./delivery.ts";
 export { deliveryFinding, deliveryOf, streamEnded, streamOf } from "./delivery.ts";
-export type { EstimateVerdict, LoadJudgement, LoadSpread, LoadVerdict, RunEstimate, RunLoad } from "./load.ts";
+export type { EstimateVerdict, LoadJudgement, LoadSpread, LoadVerdict, RunEstimate, RunLoad, WindowCount } from "./load.ts";
 export { CLOSED_TOLERANCE, LOAD_FORMAT, LOAD_PATH, LOAD_POOL_LIMIT, SCHEDULE_PATH, connectionsProblems, estimateOf, estimateVerdict, loadOf, loadPlanOf, loadVerdict, poolOf, streamsLoadOf } from "./load.ts";
 export type { Crossings, Measured, Outcome, Reordering, RequestReading, SocketPlace } from "./observe.ts";
 export { crossingsOf, jitterOf, measure, reorderingOf, requestOf, socketOf } from "./observe.ts";
@@ -218,7 +223,7 @@ export {
   spreadOf,
   verdictOf,
 } from "./verdict.ts";
-export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, Manifest, ManifestHop, NetworkFault, Probe, Sibling } from "./lab.ts";
+export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Manifest, ManifestHop, NetworkFault, Probe, Sibling } from "./lab.ts";
 export { LISTING, PUMP, PUMP_SLACK, buildOf, deviceOf, endpointAfter, harnessRecord, hzOf, openLab, resourceReader, routesOf, shippedClientRecord, templated, toxicBody } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, SilenceDrops, Spine } from "./fabric.ts";
@@ -254,6 +259,8 @@ export type {
   FabricRouteRecord,
   FabricStamp,
   FabricStreamRecord,
+  FabricTcpError,
+  FabricTcpRecord,
   FabricTierLab,
 } from "./fabric-tier.ts";
 export {
@@ -263,17 +270,22 @@ export {
   FABRIC_STREAM_INTERVAL_MS,
   FABRIC_STREAM_PORT,
   FABRIC_STREAM_SCRIPT,
+  FABRIC_TIER_BFD_TIMERS,
   FABRIC_TIER_FAULTS,
   FABRIC_TIER_TIMERS,
   arrivalOf,
+  detectorOrderProblems,
   fabricFaultProblems,
   fabricRecordProblems,
   fabricStreamOf,
   openFabricLab,
   runFabricFault,
+  tcpErrorOf,
+  tcpRecoveryLimit,
 } from "./fabric-tier.ts";
-export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind } from "./vm-tier.ts";
-export { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
+export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind, VmGuestFaultKind, VmLeaseCase, VmLossCase } from "./vm-tier.ts";
+export { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
+export type { VmClockStep, VmFaults, VmFsyncFail, VmLease, VmLeaseSystem, VmLoss, VmPowerOff } from "./vm-faults.ts";
 export type { VmBoot } from "./vm.ts";
 export type { K3sCase, K3sControlCase, K3sFaultKind, K3sLossCase, K3sReturnCase } from "./k3s-tier.ts";
 export { K3S_TIER_FAULTS, k3sArmProblems } from "./k3s-tier.ts";
@@ -288,8 +300,8 @@ export type { ContextFile } from "./locks.ts";
 export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
-export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
-export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPackage, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, folderPackages, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,
@@ -299,6 +311,7 @@ export {
   amqpClientImage,
   basesOf,
   buildRecordOf,
+  dockerBuild,
   goHttpImage,
   grpcClientImage,
   harnessImage,
@@ -394,6 +407,22 @@ export {
   restamped,
   toolJsonOf,
 } from "./cluster.ts";
+export type { EtcdLab, EtcdLine, StatusRow as EtcdStatusRow } from "./etcd.ts";
+export {
+  CHECK_TIMEOUT,
+  etcdArgs,
+  etcdCommand,
+  etcdLineOf,
+  etcdOnMonotonic,
+  etcdOnce,
+  etcdViewOf,
+  observeMsOf,
+  openEtcdLab,
+  quoteLongIntegers,
+  realOf,
+} from "./etcd.ts";
+export type { HistoryLine, HistoryMeasured, OpCounts } from "./history.ts";
+export { historyOf, historyText, measureEtcd, verdictOfText } from "./history.ts";
 export type { KafkaLab, KafkaMember, PartitionView } from "./kafka.ts";
 export {
   KAFKA_TAIL_MS,
@@ -414,3 +443,4 @@ export type { PauseCommit, PauseReading } from "./pause.ts";
 export { isFenceLine, logTimeOf, measurePause, namesGroup, pauseReady } from "./pause.ts";
 export type { CellResult } from "./run.ts";
 export { LINGER_MS, QUIET_MS, environmentCounts, judge, runCell, spread } from "./run.ts";
+export { killOf } from "./stop.ts";

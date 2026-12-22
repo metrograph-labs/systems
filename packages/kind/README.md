@@ -332,6 +332,11 @@ The cells operate on the runners of GitHub, and not on a machine that does other
 - **The shards.** `shardOf` gives each shard an equal share of the estimated time, and the cells of one mode stay together. Thus a shard makes few clusters.
 - **The output.** Each job uploads its raw records, `summary.ndjson`, `selection.ndjson` and what the runner is. The run folder of each cluster stays out of the output, because a kubeconfig holds credentials.
 - **A pull request** that changes the workflow starts a smoke run: the calibration of each mode, with 2 runs on one cluster.
+- **The bound of a cell.** From 0.15.2, each cell has a bound in each environment (`cellBound`). The bound is 3 times the estimate of the cell in one environment (`BOUND_FACTOR`), and `RunOptions.bound` changes the factor.
+  - At the bound, the lab stops the cell, and the cell gets a void run with the field `stopped`. This field gives the phase of the stop: `setup`, `warm-up`, `baseline` or `run`.
+  - The other cells of the group get no run in that environment, and the next environment starts.
+  - Each start of a phase and each stop is a line of `phase.ndjson`. The line of a cell in `summary.ndjson` gives its first stop.
+  - Thus a cell that stalls does not use all the time of its shard, and its record tells where it stopped. A dispatch of `kind.yml` sets another factor with `-f bound=`.
 
 ## Releases
 

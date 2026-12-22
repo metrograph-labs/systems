@@ -91,8 +91,8 @@ export function Choice<T extends string | number>(props: {
   );
 }
 
-/** A time knob with an off switch: the off value is 0. */
-export function OptionalTimeKnob(props: {
+/** The properties of a knob with an off switch: the off value is 0. */
+interface OptionalKnobProps {
   readonly label: ReactNode;
   readonly name: string;
   readonly value: Quantity;
@@ -101,12 +101,15 @@ export function OptionalTimeKnob(props: {
   readonly max: number;
   readonly onValue: number;
   readonly onChange: (value: Quantity) => void;
-}): ReactElement {
+}
+
+/** An amount knob with an off switch, on a logarithmic scale. The amount prints through `print`. */
+export function OptionalAmountKnob(props: OptionalKnobProps & { readonly print: (value: Quantity) => string }): ReactElement {
   const on = valueIn(props.value, props.unit) > 0;
   return (
     <div className="sy-knob">
       <span>
-        {props.label} <output>{on ? say(props.value) : "off"}</output>
+        {props.label} <output>{on ? props.print(props.value) : "off"}</output>
       </span>
       <span className="rp-optional">
         <span className="sy-switch" role="group" aria-label={props.name}>
@@ -130,6 +133,11 @@ export function OptionalTimeKnob(props: {
       </span>
     </div>
   );
+}
+
+/** A time knob with an off switch: the off value is 0. The time prints through `say`. */
+export function OptionalTimeKnob(props: OptionalKnobProps): ReactElement {
+  return <OptionalAmountKnob {...props} print={say} />;
 }
 
 /** The control of one knob: its value, and the function that sets a new value. */

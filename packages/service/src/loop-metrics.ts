@@ -1,9 +1,10 @@
 // The metrics of a loop (SYS-138 part 2): the records and the transitions of the loop core as instruments of
 // OpenTelemetry. The names, the units and the attributes follow the semantic conventions. Each duration is in
-// seconds. The entry `/otel` gives this function, thus only that entry loads the API of OpenTelemetry.
+// seconds. The entry `/otel` gives `loopMetrics` with the meter of the package as its default. This file imports only the
+// types of the API of OpenTelemetry, thus `run()` can give these instruments to each worker loop with no load of the API.
 
 import type { Transition } from "@mark1russell7/algebra/replay";
-import { type Attributes, type Meter, metrics } from "@opentelemetry/api";
+import type { Attributes, Meter } from "@opentelemetry/api";
 import type { LoopRecord, RoundEnd } from "./loop.ts";
 
 /**
@@ -33,7 +34,14 @@ export interface LoopMetrics {
 export const loopErrorType = (end: RoundEnd): string => {
   if (end.timedOut) return "timeout";
   if (end.blocked) return "blocked";
-  const error = end.error;
+  return errorTypeOf(end.error);
+};
+
+/**
+ * This function gives the value of `error.type` for the error of a round. A round with no proof gives `unproved`.
+ * Another error gives the name of its class, and a thrown value that is not an `Error` gives `_OTHER`.
+ */
+export const errorTypeOf = (error: unknown): string => {
   if (!(error instanceof Error)) return "_OTHER";
   if (error.name === "UnprovedRoundError") return "unproved";
   const named = (error.constructor as { readonly name?: unknown } | undefined)?.name;
@@ -44,8 +52,8 @@ export const loopErrorType = (end: RoundEnd): string => {
 const SECOND = 1000;
 
 /**
- * This function makes the instruments of the loops on a meter. The default meter is the meter
- * `@mark1russell7/service` of the provider that the program registers. Before a registration, each instrument does nothing.
+ * This function makes the instruments of the loops on a meter. `loopMetrics` of the entry `/otel` gives it the meter
+ * `@mark1russell7/service` of the provider that the program registers, by default.
  *
  * - `loop.rounds`, `loop.failures`, `loop.skipped` and `loop.deferred` are counters of rounds. A blocked round (the
  *   overlap `fail` on a busy lane) does not start: it is in `loop.failures` only.
@@ -54,7 +62,7 @@ const SECOND = 1000;
  *   settles. At the stop of a loop, its rounds leave it.
  * - Each metric has the attributes `loop.name` and `loop.lane`. Each failure also has `error.type`.
  */
-export const loopMetrics = (meter: Meter = metrics.getMeter("@mark1russell7/service")): LoopMetrics => {
+export const loopInstruments = (meter: Meter): LoopMetrics => {
   const rounds = meter.createCounter("loop.rounds", {
     unit: "{round}",
     description: "The rounds that started. A blocked round does not start, thus it is not in this count.",

@@ -50,8 +50,15 @@ export interface QueueCopy {
   readonly cells: readonly QueueCellCopy[];
 }
 
-/** This function gives the words of one value of a term, through `format` of the quantity package. */
-export const valueText = (unit: QueueTerm["unit"], value: number | null): string => (value === null ? "none" : format(quantity(value, unit)));
+/**
+ * This function gives the words of one value of a term, through `format` of the quantity package. A time below
+ * 1 s is in milliseconds, because `format` keeps two decimals and a late timer is a part of a millisecond.
+ */
+export const valueText = (unit: QueueTerm["unit"], value: number | null): string => {
+  if (value === null) return "none";
+  const small = unit === "s" && value !== 0 && Math.abs(value) < 1;
+  return format(small ? quantity(value * 1000, "ms") : quantity(value, unit));
+};
 
 /** This function gives the words of the band of a term: one value for a count with one value, else its two ends. */
 export const bandText = (term: QueueTerm): string =>

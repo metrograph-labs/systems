@@ -416,6 +416,11 @@
   padding: 0 var(--space-4);
 }
 
+/* a card with no knobs ends at its facts */
+.rp-facts:last-child {
+  padding-bottom: var(--space-4);
+}
+
 .rp-facts div {
   margin: 0;
 }
@@ -752,6 +757,13 @@
   stroke-linecap: round;
 }
 
+/* the time of a frame in the ring of the card, after the qdisc */
+.eq-ring {
+  stroke: var(--series-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .eq-leave {
   fill: var(--series-1);
 }
@@ -780,6 +792,13 @@
   stroke-linejoin: round;
 }
 
+.eq-ring-level {
+  fill: none;
+  stroke: var(--series-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 .eq-limit {
   stroke: var(--status-critical);
   stroke-width: 1.5;
@@ -801,6 +820,11 @@
 .eq-key-wait {
   height: 2px;
   background: color-mix(in srgb, var(--series-1) 45%, transparent);
+}
+
+.eq-key-ring {
+  height: 2px;
+  background: var(--series-2);
 }
 
 .eq-key-leave {
@@ -830,4 +854,75 @@
 
 .eq-note {
   margin: 0;
+}
+
+/* ------------------------------------------------------------------ the chart of the memory (lab/memory) */
+
+/* a wash with an edge of the surface: two layers do not touch, and a name in ink stays readable on each one */
+.mg-layer {
+  fill-opacity: 0.5;
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.mg-program {
+  fill: var(--series-1);
+  background: var(--series-1);
+}
+
+.mg-cache {
+  fill: var(--series-3);
+  background: var(--series-3);
+}
+
+.mg-other {
+  fill: var(--status-neutral);
+  background: var(--status-neutral);
+}
+
+.mg-key {
+  border-radius: 2px;
+  opacity: 0.5;
+}
+
+.mg-name {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--color-ink);
+}
+
+.mg-limit {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.mg-high {
+  stroke: var(--status-warning);
+  border-color: var(--status-warning);
+}
+
+.mg-max {
+  stroke: var(--status-critical);
+  border-color: var(--status-critical);
+}
+
+.mg-key-limit {
+  height: 0;
+  border-top-width: 1.5px;
+  border-top-style: dashed;
+}
+
+.mg-sleep {
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+
+/* the reading keeps its place, thus the page does not move under the pointer */
+.mg-reading {
+  min-height: 3em;
+  font-variant-numeric: tabular-nums;
+  /* the units of the reading keep their case */
+  text-transform: none;
+  letter-spacing: normal;
 }

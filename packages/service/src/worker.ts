@@ -5,6 +5,7 @@ import type { ServiceDescription } from "./description.ts";
 import { boundedMillisecondsOf, countOf, millisecondsOf } from "./knobs.ts";
 import type { Lifecycle, TransportImpl } from "./lifecycle.ts";
 import type { RoundContext } from "./loop.ts";
+import type { LoopMetrics } from "./loop-metrics.ts";
 import { loop, workerSchedule } from "./loop.ts";
 import type { Scope } from "./scope.ts";
 import type { UnitEnd, UnitRequest } from "./units.ts";
@@ -112,6 +113,8 @@ const UNBOUNDED: Extent = { value: "infinite", unit: "s" };
  * - `close` aborts each iteration, waits for its end, and does the teardown, all in `close_bound`.
  * - A cut is not a failure, and it ends the loop: no lane starts an iteration after it. Each cut comes from the shutdown,
  *   and the lifecycle stops the intake before the shutdown. Thus in the lifecycle, the loop stopped already.
+ * - `run()` gives the instruments of the loops in the part of the start. Each iteration then goes into the metrics of
+ *   the loops, for example `loop.rounds`. The name of the worker is `loop.name`.
  */
 export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoopOptions<S>): WorkerLoop => {
   // these checks name the worker loop. workerSchedule does the same checks with its own name
@@ -200,14 +203,24 @@ export const workerLoop = <S = undefined>(knobs: WorkerKnobs, options: WorkerLoo
     report(error, context.failures + 1);
     throw error;
   };
-  const ticks = loop({ ...workerSchedule(knobs), timeout: UNBOUNDED }, iterate, { name: OWNER, clock, random });
+  // the instruments and the name of the part of the start: the loop core names each record OWNER, and the metrics
+  // name the worker of the declaration
+  let meters: { readonly to: LoopMetrics; readonly name: string } | null = null;
+  const ticks = loop({ ...workerSchedule(knobs), timeout: UNBOUNDED }, iterate, {
+    name: OWNER,
+    clock,
+    random,
+    record: (record) => meters?.to.record({ ...record, loop: meters.name }),
+    onTransition: (transition) => meters?.to.onTransition({ ...transition, instance: `${meters.name}${transition.instance.slice(OWNER.length)}` }),
+  });
 
   return {
     knobs: { ...knobs },
-    async start(signal, life) {
+    async start(signal, life, part) {
       if (closing !== null) throw new Error(`${OWNER}: a closed loop does not start again`);
       if (started) throw new Error(`${OWNER}: the loop started already`);
       started = true;
+      if (part?.loopMetrics !== undefined) meters = { to: part.loopMetrics, name: part.name };
       // the work scope: each iteration is an entry under it, and the cooperative abort and the close abort it
       const work = running.open(life.scope, OWNER);
       const make = options.setup;

@@ -51,6 +51,8 @@ export {
   tbfSchedule,
   udpFrameLength,
 } from "./egress.ts";
+export type { DqlSettings, DqlState, NicQueue, RingCompletion, RingOutcome, RingSchedule } from "./ring.ts";
+export { DQL_MAX_LIMIT, IGB_RING, dqlCompleted, dqlFree, dqlQueued, dqlStart, ethernetWireTime, ringSchedule } from "./ring.ts";
 export type { MemcgLevel, MemcgSleepBounds, MemcgThrottle, OomTask } from "./memcg.ts";
 export {
   memcgHighDelay,

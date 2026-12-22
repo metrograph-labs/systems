@@ -32,7 +32,7 @@ import type { EnvironmentManifest, KindCellRecord, KindCellRecordV1 } from "../.
 import { FORMAT, FORMAT_V1, upgrade } from "../../kind/src/record.ts";
 import { judgeKind } from "../../kind/src/verdict.ts";
 import { faultedKind, kindRecordProblems } from "../../kind/src/held.ts";
-import { catalogs, SCHEDULED_CELLS, selectedOf } from "../../cells/src/all.ts";
+import { SCHEDULED_CELLS, selectedOf, sourceOf } from "../../cells/src/all.ts";
 import type { Decided } from "../../cells/src/held.ts";
 import { FAULT_FACTOR, faultedVerdict, heldRead, slowdownSeen } from "../../cells/src/held.ts";
 import { KIND_CATALOG } from "../../cells/src/kinds.ts";
@@ -94,7 +94,7 @@ const cellsSource = (name: string): Source => {
   const readings = new Map<string, Reading>([...found].map(([cell, entry]) => [cell, read(entry)]));
   return {
     select: ["--cells", name],
-    expected: selectedOf(catalogs(), only, shard, of).map((cell) => cell.name),
+    expected: selectedOf(sourceOf(name), only, shard, of).map((cell) => cell.name),
     verdicts: (underFault) =>
       new Map([...readings].map(([cell, reading]) => [cell, underFault ? faultedVerdict(reading.cell, reading.measured) : reading.verdict])),
     // the problems come from the raw record, not from summary.ndjson

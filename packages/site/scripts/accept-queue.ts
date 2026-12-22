@@ -14,13 +14,14 @@
 // address, container, namespace or path.
 
 import { writeFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import type { Measured, Prediction, QueueBand, QueuePrediction, QueueReading } from "../../harness/src/index.ts";
+import type { QueueTerm as Term } from "../src/components/QueueResults.tsx";
 import type { CellRecord, Reading, Summary } from "./judged.ts";
 import { read, resultOf } from "./judged.ts";
-import { commitOf, dateOf, middle, ofCatalog, readFolders, runnerOf, secondsOf, stringify } from "./records.ts";
+import { commitOf, dateOf, ofCatalog, readFolders, runnerOf, secondsOf, stringify } from "./records.ts";
+import { termOf, workflowsOf } from "./terms.ts";
 
 const folders = process.argv.slice(2);
 if (folders.length === 0) {
@@ -42,24 +43,6 @@ const found = ofCatalog(
   ALL.map((cell) => cell.name),
 );
 if (found.size === 0) throw new Error("the folders have no record of a cell of the accept queue");
-
-/** A term of the law: its band, the value of each counted run, and their median. A count has a band of one value. */
-interface Term {
-  readonly term: string;
-  readonly unit: "count" | "s";
-  readonly low: number;
-  readonly high: number;
-  readonly values: readonly (number | null)[];
-  readonly median: number | null;
-  /** This choice says if the median is inside the band. It is null with no median. */
-  readonly inside: boolean | null;
-}
-
-/** This function gives one term from its band and the value of each counted run. */
-const termOf = (term: string, unit: Term["unit"], low: number, high: number, values: readonly (number | null)[]): Term => {
-  const median = middle(values.filter((value): value is number => value !== null));
-  return { term, unit, low, high, values, median, inside: median === null ? null : median >= low && median <= high };
-};
 
 /** This function gives a band in seconds. */
 const secondsIn = (band: QueueBand): { readonly low: number; readonly high: number } => ({ low: secondsOf(band.low)!, high: secondsOf(band.high)! });
@@ -130,21 +113,13 @@ const cells = CATALOG.map((catalog) => {
   };
 });
 
-/**
- * The workflow Copy puts the records of the run with the id N in a folder `<sequence>-N`. This function gives
- * the id of each run, in the sequence of the folders. A folder of another form gives no id.
- */
-const runsOf = (shards: readonly string[]): number[] => [
-  ...new Set(shards.flatMap((shard) => /^\d{3}-(\d+)$/.exec(basename(dirname(shard)))?.slice(1).map(Number) ?? [])),
-];
-
 const records = [...found.values()].map((entry) => entry.record);
 const date = dateOf(records.map((record) => record.at.ended));
 const copy = {
   source: "the raw records of the runners of GitHub, judged again by the harness. A re-run replaces the first run of its cell",
   ranAt: date,
   ...commitOf(records),
-  workflows: runsOf(folders),
+  workflows: workflowsOf(folders),
   kernel: runner.kernel,
   hz: runner.hz,
   cells,

@@ -27,6 +27,8 @@ export type {
   Transport,
 } from "./description.ts";
 export { FORMAT } from "./description.ts";
+export type { EdgeKind, NodeDependencies, NodeEdge, NodeReference, ServiceGraph, ServiceNode, V1NodeType } from "./graph.ts";
+export { EDGE_KINDS, GRAPH_FORMAT, V1_NODE_TYPES, descriptionOf, edgesOf, graphOf, nodeId } from "./graph.ts";
 export type { Idempotency, Operation } from "./operation.ts";
 export { mayReissue } from "./operation.ts";
 export type { ControllerBuilder, ServiceBuilder } from "./builder.ts";
@@ -152,8 +154,10 @@ export type {
   ShutdownOptions,
   Stage,
   TransportImpl,
+  TransportPart,
   UncaughtOptions,
 } from "./lifecycle.ts";
+export type { LoopMetrics } from "./loop-metrics.ts";
 export { RUNTIME_METRICS, type TelemetryOptions } from "./telemetry.ts";
 export { STAGES, cooperativeAbortAt, stageRank } from "./lifecycle.ts";
 export type {

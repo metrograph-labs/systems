@@ -9,13 +9,18 @@ import {
   FABRIC_SINK_SCRIPT,
   FABRIC_STREAM_IMAGE,
   FABRIC_STREAM_SCRIPT,
+  FABRIC_TIER_BFD_TIMERS,
   FABRIC_TIER_FAULTS,
+  FABRIC_TIER_TIMERS,
   arrivalOf,
+  detectorOrderProblems,
   fabricFaultProblems,
   fabricRecordProblems,
   fabricStreamOf,
   openFabricLab,
   runFabricFault,
+  tcpErrorOf,
+  tcpRecoveryLimit,
   type FabricArrival,
   type FabricControl,
   type FabricFault,
@@ -25,6 +30,7 @@ import {
 import { FRR_IMAGE } from "./fabric.ts";
 import type { BuildRecord } from "./image.ts";
 import { DIRTY } from "./pins.ts";
+import type { Fabric } from "./cell.ts";
 
 /**
  * The fabric tier on containerlab, opt-in: `HARNESS_FABRIC=1`. It needs Docker, containerlab and sudo, thus only the
@@ -114,6 +120,47 @@ const SELF_TEST: readonly SelfTest[] = [
   },
 ];
 
+/**
+ * The self-test of the tier with BFD, as data. The BGP timers stay, and BFD operates at 240 ms times 3.
+ *
+ * - The control permits no gap over 200 ms. A false detection of BFD on a hosted runner changes a route, thus it fails here.
+ * - A blackhole moves each leaf when BFD detects. The last BFD packet came 0 ms to 240 ms before the silence, thus the
+ *   detection comes 480 ms to 720 ms after it. The install of the route adds less than 80 ms.
+ * - BFD has no stall case. The injector takes some 100 ms for each command, thus it cannot make a silence that is
+ *   surely under 480 ms and longer than the noise of the stream.
+ */
+const BFD_SELF_TEST: readonly SelfTest[] = [
+  {
+    name: "the control with BFD: no gap over 200 ms, and no route change",
+    fault: { kind: "none", ms: 5_000 },
+    longestMax: 200,
+    routes: "none",
+    sessions: "same",
+  },
+  {
+    name: "a blackhole with BFD: each leaf moves in 0.48 s to 0.80 s, and the stream goes on through spine2 before the clear",
+    fault: { kind: "blackhole" },
+    routes: "move",
+    away: [480, 800],
+    drops: true,
+    resumed: true,
+    sessions: "spine1-down",
+  },
+  {
+    name: "a route flap with BFD: each leaf moves in 0.48 s to 0.80 s and comes back to spine1, and the stream goes on",
+    fault: { kind: "route-flap" },
+    routes: "flap",
+    away: [480, 800],
+    drops: true,
+    resumed: true,
+    afterClearMax: 300,
+    sessions: "back",
+  },
+];
+
+/** The index of the blackhole in each self-test. The order of the timers compares these two records. */
+const BLACKHOLE = { bgp: 2, bfd: 1 } as const;
+
 /** At the end of each window, the last datagram is this time in ms or less before the end: the stream goes on. */
 const END_MAX = 200;
 
@@ -188,6 +235,7 @@ const noOpRecord = (fault: FabricFault | FabricControl): FabricRecord => {
     image: { tag: TAG, build: BUILD },
     frr: { image: FRR_IMAGE, digest: "sha256:" },
     stream: { ...fabricStreamOf(arrivals, 0, 9_950e6), image: FABRIC_STREAM_IMAGE, port: 9000 },
+    tcp: { echoes: 200, recovered: null, error: null },
     containerlab: "0.82.0",
     timers: { keepaliveS: 2, holdS: 6, bfd: null },
     window: 9_950,
@@ -266,6 +314,15 @@ describe("the stream of a window", () => {
     expect(arrivalOf('{"ev":"ready","port":9000}')).toBeNull();
     expect(arrivalOf('{"ev":"got","seq":1.5,"t":1}')).toBeNull();
     expect(arrivalOf("not json")).toBeNull();
+    expect(arrivalOf('{"ev":"echo","seq":4,"t":123456789}')).toBeNull();
+  });
+
+  it("reads each line that came back on TCP, and each error of the connection", () => {
+    expect(arrivalOf('{"ev":"echo","seq":4,"t":123456789}', "echo")).toEqual({ seq: 4, t: 123456789 });
+    expect(arrivalOf('{"ev":"got","seq":4,"t":123456789}', "echo")).toBeNull();
+    expect(tcpErrorOf('{"ev":"tcp-error","errno":"ETIMEDOUT","t":5}')).toEqual({ errno: "ETIMEDOUT", t: 5 });
+    expect(tcpErrorOf('{"ev":"echo","seq":4,"t":5}')).toBeNull();
+    expect(tcpErrorOf("not json")).toBeNull();
   });
 });
 
@@ -286,13 +343,71 @@ describe("the pins of a fabric record", () => {
 
 describe("the gate of the self-test", () => {
   // A fault that does nothing must fail the gate: the stall and the blackhole each have a result that only a real silence gives.
-  it.each([1, 2, 3])("refuses a fault that does nothing for the case %i", (index) => {
-    const each = SELF_TEST[index]!;
+  it.each([...SELF_TEST.slice(1), ...BFD_SELF_TEST.slice(1)])("refuses a fault that does nothing for the case $name", (each) => {
     expect(selfTestProblems(noOpRecord(each.fault), each)).not.toEqual([]);
+  });
+
+  it("the order of the timers compares the blackhole of each self-test", () => {
+    expect(SELF_TEST[BLACKHOLE.bgp]?.fault).toEqual({ kind: "blackhole" });
+    expect(BFD_SELF_TEST[BLACKHOLE.bfd]?.fault).toEqual({ kind: "blackhole" });
   });
 
   it("takes a control that does nothing", () => {
     expect(selfTestProblems(noOpRecord(SELF_TEST[0]!.fault), SELF_TEST[0]!)).toEqual([]);
+  });
+});
+
+describe("the order of BFD, TCP and the BGP hold timer", () => {
+  const blackhole = (bfd: FabricRecord["timers"]["bfd"], away: readonly [number, number], recovered: number | null): FabricRecord => ({
+    ...noOpRecord({ kind: "blackhole" }),
+    timers: { keepaliveS: 2, holdS: 6, bfd },
+    leaves: [
+      { leaf: "leaf1", away: away[0], back: null, changes: 1 },
+      { leaf: "leaf2", away: away[1], back: null, changes: 1 },
+    ],
+    tcp: { echoes: 100, recovered, error: null },
+  });
+  const BFD = { intervalMs: 240, multiplier: 3 };
+  const bgp = blackhole(null, [4_600, 5_200], 6_400);
+  const bfd = blackhole(BFD, [560, 700], 820);
+
+  it("holds when BFD moves first, and TCP recovers at its next firing after each move", () => {
+    expect(detectorOrderProblems(bgp, bfd)).toEqual([]);
+  });
+
+  it("refuses a fault that did nothing, and two records with the same detector", () => {
+    const nothing = noOpRecord({ kind: "blackhole" });
+    expect(detectorOrderProblems(nothing, nothing)).toEqual(["the second record has no BFD", "BGP: a leaf did not move", "BFD: a leaf did not move"]);
+    expect(detectorOrderProblems(bfd, bfd)[0]).toBe("the first record has BFD");
+  });
+
+  it("refuses a BFD that did not detect: the hold timer moved the leaves", () => {
+    expect(detectorOrderProblems(bgp, blackhole(BFD, [4_700, 5_100], 6_400))).toEqual([
+      "BFD moved the later leaf after 5100 ms, not before the first move of the hold timer at 4600 ms",
+      "with BFD, TCP recovered after 6400 ms, not before the first move of the hold timer at 4600 ms",
+    ]);
+  });
+
+  it("refuses a TCP connection that failed, that did not recover, or that recovered after its next firing", () => {
+    expect(detectorOrderProblems({ ...bgp, tcp: { echoes: 3, recovered: null, error: "ETIMEDOUT" } }, bfd)).toEqual([
+      "BGP: the TCP connection failed with ETIMEDOUT",
+      "BGP: TCP did not recover after the move",
+    ]);
+    expect(detectorOrderProblems(bgp, blackhole(BFD, [560, 700], 3_300))).toEqual(["BFD: TCP recovered 3300 ms after the silence, not 700 ms to 1975 ms"]);
+  });
+
+  // The firings of the doubling timer, each at most one eighth late: the first one after a move is always in the limit.
+  it("holds the first firing of the doubling timer after each move", () => {
+    for (const first of [200, 225, 250, 300]) {
+      for (let moved = 480; moved <= 6_100; moved += 7) {
+        let [at, wait] = [first, 200];
+        while (at < moved) {
+          wait *= 2;
+          at += wait * 1.125;
+        }
+        expect(at).toBeLessThanOrEqual(tcpRecoveryLimit(moved));
+      }
+    }
   });
 });
 
@@ -314,7 +429,12 @@ describe("the scripts of the stream", () => {
     const port = String(20_000 + Math.floor(Math.random() * 20_000));
     const go = join(folder, "go");
     const target = spawn(process.execPath, [sink, port], { stdio: ["ignore", "pipe", "inherit"] });
-    const client = spawn(process.execPath, [stream, "127.0.0.1", port, "20", go], { stdio: "ignore" });
+    const client = spawn(process.execPath, [stream, "127.0.0.1", port, "20", go], { stdio: ["ignore", "pipe", "inherit"] });
+    let out = "";
+    client.stdout.on("data", (chunk: Buffer) => {
+      out += chunk.toString();
+    });
+    const echoes = (): number[] => out.split("\n").flatMap((line) => arrivalOf(line, "echo")?.seq ?? []);
     try {
       const got: FabricArrival[] = [];
       await new Promise<void>((resolve, reject) => {
@@ -328,13 +448,14 @@ describe("the scripts of the stream", () => {
             const arrival = arrivalOf(line);
             if (arrival !== null) got.push(arrival);
           }
-          if (got.length >= 5) {
+          if (got.length >= 5 && echoes().length >= 5) {
             clearTimeout(limit);
             resolve();
           }
         });
       });
       expect(got.slice(0, 5).map((each) => each.seq)).toEqual([0, 1, 2, 3, 4]);
+      expect(echoes().slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
     } finally {
       client.kill();
       target.kill();
@@ -346,23 +467,43 @@ const git = (args: readonly string[]): string =>
   execFileSync("git", [...args], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8" }).trim();
 
 describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () => {
-  let lab: FabricTierLab | undefined;
-  beforeAll(async () => {
-    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
-    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
-    lab = await openFabricLab({ code });
-  }, 1_500_000);
-  afterAll(async () => {
-    await lab?.close();
-  }, 120_000);
+  const blackholes: { bgp?: FabricRecord; bfd?: FabricRecord } = {};
 
-  for (const [index, each] of SELF_TEST.entries()) {
-    it(each.name, async () => {
-      const record = await runFabricFault(lab!, each.fault);
-      if (OUT !== undefined) writeFileSync(join(OUT, `case-${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
-      expect(record.format).toBe(FABRIC_RECORD_FORMAT);
-      expect(fabricRecordProblems(record)).toEqual([]);
-      expect(selfTestProblems(record, each)).toEqual([]);
-    }, 180_000);
-  }
+  /** This function operates one self-test on a lab with the timers of its routers. The files of its records start with `prefix`. */
+  const operate = (arm: "bgp" | "bfd", timers: Fabric, prefix: string, cases: readonly SelfTest[]): void => {
+    describe(arm === "bgp" ? "with the hold timer alone" : "with BFD", () => {
+      let lab: FabricTierLab | undefined;
+      beforeAll(async () => {
+        const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+        if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+        lab = await openFabricLab({ code, timers });
+      }, 1_500_000);
+      afterAll(async () => {
+        await lab?.close();
+      }, 120_000);
+
+      for (const [index, each] of cases.entries()) {
+        it(each.name, async () => {
+          const record = await runFabricFault(lab!, each.fault);
+          if (OUT !== undefined) writeFileSync(join(OUT, `${prefix}${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
+          if (index === BLACKHOLE[arm]) blackholes[arm] = record;
+          // the log of the job keeps the measured values of each case
+          console.log(`${each.name}: moves ${record.leaves.map((leaf) => String(leaf.away)).join(" and ")} ms, TCP recovered ${String(record.tcp.recovered)} ms, longest gap ${record.stream.longest} ms`);
+          expect(record.format).toBe(FABRIC_RECORD_FORMAT);
+          expect(fabricRecordProblems(record)).toEqual([]);
+          expect(record.tcp.error).toBeNull();
+          expect(selfTestProblems(record, each)).toEqual([]);
+        }, 180_000);
+      }
+    });
+  };
+
+  operate("bgp", FABRIC_TIER_TIMERS, "case-", SELF_TEST);
+  operate("bfd", FABRIC_TIER_BFD_TIMERS, "bfd-case-", BFD_SELF_TEST);
+
+  it("BFD moves the leaves before the hold timer, and TCP recovers at its next firing after each move", () => {
+    expect(blackholes.bgp, "the blackhole with the hold timer alone gave no record").toBeDefined();
+    expect(blackholes.bfd, "the blackhole with BFD gave no record").toBeDefined();
+    expect(detectorOrderProblems(blackholes.bgp!, blackholes.bfd!)).toEqual([]);
+  });
 });

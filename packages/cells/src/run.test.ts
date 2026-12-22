@@ -5,7 +5,7 @@ import { cloudOf, measure, noiseOf, pairingsOf, readHost, recordProblems, runCel
 import { subjectSchema } from "@mark1russell7/harness/schema";
 import { describe, expect, it } from "vitest";
 import type { Subjects } from "./all.ts";
-import { catalogs, selectedOf, selectionOf, withRuns } from "./all.ts";
+import { selectedOf, selectionOf, sourceOf, withRuns } from "./all.ts";
 import { codeHere } from "./commit.ts";
 import { environmentOf } from "./environments.ts";
 import type { BenchTime, PairCell, PairSlot } from "./limiter.ts";
@@ -58,11 +58,11 @@ const bench = benchOf();
 const slots = new Map((bench ?? []).map((each) => [each.cell.name, each.slot]));
 
 /** These cells are the cells of the limiter pair, of the file, or of the catalogs on their subjects. */
-const sourceOf = (): readonly Cell[] => {
+const cellsHere = (): readonly Cell[] => {
   if (bench !== undefined) return bench.map((each) => each.cell);
-  return FILE === undefined ? catalogs(subjects(SUBJECT)) : (JSON.parse(readFileSync(FILE, "utf8")) as Cell[]);
+  return FILE === undefined ? sourceOf(process.env["CELLS_SELECTION"], subjects(SUBJECT)) : (JSON.parse(readFileSync(FILE, "utf8")) as Cell[]);
 };
-const source: readonly Cell[] = sourceOf();
+const source: readonly Cell[] = cellsHere();
 
 /** These are the times of the first arm of each pair in each round, until its second arm comes. */
 const waiting = new Map<string, { readonly slot: PairSlot; readonly times: readonly BenchTime[] }>();

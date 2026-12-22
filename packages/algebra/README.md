@@ -44,6 +44,10 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `pschedFactor` and `pschedLengthTime` give the time of a length at a rate of tbf. The kernel multiplies by a factor of 32 bits. Thus a time can be 1 ns short.
   - `tbfBuckets` gives the depths of the buckets of tbf. `tbfSchedule` gives the time that each packet leaves tbf, or its drop. The drop is at the size of the burst or at the bytes of the limit.
   - `fifoDefaultLimit` gives the limit of a pfifo or a bfifo from `txqueuelen`.
+- **The transmit ring of a network card.** These functions follow the byte queue limits and the driver `igb` of Linux 7.0. The units are the units of the egress queue.
+  - `ringSchedule` gives the time that each packet leaves a pfifo, starts and ends on the wire, and leaves the ring. It also gives each completion with its byte limit. At 1 Gbit/s, 40 full frames wait in the pfifo with the byte queue limits. With no limits, all 40 enter the ring at once.
+  - `dqlStart`, `dqlQueued`, `dqlFree` and `dqlCompleted` are the byte queue limits as a state machine. The limit starts at 0. It grows when the card has no more work, and it falls after one second of slack.
+  - `ethernetWireTime` gives the time of a frame on the wire, with its checksum, preamble and gap. `IGB_RING` has the defaults of the ring of `igb`.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.
@@ -225,7 +229,7 @@ The entry also gives civil time: the time on the wall of a time zone at an insta
 | `localTime(instant, zone)` | It gives the year, the month, the day, the hour, the minute, the second, the day of the week and the offset of the zone, or `undefined` for a bad zone. |
 | `instantsOf(wall, zone)` | The inverse of `localTime`: the instants at which the clock of the zone shows the wall-clock time `wall`, in order. A gap gives none, and an hour that occurs two times gives two. The caller chooses the rule for these two cases. |
 | `firstInstantOf(wall, zone)` | It gives the first instant at which the clock of the zone shows `wall` or a later time. A time in a gap gives the end of the gap, and an hour that occurs two times gives its first instant. |
-| `dayText(at, { zone, year, weekday, clock })` | It gives the en-US text of the day of the instant on the clock of the zone: `Dec 3`. The options add the year, the day of the week and the time: `Thu, Dec 3, 2026, 2:05 PM`. The text comes from fixed names, so each host gives the same text. |
+| `dayText(at, { zone, year, weekday, clock, date })` | It gives the en-US text of the day of the instant on the clock of the zone: `Dec 3`. The options add the year, the day of the week and the time: `Thu, Dec 3, 2026, 2:05 PM`. With `clock: true` and `date: false`, the text is only the time: `2:05 PM`. The text comes from fixed names, so each host gives the same text. |
 | `monthOf(at, zone)` | It gives the calendar month of the instant on the clock of the zone, as `{ start, end }`. The start is the first instant of the 1st at 00:00, or the end of a gap at 00:00. The end is the start of the next month. |
 | `offsetChanges(from, to, zone)` | It gives the instants in `(from, to]` at which the offset of the zone changes, exact to the millisecond. |
 | `TimeWindow` | A window as data: `{ zone, start, end, days? }`. The start and the end are local times `HH:MM`. |
@@ -324,6 +328,50 @@ const holidays = { PH: ["2026-12-25"] };
 nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
 ```
 
+### Cron schedules
+
+The entry `@mark1russell7/algebra/cron` reads a cron expression, and gives the fire times of its schedule. It imports only the clock entry. No function throws.
+
+| Name | What it does |
+| --- | --- |
+| `parseCron(text)` | It reads an expression of 5 fields, or a macro. It gives `{ ok: true, cron }`, or `{ ok: false, why, at }` with the reason and the index of the bad part. |
+| `Cron` | A schedule as data: the lists `minutes`, `hours`, `days`, `months` and `weekdays`, and `stars`, the fields that start with `*`. |
+| `nextFire(cron, after, { zone }?)` | It gives the first fire time after the instant, in milliseconds from 1970. A schedule with no date gives `undefined`. |
+| `fireTimes(cron, from, until, { zone, limit }?)` | It gives the fire times from `from` to `until`, without `until`. It gives at most `limit` instants, 1,000 by default. |
+
+These rules apply to an expression:
+
+- An expression has 5 fields, as in POSIX and Vixie cron. They are the minute, the hour, the day of the month, the month and the day of the week.
+- A field is `*`, a value, a range `a-b`, or a list of them with `,`. A step `/n` goes after `*` or after a range.
+- A month is `1` to `12` or `JAN` to `DEC`. A day of the week is `0` to `7` or `SUN` to `SAT`. `0` and `7` are Sunday.
+- The macros are `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight` and `@hourly`.
+- The parser refuses a field of seconds or of years, and the Quartz forms `?`, `L`, `W` and `#`.
+
+These rules apply to the fire times:
+
+- The day follows the rule of Vixie cron. With no star in the two day fields, a day in one of them is sufficient.
+- Thus `0 0 1,15 * 5` fires on the 1st, on the 15th and on each Friday.
+- With a star in one of the two day fields, the day must be in the two. A star with a step, for example `*/2`, is also a star.
+- Without `zone`, the fields are in UTC. With an IANA zone, they are the time on the wall of that zone.
+- A schedule with a star in its minute field or its hour field follows the wall clock. It does not fire at a time that the clock skips.
+- Such a schedule fires two times at a time that the clock shows two times.
+- Each other schedule has fixed times. A time that the clock skips fires at the end of the gap, one time for the gap.
+- A fixed time that the clock shows two times fires only the first time.
+- The search steps from month to day to hour to minute. A schedule with no date, for example `0 0 31 2 *`, gives `undefined`.
+
+```ts
+import { fireTimes, nextFire, parseCron } from "@mark1russell7/algebra/cron";
+
+const parsed = parseCron("30 9 * * MON-FRI");
+if (parsed.ok) {
+  // 15:00Z is 10:00 on a Friday in New York: the next fire time is Monday 2026-12-07 at 14:30Z
+  nextFire(parsed.cron, Date.parse("2026-12-04T15:00:00Z"), { zone: "America/New_York" });
+  // In UTC: 09:30Z on 2026-12-07 and on 2026-12-08
+  fireTimes(parsed.cron, Date.parse("2026-12-07T00:00:00Z"), Date.parse("2026-12-09T00:00:00Z"));
+}
+parseCron("0 0 L * *"); // { ok: false, why: 'The day of the month field has "L". The Quartz forms ...', at: 4 }
+```
+
 ## The availability of copies
 
 The entry `@mark1russell7/algebra/availability` gives the chance that copies of a service send in time, when the copies share causes of failure. Examples of causes are a provider, a region, a power feed, a network and a channel of delivery.
@@ -374,6 +422,8 @@ The root entry has the machine types, the consistency checks and the algebra. It
 | `@mark1russell7/algebra` | The machine types, the consistency checks, the algebra, `replay` and `runMachine` | No |
 | `@mark1russell7/algebra/availability` | The chance that copies with shared causes of failure send in time | No |
 | `@mark1russell7/algebra/clock` | The clock of a runtime, a fake clock for tests, and civil time | No |
+| `@mark1russell7/algebra/cron` | The parser of a cron expression, and the fire times of its schedule | No |
+| `@mark1russell7/algebra/opening-hours` | The parser of the `opening_hours` text of OpenStreetMap | No |
 | `@mark1russell7/algebra/replay` | The replay of a trace against a machine document | No |
 | `@mark1russell7/algebra/run` | The run of a live instance of a machine document | No |
 | `@mark1russell7/algebra/schema` | `machineSchema`, the schema of a machine document | Yes |

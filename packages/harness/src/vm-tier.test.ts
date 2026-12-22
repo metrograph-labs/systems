@@ -6,8 +6,9 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Cell, KernelRecord, ProbeEvent, Run } from "./cell.ts";
 import { measure } from "./observe.ts";
 import type { Substrate } from "./substrate.ts";
-import { VM_BOOT_FORMAT, bootFileOf, type VmBoot } from "./vm.ts";
-import { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord } from "./vm-tier.ts";
+import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, type VmBoot } from "./vm.ts";
+import { VM_CLOCK_STEPS, VM_FAULTS_FORMAT, VM_FAULT_PLAN, VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmFaults, type VmLeaseSystem, type VmLoss } from "./vm-faults.ts";
+import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
 
 /**
  * The gate of the VM tier, opt-in: `HARNESS_VM=1`. It needs KVM and QEMU, thus only the workflow `vm.yml` starts it,
@@ -23,6 +24,61 @@ const PINNED = (JSON.parse(readFileSync(fileURLToPath(new URL("../vm/linux.json"
 const IDLE_BLACKHOLE = "T01 client idle, blackhole";
 const INFLIGHT_BLACKHOLE = "T01 client in flight, blackhole, tcp_retries2 = 3";
 const STALL = "T01 client in flight, a 1 s stall";
+
+/** A power-off, against one server and its durability setting. The writers write for 12 s before it. */
+const powerOffCase = (subject: string, says: string, lostMs: VmLossCase["lostMs"]): VmLossCase => ({
+  kind: "loss",
+  name: `a power-off: ${says}`,
+  fault: "disk-lose-unsynced",
+  subject,
+  runsMin: VM_FAULT_PLAN.powerOffs,
+  ackedMin: 100,
+  lostMs,
+});
+
+/** A failed fsync, against a server that acknowledges a write only after its fsync. */
+const fsyncCase = (subject: string, says: string): VmLossCase => ({
+  kind: "loss",
+  name: `a failed fsync: ${says}`,
+  fault: "disk-fsync-error",
+  subject,
+  runsMin: VM_FAULT_PLAN.fsyncFails,
+  ackedMin: 50,
+  lostMs: "none",
+  // The writers go on for 5 s after the fault. ext4 goes read-only then, and that also stops a server that ignores its fsync.
+  // Thus the lost writes tell which server examines its fsync, and this limit tells that the fault is real.
+  lastAckMaxMs: 1_000,
+});
+
+/** A lease on the wall clock ends at the time to live less the step, but not before the step. A lease of etcd does not see the step. */
+const leaseCase = (system: VmLeaseSystem, stepMs: number): VmLeaseCase => {
+  const low = system === "etcd" ? VM_LEASE_TTL_MS : Math.max(VM_STEP_AFTER_MS, VM_LEASE_TTL_MS - stepMs);
+  return {
+    kind: "lease",
+    name: `a step of the clock of ${stepMs} ms: the lease of ${system} holds for ${low / 1000} s`,
+    system,
+    stepMs,
+    runsMin: VM_FAULT_PLAN.clockRounds,
+    // The contender asks each 50 ms, and etcd looks for the ended leases each 500 ms. The rest of the second is the margin
+    // of the runner. The low edge has 100 ms, because the command that sets the clock takes some ms.
+    heldMs: [low - 100, low + 1_000],
+  };
+};
+
+const GUEST_CASES: readonly VmCase[] = [
+  powerOffCase("redis-always", "Redis with appendfsync always loses no acknowledged write", "none"),
+  powerOffCase("postgres-on", "PostgreSQL with synchronous_commit on loses no acknowledged write", "none"),
+  // Redis asks for an fsync each second, and a slow fsync can hold the next write for one second more (aof.c of 7.4).
+  powerOffCase("redis-everysec", "Redis with appendfsync everysec loses 2.5 s of writes or less", [0, 2_500]),
+  // The WAL writer flushes in three times wal_writer_delay or less: 600 ms. The rest is the margin of the runner.
+  powerOffCase("postgres-async", "PostgreSQL with synchronous_commit off loses 1.5 s of writes or less", [0, 1_500]),
+  // Linux writes a dirty page back after 30 s, and the writers write for 12 s. These cases show that the page cache was lost.
+  powerOffCase("redis-no", "Redis with appendfsync no loses 5 s of writes or more", [5_000, 14_000]),
+  powerOffCase("postgres-no-fsync", "PostgreSQL with fsync off loses 5 s of writes or more", [5_000, 14_000]),
+  fsyncCase("redis-always", "Redis with appendfsync always acknowledges no write after it, and loses none"),
+  fsyncCase("postgres-on", "PostgreSQL with synchronous_commit on acknowledges no write after it, and loses none"),
+  ...VM_CLOCK_STEPS.flatMap((stepMs) => (["redis", "postgres", "etcd"] as const).map((system) => leaseCase(system, stepMs))),
+];
 
 /**
  * The self-test as data. The cells of T01 operate in the guest with their own sysctls. Eight runs of `vm.yml` on hosted
@@ -76,6 +132,7 @@ const SELF_TEST: readonly VmCase[] = [
     // after it is at 3.2 s. The runs measured 1.625 s to 1.689 s. A stall that did nothing gives a reply in some ms.
     each: [1.5, 1.9],
   },
+  ...GUEST_CASES,
 ];
 
 const s = (value: number) => ({ value, unit: "s" });
@@ -214,8 +271,34 @@ const cellRecordFixture = (name: string, run: Run, count = 11): VmCellRecord => 
   runs: Array.from({ length: count }, (_, index) => ({ ...run, index })),
 });
 const BOOT: VmBoot = { format: VM_BOOT_FORMAT, ms: 7_000, kernel: PINNED };
+
+/** The losses of each server as the guest gives them, in ms before the power-off. */
+const LOST_MS: Readonly<Record<string, number>> = { "redis-always": 0, "postgres-on": 0, "redis-everysec": 640, "postgres-async": 210, "redis-no": 11_990, "postgres-no-fsync": 11_990 };
+const lossFixture = (subject: string, more: Partial<VmLoss> = {}): VmLoss => {
+  const lostMs = LOST_MS[subject]!;
+  return { subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: lostMs / 10, lostMs: lostMs === 0 ? null : lostMs, tail: true, repaired: false, error: null, ...more };
+};
+const heldFixture = (system: VmLeaseSystem, stepMs: number): number => (system === "etcd" ? 10_320 : Math.max(2_030, 10_020 - stepMs));
+const times = <T>(count: number, make: (index: number) => T): readonly T[] => Array.from({ length: count }, (_, index) => make(index));
+const FAULTS: VmFaults = {
+  format: VM_FAULTS_FORMAT,
+  error: null,
+  powerOffs: times(VM_FAULT_PLAN.powerOffs, (index) => ({ index, bootMs: 7_000, losses: VM_SUBJECTS.map(({ id }) => lossFixture(id)) })),
+  fsyncFails: times(VM_FAULT_PLAN.fsyncFails, (index) => ({ index, losses: VM_SUBJECTS.map(({ id }) => lossFixture(id, { lost: 0, lostMs: null, lastAckMs: -80 })) })),
+  clockSteps: times(VM_FAULT_PLAN.clockRounds, (index) => index).flatMap((index) =>
+    VM_CLOCK_STEPS.map((stepMs) => ({ index, stepMs, measuredMs: stepMs - 0.4, leases: (["redis", "postgres", "etcd"] as const).map((system) => ({ system, heldMs: heldFixture(system, stepMs) })) })),
+  ),
+};
+/** The faults that did nothing: no server lost a write, each server went on, and the clock did not step. */
+const NO_OP_FAULTS: VmFaults = {
+  ...FAULTS,
+  powerOffs: FAULTS.powerOffs.map((run) => ({ ...run, losses: run.losses.map((loss) => ({ ...loss, lost: 0, lostMs: null })) })),
+  fsyncFails: FAULTS.fsyncFails.map((run) => ({ ...run, losses: run.losses.map((loss) => ({ ...loss, lastAckMs: 4_990 })) })),
+  clockSteps: FAULTS.clockSteps.map((run) => ({ ...run, measuredMs: 0.1, leases: run.leases.map((lease) => ({ ...lease, heldMs: heldFixture(lease.system, 0) })) })),
+};
 const armOf = (noOp: string | null = null): VmArm => ({
   boot: BOOT,
+  faults: FAULTS,
   records: Object.entries(RUNS).map(([name, runs]) => cellRecordFixture(name, name === noOp ? runs.noOp : runs.real)),
 });
 const caseOf = (name: string): VmCase => SELF_TEST.find((each) => each.kind === "fault" && each.cell === name)!;
@@ -236,7 +319,7 @@ describe("the gate of the VM tier", () => {
   it("refuses a void arm: no boot record, or no record of a cell", () => {
     expect(vmArmProblems({ boot: null, records: [] }, SELF_TEST)).toEqual([
       `${CONTROL.name}: the arm has no boot record: the guest did not boot`,
-      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of the cell ${(each as { readonly cell: string }).cell}`),
+      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of ${each.kind === "fault" ? `the cell ${each.cell}` : "the faults of the guest"}`),
     ]);
   });
 
@@ -263,8 +346,43 @@ describe("the gate of the VM tier", () => {
     );
   });
 
+  it("refuses a power-off, a failed fsync and a step of the clock that did nothing", () => {
+    const problems = vmArmProblems({ ...armOf(), faults: NO_OP_FAULTS }, GUEST_CASES);
+    const failed = GUEST_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
+    // a server that promises each write passes a power-off that did nothing: the two servers with no fsync show the power-off
+    expect(failed.filter((each) => each.kind === "loss").map((each) => `${each.fault} ${each.subject}`)).toEqual([
+      "disk-lose-unsynced redis-no",
+      "disk-lose-unsynced postgres-no-fsync",
+      "disk-fsync-error redis-always",
+      "disk-fsync-error postgres-on",
+    ]);
+    // each step that is not the control fails for the three systems, also for etcd
+    expect(failed.filter((each) => each.kind === "lease").map((each) => `${each.stepMs} ${each.system}`)).toEqual(
+      VM_CLOCK_STEPS.filter((stepMs) => stepMs !== 0).flatMap((stepMs) => ["redis", "postgres", "etcd"].map((system) => `${stepMs} ${system}`)),
+    );
+  });
+
+  it("refuses one lost write of a server that promises each write, and a server that did not start", () => {
+    const [first, ...rest] = FAULTS.powerOffs;
+    const armWith = (more: Partial<VmLoss>): VmArm => ({
+      ...armOf(),
+      faults: { ...FAULTS, powerOffs: [{ ...first!, losses: first!.losses.map((loss) => (loss.subject === "postgres-on" ? { ...loss, ...more } : loss)) }, ...rest] },
+    });
+    const each = GUEST_CASES.find((one) => one.kind === "loss" && one.subject === "postgres-on")!;
+    expect(vmArmProblems(armWith({ lost: 1, lostMs: 3 }), GUEST_CASES)).toEqual([`${each.name}: the run 0 lost 1 of 1200 acknowledged writes`]);
+    expect(vmArmProblems(armWith({ lost: 1_200, lostMs: 11_980, error: "no start" }), GUEST_CASES)).toEqual([`${each.name}: the run 0 lost 1200 of 1200 acknowledged writes: no start`]);
+    expect(vmArmProblems(armWith({ acked: 0 }), GUEST_CASES)).toEqual([`${each.name}: the run 0 has 0 acknowledged writes, not 100 or more`]);
+  });
+
+  it("refuses faults with too few runs, and a lease with no second holder", () => {
+    const few = { ...armOf(), faults: { ...FAULTS, powerOffs: [], clockSteps: FAULTS.clockSteps.map((run) => ({ ...run, leases: [] })) } };
+    const problems = vmArmProblems(few, GUEST_CASES);
+    expect(problems).toContain(`${GUEST_CASES[0]!.name}: the arm has 0 runs of disk-lose-unsynced, not 3 or more`);
+    expect(problems.filter((problem) => problem.includes("got no lease of etcd"))).toHaveLength(FAULTS.clockSteps.length);
+  });
+
   // The rig map of rigor names a fault of the VM tier with the words of its dimensions: `blackhole` and `stall` on the
-  // layer `L3`, in the environment `vm`. The rig `systems.vm` of `docs/rigs.json` thus names each kind of the gate.
+  // layer `L3`, and the faults of the guest on the layers `disk` and `clock`, in the environment `vm`. The rig `systems.vm` of `docs/rigs.json` thus names each kind of the gate.
   it("the rig systems.vm of docs/rigs.json names each kind of the gate, and the planned rig names none of them", () => {
     const text = readFileSync(fileURLToPath(new URL("../../../docs/rigs.json", import.meta.url)), "utf8");
     type Rig = { readonly id: string; readonly runs?: readonly string[]; readonly gated: boolean; readonly state: string; readonly cells: readonly Readonly<Record<string, readonly string[]>>[] };
@@ -273,7 +391,7 @@ describe("the gate of the VM tier", () => {
       [...new Set((rig?.cells ?? []).flatMap((cell) => (cell["fault"] ?? []).flatMap((fault) => (cell["layer"] ?? []).map((layer) => `${fault}@${layer}`))))].sort();
     const rig = rigs.find((each) => each.id === "systems.vm");
     expect(rig).toMatchObject({ state: "built", gated: true, runs: ["ci:vm.yml"] });
-    expect(pairsOf(rig)).toEqual(VM_TIER_FAULTS.map((kind) => `${kind}@L3`).sort());
+    expect(pairsOf(rig)).toEqual([...VM_TIER_FAULTS.map((kind) => `${kind}@L3`), ...Object.entries(VM_GUEST_FAULTS).map(([kind, layer]) => `${kind}@${layer}`)].sort());
     expect([...new Set((rig?.cells ?? []).flatMap((cell) => cell["env"] ?? []))]).toEqual(["vm"]);
     const planned = pairsOf(rigs.find((each) => each.id === "systems.vm-next"));
     for (const pair of pairsOf(rig)) expect(planned).not.toContain(pair);
@@ -292,6 +410,7 @@ describe("the gate of the VM tier", () => {
 /** This function reads the records of one arm: its boot record and the record of each cell. */
 const armAt = (records: string, name: string): VmArm => {
   const file = bootFileOf(records, name);
+  const faults = faultsFileOf(records, name);
   const folder = join(records, name);
   const cells = existsSync(folder)
     ? readdirSync(folder)
@@ -299,11 +418,15 @@ const armAt = (records: string, name: string): VmArm => {
         .map((each) => JSON.parse(readFileSync(join(folder, each), "utf8")) as VmCellRecord)
         .filter((record) => record.format === CELL_RECORD_FORMAT)
     : [];
-  return { boot: existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as VmBoot) : null, records: cells };
+  return {
+    boot: existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as VmBoot) : null,
+    records: cells,
+    faults: existsSync(faults) ? (JSON.parse(readFileSync(faults, "utf8")) as VmFaults) : null,
+  };
 };
 
 describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNESS_VM=1)", () => {
-  const arm = RECORDS === "" ? { boot: null, records: [] } : armAt(RECORDS, ARM);
+  const arm: VmArm = RECORDS === "" ? { boot: null, records: [] } : armAt(RECORDS, ARM);
 
   it("has the folder of the records", () => {
     expect(RECORDS, "HARNESS_VM_RECORDS names no folder").not.toBe("");
@@ -315,6 +438,12 @@ describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNES
       if (each.kind === "control") {
         const steal = Math.max(0, ...arm.records.flatMap((record) => record.runs.map((run) => run.steal ?? Number.NaN)));
         console.log(`${each.name}: kernel ${String(arm.boot?.kernel)}, boot ${String(arm.boot?.ms)} ms, steal at most ${steal}`);
+      } else if (each.kind === "loss") {
+        const runs = (each.fault === "disk-lose-unsynced" ? arm.faults?.powerOffs : arm.faults?.fsyncFails) ?? [];
+        console.log(`${each.name}: ${JSON.stringify(runs.map((run) => run.losses.find((loss) => loss.subject === each.subject)))}`);
+      } else if (each.kind === "lease") {
+        const runs = (arm.faults?.clockSteps ?? []).filter((run) => run.stepMs === each.stepMs);
+        console.log(`${each.name}: ${runs.map((run) => `${String(run.leases.find((lease) => lease.system === each.system)?.heldMs)} ms`).join(", ")}`);
       } else {
         const record = arm.records.find((candidate) => candidate.cell.name === each.cell);
         const times = (record?.runs ?? []).map((run) => measure(record!.cell, run)).map((read) => (read.void !== null ? "void" : read.elapsed === null ? read.outcome.kind : `${valueIn(read.elapsed, "s")}`));

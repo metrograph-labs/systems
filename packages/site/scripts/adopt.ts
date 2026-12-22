@@ -3,13 +3,15 @@
 //   gh run download <run> -R metrograph-labs/systems -n refresh -D <copies folder>
 //   pnpm exec tsx packages/site/scripts/adopt.ts <copies folder> [<report file>]
 //
-// The job export of the workflow Cells uploads the copies of a round as the artifact refresh. A token of a workflow
-// cannot open a pull request that starts the checks, thus a session downloads the artifact and starts this script. It
-// moves each page of a study to its new copy and gives the report for the body of the pull request. The report lists
-// each line of a page that still names the day of the old file, because its text can be false for the new copy.
+// The job export of the workflow uploads the copies of a round, or of a study with its own schedule, as the artifact
+// refresh. On main, the script open-refresh.ts moves the pages to these copies and opens the pull request. A session
+// starts this script for a run of a different branch, or when the job opened no pull request. The script moves each page
+// of a study to its new copy and gives the report for the body of the pull request. The report lists the cells with a
+// different decision, and each line of a page that still names the day of the old file.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
 import { moveCopies, pagesOf, reportOf } from "./moves.ts";
 
@@ -20,8 +22,8 @@ if (copies === undefined) {
 }
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
-const moves = moveCopies(SITE, copies, pagesOf(REFRESHES));
+const moves = moveCopies(SITE, copies, pagesOf([...REFRESHES, ...OWN_REFRESHES]));
 const text = reportOf(moves);
 if (report === undefined) process.stdout.write(text);
 else writeFileSync(report, text);
-process.stdout.write(`${moves.length} copies, ${moves.filter((move) => move.from !== undefined).length} pages moved\n`);
+process.stdout.write(`${moves.length} copies, ${moves.filter((move) => move.from !== undefined || move.first === true).length} pages moved\n`);

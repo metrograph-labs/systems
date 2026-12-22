@@ -8,6 +8,7 @@ import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import type { BuildImage, Client, ClientImage, ImageSource, Shipped, ShippedImage, Subject, Target } from "./cell.ts";
+import { JARS_LIST, JARS_VARIABLE, jarsOf, stageJars } from "./jars.ts";
 import { LOCK_NAMES, locksOf, npmDrift, versionsOf, type ContextFile } from "./locks.ts";
 
 /** These are the manifests of packages that `versionsOf` reads beside the lockfiles. */
@@ -110,6 +111,7 @@ export const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>> = {
   "http-agent": { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-agent.mjs"] },
   undici: { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-undici.mjs"] },
   mongodb: { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/client-mongo.mjs"] },
+  "mongodb-load": { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/load-mongo.mts"] },
   pg: { image: shipped("pg"), command: ["node", "/opt/harness/pg/client-pg.mjs"] },
   hikari: {
     image: shipped("hikari"),
@@ -419,11 +421,13 @@ export const buildFailure = (output: string): string => {
 };
 
 /**
- * This function builds a staged context with the CLI of Docker, thus with BuildKit where the CLI has
- * it. Testcontainers reads nothing of the output of a build, and it fails with "Failed to build
- * image" only. The error of a failed build here holds its error lines and the end of its output.
+ * This function builds a folder with the CLI of Docker, thus with BuildKit where the CLI has it. A failed build
+ * rejects, and its error holds the tag, the error lines and the end of the output. The build of testcontainers
+ * (`GenericContainer.fromDockerfile`, 12.2.3) reads no error of a build. An old image with the same tag can then
+ * stand in for the new one. A test with a context of its own uses this function too. A subject of a lab uses
+ * `imageOf`, which also holds the pins.
  */
-const dockerBuild = (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>): Promise<void> =>
+export const dockerBuild = (context: string, plan: { readonly tag: string; readonly dockerfile: string }): Promise<void> =>
   new Promise((resolve, reject) => {
     const args = ["build", "--progress=plain", "--tag", plan.tag, "--file", join(context, plan.dockerfile), context];
     execFile("docker", args, { maxBuffer: 64 * 1024 * 1024 }, (error, _stdout, stderr) => {
@@ -449,11 +453,15 @@ export const BUILD_WAITS: readonly number[] = [5_000, 20_000];
  * copies the files into. Docker keeps its layers between runs. A build that fails tries again after
  * each wait (`waits`), and it writes each failure to stderr. A build that fails each try leaves the
  * cache. Thus a later cell builds again after a fault of Docker or of the network.
+ *
+ * A folder of jars (`HARNESS_JARS`) gives the build each jar that its list of SHA-256 pins. The build gets only the other
+ * jars from the network.
  */
 export const buildOnce = (
   plan: Extract<ImagePlan, { readonly kind: "build" }>,
   builder: (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>) => Promise<void> = dockerBuild,
   waits: readonly number[] = BUILD_WAITS,
+  jars: string | undefined = process.env[JARS_VARIABLE],
 ): Promise<string> => {
   let tag = built.get(plan.tag);
   if (tag === undefined) {
@@ -463,6 +471,12 @@ export const buildOnce = (
         for (const { file, at } of plan.files) {
           mkdirSync(dirname(join(context, at)), { recursive: true });
           copyFileSync(file, join(context, at));
+        }
+        if (jars !== undefined && jars !== "") {
+          const lists = plan.files.filter(({ at }) => posix.basename(at) === JARS_LIST).map(({ file, at }) => ({ at, content: readFileSync(file) }));
+          const { cached, missing } = stageJars(context, jarsOf(lists), jars);
+          if (missing.length > 0)
+            process.stderr.write(`the build of ${plan.tag} takes ${cached.length} jars from ${JARS_VARIABLE} and gets the others from the network: ${missing.join(", ")}\n`);
         }
         for (let attempt = 0; ; attempt += 1) {
           try {

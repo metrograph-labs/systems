@@ -95,71 +95,120 @@ describe("startTelemetry", () => {
   });
 });
 
-/** A loader of fakes with a meter provider of otel-ts 0.11.2 and a fake of the runtime metrics. It records the order of the stops. */
-const fakeMetrics = (runtime: "ok" | "missing" | "broken" = "ok") => {
+/** The entry `/node/env` of otel-ts, as a fake. `late` holds the start of the metrics until `release()`. */
+const ENV_ENTRY = "@mark1russell7/otel-ts/node/env";
+
+/** A loader of fakes with a meter provider of otel-ts 0.11.2 and a fake of `startRuntimeMetrics()`. It records the order of the stops. */
+const fakeMetrics = (runtime: "ok" | "no entry" | "old" | "broken entry" | "failing" = "ok") => {
   const otel = fakeOtel();
   const stops: string[] = [];
+  let release: () => void = () => {};
+  const late = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let holding = false;
   otel.shutdown.mockImplementation(async () => {
     stops.push("context");
   });
   const load: Load = (specifier) => {
     if (specifier === "@mark1russell7/otel-ts/node/export") return { exportSpanProcessors: () => [], exportMeterProvider: () => "the meter provider" };
-    if (specifier === "@opentelemetry/api") return { metrics: { getMeterProvider: () => "the global meter provider" } };
-    if (specifier === RUNTIME_METRICS) {
+    if (specifier === ENV_ENTRY) {
       otel.loads.push(specifier);
-      if (runtime === "missing") throw Object.assign(new Error(`Cannot find module '${RUNTIME_METRICS}'`), { code: "MODULE_NOT_FOUND" });
-      if (runtime === "broken") throw new Error("a broken runtime package");
+      if (runtime === "no entry") throw Object.assign(new Error(`No "${ENV_ENTRY}" export`), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+      if (runtime === "broken entry") throw new Error("a broken entry of otel-ts");
+      // an otel-ts before 0.12.4 has the entry, and no startRuntimeMetrics()
+      if (runtime === "old") return {};
       return {
-        RuntimeNodeInstrumentation: class {
-          setMeterProvider(provider: unknown): void {
-            stops.push("meters of " + String(provider));
-          }
-          disable(): void {
-            stops.push("runtime");
-          }
+        startRuntimeMetrics: async (...given: unknown[]) => {
+          stops.push(`start with ${given.length} arguments`);
+          if (holding) await late;
+          if (runtime === "failing") throw new Error("a failing start of the runtime metrics");
+          return { stop: () => stops.push("runtime") };
         },
       };
     }
     return otel.load(specifier);
   };
-  return { ...otel, load, stops };
+  return {
+    ...otel,
+    load,
+    stops,
+    hold: () => {
+      holding = true;
+    },
+    release: () => release(),
+  };
 };
 
 describe("the metrics of startTelemetry", () => {
   const env = { OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" };
 
-  it("gives the meter provider of otel-ts to the context, starts the runtime metrics, and stops them before the context", async () => {
+  it("starts the runtime metrics with startRuntimeMetrics() of otel-ts, and stops them before the context", async () => {
     const otel = fakeMetrics();
     const started = startTelemetry("api", { env }, otel.load);
     expect(otel.starts).toEqual([{ serviceName: "api", env, spanProcessors: [], meterProvider: "the meter provider" }]);
-    expect(otel.loads.at(-1)).toBe(RUNTIME_METRICS);
+    expect(otel.loads.at(-1)).toBe(ENV_ENTRY);
     if (typeof started === "string") throw new Error(started);
     await Promise.all([started.shutdown(), started.shutdown()]);
     await started.shutdown();
-    expect(otel.stops).toEqual(["meters of the global meter provider", "runtime", "context"]);
+    // the function takes the global meter provider that the start of the context set: no argument
+    expect(otel.stops).toEqual(["start with 0 arguments", "runtime", "context"]);
+  });
+
+  it("has no copy of the start: it loads neither the API nor the runtime package itself", () => {
+    const otel = fakeMetrics();
+    startTelemetry("api", { env }, otel.load);
+    expect(otel.loads).not.toContain(RUNTIME_METRICS);
+    expect(otel.loads).not.toContain("@opentelemetry/api");
+  });
+
+  it("returns before the metrics have started, and the shutdown waits for the start", async () => {
+    const otel = fakeMetrics();
+    otel.hold();
+    const started = startTelemetry("api", { env }, otel.load);
+    if (typeof started === "string") throw new Error(started);
+    let done = false;
+    const shutting = started.shutdown().then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(done).toBe(false);
+    expect(otel.stops).toEqual(["start with 0 arguments"]);
+    otel.release();
+    await shutting;
+    expect(otel.stops).toEqual(["start with 0 arguments", "runtime", "context"]);
   });
 
   it("starts no runtime metrics without a meter provider: no endpoint, or a version of otel-ts before exportMeterProvider()", () => {
     const none = fakeMetrics();
     startTelemetry("api", { env: {} }, none.load);
-    expect(none.loads).not.toContain(RUNTIME_METRICS);
+    expect(none.loads).not.toContain(ENV_ENTRY);
     const old = fakeOtel();
     startTelemetry("api", { env }, old.load);
     expect(old.starts).toEqual([{ serviceName: "api", env, spanProcessors: [{ exporterOf: env }] }]);
-    expect(old.loads).not.toContain(RUNTIME_METRICS);
+    expect(old.loads).not.toContain(ENV_ENTRY);
   });
 
-  it("starts the context without the runtime metrics when their package is not installed", async () => {
-    const otel = fakeMetrics("missing");
+  it.each(["no entry", "old"] as const)("starts the context with no runtime metrics for an otel-ts with %s", async (runtime) => {
+    const otel = fakeMetrics(runtime);
     const started = startTelemetry("api", { env }, otel.load);
     expect(started).toMatchObject({ shutdown: otel.shutdown });
     if (typeof started !== "string") await started.shutdown();
+    expect(otel.stops).toEqual(["context"]);
   });
 
-  it("stops the context and throws an error of the runtime package that is not a missing package", () => {
-    const otel = fakeMetrics("broken");
-    expect(() => startTelemetry("api", { env }, otel.load)).toThrow(/a broken runtime package/);
+  it("stops the context and throws an error of the entry that is not a missing package", () => {
+    const otel = fakeMetrics("broken entry");
+    expect(() => startTelemetry("api", { env }, otel.load)).toThrow(/a broken entry of otel-ts/);
     expect(otel.shutdown).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the service running when the start of the metrics fails, and the shutdown stops the context and then throws the error", async () => {
+    const otel = fakeMetrics("failing");
+    const started = startTelemetry("api", { env }, otel.load);
+    if (typeof started === "string") throw new Error(started);
+    // no unhandled rejection before the shutdown
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await expect(started.shutdown()).rejects.toThrow(/a failing start of the runtime metrics/);
+    expect(otel.stops).toEqual(["start with 0 arguments", "context"]);
   });
 
   it("records the metrics of the Node runtime with the real packages, in the meter provider of the service", async () => {
@@ -176,10 +225,13 @@ describe("the metrics of startTelemetry", () => {
     const started = startTelemetry("api", { env }, load);
     if (typeof started === "string") throw new Error(started);
     try {
-      const collected = await reader?.collect();
-      const names = collected?.resourceMetrics.scopeMetrics.flatMap((scope) => scope.metrics.map((metric) => metric.descriptor.name)) ?? [];
-      expect(names.some((name) => name.startsWith("nodejs.eventloop."))).toBe(true);
-      expect(collected?.resourceMetrics.resource.attributes["service.name"]).toBe("api");
+      // the start is async: the metrics are there some ticks after the call
+      await vi.waitFor(async () => {
+        const collected = await reader?.collect();
+        const names = collected?.resourceMetrics.scopeMetrics.flatMap((scope) => scope.metrics.map((metric) => metric.descriptor.name)) ?? [];
+        expect(names.some((name) => name.startsWith("nodejs.eventloop."))).toBe(true);
+        expect(collected?.resourceMetrics.resource.attributes["service.name"]).toBe("api");
+      });
     } finally {
       await started.shutdown();
     }

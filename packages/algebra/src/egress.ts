@@ -24,31 +24,7 @@
  * send and the next tokens come from the due times. Thus a late timer does not slow the rate.
  */
 
-const NSEC_PER_SEC = 1_000_000_000n;
-
-const count = (value: number, what: string): bigint => {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${what} is not a count: ${value}`);
-  return BigInt(value);
-};
-
-const signed = (value: number, what: string): bigint => {
-  if (!Number.isSafeInteger(value)) throw new Error(`${what} is not an integer: ${value}`);
-  return BigInt(value);
-};
-
-const positive = (value: number, what: string): bigint => {
-  const result = count(value, what);
-  if (result === 0n) throw new Error(`${what} is 0`);
-  return result;
-};
-
-const safe = (value: bigint, what: string): number => {
-  const result = Number(value);
-  if (!Number.isSafeInteger(result)) throw new Error(`${what} is not a safe count: ${value}`);
-  return result;
-};
-
-const ceilDiv = (numerator: bigint, denominator: bigint): bigint => (numerator + denominator - 1n) / denominator;
+import { NSEC_PER_SEC, ceilDiv, count, positive, safe, signed } from "./whole.ts";
 
 /**
  * This function gives the qdisc length of one UDP datagram of `payload` bytes on an Ethernet device
@@ -151,7 +127,8 @@ const drain = (held: Held[], time: bigint): void => {
 
 const sumOf = (held: readonly Held[]): bigint => held.reduce((sum, packet) => sum + packet.length, 0n);
 
-const arrivalsOf = (packets: readonly EgressPacket[]): { at: bigint; length: bigint }[] => {
+/** This function gives the arrivals and the lengths of the packets. It stops when an arrival goes back in time. */
+export const arrivalsOf = (packets: readonly EgressPacket[]): { at: bigint; length: bigint }[] => {
   let last = -1n;
   return packets.map((packet) => {
     const at = count(packet.at, "the arrival");

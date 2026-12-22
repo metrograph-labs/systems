@@ -52,6 +52,11 @@
     "./otel": "./src/otel.ts",
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
+    "./handover": "./src/handover.ts",
+    "./authority": "./src/authority.ts",
+    "./graph": "./src/graph.ts",
+    "./removal": "./src/removal.ts",
+    "./canary": "./src/canary.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -76,11 +81,12 @@
     "@mark1russell7/quantity": "workspace:^",
     "@mark1russell7/rational": "^0.1.2",
     "@mark1russell7/rigor-generators": "^0.1.19",
+    "@mark1russell7/rigor-statistics": "^0.2.11",
     "@mark1russell7/text": "^0.0.6"
   },
   "peerDependencies": {
     "@grpc/grpc-js": "^1.14.6",
-    "@mark1russell7/otel-ts": "^0.11.1 || ^0.12.0 || ^0.13.0 || ^0.14.0 || ^0.15.0 || ^0.16.0",
+    "@mark1russell7/otel-ts": "^0.16.9",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
     "amqplib": "^2.2.0",
@@ -126,7 +132,8 @@
     "@grpc/grpc-js": "1.14.7",
     "@mark1russell7/cue": "^2.1.5",
     "@mark1russell7/harness": "workspace:^",
-    "@mark1russell7/otel-ts": "^0.12.6",
+    "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/rigor-chaos": "^0.3.2",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
@@ -241,6 +248,26 @@
       "./loop": {
         "types": "./build/loop.d.ts",
         "default": "./build/loop.js"
+      },
+      "./handover": {
+        "types": "./build/handover.d.ts",
+        "default": "./build/handover.js"
+      },
+      "./authority": {
+        "types": "./build/authority.d.ts",
+        "default": "./build/authority.js"
+      },
+      "./graph": {
+        "types": "./build/graph.d.ts",
+        "default": "./build/graph.js"
+      },
+      "./removal": {
+        "types": "./build/removal.d.ts",
+        "default": "./build/removal.js"
+      },
+      "./canary": {
+        "types": "./build/canary.d.ts",
+        "default": "./build/canary.js"
       },
       "./package.json": "./package.json"
     }

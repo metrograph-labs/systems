@@ -2,6 +2,12 @@
 // otel-ts is an optional peer. This file loads it only when `run()` calls `startTelemetry`, with `require`
 // from `process.getBuiltinModule`. Thus the root entry loads no package and no `node:` module at its import,
 // and a program with no otel-ts starts as before.
+//
+// `runnerLoopMetrics` gives the instruments of the loops of the service, on the meter of the API that the program
+// registers. `run()` gives them to each worker loop, thus each app on the runner gets the metrics of its loops.
+
+import type { Meter } from "@opentelemetry/api";
+import { type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 
 /** These options set the telemetry of a service. `run()` starts it by default, and `false` turns it off. */
 export interface TelemetryOptions {
@@ -49,21 +55,19 @@ interface ExportEntry {
   readonly exportLoggerProvider?: (options: { readonly env: Readonly<Record<string, string | undefined>> }) => unknown;
 }
 
-/** The entry of @opentelemetry/instrumentation-runtime-node: a new instrumentation is enabled at once. */
-interface RuntimeEntry {
-  readonly RuntimeNodeInstrumentation: new () => RuntimeInstrumentation;
-}
-
-interface RuntimeInstrumentation {
-  setMeterProvider(provider: unknown): void;
-  disable(): void;
+/** The entry `/node/env` of otel-ts 0.12.4 and later: its function starts the metrics of the Node runtime. */
+interface EnvEntry {
+  readonly startRuntimeMetrics?: () => Promise<{ stop(): void } | undefined>;
 }
 
 interface ApiEntry {
-  readonly metrics: { getMeterProvider(): unknown };
+  readonly metrics: { getMeter?(name: string, version?: string): Meter };
 }
 
-/** The package of the metrics of the Node runtime: the delay and the use of the event loop, and the collections of the heap */
+/** This name is the name of the meter of the metrics of the runner. It is `SERVICE_METER` of the entry `/otel`. */
+const RUNNER_METER = "@mark1russell7/service";
+
+/** The package that otel-ts loads for the metrics of the Node runtime. It records the event loop and the collections of the heap. */
 export const RUNTIME_METRICS = "@opentelemetry/instrumentation-runtime-node";
 
 /** This function tells an error of a package that is not installed. */
@@ -95,8 +99,11 @@ export const nodeLoad = (node: NodeProcess | undefined = (globalThis as { proces
  * metrics go to the meter provider of `exportMeterProvider()` of otel-ts 0.11.2 and later. The log records of the API
  * go to the logger provider of `exportLoggerProvider()` of otel-ts 0.12.1 and later. Each record has the trace id
  * and the span id of the active span. For example, `diagnostics()` of otel-ts writes to that provider. With that meter provider
- * and the package `RUNTIME_METRICS`, the service also records the metrics of the Node runtime, for example
- * `nodejs.eventloop.delay.p99`. The shutdown stops them before it flushes the meter provider.
+ * and otel-ts 0.12.4 or later, the service also records the metrics of the Node runtime, for example
+ * `nodejs.eventloop.delay.p99`. It uses `startRuntimeMetrics()` of the entry `/node/env` of otel-ts. That function is
+ * async, so the metrics start in the next ticks, and not in the call. The shutdown waits for that start. It stops the
+ * metrics before it flushes the meter provider. When the start of the metrics failed, the shutdown stops the context and
+ * then throws that error.
  */
 export const startTelemetry = (
   serviceName: string,
@@ -131,23 +138,51 @@ export const startTelemetry = (
     ...(options?.version === undefined ? {} : { resourceAttributes: { "service.version": options.version } }),
   });
   if (meterProvider === undefined) return started;
-  let runtime: RuntimeInstrumentation;
+  let entry: EnvEntry;
   try {
-    const { metrics } = load("@opentelemetry/api") as ApiEntry;
-    runtime = new (load(RUNTIME_METRICS) as RuntimeEntry).RuntimeNodeInstrumentation();
-    // the instrumentation records nothing until it has a meter provider: the global one that the start set
-    runtime.setMeterProvider(metrics.getMeterProvider());
+    entry = load("@mark1russell7/otel-ts/node/env") as EnvEntry;
   } catch (error) {
     if (notFound(error)) return started;
     void started.shutdown();
     throw error;
   }
+  if (typeof entry.startRuntimeMetrics !== "function") return started;
+  // `startRuntimeMetrics()` is async, and `run()` starts the telemetry in a sync call. The metrics start in the
+  // next ticks, with the global meter provider that the start above set. A failure waits for the shutdown.
+  const failure: { error?: unknown } = {};
+  const runtime = entry.startRuntimeMetrics().catch((error: unknown) => {
+    failure.error = error;
+    return undefined;
+  });
   let stopping: Promise<void> | undefined;
   return {
     shutdown: () =>
       (stopping ??= (async () => {
-        runtime.disable();
+        (await runtime)?.stop();
         await started.shutdown();
+        if ("error" in failure) throw failure.error;
       })()),
   };
+};
+
+/**
+ * This function gives the instruments of the loops of a service, on the meter `@mark1russell7/service` of the provider
+ * that the program registers. `run()` gives them to each worker loop. It gives nothing when the telemetry is off, when
+ * otel-ts is not installed, or when the API of OpenTelemetry does not load. It does not throw. With no meter provider,
+ * the instruments do nothing.
+ */
+export const runnerLoopMetrics = (
+  started: StartedTelemetry | NoTelemetry,
+  // null, not undefined, is "no loader": undefined selects this default
+  load: Load | null = nodeLoad() ?? null,
+): LoopMetrics | undefined => {
+  if (started === "off" || started === "no otel-ts" || load === null) return undefined;
+  let meter: Meter | undefined;
+  try {
+    meter = (load("@opentelemetry/api") as ApiEntry).metrics.getMeter?.(RUNNER_METER);
+  } catch {
+    // a metric is not a cause to stop the start of a service
+    return undefined;
+  }
+  return meter === undefined ? undefined : loopInstruments(meter);
 };

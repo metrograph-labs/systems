@@ -1,6 +1,6 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import { convertible, valueIn } from "@mark1russell7/quantity";
-import type { CallContext } from "../call-context.ts";
+import type { CallContext, ServerSpan } from "../call-context.ts";
 import type { IncomingMessage, Server, ServerEventMap, ServerResponse } from "node:http";
 import type { Http2Server, Http2ServerResponse, Http2Session } from "node:http2";
 import type { ListenOptions, Socket } from "node:net";
@@ -147,6 +147,16 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
    * default trusts no request: each request joins the trace of its caller, and its baggage is dropped.
    */
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  /**
+   * True tells that a holder gives the connections through `heldListen` of the entry `/handover`. At the stop
+   * of the intake, a successor takes the new connections.
+   *
+   * Each request on an open connection still gets its
+   * handler, with `Connection: close`. The transport does not close an idle connection, thus no client gets a
+   * reset. Node closes it at `server_idle_close`. The drain waits for each open connection up to its deadline.
+   * The default is false.
+   */
+  readonly handover?: boolean | undefined;
 }
 
 /** An HTTP transport is a server of `node:http` or `node:http2` as a transport of the lifecycle, with a list of mounts on its listener. */
@@ -305,6 +315,8 @@ const OWNER = "httpTransport";
  *   close gives the same promise.
  * - The mounts share one port. The first request handler that gives true answers. After the stop of
  *   the intake, only the mounts until `close transports` answer, and each other request gets a 503.
+ * - With the option `handover`, a successor takes the new connections. The stop of the intake then keeps the
+ *   mounts and the idle connections. Each later response closes its connection. The drain waits for each open connection.
  * - HTTP/2 has no `Connection` header (RFC 9113, section 8.2.2). Thus a close of a connection is a
  *   GOAWAY on its session. Each handler gets the request and the response of the compatibility API of
  *   `node:http2`. They have the parts of the API that the handlers of this entry use. A handler that
@@ -316,6 +328,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   const server = edge as unknown as Server;
   const h2 = isHttp2(edge) ? edge : null;
   const clock = options.clock ?? realClock;
+  const handover = options.handover === true;
   const idleClose = millisecondsOf(knobs, "server_idle_close");
   const sweepEvery = millisecondsOf(knobs, "server_idle_sweep_interval");
   if (sweepEvery === 0)
@@ -376,12 +389,15 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   const scopeCloses = new Set<Promise<void>>();
   let intakeOpen = true;
   let listenerOpen = server.listening;
+  let held = false;
   let serverClosed = !server.listening;
   let sweep: Cancel | null = null;
   let closing: Promise<void> | null = null;
   let closed: Promise<void> | null = null;
 
   const inFlight = (): number => responses.size + upgraded.size;
+  // with a successor, each open connection holds the drain until its next answer closes it: a close of the transport resets it
+  const holding = (): number => inFlight() + (handover ? sockets.size : 0);
   /**
    * This function gives what holds a drain after its deadline. An answer is unflushed when its handler
    * ended it and its bytes did not all go. It is unflushed too while `writeOutcome` waits for a client
@@ -426,12 +442,15 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   // before its start, a transport has no lifecycle: a server that listens already keeps its connections
   const keepsAlive = (): boolean => intakeOpen && (options.keepAlive?.() ?? life?.keepAlive() ?? true);
   const live = <T extends { readonly until: MountStage }>(mounts: readonly T[]): T[] =>
-    intakeOpen ? [...mounts] : mounts.filter((mount) => mount.until === "close transports");
+    intakeOpen || (handover && closing === null) ? [...mounts] : mounts.filter((mount) => mount.until === "close transports");
   const throughDrain = (): boolean =>
     requestMounts.some((mount) => mount.until === "close transports") ||
     upgradeMounts.some((mount) => mount.until === "close transports");
   const closeListener = (): void => {
     if (!listenerOpen) return;
+    // a held server has no port: after the stop of the intake, the holder gives the new connections to a successor.
+    // Its close at the end of the transport stops the checks of Node, and the close of Node does not close the idle connections early
+    if (handover && held && closing === null) return;
     listenerOpen = false;
     server.close();
   };
@@ -503,7 +522,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       if (!res.writableEnded) answer(res, 500);
       return;
     }
-    if (intakeOpen) answer(res, 404);
+    if (intakeOpen || handover) answer(res, 404);
     else refuse(res);
   };
 
@@ -526,15 +545,29 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     work?.abort(stopped.reason);
     early?.abort(stopped.reason);
   };
-  /** This function makes the scope of a request, with the trace and the time of its headers. */
-  const openScope = (req: IncomingMessage): MountContext =>
-    parent().entry("request", `${req.method ?? "GET"} ${pathOf(req.url)}`, {
-      trace: callContext?.trace(req.headers, trustBaggage(req)),
-      identity: undefined,
-      headers: req.headers,
-      // the option keepAlive decides for each handler too, thus a handled route does not close by itself
-      facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive() },
-    });
+  /**
+   * This function makes the scope of a request, with the trace and the time of its headers. With `serve` of the call
+   * context, the request also gets its span, and the scope gets the trace of the span.
+   */
+  const openScope = (req: IncomingMessage): { readonly scope: MountContext; readonly span: ServerSpan | undefined } => {
+    const method = req.method ?? "GET";
+    const path = pathOf(req.url);
+    const incoming = callContext?.trace(req.headers, trustBaggage(req));
+    const span = callContext?.serve?.(incoming, { method, path, protocol: req.httpVersion });
+    try {
+      const scope = parent().entry("request", `${method} ${path}`, {
+        trace: span === undefined ? incoming : span.trace,
+        identity: undefined,
+        headers: req.headers,
+        // the option keepAlive decides for each handler too, thus a handled route does not close by itself
+        facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive() },
+      });
+      return { scope, span };
+    } catch (error) {
+      span?.end(undefined);
+      throw error;
+    }
+  };
   /** This function closes the scope of a request. The close of the work scope waits for it, and each error goes to `onError`. */
   const closeScope = (scope: Scope, req: IncomingMessage): void => {
     const ended = scope.close().catch((error: unknown) => report(error, req));
@@ -545,16 +578,19 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   const onRequest = (req: IncomingMessage, res: ServerResponse): void => {
     responses.add(res);
     let scope: MountContext | undefined;
+    let span: ServerSpan | undefined;
     // the bytes of an answer went: a drain after its deadline can end
     res.once("finish", settled);
     res.once("close", () => {
       responses.delete(res);
+      // a response that closed before its headers went has no status
+      span?.end(res.headersSent ? res.statusCode : undefined);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     watchHeaders(res);
     try {
-      scope = openScope(req);
+      ({ scope, span } = openScope(req));
     } catch (error) {
       // a call context or a trust function that throws: the request gets no handler
       report(error, req);
@@ -569,21 +605,24 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     socket.on("error", () => {});
     const mount = live(upgradeMounts).find((each) => each.matches(req));
     if (mount === undefined) {
-      const status = intakeOpen ? 404 : 503;
-      const extra = intakeOpen ? "" : `Retry-After: ${retryAfterHeader}\r\n`;
+      const status = intakeOpen || handover ? 404 : 503;
+      const extra = status === 404 ? "" : `Retry-After: ${retryAfterHeader}\r\n`;
       socket.end(`HTTP/1.1 ${status} ${STATUS_TEXT[status]!}\r\nConnection: close\r\nContent-Length: 0\r\n${extra}\r\n`);
       return;
     }
     if (socket.destroyed) return;
     upgraded.add(socket);
     let scope: MountContext | undefined;
+    let span: ServerSpan | undefined;
     socket.once("close", () => {
       upgraded.delete(socket);
+      // the handler of an upgrade writes its answer on the socket, thus the span has no status
+      span?.end(undefined);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     try {
-      scope = openScope(req);
+      ({ scope, span } = openScope(req));
       const context = scope;
       inScope(context, () => mount.handler(req, socket, head, context));
     } catch (error) {
@@ -634,6 +673,8 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   server.on("listening", () => {
     listenerOpen = true;
     serverClosed = false;
+    // `heldListen` sends this event with no port, thus Node tracks the connections of the server
+    held = !server.listening;
   });
   server.on("close", () => {
     listenerOpen = false;
@@ -706,6 +747,9 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       intakeOpen = false;
       intake.abort(new Error("the transport stopped its intake"));
       if (!throughDrain()) closeListener();
+      // a client can send a request on an idle connection at the time of a close. With a successor, the connection
+      // closes after its next answer, or at the idle close of Node, and the drain waits for it
+      if (handover) return;
       closeIdleConnections();
       startSweep();
     },
@@ -714,7 +758,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       if (signal.aborted) abort();
       else signal.addEventListener("abort", abort, { once: true });
       // nothing in flight: the drain ends at once, with no timer
-      if (inFlight() === 0) {
+      if (holding() === 0) {
         signal.removeEventListener("abort", abort);
         return Promise.resolve();
       }
@@ -726,7 +770,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
         let ended = false;
         // before the deadline, the work in flight holds the drain. After it, only an answer to come or to go out holds it
         const check = (): void => {
-          if (ended || (inFlight() > 0 && (!late || answering()))) return;
+          if (ended || (holding() > 0 && (!late || answering()))) return;
           ended = true;
           drainers.delete(check);
           cancel();

@@ -23,6 +23,8 @@ import type { DeliveryReading } from "./delivery.ts";
 import { deliveryFinding, deliveryOf, streamOf } from "./delivery.ts";
 import type { DriverStepTime } from "./driver.ts";
 import { countFinding, measureDriver, proxiedClose } from "./driver.ts";
+import type { HistoryMeasured } from "./history.ts";
+import { measureEtcd } from "./history.ts";
 import type { ConntrackReading } from "./conntrack.ts";
 import { measureConntrack } from "./conntrack.ts";
 import type { MemoryReading } from "./memory.ts";
@@ -119,6 +121,8 @@ export interface Measured {
   readonly crossings?: Crossings;
   /** This record is what a run of a group cell measured: the stages of its timeline, and what became of each write. */
   readonly group?: GroupMeasured;
+  /** This record is what a run of an etcd cluster measured: the verdict of the checker on its history, and the counts of its operations. */
+  readonly history?: HistoryMeasured;
   /** This record is what a run of a queue cell measured: the count of the queue, its counters, and each connection. */
   readonly queue?: QueueReading;
   /** This record is what a run of a port cell measured: the count of each search, and when each port came back. */
@@ -520,6 +524,8 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
       void: `the environment cannot do this cell: ${run.missing}`,
       finding: null,
     };
+  // a cluster of etcd: the checker judges the history, and no socket
+  if (cell.etcd !== undefined) return measureEtcd(cell, run);
   if (cell.prediction.detects === null && cell.prediction.pause !== undefined) return measurePause(run, cell.prediction.pause);
   if (cell.group !== undefined || cell.replicaSet !== undefined || cell.cluster !== undefined || cell.pair !== undefined || cell.kafka !== undefined) {
     const read = measureGroup(cell, run);
@@ -640,7 +646,9 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
       void: "the prober wrote no clock line after the run, so nothing says what it dropped",
     };
   if (run.lost > 0) return { ...base, ...nothing, void: `the prober dropped ${run.lost} records` };
-  if (cookie === undefined)
+  // a cell with no prober has no socket in the kernel records: the lines of its client give its load
+  const unwatched = cell.prober === false;
+  if (cookie === undefined && !unwatched)
     return { ...base, ...nothing, void: "the prober saw nothing of this connection" };
   let voided: string | null = null;
   if (run.fault !== null) {
@@ -782,7 +790,7 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
         ? (streamsLoadOf(events, run.streams)?.pool ?? null)
         : run.schedule === undefined
           ? undefined
-          : loadOf(events, run.schedule);
+          : loadOf(events, run.schedule, prediction.load?.windows);
     if (load === null) return { ...base, ...nothing, void: "the client never started its schedule" };
     const sends = load === undefined ? events.filter((event) => event.ev === "sent").slice(1) : [];
     // a reply ends at its last byte when the client says so (`replied`), and at its first data otherwise
@@ -841,10 +849,14 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
       samples,
       ...(load === undefined ? {} : { load }),
       ...(estimate === undefined ? {} : { estimate }),
-      reordering: reorderingOf(
-        socket.filter((record) => record.mono > request.t),
-        peerRecords.filter((record) => record.mono > request.t),
-      ),
+      ...(unwatched
+        ? {}
+        : {
+            reordering: reorderingOf(
+              socket.filter((record) => record.mono > request.t),
+              peerRecords.filter((record) => record.mono > request.t),
+            ),
+          }),
       ...crossings,
       void: voided,
     };

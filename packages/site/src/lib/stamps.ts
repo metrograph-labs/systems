@@ -4,6 +4,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_STAMP_SCHEMA, renderDataStamp } from "@mark1russell7/site-pages";
 import type { DataLimit, DataRun, DataStamps, NoAgeLimit, PageStamp } from "@mark1russell7/site-pages";
+import { newestCopy } from "./newest-copy.ts";
+import { hasTiming } from "./timing.ts";
 
 const DATA_URL = "https://github.com/metrograph-labs/systems/blob/main/packages/site/src/data";
 
@@ -55,13 +57,15 @@ const HISTORY: NoAgeLimit = {
 };
 
 /**
- * The pages that show the runs of the lab machine next to a current model or rule. No current run can reproduce those
- * runs, as for HISTORY. Thus each page gives the age of its runs, and it claims nothing about today with them. A study on
- * the runners of GitHub can give these pages an age limit again.
+ * The pages that show the runs of the lab machine until the first copy of their study from a runner of GitHub. No current
+ * run can reproduce the runs of the lab machine, as for HISTORY. Thus each page gives the age of its runs, and it claims
+ * nothing about today with them. The first copy gives the page its limit, with no change of this file.
  */
 const labRecord = (today: string): NoAgeLimit => ({ reproduce: HISTORY.reproduce, today });
-const DETECTION = labRecord("The lab computes each time from the current algebra at each build. Its measured runs are a record of history, and they claim nothing about the current code.");
-const CALIBRATION = labRecord("Stage 0 operates again after each change of the harness. Thus this record claims nothing about the noise of the current harness.");
+const CALIBRATION: NoAgeLimit = {
+  reproduce: "These runs operated on one lab machine on kernel 6.6 at HZ 250. A runner of GitHub has a different kernel and HZ, thus no current run can reproduce them.",
+  today: "Stage 0 operates again after each change of the harness. Thus this record claims nothing about the noise of the current harness.",
+};
 const TIMERS = labRecord("The rule for a void run is in the current harness. These records claim nothing about the timers of the current runners.");
 
 /** The age of one page: its limit, or the reason that it has none. */
@@ -75,14 +79,30 @@ interface Study {
 
 const study = (age: DataLimit | NoAgeLimit, ...sources: Source[]): Study => ({ sources, age: "days" in age ? { limit: age } : { noLimit: age } });
 
-/** The data files of each page with a fixed study, by the id of the page. */
-const STUDIES: Readonly<Record<string, Study>> = {
-  "lab/detection": study(DETECTION, lab("harness-2026-10-08.json")),
+/** The copy of the network failures. The detection lab, the home page and the page of the timers show it too. */
+const FAULTS = "faults-2026-12-10.json";
+
+/** The file of the lab machine with the runs of stage 0 and of the timers. */
+const LAB_RUNS = lab("harness-2026-10-13.json", LAB_TARGET);
+
+/** This function gives the study of the calibration: the newest copy of stage 0 in the folder, else the runs of the lab machine. */
+const calibrationOf = (folder: string): Study => {
+  const copies = readdirSync(folder).filter((name) => /^calibration-\d{4}-\d{2}-\d{2}\.json$/.test(name));
+  const newest = newestCopy(Object.fromEntries(copies.map((name) => [name, name])));
+  return newest === null ? study(CALIBRATION, LAB_RUNS) : study(OWN_CODE, file(newest));
+};
+
+/** This function gives the study of the timers. It is the copy of the network failures when that copy has the firings, else the runs of the lab machine. */
+const timersOf = (folder: string): Study => (hasTiming(read(folder, FAULTS)) ? study(OWN_CODE, file(FAULTS)) : study(TIMERS, LAB_RUNS));
+
+/** This function gives the data files of each page with a fixed study, by the id of the page. */
+const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
+  "lab/detection": study(OWN_CODE, file(FAULTS)),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
-  "results/calibration": study(CALIBRATION, lab("harness-2026-10-13.json", LAB_TARGET)),
-  "results/cells": study(HISTORY, lab("harness-2026-10-13.json", LAB_TARGET)),
-  "results/timers": study(TIMERS, lab("harness-2026-10-13.json", LAB_TARGET)),
-  "results/faults": study(OWN_CODE, file("faults-2026-12-10.json")),
+  "results/calibration": calibrationOf(folder),
+  "results/cells": study(HISTORY, LAB_RUNS),
+  "results/timers": timersOf(folder),
+  "results/faults": study(OWN_CODE, file(FAULTS)),
   "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
   "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
   "results/http": study(PINNED, file("http-2026-12-12.json")),
@@ -93,13 +113,17 @@ const STUDIES: Readonly<Record<string, Study>> = {
   "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
   "results/mesh": study(PINNED, file("t15-2026-12-18.json")),
   "results/port-range": study(KERNEL, file("port-range-2026-12-12.json")),
-};
+});
+
+/** This function gives the pages that show the runs of the lab machine until the first copy of their study from a runner. */
+export const waitingPages = (folder: string): readonly string[] =>
+  Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) }).flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
 
 /**
  * The lab of the home page shows the runs of this file. The findings of the home page link to their pages of results,
  * and each of those pages has its own stamp.
  */
-export const HOME_LAB_FILE = "harness-2026-10-08.json";
+export const HOME_LAB_FILE = FAULTS;
 
 /** The page of Kubernetes shows many files. Its stamp names the first file and the newest file of the series `s2`. */
 const KIND_PAGE = "results/kind";
@@ -134,6 +158,7 @@ interface StudyData {
   readonly kind?: string;
   /** The commit of the code that operated. An export writes it from the records, and a copy of old records has none. */
   readonly commit?: string;
+  readonly cells?: readonly object[];
 }
 
 /**
@@ -197,13 +222,13 @@ export function siteDataStamps(folder: string): DataStamps {
   ];
   return {
     schema: DATA_STAMP_SCHEMA,
-    pages: [homeStamp(folder), ...Object.entries(STUDIES).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: OWN_CODE })],
+    pages: [homeStamp(folder), ...Object.entries(studiesOf(folder)).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: OWN_CODE })],
   };
 }
 
 /** This function gives the stamp of the home page. A page with a hero does not show the title of the other pages. */
 export function homeStamp(folder: string): PageStamp {
-  return { page: "index.html", runs: [runOf(folder, lab(HOME_LAB_FILE))], study: true, noLimit: DETECTION };
+  return { page: "index.html", runs: [runOf(folder, file(HOME_LAB_FILE))], study: true, limit: OWN_CODE };
 }
 
 /** The words of the package for a page where one study gives all the numbers, each with the words of the home page. */

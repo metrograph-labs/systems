@@ -11,6 +11,7 @@ import { measure } from "./observe.ts";
 import { manifestProblems } from "./pins.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
 import { runCell } from "./run.ts";
+import { killOf } from "./stop.ts";
 
 /**
  * A lab on Docker, opt-in: `HARNESS_LAB=1`. It needs Docker and privileged containers. It starts a
@@ -58,7 +59,7 @@ const POSTGRES: Target = {
   ready: 'listening on IPv4 address "0.0.0.0", port 5432',
   program: "postgres",
   command: ["sh", "-c", "POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = postgres ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("postgres"),
 };
 // RabbitMQ 4.3.6. The user guest connects only from localhost at the defaults (loopback_users): a file of conf.d lets it connect from the client
 const RABBITMQ: Target = {
@@ -67,7 +68,7 @@ const RABBITMQ: Target = {
   ready: "Server startup complete",
   program: "beam.smp",
   command: ["sh", "-c", "echo loopback_users.guest = false > /etc/rabbitmq/conf.d/90-harness.conf; docker-entrypoint.sh rabbitmq-server & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = beam.smp ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("beam.smp"),
 };
 /** This base is the Alpine of the gRPC servers of the harness, for the record. */
 const ALPINE = "alpine:3.22@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8";
