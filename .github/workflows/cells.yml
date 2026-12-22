@@ -500,6 +500,22 @@ jobs:
           path: ${{ runner.temp }}/copies/
           if-no-files-found: warn
           retention-days: 30
+      # The token of a workflow opens a pull request that starts no checks. Thus the version App opens it, as in release.yml
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.VERSION_PR_APP_ID != '' }}
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.VERSION_PR_APP_ID }}
+          private-key: ${{ secrets.VERSION_PR_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: The pull request of the copies
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          SELECTION: ${{ needs.plan.outputs.selection }}
+        run: pnpm exec tsx packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"
 
   cells-ok:
     name: Cells OK

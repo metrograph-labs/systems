@@ -5298,7 +5298,7 @@ The order of the work:
   - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
-  - The step that starts `open-refresh.ts` is a change of `cells.yml` and `kind.yml`. Until these changes are on main, a session starts `adopt.ts`.
+  - The job `export` of `cells.yml` and of `kind.yml` starts `open-refresh.ts` only on main. When the repository has no version App, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
 - Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
