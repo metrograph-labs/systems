@@ -7,6 +7,8 @@
 export * from "./judge.ts";
 export type { ServiceRule } from "./backends.ts";
 export { backendsOf, ciliumBackendsOf, namesService } from "./backends.ts";
+export type { PhaseRecord } from "./bound.ts";
+export { BOUND_FACTOR } from "./bound.ts";
 export type { CiliumImages } from "./cilium.ts";
 export { CILIUM_CHART, CILIUM_CONFIG_KEYS, CILIUM_IMAGES, CILIUM_VERSION, CILIUM_WORKLOADS, ciliumMode, ciliumValues, ensureChart, installCilium } from "./cilium.ts";
 export type { Cluster, Credentials } from "./cluster.ts";
@@ -163,7 +165,7 @@ export { NOT_QUIET, QUIET_GATE, baselineOf, neededIdle, quietWhy } from "./quiet
 export type { Verdicts } from "./rules.ts";
 export { DRAIN_RULES, O04, O09, O10, O16, describeCell, lintCell, scenarioOf, stopOf, verdictsOf } from "./rules.ts";
 export type { RunOptions } from "./run.ts";
-export { RULES_EVERY, clusterNameOf, estimatedTime, runKindCells, shardOf, writeResult } from "./run.ts";
+export { RULES_EVERY, cellBound, clusterNameOf, estimatedTime, runKindCells, shardOf, writeResult } from "./run.ts";
 export type { KindConfig, KindScenario, NodeImage } from "./scenario.ts";
 export {
   DATAPLANES,

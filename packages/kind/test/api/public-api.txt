@@ -9,6 +9,7 @@
 ACCESS_LOG_FORMAT: build/index.d.ts#ACCESS_LOG_FORMAT
 ANNOUNCE_ANNOTATION: build/index.d.ts#ANNOUNCE_ANNOTATION
 type Announcement: build/index.d.ts#Announcement
+BOUND_FACTOR: build/index.d.ts#BOUND_FACTOR
 type BacklogTerm: build/judge.chunk.d.ts#BacklogTerm
 type Backoff: build/judge.chunk.d.ts#Backoff
 type Band: build/judge.chunk.d.ts#Band
@@ -24,6 +25,8 @@ CLIENT: build/judge.chunk.d.ts#CLIENT
 CLIENT_ACCOUNT: build/index.d.ts#CLIENT_ACCOUNT
 CLOSE_LEAD: build/index.d.ts#CLOSE_LEAD
 CONTROLLER: build/index.d.ts#CONTROLLER
+type CellPhase: build/judge.chunk.d.ts#CellPhase
+type CellStop: build/judge.chunk.d.ts#CellStop
 type CiliumImages: build/index.d.ts#CiliumImages
 type Cluster: build/index.d.ts#Cluster
 type ClusterHosts: build/index.d.ts#ClusterHosts
@@ -146,6 +149,7 @@ PULSAR_VERSION: build/index.d.ts#PULSAR_VERSION
 type Parts: build/index.d.ts#Parts
 Period: build/judge.chunk.d.ts#Period
 type PermittedWindow: build/judge.chunk.d.ts#PermittedWindow
+type PhaseRecord: build/index.d.ts#PhaseRecord
 type PinnedChart: build/index.d.ts#PinnedChart
 PodLine: build/judge.chunk.d.ts#PodLine
 type PodSettings: build/judge.chunk.d.ts#PodSettings
@@ -236,6 +240,7 @@ byNode: build/judge.chunk.d.ts#byNode
 cacheFolder: build/index.d.ts#cacheFolder
 calibrationOf: build/judge.chunk.d.ts#calibrationOf
 capOf: build/index.d.ts#capOf
+cellBound: build/index.d.ts#cellBound
 cellsTable: build/judge.chunk.d.ts#cellsTable
 certificateArgs: build/index.d.ts#certificateArgs
 checkRun: build/judge.chunk.d.ts#checkRun
@@ -426,6 +431,8 @@ type Backoff: build/judge.chunk.d.ts#Backoff
 type Band: build/judge.chunk.d.ts#Band
 type BandV1: build/judge.chunk.d.ts#BandV1
 CLIENT: build/judge.chunk.d.ts#CLIENT
+type CellPhase: build/judge.chunk.d.ts#CellPhase
+type CellStop: build/judge.chunk.d.ts#CellStop
 type ClusterManifest: build/judge.chunk.d.ts#ClusterManifest
 type CountBand: build/judge.chunk.d.ts#CountBand
 type Cycle: build/judge.chunk.d.ts#Cycle
@@ -597,6 +604,9 @@ interface Announcement {
   readonly node: string;
   readonly created: string | null;
 }
+
+### build/index.d.ts#BOUND_FACTOR
+export declare const BOUND_FACTOR = 3;
 
 ### build/index.d.ts#Broker
 interface Broker {
@@ -1013,6 +1023,15 @@ interface Parts {
   readonly health?: HealthServer | undefined;
 }
 
+### build/index.d.ts#PhaseRecord
+interface PhaseRecord {
+  readonly event: "start" | "stopped";
+  readonly phase: CellPhase;
+  readonly run?: number | undefined;
+  readonly after: Quantity;
+  readonly bound: Quantity;
+}
+
 ### build/index.d.ts#PinnedChart
 interface PinnedChart {
   readonly name: string;
@@ -1071,6 +1090,7 @@ interface RunOptions {
   readonly idle?: number;
   readonly work?: string;
   readonly code?: RecordCode | undefined;
+  readonly bound?: number;
 }
 
 ### build/index.d.ts#SESSION
@@ -1253,6 +1273,9 @@ export declare const cacheFolder: () => string;
 
 ### build/index.d.ts#capOf
 export declare const capOf: (declaration: Declaration, stage: Stage) => Quantity;
+
+### build/index.d.ts#cellBound
+export declare const cellBound: (cell: KindCell, runs: number, factor?: number) => Quantity;
 
 ### build/index.d.ts#certificateArgs
 export declare const certificateArgs: (pod: string, kubeconfig: string) => string[];
@@ -1621,6 +1644,17 @@ type BandV1 = Band<number>;
 ### build/judge.chunk.d.ts#CLIENT
 declare const CLIENT = "client";
 
+### build/judge.chunk.d.ts#CellPhase
+type CellPhase = "setup" | "warm-up" | "baseline" | "run";
+
+### build/judge.chunk.d.ts#CellStop
+interface CellStop {
+  readonly phase: CellPhase;
+  readonly run?: number | undefined;
+  readonly after: Quantity;
+  readonly bound: Quantity;
+}
+
 ### build/judge.chunk.d.ts#ClusterManifest
 interface ClusterManifest {
   readonly kind: string;
@@ -1829,6 +1863,7 @@ interface KindRun {
   }>;
   readonly dropped: Readonly<Record<string, number>>;
   readonly notes?: readonly string[] | undefined;
+  readonly stopped?: CellStop | undefined;
 }
 
 ### build/judge.chunk.d.ts#KindScenario

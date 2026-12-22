@@ -571,6 +571,28 @@ export interface Replica {
 }
 
 /**
+ * A phase is a part of the work of a cell in one environment, in this sequence. `setup` is the
+ * cluster of the first cell of a group, and the deploy of each cell. `warm-up` is the run that the
+ * judge does not count. `baseline` is the first counted run until the lab has the baseline of the
+ * load. `run` is each counted run after it.
+ */
+export type CellPhase = "setup" | "warm-up" | "baseline" | "run";
+
+/**
+ * A stop is the end of a cell at its bound in one environment. The bound comes from the estimate
+ * of the cell (`cellBound`). The stop names the phase where the cell was, and the counted run of
+ * that phase.
+ */
+export interface CellStop {
+  readonly phase: CellPhase;
+  /** This index is the counted run of the phase `baseline` or `run`. The other phases have none. */
+  readonly run?: number | undefined;
+  /** This time is from the start of the cell in the environment to the stop. */
+  readonly after: Quantity;
+  readonly bound: Quantity;
+}
+
+/**
  * A kind run is one run of a cell: its lines, the stamps of its acts, and the replicas at its
  * start. The judge derives each other reference from the lines, thus a holder of the raw record
  * can judge it again.
@@ -606,6 +628,11 @@ export interface KindRun {
   readonly dropped: Readonly<Record<string, number>>;
   /** These texts tell of an act of the heal or the restore that failed. */
   readonly notes?: readonly string[] | undefined;
+  /**
+   * This stop tells that the bound of the cell ended its work in this environment. The run is void,
+   * and it has no stamps and no lines.
+   */
+  readonly stopped?: CellStop | undefined;
 }
 
 /** A kind cell is all that one measurement in kind needs, as data. The parameter `A` is the form of an amount. */

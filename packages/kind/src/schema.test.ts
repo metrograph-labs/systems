@@ -1,5 +1,6 @@
 import { CLOUDS, LAYERS, substrateOn } from "@mark1russell7/harness";
 import { describe, expect, it } from "vitest";
+import { skippedRun, stopRun } from "./bound.ts";
 import { cellOf } from "./cells.fixture.ts";
 import { FORMAT } from "./record.ts";
 import { scenario } from "./scenario.ts";
@@ -30,6 +31,19 @@ describe("the record schema of kind", () => {
     if (!parsed.success) return;
     expect(parsed.data.manifests[0]?.substrate).toBeUndefined();
     expect(parsed.data.manifests[0]?.scenario.zoned).toBeUndefined();
+  });
+
+  it("keeps the stop of a run at the bound of its cell, and refuses an unknown phase", () => {
+    const stop = { phase: "warm-up", after: { value: 650_000, unit: "ms" }, bound: { value: 630, unit: "s" } } as const;
+    const verdict = { decision: "void", counted: 0, voided: 2, failed: 0, median: null, why: "a test", checks: [] };
+    const record = { format: FORMAT, cell: cellOf("crash"), runs: [stopRun(0, stop), skippedRun(1, "a cell")], manifests: [], loads: [], at: "2026-12-12T00:00:00.000Z", verdict };
+    const parsed = kindCellRecordSchema.safeParse(record);
+    expect(parsed.success, parsed.success ? "" : parsed.error.message).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.runs[0]?.stopped).toEqual(stop);
+    expect(parsed.data.runs[1]?.stopped).toBeUndefined();
+    const wrong = { ...record, runs: [{ ...stopRun(0, stop), stopped: { ...stop, phase: "teardown" } }] };
+    expect(kindCellRecordSchema.safeParse(wrong).success).toBe(false);
   });
 });
 
