@@ -23,6 +23,7 @@ import {
   type FabricTierLab,
 } from "./fabric-tier.ts";
 import { FRR_IMAGE } from "./fabric.ts";
+import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
 import type { BuildRecord } from "./image.ts";
 import { DIRTY } from "./pins.ts";
 
@@ -363,6 +364,36 @@ describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () =
       expect(record.format).toBe(FABRIC_RECORD_FORMAT);
       expect(fabricRecordProblems(record)).toEqual([]);
       expect(selfTestProblems(record, each)).toEqual([]);
+    }, 180_000);
+  }
+});
+
+/** The cases of the LAN lab. Each fault changes the reach of the sample site, thus a fault that does nothing fails its case. */
+const LAN_CASES: readonly (LanFault | LanControl)[] = [
+  { kind: "none" },
+  { kind: "partition", host: "alpha" },
+  { kind: "node-loss", host: "alpha" },
+  { kind: "node-loss", host: LAN_ROUTER },
+];
+
+// The LAN lab needs the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.
+describe.skipIf(!RUN)("the LAN lab on containerlab (HARNESS_FABRIC=1)", () => {
+  let lab: LanLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openLanLab({ lan: SAMPLE_LAN, code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const [index, fault] of LAN_CASES.entries()) {
+    it(`${fault.kind}${fault.kind === "none" ? "" : ` of ${fault.host}`}: the lab has the reach of the law, and the site comes back`, async () => {
+      const record = await runLanFault(lab!, fault);
+      if (OUT !== undefined) writeFileSync(join(OUT, `lan-${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      if (fault.kind !== "none") expect(record.measured).not.toEqual(lanReach(SAMPLE_LAN));
+      expect(lanRecordProblems(record)).toEqual([]);
     }, 180_000);
   }
 });

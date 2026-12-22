@@ -10,6 +10,8 @@
 // the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
 // slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
 // fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
+// A LAN lab opens a switched site from data: hosts, guests, VLANs and the rules of a router. It loses a host or a cable, and
+// it compares the reach of the guests with the law of the site (`openLanLab`, `runLanFault`, `lanReach`).
 // The gate of the VM tier compares the records of one arm in a guest of QEMU with the cases of its self-test (`vmArmProblems`).
 // The gate of the k3s rung compares the record of two guests, a k3s server and an agent that loses its power, with its cases (`k3sArmProblems`).
 
@@ -272,6 +274,24 @@ export {
   openFabricLab,
   runFabricFault,
 } from "./fabric-tier.ts";
+export type { Lan, LanCommand, LanControl, LanFault, LanFaultKind, LanGuest, LanLab, LanLabOptions, LanNetwork, LanReach, LanRecord, LanRule } from "./lan.ts";
+export {
+  LAN_FAULTS,
+  LAN_RECORD_FORMAT,
+  LAN_ROUTER,
+  SAMPLE_LAN,
+  lanFaultCommands,
+  lanFaultProblems,
+  lanHosts,
+  lanProblems,
+  lanReach,
+  lanReachProblems,
+  lanRecordProblems,
+  lanScripts,
+  lanTopology,
+  openLanLab,
+  runLanFault,
+} from "./lan.ts";
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind } from "./vm-tier.ts";
 export { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
 export type { VmBoot } from "./vm.ts";
