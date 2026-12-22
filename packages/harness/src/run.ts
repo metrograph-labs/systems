@@ -825,7 +825,7 @@ const inEnvironment = async (
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
   // the setup of the target comes before the hops: a hop can connect to the target at its start
-  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup);
+  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup, cell.prober === false ? { prober: false } : {});
   try {
     // the settings of the target first: Redis applies tcp-keepalive to a client when it accepts it
     const settings = await lab.configure(cell.targetSettings ?? {});

@@ -170,6 +170,7 @@ LOAD_POOL_LIMIT: build/index.d.ts#LOAD_POOL_LIMIT
 LOCK_NAMES: build/index.d.ts#LOCK_NAMES
 LOSS_MARGIN: build/index.d.ts#LOSS_MARGIN
 type Lab: build/index.d.ts#Lab
+type LabOptions: build/index.d.ts#LabOptions
 type Layer: build/layers.d.ts#Layer
 type LayerFacts: build/layers.d.ts#LayerFacts
 type LayerState: build/layers.d.ts#LayerState
@@ -709,6 +710,7 @@ interface Cell {
   readonly environments: number;
   readonly fresh?: true;
   readonly concurrency?: number;
+  readonly prober?: false;
   readonly noise?: Quantity;
 }
 
@@ -2745,6 +2747,11 @@ interface Lab {
   close(): Promise<void>;
 }
 
+### build/index.d.ts#LabOptions
+interface LabOptions {
+  readonly prober?: false;
+}
+
 ### build/index.d.ts#LeafSessions
 interface LeafSessions {
   readonly up: number;
@@ -3928,7 +3935,7 @@ export declare const openGroupLab: (group: Group, options?: {
 export declare const openKafkaLab: (kafka: Kafka) => Promise<KafkaLab>;
 
 ### build/index.d.ts#openLab
-export declare const openLab: (target: Target, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>) => Promise<Lab>;
+export declare const openLab: (target: Target, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
 
 ### build/index.d.ts#openReplicaSetLab
 export declare const openReplicaSetLab: (set: ReplicaSet, backups?: boolean) => Promise<ReplicaSetLab>;
