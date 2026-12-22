@@ -6,7 +6,7 @@ import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, kindRecordProb
 import { describe, expect, it } from "vitest";
 import { invokePath, outputValue } from "@procedures/client";
 import { codeHere } from "./commit.ts";
-import { KIND_GATE_NAME, gateDecision, kindGateCells } from "./kind-gate.ts";
+import { KIND_GATE_NAME, gateDecision, kindGateCells, tierShard } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 import { kindPhases } from "./kind-runs.ts";
 import { tierRegistry } from "./kind-tiers.ts";
@@ -104,7 +104,7 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
   });
 
   // one shard of the gate does it: the cell of one router has one code on the two tiers, and the same verdict
-  it.skipIf(!GATE || shard !== of - 1)("gives the same verdict for a black hole at a router on Docker and on pods", async () => {
+  it.skipIf(!GATE || shard !== tierShard(kindGateCells(CATALOG), of))("gives the same verdict for a black hole at a router on Docker and on pods", async () => {
     const registry = tierRegistry({ log: (line) => console.log(line) });
     const answer = (await outputValue(await invokePath(["lab", "tiers", "compare"], {}, { registry }))) as { readonly agree: boolean; readonly tiers: readonly { readonly decision: string }[] };
     writeFileSync(join(OUT, "tiers.json"), `${JSON.stringify(answer, null, 2)}\n`);

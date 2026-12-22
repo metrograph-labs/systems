@@ -1,5 +1,5 @@
 import type { KindCell, TriggerKind } from "@mark1russell7/kind";
-import { estimatedTime } from "@mark1russell7/kind";
+import { estimatedTime, shardOf } from "@mark1russell7/kind";
 import { valueIn } from "@mark1russell7/quantity";
 
 /**
@@ -79,3 +79,12 @@ export const gateDecision = (cell: KindCell): GateDecision =>
 
 /** This function gives the estimate of the cells of a shard in minutes, with one cluster for each group of cells. */
 export const shardMinutes = (cells: readonly KindCell[]): number => cells.reduce((sum, cell) => sum + valueIn(estimatedTime(cell, 1), "s"), 0) / 60;
+
+/** This is the estimate of the comparison of the two tiers (`kind-tiers.ts`), in minutes: the images, a cluster and the runs. */
+export const TIER_MINUTES = 12;
+
+/** This function gives the shard that does the comparison of the two tiers: the shard with the lowest estimate of its cells. */
+export const tierShard = (gate: readonly KindCell[], of: number): number => {
+  const minutes = Array.from({ length: of }, (_, shard) => shardMinutes(shardOf([...gate], shard, of)));
+  return minutes.indexOf(Math.min(...minutes));
+};
