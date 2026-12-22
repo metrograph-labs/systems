@@ -4,6 +4,7 @@
 
 import type { Backoff } from "./backoff.ts";
 import { backoffProblems, doublingBackoff } from "./backoff.ts";
+import type { CallContext, WorkFacts } from "./call-context.ts";
 import type { Cancel, Clock } from "./clock.ts";
 import type { ServiceDescription } from "./description.ts";
 import type { KnobRecord } from "./knobs.ts";
@@ -38,6 +39,19 @@ export type UnitEnd =
   | { readonly kind: "failed"; readonly error: unknown }
   | { readonly kind: "refused"; readonly cause: string }
   | { readonly kind: "cut"; readonly cause: string; readonly retryable: boolean };
+
+/**
+ * This function does a unit of work in the span of a call context, and gives its end. Without a call context, or without
+ * its function `work`, the unit has no span and gets no trace.
+ */
+export const workIn = (calls: CallContext | undefined, cause: unknown, facts: WorkFacts, unit: (trace: unknown) => Promise<UnitEnd>): Promise<UnitEnd> =>
+  calls?.work === undefined
+    ? unit(undefined)
+    : calls.work(cause, facts, async (trace, ended) => {
+        const end = await unit(trace);
+        ended(end);
+        return end;
+      });
 
 /** This function gives the cause of an abort as text. */
 export const causeOf = (signal: AbortSignal): string =>

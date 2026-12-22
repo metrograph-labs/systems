@@ -21,6 +21,7 @@ describe("the manifests of the stack grpc", () => {
 
   it("gives grpc-go the flag file of a liveness restart, and the liveness probe the service liveness", () => {
     const container = containerOf(grpc("liveness-restart"));
+    // test-ports: this text is data, and no program of the test binds the port
     expect(container["command"]).toEqual(["grpc-go-server", "--port", "8080", "--name", "$(POD_NAME)", "--clock", "ms", "--fail-file", "/tmp/lab-fail"]);
     expect(container["livenessProbe"]).toMatchObject({ grpc: { port: 8080, service: "liveness" } });
     // the flag file does not fail the readiness probe: a check of the service ""
@@ -31,6 +32,7 @@ describe("the manifests of the stack grpc", () => {
   it("keeps grpc-go at its defaults for each other trigger", () => {
     for (const kind of ["pod-deletion", "rolling-update", "scale-in", "node-drain"] as const) {
       const container = containerOf(grpc(kind));
+      // test-ports: this text is data, and no program of the test binds the port
       expect(container["command"], kind).toEqual(["grpc-go-server", "--port", "8080", "--name", "$(POD_NAME)", "--clock", "ms"]);
       expect(container["livenessProbe"], kind).toMatchObject({ grpc: { port: 8080 } });
       expect((container["livenessProbe"] as { grpc: object }).grpc, kind).not.toHaveProperty("service");

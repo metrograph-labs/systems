@@ -114,9 +114,33 @@ The format of a description is `mark1russell7.service/1`.
   - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
   - With no SDK, the spans do not record, and the headers name the span of the caller.
 - **The metrics of the calls.** The same call context records two histograms in seconds, with the bounds of `HTTP_DURATION_BOUNDS`. Their meter is `SERVICE_METER` of the provider at the time of each call, thus a provider that `run()` registers later gets them too. `tracedCallContext({ meter })` gives your meter, and `meter: false` records no metric:
-  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
+  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.route`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
   - `http.client.request.duration` for each call of `httpClient`, over each try, with `http.request.method`, `server.address`, `server.port`, `url.scheme` and the status. A status of 400 or more, or a call with no response, adds `error.type`.
   - A method that is not in the semantic conventions gives `_OTHER`. The path is not an attribute, thus the count of series stays small.
+  - `http.route` is the route or the pattern that the controller declares, for example `/orders/:id`. A request that no handler takes has no route.
+- **The telemetry of the calls with no code.** `run()` gives a call context to each transport and to each dependency. Thus each `httpTransport` and `httpClient` has the spans and the metrics above with no option:
+  - `run({ telemetry: { propagateTo } })` is the allow-list of the trace. `propagateTo(call)` tells if a call goes to a host that gets `traceparent`, the baggage and `timeout-ms`. Without it, no host gets them.
+  - The option `callContext` of a transport or a client replaces that call context, and `callContext: false` removes it.
+  - With `telemetry: false`, or without otel-ts, the parts get no call context.
+- **The spans of the work with no request.** The same call context gives a span to each unit of work that no request starts. Each one starts a new trace, because it is not a part of its cause, and it has a link to its cause:
+  - `<service> start` is the span of the startup. It is not the active span, thus no timer of the app is in its trace.
+  - `<worker> round` is the span of each iteration of a `workerLoop`, with a link to the start of the service.
+  - `<consumer> job` is the span of each job of a `queueDrain`, of the kind CONSUMER. Its link is the trace that `entry(job)` gives, or else the start of the service.
+  - The unit operates in its scope, thus each span and each call of its work is in its trace. A failure sets the status ERROR and `error.type`.
+  - The option `callContext: false` of a worker or a consumer removes the span. The scope of a job then has the trace of `entry`.
+- **The metrics of the pools and the restarts.** `run()` also records the worker pools, the jobs of the consumers and the restarts of a group in the same process. The meter is `SERVICE_METER`. `runnerInstruments(meter)` from `@mark1russell7/service/otel` gives the same instruments for the option `metrics`:
+
+| Metric | Kind | Unit | Value |
+| --- | --- | --- | --- |
+| `pool.queue.length` | gauge | `{job}` | the jobs that wait for a worker of the pool |
+| `pool.jobs.active` | gauge | `{job}` | the jobs in work |
+| `pool.size` | gauge | `{job}` | the most jobs that the pool does at one time. A pool with no bound has no value. |
+| `pool.wait.duration` | histogram | `s` | the time of each job in the queue |
+| `pool.job.duration` | histogram | `s` | the time of the work of each job, with `pool.job.outcome` and `error.type` |
+| `service.part.restarts` | counter | `{restart}` | each start again of a program, with its group, its name and its cause |
+
+- **The names of the pools.** `pool.name` is the option `name` of `workerPool`, or the name of `svc.consumer(name, …)`. The outcome of a job is `done`, `failed`, `refused` or `cut`.
+- **The queue of a consumer.** A broker holds the queue, thus the drain does not know it. The option `waiting()` of `queueDrain` gives its count, and `waited(job)` gives the wait of a job in milliseconds. Without them, those two metrics have no value.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -224,7 +248,7 @@ The entry `@mark1russell7/service/graph` loads no other package, thus a page in 
 - **The bound of a unit.** `unit_processing_time` is the most time of one iteration or one job. At it, the signal of the unit aborts, and a throw after it is a failure. The law reads it as `unit_processing_time@consumer`.
 - **The scope of each unit (SYS-134).** Each transport makes a work scope: a `phase` child of `life.scope`, with the name `workerLoop` or `queueDrain`. Each iteration is a `round` entry, and each job is a `job` entry, under the work scope. The deadline of a unit is its `unit_processing_time`, and at it the signal aborts with a `TimeoutError`. The scope of a unit closes after the unit ends, before the settle of its job.
 - **The context of a unit.** The context is the scope of the unit, with its facts. Each context has `intake` and `life`. An iteration also has `state`, `lane` and `failures`, and a job has `delivery`. A fact is an own property of the scope that cannot change.
-- **The trace of a job.** `options.entry(job)` gives the trace and the identity of the scope of a job, for example from the headers of a message. Without it, a job has no trace and no identity. A throw of `entry` is a failure of the job, and the handler does not start. A round gets the identity of the work scope.
+- **The trace of a job.** `options.entry(job)` gives the trace and the identity of the scope of a job, for example from the headers of a message. In a service of `run()`, the job has a span with a link to that trace, and the scope has the trace of the span. Without it, a job has no trace and no identity. A throw of `entry` is a failure of the job, and the handler does not start. A round gets the identity of the work scope.
 - **The work scope.** It aborts at the cooperative abort and at the close, and then it closes. `onError` gets each error of the close of a scope.
 - **The stop of the intake.** No new iteration starts, and the drain takes no new job. Each sleep and each backoff ends. The drain ends an async iterable through `return()`. A take that gives a job after the stop gives it back (`settle.requeue(job, "unstarted")`).
 - **The drain.** `drain(deadline, signal)` waits for each unit in flight until the deadline, and gives each one the cooperative abort. A throw after that abort is a cut, not a failure.
@@ -779,7 +803,7 @@ if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
 
 ## The channels
 
-`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock and `@mark1russell7/collections`: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
+`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock, `@mark1russell7/collections` and the types of its metrics: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
 
 | Function | What it does |
 | --- | --- |
@@ -1374,7 +1398,7 @@ pageRuns(lifecycle, async () => {
 - **The return.** The back/forward cache can bring a page back. The old run stopped, thus `pageRuns(lifecycle, start)` starts a new one. `start` makes a new service each time.
 - **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
 - **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
-- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as in Node.
+- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as with `run()` in Node.
 - **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
 
 ## The gRPC client

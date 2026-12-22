@@ -225,6 +225,11 @@ export interface Fabric {
   readonly hold: Quantity;
   /** These are the receive and transmit interval and the multiplier of BFD, or null for no BFD. */
   readonly bfd: { readonly interval: Quantity; readonly multiplier: number } | null;
+  /**
+   * With true, each leaf holds the two paths at the same cost, and a hash of the five numbers of a flow picks one. The five
+   * numbers are the two addresses, the protocol and the two ports. Without this value, each leaf prefers spine1.
+   */
+  readonly equalCost?: boolean;
 }
 
 /** A fabric manifest tells what a fabric ran on: its timers, its image and containerlab. */

@@ -1,0 +1,43 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { BgpAnnouncer, DrainPlan } from "./bgp.ts";
+import { bgpRecordProblems, triggersOf } from "./bgp.ts";
+import type { BgpLab } from "./bgp-lab.ts";
+import { openBgpLab } from "./bgp-lab.ts";
+
+// The lab needs Docker, containerlab and sudo on a Linux host, thus these cases start only with KIND_BGP=1.
+const RUN = process.env["KIND_BGP"] === "1";
+const OUT = process.env["KIND_BGP_OUT"];
+const git = (args: readonly string[]): string => execFileSync("git", [...args], { encoding: "utf8" }).trim();
+
+const ANNOUNCERS: readonly BgpAnnouncer[] = ["metallb", "kube-vip"];
+const PLANS: readonly DrainPlan[] = [
+  { policy: "Local", preStop: { value: 5, unit: "s" } },
+  { policy: "Local", preStop: { value: 0, unit: "s" } },
+  { policy: "Cluster", preStop: { value: 5, unit: "s" } },
+];
+
+describe.skipIf(!RUN).each(ANNOUNCERS)("the drain of a pod behind a BGP VIP of %s (KIND_BGP=1)", (announcer) => {
+  let lab: BgpLab | undefined;
+  beforeAll(async () => {
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openBgpLab({ announcer, code: { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" } });
+  }, 1_200_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 180_000);
+
+  for (const plan of PLANS)
+    it(`the policy ${plan.policy} with a preStop sleep of ${plan.preStop.value} s agrees with one trigger of the withdraw`, async () => {
+      const record = await lab!.run(plan);
+      if (OUT !== undefined) writeFileSync(join(OUT, `bgp-${announcer}-${plan.policy}-${plan.preStop.value}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      const lost = record.requests.filter((request) => !request.ok);
+      const broken = record.streams.filter((stream) => !stream.ok);
+      console.log(
+        `${announcer}, ${plan.policy}, ${plan.preStop.value} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed (${lost.at(0)?.t} to ${lost.at(-1)?.t} ms), ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
+      );
+      expect(bgpRecordProblems(record)).toEqual([]);
+    }, 600_000);
+});

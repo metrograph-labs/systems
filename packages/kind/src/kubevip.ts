@@ -64,17 +64,83 @@ const APP = { "app.kubernetes.io/name": KUBE_VIP };
 
 const whole = (amount: Quantity): string => String(Math.round(valueIn(amount, "s")));
 
+const namespace = KUBE_VIP_LEASE.namespace;
+
 /**
- * This function gives the objects of kube-vip in kube-system. They are its ServiceAccount, its
- * ClusterRole and binding, and its DaemonSet. The rules of the role are those of the manifest that
- * v1.3.1 generates (pkg/kubevip/config_generator.go, lines 95–134). The DaemonSet:
- * - is on the host network, with NET_ADMIN and NET_RAW. It adds the VIP to `eth0` and sends ARP.
- * - has a pod only on a node with `VIP_LABEL`. Thus the lab chooses the holder of the VIP.
- * - sets ARP mode, the Services, one election for all VIPs, and each time of the election.
- * - takes the image from the node (`imagePullPolicy: Never`).
+ * This function gives the ServiceAccount of kube-vip, its ClusterRole and the binding. The rules of the role are those of the
+ * manifest that v1.3.1 generates (pkg/kubevip/config_generator.go, lines 95–134).
  */
-export const kubeVipObjects = (image: string): unknown[] => {
-  const env: Record<string, string> = {
+export const kubeVipRole = (): unknown[] => [
+  { apiVersion: "v1", kind: "ServiceAccount", metadata: { name: KUBE_VIP, namespace } },
+  {
+    apiVersion: "rbac.authorization.k8s.io/v1",
+    kind: "ClusterRole",
+    metadata: { name: "system:kube-vip-role" },
+    rules: [
+      { apiGroups: [""], resources: ["services/status"], verbs: ["update"] },
+      { apiGroups: [""], resources: ["services", "endpoints"], verbs: ["list", "get", "watch", "update"] },
+      { apiGroups: [""], resources: ["nodes"], verbs: ["list", "get", "watch", "update", "patch"] },
+      { apiGroups: ["coordination.k8s.io"], resources: ["leases"], verbs: ["list", "get", "watch", "update", "create"] },
+      { apiGroups: ["discovery.k8s.io"], resources: ["endpointslices"], verbs: ["list", "get", "watch", "update"] },
+      { apiGroups: [""], resources: ["pods"], verbs: ["list"] },
+      { apiGroups: ["networking.k8s.io"], resources: ["servicecidrs"], verbs: ["list", "get", "watch"] },
+    ],
+  },
+  {
+    apiVersion: "rbac.authorization.k8s.io/v1",
+    kind: "ClusterRoleBinding",
+    metadata: { name: "system:kube-vip-binding" },
+    roleRef: { apiGroup: "rbac.authorization.k8s.io", kind: "ClusterRole", name: "system:kube-vip-role" },
+    subjects: [{ kind: "ServiceAccount", name: KUBE_VIP, namespace }],
+  },
+];
+
+/**
+ * This function gives a DaemonSet of kube-vip on the nodes of a selector, with the settings `env`. It is on the host network,
+ * with NET_ADMIN and NET_RAW. It takes the image from the node (`imagePullPolicy: Never`).
+ */
+export const kubeVipDaemon = (name: string, image: string, nodeSelector: Readonly<Record<string, string>>, env: Readonly<Record<string, string>>): unknown => {
+  const labels = { ...APP, "lab.systems/daemon": name };
+  return {
+    apiVersion: "apps/v1",
+    kind: "DaemonSet",
+    metadata: { name, namespace, labels },
+    spec: {
+      selector: { matchLabels: labels },
+      template: {
+        metadata: { labels },
+        spec: {
+          serviceAccountName: KUBE_VIP,
+          hostNetwork: true,
+          nodeSelector,
+          containers: [
+            {
+              name: KUBE_VIP,
+              image,
+              imagePullPolicy: "Never",
+              args: ["manager"],
+              env: [
+                ...Object.entries(env).map(([key, value]) => ({ name: key, value })),
+                { name: "vip_nodename", valueFrom: { fieldRef: { fieldPath: "spec.nodeName" } } },
+              ],
+              securityContext: { capabilities: { add: ["NET_ADMIN", "NET_RAW"] } },
+            },
+          ],
+        },
+      },
+    },
+  };
+};
+
+/**
+ * This function gives the objects of kube-vip in ARP mode: its role (`kubeVipRole`) and its DaemonSet (`kubeVipDaemon`).
+ * - The DaemonSet has a pod only on a node with `VIP_LABEL`. Thus the lab chooses the holder of the VIP.
+ * - It adds the VIP to `eth0` and sends ARP.
+ * - It sets ARP mode, the Services, one election for all VIPs, and each time of the election.
+ */
+export const kubeVipObjects = (image: string): unknown[] => [
+  ...kubeVipRole(),
+  kubeVipDaemon(KUBE_VIP, image, { [VIP_LABEL]: "1" }, {
     vip_arp: "true",
     vip_interface: "eth0",
     port: "6443",
@@ -87,62 +153,8 @@ export const kubeVipObjects = (image: string): unknown[] => {
     vip_renewdeadline: whole(KUBE_VIP_ELECTION.renew),
     vip_retryperiod: whole(KUBE_VIP_ELECTION.retry),
     vip_arpRate: String(Math.round(valueIn(KUBE_VIP_ARP_RATE, "ms"))),
-  };
-  const namespace = KUBE_VIP_LEASE.namespace;
-  return [
-    { apiVersion: "v1", kind: "ServiceAccount", metadata: { name: KUBE_VIP, namespace } },
-    {
-      apiVersion: "rbac.authorization.k8s.io/v1",
-      kind: "ClusterRole",
-      metadata: { name: "system:kube-vip-role" },
-      rules: [
-        { apiGroups: [""], resources: ["services/status"], verbs: ["update"] },
-        { apiGroups: [""], resources: ["services", "endpoints"], verbs: ["list", "get", "watch", "update"] },
-        { apiGroups: [""], resources: ["nodes"], verbs: ["list", "get", "watch", "update", "patch"] },
-        { apiGroups: ["coordination.k8s.io"], resources: ["leases"], verbs: ["list", "get", "watch", "update", "create"] },
-        { apiGroups: ["discovery.k8s.io"], resources: ["endpointslices"], verbs: ["list", "get", "watch", "update"] },
-        { apiGroups: [""], resources: ["pods"], verbs: ["list"] },
-        { apiGroups: ["networking.k8s.io"], resources: ["servicecidrs"], verbs: ["list", "get", "watch"] },
-      ],
-    },
-    {
-      apiVersion: "rbac.authorization.k8s.io/v1",
-      kind: "ClusterRoleBinding",
-      metadata: { name: "system:kube-vip-binding" },
-      roleRef: { apiGroup: "rbac.authorization.k8s.io", kind: "ClusterRole", name: "system:kube-vip-role" },
-      subjects: [{ kind: "ServiceAccount", name: KUBE_VIP, namespace }],
-    },
-    {
-      apiVersion: "apps/v1",
-      kind: "DaemonSet",
-      metadata: { name: KUBE_VIP, namespace, labels: APP },
-      spec: {
-        selector: { matchLabels: APP },
-        template: {
-          metadata: { labels: APP },
-          spec: {
-            serviceAccountName: KUBE_VIP,
-            hostNetwork: true,
-            nodeSelector: { [VIP_LABEL]: "1" },
-            containers: [
-              {
-                name: KUBE_VIP,
-                image,
-                imagePullPolicy: "Never",
-                args: ["manager"],
-                env: [
-                  ...Object.entries(env).map(([name, value]) => ({ name, value })),
-                  { name: "vip_nodename", valueFrom: { fieldRef: { fieldPath: "spec.nodeName" } } },
-                ],
-                securityContext: { capabilities: { add: ["NET_ADMIN", "NET_RAW"] } },
-              },
-            ],
-          },
-        },
-      },
-    },
-  ];
-};
+  }),
+];
 
 /** This is the Lease of the election, as the API gives it: its holder and its times. */
 export interface VipLease {

@@ -1,7 +1,9 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, type ChildProcessByStdio } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -29,6 +31,9 @@ import {
 } from "./fabric-tier.ts";
 import { FRR_IMAGE } from "./fabric.ts";
 import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
+import { FLOWS, openPathLab, pathRecordProblems, pathShareOf, runPathFault, type PathLab, type PathRecord } from "./path-tier.ts";
+import { openSitesLab, type SitesLab } from "./sites-lab.ts";
+import { STORE_STREAMS, sitesRecordProblems, streamTimes, type SitesFault } from "./sites.ts";
 import type { BuildRecord } from "./image.ts";
 import { DIRTY } from "./pins.ts";
 import type { Fabric } from "./cell.ts";
@@ -426,10 +431,37 @@ describe("the scripts of the stream", () => {
     expect(() => execFileSync(process.execPath, ["--check", file], { stdio: "pipe" })).not.toThrow();
   });
 
+  /**
+   * This function starts the target on a free port, and it returns when the target is ready. A connection of another test can
+   * have the port, and then the target ends. Thus the function takes a second port. The ports are below those that Linux
+   * gives to a connection.
+   */
+  const openTarget = async (first?: number): Promise<{ target: ChildProcessByStdio<null, Readable, null>; port: string }> => {
+    for (let left = 5; ; left -= 1) {
+      const port = String(left === 5 && first !== undefined ? first : 20_000 + Math.floor(Math.random() * 12_000));
+      const target = spawn(process.execPath, [sink, port], { stdio: ["ignore", "pipe", "ignore"] });
+      const ready = await new Promise<boolean>((resolve) => {
+        target.stdout.once("data", () => resolve(true));
+        target.once("exit", () => resolve(false));
+      });
+      if (ready) return { target, port };
+      if (left === 1) throw new Error(`the target did not start on five ports, the last one is ${port}`);
+    }
+  };
+
+  it("starts the target on a second port when the first one is taken", async () => {
+    const holder = createServer();
+    await new Promise<void>((resolve) => holder.listen(0, "0.0.0.0", resolve));
+    const taken = (holder.address() as AddressInfo).port;
+    const { target, port } = await openTarget(taken);
+    target.kill();
+    holder.close();
+    expect(port).not.toBe(String(taken));
+  });
+
   it("sends numbered datagrams after the go file exists, and the target writes a line for each", async () => {
-    const port = String(20_000 + Math.floor(Math.random() * 20_000));
     const go = join(folder, "go");
-    const target = spawn(process.execPath, [sink, port], { stdio: ["ignore", "pipe", "inherit"] });
+    const { target, port } = await openTarget();
     const client = spawn(process.execPath, [stream, "127.0.0.1", port, "20", go], { stdio: ["ignore", "pipe", "inherit"] });
     let out = "";
     client.stdout.on("data", (chunk: Buffer) => {
@@ -445,7 +477,6 @@ describe("the scripts of the stream", () => {
           const lines = (rest + chunk.toString()).split("\n");
           rest = lines.pop() ?? "";
           for (const line of lines) {
-            if (line.includes('"ready"')) writeFileSync(go, "");
             const arrival = arrivalOf(line);
             if (arrival !== null) got.push(arrival);
           }
@@ -454,6 +485,7 @@ describe("the scripts of the stream", () => {
             resolve();
           }
         });
+        writeFileSync(go, "");
       });
       expect(got.slice(0, 5).map((each) => each.seq)).toEqual([0, 1, 2, 3, 4]);
       expect(echoes().slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
@@ -507,6 +539,74 @@ describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () =
     expect(blackholes.bfd, "the blackhole with BFD gave no record").toBeDefined();
     expect(detectorOrderProblems(blackholes.bgp!, blackholes.bfd!)).toEqual([]);
   });
+});
+
+/**
+ * The cases of the path tier. The control comes first: a flow that stops with no fault makes each later case false. The two
+ * kinds of seeds give two shares of the flows, thus a prediction that ignores the reply fails the last case.
+ */
+const PATH_CASES: ReadonlyArray<Pick<PathRecord, "fault"> & { readonly seeds: "one" | "own"; readonly name: string }> = [
+  { name: "the control: no flow stops, and each new connection succeeds", fault: "none", seeds: "own" },
+  { name: "one seed in the two leaves: the order of their paths gives the share", fault: "path", seeds: "one" },
+  { name: "a seed for each leaf: three quarters of the flows stop", fault: "path", seeds: "own" },
+];
+
+// The path tier needs the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.
+describe.skipIf(!RUN)("the path tier on containerlab (HARNESS_FABRIC=1)", () => {
+  let lab: PathLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openPathLab({ code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const [index, { name, ...options }] of PATH_CASES.entries()) {
+    it(name, async (context) => {
+      const record = await runPathFault(lab!, options);
+      if (OUT !== undefined) writeFileSync(join(OUT, `path-${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      const share = pathShareOf(record);
+      console.log(`${name}: ${share.predicted} of ${share.flows} flows are on the failed path, ${share.stopped} stopped, ${share.escaped} of ${FLOWS} new connections succeeded, seeds ${String(record.seeds)}, order ${record.order.leaf1.join(" ")} and ${record.order.leaf2.join(" ")}`);
+      expect(pathRecordProblems(record)).toEqual([]);
+      expect(share.stopped).toBe(share.predicted);
+      if (record.seeds === null) context.skip("the kernel has no sysctl for the seed of the hash, thus the two leaves have one seed");
+    }, 180_000);
+  }
+});
+
+/** The cases of the three sites. The control comes first: a wrong delay or a slow disk there makes each later case false. */
+const SITES_CASES: ReadonlyArray<{ readonly name: string; readonly fault: SitesFault }> = [
+  { name: "the control: each write takes the round trip of its replies", fault: "none" },
+  { name: "a route moves: no write waits, and the round trips change", fault: "move" },
+  { name: "a route fails: only a write that needs the far reply waits", fault: "fail" },
+];
+
+// The three sites need the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.
+describe.skipIf(!RUN)("the stores of three sites on containerlab (HARNESS_FABRIC=1)", () => {
+  let lab: SitesLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openSitesLab({ code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const { name, fault } of SITES_CASES) {
+    it(name, async () => {
+      const record = await lab!.run(fault);
+      if (OUT !== undefined) writeFileSync(join(OUT, `sites-${fault}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      for (const stream of STORE_STREAMS) {
+        const { before, longest, after } = streamTimes(record, record.streams[stream]);
+        console.log(`${fault}, ${stream}: a write takes ${before} ms before and ${after} ms after, and the longest one took ${longest} ms`);
+      }
+      console.log(`${fault}: the routes moved at ${record.moved.a} ms and ${record.moved.b} ms, and the host uses ${record.memory.used} MB`);
+      expect(sitesRecordProblems(record)).toEqual([]);
+    }, 300_000);
+  }
 });
 
 /** The cases of the LAN lab. Each fault changes the reach of the sample site, thus a fault that does nothing fails its case. */

@@ -44,6 +44,8 @@ export interface ClusterManifest {
     readonly runtime: string;
     readonly os: string;
   }>;
+  /** The pinned binary of a cluster of k3s. A cluster of kind does not have it. */
+  readonly k3s?: { readonly version: string; readonly sha256: string };
 }
 
 /** An environment manifest is one cluster of a cell: its scenario, what the cluster was, and the images of the lab. */

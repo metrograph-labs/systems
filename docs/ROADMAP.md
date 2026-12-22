@@ -3638,36 +3638,72 @@ What is left is the first read of the six cells `E3.`: the bridge of T01, the ex
 
 ### SYS-78 · One failed path of an equal-cost set
 
-- **Status:** later
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-92
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#826](https://github.com/metrograph-labs/systems/pull/826), [run 51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)
 
 One path of an equal-cost set drops each packet, while each route stays up. A share of the flows stops, and the rest stay healthy. The cell predicts that share from the hash, and it measures what each client sees.
 
+The path tier of the harness ([`path-tier.ts`](../packages/harness/src/path-tier.ts)) has the lab, the law and the gate. The two leaves of the first fabric hold the two spines at the same cost, and spine1 drops each packet that it forwards. The kernel of each leaf gives the path of each of 128 connections before the fault. The share is 3/4 when each leaf has a seed of its own. With one seed, it is 1/2 or 1, from the order of the paths in the two leaves. The workflow `fabric.yml` starts the control and the two kinds of seeds on each change of the fabric.
+
+This item did not wait for the graph of SYS-92: the fabric keeps its fixed form, and it gets one option for equal costs.
+
+The first read of the three cases is of 2026-12-22 (run 51063623366). The prediction of each flow held: 0, 128 and 102 of 128 flows stopped. The first law gave 1/2 for one seed, and the read refused it. The two leaves had opposite picks for each flow, thus one failed path stopped all of them. The law has the order of the paths as a term.
+
+The second read ([51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)) has the order in its record. The two leaves had the same order, thus the law gave 1/2 for one seed. 69 of 128 flows crossed the failed path, and the same 69 stopped. With a seed for each leaf, 94 flows stopped, near the 96 of the law. With no fault, none stopped.
+
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-77
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
 
+The lab is `openBgpLab` in the kind package, and its plan and law are in `packages/kind/src/bgp.ts`. The program containerlab joins the two workers of a kind cluster to one router of FRRouting, which holds them as an equal-cost set. MetalLB 0.16.1 in its native BGP mode, then kube-vip 1.3.1 in BGP mode, announces the VIP. One of two pods stops, and a client behind the router sends new connections and holds long responses.
+
+The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, or the end of its condition `serving`. With the policy `Local`, no preStop sleep saves the new and the open connections together. A withdraw moves the open connections to a node that does not know them. With the policy `Cluster`, no route changes. The lab reads the trigger of each announcer (`triggersOf`), because no source of the two programs was read for it.
+
+What is left is the workflow (`notes/workflow-bgp.patch`) and the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
+
 ### SYS-80 · Three sites: the writes when a route fails
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-92
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 The replication of PostgreSQL, Valkey, Kafka and etcd crosses routed links with a real delay. A route between sites fails or moves. The cells reuse the laws of S3, with the delay and the convergence as new terms. The systems must fit in 16 GB on one runner.
+
+The harness has the lab ([`sites-lab.ts`](../packages/harness/src/sites-lab.ts)) and the law ([`sites.ts`](../packages/harness/src/sites.ts)). The round trips are 40, 80 and 60 ms. The six streams of writes operate at the same time, and each one has a rule of its own for the replies that it needs. The law is the k-th shortest round trip, and a stall only for a rule that needs the site behind the failed route.
+
+The workflow `fabric.yml` starts the control, a move and a failure on each change of the fabric. The record holds the memory of the host, with a gate of 12 GB. The item did not wait for the graph of SYS-92: the lab has its own topology of three routers.
+
+The first read is of 2026-12-22 ([51066178436](https://github.com/metrograph-labs/systems/actions/runs/51066178436)). BFD moved the two routes 1,257 ms and 1,389 ms after the failure, and the command moved them in 130 ms. The host used 2.9 GB. Each time is a median in ms:
+
+| Stream | Before | After the move | After the failure | Longest write of the failure |
+| --- | --- | --- | --- | --- |
+| etcd | 42 | 82 | 82 | 84 |
+| Valkey, `WAIT 1` | 40 | 80 | 81 | 141 |
+| Valkey, `WAIT 2` | 80 | 185 | 189 | 2,130 |
+| PostgreSQL, `FIRST 1 (b)` | 41 | 141 | 141 | 1,917 |
+| PostgreSQL, `ANY 1 (b, c)` | 41 | 81 | 81 | 82 |
+| Kafka, `acks=all` | 85 | 144 | 144 | 1,955 |
+
+The read refused two parts of the first law:
+
+- `WAIT 2` took 185 ms and not 140 ms. The two streams of Valkey share one connection from each replica, and Nagle holds a reply behind an earlier one. A model of that hold, with a report of each replica each second, gives 240 of 249 writes within 5 ms. The round trip alone gives 178. The phase of the reports is a fit. No capture of the packets proves the cause.
+- One write of etcd in the control counted 754 ms. Its client had stopped 38 ms after the start of that write. A write with no reply counts to the stop of its own client.
+
+The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law. What is left is a run that is not the source of that repair.
 
 ### SYS-81 · The VM tier: QEMU on a runner, and its bridge
 
@@ -3771,14 +3807,18 @@ The new exports are features, thus the release of harness is a PATCH before 1.0:
 
 ### SYS-86 · k3d against kind: one cell on two distributions
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-85
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 A cell that holds on the two distributions tests a law. A cell that holds on one tests that distribution. The differences are the datastore, flannel, ServiceLB and the single process of k3s.
+
+The kind package makes the two clusters from one scenario ([`distribution.ts`](../packages/kind/src/distribution.ts)). The lab starts k3s itself in the node image of kind. It does not use k3d, which is one more program to pin and has another node image. The binary of k3s is the one of the VM tier. Thus the item did not wait for SYS-85.
+
+A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the dispatch and its reading. The bands of the cells come from calibrations on kind.
 
 ### SYS-87 · Socket.IO: detection, reconnect and recovery
 
@@ -3798,14 +3838,18 @@ The work has two slices:
 
 ### SYS-88 · Loro: a merge after a long partition
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-80
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 Loro is a CRDT library with no transport. Its claim is a fast merge of long branches. A cell can measure the merge after a partition between sites, with a harness of its own for the transport.
+
+The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts`), and the document is a parameter of it. At a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. The function `mergeLaw` gives the time from the heal to two equal documents. The document `logDocument` does almost no work in a merge, thus a run with it measures the transport alone. Tests over the loopback cut the route, also in the middle of an update.
+
+Three parts stay. The first is the adapter of Loro, with the package `loro-crdt` pinned in the lockfile. The second is a peer in the sites `a` and `b` of the sites lab, with a fault that also cuts the route through `c`. The third is the read of the law: first with the control, then with branches of 1,000, 10,000 and 100,000 edits.
 
 ### SYS-89 · Shadow: an agreement test
 
@@ -5083,14 +5127,29 @@ A recovery rung says nothing of the load that a design holds. SYS-93 holds that 
 
 ### SYS-113 · Recovery rung 10,000
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-97, SYS-85
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:** [SYS-98](#sys-98--recovery-rung-10)
 
-Rung 10,000 has an RPO of 10 s and an RTO of 5 min, on k3s with shards of synthetic tenants. It needs SYS-85 for its place and SYS-97 for the size of its restore. It has no date until SYS-85 has one, because a rung counts only at its own place.
+Rung 10,000 has an RPO of 10 s and an RTO of 5 min, on k3s with shards of synthetic tenants. It needs SYS-85 for its place and SYS-97 for the size of its restore. A rung counts only at its own place.
+
+The plan and the law are in `packages/cells/src/recovery-shards.ts`. The function `shardPlanProblems` gives each reason why a plan does not hold the two budgets. The law gives these facts before a drill:
+
+- **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
+- **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
+- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
+
+| Loss | The cluster sees it | Restores on one disk | RTO by the law |
+| --- | --- | --- | --- |
+| One shard | 0 s | 1 | 32.5 s |
+| One node | 51.7 s | 5 | 142.5 s |
+| Each disk | 0 s | 5 | 90.8 s |
+
+The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
@@ -5255,6 +5314,7 @@ The order of the work:
 - The runner of the kind catalogs fails for these selections when a record does not pin its programs. The runner of the cells did this before.
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` holds the three pages until `studies.yml` is on main. A test fails when the two disagree.
+- `notes/workflow-studies.patch` has `studies.yml`, the export job of `kind.yml` and the pull request step of `cells.yml`. Apply it with `git apply` before 2027-01-17, the day when the first three copies reach their limit.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
@@ -5468,10 +5528,10 @@ A lease is a share of memory, of processors or of a slot. A lease can hold child
 
 ### SYS-166 · The entry `/authority` of `@mark1russell7/service`: the arbiter of a level as data
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:**
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:** [template#741](https://github.com/mark1russell7/template/pull/741) (the map row)
 
@@ -5490,6 +5550,12 @@ The test:
 
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
+
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. What is left:
+
+- The kind `elected`.
+- The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
+- The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
 ### SYS-167 · The service runner removes a service only when two signals agree, and it has a canary
 

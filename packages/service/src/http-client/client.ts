@@ -111,9 +111,10 @@ export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends Cl
    * With this call context, each request gets the trace headers of the active scope of its caller, for example
    * `traceparent`. It also gets the remaining time of the scope in `timeout-ms`. A header of the call with the
    * same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope:
-   * a scope does not make it longer. `callContext` of the entry `/otel` gives one.
+   * a scope does not make it longer. `callContext` of the entry `/otel` gives one. In a service of `run()`, the client gets
+   * one with no option, and it sends the headers only to the hosts of `telemetry.propagateTo`. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
   /** This function gives the addresses of the host after a `change-path`. The default is the resolver of the platform. */
   readonly resolve?: Resolve | undefined;
 }
@@ -424,17 +425,21 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
     );
   };
 
+  // without the option, the connect gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   const request = (given: HttpCall, sendOptions: SendOptions = {}): Promise<Sent<HttpResponse<Bytes>>> => {
     // the headers of the active scope of the caller, read now: each try of the call sends the same ones
-    const context = options.callContext;
+    const context = callContext;
     const scope = context?.current();
     const method = given.method.toUpperCase();
     // with `call` of the call context, the call has one span over each try, and the headers of that span
-    const span = context?.call?.(scope, { method, path: given.path, host: spec.host, port: spec.port });
+    const facts = { method, path: given.path, host: spec.host, port: spec.port };
+    const span = context?.call?.(scope, facts);
+    const sends = context?.sendsTo?.(facts) ?? true;
     const call =
       context === undefined
         ? given
-        : { ...given, headers: { ...(span === undefined ? context.headers(scope) : span.headers), ...(scope === undefined ? {} : timeoutHeaders(scope)), ...given.headers } };
+        : { ...given, headers: { ...(span !== undefined ? span.headers : sends ? context.headers(scope) : {}), ...(scope === undefined || !sends ? {} : timeoutHeaders(scope)), ...given.headers } };
     const named = call.operation ?? method;
     // the deadline of the scope on the clock of the client, read now: it bounds each try, and the second try too
     const scopeEnd = scope === undefined ? Number.POSITIVE_INFINITY : clock.now() + Math.max(0, scope.remaining());
@@ -460,7 +465,8 @@ export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
   };
 
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       record("status.connecting", "connecting");
       agent = await create(agentOptions(spec));
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);

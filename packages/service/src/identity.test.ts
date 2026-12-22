@@ -18,9 +18,10 @@ const IDENTITY_MAPS: Readonly<Record<string, number>> = { "drains.ts": 3, "http/
  * The maps inside a function. Each value that the function makes has its own map, and only that
  * value reads it. Thus a value of another copy of service loses no state in these maps. The
  * `keyedLimiter` of `limiter/store.ts` keeps the key of each lease that the limiter gave. A poller
- * keeps the error of each of its failed checks.
+ * keeps the error of each of its failed checks. The list of `runner-metrics.ts` holds the pools of its own
+ * copy for the gauges: no caller gives a value to it.
  */
-const LOCAL_MAPS: Readonly<Record<string, number>> = { "limiter/store.ts": 1, "poller.ts": 1 };
+const LOCAL_MAPS: Readonly<Record<string, number>> = { "limiter/store.ts": 1, "poller.ts": 1, "runner-metrics.ts": 1 };
 
 /**
  * The maps that hold only the trace of a scope. With two copies of service, the span of a diagnosis loses its

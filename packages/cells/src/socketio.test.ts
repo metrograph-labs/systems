@@ -107,6 +107,7 @@ describe("the Socket.IO catalog", () => {
 
   it("starts the server with the times of the ping, and the client with each setting of its reconnect", () => {
     const target = cell("client idle, blackhole, ping 2 s and 1 s").target;
+    // test-ports: this text is data, and no program of the test binds the port
     expect(target.command).toEqual(["node", "/srv/server.ts", "--port", "8080", "--ping-interval-ms", "2000", "--ping-timeout-ms", "1000", "--recovery", "off"]);
     expect(cell("client idle, fin of the server, three tries refused").target).toHaveProperty("kill");
     expect(cell("client idle, blackhole, ping 2 s and 1 s").probe.ws?.reconnect).toMatchObject({ multiplier: 2, attempts: 10, jitter: 0 });

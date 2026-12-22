@@ -42,7 +42,7 @@ export interface Credentials {
   readonly key: string;
 }
 
-/** A cluster is one kind cluster that the lab made, with its own kubeconfig and Docker network. */
+/** A cluster is one cluster that the lab made, of kind or of k3s, with its own kubeconfig and Docker network. */
 export interface Cluster {
   readonly scenario: KindScenario;
   readonly dir: string;
@@ -77,6 +77,43 @@ const dockerSubnets = async (): Promise<Array<[string, string]>> => {
   );
 };
 
+/** This function refuses a scenario whose pod or service subnet overlaps a Docker network that is not its own. */
+export const refuseOverlap = async (scenario: KindScenario, network: string): Promise<void> => {
+  for (const [name, subnet] of await dockerSubnets()) {
+    if (name === network) continue;
+    for (const ours of [scenario.podSubnet, scenario.serviceSubnet])
+      if (cidrOverlap(ours, subnet)) throw new Error(`the subnet ${ours} overlaps the Docker network ${name} (${subnet})`);
+  }
+};
+
+/** This function reads the credentials of a kubeconfig file, whose server is an address on the network of the cluster. */
+export const credentialsOf = async (kubectlPath: string, file: string): Promise<Credentials> => {
+  const view = JSON.parse(await command(kubectlPath, ["--kubeconfig", file, "config", "view", "--raw", "-o", "json"])) as {
+    clusters: Array<{ cluster: { server: string; "certificate-authority-data": string } }>;
+    users: Array<{ user: { "client-certificate-data": string; "client-key-data": string } }>;
+  };
+  return {
+    server: view.clusters[0]!.cluster.server,
+    ca: view.clusters[0]!.cluster["certificate-authority-data"],
+    cert: view.users[0]!.user["client-certificate-data"],
+    key: view.users[0]!.user["client-key-data"],
+  };
+};
+
+/** This function gives the programs of each node of a cluster, for its manifest. */
+export const nodesOf = async (kubectl: Cluster["kubectl"]): Promise<ClusterManifest["nodes"]> => {
+  const list = JSON.parse(await kubectl(["get", "nodes", "-o", "json"])) as {
+    items: Array<{ metadata: { name: string }; status: { nodeInfo: Record<string, string> } }>;
+  };
+  return list.items.map((item) => ({
+    name: item.metadata.name,
+    kubelet: item.status.nodeInfo["kubeletVersion"] ?? "",
+    kernel: item.status.nodeInfo["kernelVersion"] ?? "",
+    runtime: item.status.nodeInfo["containerRuntimeVersion"] ?? "",
+    os: item.status.nodeInfo["osImage"] ?? "",
+  }));
+};
+
 /**
  * This function makes a kind cluster from a scenario, in a folder that holds its config, its
  * kubeconfig and the cache of kubectl. The cluster gets a Docker network of its own. The function
@@ -90,11 +127,7 @@ export const createCluster = async (scenario: KindScenario, dir: string): Promis
   const kubeconfig = join(dir, "kubeconfig");
   const network = `systems-${scenario.name}`;
   const config = kindConfig(scenario);
-  for (const [name, subnet] of await dockerSubnets()) {
-    if (name === network) continue;
-    for (const ours of [scenario.podSubnet, scenario.serviceSubnet])
-      if (cidrOverlap(ours, subnet)) throw new Error(`the subnet ${ours} overlaps the Docker network ${name} (${subnet})`);
-  }
+  await refuseOverlap(scenario, network);
   const file = join(dir, "kind.json");
   writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
   const env = { KIND_EXPERIMENTAL_DOCKER_NETWORK: network };
@@ -118,23 +151,9 @@ export const createCluster = async (scenario: KindScenario, dir: string): Promis
     async credentials() {
       const internal = join(dir, "kubeconfig.internal");
       writeFileSync(internal, await command(kind, ["get", "kubeconfig", "--internal", "--name", scenario.name], { env }));
-      const view = JSON.parse(
-        await command(kubectlPath, ["--kubeconfig", internal, "config", "view", "--raw", "-o", "json"]),
-      ) as {
-        clusters: Array<{ cluster: { server: string; "certificate-authority-data": string } }>;
-        users: Array<{ user: { "client-certificate-data": string; "client-key-data": string } }>;
-      };
-      return {
-        server: view.clusters[0]!.cluster.server,
-        ca: view.clusters[0]!.cluster["certificate-authority-data"],
-        cert: view.users[0]!.user["client-certificate-data"],
-        key: view.users[0]!.user["client-key-data"],
-      };
+      return credentialsOf(kubectlPath, internal);
     },
     async manifest() {
-      const nodesJson = JSON.parse(await kubectl(["get", "nodes", "-o", "json"])) as {
-        items: Array<{ metadata: { name: string }; status: { nodeInfo: Record<string, string> } }>;
-      };
       // the mode of kube-proxy from its configuration, or the version and the settings of Cilium
       const config = scenario.kubeProxy === null ? "cilium-config" : "kube-proxy";
       const data = (JSON.parse(await kubectl(["-n", "kube-system", "get", "configmap", config, "-o", "json"])) as { data: Record<string, string> }).data;
@@ -146,13 +165,7 @@ export const createCluster = async (scenario: KindScenario, dir: string): Promis
         server: version.serverVersion?.gitVersion ?? "",
         mode: mode.replaceAll('"', ""),
         docker: (await command("docker", ["version", "--format", "{{.Server.Version}}"])).trim(),
-        nodes: nodesJson.items.map((item) => ({
-          name: item.metadata.name,
-          kubelet: item.status.nodeInfo["kubeletVersion"] ?? "",
-          kernel: item.status.nodeInfo["kernelVersion"] ?? "",
-          runtime: item.status.nodeInfo["containerRuntimeVersion"] ?? "",
-          os: item.status.nodeInfo["osImage"] ?? "",
-        })),
+        nodes: await nodesOf(kubectl),
       };
     },
     async delete() {

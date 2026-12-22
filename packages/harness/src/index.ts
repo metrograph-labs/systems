@@ -11,6 +11,33 @@
 // the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
 // slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
 // fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
+// Three sites on routed links with a real delay: the time of a write of four stores when a route fails or moves
+// (`openSitesLab`, `ackTrip`, `needsB`, `sitesRecordProblems`).
+export type { AckSet, ReplicaSite, Site, SiteWrite, SitesFault, SitesRecord, StoreStream, StreamReading, StreamTimes } from "./sites.ts";
+export {
+  SITES,
+  SITES_FABRIC,
+  SITES_RECORD_FORMAT,
+  SITE_LINKS,
+  STORE_ACKS,
+  STORE_STREAMS,
+  ackTrip,
+  needsB,
+  settledAt,
+  siteTrips,
+  sitesRecordProblems,
+  streamTimes,
+} from "./sites.ts";
+export type { SitesLab } from "./sites-lab.ts";
+export { SITES_IMAGES, openSitesLab } from "./sites-lab.ts";
+// The merge of two branches of a document after a partition: a transport with the document as a parameter, its law and a control
+// (`openMergePeer`, `mergeLaw`, `logDocument`).
+export type { BranchDocument, Frame, FrameKind, LogDocument, MergeLaw, MergePlan } from "./merge.ts";
+export { FIRST_FLIGHT, FRAME_KINDS, FRAME_LIMIT, encodeFrame, flightTrips, frameReader, logDocument, mergeLaw } from "./merge.ts";
+export type { MergeEvent, MergePeer, MergePeerOptions, MergeTimers } from "./merge-peer.ts";
+export { openMergePeer } from "./merge-peer.ts";
+// The path tier fails one path of an equal-cost set, and compares each flow with the path that the hash of the kernel picks
+// for it (`openPathLab`, `runPathFault`, `hitShare`).
 // A LAN lab opens a switched site from data: hosts, guests, VLANs and the rules of a router. It loses a host or a cable, and
 // it compares the reach of the guests with the law of the site (`openLanLab`, `runLanFault`, `lanReach`).
 // The gate of the VM tier compares the records of one arm in a guest of QEMU with the cases of its self-test (`vmArmProblems`).
@@ -230,18 +257,23 @@ export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./a
 export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, Sibling } from "./lab.ts";
 export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicBody, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
-export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, SilenceDrops, Spine } from "./fabric.ts";
+export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, Router, SilenceDrops, Spine } from "./fabric.ts";
 export {
   DAEMONS,
+  EQUAL_COST_SYSCTLS,
   FABRIC_CLIENT,
   FABRIC_DEVICE,
   FABRIC_TARGET,
   FRR_IMAGE,
   ROUTERS,
+  containerlabVersion,
+  forwardDrops,
   frrConf,
+  host,
   laterMove,
   leafLacks,
   leafRouteAfter,
+  monitorRoutes,
   monotonicAt,
   openFabric,
   routeLine,
@@ -287,6 +319,29 @@ export {
   tcpErrorOf,
   tcpRecoveryLimit,
 } from "./fabric-tier.ts";
+export type { FlowPath, FlowReading, FlowsReading, PathFlow, PathLab, PathOrder, PathRecord, PathRedial, PathSeeds, PathShare, RedialReading } from "./path-tier.ts";
+export {
+  FLOWS,
+  FLOW_INTERVAL_MS,
+  HEALTHY_MS,
+  PATHS,
+  PATH_FLOWS_SCRIPT,
+  PATH_RECORD_FORMAT,
+  PATH_SEEDS,
+  PATH_TIER_FABRIC,
+  hitBy,
+  hitShare,
+  openPathLab,
+  orderOf,
+  pathFlowsOf,
+  pathRecordProblems,
+  pathRedialsOf,
+  pathShareOf,
+  routeQueries,
+  runPathFault,
+  samePlace,
+  spinesOf,
+} from "./path-tier.ts";
 export type { Lan, LanCommand, LanControl, LanFault, LanFaultKind, LanGuest, LanLab, LanLabOptions, LanNetwork, LanReach, LanRecord, LanRule } from "./lan.ts";
 export {
   LAN_FAULTS,

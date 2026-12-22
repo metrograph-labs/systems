@@ -14,7 +14,7 @@ import { gunzipSync } from "node:zlib";
  * The cache keeps the file, and each use takes the entry from it again.
  */
 export interface Tool {
-  readonly name: "kind" | "kubectl" | "istioctl" | "helm";
+  readonly name: "kind" | "kubectl" | "istioctl" | "helm" | "k3s";
   readonly version: string;
   /** These are the release assets, by the platform and the architecture of Node: `win32-x64`, `linux-x64`. */
   readonly assets: Readonly<Record<string, { readonly url: string; readonly sha256: string }>>;
@@ -66,6 +66,21 @@ export const KUBECTL: Tool = {
     "darwin-arm64": {
       url: "https://dl.k8s.io/release/v1.37.0/bin/darwin/arm64/kubectl",
       sha256: "583beedaebe422e71d3f1a96acef8b1fef86ea2f09a45ad01aa6c9ce287c1380",
+    },
+  },
+};
+
+/**
+ * This release of k3s is v1.37.2+k3s1, the one of the VM tier of the harness (`packages/harness/vm/k3s.json`). A test keeps the two
+ * pins equal. The binary holds the server, the agent, containerd and the tools of a node. It operates in a node container, thus it has an asset for Linux only.
+ */
+export const K3S: Tool = {
+  name: "k3s",
+  version: "v1.37.2+k3s1",
+  assets: {
+    "linux-x64": {
+      url: "https://github.com/k3s-io/k3s/releases/download/v1.37.2%2Bk3s1/k3s",
+      sha256: "265b3ee6a3198ef14033c63ef46cbb32370d83795199fb6d1b01f21575eddbda",
     },
   },
 };

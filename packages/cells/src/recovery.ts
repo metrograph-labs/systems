@@ -28,7 +28,7 @@ import { INTERVAL, linuxValues } from "./mongo/model.ts";
 /** This count is the number of runs of a drill. Each run reads each write, thus four runs are enough for a law with no exception. */
 const DRILL_RUNS = 4;
 /** This size is the generated data of one tenant. */
-const TENANT: Quantity = { value: 1_048_576, unit: "B" };
+export const TENANT: Quantity = { value: 1_048_576, unit: "B" };
 /** This fraction of the budget of a rung is the band of a restore. */
 const ROOM = 0.1;
 

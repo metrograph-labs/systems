@@ -22,6 +22,7 @@ const stack = (): GroupSpec => ({
     {
       name: "api",
       program: "/bin/api",
+      // test-ports: this text is data, and no program of the test binds the port
       args: ["--port", "8080"],
       cwd: "/srv/api",
       after: ["db"],
@@ -115,6 +116,7 @@ describe("superviseGroup starts each program after its programs are ready", () =
     expect(phases(group)).toEqual({ web: "ready", api: "ready", db: "ready" });
 
     // the environment is the host, then the env file, then the env of the spec
+    // test-ports: this text is data, and no program of the test binds the port
     expect(host.children[1]?.request).toEqual({ program: "/bin/api", args: ["--port", "8080"], cwd: "/srv/api", env: { PATH: "/bin", SHARED: "spec", FROM_FILE: "1" }, ipc: false });
     expect(JSON.parse(host.text("/state/api.json") ?? "null")).toEqual({
       pid: 1001,
