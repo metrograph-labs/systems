@@ -9,6 +9,7 @@ import { command } from "./cluster.ts";
 import { OUTSIDE } from "./names.ts";
 import type { Line } from "./observe.ts";
 import { isTunnelState } from "./observe.ts";
+import { containerOn, netnsOn, pidOn } from "./pod-process.ts";
 
 export type { Line } from "./observe.ts";
 
@@ -409,35 +410,10 @@ export const openKindLab = async (cluster: Cluster, image: string): Promise<Kind
       return (await lab.act(firstNode, { op: "now" })).t0;
     },
     async pidOf(node, namespace, pod, container) {
-      const ids = (
-        await cluster.exec(node, [
-          "crictl",
-          "ps",
-          "-q",
-          "--state",
-          "running",
-          "--label",
-          `io.kubernetes.pod.namespace=${namespace}`,
-          "--label",
-          `io.kubernetes.pod.name=${pod}`,
-          "--name",
-          `^${container}$`,
-        ])
-      )
-        .split(/\s+/)
-        .filter((id) => id !== "");
-      if (ids.length !== 1) throw new Error(`${namespace}/${pod}/${container} on ${node} has ${ids.length} running containers, not 1`);
-      const info = JSON.parse(await cluster.exec(node, ["crictl", "inspect", ids[0]!])) as { info?: { pid?: number } };
-      const pid = info.info?.pid;
-      if (pid === undefined || !(pid > 1)) throw new Error(`crictl gives no PID for ${namespace}/${pod}/${container}`);
-      return pid;
+      const exec = (argv: readonly string[]) => cluster.exec(node, argv);
+      return pidOn(exec, await containerOn(exec, { namespace, pod, container }));
     },
-    async netnsOf(node, pid) {
-      const link = (await cluster.exec(node, ["readlink", `/proc/${pid}/ns/net`])).trim();
-      const inode = /^net:\[(\d+)\]$/.exec(link)?.[1];
-      if (inode === undefined) throw new Error(`not a network namespace: ${link}`);
-      return Number(inode);
-    },
+    netnsOf: (node, pid) => netnsOn((argv) => cluster.exec(node, argv), pid),
     async cgroupOf(node, pid) {
       const text = (await cluster.exec(node, ["cat", `/proc/${pid}/cgroup`])).trim();
       const path = /^0::(\S+)$/m.exec(text)?.[1];

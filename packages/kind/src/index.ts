@@ -187,3 +187,4 @@ export {
 } from "./scenario.ts";
 export type { Tool } from "./tools.ts";
 export { HELM, ISTIOCTL, KIND, KUBECTL, cacheFolder, ensureTool, platformKey, sha256, tarEntry, toolPath } from "./tools.ts";
+export { kindTopologyProblems, openKindTopology } from "./topology.ts";

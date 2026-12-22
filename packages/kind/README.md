@@ -111,6 +111,26 @@ Before each run, the lab waits for a quiet VM (`quiet.ts`). It waits for no lab 
 - **The share.** A run needs the baseline less the margin, between the floor and the flat share of 60%. Thus a cell at rest at 60% or more keeps its gate. A warm-up with no baseline needs only the floor. Each sample of the gate keeps its share in the field `needed`.
 - **The test of the gate.** A cell with `plannedLoad` starts a process in the loader after the baseline, and the process keeps that count of CPUs busy. The gate must refuse that run, and thus the run is void.
 
+## The lab with the interface of the harness
+
+`openKindTopology(cluster, target, client, topology)` (`topology.ts`) opens the lab of `openLab` of `@mark1russell7/harness` in a cluster. It gives the same `Lab`, thus one cell operates on the two tiers with the same code:
+
+```ts
+import { runCell } from "@mark1russell7/harness";
+import { openKindTopology } from "@mark1russell7/kind";
+
+await runCell(cell, console.log, { open: (...world) => openKindTopology(cluster, ...world) });
+```
+
+- The client, the target and each router are one pod. All the pods are on the last node, in a namespace of their own.
+- Each link is a veth pair between the namespaces of two pods. The path has no bridge of the CNI and no rule of kube-proxy, thus the hops of the topology are its only hops.
+- The injector of the harness applies each fault in the network namespace of a pod, between its two stamps.
+- The client of each run is a process of the pod of the client, thus a lab operates one client at a time. A client image needs `sh`, and the lab does not use its entry point.
+- A topology with a proxy or a fabric does not open. The methods `toxic`, `event`, `sibling`, `resources` and `hostSysctl` give an error that names the method.
+- The files of the target are read-only, because a ConfigMap holds them.
+
+The gate of a pull request does one cell of a black hole at a router on the two tiers. The gate fails when the two verdicts are different.
+
 ## The stacks
 
 From 0.2.0, a cell names its stack (`stack`): its server and its clients. A cell without a stack has the service.

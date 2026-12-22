@@ -4,7 +4,7 @@ import type { Cell, LoadConnections, LoadStream, Prediction } from "./cell.ts";
 import { environmentProblems } from "./cell.ts";
 import { countFinding } from "./driver.ts";
 import type { Measured } from "./observe.ts";
-import { hzOf } from "./lab.ts";
+import { hzOf } from "./acts.ts";
 import { environmentCounts, spread } from "./run.ts";
 import { NOISE, commitVoid, delayVoids, medianInterval, noiseOf, verdictOf } from "./verdict.ts";
 

@@ -4,10 +4,12 @@ import { fileURLToPath } from "node:url";
 import type { Judged, KindCell, KindCellRecord, KindCellRecordV1 } from "@mark1russell7/kind";
 import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, kindRecordProblems, runKindCells, shardOf, upgrade } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
+import { invokePath, outputValue } from "@procedures/client";
 import { codeHere } from "./commit.ts";
 import { KIND_GATE_NAME, gateDecision, kindGateCells } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 import { kindPhases } from "./kind-runs.ts";
+import { tierRegistry } from "./kind-tiers.ts";
 import { KIND_SELECTIONS } from "./own-refresh.ts";
 
 /**
@@ -99,6 +101,16 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
       const wrong = results.filter(({ cell, verdict }) => verdict.counted === 0 || verdict.decision !== gateDecision(cell));
       expect(wrong.map(({ cell, verdict }) => `${cell.name}: ${verdict.decision}, ${verdict.why}`)).toEqual([]);
     }
+  });
+
+  // one shard of the gate does it: the cell of one router has one code on the two tiers, and the same verdict
+  it.skipIf(!GATE || shard !== of - 1)("gives the same verdict for a black hole at a router on Docker and on pods", async () => {
+    const registry = tierRegistry({ log: (line) => console.log(line) });
+    const answer = (await outputValue(await invokePath(["lab", "tiers", "compare"], {}, { registry }))) as { readonly agree: boolean; readonly tiers: readonly { readonly decision: string }[] };
+    writeFileSync(join(OUT, "tiers.json"), `${JSON.stringify(answer, null, 2)}\n`);
+    console.log(JSON.stringify(answer));
+    expect(answer.agree).toBe(true);
+    expect(answer.tiers.map((tier) => tier.decision)).toEqual(["holds", "holds"]);
   });
 });
 

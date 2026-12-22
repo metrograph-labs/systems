@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIFT, faultArgs, optionArgs } from "./lab.ts";
+import { LIFT, faultArgs, optionArgs } from "./acts.ts";
 
 const INJECT = "/opt/harness/inject";
 const PEER = "10.0.0.2";

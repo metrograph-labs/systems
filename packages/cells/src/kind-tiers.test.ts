@@ -1,0 +1,87 @@
+import type { CellResult, OpenLab } from "@mark1russell7/harness";
+import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
+import { SpanStatusCode } from "@opentelemetry/api";
+import { invokePath, outputValue } from "@procedures/client";
+import { afterEach, describe, expect, it } from "vitest";
+import { TIER_CELLS, TIER_RUNS, tierRegistry, tiersAgree, type TierVerdict } from "./kind-tiers.ts";
+
+const captures: OwnSdkTelemetryCapture[] = [];
+afterEach(async () => {
+  for (const made of captures.splice(0)) await made.shutdown();
+});
+
+const docker: OpenLab = () => Promise.reject(new Error("no Docker"));
+const kind: OpenLab = () => Promise.reject(new Error("no cluster"));
+
+/** This function gives the comparison on two false tiers, with the decision or the error of each. */
+const lab = (decisions: { readonly docker: string; readonly kind: string | Error }, counted = 3) => {
+  const capture = captureTelemetry();
+  captures.push(capture);
+  const seen: string[] = [];
+  const registry = tierRegistry({
+    meter: capture.meterProvider.getMeter("test"),
+    tracer: capture.tracerProvider.getTracer("test"),
+    world: async (work) => {
+      try {
+        return await work({ docker, kind });
+      } finally {
+        seen.push("closed");
+      }
+    },
+    log: (line) => seen.push(line),
+    run: async (cell, say, { open }) => {
+      const tier = open === docker ? "docker" : "kind";
+      say(cell.name);
+      const decision = decisions[tier];
+      if (decision instanceof Error) throw decision;
+      return { verdict: { decision, counted, voided: 0, outside: [], median: { value: 1500, unit: "ms" }, why: "" } } as unknown as CellResult;
+    },
+  });
+  const compare = async (input: unknown = {}) => (await outputValue(await invokePath(["lab", "tiers", "compare"], input, { registry }))) as Record<string, unknown>;
+  return { capture, seen, compare };
+};
+
+describe("one cell on two tiers of the lab", () => {
+  it("has a cell with one client, one router and one target, and a black hole at the router", () => {
+    expect(TIER_CELLS).toHaveLength(1);
+    expect(TIER_CELLS[0]).toMatchObject({ fault: "blackhole", runs: TIER_RUNS, environments: 1, faultAt: { toward: "client" } });
+    expect(TIER_CELLS[0]!.topology!.hops.map((hop) => hop.kind)).toEqual(["router"]);
+  });
+
+  it("gives the verdict of each tier, in a span for each, and closes the world", async () => {
+    const { capture, seen, compare } = lab({ docker: "holds", kind: "holds" });
+    const cell = TIER_CELLS[0]!.name;
+    expect(await compare()).toMatchObject({ cell, agree: true, tiers: [{ tier: "docker", decision: "holds", median: { value: 1.5, unit: "s" } }, { tier: "kind", decision: "holds" }] });
+    expect(seen).toEqual([`docker: ${cell}`, `kind: ${cell}`, "closed"]);
+    const spans = await capture.spans();
+    const whole = spans.find((span) => span.name === "lab.tiers.compare")!;
+    const runs = spans.filter((span) => span.name === "lab.tiers.run");
+    expect(runs.map((span) => span.attributes["lab.tiers.tier"])).toEqual(["docker", "kind"]);
+    for (const span of runs) expect(span.parentSpanContext?.spanId).toBe(whole.spanContext().spanId);
+    expect(whole.attributes["lab.tiers.agree"]).toBe(true);
+    expect(whole.status.code).toBe(SpanStatusCode.UNSET);
+  });
+
+  it("tells when the tiers do not agree, and gives the span the status of an error", async () => {
+    const { capture, compare } = lab({ docker: "holds", kind: "fails" });
+    expect(await compare()).toMatchObject({ agree: false });
+    expect((await capture.spans()).find((span) => span.name === "lab.tiers.compare")!.status.code).toBe(SpanStatusCode.ERROR);
+  });
+
+  it("does not agree when no run counted", () => {
+    const none: TierVerdict = { tier: "docker", decision: "holds", counted: 0, voided: 3, outside: 0, median: null, why: "" };
+    expect(tiersAgree([none, { ...none, tier: "kind" }])).toBe(false);
+  });
+
+  it("closes the world and records the error of a tier", async () => {
+    const { capture, seen, compare } = lab({ docker: "holds", kind: new Error("the pod did not start") });
+    await expect(compare()).rejects.toThrow("the pod did not start");
+    expect(seen.at(-1)).toBe("closed");
+    const failed = (await capture.spans()).filter((span) => span.status.code === SpanStatusCode.ERROR && span.name.startsWith("lab.tiers"));
+    expect(failed.map((span) => span.name)).toEqual(["lab.tiers.run", "lab.tiers.compare"]);
+  });
+
+  it("refuses a cell that it does not have", async () => {
+    await expect(lab({ docker: "holds", kind: "holds" }).compare({ cell: "other" })).rejects.toThrow('no cell "other"');
+  });
+});

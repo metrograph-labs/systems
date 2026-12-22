@@ -3961,12 +3961,12 @@ A new command and a new workflow are a feature, thus the release of the harness 
 
 ### SYS-137 · A lab of the kind tier with the interface of the harness
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** SYS-92
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#825](https://github.com/metrograph-labs/systems/pull/825)
 
 The kind tier holds the cells of connection timers in a cluster. Its lab has its own interface, `KindLab`. Thus a world that a consumer writes for `openLab` of the harness cannot operate in a cluster. This item gives a lab of the kind tier with the interface `Lab` of the harness.
 
@@ -3974,6 +3974,10 @@ The kind tier holds the cells of connection timers in a cluster. Its lab has its
 - **The faults.** The same `NetworkFault` kinds at the same places. The agent of each node applies the rules in the network namespace of the pod, as the faults of the kind cells do. The stamps of the injector bracket each fault.
 - **The interface.** `openKindTopology(cluster, topology)` gives a `Lab`. A method with no meaning in a cluster gives an error that names the method.
 - **The test.** One world operates on both tiers with the same code: a client, one router and a target. A black hole at the router gives the same verdict on both tiers.
+
+**The first part.** `openKindTopology` takes the arguments of `openLab`, with a chain of routers as the topology. `runCell` has the option `open`, thus each cell with no lab of its own can operate in a cluster. The two tiers have one code for each fault (`labActs` of the harness). The procedure `lab.tiers.compare` does the test on the two tiers, and the gate of a pull request in `kind.yml` calls it.
+
+**What is left.** The graph of SYS-92 as the input, and with it the siblings. The proxies of a chain, and the reader of the resources of a container.
 
 A new export is a feature, thus the release of kind is a PATCH before 1.0.
 

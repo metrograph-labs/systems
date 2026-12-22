@@ -298,6 +298,7 @@ kindCellRecordSchema: build/judge.chunk.d.ts#kindCellRecordSchema
 kindCellRecordV1Schema: build/judge.chunk.d.ts#kindCellRecordV1Schema
 kindConfig: build/judge.chunk.d.ts#kindConfig
 kindRecordProblems: build/index.d.ts#kindRecordProblems
+kindTopologyProblems: build/index.d.ts#kindTopologyProblems
 kubeProxyPatch: build/judge.chunk.d.ts#kubeProxyPatch
 kubeVipObjects: build/index.d.ts#kubeVipObjects
 kubeVipPods: build/index.d.ts#kubeVipPods
@@ -336,6 +337,7 @@ nodeReturnBand: build/index.d.ts#nodeReturnBand
 observationAfter: build/judge.chunk.d.ts#observationAfter
 observationEnd: build/judge.chunk.d.ts#observationEnd
 openKindLab: build/index.d.ts#openKindLab
+openKindTopology: build/index.d.ts#openKindTopology
 outboundCluster: build/index.d.ts#outboundCluster
 outcomesOf: build/judge.chunk.d.ts#outcomesOf
 overshootBand: build/judge.chunk.d.ts#overshootBand
@@ -1386,6 +1388,9 @@ export declare const keptKernel: (record: Readonly<Record<string, unknown>>) => 
 ### build/index.d.ts#kindRecordProblems
 export declare const kindRecordProblems: (record: KindPinnable) => string[];
 
+### build/index.d.ts#kindTopologyProblems
+export declare const kindTopologyProblems: (target: Target$1, topology?: Topology) => string[];
+
 ### build/index.d.ts#kubeVipObjects
 export declare const kubeVipObjects: (image: string) => unknown[];
 
@@ -1478,6 +1483,9 @@ export declare const nodeReturnBand: (lifecycle: NodeLifecycle) => Band;
 
 ### build/index.d.ts#openKindLab
 export declare const openKindLab: (cluster: Cluster, image: string) => Promise<KindLab>;
+
+### build/index.d.ts#openKindTopology
+export declare const openKindTopology: (cluster: Cluster, target: Target$1, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
 
 ### build/index.d.ts#outboundCluster
 export declare const outboundCluster: (service: string, namespace: string, port: number) => string;

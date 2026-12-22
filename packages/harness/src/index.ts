@@ -225,8 +225,10 @@ export {
   spreadOf,
   verdictOf,
 } from "./verdict.ts";
-export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Manifest, ManifestHop, NetworkFault, Probe, Sibling } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, deviceOf, endpointAfter, harnessRecord, hzOf, openLab, resourceReader, routesOf, shippedClientRecord, templated, toxicBody } from "./lab.ts";
+export type { Exec, HopParts, KernelFacts, LabActs, LabParts } from "./acts.ts";
+export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
+export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, Sibling } from "./lab.ts";
+export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicBody, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, SilenceDrops, Spine } from "./fabric.ts";
 export {
@@ -461,6 +463,6 @@ export {
 } from "./kafka.ts";
 export type { PauseCommit, PauseReading } from "./pause.ts";
 export { isFenceLine, logTimeOf, measurePause, namesGroup, pauseReady } from "./pause.ts";
-export type { CellResult } from "./run.ts";
+export type { RunCellOptions, CellResult } from "./run.ts";
 export { LINGER_MS, QUIET_MS, environmentCounts, judge, runCell, spread } from "./run.ts";
 export { killOf } from "./stop.ts";
