@@ -2784,7 +2784,7 @@ Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/
 - The presets are the settings of `EQ.1` to `EQ.7`. A test holds each outcome and each departure of the page inside the law of its cell.
 - The page shows the newest copy of the records, `src/data/egress-<date>.json` of the site. With no copy, it says that the cells have no record.
 
-Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.21, and its lane on the page.
+Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.19, and its lane on the page.
 
 - The function `ringSchedule` gives each frame of a pfifo queue its time in the ring, its end on the wire and its free time. The ring has the values of the igb driver of Linux 7.0.
 - The functions `dqlQueued` and `dqlCompleted` are the byte queue limits of `lib/dynamic_queue_limits.c`.
