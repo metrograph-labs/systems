@@ -5687,12 +5687,12 @@ The test: each v1 description of the tests converts to v2 and back with no chang
 
 ### SYS-173 · The type registry, with a type for each client that exists
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-172
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 `defineType` gives a type: its role, the JSON Schema of its config, its slots, what it gives to its dependents, its steps and its checks. The roles are `resource`, `host`, `source`, `view` and `policy`. The steps are `create`, `start`, `open`, `drain` and `stop`. The runner names no type.
 

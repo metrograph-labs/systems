@@ -1374,6 +1374,84 @@ edgesOf: build/graph.d.ts#edgesOf
 graphOf: build/graph.d.ts#graphOf
 nodeId: build/graph.d.ts#nodeId
 
+## ./graph-runner (build/graph-runner.d.ts): names
+
+type Admission: build/graph-runner/types.d.ts#Admission
+type CheckGraphOptions: build/graph-runner/check.d.ts#CheckGraphOptions
+type DepsOf: build/graph-runner/types.d.ts#DepsOf
+EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
+type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
+type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
+NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
+NODE_STEPS: build/graph-runner/types.d.ts#NODE_STEPS
+type NodeCaps: build/graph-runner/types.d.ts#NodeCaps
+type NodeCheck: build/graph-runner/types.d.ts#NodeCheck
+type NodeCheckReport: build/graph-runner/types.d.ts#NodeCheckReport
+type NodeContext: build/graph-runner/types.d.ts#NodeContext
+type NodeHandler: build/graph-runner/types.d.ts#NodeHandler
+type NodeHealth: build/graph-runner/types.d.ts#NodeHealth
+type NodePhase: build/graph-runner/types.d.ts#NodePhase
+type NodePlace: build/graph-runner/check.d.ts#NodePlace
+type NodeProblem: build/graph-runner/check.d.ts#NodeProblem
+type NodeProblemCode: build/graph-runner/check.d.ts#NodeProblemCode
+type NodeReason: build/graph-runner/types.d.ts#NodeReason
+type NodeReport: build/graph-runner/types.d.ts#NodeReport
+type NodeRestart: build/graph-runner/check.d.ts#NodeRestart
+type NodeRole: build/graph-runner/types.d.ts#NodeRole
+type NodeRun: build/graph-runner/check.d.ts#NodeRun
+type NodeStep: build/graph-runner/types.d.ts#NodeStep
+type NodeType: build/graph-runner/types.d.ts#NodeType
+type NodeTypeSpec: build/graph-runner/types.d.ts#NodeTypeSpec
+QUANTITY_SCHEMA: build/graph-runner/types.d.ts#QUANTITY_SCHEMA
+RESTART_RULES: build/graph-runner/check.d.ts#RESTART_RULES
+ROLE_CAPS: build/graph-runner/types.d.ts#ROLE_CAPS
+type ResolvedEdge: build/graph-runner/check.d.ts#ResolvedEdge
+type RestartRule: build/graph-runner/check.d.ts#RestartRule
+SECRET_SCHEMA: build/graph-runner/types.d.ts#SECRET_SCHEMA
+type SecretReference: build/graph-runner/types.d.ts#SecretReference
+type Slot: build/graph-runner/types.d.ts#Slot
+type SlotMap: build/graph-runner/types.d.ts#SlotMap
+type SlotSpec: build/graph-runner/types.d.ts#SlotSpec
+type SlotValue: build/graph-runner/types.d.ts#SlotValue
+type SoftDependency: build/graph-runner/types.d.ts#SoftDependency
+type StepContext: build/graph-runner/types.d.ts#StepContext
+type TypeRecord: build/graph-runner/types.d.ts#TypeRecord
+type TypeRegistry: build/graph-runner/types.d.ts#TypeRegistry
+capsOf: build/graph-runner/types.d.ts#capsOf
+checkRecords: build/graph-runner/check.d.ts#checkRecords
+configOf: build/graph-runner/check.d.ts#configOf
+defineType: build/graph-runner/types.d.ts#defineType
+slot: build/graph-runner/types.d.ts#slot
+typeRecord: build/graph-runner/types.d.ts#typeRecord
+typeRegistry: build/graph-runner/types.d.ts#typeRegistry
+
+## ./node-types (build/node-types.d.ts): names
+
+type ClientChecks: build/node-types/clients.d.ts#ClientChecks
+type ClientConfig: build/node-types/clients.d.ts#ClientConfig
+type ClientNodeType: build/node-types/clients.d.ts#ClientNodeType
+type ClientTypeOptions: build/node-types/clients.d.ts#ClientTypeOptions
+type HostedRoute: build/node-types/http.d.ts#HostedRoute
+type HttpHost: build/node-types/http.d.ts#HttpHost
+type HttpRoute: build/node-types/http.d.ts#HttpRoute
+type HttpRouteConfig: build/node-types/http.d.ts#HttpRouteConfig
+type HttpRouteEvent: build/node-types/http.d.ts#HttpRouteEvent
+type HttpRouteReply: build/node-types/http.d.ts#HttpRouteReply
+type HttpRouteSlots: build/node-types/http.d.ts#HttpRouteSlots
+type HttpServerConfig: build/node-types/http.d.ts#HttpServerConfig
+type HttpServerTypeOptions: build/node-types/http.d.ts#HttpServerTypeOptions
+type SecretText: build/node-types/clients.d.ts#SecretText
+builtInTypes: build/node-types.d.ts#builtInTypes
+grpcClientType: build/node-types/clients.d.ts#grpcClientType
+httpClientType: build/node-types/clients.d.ts#httpClientType
+httpRouteType: build/node-types/http.d.ts#httpRouteType
+httpServerType: build/node-types/http.d.ts#httpServerType
+mongoClientType: build/node-types/clients.d.ts#mongoClientType
+pgClientType: build/node-types/clients.d.ts#pgClientType
+rabbitClientType: build/node-types/clients.d.ts#rabbitClientType
+redisClientType: build/node-types/clients.d.ts#redisClientType
+wsClientType: build/node-types/clients.d.ts#wsClientType
+
 ## ./removal (build/removal.d.ts): names
 
 REMOVAL_MACHINE: build/removal.d.ts#REMOVAL_MACHINE
@@ -3082,6 +3160,297 @@ export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
 
 ### build/fallback.d.ts#fallback
 export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
+
+### build/graph-runner/check.d.ts#CheckGraphOptions
+export interface CheckGraphOptions {
+  readonly types: TypeRegistry;
+  readonly handlers?: Iterable<string> | undefined;
+}
+
+### build/graph-runner/check.d.ts#GraphCheck
+export interface GraphCheck {
+  readonly name: string;
+  readonly problems: readonly NodeProblem[];
+  readonly places: readonly NodePlace[];
+  readonly edges: ReadonlyMap<string, readonly ResolvedEdge[]>;
+}
+
+### build/graph-runner/check.d.ts#NodePlace
+export interface NodePlace {
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly type: NodeType | undefined;
+  readonly path: string;
+}
+
+### build/graph-runner/check.d.ts#NodeProblem
+export interface NodeProblem {
+  readonly code: NodeProblemCode;
+  readonly path: string;
+  readonly node: string | null;
+  readonly problem: string;
+}
+
+### build/graph-runner/check.d.ts#NodeProblemCode
+export type NodeProblemCode = "format" | "record" | "duplicate-id" | "unknown-type" | "config" | "run" | "unknown-node" | "unknown-slot" | "wrong-kind" | "wrong-edge" | "empty-slot" | "no-handler" | "cycle";
+
+### build/graph-runner/check.d.ts#NodeRestart
+export interface NodeRestart {
+  readonly rule: RestartRule;
+  readonly backoff: Backoff;
+  readonly limit: {
+    readonly restarts: number;
+    readonly within: {
+      readonly value: number;
+      readonly unit: string;
+    };
+  };
+}
+
+### build/graph-runner/check.d.ts#NodeRun
+export interface NodeRun {
+  readonly caps?: Partial<NodeCaps> | undefined;
+  readonly restart?: Partial<NodeRestart> | undefined;
+}
+
+### build/graph-runner/check.d.ts#RESTART_RULES
+export declare const RESTART_RULES: readonly RestartRule[];
+
+### build/graph-runner/check.d.ts#ResolvedEdge
+export interface ResolvedEdge {
+  readonly slot: string | null;
+  readonly name: string | null;
+  readonly ref: string;
+  readonly edge: EdgeKind;
+}
+
+### build/graph-runner/check.d.ts#RestartRule
+export type RestartRule = "one" | "dependents" | "all";
+
+### build/graph-runner/check.d.ts#checkRecords
+export declare const checkRecords: (graph: unknown, { types, handlers }: CheckGraphOptions) => GraphCheck;
+
+### build/graph-runner/check.d.ts#configOf
+export declare const configOf: (node: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+
+### build/graph-runner/types.d.ts#Admission
+export type Admission = {
+  readonly ok: true;
+  readonly state: NodeHealth;
+} | {
+  readonly ok: false;
+  readonly because: readonly NodeReason[];
+};
+
+### build/graph-runner/types.d.ts#DepsOf
+export type DepsOf<Slots extends SlotMap> = { readonly [Name in keyof Slots as Name extends "*" ? never : Name]: SlotValue<Slots[Name]>; };
+
+### build/graph-runner/types.d.ts#EXTENT_SCHEMA
+export declare const EXTENT_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#HandlerContext
+export interface HandlerContext<Deps = Readonly<Record<string, unknown>>> {
+  readonly node: string;
+  readonly deps: Deps;
+}
+
+### build/graph-runner/types.d.ts#NODE_ROLES
+export declare const NODE_ROLES: readonly NodeRole[];
+
+### build/graph-runner/types.d.ts#NODE_STEPS
+export declare const NODE_STEPS: readonly NodeStep[];
+
+### build/graph-runner/types.d.ts#NodeCaps
+export type NodeCaps = Readonly<Record<NodeStep, Quantity>>;
+
+### build/graph-runner/types.d.ts#NodeCheck
+export interface NodeCheck {
+  readonly name: string;
+  readonly gates: Gate | null;
+  readonly poll: Poll;
+  readonly failAfter?: number | undefined;
+  readonly recoverAfter?: number | undefined;
+  run(signal: AbortSignal): ReturnType<CheckFn>;
+}
+
+### build/graph-runner/types.d.ts#NodeCheckReport
+export interface NodeCheckReport {
+  readonly name: string;
+  readonly gates: Gate | null;
+  readonly state: "pending" | "passing" | "failing";
+  readonly since: number;
+  readonly cause: string | null;
+}
+
+### build/graph-runner/types.d.ts#NodeContext
+export interface NodeContext<Config = unknown, Slots extends SlotMap = SlotMap, Event = never> {
+  readonly id: string;
+  readonly type: string;
+  readonly config: Config;
+  readonly deps: DepsOf<Slots>;
+  readonly clock: Clock;
+  readonly random: () => number;
+  readonly logger: Logger;
+  readonly scope: Scope;
+  readonly loopMetrics: LoopMetrics | undefined;
+  readonly callContext: CallContext | undefined;
+  secrets<T>(value: T): T;
+  handle(event: Event): Promise<unknown>;
+  admit(): Admission;
+  onAdmission(listener: (admission: Admission) => void): () => void;
+  health(id: string): NodeReport | null;
+  readonly nodes: readonly string[];
+  fail(error: unknown): void;
+}
+
+### build/graph-runner/types.d.ts#NodeHandler
+export type NodeHandler = (context: never) => unknown;
+
+### build/graph-runner/types.d.ts#NodeHealth
+export type NodeHealth = "ready" | "degraded" | "down";
+
+### build/graph-runner/types.d.ts#NodePhase
+export type NodePhase = "idle" | "creating" | "created" | "starting" | "started" | "opening" | "running" | "closing" | "draining" | "stopping" | "stopped" | "waiting" | "backoff" | "held";
+
+### build/graph-runner/types.d.ts#NodeReason
+export interface NodeReason {
+  readonly node: string;
+  readonly check: string;
+  readonly since: number;
+  readonly path: readonly string[];
+}
+
+### build/graph-runner/types.d.ts#NodeReport
+export interface NodeReport {
+  readonly node: string;
+  readonly type: string;
+  readonly phase: NodePhase;
+  readonly health: NodeHealth;
+  readonly ready: boolean;
+  readonly alive: boolean;
+  readonly because: readonly NodeReason[];
+  readonly restarts: number;
+  readonly checks: readonly NodeCheckReport[];
+}
+
+### build/graph-runner/types.d.ts#NodeRole
+export type NodeRole = "resource" | "host" | "source" | "view" | "policy";
+
+### build/graph-runner/types.d.ts#NodeStep
+export type NodeStep = "create" | "start" | "open" | "close" | "drain" | "stop";
+
+### build/graph-runner/types.d.ts#NodeType
+export interface NodeType<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> extends NodeTypeSpec<Config, Value, Slots, Event> {
+  readonly accepts: SchemaChecker<Config>;
+}
+
+### build/graph-runner/types.d.ts#NodeTypeSpec
+export interface NodeTypeSpec<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> {
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly description?: string | undefined;
+  readonly config: JsonSchema;
+  readonly slots?: Slots | undefined;
+  readonly provides?: readonly string[] | undefined;
+  readonly handler?: boolean | undefined;
+  readonly caps?: Partial<NodeCaps> | undefined;
+  problems?(config: Config, id: string): readonly string[];
+  create(context: NodeContext<Config, Slots, Event>): Value | Promise<Value>;
+  start?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  open?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  close?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  drain?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  stop?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  checks?(context: NodeContext<Config, Slots, Event> & {
+    readonly value: Value;
+  }): readonly NodeCheck[];
+}
+
+### build/graph-runner/types.d.ts#QUANTITY_SCHEMA
+export declare const QUANTITY_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#ROLE_CAPS
+export declare const ROLE_CAPS: Readonly<Record<NodeRole, NodeCaps>>;
+
+### build/graph-runner/types.d.ts#SECRET_SCHEMA
+export declare const SECRET_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#SecretReference
+export interface SecretReference {
+  readonly env: string;
+}
+
+### build/graph-runner/types.d.ts#Slot
+export type Slot<Value = unknown, Spec extends SlotSpec = SlotSpec> = Spec & {
+  readonly [VALUE]?: Value;
+};
+
+### build/graph-runner/types.d.ts#SlotMap
+export type SlotMap = Readonly<Record<string, SlotSpec>>;
+
+### build/graph-runner/types.d.ts#SlotSpec
+export interface SlotSpec {
+  readonly kind?: string | undefined;
+  readonly edge?: "hard" | "soft" | undefined;
+  readonly optional?: boolean | undefined;
+  readonly description?: string | undefined;
+}
+
+### build/graph-runner/types.d.ts#SlotValue
+export type SlotValue<Spec extends SlotSpec> = Spec extends {
+  readonly [VALUE]?: infer Value;
+} ? Spec extends {
+  readonly edge: "soft";
+} ? SoftDependency<Value> : Spec extends {
+  readonly optional: true;
+} ? Value | undefined : Value : unknown;
+
+### build/graph-runner/types.d.ts#SoftDependency
+export interface SoftDependency<Value> {
+  readonly state: NodeHealth;
+  readonly value: Value | null;
+}
+
+### build/graph-runner/types.d.ts#StepContext
+export interface StepContext<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> extends NodeContext<Config, Slots, Event> {
+  readonly value: Value;
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+}
+
+### build/graph-runner/types.d.ts#TypeRecord
+export interface TypeRecord {
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly description: string | null;
+  readonly config: JsonSchema;
+  readonly slots: Readonly<Record<string, SlotSpec>>;
+  readonly provides: readonly string[];
+  readonly handler: boolean;
+  readonly steps: readonly NodeStep[];
+  readonly caps: NodeCaps;
+}
+
+### build/graph-runner/types.d.ts#TypeRegistry
+export interface TypeRegistry {
+  get(type: string): NodeType | undefined;
+  list(): readonly TypeRecord[];
+}
+
+### build/graph-runner/types.d.ts#capsOf
+export declare const capsOf: (type: Pick<NodeTypeSpec, "role" | "caps">) => NodeCaps;
+
+### build/graph-runner/types.d.ts#defineType
+export declare const defineType: <Config, Value, const Slots extends SlotMap = Readonly<Record<never, SlotSpec>>, Event = never>(spec: NodeTypeSpec<Config, Value, Slots, Event>) => NodeType<Config, Value, Slots, Event>;
+
+### build/graph-runner/types.d.ts#slot
+export declare const slot: <Value>() => <const Spec extends SlotSpec>(spec: Spec) => Slot<Value, Spec>;
+
+### build/graph-runner/types.d.ts#typeRecord
+export declare const typeRecord: (type: NodeType) => TypeRecord;
+
+### build/graph-runner/types.d.ts#typeRegistry
+export declare const typeRegistry: (types: readonly NodeType[]) => TypeRegistry;
 
 ### build/graph.d.ts#EDGE_KINDS
 export declare const EDGE_KINDS: readonly EdgeKind[];
@@ -5925,6 +6294,128 @@ export declare const MONGO_STARTING_KNOBS: MongoKnobs;
 
 ### build/mongodb/starting.d.ts#MONGO_STARTING_POLL
 export declare const MONGO_STARTING_POLL: Poll;
+
+### build/node-types.d.ts#builtInTypes
+export declare const builtInTypes: () => readonly NodeType[];
+
+### build/node-types/clients.d.ts#ClientChecks
+export interface ClientChecks extends CheckOptions<Step> {
+  readonly failAfter?: number | undefined;
+  readonly recoverAfter?: number | undefined;
+}
+
+### build/node-types/clients.d.ts#ClientConfig
+export type ClientConfig<Spec extends ClientSpec> = Omit<Spec, "host" | "password" | "system" | "replies" | "username" | "user"> & {
+  readonly host: SecretText;
+  readonly password?: SecretText | undefined;
+  readonly username?: SecretText | undefined;
+  readonly user?: SecretText | undefined;
+  readonly system?: string | null | undefined;
+  readonly checks: ClientChecks;
+};
+
+### build/node-types/clients.d.ts#ClientNodeType
+export type ClientNodeType<Spec extends ClientSpec, Value> = NodeType<ClientConfig<Spec>, Value, Readonly<Record<never, SlotSpec>>>;
+
+### build/node-types/clients.d.ts#ClientTypeOptions
+export type ClientTypeOptions<Options extends {
+  readonly clock?: Clock | undefined;
+}> = Omit<Options, "clock" | "callContext"> & {
+  readonly callContext?: CallContext | false | undefined;
+};
+
+### build/node-types/clients.d.ts#SecretText
+export type SecretText = string | SecretReference;
+
+### build/node-types/clients.d.ts#grpcClientType
+export declare const grpcClientType: (options?: ClientTypeOptions<GrpcClientOptions>) => ClientNodeType<GrpcClientSpec, GrpcClient>;
+
+### build/node-types/clients.d.ts#httpClientType
+export declare const httpClientType: (options?: ClientTypeOptions<HttpClientOptions>) => ClientNodeType<HttpClientSpec, HttpClient>;
+
+### build/node-types/clients.d.ts#mongoClientType
+export declare const mongoClientType: (options?: ClientTypeOptions<MongoClientOptions>) => ClientNodeType<MongoClientSpec, MongoClient>;
+
+### build/node-types/clients.d.ts#pgClientType
+export declare const pgClientType: (options?: ClientTypeOptions<PgClientOptions>) => ClientNodeType<PgClientSpec, PgClient>;
+
+### build/node-types/clients.d.ts#rabbitClientType
+export declare const rabbitClientType: (options?: ClientTypeOptions<RabbitClientOptions>) => ClientNodeType<RabbitClientSpec, RabbitClient>;
+
+### build/node-types/clients.d.ts#redisClientType
+export declare const redisClientType: (options?: ClientTypeOptions<RedisClientOptions>) => ClientNodeType<RedisClientSpec, RedisClient>;
+
+### build/node-types/clients.d.ts#wsClientType
+export declare const wsClientType: (options?: ClientTypeOptions<WsClientOptions> & Pick<WsClientSpec, "replies">) => ClientNodeType<WsClientSpec, WsClient>;
+
+### build/node-types/http.d.ts#HostedRoute
+export interface HostedRoute {
+  readonly methods: readonly string[];
+  readonly path: string;
+  answer(req: IncomingMessage, res: ServerResponse, params: Readonly<Record<string, string>>, context: MountContext): Promise<void> | void;
+}
+
+### build/node-types/http.d.ts#HttpHost
+export interface HttpHost {
+  readonly transport: HttpTransport;
+  readonly address: AddressInfo | string | null;
+  route(node: string, route: HostedRoute): () => void;
+  mount(handler: RequestHandler, options?: MountOptions): () => void;
+  upgrade(match: UpgradeMatch, handler: UpgradeHandler, options?: MountOptions): () => void;
+}
+
+### build/node-types/http.d.ts#HttpRoute
+export interface HttpRoute {
+  readonly inFlight: number;
+}
+
+### build/node-types/http.d.ts#HttpRouteConfig
+export interface HttpRouteConfig {
+  readonly method: string | readonly string[];
+  readonly path: string;
+}
+
+### build/node-types/http.d.ts#HttpRouteEvent
+export interface HttpRouteEvent {
+  readonly request: IncomingMessage;
+  readonly response: ServerResponse;
+  readonly params: Readonly<Record<string, string>>;
+  readonly url: URL;
+  readonly scope: Scope;
+}
+
+### build/node-types/http.d.ts#HttpRouteReply
+export interface HttpRouteReply {
+  readonly status?: number | undefined;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly body?: unknown;
+}
+
+### build/node-types/http.d.ts#HttpRouteSlots
+export interface HttpRouteSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly host: Slot<HttpHost, {
+    readonly kind: "http-host";
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/http.d.ts#HttpServerConfig
+export interface HttpServerConfig {
+  readonly host?: string | undefined;
+  readonly port: number;
+  readonly knobs: HttpKnobs;
+}
+
+### build/node-types/http.d.ts#HttpServerTypeOptions
+export interface HttpServerTypeOptions {
+  readonly server?: ((config: HttpServerConfig, clock: Clock) => Server) | undefined;
+}
+
+### build/node-types/http.d.ts#httpRouteType
+export declare const httpRouteType: () => NodeType<HttpRouteConfig, HttpRoute, HttpRouteSlots, HttpRouteEvent>;
+
+### build/node-types/http.d.ts#httpServerType
+export declare const httpServerType: (options?: HttpServerTypeOptions) => NodeType<HttpServerConfig, HttpHost, Readonly<Record<never, SlotSpec>>>;
 
 ### build/operation.d.ts#Idempotency
 export type Idempotency = boolean | {

@@ -11,6 +11,7 @@ import { statusLineJudge } from "./client/dial.ts";
 import * as channelEntry from "./channel.ts";
 import * as clockEntry from "./clock.ts";
 import * as graphEntry from "./graph.ts";
+import * as graphRunnerEntry from "./graph-runner.ts";
 import * as grpcEntry from "./grpc.ts";
 import * as heartbeatEntry from "./heartbeat.ts";
 import * as hostEntry from "./host.ts";
@@ -533,6 +534,31 @@ describe("the graph entry: a page in a browser can import it", () => {
     };
     expect(manifest.exports["./graph"]).toBe("./src/graph.ts");
     expect(manifest.publishConfig.exports["./graph"]).toEqual({ types: "./build/graph.d.ts", default: "./build/graph.js" });
+  });
+});
+
+describe("the graph runner entry and the node types entry (SYS-173)", () => {
+  it("loads no node: module at run time, and names no type: a page can check a graph", () => {
+    const { files, packages } = reach("graph-runner.ts");
+    expect(packages.filter((name) => !name.startsWith(SCOPE))).toEqual([]);
+    expect(files.filter((file) => file.startsWith("node-types") || file.includes("client") || file.startsWith("http"))).toEqual([]);
+    expect(reachAll("graph-runner.ts")).toEqual([]);
+    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkRecords", "defineType", "slot", "typeRegistry"]));
+  });
+
+  it("loads no driver of a client: each driver loads when its client connects", () => {
+    expect(reachAll("node-types.ts").filter((name) => !name.startsWith("node:"))).toEqual([]);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    for (const name of ["graph-runner", "node-types"]) {
+      expect(manifest.exports[`./${name}`]).toBe(`./src/${name}.ts`);
+      expect(manifest.publishConfig.exports[`./${name}`]).toEqual({ types: `./build/${name}.d.ts`, default: `./build/${name}.js` });
+    }
   });
 });
 

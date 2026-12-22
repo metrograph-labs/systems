@@ -59,6 +59,8 @@
     "./authority": "./src/authority.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
+    "./graph-runner": "./src/graph-runner.ts",
+    "./node-types": "./src/node-types.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
     "./package.json": "./package.json"
@@ -281,6 +283,14 @@
       "./graph": {
         "types": "./build/graph.d.ts",
         "default": "./build/graph.js"
+      },
+      "./graph-runner": {
+        "types": "./build/graph-runner.d.ts",
+        "default": "./build/graph-runner.js"
+      },
+      "./node-types": {
+        "types": "./build/node-types.d.ts",
+        "default": "./build/node-types.js"
       },
       "./removal": {
         "types": "./build/removal.d.ts",

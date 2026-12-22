@@ -225,9 +225,31 @@ descriptionOf(graph); // the description again, with no change
 - **The three kinds of an edge.** A `hard` edge orders the start and gates the readiness. A `soft` edge orders the start, but it does not gate the readiness. A cache is an example. An `after` edge only orders the start.
 - **The edges of a description.** A controller has a `hard` edge to each dependency that it uses. A check has a `soft` edge to the dependency that it examines, in the slot `examines`. A limiter with a shared store has a `soft` edge in the slot `store`. The converter adds no other edge.
 - **The way back.** The format v1 has fewer forms than a graph. Thus `descriptionOf` refuses a graph with a part that v1 has no place for, and its error names each such part. An empty list of limiters comes back as no list.
-- **What it does not do.** The runtime still reads the description, and the edges of a graph do not change the start or the stop. `descriptionOf` does not examine the values of the fields.
+- **What it does not do.** `run()` reads the description, and the edges of a graph do not change its start or its stop. [The runner of a service graph](#the-runner-of-a-service-graph) reads the edges. `descriptionOf` does not examine the values of the fields.
 
 The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
+
+## The runner of a service graph
+
+A node type is data and steps, and a program is a list of nodes. The entry `@mark1russell7/service/graph-runner` checks a graph against its types. It names no type and loads no `node:` module. The entry `@mark1russell7/service/node-types` has the types of the package.
+
+```ts
+import { checkRecords, typeRegistry } from "@mark1russell7/service/graph-runner";
+import { builtInTypes } from "@mark1russell7/service/node-types";
+
+const types = typeRegistry(builtInTypes());
+const { problems } = checkRecords(JSON.parse(text), { types });
+problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "the config needs an integer, and it has a string" }
+```
+
+- **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
+- **The steps.** They are `create`, `start`, `open`, `close`, `drain` and `stop`. `create` makes the value of the node with no input or output. Only `create` is necessary.
+- **The slots.** A slot names the kind that it takes, for example `http-host`. A type gives its kinds in `provides`. The slot `*` takes each other dependency, by the name that the node gives it. A `soft` slot takes a node that can be down.
+- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server` and `http-route`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
+- **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
+- **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
+- **The check.** `checkRecords` starts nothing and does not throw. It refuses an unknown type, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field.
+- **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ## Workers and queues
 
