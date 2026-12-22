@@ -752,6 +752,13 @@
   stroke-linecap: round;
 }
 
+/* the time of a frame in the ring of the card, after the qdisc */
+.eq-ring {
+  stroke: var(--series-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .eq-leave {
   fill: var(--series-1);
 }
@@ -780,6 +787,13 @@
   stroke-linejoin: round;
 }
 
+.eq-ring-level {
+  fill: none;
+  stroke: var(--series-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 .eq-limit {
   stroke: var(--status-critical);
   stroke-width: 1.5;
@@ -801,6 +815,11 @@
 .eq-key-wait {
   height: 2px;
   background: color-mix(in srgb, var(--series-1) 45%, transparent);
+}
+
+.eq-key-ring {
+  height: 2px;
+  background: var(--series-2);
 }
 
 .eq-key-leave {

@@ -50,7 +50,7 @@ export interface Axis {
 
 /** the time constant of the logarithmic axis, as a share of the least end of the axis: below it the axis is approximately linear */
 const TAU = 0.1;
-const LOG_TICKS = [0, 0.001, 0.002, 0.005, 0.01, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 21_600, 86_400, 432_000];
+const LOG_TICKS = [0, 0.000_01, 0.000_1, 0.001, 0.002, 0.005, 0.01, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 21_600, 86_400, 432_000];
 
 const niceStep = (span: number): number => {
   const raw = span / 5;
