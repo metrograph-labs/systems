@@ -23,7 +23,7 @@ SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a sta
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 and 2 shipped. The first CI read of the five cells `MEM` waits for free CI slots, and the lens comes after it.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
-- **SYS-75**, **SYS-87**, **SYS-102** and **SYS-103:** their cells wait for free CI slots.
+- **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S2** and **S3:** their items hold the work.
@@ -2982,12 +2982,12 @@ The queue holds `min(backlog, somaxconn) + 1` connections. A later SYN meets the
 
 ### SYS-103 · A declared listen backlog
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-63
 - **Started:** 2026-11-08
-- **Shipped:**
-- **Links:** [the result of SYS-63](#sys-63--the-accept-queue-its-count-and-what-a-client-sees), [the cells](../packages/cells/README.md#the-cells-of-the-accept-queue)
+- **Shipped:** 2026-11-16
+- **Links:** [run 43954861254](https://github.com/metrograph-labs/systems/actions/runs/43954861254), [#437](https://github.com/metrograph-labs/systems/pull/437), [the result of SYS-63](#sys-63--the-accept-queue-its-count-and-what-a-client-sees), [the cells](../packages/cells/README.md#the-cells-of-the-accept-queue)
 
 The HTTP transport of the service calls `server.listen` with the options of the caller, and it sets no backlog. The host of procedures gives only a port and a host. Thus each server gets the default of Node, 511, and `somaxconn` clamps it.
 
@@ -2998,6 +2998,8 @@ The first part is the knob. `httpTransport` reads the optional knob `server_list
 The second part is the test. The cells `AQ.1` to `AQ.7` operate the server of the native image, not a server of the service. Thus a new target (`packages/cells/targets/service-backlog/`) operates `httpTransport` of service 0.7.3 from npm with the knob. The cells `AQ.8` to `AQ.10` give it the backlogs of `AQ.1` to `AQ.3`. The main thread of the target blocks, thus Node accepts nothing. A worker serves the protocol of the native target, thus the client is the same. The host of procedures is in the client repository: a backlog option there is a request to that repository.
 
 **A finding of the design.** Node calls listen(2) with `backlog || 511` ([`lib/net.js` of Node 24.21.0, line 2325](https://github.com/nodejs/node/blob/v24.21.0/lib/net.js#L2325)). Thus the knob 0 of service 0.7.3 gives the kernel 511, not 0. `AQ.10` measures this limit, and [#437](https://github.com/metrograph-labs/systems/pull/437) refuses the knob 0.
+
+**The result.** Run 43954861254 of 2026-11-16 held `AQ.8`, `AQ.9` and `AQ.10` in each of their 4 counted runs. Thus a server of the service with a declared backlog gives the count of the law. A backlog option of the host of procedures stays a request to the client repository.
 
 ### SYS-64 · The port range: its count and its error
 
