@@ -44,6 +44,10 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `pschedFactor` and `pschedLengthTime` give the time of a length at a rate of tbf. The kernel multiplies by a factor of 32 bits. Thus a time can be 1 ns short.
   - `tbfBuckets` gives the depths of the buckets of tbf. `tbfSchedule` gives the time that each packet leaves tbf, or its drop. The drop is at the size of the burst or at the bytes of the limit.
   - `fifoDefaultLimit` gives the limit of a pfifo or a bfifo from `txqueuelen`.
+- **The transmit ring of a network card.** These functions follow the byte queue limits and the driver `igb` of Linux 7.0. The units are the units of the egress queue.
+  - `ringSchedule` gives the time that each packet leaves a pfifo, starts and ends on the wire, and leaves the ring. It also gives each completion with its byte limit. At 1 Gbit/s, 40 full frames wait in the pfifo with the byte queue limits. With no limits, all 40 enter the ring at once.
+  - `dqlStart`, `dqlQueued`, `dqlFree` and `dqlCompleted` are the byte queue limits as a state machine. The limit starts at 0. It grows when the card has no more work, and it falls after one second of slack.
+  - `ethernetWireTime` gives the time of a frame on the wire, with its checksum, preamble and gap. `IGB_RING` has the defaults of the ring of `igb`.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.
