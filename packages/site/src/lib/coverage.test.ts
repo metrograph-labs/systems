@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CoverageRun, Shares } from "./coverage.ts";
-import { floorOf, floorsOf, MINIMUM_RUNS, roundDown, sharesOf } from "./coverage.ts";
+import { floorOf, floorsOf, mergedCoverage, MINIMUM_RUNS, roundDown, sharesOf } from "./coverage.ts";
 
 const shares = (lines: number, functions: number, branches: number): Shares => ({ lines, functions, branches });
 
@@ -84,5 +84,52 @@ describe("floorsOf", () => {
     const first = some[0] as CoverageRun;
     some[0] = { ...first, packages: { algebra: first.packages["algebra"] as Shares } };
     expect(() => floorsOf(some)).toThrow(/harness is not in the runs 42558826949/);
+  });
+});
+
+/** One file of a raw report: a statement on each line, one function and one branch of two ways. */
+const raw = (path: string, statements: readonly number[], calls: number, ways: readonly [number, number]) => {
+  const at = (line: number) => ({ start: { line, column: 0 }, end: { line, column: 10 } });
+  return {
+    [path]: {
+      path,
+      statementMap: Object.fromEntries(statements.map((_, i) => [String(i), at(i + 1)])),
+      s: Object.fromEntries(statements.map((count, i) => [String(i), count])),
+      fnMap: { "0": { name: "start", decl: at(1), loc: at(1), line: 1 } },
+      f: { "0": calls },
+      branchMap: { "0": { type: "if", loc: at(2), locations: [at(2), at(3)], line: 2 } },
+      b: { "0": [...ways] },
+    },
+  };
+};
+
+describe("mergedCoverage", () => {
+  const unit = { ...raw("/a/packages/kind/src/cluster.ts", [1, 0, 0, 0], 0, [1, 0]), ...raw("/a/packages/kind/src/new.ts", [0, 0], 0, [0, 0]) };
+
+  it("adds the counts of a lab run on a different machine to the unit report", () => {
+    const lab = { ...raw("/b/c/packages/kind/src/cluster.ts", [2, 1, 1, 0], 3, [0, 1]), ...raw("/b/c/packages/kind/src/new.ts", [1, 1], 1, [1, 1]) };
+    expect(mergedCoverage("kind", [unit, lab])).toEqual({
+      name: "kind",
+      first: shares(16.66, 0, 25),
+      merged: shares(83.33, 100, 100),
+      added: ["packages/kind/src/new.ts"],
+    });
+  });
+
+  it("does not go down when the lab run starts less code", () => {
+    const { first, merged, added } = mergedCoverage("kind", [unit, raw("/b/packages/kind/src/cluster.ts", [0, 0, 0, 0], 0, [0, 0])]);
+    expect(merged).toEqual(first);
+    expect(added).toEqual([]);
+  });
+
+  it("leaves out the files of the other packages", () => {
+    const lab = { ...raw("/b/packages/kind/src/cluster.ts", [1, 1, 1, 1], 1, [1, 1]), ...raw("/b/packages/harness/src/lab.ts", [0, 0, 0, 0], 0, [0, 0]) };
+    const alone = raw("/a/packages/kind/src/cluster.ts", [1, 0, 0, 0], 0, [1, 0]);
+    expect(mergedCoverage("kind", [alone, lab]).merged).toEqual(shares(100, 100, 100));
+  });
+
+  it("refuses one report, and a report with no file of the package", () => {
+    expect(() => mergedCoverage("kind", [unit])).toThrow(/two reports/);
+    expect(() => mergedCoverage("harness", [unit, unit])).toThrow(/report 1 has no file of packages\/harness/);
   });
 });

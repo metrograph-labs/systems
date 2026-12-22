@@ -3908,14 +3908,20 @@ Each push to main gives the artifact `coverage` for the ten packages with Vitest
 
 ### SYS-110 · The coverage of the labs of harness and kind
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-109
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 The unit tests do not start the labs of harness and kind. The containers and the kind clusters run only in the workflows Cells and Kind. Thus these two packages have the lowest coverage of main, 53 % and 62 % of their lines. This item merges the coverage of the lab code from those runs with the unit report. It starts only when a lab run already uploads its raw coverage, and the work is in CI only. It blocks no item.
+
+**The merge (2026-12-22).** `packages/site/scripts/coverage-merge.ts` adds the raw report of a lab run to the raw report of the unit tests. It gives the percent of each measure before and after, and the files that only the lab starts. The function is `mergedCoverage` in `src/lib/coverage.ts`.
+
+**The runs.** Two jobs upload their raw coverage: the lab test of the harness in Cells, and the capture of Cilium in Kind. The two jobs are tests and not measurements. The cells of Kind stay with no coverage, because the coverage makes the code slower and a cell measures times.
+
+**What is left.** The change of the two workflows goes in first. Then one run of each gives the first merged figures.
 
 ### SYS-127 · The errors of an image build show in each lab
 
@@ -3965,11 +3971,11 @@ The test: a lab connects through the fault 20 times, and each connect succeeds. 
 
 The writer of the self-test of the disk tier (`disk-subject/writer.mts`) operates in a container with no packages. It kept its own copy of the stop protocol of `@mark1russell7/rigor-testkit/stop`. The entry `/stop-point` of rigor-testkit imports only `node:fs` and `node:os`, and a build gate of the package holds this.
 
-The harness now takes rigor-testkit `^0.2.0`. The self-test copies `build/stop-point.js` into `node_modules/@mark1russell7/rigor-testkit/` of a copy of the subject folder, with a `package.json` that exports `./stop-point`. The writer imports `stopPoint` from there, and its copy of the protocol is gone.
+The harness takes rigor-testkit `^0.2.0`. The self-test copies `build/stop-point.js` into `node_modules/@mark1russell7/rigor-testkit/` of a copy of the subject folder, with a `package.json` that exports `./stop-point`. The writer imports `stopPoint` from there, and its copy of the protocol is gone.
 
 The digest of the subject folder skips `node_modules`. Thus the record of a run has the new field `subject.packages`: the version and the content digest of each package in the folder. A subject with no packages has no such field, and its record does not change.
 
-The test: the writer stops itself at the step of an order on this machine, with no Docker, and it has no code of the protocol. The self-test on Docker in `disk.yml` passes with the import, and each record names the copied package.
+The test: the writer stops itself at the step of an order, with no Docker. The writer has no code of the protocol. The self-test in `disk.yml` operates the same import in a container, and each record names the copied package.
 
 ### SYS-132 · An in-flight bound in the keyed limiter
 
