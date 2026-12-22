@@ -58,17 +58,17 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | idle blackhole | Each run ends with `ETIMEDOUT`. The median of the times is from 11.0 s to 12.0 s. |
 | in-flight blackhole | Each run ends with `ETIMEDOUT` from 5.9 s to 6.5 s after the fault. |
 | stall of 1 s | Each run gets its answer from 1.5 s to 1.9 s after the fault. |
-| power-off, a server that flushes before its reply | Redis with `appendfsync always` and PostgreSQL with `synchronous_commit` on lose no acknowledged write. |
-| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, and 1.5 s or less for `synchronous_commit` off. |
-| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no` and for `fsync` off. |
-| failed fsync | The two servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
+| power-off, a server that flushes before its reply | Redis with `appendfsync always`, PostgreSQL with `synchronous_commit` on, etcd and MongoDB with `j: true` lose no acknowledged write. |
+| power-off, a server that flushes later | The oldest lost write is 2.5 s old or less for `appendfsync everysec`, 1.5 s or less for `synchronous_commit` off, and 1 s or less for `j: false`. |
+| power-off, a server with no flush | The oldest lost write is 5 s old or more for `appendfsync no`, for `fsync` off and for `--unsafe-no-fsync` of etcd. |
+| failed fsync | The four servers of the first row give no acknowledgement from 1 s after the fault, and they lose no acknowledged write. |
 | step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
 
 A void run does not pass. The arm writes its boot record (`<arm>.boot.json`) before the cells, thus a guest that did not boot fails the control case. A runner with no `/dev/kvm` fails the job in a pull request or a push. Only a dispatch keeps the void result of rule 8. `VM_TIER_FAULTS` and `VM_GUEST_FAULTS` name the faults of the gate, and the rig `systems.vm` of `docs/rigs.json` names the same faults.
 
 The last five rows need the kernel of the guest. `src/vm-faults.ts` applies them after the cells of the first arm `e4`, and `vm/faults-guest.ts` is its side in the guest:
 
-- **The power-off** is SIGKILL to QEMU while six servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
+- **The power-off** is SIGKILL to QEMU while ten servers take writes. Each acknowledgement goes to the runner at once. The guest boots again on the same disk, and the servers start on their files.
 - **The failed fsync** comes from `dm-flakey`, a target of the device mapper that fails each write of its device.
 - **The step of the clock** is a new wall time in the guest. The monotonic clock of the guest measures each lease.
 

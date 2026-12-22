@@ -1,9 +1,8 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeSync } from "node:fs";
+import { mkdirSync, rmSync, writeSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Redis } from "ioredis";
 import { VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmClockStep, type VmLease, type VmLeaseSystem, type VmPresent, type VmSubject } from "../src/vm-faults.ts";
+import { HOST, IMAGES, READY_MS, etcdAcquire, etcdCall, etcdKeys, etcdPut, mongoClient, must, offsetMs, pgClient, pull, redisClient, removeBoxes, reply, retry, run, setClock, start } from "./guest-kit.ts";
 
 /**
  * This program is the side of `src/vm-faults.ts` in the guest of the VM tier. It operates as root in the guest only:
@@ -20,14 +19,10 @@ import { VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmClockStep, type 
  * | `leases`, `step <ms>` | They start the three systems of the leases, and operate one step of the clock |
  */
 
-const IMAGES = JSON.parse(readFileSync(new URL("./servers.json", import.meta.url), "utf8")) as Readonly<Record<VmLeaseSystem, string>>;
-const HOST = "127.0.0.1";
 /** The folder of the files on the disk of the guest, and the mount of the device that can fail. */
 const FOLDERS: Readonly<Record<string, string>> = { disk: "/var/faults", device: "/mnt/faults" };
 const DEVICE = "faults";
 const DEVICE_FILE = "/var/faults.img";
-/** A server must reply in this time after its start, in ms. */
-const READY_MS = 30_000;
 /** A writer waits for this time after each acknowledged write, in ms. */
 const WRITE_GAP_MS = 5;
 /** A contender asks for the lease again after this time, in ms. */
@@ -35,74 +30,10 @@ const POLL_MS = 50;
 /** A lease that no contender got in this time has no grant. The longest lease of a step is 15 s. */
 const LEASE_LIMIT_MS = 25_000;
 
-const reply = (value: unknown): void => void writeSync(1, `${JSON.stringify(value)}\n`);
-
-const run = (file: string, ...args: readonly string[]): { readonly status: number; readonly text: string } => {
-  const result = spawnSync(file, args, { encoding: "utf8" });
-  return { status: result.status ?? 1, text: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim() };
-};
-
-const must = (file: string, ...args: readonly string[]): string => {
-  const { status, text } = run(file, ...args);
-  if (status !== 0) throw new Error(`${file} ${args.join(" ")} gave status ${status}: ${text.slice(-600)}`);
-  return text;
-};
-
-/** The part of a client of `pg` that this program uses. The package has no types. */
-interface PgClient {
-  on(event: "error", listener: () => void): void;
-  connect(): Promise<void>;
-  query(text: string, values?: readonly unknown[]): Promise<{ readonly rowCount: number | null; readonly rows: readonly Readonly<Record<string, unknown>>[] }>;
-  end(): Promise<void>;
-}
-
-const pgClient = async (port: number): Promise<PgClient> => {
-  const specifier = "pg";
-  const { default: pg } = (await import(specifier)) as { readonly default: { readonly Client: new (options: object) => PgClient } };
-  const client = new pg.Client({ host: HOST, port, user: "postgres", database: "postgres", connectionTimeoutMillis: 2_000 });
-  // an end of the connection rejects the query in flight, and that is the signal of this program
-  client.on("error", () => {});
-  await client.connect();
-  return client;
-};
-
-const redisClient = async (port: number): Promise<Redis> => {
-  // no retry: a write with an error stops its writer, and no write goes out two times
-  const client = new Redis({ host: HOST, port, lazyConnect: true, retryStrategy: () => null, maxRetriesPerRequest: 0, connectTimeout: 2_000 });
-  client.on("error", () => {});
-  await client.connect();
-  await client.ping();
-  return client;
-};
-
-/** This function tries an operation again until it passes, or throws its last error at the limit. */
-const retry = async <T>(limitMs: number, operate: () => T | Promise<T>): Promise<T> => {
-  const end = performance.now() + limitMs;
-  for (;;) {
-    try {
-      return await operate();
-    } catch (error) {
-      if (performance.now() >= end) throw error;
-      await sleep(200);
-    }
-  }
-};
-
 const LEASE_SYSTEMS: readonly VmLeaseSystem[] = ["redis", "postgres", "etcd"];
 
 const boxOf = (subject: VmSubject): string => `faults-${subject.id}`;
 const leaseBoxOf = (system: VmLeaseSystem): string => `lease-${system}`;
-
-const start = (name: string, image: string, options: readonly string[], args: readonly string[]): string =>
-  must("docker", "run", "-d", "--name", name, "--network", "host", ...options, image, ...args);
-
-const removeBoxes = (names: readonly string[]): void => void run("docker", "rm", "-f", "-v", ...names);
-
-const pull = async (images: readonly string[]): Promise<void> => {
-  for (const image of images) {
-    if (run("docker", "image", "inspect", image).status !== 0) await retry(120_000, () => must("docker", "pull", "-q", image));
-  }
-};
 
 /** The writes of one server: a write that returns is acknowledged. */
 interface Store {
@@ -120,6 +51,23 @@ const storeOf = async (subject: VmSubject): Promise<Store> => {
       seqs: async () => (await client.keys("write:*")).map((key) => Number(key.slice("write:".length))),
     };
   }
+  if (subject.server === "etcd") {
+    const base = `http://${HOST}:${subject.port}`;
+    return {
+      write: (seq) => etcdPut(base, `write:${seq}`),
+      seqs: async () => (await etcdKeys(base, "write:")).map(Number),
+    };
+  }
+  if (subject.server === "mongodb") {
+    const client = await mongoClient(subject.port);
+    const writes = client.db("faults").collection<{ readonly _id: number }>("writes", { writeConcern: { w: 1, journal: subject.journal === true } });
+    return {
+      write: async (seq) => {
+        await writes.insertOne({ _id: seq });
+      },
+      seqs: async () => (await writes.find().toArray()).map((each) => each._id),
+    };
+  }
   const client = await pgClient(subject.port);
   return {
     write: async (seq) => {
@@ -129,30 +77,55 @@ const storeOf = async (subject: VmSubject): Promise<Store> => {
   };
 };
 
+/** The options of the container of a server: the folder of its files, and the settings of its image. */
+const optionsOf = (server: VmSubject["server"], files: string): readonly string[] => {
+  switch (server) {
+    case "redis":
+    case "etcd":
+      return ["-v", `${files}:/data`];
+    case "postgres":
+      return ["-e", "POSTGRES_HOST_AUTH_METHOD=trust", "-v", `${files}:/var/lib/postgresql/data`];
+    case "mongodb":
+      return ["-v", `${files}:/data/db`];
+  }
+};
+
+/** This function makes the first state of a server that has one, and its first reply shows that the server is up. */
+const prepare = async (subject: VmSubject): Promise<void> => {
+  switch (subject.server) {
+    case "redis":
+      return void (await redisClient(subject.port)).disconnect();
+    case "etcd":
+      return void (await etcdKeys(`http://${HOST}:${subject.port}`, "write:"));
+    case "postgres": {
+      const client = await pgClient(subject.port);
+      await client.query("CREATE TABLE IF NOT EXISTS writes (seq integer PRIMARY KEY)");
+      await client.query("CHECKPOINT");
+      return client.end();
+    }
+    case "mongodb": {
+      const client = await mongoClient(subject.port);
+      const names = await client.db("faults").listCollections({}, { nameOnly: true }).toArray();
+      if (names.length === 0) await client.db("faults").createCollection("writes");
+      await client.db("admin").command({ fsync: 1 });
+      return client.close();
+    }
+  }
+};
+
 /** This function starts each server on new files, and it puts the first state of each one on the disk. */
 const up = async (place: string): Promise<void> => {
   const folder = FOLDERS[place];
   if (folder === undefined) throw new Error(`no place ${place}`);
-  await pull([IMAGES.redis, IMAGES.postgres]);
+  await pull([...new Set(VM_SUBJECTS.map((subject) => IMAGES[subject.server]))]);
   removeBoxes([...VM_SUBJECTS.map(boxOf), ...LEASE_SYSTEMS.map(leaseBoxOf)]);
   for (const subject of VM_SUBJECTS) {
     const files = `${folder}/${subject.id}`;
     rmSync(files, { recursive: true, force: true });
     mkdirSync(files, { recursive: true });
-    const options = subject.server === "redis" ? ["-v", `${files}:/data`] : ["-e", "POSTGRES_HOST_AUTH_METHOD=trust", "-v", `${files}:/var/lib/postgresql/data`];
-    start(boxOf(subject), IMAGES[subject.server], options, subject.args);
+    start(boxOf(subject), IMAGES[subject.server], optionsOf(subject.server, files), subject.args);
   }
-  await Promise.all(
-    VM_SUBJECTS.map((subject) =>
-      retry(READY_MS, async () => {
-        if (subject.server === "redis") return void (await redisClient(subject.port)).disconnect();
-        const client = await pgClient(subject.port);
-        await client.query("CREATE TABLE IF NOT EXISTS writes (seq integer PRIMARY KEY)");
-        await client.query("CHECKPOINT");
-        await client.end();
-      }),
-    ),
-  );
+  await Promise.all(VM_SUBJECTS.map((subject) => retry(READY_MS, () => prepare(subject))));
   must("sync");
 };
 
@@ -243,7 +216,8 @@ const device = (): void => {
   const old = run("losetup", "--noheadings", "--output", "NAME", "--associated", DEVICE_FILE).text;
   if (old !== "") run("losetup", "--detach", old);
   rmSync(DEVICE_FILE, { force: true });
-  must("truncate", "--size", "2G", DEVICE_FILE);
+  // the file is sparse: the journals of MongoDB and etcd take the most of it
+  must("truncate", "--size", "6G", DEVICE_FILE);
   const loop = must("losetup", "--find", "--show", DEVICE_FILE);
   dmsetup("create", "--table", `0 ${must("blockdev", "--getsz", loop)} linear ${loop} 0`);
   must("mkfs.ext4", "-q", "-F", nodeOf());
@@ -265,11 +239,7 @@ const LEASE_PORTS: Readonly<Record<VmLeaseSystem, number>> = { redis: 6399, post
 /** This function gives one client of one system. Its result tells if the client got the lease of the key. */
 type Acquire = () => Promise<boolean>;
 
-const etcd = async (path: string, body: object): Promise<Readonly<Record<string, unknown>>> => {
-  const response = await fetch(`http://${HOST}:${LEASE_PORTS.etcd}/v3/${path}`, { method: "POST", body: JSON.stringify(body) });
-  if (!response.ok) throw new Error(`etcd gave ${response.status} for ${path}: ${await response.text()}`);
-  return (await response.json()) as Readonly<Record<string, unknown>>;
-};
+const ETCD = `http://${HOST}:${LEASE_PORTS.etcd}`;
 
 const clientOf = async (system: VmLeaseSystem, key: string, who: string, ttlMs: number): Promise<Acquire> => {
   if (system === "redis") {
@@ -287,16 +257,7 @@ const clientOf = async (system: VmLeaseSystem, key: string, who: string, ttlMs: 
         )
       ).rowCount === 1;
   }
-  const name = Buffer.from(key).toString("base64");
-  let lease: unknown;
-  return async () => {
-    lease ??= (await etcd("lease/grant", { TTL: String(ttlMs / 1000) }))["ID"];
-    const result = await etcd("kv/txn", {
-      compare: [{ key: name, target: "CREATE", result: "EQUAL", create_revision: "0" }],
-      success: [{ request_put: { key: name, value: Buffer.from(who).toString("base64"), lease } }],
-    });
-    return result["succeeded"] === true;
-  };
+  return etcdAcquire(ETCD, key, who, ttlMs);
 };
 
 const leases = async (): Promise<void> => {
@@ -304,8 +265,7 @@ const leases = async (): Promise<void> => {
   removeBoxes(LEASE_SYSTEMS.map(leaseBoxOf));
   start(leaseBoxOf("redis"), IMAGES.redis, [], ["redis-server", "--port", String(LEASE_PORTS.redis), "--save", ""]);
   start(leaseBoxOf("postgres"), IMAGES.postgres, ["-e", "POSTGRES_HOST_AUTH_METHOD=trust"], ["postgres", "-p", String(LEASE_PORTS.postgres)]);
-  const url = `http://${HOST}:${LEASE_PORTS.etcd}`;
-  start(leaseBoxOf("etcd"), IMAGES.etcd, [], ["/usr/local/bin/etcd", "--listen-client-urls", url, "--advertise-client-urls", url]);
+  start(leaseBoxOf("etcd"), IMAGES.etcd, [], ["/usr/local/bin/etcd", "--listen-client-urls", ETCD, "--advertise-client-urls", ETCD]);
   await Promise.all([
     retry(READY_MS, async () => (await redisClient(LEASE_PORTS.redis)).disconnect()),
     retry(READY_MS, async () => {
@@ -313,14 +273,9 @@ const leases = async (): Promise<void> => {
       await client.query("CREATE TABLE IF NOT EXISTS leases (name text PRIMARY KEY, holder text NOT NULL, until timestamptz NOT NULL)");
       await client.end();
     }),
-    retry(READY_MS, () => etcd("lease/grant", { TTL: "10" })),
+    retry(READY_MS, () => etcdCall(ETCD, "lease/grant", { TTL: "10" })),
   ]);
 };
-
-/** This function gives the wall clock less the monotonic clock, in ms. Only a step of the wall clock moves it. */
-const offsetMs = (): number => Date.now() - performance.now();
-
-const setClock = (wallMs: number): string => must("date", "--utc", "--set", `@${(wallMs / 1000).toFixed(6)}`);
 
 const step = async (stepMs: number): Promise<Omit<VmClockStep, "index">> => {
   const key = `step-${Date.now()}-${stepMs}`;

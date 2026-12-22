@@ -70,13 +70,20 @@ const GUEST_CASES: readonly VmCase[] = [
   powerOffCase("postgres-on", "PostgreSQL with synchronous_commit on loses no acknowledged write", "none"),
   // Redis asks for an fsync each second, and a slow fsync can hold the next write for one second more (aof.c of 7.4).
   powerOffCase("redis-everysec", "Redis with appendfsync everysec loses 2.5 s of writes or less", [0, 2_500]),
+  powerOffCase("etcd-fsync", "etcd loses no acknowledged write", "none"),
+  powerOffCase("mongodb-journal", "MongoDB with j: true loses no acknowledged write", "none"),
+  // The journal flusher of MongoDB writes each 100 ms (commitIntervalMs). The rest is the time of one flush on a busy disk.
+  powerOffCase("mongodb-async", "MongoDB with j: false loses 1 s of writes or less", [0, 1_000]),
   // The WAL writer flushes in three times wal_writer_delay or less: 600 ms. The rest is the margin of the runner.
   powerOffCase("postgres-async", "PostgreSQL with synchronous_commit off loses 1.5 s of writes or less", [0, 1_500]),
   // Linux writes a dirty page back after 30 s, and the writers write for 12 s. These cases show that the page cache was lost.
   powerOffCase("redis-no", "Redis with appendfsync no loses 5 s of writes or more", [5_000, 14_000]),
   powerOffCase("postgres-no-fsync", "PostgreSQL with fsync off loses 5 s of writes or more", [5_000, 14_000]),
+  powerOffCase("etcd-no-fsync", "etcd with --unsafe-no-fsync loses 5 s of writes or more", [5_000, 14_000]),
   fsyncCase("redis-always", "Redis with appendfsync always acknowledges no write after it, and loses none"),
   fsyncCase("postgres-on", "PostgreSQL with synchronous_commit on acknowledges no write after it, and loses none"),
+  fsyncCase("etcd-fsync", "etcd acknowledges no write after it, and loses none"),
+  fsyncCase("mongodb-journal", "MongoDB with j: true acknowledges no write after it, and loses none"),
   ...VM_CLOCK_STEPS.flatMap((stepMs) => (["redis", "postgres", "etcd"] as const).map((system) => leaseCase(system, stepMs))),
 ];
 
@@ -273,7 +280,7 @@ const cellRecordFixture = (name: string, run: Run, count = 11): VmCellRecord => 
 const BOOT: VmBoot = { format: VM_BOOT_FORMAT, ms: 7_000, kernel: PINNED };
 
 /** The losses of each server as the guest gives them, in ms before the power-off. */
-const LOST_MS: Readonly<Record<string, number>> = { "redis-always": 0, "postgres-on": 0, "redis-everysec": 640, "postgres-async": 210, "redis-no": 11_990, "postgres-no-fsync": 11_990 };
+const LOST_MS: Readonly<Record<string, number>> = { "redis-always": 0, "postgres-on": 0, "redis-everysec": 640, "postgres-async": 210, "redis-no": 11_990, "postgres-no-fsync": 11_990, "etcd-fsync": 0, "etcd-no-fsync": 11_990, "mongodb-journal": 0, "mongodb-async": 90 };
 const lossFixture = (subject: string, more: Partial<VmLoss> = {}): VmLoss => {
   const lostMs = LOST_MS[subject]!;
   return { subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: lostMs / 10, lostMs: lostMs === 0 ? null : lostMs, tail: true, repaired: false, error: null, ...more };
@@ -349,12 +356,15 @@ describe("the gate of the VM tier", () => {
   it("refuses a power-off, a failed fsync and a step of the clock that did nothing", () => {
     const problems = vmArmProblems({ ...armOf(), faults: NO_OP_FAULTS }, GUEST_CASES);
     const failed = GUEST_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
-    // a server that promises each write passes a power-off that did nothing: the two servers with no fsync show the power-off
+    // a server that promises each write passes a power-off that did nothing: the three servers with no fsync show the power-off
     expect(failed.filter((each) => each.kind === "loss").map((each) => `${each.fault} ${each.subject}`)).toEqual([
       "disk-lose-unsynced redis-no",
       "disk-lose-unsynced postgres-no-fsync",
+      "disk-lose-unsynced etcd-no-fsync",
       "disk-fsync-error redis-always",
       "disk-fsync-error postgres-on",
+      "disk-fsync-error etcd-fsync",
+      "disk-fsync-error mongodb-journal",
     ]);
     // each step that is not the control fails for the three systems, also for etcd
     expect(failed.filter((each) => each.kind === "lease").map((each) => `${each.stepMs} ${each.system}`)).toEqual(
@@ -372,6 +382,17 @@ describe("the gate of the VM tier", () => {
     expect(vmArmProblems(armWith({ lost: 1, lostMs: 3 }), GUEST_CASES)).toEqual([`${each.name}: the run 0 lost 1 of 1200 acknowledged writes`]);
     expect(vmArmProblems(armWith({ lost: 1_200, lostMs: 11_980, error: "no start" }), GUEST_CASES)).toEqual([`${each.name}: the run 0 lost 1200 of 1200 acknowledged writes: no start`]);
     expect(vmArmProblems(armWith({ acked: 0 }), GUEST_CASES)).toEqual([`${each.name}: the run 0 has 0 acknowledged writes, not 100 or more`]);
+  });
+
+  it("judges each server that promises each write in the two faults of the disk", () => {
+    const promised = ["redis-always", "postgres-on", "etcd-fsync", "mongodb-journal"];
+    for (const fault of ["disk-lose-unsynced", "disk-fsync-error"]) {
+      const none = GUEST_CASES.filter((each) => each.kind === "loss" && each.fault === fault && each.lostMs === "none");
+      expect(none.map((each) => (each.kind === "loss" ? each.subject : "")).sort()).toEqual([...promised].sort());
+    }
+    // each server has a case of the power-off, thus a new subject with no prediction fails here
+    const judged = GUEST_CASES.flatMap((each) => (each.kind === "loss" && each.fault === "disk-lose-unsynced" ? [each.subject] : []));
+    expect(judged.sort()).toEqual(VM_SUBJECTS.map(({ id }) => id).sort());
   });
 
   it("refuses faults with too few runs, and a lease with no second holder", () => {
