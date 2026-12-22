@@ -1107,6 +1107,30 @@ scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
 
+## ./handover (build/handover.d.ts): names
+
+type AloneMessage: build/handover/protocol.d.ts#AloneMessage
+type ConnectionTarget: build/handover/worker.d.ts#ConnectionTarget
+HANDOVER_KIND: build/handover/protocol.d.ts#HANDOVER_KIND
+HANDOVER_STOP: build/handover/protocol.d.ts#HANDOVER_STOP
+type HandoverMessage: build/handover/protocol.d.ts#HandoverMessage
+type HolderChannel: build/handover/worker.d.ts#HolderChannel
+type HolderEvent: build/handover/holder.d.ts#HolderEvent
+type PortHolder: build/handover/holder.d.ts#PortHolder
+type PortHolderOptions: build/handover/holder.d.ts#PortHolderOptions
+type ReadyMessage: build/handover/protocol.d.ts#ReadyMessage
+type SocketMessage: build/handover/protocol.d.ts#SocketMessage
+type StopMessage: build/handover/protocol.d.ts#StopMessage
+type SwapMessage: build/handover/protocol.d.ts#SwapMessage
+type SwapOutcome: build/handover/holder.d.ts#SwapOutcome
+type WorkerChannel: build/handover/holder.d.ts#WorkerChannel
+askSwap: build/handover/worker.d.ts#askSwap
+handoverReady: build/handover/worker.d.ts#handoverReady
+heldListen: build/handover/worker.d.ts#heldListen
+isHandoverMessage: build/handover/protocol.d.ts#isHandoverMessage
+portHolder: build/handover/holder.d.ts#portHolder
+whenAlone: build/handover/worker.d.ts#whenAlone
+
 ## Declarations
 
 ### build/backoff.d.ts#Backoff
@@ -1893,6 +1917,164 @@ export declare const GRPC_CLIENT_STARTING_POLL: Poll;
 
 ### build/grpc/starting.d.ts#GRPC_CLIENT_STARTING_WITHOUT_CALLS
 export declare const GRPC_CLIENT_STARTING_WITHOUT_CALLS: boolean;
+
+### build/handover/holder.d.ts#HolderEvent
+export type HolderEvent = {
+  readonly type: "listening";
+  readonly addresses: Readonly<Record<string, AddressInfo>>;
+} | {
+  readonly type: "started";
+  readonly pid: number | undefined;
+} | {
+  readonly type: "ready";
+  readonly pid: number | undefined;
+  readonly ms: number;
+} | {
+  readonly type: "swapped";
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly reason: string;
+  readonly ms: number;
+} | {
+  readonly type: "swap-failed";
+  readonly reason: string;
+  readonly problem: string;
+} | {
+  readonly type: "exit";
+  readonly pid: number | undefined;
+  readonly code: number | null;
+  readonly signal: string | null;
+  readonly expected: boolean;
+} | {
+  readonly type: "restart";
+  readonly attempt: number;
+  readonly delay: number;
+} | {
+  readonly type: "ended";
+  readonly pid: number | undefined;
+  readonly why: "not ready" | "no exit after stop";
+} | {
+  readonly type: "queue-full";
+  readonly listener: string;
+};
+
+### build/handover/holder.d.ts#PortHolder
+export interface PortHolder {
+  start(): Promise<void>;
+  swap(reason?: string): Promise<SwapOutcome>;
+  stop(): Promise<void>;
+  readonly live: number | undefined;
+  readonly waiting: number;
+  addresses(): Readonly<Record<string, AddressInfo>>;
+}
+
+### build/handover/holder.d.ts#PortHolderOptions
+export interface PortHolderOptions {
+  readonly listeners: Readonly<Record<string, ListenOptions>>;
+  readonly spawn: () => WorkerChannel;
+  readonly readyWithin: number;
+  readonly stopWithin: number;
+  readonly queueLimit?: number | undefined;
+  readonly restart?: Backoff | undefined;
+  readonly clock?: Clock | undefined;
+  readonly onEvent?: ((event: HolderEvent) => void) | undefined;
+}
+
+### build/handover/holder.d.ts#SwapOutcome
+export type SwapOutcome = {
+  readonly swapped: true;
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly ms: number;
+} | {
+  readonly swapped: false;
+  readonly problem: string;
+};
+
+### build/handover/holder.d.ts#WorkerChannel
+export interface WorkerChannel {
+  readonly pid?: number | undefined;
+  send(message: HandoverMessage, handle?: Socket, callback?: (error: Error | null) => void): boolean;
+  on(event: "message", listener: (message: unknown) => void): unknown;
+  on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
+  kill(): boolean;
+}
+
+### build/handover/holder.d.ts#portHolder
+export declare const portHolder: (options: PortHolderOptions) => PortHolder;
+
+### build/handover/protocol.d.ts#AloneMessage
+export interface AloneMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "alone";
+}
+
+### build/handover/protocol.d.ts#HANDOVER_KIND
+export declare const HANDOVER_KIND = "service-handover";
+
+### build/handover/protocol.d.ts#HANDOVER_STOP
+export declare const HANDOVER_STOP: {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+};
+
+### build/handover/protocol.d.ts#HandoverMessage
+export type HandoverMessage = SocketMessage | ReadyMessage | StopMessage | AloneMessage | SwapMessage;
+
+### build/handover/protocol.d.ts#ReadyMessage
+export interface ReadyMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "ready";
+}
+
+### build/handover/protocol.d.ts#SocketMessage
+export interface SocketMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "socket";
+  readonly listener: string;
+}
+
+### build/handover/protocol.d.ts#StopMessage
+export interface StopMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+}
+
+### build/handover/protocol.d.ts#SwapMessage
+export interface SwapMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "swap";
+  readonly reason?: string | undefined;
+}
+
+### build/handover/protocol.d.ts#isHandoverMessage
+export declare const isHandoverMessage: (value: unknown) => value is HandoverMessage;
+
+### build/handover/worker.d.ts#ConnectionTarget
+export interface ConnectionTarget {
+  emit(event: "connection", socket: Socket): boolean;
+  emit(event: "listening"): boolean;
+  once(event: "close", listener: () => void): unknown;
+}
+
+### build/handover/worker.d.ts#HolderChannel
+export interface HolderChannel {
+  send?: ((message: unknown) => boolean) | undefined;
+  on(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+  off(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+}
+
+### build/handover/worker.d.ts#askSwap
+export declare const askSwap: (reason: string, channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#handoverReady
+export declare const handoverReady: (channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#heldListen
+export declare const heldListen: (name: string, channel?: HolderChannel) => ((server: ConnectionTarget) => void);
+
+### build/handover/worker.d.ts#whenAlone
+export declare const whenAlone: (channel?: HolderChannel) => Promise<void>;
 
 ### build/health.d.ts#CheckVerdict
 export interface CheckVerdict {
@@ -3058,6 +3240,7 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   readonly onError?: ((error: unknown, req: IncomingMessage) => void) | undefined;
   readonly callContext?: CallContext | undefined;
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  readonly handover?: boolean | undefined;
 }
 
 ### build/http/transport.d.ts#MountContext
