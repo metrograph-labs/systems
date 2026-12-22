@@ -85,6 +85,7 @@ FABRIC_STREAM_INTERVAL_MS: build/index.d.ts#FABRIC_STREAM_INTERVAL_MS
 FABRIC_STREAM_PORT: build/index.d.ts#FABRIC_STREAM_PORT
 FABRIC_STREAM_SCRIPT: build/index.d.ts#FABRIC_STREAM_SCRIPT
 FABRIC_TARGET: build/index.d.ts#FABRIC_TARGET
+FABRIC_TIER_BFD_TIMERS: build/index.d.ts#FABRIC_TIER_BFD_TIMERS
 FABRIC_TIER_FAULTS: build/index.d.ts#FABRIC_TIER_FAULTS
 FABRIC_TIER_TIMERS: build/index.d.ts#FABRIC_TIER_TIMERS
 FRR_IMAGE: build/index.d.ts#FRR_IMAGE
@@ -105,6 +106,8 @@ type FabricRecord: build/index.d.ts#FabricRecord
 type FabricRouteRecord: build/index.d.ts#FabricRouteRecord
 type FabricStamp: build/index.d.ts#FabricStamp
 type FabricStreamRecord: build/index.d.ts#FabricStreamRecord
+type FabricTcpError: build/index.d.ts#FabricTcpError
+type FabricTcpRecord: build/index.d.ts#FabricTcpRecord
 type FabricTierLab: build/index.d.ts#FabricTierLab
 type Fault: build/cell.chunk.d.ts#Fault
 type FaultOptions: build/index.d.ts#FaultOptions
@@ -376,6 +379,7 @@ deadlineOf: build/index.d.ts#deadlineOf
 delayVoids: build/index.d.ts#delayVoids
 deliveryFinding: build/index.d.ts#deliveryFinding
 deliveryOf: build/index.d.ts#deliveryOf
+detectorOrderProblems: build/index.d.ts#detectorOrderProblems
 deviceOf: build/index.d.ts#deviceOf
 diskLayerCommand: build/index.d.ts#diskLayerCommand
 diskRecordProblems: build/index.d.ts#diskRecordProblems
@@ -569,6 +573,8 @@ substrateOf: build/index.d.ts#substrateOf
 substrateOn: build/index.d.ts#substrateOn
 targetImageOf: build/index.d.ts#targetImageOf
 targetSourceOf: build/index.d.ts#targetSourceOf
+tcpErrorOf: build/index.d.ts#tcpErrorOf
+tcpRecoveryLimit: build/index.d.ts#tcpRecoveryLimit
 templated: build/index.d.ts#templated
 toolJsonOf: build/index.d.ts#toolJsonOf
 topicOf: build/index.d.ts#topicOf
@@ -2175,6 +2181,9 @@ export declare const FABRIC_STREAM_SCRIPT: string;
 ### build/index.d.ts#FABRIC_TARGET
 export declare const FABRIC_TARGET = "10.2.0.2";
 
+### build/index.d.ts#FABRIC_TIER_BFD_TIMERS
+export declare const FABRIC_TIER_BFD_TIMERS: Fabric;
+
 ### build/index.d.ts#FABRIC_TIER_FAULTS
 export declare const FABRIC_TIER_FAULTS: readonly FabricFaultKind[];
 
@@ -2245,6 +2254,7 @@ interface FabricLab {
 ### build/index.d.ts#FabricLabOptions
 interface FabricLabOptions {
   readonly code: RecordCode;
+  readonly timers?: Fabric;
 }
 
 ### build/index.d.ts#FabricLeafRecord
@@ -2295,11 +2305,15 @@ interface FabricRecord {
     readonly image: string;
     readonly port: number;
   };
+  readonly tcp: FabricTcpRecord;
   readonly containerlab: string;
   readonly timers: {
     readonly keepaliveS: number;
     readonly holdS: number;
-    readonly bfd: null;
+    readonly bfd: {
+      readonly intervalMs: number;
+      readonly multiplier: number;
+    } | null;
   };
   readonly window: number;
   readonly injector: {
@@ -2345,10 +2359,26 @@ interface FabricStreamRecord {
   readonly gaps: readonly FabricGap[];
 }
 
+### build/index.d.ts#FabricTcpError
+interface FabricTcpError {
+  readonly errno: string;
+  readonly t: number;
+}
+
+### build/index.d.ts#FabricTcpRecord
+interface FabricTcpRecord {
+  readonly echoes: number;
+  readonly recovered: number | null;
+  readonly error: string | null;
+}
+
 ### build/index.d.ts#FabricTierLab
 interface FabricTierLab {
   readonly fabric: FabricLab;
   readonly arrivals: readonly FabricArrival[];
+  readonly echoes: readonly FabricArrival[];
+  readonly tcpErrors: readonly FabricTcpError[];
+  readonly timers: Fabric;
   readonly image: FabricImage;
   readonly code: RecordCode;
   readonly substrate: Substrate;
@@ -3496,7 +3526,7 @@ interface Writes {
 export declare const amqpClientImage: () => Promise<string>;
 
 ### build/index.d.ts#arrivalOf
-export declare const arrivalOf: (line: string) => FabricArrival | null;
+export declare const arrivalOf: (line: string, event?: "got" | "echo") => FabricArrival | null;
 
 ### build/index.d.ts#basesOf
 export declare const basesOf: (dockerfile: string) => string[];
@@ -3592,6 +3622,9 @@ export declare const deliveryFinding: (prediction: DeliveryPrediction, stream: D
 
 ### build/index.d.ts#deliveryOf
 export declare const deliveryOf: (run: Run, stream: DeliveryStream) => DeliveryReading;
+
+### build/index.d.ts#detectorOrderProblems
+export declare const detectorOrderProblems: (bgp: FabricRecord, bfd: FabricRecord) => string[];
 
 ### build/index.d.ts#deviceOf
 export declare const deviceOf: (route: string) => string;
@@ -4183,6 +4216,12 @@ export declare const targetImageOf: (target: Target) => Promise<string>;
 
 ### build/index.d.ts#targetSourceOf
 export declare const targetSourceOf: (target: Target) => string | ImageSource;
+
+### build/index.d.ts#tcpErrorOf
+export declare const tcpErrorOf: (line: string) => FabricTcpError | null;
+
+### build/index.d.ts#tcpRecoveryLimit
+export declare const tcpRecoveryLimit: (moved: number) => number;
 
 ### build/index.d.ts#templated
 export declare const templated: (content: string, next: string) => string;

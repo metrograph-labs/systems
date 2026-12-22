@@ -254,6 +254,8 @@ export type {
   FabricRouteRecord,
   FabricStamp,
   FabricStreamRecord,
+  FabricTcpError,
+  FabricTcpRecord,
   FabricTierLab,
 } from "./fabric-tier.ts";
 export {
@@ -263,14 +265,18 @@ export {
   FABRIC_STREAM_INTERVAL_MS,
   FABRIC_STREAM_PORT,
   FABRIC_STREAM_SCRIPT,
+  FABRIC_TIER_BFD_TIMERS,
   FABRIC_TIER_FAULTS,
   FABRIC_TIER_TIMERS,
   arrivalOf,
+  detectorOrderProblems,
   fabricFaultProblems,
   fabricRecordProblems,
   fabricStreamOf,
   openFabricLab,
   runFabricFault,
+  tcpErrorOf,
+  tcpRecoveryLimit,
 } from "./fabric-tier.ts";
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind } from "./vm-tier.ts";
 export { CELL_RECORD_FORMAT, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
