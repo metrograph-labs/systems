@@ -640,7 +640,9 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
       void: "the prober wrote no clock line after the run, so nothing says what it dropped",
     };
   if (run.lost > 0) return { ...base, ...nothing, void: `the prober dropped ${run.lost} records` };
-  if (cookie === undefined)
+  // a cell with no prober has no socket in the kernel records: the lines of its client give its load
+  const unwatched = cell.prober === false;
+  if (cookie === undefined && !unwatched)
     return { ...base, ...nothing, void: "the prober saw nothing of this connection" };
   let voided: string | null = null;
   if (run.fault !== null) {
@@ -841,10 +843,14 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
       samples,
       ...(load === undefined ? {} : { load }),
       ...(estimate === undefined ? {} : { estimate }),
-      reordering: reorderingOf(
-        socket.filter((record) => record.mono > request.t),
-        peerRecords.filter((record) => record.mono > request.t),
-      ),
+      ...(unwatched
+        ? {}
+        : {
+            reordering: reorderingOf(
+              socket.filter((record) => record.mono > request.t),
+              peerRecords.filter((record) => record.mono > request.t),
+            ),
+          }),
       ...crossings,
       void: voided,
     };

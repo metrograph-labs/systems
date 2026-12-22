@@ -365,6 +365,12 @@ export interface Sibling {
   exec(argv: readonly string[]): Promise<string>;
 }
 
+/** These are the options of a lab (`openLab`). */
+export interface LabOptions {
+  /** With `false`, the lab starts no prober, and `Lab.kernel` stays empty. */
+  readonly prober?: false;
+}
+
 /** A lab is one environment: the target, the client, the hops of a topology, the injectors and the prober. */
 export interface Lab {
   /** This address is the address of the target on its own network. */
@@ -501,6 +507,7 @@ export interface Lab {
   /**
    * This method waits for the next clock line of the prober, which gives the count of lost
    * records. It gives null when no clock line comes in 5 s, because then nothing tells the count.
+   * A lab with no prober lost no record, thus it gives 0 at once.
    */
   settle(): Promise<number | null>;
   manifest(
@@ -809,7 +816,7 @@ export const deviceOf = (route: string): string => {
  *   starts. A hop can connect to the target at its start, as a service to its replica set. Then it
  *   sees the target in the state that the cell needs.
  * - the prober, a privileged container that loads the kernel program and watches the namespace of
- *   the client, of the target and of each hop.
+ *   the client, of the target and of each hop. With the option `prober: false`, the lab has none.
  *
  * The client of each run is its own container in the namespace of the client. It is the TCP
  * client of the harness, a driver from its own image (ioredis on Node), or an image that the
@@ -824,6 +831,7 @@ export const openLab = async (
   kind: Client | ClientImage = "tcp",
   topology?: Topology,
   setup: ReadonlyArray<readonly string[]> = [],
+  options: LabOptions = {},
 ): Promise<Lab> => {
   const image = await harnessImage();
   const { clientImage, command, clientKind, capabilities, source } = await clientOf(kind);
@@ -1076,20 +1084,22 @@ export const openLab = async (
         : { hops: Object.fromEntries(inChain.map((hop) => [hop.hop.name, hop.netns])) }),
     };
     const records = lines<KernelRecord>();
-    const prober = await new GenericContainer(image)
-      .withPrivilegedMode()
-      .withNetworkMode("none")
-      .withCommand([
-        "/opt/harness/prober",
-        String(netns.client),
-        String(netns.target),
-        ...inChain.map((hop) => String(hop.netns)),
-      ])
-      .withLogConsumer(records.consume)
-      .start();
-    opened.push(prober);
-    const begun = await records.until(["begin", "fail"], 30_000, "prober");
-    if (begun.ev === "fail") throw new Error(`the prober failed: ${String(begun["why"])}`);
+    if (options.prober !== false) {
+      const prober = await new GenericContainer(image)
+        .withPrivilegedMode()
+        .withNetworkMode("none")
+        .withCommand([
+          "/opt/harness/prober",
+          String(netns.client),
+          String(netns.target),
+          ...inChain.map((hop) => String(hop.netns)),
+        ])
+        .withLogConsumer(records.consume)
+        .start();
+      opened.push(prober);
+      const begun = await records.until(["begin", "fail"], 30_000, "prober");
+      if (begun.ev === "fail") throw new Error(`the prober failed: ${String(begun["why"])}`);
+    }
     const first = endpointAfter(hops, 0);
     const targetIp = fabric !== undefined ? FABRIC_TARGET : first === hops.length + 1 ? serverIp : inChain[first - 1]!.ip.client;
     const targetPort = first === hops.length + 1 ? target.port : (inChain[first - 1]!.hop as ProxyHop).port;
@@ -1451,6 +1461,7 @@ export const openLab = async (
         return reader;
       },
       async settle() {
+        if (options.prober === false) return 0;
         // the prober drains its ring each 20 ms, and it writes a clock line each second
         const after = records.seen.length;
         const clock = await new Promise<KernelRecord | null>((resolve) => {

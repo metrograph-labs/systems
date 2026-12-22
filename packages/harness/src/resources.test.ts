@@ -616,7 +616,7 @@ describe.skipIf(!RUN)("the resources of real containers (HARNESS_RESOURCES=1)", 
     }
   }, 900_000);
 
-  it("keeps the readings of the target in each run of a cell, around the schedule of its client", async () => {
+  it.each([undefined, false] as const)("keeps the readings of the target in each run of a cell, around the schedule of its client (prober: %s)", async (prober) => {
     // the target has CPU 0. The client and the reader have the last CPU, by the limits of the cell.
     const other = String(availableParallelism() - 1);
     const target: Target = {
@@ -648,12 +648,13 @@ describe.skipIf(!RUN)("the resources of real containers (HARNESS_RESOURCES=1)", 
       concurrency: 1,
       clientLimits: { cpuset: other },
       resources: { period: { value: 250, unit: "ms" }, cpuset: other },
+      ...(prober === undefined ? {} : { prober }),
     };
     const result = await runCell(cell);
     const runs = [...result.warmups, ...result.runs];
     if (OUT !== undefined) {
       mkdirSync(OUT, { recursive: true });
-      writeFileSync(join(OUT, "cell.json"), `${JSON.stringify({ runs: runs.map(({ events, resources, server }) => ({ events, resources, server })) }, null, 2)}\n`);
+      writeFileSync(join(OUT, prober === undefined ? "cell.json" : "cell-no-prober.json"), `${JSON.stringify({ runs: runs.map(({ events, resources, server }) => ({ events, resources, server })) }, null, 2)}\n`);
     }
     // a warm-up and the two counted runs, each with its readings
     expect(result.warmups).toHaveLength(1);
@@ -661,6 +662,9 @@ describe.skipIf(!RUN)("the resources of real containers (HARNESS_RESOURCES=1)", 
     for (const run of runs) {
       const readings = run.resources;
       if (readings === undefined) throw new Error(`run ${run.index} has no readings`);
+      // with no prober, a run keeps no record of the kernel, and it lost none
+      expect(run.kernel.length > 0).toBe(prober === undefined);
+      expect(run.lost).toBe(0);
       const scheduled = run.events.find((event) => event.ev === "scheduled")?.t ?? Number.NaN;
       const done = run.events.find((event) => event.ev === "done")?.t ?? Number.NaN;
       const replies = run.events.filter((event) => event.ev === "replied" && event["status"] === 200).length;
@@ -677,6 +681,11 @@ describe.skipIf(!RUN)("the resources of real containers (HARNESS_RESOURCES=1)", 
       expect(change.network?.tx.bytes ?? Number.NaN).toBeLessThanOrEqual(1.08 * 16 * BODY);
       expect(valueIn(change.cpu?.total ?? { value: 0, unit: "s" }, "s")).toBeGreaterThan(0);
     }
+    // each counted run has its load: 16 arrivals, each with its reply
+    expect(result.measured.map((each) => [each.void, each.load?.latency.length])).toEqual([
+      [null, 16],
+      [null, 16],
+    ]);
     // the readings of two runs do not overlap: the second run starts after the first one ended
     const [first, second] = result.runs;
     expect(second?.resources?.start.t0 ?? 0).toBeGreaterThan(first?.resources?.end.t1 ?? Number.NaN);

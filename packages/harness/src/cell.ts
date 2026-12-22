@@ -1773,6 +1773,17 @@ export interface Cell {
    */
   readonly concurrency?: number;
   /**
+   * With `false`, the environments of the cell start no prober, and each run keeps no record of the
+   * kernel (`Run.kernel` is empty). The records grow with each arrival, and they are most of the raw
+   * result of a load cell. The prober also uses CPU time of the host for each segment.
+   *
+   * - Only a load cell can have it: a schedule with no fault, no topology and no detection
+   *   (`environmentProblems`). The measure of such a cell reads the lines of its client.
+   * - A measure that comes from the kernel has no read: `rtt` is null, and `reordering` is absent. The
+   *   counts `probes`, `retransmissions` and `acks` are 0, because nothing counts them.
+   */
+  readonly prober?: false;
+  /**
    * This time is δ_abs of the environment of the cell: the noise of the pipeline. Each band includes
    * it, and a timer must be at least that late to make a run void. Stage 0 measures it in each
    * environment. Without it, the cell gets `NOISE`, the δ_abs of the first environment (4 ms).
@@ -1800,12 +1811,31 @@ export type FaultPlace = "target" | "client" | HopPlace | GroupPlace;
 export const isHopPlace = (place: FaultPlace | undefined): place is HopPlace =>
   typeof place === "object" && "hop" in place;
 
+/** This function gives each part of a cell that needs the records of the kernel. A load cell with no fault has none. */
+const kernelReads = (cell: Cell): string[] => {
+  const { prediction } = cell;
+  const reads: ReadonlyArray<readonly [string, boolean]> = [
+    [`the probe mode ${cell.probe.mode}`, cell.probe.mode !== "schedule"],
+    [`the fault ${cell.fault}`, cell.fault !== "none"],
+    ["a prediction of a detection", prediction.detects !== null],
+    ["a reference of a time (from)", prediction.detects === null && prediction.from !== undefined],
+    ["an end of the connection (ends)", prediction.detects === null && prediction.ends !== undefined],
+    ["a reconnect", prediction.detects === null && prediction.reconnects !== undefined],
+    ["an observer that is not the client", cell.observer !== undefined && cell.observer !== "client"],
+    ["a topology", cell.topology !== undefined],
+    ["a calibration", cell.calibrates !== undefined],
+    ["a group of members", [cell.group, cell.replicaSet, cell.cluster, cell.kafka, cell.pair].some((each) => each !== undefined)],
+  ];
+  return reads.flatMap(([read, needs]) => (needs ? [read] : []));
+};
+
 /**
  * This function gives each problem of the environments of a cell. An empty list means that the
  * environments of the cell can operate. A value of the host is the same for each environment of the
  * host. Thus a cell with sysctls of the host operates one environment at a time. Otherwise, a lab
  * reads the value of a different lab as its value before, and the restore does not give back the host.
- * A bad value of the connections of a load stream is also a problem, before a lab opens.
+ * A bad value of the connections of a load stream is also a problem, before a lab opens. So is a cell with
+ * no prober (`Cell.prober`) whose measure reads the records of the kernel.
  */
 export const environmentProblems = (cell: Cell): string[] => [
   ...((cell.hostSysctls?.length ?? 0) > 0 && (cell.concurrency ?? 1) > 1
@@ -1816,6 +1846,7 @@ export const environmentProblems = (cell: Cell): string[] => [
   ...(cell.probe.streams ?? []).flatMap((stream) =>
     stream.connections === undefined ? [] : connectionsProblems(stream.connections).map((problem) => `${cell.name}: the stream ${stream.key}: ${problem}`),
   ),
+  ...(cell.prober === false ? kernelReads(cell).map((read) => `${cell.name}: a cell with no prober cannot have ${read}: its measure reads the records of the kernel`) : []),
 ];
 
 /**
