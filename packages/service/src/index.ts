@@ -27,6 +27,8 @@ export type {
   Transport,
 } from "./description.ts";
 export { FORMAT } from "./description.ts";
+export type { EdgeKind, NodeDependencies, NodeEdge, NodeReference, ServiceGraph, ServiceNode, V1NodeType } from "./graph.ts";
+export { EDGE_KINDS, GRAPH_FORMAT, V1_NODE_TYPES, descriptionOf, edgesOf, graphOf, nodeId } from "./graph.ts";
 export type { Idempotency, Operation } from "./operation.ts";
 export { mayReissue } from "./operation.ts";
 export type { ControllerBuilder, ServiceBuilder } from "./builder.ts";

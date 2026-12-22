@@ -54,6 +54,7 @@
     "./loop": "./src/loop.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
+    "./graph": "./src/graph.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -252,6 +253,10 @@
       "./authority": {
         "types": "./build/authority.d.ts",
         "default": "./build/authority.js"
+      },
+      "./graph": {
+        "types": "./build/graph.d.ts",
+        "default": "./build/graph.js"
       },
       "./package.json": "./package.json"
     }

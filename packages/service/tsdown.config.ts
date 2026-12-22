@@ -12,7 +12,7 @@ export default defineConfig({
   // only when it connects, the gRPC client, which loads @grpc/grpc-js only when it connects, the timers without node: or zod, the channels on the clock, which load only collections, the slices of long work, which load only the clock,
   // the edge of a service in Node (node:http and node:net only), the files of a folder for that edge (node:fs, node:path and files), the keyed limiter, which loads only quantity,
   // the drain rules as data, which load no module, the host of a program in Node, which uses only node: built-ins, the trace ids, which load only @opentelemetry/api and the context entry of otel-ts, the scopes, which load only the clock, the loop core, which loads only quantity and the clock, the handover of ports, which loads only node:net and the clock,
-  // and the arbiter of a lease, which loads only the clock
+  // the arbiter of a lease, which loads only the clock, and the service as a graph, which loads no other package
   entry: [
     "src/index.ts",
     "src/testing.ts",
@@ -38,6 +38,7 @@ export default defineConfig({
     "src/loop.ts",
     "src/handover.ts",
     "src/authority.ts",
+    "src/graph.ts",
   ],
   // Each module of src/ is a file of build/. A bundle of a caller then drops each module that it
   // does not import. A shared chunk joins modules into one file, and the bundle keeps all of it.

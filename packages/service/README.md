@@ -183,6 +183,28 @@ const life = await svc.run(); // only the entry calls run(), and the process exi
 
 The requirements that the lifecycle follows are in [the requirements of S6](https://github.com/metrograph-labs/systems/blob/main/docs/S6.md).
 
+## The service as a graph
+
+`svc.graph()` gives the same service as a list of nodes. The format is `mark1russell7.service/2`. A node has an id, a type and its dependencies. Each other field is the config of its type. A dependency, a server, a consumer, a worker, a controller, a check and a limiter are all nodes. The policies, the couplings and the shutdown belong to the whole process, thus they stay beside the nodes.
+
+```ts
+import { descriptionOf, edgesOf, graphOf } from "@mark1russell7/service/graph";
+
+const graph = svc.graph(); // the same as graphOf(svc.describe())
+graph.nodes[0]; // { id: "dependency/weather", type: "dependency", name: "weather", system: null, knobs, operations }
+graph.nodes[2]; // { id: "controller/forecast", type: "controller", dependencies: ["dependency/weather"], name, routes }
+edgesOf(graph.nodes[2]); // [{ slot: null, ref: "dependency/weather", edge: "hard" }]
+descriptionOf(graph); // the description again, with no change
+```
+
+- **The dependencies of a node.** They are a list, or a map of named slots. An id alone is a `hard` edge, and `{ ref, edge }` gives another kind. `edgesOf(node)` gives one form for the two.
+- **The three kinds of an edge.** A `hard` edge orders the start and gates the readiness. A `soft` edge orders the start, but it does not gate the readiness. A cache is an example. An `after` edge only orders the start.
+- **The edges of a description.** A controller has a `hard` edge to each dependency that it uses. A check has a `soft` edge to the dependency that it examines, in the slot `examines`. A limiter with a shared store has a `soft` edge in the slot `store`. The converter adds no other edge.
+- **The way back.** The format v1 has fewer forms than a graph. Thus `descriptionOf` refuses a graph with a part that v1 has no place for, and its error names each such part. An empty list of limiters comes back as no list.
+- **What it does not do.** The runtime still reads the description, and the edges of a graph do not change the start or the stop. `descriptionOf` does not examine the values of the fields.
+
+The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
+
 ## Workers and queues
 
 `workerLoop(knobs, options)` makes a worker from a loop, and `queueDrain(knobs, options)` makes a consumer from a queue. Each one is a `TransportImpl`, with no defaults. Give `loop.knobs` to `svc.worker(name, knobs, impl)`, and `drain.knobs` to `svc.consumer(…)`. Thus the declaration and the law read the same knobs.
@@ -1320,6 +1342,7 @@ for await (const event of stream) {
 - **The gRPC client.** These tests use a fake channel and a fake clock. They cover the declaration, the outcome of each status code, the methods that the client sends again or not, the keepalive and the IDLE channel. They also cover a GOAWAY, the close, the checks and the manifestations. Seven scenarios replay against the document of the client. One test sends calls through grpc-js to a server of the loopback.
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
+- **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.
 - **The loops on the core (SYS-138).** Law 8 compared the heartbeat, the watchdog, the ticker, the poller and the worker loop on the core with their old code. The old code and law 8 went in one pull request for each loop. Three tests hold the grid of the heartbeat, the watchdog and the poller after a block. Law 9 holds the spans on the schedule of a loop. A latch trips and recovers inside them for each seed, and a second test reaches each end of each span.

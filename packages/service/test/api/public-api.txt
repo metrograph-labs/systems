@@ -40,9 +40,11 @@ type DelayBand: build/backoff.d.ts#DelayBand
 type Dependency: build/description.d.ts#Dependency
 type DependencyHandle: build/lifecycle.d.ts#DependencyHandle
 type DurationHistogram: build/metrics.d.ts#DurationHistogram
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
 EPISODES_KEPT: build/metrics.d.ts#EPISODES_KEPT
 EXIT_MACHINE: build/machines.d.ts#EXIT_MACHINE
 EXIT_SIGNALS: build/process.d.ts#EXIT_SIGNALS
+type EdgeKind: build/graph.d.ts#EdgeKind
 type EmbeddedProcess: build/process.d.ts#EmbeddedProcess
 type Episode: build/metrics.d.ts#Episode
 type Epochs: build/lint.d.ts#Epochs
@@ -54,6 +56,7 @@ FORMAT: build/description.d.ts#FORMAT
 type FailsBy: build/timing.d.ts#FailsBy
 type Finding: build/lint.d.ts#Finding
 GATE_MACHINE: build/machines.d.ts#GATE_MACHINE
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
 type Gate: build/description.d.ts#Gate
 type Health: build/health.d.ts#Health
 type HealthMetrics: build/metrics.d.ts#HealthMetrics
@@ -110,6 +113,9 @@ type MemoryStore: build/limiter/store.d.ts#MemoryStore
 type MessageShape: build/process.d.ts#MessageShape
 type MessageTrigger: build/description.d.ts#MessageTrigger
 NAME_RULE: build/lint.d.ts#NAME_RULE
+type NodeDependencies: build/graph.d.ts#NodeDependencies
+type NodeEdge: build/graph.d.ts#NodeEdge
+type NodeReference: build/graph.d.ts#NodeReference
 O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
@@ -193,6 +199,8 @@ type ScopeKind: build/scope.d.ts#ScopeKind
 type ScopedChange: build/lint.d.ts#ScopedChange
 type ServiceBuilder: build/builder.d.ts#ServiceBuilder
 type ServiceDescription: build/description.d.ts#ServiceDescription
+type ServiceGraph: build/graph.d.ts#ServiceGraph
+type ServiceNode: build/graph.d.ts#ServiceNode
 type ShutdownOptions: build/lifecycle.d.ts#ShutdownOptions
 type Side: build/law.d.ts#Side
 type SlidingWindow: build/limiter/policy.d.ts#SlidingWindow
@@ -224,6 +232,8 @@ UNIT_BOUND_RULE: build/lint.d.ts#UNIT_BOUND_RULE
 type UncaughtOptions: build/lifecycle.d.ts#UncaughtOptions
 type UncaughtOrigin: build/process.d.ts#UncaughtOrigin
 type UnitRequest: build/units.d.ts#UnitRequest
+type V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
 type Verdict: build/law.d.ts#Verdict
 WATCHDOG_MACHINE: build/machines.d.ts#WATCHDOG_MACHINE
 WINDOW_MACHINE: build/machines.d.ts#WINDOW_MACHINE
@@ -249,14 +259,17 @@ consoleLogger: build/logger.d.ts#consoleLogger
 cooperativeAbortAt: build/lifecycle.d.ts#cooperativeAbortAt
 daemon: build/profiles.d.ts#daemon
 decide: build/limiter/policy.d.ts#decide
+descriptionOf: build/graph.d.ts#descriptionOf
 detectionTime: build/heartbeat.d.ts#detectionTime
 doublingBackoff: build/backoff.d.ts#doublingBackoff
 drainMachine: build/machines.d.ts#drainMachine
+edgesOf: build/graph.d.ts#edgesOf
 embeddedProcess: build/process.d.ts#embeddedProcess
 ephemeral: build/profiles.d.ts#ephemeral
 evaluate: build/law.d.ts#evaluate
 failSpan: build/timing.d.ts#failSpan
 freeAt: build/limiter/policy.d.ts#freeAt
+graphOf: build/graph.d.ts#graphOf
 heartbeat: build/heartbeat.d.ts#heartbeat
 heartbeatDetection: build/timing.d.ts#heartbeatDetection
 idleSpan: build/limiter/policy.d.ts#idleSpan
@@ -280,6 +293,7 @@ matchesMessage: build/process.d.ts#matchesMessage
 mayReissue: build/operation.d.ts#mayReissue
 memoryQuotaStore: build/limiter/quota.d.ts#memoryQuotaStore
 memoryStore: build/limiter/store.d.ts#memoryStore
+nodeId: build/graph.d.ts#nodeId
 nodeProcess: build/process.d.ts#nodeProcess
 overCapacity: build/limiter/policy.d.ts#overCapacity
 platformClock: @mark1russell7/algebra/clock#platformClock (external)
@@ -1199,6 +1213,23 @@ totalOf: build/authority.d.ts#totalOf
 walkLeases: build/authority.d.ts#walkLeases
 writerInstance: build/authority.d.ts#writerInstance
 
+## ./graph (build/graph.d.ts): names
+
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
+EdgeKind: build/graph.d.ts#EdgeKind
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
+NodeDependencies: build/graph.d.ts#NodeDependencies
+NodeEdge: build/graph.d.ts#NodeEdge
+NodeReference: build/graph.d.ts#NodeReference
+ServiceGraph: build/graph.d.ts#ServiceGraph
+ServiceNode: build/graph.d.ts#ServiceNode
+V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
+descriptionOf: build/graph.d.ts#descriptionOf
+edgesOf: build/graph.d.ts#edgesOf
+graphOf: build/graph.d.ts#graphOf
+nodeId: build/graph.d.ts#nodeId
+
 ## Declarations
 
 ### build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
@@ -1612,6 +1643,7 @@ export interface ServiceBuilder {
   exitCode(trigger: ExitTrigger, code: number): ServiceBuilder;
   profile(profile: Profile): ServiceBuilder;
   describe(): ServiceDescription;
+  graph(): ServiceGraph;
   start(options?: StartOptions): Promise<Health>;
   run(options?: RunOptions): Promise<Lifecycle>;
   readonly health: Health | null;
@@ -2199,6 +2231,68 @@ export declare const fakeProcess: (options?: FakeProcessOptions) => FakeProcess;
 
 ### build/fakes.d.ts#seeded
 export declare const seeded: (seed: number) => (() => number);
+
+### build/graph.d.ts#EDGE_KINDS
+export declare const EDGE_KINDS: readonly EdgeKind[];
+
+### build/graph.d.ts#EdgeKind
+export type EdgeKind = "hard" | "soft" | "after";
+
+### build/graph.d.ts#GRAPH_FORMAT
+export declare const GRAPH_FORMAT = "mark1russell7.service/2";
+
+### build/graph.d.ts#NodeDependencies
+export type NodeDependencies = ReadonlyArray<string | NodeReference> | Readonly<Record<string, string | NodeReference>>;
+
+### build/graph.d.ts#NodeEdge
+export interface NodeEdge {
+  readonly slot: string | null;
+  readonly ref: string;
+  readonly edge: EdgeKind;
+}
+
+### build/graph.d.ts#NodeReference
+export interface NodeReference {
+  readonly ref: string;
+  readonly edge?: EdgeKind | undefined;
+}
+
+### build/graph.d.ts#ServiceGraph
+export interface ServiceGraph {
+  readonly format: typeof GRAPH_FORMAT;
+  readonly name: string;
+  readonly partial: boolean;
+  readonly nodes: readonly ServiceNode[];
+  readonly policies: ServiceDescription["policies"];
+  readonly couplings: ServiceDescription["couplings"];
+  readonly shutdown: ServiceDescription["shutdown"];
+}
+
+### build/graph.d.ts#ServiceNode
+export interface ServiceNode {
+  readonly id: string;
+  readonly type: string;
+  readonly dependencies?: NodeDependencies | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/graph.d.ts#V1NodeType
+export type V1NodeType = "dependency" | "limiter" | Transport["kind"] | "controller" | "check";
+
+### build/graph.d.ts#V1_NODE_TYPES
+export declare const V1_NODE_TYPES: readonly V1NodeType[];
+
+### build/graph.d.ts#descriptionOf
+export declare const descriptionOf: (graph: ServiceGraph) => ServiceDescription;
+
+### build/graph.d.ts#edgesOf
+export declare const edgesOf: (node: ServiceNode) => NodeEdge[];
+
+### build/graph.d.ts#graphOf
+export declare const graphOf: (description: ServiceDescription) => ServiceGraph;
+
+### build/graph.d.ts#nodeId
+export declare const nodeId: (type: V1NodeType, name: string) => string;
 
 ### build/grpc/client.d.ts#GRPC_CODES
 export declare const GRPC_CODES: readonly ["OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS", "UNAUTHENTICATED"];

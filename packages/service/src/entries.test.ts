@@ -9,6 +9,7 @@ import { retrySchedule } from "./client/core.ts";
 import { statusLineJudge } from "./client/dial.ts";
 import * as channelEntry from "./channel.ts";
 import * as clockEntry from "./clock.ts";
+import * as graphEntry from "./graph.ts";
 import * as grpcEntry from "./grpc.ts";
 import * as heartbeatEntry from "./heartbeat.ts";
 import * as hostEntry from "./host.ts";
@@ -465,6 +466,26 @@ describe("the limiter entry: a client in a browser can import it (SYS-28)", () =
     };
     expect(manifest.exports["./limiter"]).toBe("./src/limiter.ts");
     expect(manifest.publishConfig.exports["./limiter"]).toEqual({ types: "./build/limiter.d.ts", default: "./build/limiter.js" });
+  });
+});
+
+describe("the graph entry: a page in a browser can import it", () => {
+  it("loads no package at run time: no node: module and no zod", () => {
+    expect(reach("graph.ts")).toEqual({ files: ["description.ts", "graph.ts"], packages: [] });
+  });
+
+  it("gives the converters, and the root gives them too", () => {
+    expect(Object.keys(graphEntry).sort()).toEqual(["EDGE_KINDS", "GRAPH_FORMAT", "V1_NODE_TYPES", "descriptionOf", "edgesOf", "graphOf", "nodeId"]);
+    for (const name of Object.keys(graphEntry)) expect(root[name as keyof typeof root], name).toBe(graphEntry[name as keyof typeof graphEntry]);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./graph"]).toBe("./src/graph.ts");
+    expect(manifest.publishConfig.exports["./graph"]).toEqual({ types: "./build/graph.d.ts", default: "./build/graph.js" });
   });
 });
 
