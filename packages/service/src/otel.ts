@@ -62,6 +62,8 @@ export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, Incom
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
+export type { PartRestart, PoolJob, PoolReading, RunnerMetrics } from "./runner-metrics.ts";
+export { POOL_BOUNDS, runnerInstruments } from "./runner-metrics.ts";
 export type { AdmissionMetrics } from "./admission-metrics.ts";
 export { admissionMetrics, tracedAdmission } from "./admission-metrics.ts";
 export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts";
@@ -217,8 +219,8 @@ export interface TracedCallContextOptions {
   /** This tracer makes each span. Without it, the spans come from the global tracer `SERVICE_TRACER`. */
   readonly tracer?: Tracer | undefined;
   /**
-   * This function tells if an outgoing call gets the trace headers, for example `traceparent`. A call that does not
-   * get them still has its span. Without it, each call gets them, because each HTTP client names one server of the service.
+   * This function tells if an outgoing call gets the trace headers, for example `traceparent`, and the remaining time in
+   * `timeout-ms`. A call that does not get them still has its span. Without it, each call gets them, because each HTTP client names one server of the service.
    */
   readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
   /**
@@ -253,13 +255,13 @@ const once = <A extends unknown[]>(fn: (...args: A) => void): ((...args: A) => v
  * from the active context.
  *
  * - Each request of the HTTP transport gets a SERVER span, a child of the span of the caller. The span has the name
- *   of the method, and the HTTP attributes of the semantic conventions. A status of 500 or more is an error.
+ *   of the method and of the route that its handler named, and the HTTP attributes of the semantic conventions. A status of 500 or more is an error.
  * - Each call of the HTTP client gets a CLIENT span over each try, a child of the active span. Its `traceparent` names
  *   that span. A status of 400 or more, or a call with no response, is an error.
  * - With no SDK, the spans do not record, and the headers name the span of the caller, as before.
  * - Each request of the transport also goes into the histogram `http.server.request.duration`, and each call of the
  *   client into `http.client.request.duration`. The unit is seconds. The attributes are those of the semantic
- *   conventions with a small set of values: the method, the status, `error.type`, and the server of a call. The path
+ *   conventions with a small set of values. They are the method, the route, the status, `error.type` and the server of a call. The path
  *   is not an attribute of a metric.
  */
 export const tracedCallContext = (options: TracedCallContextOptions = {}): CallContext => {
@@ -274,9 +276,14 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
     const began = now();
     return {
       trace: trace.setSpan(parent, span),
-      end: once((status: number | undefined) => {
+      end: once((status: number | undefined, route?: string) => {
         const measured: Attributes = { "http.request.method": methodOf(facts.method), "url.scheme": "http" };
         if (facts.protocol !== undefined) measured["network.protocol.version"] = facts.protocol;
+        if (route !== undefined) {
+          measured["http.route"] = route;
+          span.setAttribute("http.route", route);
+          span.updateName(`${facts.method} ${route}`);
+        }
         if (status !== undefined) {
           span.setAttribute("http.response.status_code", status);
           measured["http.response.status_code"] = status;
@@ -328,6 +335,7 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
     headers: (scope) => traceHeaders(scope === undefined ? context.active() : contextOf(scope)),
     serve,
     call,
+    ...(options.propagateTo === undefined ? {} : { sendsTo: options.propagateTo }),
   };
 };
 

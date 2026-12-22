@@ -294,6 +294,16 @@ export const writeOutcome = async <T>(res: ServerResponse, stream: RequestStream
   }
 };
 
+/**
+ * This function gives the template of the path of a declared route, for the attribute `http.route`. A route starts with its
+ * method, for example `GET /orders/:id` gives `/orders/:id`. A route with no path gives null, for example the pattern `*`.
+ */
+export const templateOf = (route: string | null): string | null => {
+  if (route === null) return null;
+  const path = route.slice(route.indexOf(" ") + 1);
+  return path.startsWith("/") ? path : null;
+};
+
 /** A route of a handler is the name of the route that a controller declares, or a function that gives it from the request. */
 export type HandledRoute = string | ((req: IncomingMessage) => string | null);
 
@@ -326,6 +336,9 @@ export const handle = <T>(controller: string, route: HandledRoute, work: Handled
     const name = nameOf(req);
     if (name === null) return false;
     const life = context.life;
+    // the declared route or pattern, and not the path: the metrics then have one series for each route
+    const template = templateOf(life?.routeOf?.(controller, name) ?? (typeof route === "string" ? route : null));
+    if (template !== null) context.routed?.(template);
     const written: OutcomeOptions<T> = {
       ...options,
       // the transport decides, with its option keepAlive. Before the start, no response keeps its connection

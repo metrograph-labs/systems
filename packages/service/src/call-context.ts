@@ -42,6 +42,11 @@ export interface CallContext {
    * try. Without it, the client makes no span.
    */
   call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+  /**
+   * This optional function tells if an outgoing call takes the context of its caller to its host. The context is the
+   * trace headers and the remaining time in `timeout-ms`. Without it, each call takes them.
+   */
+  sendsTo?(facts: ClientCallFacts): boolean;
 }
 
 /** These are the facts of an incoming HTTP request, for the name and the attributes of its span. */
@@ -66,8 +71,11 @@ export interface ClientCallFacts {
 export interface ServerSpan {
   /** This value is the trace of the scope of the request. It holds the span. */
   readonly trace: unknown;
-  /** This function ends the span with the status of the response, or with no status when no response went. */
-  end(status: number | undefined): void;
+  /**
+   * This function ends the span with the status of the response, or with no status when no response went. The route is the
+   * template of the path, for example `/orders/:id`, or undefined when no handler named one.
+   */
+  end(status: number | undefined, route?: string): void;
 }
 
 /** A client span is the span of one outgoing call, over each try. The client ends it one time. */

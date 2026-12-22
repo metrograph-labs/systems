@@ -8,6 +8,8 @@ import type { MessageShape } from "../process.ts";
 import { isMessageShape } from "../process.ts";
 import type { Retrier } from "../retrier.ts";
 import { retrier } from "../retrier.ts";
+import type { RunnerMetrics } from "../runner-metrics.ts";
+import { runnerMetrics } from "../runner-metrics.ts";
 import { removeDiscovery, writeDiscovery } from "./discovery.ts";
 import { parseEnvFile } from "./env.ts";
 import type { InstanceLock } from "./lock.ts";
@@ -187,6 +189,11 @@ export interface GroupOptions {
    * program starts. The default is no limit. It is a time above zero.
    */
   readonly beforeStartLimit?: Quantity | undefined;
+  /**
+   * These metrics count each start again: `runnerInstruments()` of the entry `/otel` gives them. Without them, the supervisor uses the
+   * metrics of the service that runs in this process, and records nothing outside `run()`.
+   */
+  readonly metrics?: Pick<RunnerMetrics, "restart"> | undefined;
 }
 
 /** A program exit tells how the child of a program ended. A child that did not start has a null code and a null signal. */
@@ -446,6 +453,8 @@ interface Unit {
   detail: string | null;
   /** This text tells why the supervisor stopped the child, or it is null. */
   reason: string | null;
+  /** This cause tells the metrics why the program starts again. The end of the child reads it, and a new start clears it. */
+  cause: "exit" | "not ready" | "not alive" | "start failed" | "held";
   /** This exit is the last exit of the child, or null before its first exit. */
   exit: ProgramExit | null;
   waiters: Array<() => void>;
@@ -507,6 +516,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
       missed: 0,
       detail: null,
       reason: null,
+      cause: "exit",
       exit: null,
       waiters: [],
     });
@@ -550,10 +560,13 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
 
   /** This function starts the program again after the backoff, or ends it when it has no restart. */
   const later = (unit: Unit, phase: "backoff" | "held"): void => {
+    if (phase === "held") unit.cause = "held";
     const delay = unit.retry?.schedule(() => {
       if (stopping) return;
       unit.phase = "waiting";
       unit.restarts += 1;
+      (options.metrics ?? runnerMetrics())?.restart({ group: spec.name, part: unit.spec.name, cause: unit.cause });
+      unit.cause = "exit";
       consider(unit);
     });
     if (delay === undefined || delay === null) {
@@ -632,6 +645,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
         next();
         return;
       }
+      unit.cause = "not alive";
       unit.reason = `its liveness probe failed ${failures} times in sequence (${result.why})`;
       unit.detail = unit.reason;
       say("warn", `${unit.spec.name} is not alive, thus it stops`, { program: unit.spec.name, pid: child.pid, why: result.why, ...measured });
@@ -709,6 +723,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
           next = measuredWindowMs(addReadyTime(times, missed, rule.keep), rule).ms;
           void recordTime(unit, times, missed, rule.keep);
         }
+        unit.cause = "not ready";
         unit.reason = `it was not ready in ${windowMs} ms (${result.why})`;
         unit.detail = unit.reason;
         say("warn", `${unit.spec.name} is not ready in its time, thus it stops`, {
@@ -744,6 +759,7 @@ export const superviseGroup = (spec: GroupSpec, ports: HostPorts, options: Group
     const end = child.pid === null ? `${unit.spec.program} did not start` : `it exited with ${code === null ? `the signal ${signal ?? "unknown"}` : `the code ${code}`}`;
     unit.detail = unit.reason === null ? end : `${unit.reason}, then ${end}`;
     unit.reason = null;
+    if (child.pid === null) unit.cause = "start failed";
     say("warn", `${unit.spec.name} stopped: ${unit.detail}`, { program: unit.spec.name, pid: child.pid, code, signal });
     later(unit, "backoff");
   };

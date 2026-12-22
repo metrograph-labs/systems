@@ -78,6 +78,12 @@ export interface MountContext extends Scope {
    * open. Without this function, a handler reads `life.keepAlive()`.
    */
   readonly keepAlive?: (() => boolean) | undefined;
+  /**
+   * This function names the route of the request: the template of its path, for example `/orders/:id`. The template is the
+   * attribute `http.route` of the span and of the metric. Do not give the path of the request, because each path is then
+   * a series of its own. `handle()` names the route that the controller declares.
+   */
+  readonly routed?: ((template: string) => void) | undefined;
 }
 
 /**
@@ -139,9 +145,10 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   /**
    * With this call context, the scope of each request has the trace of the headers of the request. Each handler
    * operates with the scope of its request as the active scope. The trace has `traceparent`, and the
-   * baggage of a trusted request. `callContext` of the entry `/otel` gives one.
+   * baggage of a trusted request. `callContext` of the entry `/otel` gives one. In a service of `run()`, the transport gets
+   * that one with no option. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
   /**
    * This function tells if the baggage of a request is trusted, for example after a token check. The
    * default trusts no request: each request joins the trace of its caller, and its baggage is dropped.
@@ -527,7 +534,8 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
   };
 
   // the scope of each request has the trace of its headers, and its handler operates in it, when the options give a call context
-  const callContext = options.callContext;
+  // without the option, the start gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   const trustBaggage = options.trustBaggage ?? (() => false);
   const inScope = <T>(scope: Scope, fn: () => T): T => (callContext === undefined ? fn() : callContext.run(scope, fn));
   /** This function gives the parent of the scope of a request: the work scope, or before the start a root of the transport. */
@@ -549,7 +557,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
    * This function makes the scope of a request, with the trace and the time of its headers. With `serve` of the call
    * context, the request also gets its span, and the scope gets the trace of the span.
    */
-  const openScope = (req: IncomingMessage): { readonly scope: MountContext; readonly span: ServerSpan | undefined } => {
+  const openScope = (req: IncomingMessage, routed: (template: string) => void): { readonly scope: MountContext; readonly span: ServerSpan | undefined } => {
     const method = req.method ?? "GET";
     const path = pathOf(req.url);
     const incoming = callContext?.trace(req.headers, trustBaggage(req));
@@ -560,7 +568,7 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
         identity: undefined,
         headers: req.headers,
         // the option keepAlive decides for each handler too, thus a handled route does not close by itself
-        facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive() },
+        facts: { intake: intake.signal, life, retryAfter: knobs.server_retry_after, keepAlive: () => keepsAlive(), routed },
       });
       return { scope, span };
     } catch (error) {
@@ -579,18 +587,21 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     responses.add(res);
     let scope: MountContext | undefined;
     let span: ServerSpan | undefined;
+    let template: string | undefined;
     // the bytes of an answer went: a drain after its deadline can end
     res.once("finish", settled);
     res.once("close", () => {
       responses.delete(res);
       // a response that closed before its headers went has no status
-      span?.end(res.headersSent ? res.statusCode : undefined);
+      span?.end(res.headersSent ? res.statusCode : undefined, template);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     watchHeaders(res);
     try {
-      ({ scope, span } = openScope(req));
+      ({ scope, span } = openScope(req, (named) => {
+        template = named;
+      }));
     } catch (error) {
       // a call context or a trust function that throws: the request gets no handler
       report(error, req);
@@ -614,15 +625,18 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
     upgraded.add(socket);
     let scope: MountContext | undefined;
     let span: ServerSpan | undefined;
+    let template: string | undefined;
     socket.once("close", () => {
       upgraded.delete(socket);
       // the handler of an upgrade writes its answer on the socket, thus the span has no status
-      span?.end(undefined);
+      span?.end(undefined, template);
       if (scope !== undefined) closeScope(scope, req);
       settled();
     });
     try {
-      ({ scope, span } = openScope(req));
+      ({ scope, span } = openScope(req, (named) => {
+        template = named;
+      }));
       const context = scope;
       inScope(context, () => mount.handler(req, socket, head, context));
     } catch (error) {
@@ -710,8 +724,9 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       upgradeMounts.push(entry);
       return remover(upgradeMounts, entry);
     },
-    async start(_signal, given) {
+    async start(_signal, given, part) {
       life = given;
+      if (options.callContext === undefined) callContext = part?.callContext;
       if (closing !== null) throw new Error("the transport closed: a closed transport does not start again");
       // a listener that another owner adds after the transport answers too, thus the start refuses it
       if (server.listenerCount("request") > 1 || server.listenerCount("upgrade") > 1)

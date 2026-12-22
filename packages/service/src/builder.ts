@@ -33,7 +33,8 @@ import type {
   TransportImpl,
 } from "./lifecycle.ts";
 import { STAGES, lifecycle, lifecycleProblems, stageRank, uncaughtProblems } from "./lifecycle.ts";
-import { runnerLoopMetrics, startTelemetry } from "./telemetry.ts";
+import { useRunnerMetrics } from "./runner-metrics.ts";
+import { runnerCallContext, runnerLoopMetrics, runnerPoolMetrics, startTelemetry } from "./telemetry.ts";
 import type { Operation } from "./operation.ts";
 import { operationProblems } from "./operation.ts";
 import type { CheckFn } from "./poller.ts";
@@ -698,6 +699,10 @@ export const service = (name: string): ServiceBuilder => {
         const telemetry = typeof startedTelemetry === "object" ? startedTelemetry : undefined;
         // the meter of the provider that the start registered, or of the provider of the program: each loop records on it
         const loopMetrics = runnerLoopMetrics(startedTelemetry);
+        const callContext = runnerCallContext(startedTelemetry, undefined, options.telemetry === false ? undefined : options.telemetry?.propagateTo);
+        const poolMetrics = runnerPoolMetrics(startedTelemetry);
+        // the pools and the supervisors of the process read these metrics until the exit
+        const endMetrics = poolMetrics === undefined ? () => {} : useRunnerMetrics(poolMetrics);
         const work =
           telemetry === undefined
             ? phaseWork
@@ -707,16 +712,18 @@ export const service = (name: string): ServiceBuilder => {
         let ran: Lifecycle;
         try {
           // the builder holds the lifecycle before the first transport starts
-          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics }, made.options, (given) => {
+          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics, callContext }, made.options, (given) => {
             life = given;
           });
         } catch (error) {
+          endMetrics();
           void telemetry?.shutdown();
           throw error;
         }
         // a service without the phase `flush the output` exits without a wait: the context then stops after the
         // exit, for a process port that does not end the process (a test). A second shutdown does nothing
         if (telemetry !== undefined) void ran.done.then(() => telemetry.shutdown()).catch(() => undefined);
+        void ran.done.then(endMetrics).catch(() => undefined);
         running = ran.started.then(() => ran);
       } catch (error) {
         return Promise.reject(error);

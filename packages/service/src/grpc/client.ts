@@ -114,8 +114,10 @@ export interface GrpcClientOptions extends ClientOptions<GrpcFactory> {
    * for example `traceparent`. The metadata of the spec and of the call stays, and it wins over a trace header of
    * the same name. The deadline of the call is the earlier of `request_timeout` and the deadline of the active
    * scope. The scope and the client use one clock. `callContext` of the entry `/otel` gives one.
+   * In a service of `run()`, the client gets one with no option, and it
+   * sends the headers only to the hosts of `telemetry.propagateTo`. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 /**
@@ -479,13 +481,17 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
     );
   };
 
+  // without the option, the connect gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   const call = (method: string, request: Buffer, callOptions: GrpcCallOptions = {}): Promise<Sent<Buffer>> => {
     const started = clock.now();
     // the active scope of the caller, read now: each try of the call sends the same trace, in the same bound
-    const scope = options.callContext?.current();
+    const scope = callContext?.current();
     // the bound of the call is the earlier of request_timeout and the deadline of the scope: a scope does not make it longer
     const bound = scope === undefined ? requestTimeout : Math.min(requestTimeout, Math.max(0, scope.remaining()));
-    const metadata = { ...options.callContext?.headers(scope), ...spec.metadata, ...callOptions.metadata };
+    // a host that the call context refuses gets no trace header
+    const sends = callContext?.sendsTo?.({ method: "POST", path: method, host: spec.host, port: spec.port }) ?? true;
+    const metadata = { ...(sends ? callContext?.headers(scope) : {}), ...spec.metadata, ...callOptions.metadata };
     return sendWithReissue({
       clock,
       bound,
@@ -509,7 +515,8 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
   };
 
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
       record("status.connecting", "connecting", target);
       let c: GrpcChannel;
