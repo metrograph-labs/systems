@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { repositoryOfRemote, scheduleMinute } from "@mark1russell7/conventions";
 import { describe, expect, it } from "vitest";
 import { catalogs, SCHEDULED_CELLS, selectedOf } from "./all.ts";
+import { OWN_REFRESHES } from "./own-refresh.ts";
 import { REFRESH_CELLS, REFRESH_CRON, REFRESH_EPOCH, REFRESH_SHARDS, REFRESHES, ROUNDS, refreshOf, roundAt, UNSCHEDULED } from "./refresh.ts";
 
 const workflow = readFileSync(new URL("../../../.github/workflows/cells.yml", import.meta.url), "utf8");
@@ -120,7 +121,9 @@ describe("the workflow Cells", () => {
 
   it("refuses in its plan each selection that is not a scheduled selection", () => {
     const names = Object.keys(SCHEDULED_CELLS).filter((name) => !name.startsWith("refresh-"));
-    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]) ;;`);
+    const waits = new Set(UNSCHEDULED.map((each) => each.page));
+    const own = OWN_REFRESHES.filter((each) => each.workflow === "cells.yml" && !waits.has(each.page)).map((each) => each.selection);
+    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]${own.map((name) => `|${name}`).join("")}) ;;`);
   });
 
   it("checks a dispatch of the selection night or drills as it checks the schedule of that selection", () => {

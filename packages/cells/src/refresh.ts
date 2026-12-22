@@ -66,11 +66,15 @@ export const REFRESHES: readonly Refresh[] = [
   { page: "results/grpc/index.html", cells: [...T01_GRPC, ...T03_GRPC, ...T02_GRPC], exporter: "grpc", round: 3 },
 ];
 
-/** These studies have a limit, but no round operates them yet. Each one needs a round, and the page of the refresh says what it needs. */
+/**
+ * These studies have a limit, but no schedule operates them yet. Each one has its plan in own-refresh.ts: its selection,
+ * its shards and its week. The workflow Studies starts that plan. A test compares this list with that workflow, thus a
+ * study cannot stay in the list when the workflow is there.
+ */
 export const UNSCHEDULED: readonly Unscheduled[] = [
-  { page: "results/r3/index.html", needs: "its cells are compiled from the corpus into a file at a ref, thus a round needs that file on a branch" },
-  { page: "results/kind/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
-  { page: "results/mesh/index.html", needs: "the check of SYS-99 in kind.yml, then a schedule in kind.yml" },
+  { page: "results/r3/index.html", needs: "the workflow Studies, which starts refresh-r3" },
+  { page: "results/kind/index.html", needs: "the workflow Studies, which starts refresh-kind and refresh-pulsar" },
+  { page: "results/mesh/index.html", needs: "the workflow Studies, which starts refresh-mesh" },
 ];
 
 const DAY = 86_400_000;
@@ -85,11 +89,14 @@ export const roundAt = (at: Date): number => {
 /** This function writes a text that a regular expression matches as it is. */
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** This function gives the selection of the cells with these names: each name as a whole. */
+export const named = (names: readonly string[]): RegExp => new RegExp(`^(?:${names.map(literal).join("|")})$`);
+
 /** This function gives the selection of a round: each cell of its studies, by its whole name. */
 export const refreshOf = (round: number): RegExp => {
-  const names = REFRESHES.filter((each) => each.round === round).flatMap((each) => each.cells.map((cell) => literal(cell.name)));
+  const names = REFRESHES.filter((each) => each.round === round).flatMap((each) => each.cells.map((cell) => cell.name));
   if (names.length === 0) throw new Error(`the round ${round} has no study`);
-  return new RegExp(`^(?:${names.join("|")})$`);
+  return named(names);
 };
 
 /** These are the selections of the rounds, by name: `refresh-0` to `refresh-3`. */

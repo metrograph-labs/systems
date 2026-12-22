@@ -2,18 +2,21 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFi
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Judged, KindCell, KindCellRecord, KindCellRecordV1 } from "@mark1russell7/kind";
-import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, runKindCells, shardOf, upgrade } from "@mark1russell7/kind";
+import { FORMAT, FORMAT_V1, calibrationOf, cellsTable, judgeKind, kindRecordProblems, runKindCells, shardOf, upgrade } from "@mark1russell7/kind";
 import { describe, expect, it } from "vitest";
 import { codeHere } from "./commit.ts";
 import { KIND_GATE_NAME, gateDecision, kindGateCells } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
+import { KIND_SELECTIONS } from "./own-refresh.ts";
 
 /**
  * The runner of the kind catalogs, T07, T15 and T18. It starts only with KIND_LAB=1, because it makes
  * kind clusters in Docker. CI starts it on GitHub's runners (.github/workflows/kind.yml).
  * - KIND_ONLY selects the cells whose names match a regular expression. The name `gate` selects the gate
  *   of a pull request (`kind-gate.ts`), each cell with its runs of the gate. Then each cell of a fault must
- *   hold, each calibration must count a run, and no cell waits.
+ *   hold, each calibration must count a run, and no cell waits. The name of a study with a schedule of its own
+ *   selects the cells of that study (`KIND_SELECTIONS`), for example `refresh-mesh`. A page shows the records of
+ *   that run, thus each record must pin its programs.
  * - KIND_SHARD=i/n takes the i-th of n equal shares of the estimated time, the cells of one mode together.
  * - KIND_OUT is the folder of the raw records and of summary.ndjson (the default is out/kind/).
  * - KIND_WORK is the folder of the run folder of each cluster, outside the output: a kubeconfig holds credentials.
@@ -35,7 +38,8 @@ import { KIND_CATALOG } from "./kinds.ts";
 const RUN = process.env["KIND_LAB"] === "1";
 const JUDGE = process.env["KIND_JUDGE"];
 const GATE = process.env["KIND_ONLY"] === KIND_GATE_NAME;
-const ONLY = new RegExp(GATE ? "." : (process.env["KIND_ONLY"] ?? "."));
+const STUDY = KIND_SELECTIONS.get(process.env["KIND_ONLY"] ?? "");
+const ONLY = new RegExp(GATE || STUDY !== undefined ? "." : (process.env["KIND_ONLY"] ?? "."));
 const OUT = process.env["KIND_OUT"] ?? fileURLToPath(new URL("../out/kind/", import.meta.url));
 const ENVIRONMENTS = Number(process.env["KIND_ENVIRONMENTS"] ?? 2);
 const BOUND = process.env["KIND_BOUND"] === undefined || process.env["KIND_BOUND"] === "" ? null : Number(process.env["KIND_BOUND"]);
@@ -44,7 +48,7 @@ const MODES = (process.env["KIND_MODES"] ?? "iptables,ipvs,nftables,cilium").spl
 const [shard, of] = (process.env["KIND_SHARD"] ?? "0/1").split("/").map(Number) as [number, number];
 
 const CATALOG: readonly KindCell[] = KIND_CATALOG;
-const chosen: KindCell[] = shardOf(GATE ? kindGateCells(CATALOG) : CATALOG.filter((cell) => ONLY.test(cell.name)), shard, of).map((cell) =>
+const chosen: KindCell[] = shardOf(GATE ? kindGateCells(CATALOG) : (STUDY ?? CATALOG.filter((cell) => ONLY.test(cell.name))), shard, of).map((cell) =>
   RUNS === null || GATE ? cell : { ...cell, runs: RUNS },
 );
 const AMBIENT_WAITING = process.env["KIND_AMBIENT_WAITING"] ?? "";
@@ -82,6 +86,11 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
     });
     for (const result of results) console.log(`${result.cell.name}: ${result.verdict.decision}, ${result.verdict.why}`);
     expect(results.length).toBe(selected.length);
+    if (STUDY !== undefined) {
+      // a record that does not pin its programs is not a record of a study, as in the runner of the cells
+      const problems = results.flatMap(({ cell, manifests }) => kindRecordProblems({ code, manifests }).map((why) => `${cell.name}: ${why}`));
+      expect(problems).toEqual([]);
+    }
     if (GATE) {
       // the gate holds the rig: each cell runs, counts a run and gives the decision of its prediction (gateDecision)
       expect(waiting.map((cell) => cell.name)).toEqual([]);

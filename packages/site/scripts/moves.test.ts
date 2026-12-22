@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
 import { copyOf, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf } from "./moves.ts";
 
@@ -99,6 +100,21 @@ describe("the move of the pages of a refresh", () => {
     expect(move?.review).toEqual([`${PAGES.http}: no first sentence names 2026-10-17, thus the page keeps its text`]);
   });
 
+  it("gives the day to a first sentence that names cells, as on the page of the queue R3", () => {
+    put(PAGES.http, "These are the cells of the queue, from 2026-10-17. A person did not write them.\n");
+    writeFileSync(join(copies, "http-2026-11-11.json"), "{}\n");
+    expect(moveCopies(site, copies, PAGES)[0]?.page).toBe(PAGES.http);
+    expect(text(PAGES.http)).toBe("These are the cells of the queue, from 2026-11-11. A person did not write them.\n");
+  });
+
+  it("lists a series with no first sentence of its own, and keeps the day of the page", () => {
+    const before = text(PAGES.http);
+    writeFileSync(join(copies, "http-2026-11-11.json"), "{}\n");
+    const [move] = moveCopies(site, copies, {});
+    expect(move?.review).toEqual(["the series http has no first sentence of its own: examine the text of each page that shows it"]);
+    expect(text(PAGES.http)).toBe(before);
+  });
+
   it("overwrites a copy of the same name and changes no source", () => {
     writeFileSync(join(copies, "http-2026-10-17.json"), '{"again":1}\n');
     const [move] = moveCopies(site, copies, PAGES);
@@ -114,17 +130,21 @@ describe("the move of the pages of a refresh", () => {
 });
 
 describe("the pages of the refresh in the site", () => {
-  const pages = pagesOf(REFRESHES);
+  const pages = pagesOf([...REFRESHES, ...OWN_REFRESHES]);
+  const studies = [...REFRESHES.map((each) => ({ ...each, series: each.exporter })), ...OWN_REFRESHES];
 
   it("finds the page of each study, with the first sentence that names the day of its file", () => {
     const texts = sourcesOf(SITE).map((path) => readFileSync(path, "utf8"));
-    for (const each of REFRESHES) {
-      const page = pages[each.exporter] ?? "";
-      const [current] = namedFiles(texts, each.exporter).slice(-1);
-      expect(current, each.exporter).toBeDefined();
+    // the second series of the page of Kubernetes has no first sentence of its own
+    expect(studies.filter((each) => pages[each.series] === undefined).map((each) => each.series)).toEqual(["s2-pulsar"]);
+    for (const each of studies) {
+      const [current] = namedFiles(texts, each.series).slice(-1);
+      expect(current, each.series).toBeDefined();
+      const page = pages[each.series];
+      if (page === undefined) continue;
       const first = readFileSync(join(SITE, page), "utf8")
         .split("\n")
-        .find((line) => line.startsWith("These are the results"));
+        .find((line) => /^These are the (?:results|cells)\b/.test(line));
       expect(first, page).toMatch(new RegExp(`, from (?:[\\d-]+(?:, | and ))*${copyOf(current ?? "").date}\\.`));
     }
   });

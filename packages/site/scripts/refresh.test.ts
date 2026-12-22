@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES, UNSCHEDULED } from "../../cells/src/refresh.ts";
 import { siteDataStamps } from "../src/lib/stamps.ts";
 import { changedFiles, snapshot } from "./copies.ts";
@@ -10,17 +11,22 @@ import { changedFiles, snapshot } from "./copies.ts";
 const DATA = fileURLToPath(new URL("../src/data/", import.meta.url));
 const PAGE = fileURLToPath(new URL("../src/content/docs/results/refresh.mdx", import.meta.url));
 
+const waits = new Set(UNSCHEDULED.map((each) => each.page));
+/** The studies with a schedule of their own in a workflow. */
+const own = OWN_REFRESHES.filter((each) => !waits.has(each.page));
+
 /** The seconds of each cell in the original runs of the studies. */
 const cost = JSON.parse(readFileSync(new URL("../../cells/src/refresh-cost.json", import.meta.url), "utf8")) as {
   readonly seconds: Readonly<Record<string, number>>;
 };
 
 describe("the refresh of the studies", () => {
-  it("gives each page with a limit one round, or says what it needs first", () => {
+  it("gives each page with a limit one round or a schedule of its own, or says what it needs first", () => {
     const limited = siteDataStamps(DATA)
       .pages.filter((page) => "limit" in page && page.limit !== undefined)
       .map((page) => page.page);
-    const planned = [...REFRESHES, ...UNSCHEDULED].map((each) => each.page);
+    // the page of Kubernetes has two studies with a schedule of their own
+    const planned = [...[...REFRESHES, ...UNSCHEDULED].map((each) => each.page), ...new Set(own.map((each) => each.page))];
     expect(new Set(planned)).toEqual(new Set(limited));
     expect(planned.length).toBe(limited.length);
   });
@@ -38,6 +44,7 @@ describe("the refresh of the studies", () => {
       const names = studies.map((each) => each.page.split("/")[1] ?? "").map((name) => `[${name}](../${name}/)`);
       expect(text).toContain(`| ${round} | ${names.join(", ")} | ${Math.round(seconds / 3600)} |`);
     }
+    for (const each of own) expect(text, each.selection).toContain(`| \`${each.selection}\` | [${each.page.split("/")[1]}](../${each.page.split("/")[1]}/) | ${each.round} | ${each.shards} |`);
     for (const each of UNSCHEDULED) expect(text, each.page).toContain(each.page === "index.html" ? "the home page" : `/${each.page.split("/")[1]}/)`);
   });
 });

@@ -30,7 +30,8 @@ import { OPEN_LOOP_CELLS } from "./open-loop.ts";
 import { BORDER_CELLS } from "./stability.ts";
 import { RESEND_CELLS } from "./resend.ts";
 import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "./recovery.ts";
-import { REFRESH_CELLS } from "./refresh.ts";
+import { R3_CELLS } from "./r3.ts";
+import { named, REFRESH_CELLS } from "./refresh.ts";
 import { T02_CELLS } from "./t02.ts";
 import { T03_CELLS } from "./t03.ts";
 import { PORT_RANGE_CELLS } from "./port-range.ts";
@@ -134,12 +135,19 @@ export const ALL: readonly Cell[] = catalogs();
  * records takes a name and not a regular expression. The name `night` selects the cells of each
  * night: the WS cells and the rungs of the ladder (SYS-93). The nightly records of the rungs give the runs that
  * set the budgets of their latency. The name `drills` selects the Sunday run. The names `refresh-0`
- * to `refresh-3` select the rounds of the refresh of the studies, each Wednesday (refresh.ts).
+ * to `refresh-3` select the rounds of the refresh of the studies, each Wednesday (refresh.ts). The name
+ * `refresh-r3` selects each cell of the queue R3, and `sourceOf` gives those cells.
  *
  * The Sunday run does not hold the drill of 8 GB (SYS-97) yet. First, a run of `^RD[.]` on one
  * shard measures the time of the job with it. The job has a limit of 340 minutes.
  */
-export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS };
+export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS, "refresh-r3": named(R3_CELLS.map((cell) => cell.name)) };
+
+/**
+ * This function gives the cells that a selection reads. The selection `refresh-r3` reads the cells of the queue R3, and
+ * each other selection reads the catalogs. The runner, the needs of a shard and the read of the records use it.
+ */
+export const sourceOf = (selection: string | undefined, subjects?: Partial<Subjects>): readonly Cell[] => (selection === "refresh-r3" ? R3_CELLS : catalogs(subjects));
 
 /**
  * This function gives the selection of a run: a scheduled selection by its name, or the regular
