@@ -276,6 +276,8 @@ A calendar date is a text `YYYY-MM-DD` with no time and no zone, for example a d
 | `weekdayOfDate(date)` | The day of the week, from 0 (Sunday) to 6. |
 | `dateOf(instant, zone)` | The calendar date of an instant on the clock of a zone. |
 | `utcText(instant, form)` | The UTC text of an instant: RFC 3339 to the second (the default) or to the millisecond, or the date of a mail header (RFC 5322). |
+| `wallText(instant, zone, precision)` | The text of an instant on the clock of a zone: `2026-12-03 10:04:05`. The precision is `minute`, `second` (the default) or `ms`. |
+| `wallInstant(text, zone)` | The instant of such a text, also with a `T`. It is the inverse of `wallText`, with the rule of `firstInstantOf` for a gap and for a time that occurs two times. |
 | `instantNanos(text)` | The instant of an RFC 3339 text, in nanoseconds from 1970 as a `bigint`. Two instants in different offsets compare exactly. |
 | `instantText(nanos, offsetMinutes)` | The RFC 3339 text of an instant in nanoseconds, on the clock of an offset in minutes. It is the inverse of `instantNanos`. |
 | `Recurrence` | A rule as data: `{ start, every, unit, until?, count? }`, with the unit `day`, `week`, `month` or `year`. |

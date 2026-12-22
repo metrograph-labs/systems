@@ -864,6 +864,53 @@ export function utcText(instant: number, form: UtcForm = "rfc3339"): string | un
   return undefined;
 }
 
+/** The smallest part of a wall-clock text: the minute, the second or the millisecond. */
+export type WallPrecision = "minute" | "second" | "ms";
+
+/**
+ * This function gives the text of `instant` on the wall clock of `zone`: `2026-12-03 10:04:05`. The parts are in the order
+ * of ISO 8601, with a space before the time. `wallInstant` reads the text back.
+ *
+ * - `precision` is the smallest part: `2026-12-03 10:04`, `2026-12-03 10:04:05` (the default) or `2026-12-03 10:04:05.123`.
+ * - The text goes down to the start of that part. It has no offset, so a local time that occurs two times has one text.
+ * - A name that is not a time zone, an instant that is not a date, or a year out of 1 to 9999 gives `undefined`.
+ */
+export function wallText(instant: number, zone: string, precision: WallPrecision = "second"): string | undefined {
+  const whole = Math.floor(instant);
+  const local = localTime(whole, zone);
+  if (local === undefined || local.year < 1 || local.year > 9999) return undefined;
+  const minute = `${pad(local.year, 4)}-${pad(local.month, 2)}-${pad(local.day, 2)} ${pad(local.hour, 2)}:${pad(local.minute, 2)}`;
+  if (precision === "minute") return minute;
+  const second = `${minute}:${pad(local.second, 2)}`;
+  if (precision === "second") return second;
+  // An instant before 1970 has a negative rest, so the rest takes one second more
+  return `${second}.${pad(((whole % 1000) + 1000) % 1000, 3)}`;
+}
+
+const WALL_TIME = /^(\d{4}-\d{2}-\d{2})[ Tt](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
+
+/**
+ * This function gives the instant of a wall-clock text of `zone`, for example `2026-12-03 10:04`. The text can have the
+ * seconds, with at most 3 digits of their fraction. A `T` can replace the space, as in an input of the type
+ * `datetime-local`. It is the inverse of `wallText`. The rule of `firstInstantOf` applies:
+ *
+ * - A local time that occurs two times gives its first instant.
+ * - A local time in the gap of a change forward gives the end of the gap.
+ * - A text in another form, a date or a time that is not real, or a name that is not a time zone gives `undefined`.
+ *   A text with an offset is in another form: `instantNanos` reads it.
+ */
+export function wallInstant(text: string, zone: string): number | undefined {
+  const match = typeof text === "string" ? WALL_TIME.exec(text) : null;
+  if (match === null) return undefined;
+  const [, date = "", hours, minutes, seconds = "0", fraction = ""] = match;
+  const day = dayNumber(date);
+  const hour = Number(hours);
+  const minute = Number(minutes);
+  const second = Number(seconds);
+  if (day === undefined || hour > 23 || minute > 59 || second > 59) return undefined;
+  return firstInstantOf(day * DAY_MS + (hour * 60 + minute) * MINUTE_MS + second * 1000 + Number(fraction.padEnd(3, "0")), zone);
+}
+
 /** The options of `dayText`. The zone is necessary. Each flag adds one part to the text of the day. */
 export interface DayTextOptions {
   /** The IANA name of the zone of the reader, for example `America/New_York`. The function does not read the zone of the host. */
