@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { budgetVerdict, timeRounds } from "@mark1russell7/rigor-bench";
 import { afterAll, describe, expect, it } from "vitest";
 import type { CostLaw, LoadResult } from "../../test/overload/load.ts";
-import { measureLaw, runLoad } from "../../test/overload/load.ts";
 import { openAdmission } from "../admission.ts";
 import { service } from "../builder.ts";
 import type { Clock } from "../clock.ts";
@@ -642,6 +641,8 @@ describe.skipIf(!RUN)("SYS-185: the lease of each request on a server past its k
   };
 
   it("keeps the p99 of the served requests under one limit at 1.5, 2 and 4 times the capacity, and the goodput stays", async () => {
+    // the load generator is a tool of this run only, thus a run that skips this block does not load it
+    const { measureLaw, runLoad } = await import("../../test/overload/load.ts");
     const law = await measureLaw();
     measure("overload", "r2 of the law of the cost", 1, law.r2);
     expect(law.r2).toBeGreaterThan(0.9);
