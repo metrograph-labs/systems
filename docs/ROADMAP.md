@@ -21,7 +21,7 @@ SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a sta
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 and 2 shipped. The first CI read of the five cells `MEM` waits for free CI slots, and the lens comes after it.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. The first CI read of the five cells `MEM` waits for free CI slots, and the measured values of the page come from it.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
 - **SYS-75**, **SYS-87**, **SYS-102** and **SYS-103:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
@@ -2741,7 +2741,9 @@ The page shipped on 2026-11-16 in #569. The measured values of part 3 of SYS-120
 
 A process grows until the limit of its cgroup stops it. The page shows the memory of the process, the page cache, the reclaim, the pressure stall and the OOM killer. The law comes from the sources of Linux. New cells measure it in CI first, and then the lens ships with the measured values.
 
-Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle` gives the sleeps of a task above `memory.high`, from `mm/memcontrol.c` of Linux 7.0. The function `oomBadness` gives the points of a task for the OOM killer, and `oomVictim` gives the task that it takes. Part 2 is the memory tier of `@mark1russell7/harness` 0.16.6 and five cells, in CI only. `MEM.1` and `MEM.2` grow a client above `memory.high` of 100 MiB and of 50 MiB. The judge compares the time of each step with the law. `MEM.3` to `MEM.5` start three tasks under `memory.max` of 200 MiB, and the law names the task that the OOM killer takes. The first records of CI give the band of the slack of a step, from a first value of 20 ms. Part 3 is the lens and its page.
+Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle` gives the sleeps of a task above `memory.high`, from `mm/memcontrol.c` of Linux 7.0. The function `oomBadness` gives the points of a task for the OOM killer, and `oomVictim` gives the task that it takes. Part 2 is the memory tier of `@mark1russell7/harness` 0.16.6 and five cells, in CI only. `MEM.1` and `MEM.2` grow a client above `memory.high` of 100 MiB and of 50 MiB. The judge compares the time of each step with the law. `MEM.3` to `MEM.5` start three tasks under `memory.max` of 200 MiB, and the law names the task that the OOM killer takes. The first records of CI give the band of the slack of a step, from a first value of 20 ms.
+
+Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
