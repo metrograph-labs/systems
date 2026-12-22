@@ -335,7 +335,7 @@ The cells operate on the runners of GitHub, and not on a machine that does other
 - **The bound of a cell.** From 0.15.2, each cell has a bound in each environment (`cellBound`). The bound is 3 times the estimate of the cell in one environment (`BOUND_FACTOR`), and `RunOptions.bound` changes the factor.
   - At the bound, the lab stops the cell, and the cell gets a void run with the field `stopped`. This field gives the phase of the stop: `setup`, `warm-up`, `baseline` or `run`.
   - The other cells of the group get no run in that environment, and the next environment starts.
-  - Each start of a phase and each stop is a line of `phase.ndjson`. The line of a cell in `summary.ndjson` gives its first stop.
+  - Each start of a phase, each end of a cell and each stop is a line of `phase.ndjson`. `RunOptions.onPhase` receives the same records. The line of a cell in `summary.ndjson` gives its first stop.
   - Thus a cell that stalls does not use all the time of its shard, and its record tells where it stopped. A dispatch of `kind.yml` sets another factor with `-f bound=`.
 
 ## Releases

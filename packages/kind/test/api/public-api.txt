@@ -1025,11 +1025,12 @@ interface Parts {
 
 ### build/index.d.ts#PhaseRecord
 interface PhaseRecord {
-  readonly event: "start" | "stopped";
+  readonly event: "start" | "ended" | "stopped";
   readonly phase: CellPhase;
   readonly run?: number | undefined;
   readonly after: Quantity;
   readonly bound: Quantity;
+  readonly failure?: string | undefined;
 }
 
 ### build/index.d.ts#PinnedChart
@@ -1091,6 +1092,7 @@ interface RunOptions {
   readonly work?: string;
   readonly code?: RecordCode | undefined;
   readonly bound?: number;
+  readonly onPhase?: ((cell: KindCell, env: number, record: PhaseRecord) => void) | undefined;
 }
 
 ### build/index.d.ts#SESSION

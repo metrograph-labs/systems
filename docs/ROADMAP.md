@@ -5426,19 +5426,24 @@ The new exports are features, thus the release of kind is a PATCH before 1.0: 0.
 
 ### SYS-164 · The kind lab as procedures, with a span and metrics for each phase of a cell
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-163
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:** [PR #793](https://github.com/metrograph-labs/systems/pull/793)
+- **Links:** [PR #793](https://github.com/metrograph-labs/systems/pull/793), [PR #825](https://github.com/metrograph-labs/systems/pull/825)
 
-The runs of the kind cells are plain functions. They have no procedure and no telemetry.
+The runs of the kind cells were plain functions, with no procedure and no telemetry. `packages/cells/src/kind-runs.ts` gives them both.
 
-- **The procedures.** The runs of a catalog become procedures of `@procedures/client`: start a run, read the phases of each cell, and read each stop.
-- **The spans.** Each phase of a cell gets a span through `@mark1russell7/otel-ts`: setup, warm-up, baseline and run. A stop at the bound is an event of the span, with its phase.
-- **The metrics.** The metrics give the duration of each phase and the count of stops, by phase and by catalog.
-- **The tests.** `captureTelemetry` of `@mark1russell7/rigor-testkit` examines the spans and the metrics. The labs operate in CI only.
+- **The procedures.** `lab.kind.start` starts a run of a catalog and answers at once with its id. `lab.kind.phases` gives each phase of each cell, and `lab.kind.stops` gives each stop. The lab does one run at a time.
+- **The spans.** Each phase of a cell has a span below the span of its cell: setup, warm-up, baseline and run. A stop at the bound is the event `lab.kind.stop` of the span of its phase. The spans go to the provider that the host registers through `@mark1russell7/otel-ts`.
+- **The metrics.** `lab.kind.phase.duration` gives the duration of each phase, and `lab.kind.stops` counts the stops. The two have the phase and the catalog.
+- **The records.** `RunOptions.onPhase` of the kind package receives each phase record. A cell with no stop has the last record `ended`, thus the last phase has a duration too.
+- **The tests.** `captureTelemetry` of `@mark1russell7/rigor-testkit` examines the spans and the metrics of a run with a false lab. The labs operate in CI only.
+
+The runner `kind.test.ts` gives its phases to the same receiver. It has no export of its telemetry at this time.
+
+The new option is a feature, thus the release of kind is a PATCH before 1.0.
 
 ## Headroom at each level
 

@@ -14,15 +14,20 @@ import type { CellPhase, CellStop, KindCell, KindRun } from "./cell.ts";
  */
 export const BOUND_FACTOR = 3;
 
-/** A phase record is one line of `phase.ndjson`: the start of a phase of a cell, or the stop of the cell at its bound. */
+/**
+ * A phase record is one line of `phase.ndjson`: the start of a phase of a cell, the end of the work of
+ * the cell, or the stop of the cell at its bound. A cell has one `ended` or one `stopped`, as its last record.
+ */
 export interface PhaseRecord {
-  readonly event: "start" | "stopped";
+  readonly event: "start" | "ended" | "stopped";
   readonly phase: CellPhase;
   /** This index is the counted run of the phase `baseline` or `run`. */
   readonly run?: number | undefined;
   /** This time is from the start of the cell in the environment. */
   readonly after: Quantity;
   readonly bound: Quantity;
+  /** This text is the failure of the work, on the record `ended` of a cell that failed before its bound. */
+  readonly failure?: string | undefined;
 }
 
 /** A phase watch is the view of the work of a cell on its bound. */
@@ -65,7 +70,8 @@ export const boundCell = async <T>(work: (watch: PhaseWatch) => Promise<T>, opti
   const at: { phase: CellPhase; run: number | undefined } = { phase: "setup", run: undefined };
   const where = (): Pick<CellStop, "phase" | "run"> => ({ phase: at.phase, ...(at.run === undefined ? {} : { run: at.run }) });
   const since = (): Quantity => ({ value: clock.now() - began, unit: "ms" });
-  const record = (event: PhaseRecord["event"]): void => options.record?.({ event, ...where(), after: since(), bound: options.bound });
+  const record = (event: PhaseRecord["event"], failure?: string): void =>
+    options.record?.({ event, ...where(), after: since(), bound: options.bound, ...(failure === undefined ? {} : { failure }) });
   // the work starts in the call of within: this holder keeps its promise for the end after a stop
   const holder: { work: Promise<T> | null } = { work: null };
   const result = await within<T>(
@@ -91,8 +97,14 @@ export const boundCell = async <T>(work: (watch: PhaseWatch) => Promise<T>, opti
     valueIn(options.bound, "ms"),
     clock,
   );
-  if (result.ok) return { ok: true, value: result.value };
-  if (!result.late) throw result.error;
+  if (result.ok) {
+    record("ended");
+    return { ok: true, value: result.value };
+  }
+  if (!result.late) {
+    record("ended", String(result.error));
+    throw result.error;
+  }
   const stop: CellStop = { ...where(), after: since(), bound: options.bound };
   record("stopped");
   const ended = Promise.resolve(holder.work).then(

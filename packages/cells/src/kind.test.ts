@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { codeHere } from "./commit.ts";
 import { KIND_GATE_NAME, gateDecision, kindGateCells } from "./kind-gate.ts";
 import { KIND_CATALOG } from "./kinds.ts";
+import { kindPhases } from "./kind-runs.ts";
 import { KIND_SELECTIONS } from "./own-refresh.ts";
 
 /**
@@ -83,6 +84,7 @@ describe.skipIf(!RUN)("the kind catalogs, in kind", () => {
       ...(process.env["KIND_WORK"] === undefined ? {} : { work: process.env["KIND_WORK"] }),
       ...(process.env["KIND_IDLE"] === undefined ? {} : { idle: Number(process.env["KIND_IDLE"]) }),
       ...(BOUND === null ? {} : { bound: BOUND }),
+      onPhase: kindPhases({ catalog: GATE || STUDY !== undefined ? process.env["KIND_ONLY"]! : "all" }),
     });
     for (const result of results) console.log(`${result.cell.name}: ${result.verdict.decision}, ${result.verdict.why}`);
     expect(results.length).toBe(selected.length);
