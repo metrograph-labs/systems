@@ -592,23 +592,31 @@ await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord` |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord`, `DiagnosisEvent`, `SourceState` |
 
 ```ts
-const runner = diagnosis(port, { floors, park, budget, ...diagnosisTelemetry() });
-const feed = loop(schedule, round, { name: "feed", onFailure: diagnosed(runner, { kind: "connection", name: "feed" }) });
+const runner = diagnosis(port, { floors, park, probe, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", ...diagnosed(runner, { kind: "connection", name: "feed" }) });
+const health = await svc.start({ diagnosis: runner }); // the report names the causes
 ```
 
 - **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
 - **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
 - **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
 - **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
-- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. No loop takes `wait-network` and `stop` at this time.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. A loop with no backoff takes no action of a loop.
+- **The park.** `wait-network` and `stop` move a lane to the state `parked`: it starts no round, and a wake does not end the park.
+- **The bound of a park.** A park ends at the first of three times: the `until` of the verdict, the `until` of the stop and the `park` of the options. Then the lane goes back to its backoff, and its next failure asks the port again.
+- **The wait on the network.** The loops with the same key wait together. One loop asks `recovered(key, budget)` each `probe.every`, with a new budget each time. When the network is back, each parked loop starts after a random delay below `probe.spread`.
+- **The stop.** A source that stops gives one event `stopped` to the option `event`. It gives the next one only after a pass. Give this event to the alert path.
+- **The causes.** `sources()` gives the cause of each source that fails, until its next pass. With the start option `diagnosis`, the health report has the same list in `diagnoses`, and each failed check asks the port too. A check takes no action.
 - **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
 - **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
 - **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
-- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms). Their attributes are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
+- **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
+- **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.
 
 ## A message with fallback paths
 

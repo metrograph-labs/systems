@@ -2,6 +2,8 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Cancel, Clock } from "./clock.ts";
 import { realClock, unrefClock } from "./clock.ts";
 import type { Check, Gate, ServiceDescription } from "./description.ts";
+import type { Diagnosis, SourceState } from "./diagnosis.ts";
+import { codeOf } from "./error-code.ts";
 import type { MachineName, Recorder } from "./events.ts";
 import type { Latch, Result, Trace } from "./latch.ts";
 import type { Logger } from "./logger.ts";
@@ -10,6 +12,8 @@ import type { HealthMetrics } from "./metrics.ts";
 import { meter } from "./metrics.ts";
 import type { CheckFn, Poller } from "./poller.ts";
 import { poller } from "./poller.ts";
+import type { Scope } from "./scope.ts";
+import { rootScope } from "./scope.ts";
 
 /** These options start the runtime. Without them, it uses the real clock and `Math.random`. */
 export interface StartOptions {
@@ -30,6 +34,11 @@ export interface StartOptions {
    * (a seam for tests: a degraded dependency). It gives the function to use.
    */
   readonly wrapCheck?: ((check: Check, run: CheckFn) => CheckFn) | undefined;
+  /**
+   * This runner of the entry `/diagnosis` gets each failed check, and the verdict then has its causes in `diagnoses`. A
+   * check takes no action: its polls keep their interval. Give the runner of the loops, thus the report has their causes too.
+   */
+  readonly diagnosis?: Diagnosis | undefined;
 }
 
 /** A check verdict is the cached state of one check, for the probes and the report. */
@@ -58,6 +67,8 @@ export interface HealthVerdict {
   readonly dependencies: Readonly<Record<string, boolean>>;
   readonly checks: Readonly<Record<string, CheckVerdict>>;
   readonly startup: { readonly budget: number; readonly elapsed: number; readonly overBudget: boolean };
+  /** This list has the cause of each source that fails: a check, or a loop on the same runner. Only a service with a diagnosis has it. */
+  readonly diagnoses?: readonly SourceState[] | undefined;
 }
 
 /** A probe kind is the question that a probe asks: the startup, the readiness, the liveness, or the whole report. */
@@ -184,7 +195,23 @@ export const healthRuntime = (
     for (const listener of listeners) listener(now);
   };
 
+  // the scope of the failures of the checks. A service without a diagnosis makes none
+  let scope: Scope | undefined;
+  /** This function gives the result of a check to the diagnosis. A forced failure is not a fault, thus the port does not get it. */
+  const diagnose = (check: Check, result: Result, sequence: number, error: unknown): void => {
+    const { diagnosis } = options;
+    if (diagnosis === undefined || result.forced) return;
+    const source = { kind: "check", name: check.name } as const;
+    if (result.outcome === "ok") return diagnosis.passed(source);
+    scope ??= rootScope({ name: description.name, kind: "service", clock });
+    const failure = { source, target: null, cause: result.cause ?? result.outcome, code: codeOf(error), timedOut: result.timedOut, took: { value: result.took, unit: "ms" }, sequence, scope };
+    void diagnosis.recover(failure, { actions: [], take: () => false }).then((record) => {
+      if (!stopped && record.verdict.confidence > 0) changed();
+    });
+  };
+
   const add = (check: Check, given: CheckFn, late: boolean): void => {
+    let failures = 0;
     const run = options.wrapCheck?.(check, given) ?? given;
     const timing = check.gates === null ? null : description.policies[check.gates];
     // readiness is earned: its latch starts tripped. Liveness passes from the start (and a late
@@ -215,8 +242,10 @@ export const healthRuntime = (
         unrefLoop: true,
         forced: () =>
           forced.has(check.name) || (check.dependency !== null && forced.has(check.dependency)),
-        record: (result) => {
+        record: (result, error) => {
           counts.poll(check, result);
+          failures = result.outcome === "ok" ? 0 : failures + 1;
+          diagnose(check, result, failures, error);
           made?.record(result);
           // a late dependency is released by the first pass of a check on it
           if (result.outcome === "ok" && check.dependency !== null)
@@ -287,6 +316,7 @@ export const healthRuntime = (
       dependencies: dependenciesOut,
       checks,
       startup: { budget, elapsed, overBudget: !started && elapsed > budget },
+      ...(options.diagnosis === undefined ? {} : { diagnoses: options.diagnosis.sources() }),
     };
   };
 
@@ -331,6 +361,7 @@ export const healthRuntime = (
     },
     stop() {
       stopped = true;
+      void scope?.close().catch(() => undefined);
       budgetTimer?.();
       budgetTimer = null;
       for (const entry of entries.values()) {

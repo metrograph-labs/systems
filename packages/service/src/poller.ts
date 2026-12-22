@@ -33,7 +33,8 @@ export interface PollerOptions {
   readonly random: () => number;
   /** This function tells if the force-fail list names the check at this time. */
   readonly forced: () => boolean;
-  readonly record: (result: Result) => void;
+  /** This function gets each result, and the error that the check threw or rejected with. */
+  readonly record: (result: Result, error?: unknown) => void;
   /**
    * This function receives each transition of the poller. Its states are `idle`, `waiting`,
    * `calling`, `hung` (a call that outlived its timeout) and `stopped`.
@@ -107,6 +108,9 @@ export const poller = (options: PollerOptions): Poller => {
     forced: fields.forced ?? false,
   });
 
+  /** The error of each thrown result, for `record`. */
+  const errors = new WeakMap<Result, { readonly error: unknown }>();
+
   const once = (): Promise<Result> => {
     const started = clock.now();
     if (options.forced())
@@ -161,7 +165,9 @@ export const poller = (options: PollerOptions): Poller => {
         },
         (error: unknown) => {
           settled();
-          finish(result("error", started, { cause: message(error), thrown: true }));
+          const failed = result("error", started, { cause: message(error), thrown: true });
+          errors.set(failed, { error });
+          finish(failed);
         },
       );
     });
@@ -169,7 +175,7 @@ export const poller = (options: PollerOptions): Poller => {
 
   const handle = (value: Result): Result => {
     last = value;
-    if (!stopped) options.record(value);
+    if (!stopped) options.record(value, errors.get(value)?.error);
     return value;
   };
 

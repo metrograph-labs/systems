@@ -4837,7 +4837,7 @@ The cost of the loops is a model of the capacity work: a rate of rounds times th
 - **Shipped:**
 - **Links:**
 
-Mark asked for it on 2026-11-18. Part 1 is built. Parts 2, 3 and 4 are open. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
+Mark asked for it on 2026-11-18. Parts 1 and 3 are built. Parts 2 and 4 are open. A package of network diagnosis becomes a part of the stack, for automatic recovery and for metrics. This item is the port of the service package. The package of network diagnosis fills it as an add-on.
 
 The gap:
 
@@ -4871,6 +4871,7 @@ type Action =
 interface PortOptions {
   readonly floors: { readonly [K in Exclude<Action["kind"], "none">]: number }; // the least confidence that takes each action
   readonly park: Quantity;         // the longest park of a source or a key
+  readonly probe: { readonly every: Quantity; readonly spread: Quantity }; // the probes of a wait, and the random delay after it
 }
 
 interface Verdict {
@@ -4916,6 +4917,10 @@ The metrics. The runner gives the verdicts as metrics through the entry `/otel`:
 | `diagnosis.declined` | counter | `{verdict}` | each verdict below the floor of its action |
 | `diagnosis.duration` | histogram | `ms` | the time from the failure to the verdict |
 | `diagnosis.probes` | counter | `{probe}` | each probe of the budget that a diagnosis spends |
+| `diagnosis.parked` | up-down counter | `{source}` | the sources that are parked now |
+| `diagnosis.park.duration` | histogram | `s` | each park, with its end: `bound`, `resume` or `stop` |
+| `diagnosis.stops` | counter | `{source}` | each source that stops, one time until its next pass |
+| `diagnosis.recovery.probes` | counter | `{probe}` | each probe of a wait, with its answer: `back`, `down` or `fault` |
 
 Their only attributes are the cause id, the action kind and the source kind. The text of the failure, the facts and the host go only on the span of the failure. Thus the count of series stays bounded by the size of the catalog. The add-on gives its estimators as metrics, with the trace of the scope of the failure. Its estimators are the delay, the jitter, the loss, the retransmission time-out and the bandwidth. The capacity models read them as load variables.
 
@@ -4936,10 +4941,14 @@ The parts:
 1. **The port.** The entry `/diagnosis` with its types, its options, the null port and the conformance cases of a port. The loop core asks it after a failed round. Laws 1, 2, 4, 5 and 6. It is a feature, thus the release is a PATCH before 1.0.
    - The loop starts its backoff first, and then it asks the port. The verdict moves that backoff. Thus a port that hangs costs the loop no time.
    - A `retry` is for the first failure of a sequence only. Else a verdict that always tells `retry` removes the backoff of the loop.
-   - `onFailure` of `loop()` is the seam, and `diagnosed()` gives its value. The poller of the checks does not use it yet: the verdict in the health report is in part 3.
-   - The span of a failed round ended before the verdict. Thus the facts are on a span `diagnosis` in the trace of the scope of the failure.
+   - `onFailure` of `loop()` is the seam, and `diagnosed()` gives its value. The poller of the checks does not use it: the health runtime asks the port for a failed check (part 3).
+   - The span of a failed round ended before the verdict. Thus the facts are on a span `diagnosis` in the trace of that round.
 2. **The actions of the transports.** The HTTP and WebSocket clients change the path: they dial the next address of the DNS answer. A driver with copies changes the copy. Each other transport backs off with the record of its reason. A PATCH.
 3. **The park.** The state `parked` for `wait-network` and `stop`, one probe loop for each key and the bound of a park. Also the cause in the health report and the one event of a stop. Laws 3 and 7. A PATCH.
+   - The verdict that parked a source is old after the bound of its park. Without this rule, a `stop` shorter than its verdict parks the source again with no new question.
+   - After the network of a key is back, its verdicts are old too. Each probe of a wait gets a new budget. Law 3 holds for it.
+   - A source gives its next event `stopped` only after a pass. A verdict with another cause gives no second event.
+   - A loop with no backoff takes no park. A check takes no action: its polls keep their interval.
 4. **The gate of the actions.** A family of cells in the labs, one cell for each class of fault, with laws 8 and 9. The add-on gives the action of each cause of its catalog. The cells also set the floors: the default floor of each action gives the least expected cost over a matrix of costs, with calibrated probabilities. It also keeps the harm rate of each class under its limit. Its first read waits for free CI slots.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service

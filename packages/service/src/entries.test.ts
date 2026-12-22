@@ -641,6 +641,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
       "DIAGNOSIS_BOUNDS",
+      "DIAGNOSIS_PARK_BOUNDS",
       "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
@@ -733,8 +734,8 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
 });
 
 describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
-  it("loads only quantity and the clock of the algebra, and not the loop core", () => {
-    expect(reach("diagnosis.ts")).toEqual({ files: ["clock.ts", "diagnosis.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+  it("loads only quantity, the clock of the algebra and the kernel of the loop core", () => {
+    expect(reach("diagnosis.ts")).toEqual({ files: ["backoff.ts", "clock.ts", "diagnosis.ts", "error-code.ts", "loop-kernel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
     expect(reachAll("diagnosis.ts")).toEqual([]);
   });
 

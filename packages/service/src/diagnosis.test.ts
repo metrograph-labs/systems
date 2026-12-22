@@ -6,58 +6,17 @@ import { replay } from "@mark1russell7/algebra/replay";
 import { ROOT_CONTEXT, trace } from "@opentelemetry/api";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Action, DiagnosisOptions, DiagnosisPort, DiagnosisRecord, Failure, LoopSource, PortOptions, Verdict } from "./diagnosis.ts";
-import { diagnosed, diagnosis, nullPort, portCases, portProblems, verdictProblem } from "./diagnosis.ts";
-import type { Case, Rig } from "./loop-rig.ts";
-import { base, caseOf, fail, HORIZON, ms, NO_JITTER, pass, rig, s } from "./loop-rig.ts";
+import type { Action, DiagnosisPort, DiagnosisRecord, PortOptions, Verdict } from "./diagnosis.ts";
+import { diagnosis, nullPort, portCases, portProblems, verdictProblem } from "./diagnosis.ts";
+import { bare, failureOf, FLOOR, loopWith, OPTIONS, portOf, scriptOf, traceOf, verdictOf } from "./diagnosis-rig.ts";
+import { base, caseOf, fail, ms, NO_JITTER, pass, s } from "./loop-rig.ts";
 import { LOOP_MACHINE } from "./machines.ts";
 import { diagnosisTelemetry } from "./otel.ts";
 import { rootScope } from "./scope.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock } from "./testing.ts";
 
 /** The runs of each law. A deeper run sets DIAGNOSIS_LAW_RUNS. */
 const RUNS = Number(process.env["DIAGNOSIS_LAW_RUNS"] ?? 100);
-
-const FLOOR = 0.6;
-const OPTIONS: PortOptions = {
-  floors: { retry: FLOOR, "back-off": FLOOR, "change-path": FLOOR, "change-copy": FLOOR, "wait-network": FLOOR, stop: FLOOR },
-  park: s(60),
-  budget: { time: ms(50), probes: 3, bytes: 1000 },
-};
-
-const verdictOf = (action: Action, patch: Partial<Verdict> = {}): Verdict => ({ cause: "tcp.refused", confidence: 0.9, action, until: 0, facts: ["port 443 refused"], ...patch });
-
-/** A port that gives one verdict for each failure, on one key. */
-const portOf = (diagnose: DiagnosisPort["diagnose"], key: DiagnosisPort["key"] = () => "k"): DiagnosisPort => ({ key, diagnose, recovered: () => Promise.resolve(true) });
-
-interface Told {
-  readonly rig: Rig;
-  readonly records: DiagnosisRecord[];
-}
-
-/** A loop with a port. Its records tell what the runner did. */
-const loopWith = (one: Pick<Case, "schedule"> & { readonly script: Parameters<typeof rig>[1]; readonly seed?: number }, port: DiagnosisPort, source: Partial<LoopSource> = {}, options: Partial<DiagnosisOptions> = {}): Told => {
-  const records: DiagnosisRecord[] = [];
-  const made = rig(one.schedule, one.script, {
-    random: seeded(one.seed ?? 7),
-    onFailure: (clock) => diagnosed(diagnosis(port, { ...OPTIONS, clock, record: (record) => records.push(record), ...options }), { kind: "call", name: "api", ...source }),
-  });
-  return { rig: made, records };
-};
-
-const scriptOf = (one: Case) => (round: number) => one.scripts[(round - 1) % one.scripts.length]!;
-
-/** This function operates a loop up to its stop and one more horizon, and gives its trace. */
-const traceOf = async (made: Rig, stopAt: number): Promise<unknown> => {
-  made.handle.start();
-  await made.fake.advance(stopAt);
-  void made.handle.stop().catch(() => undefined);
-  await made.fake.advance(HORIZON);
-  const { records, transitions, calls } = made;
-  return JSON.parse(JSON.stringify({ records, transitions, calls }));
-};
-
-const bare = (one: Case): Rig => rig(one.schedule, scriptOf(one), { random: seeded(one.seed) });
 
 describe("the laws of the diagnosis port", () => {
   it("law 1: a loop with the null port gives the trace of a loop with no port", async () => {
@@ -167,19 +126,6 @@ describe("the laws of the diagnosis port", () => {
   });
 });
 
-const SCOPE = rootScope({ name: "test", clock: fakeClock() });
-const failureOf = (patch: Partial<Failure> = {}): Failure => ({
-  source: { kind: "call", name: "api" },
-  target: { scheme: "https", host: "api.example", port: 443 },
-  cause: "connect ECONNREFUSED",
-  code: "ECONNREFUSED",
-  timedOut: false,
-  took: ms(3),
-  sequence: 1,
-  scope: SCOPE,
-  ...patch,
-});
-
 describe("the actions of a loop", () => {
   const schedule = base({ from: "end", backoff: NO_JITTER });
   const always = (action: Action, patch: Partial<Verdict> = {}) => portOf(() => Promise.resolve(verdictOf(action, patch)));
@@ -237,7 +183,7 @@ describe("the actions of a loop", () => {
   });
 
   it("law 5: an action that the loop cannot take keeps the backoff, and the record tells the reason", async () => {
-    for (const action of [{ kind: "change-path" }, { kind: "change-copy" }, { kind: "wait-network", key: "network" }, { kind: "stop", until: null }] as const) {
+    for (const action of [{ kind: "change-path" }, { kind: "change-copy" }] as const) {
       const { rig: made, records } = loopWith({ schedule, script: () => fail(10) }, always(action));
       made.handle.start();
       await made.fake.advance(45);
@@ -246,12 +192,14 @@ describe("the actions of a loop", () => {
       await made.handle.stop();
     }
     // a loop with no backoff keeps its period
-    const { rig: made, records } = loopWith({ schedule: base({ from: "end" }), script: () => fail(10) }, always({ kind: "retry" }));
-    made.handle.start();
-    await made.fake.advance(115);
-    expect(made.starts()).toEqual([0, 110]);
-    expect(records[0]).toMatchObject({ taken: "none", reason: "cannot-take" });
-    await made.handle.stop();
+    for (const action of [{ kind: "retry" }, { kind: "wait-network", key: "network" }, { kind: "stop", until: null }] as const) {
+      const { rig: made, records } = loopWith({ schedule: base({ from: "end" }), script: () => fail(10) }, always(action, { until: 1e6 }));
+      made.handle.start();
+      await made.fake.advance(115);
+      expect(made.starts(), action.kind).toEqual([0, 110]);
+      expect(records[0], action.kind).toMatchObject({ taken: "none", reason: "cannot-take" });
+      await made.handle.stop();
+    }
   });
 
   it("law 5: a label that the transport does not know gives the action with no label, and the record names it", async () => {
@@ -341,8 +289,8 @@ describe("the runner", () => {
 
   it("names each problem of the options and of a verdict", () => {
     expect(portProblems(OPTIONS)).toEqual([]);
-    const bad: PortOptions = { floors: { ...OPTIONS.floors, stop: 2 }, park: { value: 1, unit: "kg" }, budget: { time: s(0), probes: -1, bytes: 0.5 } };
-    expect(portProblems(bad)).toHaveLength(5);
+    const bad: PortOptions = { floors: { ...OPTIONS.floors, stop: 2 }, park: { value: 1, unit: "kg" }, probe: { every: s(0), spread: { value: 1, unit: "kg" } }, budget: { time: s(0), probes: -1, bytes: 0.5 } };
+    expect(portProblems(bad)).toHaveLength(7);
     expect(() => diagnosis(nullPort, bad)).toThrow("the floor of stop is not a number from 0 to 1");
     expect(verdictProblem(verdictOf({ kind: "back-off", least: { value: 1, unit: "kg" } }))).toBe("the least time of the back-off is not a time");
     expect(verdictProblem(verdictOf({ kind: "back-off", least: { value: 1, unit: "no-such-unit" } }))).toBe("the least time of the back-off is not a time");
