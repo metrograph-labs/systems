@@ -1,7 +1,7 @@
 /**
  * The procedures of the lab of the memory shares (SYS-169). The lab itself is plain functions in
  * `@mark1russell7/harness/shares`. A host adds the interceptors of its calls, thus this module gives
- * only the telemetry of the lab: a span for each sweep and each check, and the counts of their answers.
+ * only the telemetry of the lab. That is a span for each sweep and each check, and the counts of their answers.
  */
 import type { ShareBrokers, ShareCheck, ShareEvent, SharesTopology } from "@mark1russell7/harness/shares";
 import {

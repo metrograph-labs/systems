@@ -3581,14 +3581,30 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 
 ### SYS-89 · Shadow: an agreement test
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** 
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.sh)
 
 Shadow runs real binaries on its own TCP, thus it says nothing of Linux timers. Its use is an exact replay of application timers at scale. This item runs one etcd cell on Shadow and on E1. It records what agrees, and it decides what Shadow can claim.
+
+The cell is the end of a lease that no client renews, from [SYS-73](#sys-73--etcd-a-lock-holder-past-its-lease). Its time comes from the TTL and the expiry loop of etcd, thus no term of it is a term of a kernel. One etcd binary and one client operate in three arms: on the kernel of a runner, and two times on Shadow with one seed. Each arm has 60 leases.
+
+| Claim | It holds when | Probability |
+| --- | --- | --- |
+| `law` | Each lease asks for 1 s, gets 2 s and ends 2000 ms to 2830 ms after its grant, on each arm | 0.8 |
+| `timers` | The 95 % interval of the difference of the two median ends is in 250 ms, half of the expiry loop | 0.8 |
+| `replay` | The two arms of Shadow are the same, byte for byte | 0.75 |
+
+The time of a grant has no claim. A grant writes to a disk, and Shadow has no cost of a disk.
+
+**The decision rule.** The first run in which each arm does its 60 leases decides. A claim that does not hold leaves the table of [S7](S7.md). No limit changes after a result.
+
+**The limits of the arms.** Shadow puts a library into a program, thus etcd is a dynamic build with cgo. The build removes the keep-alive period from etcd, because Shadow does not have that socket option. The Linux arm uses the same binary. The Linux arm has no container: it is the kernel of E1 with no network of Docker.
+
+**What is left.** The first run in CI. The claims have no result yet.
 
 ### SYS-90 · A vendor router on E5
 

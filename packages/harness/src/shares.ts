@@ -60,7 +60,7 @@ export interface UpFrame {
   readonly seq: number;
   /** This number is the grant that the child applied last. */
   readonly applied: number;
-  /** This amount is the limit that the child enforces now. */
+  /** This amount is the limit that the child enforces at this time. */
   readonly limit: number;
   readonly used: number;
   /** This amount is the memory that the jobs of the child want, with the jobs that wait. */
@@ -89,7 +89,7 @@ export interface ChildBroker {
   receive(frame: DownFrame, at: number): void;
   /** This function gives the messages of one tick. `used` and `want` are the state of the jobs. */
   tick(at: number, used: number, want: number): readonly UpFrame[];
-  /** This function gives the limit that the child enforces now. */
+  /** This function gives the limit that the child enforces at this time. */
   limit(): number;
   /** This function gives the memory for the starts of jobs. It is less than the limit during a shrink. */
   room(): number;
@@ -139,8 +139,8 @@ export interface ShareFinding {
  * This function gives each break of the three checks in a trace.
  *
  * - `sum`: the sum of the limits is not more than the memory of the host, at each time.
- * - `silence`: the limit of a child does not grow later than `silence` after the send time of the
- *   newest word of the host that the child has.
+ * - `silence`: the limit of a child does not grow with an old word of the host. The age counts from
+ *   the send time of the newest word that the child has, and `silence` is its limit.
  * - `slot`: no VM starts in a slot that the pool gave back. A slot comes back to the pool with a word
  *   that the host sent after that time, and whose limit has the slot in it.
  */
@@ -230,7 +230,7 @@ export interface SharesRun {
   readonly end: number;
 }
 
-/** This record is a job that a child operates now. */
+/** This record is a job that a child operates. */
 interface Running {
   readonly job: number;
   readonly memory: number;
