@@ -181,10 +181,10 @@ importers:
         version: 0.70.1
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/ste-lint':
         specifier: ^0.12.0
-        version: 0.12.0
+        version: 0.12.1
       '@mark1russell7/template-cli':
         specifier: ^0.1.2
         version: 0.1.18
@@ -206,7 +206,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -270,7 +270,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.5.0)(@mark1russell7/rigor-generators@0.2.10)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.10.2)
@@ -352,7 +352,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -404,7 +404,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -435,7 +435,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -463,7 +463,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -491,7 +491,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.8
         version: 0.1.16
@@ -534,7 +534,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
@@ -595,13 +595,13 @@ importers:
         version: 1.14.7
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/harness':
         specifier: workspace:^
         version: link:../harness
       '@mark1russell7/otel-ts':
         specifier: ^0.16.9
-        version: 0.16.9(14db2de79fbff4bbbc1b1da68b4f3fbe)
+        version: 0.16.9(ecc29ec497d47c5668191426cfe9b085)
       '@mark1russell7/rigor-chaos':
         specifier: ^0.3.2
         version: 0.3.3
@@ -713,7 +713,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.5
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/site-pages':
         specifier: ^0.9.0
         version: 0.9.9(@types/react@19.3.0)(react@19.3.1)
@@ -937,6 +937,10 @@ packages:
     peerDependencies:
       '@babel/core': ^8.0.0
 
+  '@babel/helper-string-parser@7.29.20':
+    resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-string-parser@7.29.7':
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
     engines: {node: '>=6.9.0'}
@@ -944,6 +948,10 @@ packages:
   '@babel/helper-string-parser@8.0.8':
     resolution: {integrity: sha512-fVM+gSuKbdv9cpmyRNh5EvsDHUZCdxQH3FdnFKSkNYHpbsn95bbrxm+ES3MVeQjcqwi2O5ur/DjLfmTQaO60ng==}
     engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@babel/helper-validator-identifier@7.29.20':
+    resolution: {integrity: sha512-k1kpe/n+l8pQW3pgxjRZQbnesfk1DSQpVV7pQ98VEe0EtK4LD79cFg576z6epzA/5WsKv5Gm866TD2tkH2+kvA==}
+    engines: {node: '>=6.9.0'}
 
   '@babel/helper-validator-identifier@7.29.7':
     resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
@@ -964,6 +972,11 @@ packages:
   '@babel/helpers@8.1.0':
     resolution: {integrity: sha512-949bjw10dhaRdtQeCpfVShFA4jIcto97BkqmWnRjpzyQuHVZ7EDriaoCn/4D8h1NqSKlmI20xPU0vHf3jQbQRg==}
     engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@babel/parser@7.29.21':
+    resolution: {integrity: sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
 
   '@babel/parser@7.29.9':
     resolution: {integrity: sha512-CjXrNHTnvqBVqHgdBysY3vk2T8tpJHb5/RMeHJBTyVa9xgugCB0CJTx/3oO8RV2QRQP391RWpB7D6hLjm8V9uA==}
@@ -1006,6 +1019,10 @@ packages:
   '@babel/traverse@8.1.0':
     resolution: {integrity: sha512-oQ0QI6MR4cm6bOR/Ua5HLPxvO7vborT7Le5HNt9GmZUKpNsaPl2yj4gsQ440lXaZjc4vmUbSeVgEcK4cHuCL2A==}
     engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@babel/types@7.29.20':
+    resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
+    engines: {node: '>=6.9.0'}
 
   '@babel/types@7.29.8':
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
@@ -1665,8 +1682,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/cue@2.1.5':
-    resolution: {integrity: sha512-mmlHp9mw0YL7NCwF0bZclVclRkycDL7+hPTPyOqvKDjLz5U1ebSKlxb5VMKm5RMZyjGxwzEQdyJ+I15XaP63kQ==}
+  '@mark1russell7/cue@2.1.6':
+    resolution: {integrity: sha512-msYQ8yMDaI0Q0sRPPpy+uzvZvXNaBbddbvkKtfTCFcklVdfgDFzjuIynbI0OQpJwZrmrnNT/vm20mYnf0bOCPg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1881,8 +1898,8 @@ packages:
       react:
         optional: true
 
-  '@mark1russell7/ste-lint@0.12.0':
-    resolution: {integrity: sha512-zeD3SmwOtjOyM3BEfL2h1ltyU4BkYcZ4YoFgciHf/CgChaoCO74uUIjho3YKBC4agWrqiuQwrv91AvL3LeKu3g==}
+  '@mark1russell7/ste-lint@0.12.1':
+    resolution: {integrity: sha512-wu4/cj7h8QAHn7LjdPxe5LbYubAfjlundRz5YCkqFmrMNWS8nShjaK0gPuqnlZoRUF9TRBXCduDUzljLfrPYrw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3509,6 +3526,9 @@ packages:
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
 
+  js-tokens@10.0.3:
+    resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
+
   jsesc@3.1.0:
     resolution: {integrity: sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==}
     engines: {node: '>=6'}
@@ -4342,11 +4362,6 @@ packages:
   tweetnacl@0.14.5:
     resolution: {integrity: sha512-KXXFFdAbFXY4geFIwoyNK+f5Z1b7swfXABfL7HXCmoIWMKU3dmS26672A4EeQtDzLKy7SXmfBu51JolvEKwtGA==}
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -4895,7 +4910,7 @@ snapshots:
   '@babel/code-frame@8.0.6':
     dependencies:
       '@babel/helper-validator-identifier': 8.0.6
-      js-tokens: 10.0.0
+      js-tokens: 10.0.3
     optional: true
 
   '@babel/compat-data@8.0.5':
@@ -4967,10 +4982,14 @@ snapshots:
       '@babel/traverse': 8.1.0
     optional: true
 
+  '@babel/helper-string-parser@7.29.20': {}
+
   '@babel/helper-string-parser@7.29.7': {}
 
   '@babel/helper-string-parser@8.0.8':
     optional: true
+
+  '@babel/helper-validator-identifier@7.29.20': {}
 
   '@babel/helper-validator-identifier@7.29.7': {}
 
@@ -4992,6 +5011,10 @@ snapshots:
       '@babel/template': 8.0.0
       '@babel/types': 8.1.0
     optional: true
+
+  '@babel/parser@7.29.21':
+    dependencies:
+      '@babel/types': 7.29.20
 
   '@babel/parser@7.29.9':
     dependencies:
@@ -5048,6 +5071,11 @@ snapshots:
       '@babel/types': 8.1.0
       obug: 3.0.0
     optional: true
+
+  '@babel/types@7.29.20':
+    dependencies:
+      '@babel/helper-string-parser': 7.29.20
+      '@babel/helper-validator-identifier': 7.29.20
 
   '@babel/types@7.29.8':
     dependencies:
@@ -5638,7 +5666,7 @@ snapshots:
       acorn: 8.19.2
       yaml: 2.9.1
 
-  '@mark1russell7/cue@2.1.5': {}
+  '@mark1russell7/cue@2.1.6': {}
 
   '@mark1russell7/files@0.0.13': {}
 
@@ -5652,7 +5680,7 @@ snapshots:
 
   '@mark1russell7/optional@1.6.0': {}
 
-  '@mark1russell7/otel-ts@0.16.9(14db2de79fbff4bbbc1b1da68b4f3fbe)':
+  '@mark1russell7/otel-ts@0.16.9(ecc29ec497d47c5668191426cfe9b085)':
     dependencies:
       '@mark1russell7/text': 0.0.30
       '@opentelemetry/api': 1.10.0
@@ -5678,6 +5706,7 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
       async-browser-context: 0.3.0(@opentelemetry/api@1.10.0)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+      page-lifecycle-tracker: 0.1.3
 
   '@mark1russell7/quantity@0.3.0(zod@4.6.7)':
     dependencies:
@@ -5763,10 +5792,11 @@ snapshots:
       '@types/react': 19.3.0
       react: 19.3.1
 
-  '@mark1russell7/ste-lint@0.12.0':
+  '@mark1russell7/ste-lint@0.12.1':
     dependencies:
+      '@babel/parser': 7.29.21
       '@mark1russell7/files': 0.0.13
-      typescript: 6.0.3
+      js-tokens: 10.0.3
 
   '@mark1russell7/template-cli@0.1.18':
     dependencies:
@@ -7413,6 +7443,8 @@ snapshots:
 
   js-tokens@10.0.0: {}
 
+  js-tokens@10.0.3: {}
+
   jsesc@3.1.0:
     optional: true
 
@@ -8465,8 +8497,6 @@ snapshots:
       fsevents: 2.3.3
 
   tweetnacl@0.14.5: {}
-
-  typescript@6.0.3: {}
 
   typescript@7.0.2:
     optionalDependencies:
