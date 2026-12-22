@@ -2,11 +2,12 @@
 title: RabbitMQ with amqplib
 sidebar:
   label: RabbitMQ
-description: The RabbitMQ cells on the runners of GitHub, with amqplib 2.2.0 against RabbitMQ 4.3.6. T01 is the direct pair, at the defaults and at the borders of O03 and O17. T11 is a cluster of three nodes with a quorum queue. Each of the 21 cells holds.
+description: The RabbitMQ cells on the runners of GitHub, with amqplib 2.2.0 against RabbitMQ 4.3.6. T01 is the direct pair, at the defaults and at the borders of O03 and O17. T11 is a cluster of three nodes with a quorum queue.
 ---
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
+import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 import Borders from "../../../components/Borders.tsx";
 
@@ -14,37 +15,37 @@ import Borders from "../../../components/Borders.tsx";
 
 <CellMap copy="rabbitmq" />
 
-These are the results of the RabbitMQ cells, from 2026-12-12. The broker is RabbitMQ 4.3.6. The client is amqplib 2.2.0 on Node 24.21.0, with one connection and one channel at the defaults of amqplib.
+These are the results of the RabbitMQ cells, from <Day of="rabbitmq" />. The broker is RabbitMQ 4.3.6. The client is amqplib 2.2.0 on Node 24.21.0, with one connection and one channel at the defaults of amqplib.
 
 - **T01** is the direct pair. The client and one broker are in their own network namespaces, with a pair of veth devices between them. A border of O03 has a router between them. Each operation is an RPC of the channel: a passive declare of one queue, which the broker answers at once.
 - **T11** is a cluster of three nodes with one quorum queue. The members of the queue elect its leader by Raft, one member on each node. The client publishes a stream of sequence numbers with confirms through one node. When its connection ends, it connects to the next node after 1 s, as an application does. amqplib does not connect again by itself.
 
 The machine documents give each band: `amqplib` and `rabbitmq-connection` for T01, and `aten` and `ra-member` for the cluster. Each fact comes from the source at its tag. The algebra composes the documents of T01 over Linux TCP.
 
-CI started the cells at main in the refresh round [48978276775](https://github.com/metrograph-labs/systems/actions/runs/48978276775), in 8 shards on the hosted runners of GitHub. The kernel is Linux 7.0, with HZ 1000. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the broker, thus each of its runs has its own environment.
+CI started the cells at main in the refresh round <CiRuns of="rabbitmq" />, on the hosted runners of GitHub. The kernel is <Kernel of="rabbitmq" />. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the broker, thus each of its runs has its own environment.
 
-Each of the 21 cells holds against the prediction of the algebra. The cells have 231 counted runs, and no run is void.
+<Outcome of="rabbitmq" />
 
 ## What the cells found
 
 ### T01: one broker
 
-- **The heartbeat of amqplib is the detector of a silent fault.** At the defaults amqplib takes the heartbeat of the broker, 60 s. Its receive check counts the bytes of the broker each 60 s, and two checks with nothing end the connection. Behind a black hole, an idle connection ended 180.008 s after the last data from the broker. The band is 120 s to 180.03 s. A frozen broker ends an RPC in flight the same way, at 180.009 s.
+- **The heartbeat of amqplib is the detector of a silent fault.** At the defaults amqplib takes the heartbeat of the broker, 60 s. Its receive check counts the bytes of the broker each 60 s, and two checks with nothing end the connection. Behind a black hole, an idle connection ended <Read of="rabbitmq" cell="T01.defaults.134" /> after the last data from the broker. The band is 120 s to <Read of="rabbitmq" cell="T01.defaults.134" stat="law-high" />. A frozen broker ends an RPC in flight the same way, at <Read of="rabbitmq" cell="T01.defaults.138" />.
   - amqplib checks with a repeating timer of Node. Node counts each next interval from the time that the callback ran, thus the lateness of each check adds to the next one. Thus the band ends 30 ms after 3 heartbeats, and not 10 ms after them.
-- **A stopped broker resets its clients at once.** RabbitMQ closes each socket with linger 0, thus its end of a connection is a reset, not a FIN. The reset came 51 µs after the broker stopped. A reset of an RPC in flight gives ECONNRESET in 0.7 ms, and a reset of the SYN refuses the first connect in 3.5 ms.
-- **The RTO after a stall holds the reply time of the broker.** Linux counts the RTO from the smoothed round trip. Each sample of amqplib is the time to the reply of the broker, which ACKs the RPC. After a stall of 1 s, the reply came at the third firing of the RTO timer, with a median of 1.665 s.
-- **The kernel gives up on an unreachable host first.** With `tcp_retries2` = 3, an RPC in flight gets EHOSTUNREACH 3.120 s after the first retransmission.
+- **A stopped broker resets its clients at once.** RabbitMQ closes each socket with linger 0, thus its end of a connection is a reset, not a FIN. The reset came <Read of="rabbitmq" cell="T01.defaults.136" /> after the broker stopped. A reset of an RPC in flight gives ECONNRESET in <Read of="rabbitmq" cell="T01.defaults.135" />, and a reset of the SYN refuses the first connect in <Read of="rabbitmq" cell="T01.defaults.142" />.
+- **The RTO after a stall holds the reply time of the broker.** Linux counts the RTO from the smoothed round trip. Each sample of amqplib is the time to the reply of the broker, which ACKs the RPC. After a stall of 1 s, the reply came at the third firing of the RTO timer, with a median of <Read of="rabbitmq" cell="T01.defaults.139" />.
+- **The kernel gives up on an unreachable host first.** With `tcp_retries2` = 3, an RPC in flight gets EHOSTUNREACH <Read of="rabbitmq" cell="T01.defaults.137" /> after the first retransmission.
 - **amqplib tunes the smaller heartbeat of the two.** A client that asks for 80 s against a broker that proposes 60 s gets 60 s. Thus the border of O03 outside sets the heartbeat at the broker too.
 
 ### T11: the cluster
 
 - **RabbitMQ polls its failure detector each 5 s.** The detector, aten, finds a silent node 150 ms after its last heartbeat, at its next poll. By its own default it polls each 1 s, but RabbitMQ sets 5 s, for fewer false elections. A follower then waits 5 s to 6 s before its election. The first run of these cells measured the failover after 6.1 s to 10.4 s, against a band of 1.05 s to 4.0 s from the default of aten.
-- **A silent leader goes 6 s to 8 s after the fault.** With the client on a follower, the first confirm after a freeze of the node of the leader came at 6.53 s. It came at 7.79 s after a black hole, and at 6.14 s after a complete partition. The band is 5.05 s to 12.0 s.
-- **The old leader steps down only when it sees the new term.** A leader of Ra ignores the failure detector, thus in a minority it stays the leader and commits nothing. After a black hole of 20 s it stepped down 27.3 s after the fault: the link of the distribution retransmits after the heal.
-- **A step-down and a drain take milliseconds.** A transfer of the leadership gave the first confirm 13 ms after the old leader gave the leadership away. A drain does not transfer the leadership: it stops the member of the leader. A follower then elects after its shortest timeout, and the first confirm came 40 ms after it saw the leader go down.
-  - In the run of 2026-11-18, the drain at the node of the leader (T11.defaults.79) failed. One run of 11 got its first confirm at 506 ms, over the top of the band at 298 ms. In this run, each of the 11 runs is in the band.
-- **A cut of one follower gives no new leader.** The cut follower asks for pre-votes, and the other follower declines each one, because the log of the cut follower falls behind. The confirms go on: the next one came 12 ms after a cut in two directions, and 17 ms after a cut in one direction.
-- **With the client on the node of the leader, only the heartbeat of amqplib moves it.** The queue fails over in 6 s to 8 s, but the connection of the client to the silent node stays open. The heartbeat of amqplib ends it after 3 minutes. The client then connects to the next node, and its first confirm came at 180.010 s after a freeze and at 180.034 s after a black hole.
+- **A silent leader goes 6 s to 8 s after the fault.** With the client on a follower, the first confirm after a freeze of the node of the leader came at <Read of="rabbitmq" cell="freeze-process at the node of the leader, 20 s" />. It came at <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" /> after a black hole, and at <Read of="rabbitmq" cell="T11.defaults.76" /> after a complete partition. The band is <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="law-low" /> to <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="law-high" />.
+- **The old leader steps down only when it sees the new term.** A leader of Ra ignores the failure detector, thus in a minority it stays the leader and commits nothing. After a black hole of 20 s it stepped down <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="stage:old-leader-steps-down" /> after the fault: the link of the distribution retransmits after the heal.
+- **A step-down and a drain take milliseconds.** A transfer of the leadership gave the first confirm <Read of="rabbitmq" cell="T11.defaults.7" /> after the old leader gave the leadership away. A drain does not transfer the leadership: it stops the member of the leader. A follower then elects after its shortest timeout, and the first confirm came <Read of="rabbitmq" cell="T11.defaults.79" /> after it saw the leader go down.
+  - In the run of 2026-11-18, the drain at the node of the leader (T11.defaults.79) failed. One run of 11 got its first confirm at 506 ms, over the top of the band at 298 ms.
+- **A cut of one follower gives no new leader.** The cut follower asks for pre-votes, and the other follower declines each one, because the log of the cut follower falls behind. The confirms go on: the next one came <Read of="rabbitmq" cell="T11.defaults.77" /> after a cut in two directions, and <Read of="rabbitmq" cell="T11.defaults.78" /> after a cut in one direction.
+- **With the client on the node of the leader, only the heartbeat of amqplib moves it.** The queue fails over in 6 s to 8 s, but the connection of the client to the silent node stays open. The heartbeat of amqplib ends it after 3 minutes. The client then connects to the next node, and its first confirm came at <Read of="rabbitmq" cell="freeze-process at the node of the leader, the client on it, 200 s" /> after a freeze and at <Read of="rabbitmq" cell="blackhole at the node of the leader, the client on it, 200 s" /> after a black hole.
 - **The queue kept each publish that it confirmed.** No run of the cluster lost a confirmed publish.
 
 ## The borders
@@ -53,8 +54,8 @@ A border has two cells: a setting inside the border, and a setting outside it. E
 
 <Borders copy="rabbitmq" />
 
-- **O03: the frames of the broker against a router that forgets an idle flow in silence**, at 30 s: the Azure LB at 240 s, divided by 8. The broker sends a frame each half heartbeat, thus the border is a heartbeat of 60 s. At a heartbeat of 40 s, at the client and at the broker, the frames each 20 s keep the flow, and nothing occurs in 150 s. At 80 s the router forgets the flow first, and the heartbeat of amqplib ends it 240.014 s after the last data.
-- **O17: the heartbeat against the give-up of the kernel**, behind a black hole with an RPC in flight and `tcp_retries2` = 7. The kernel gives up 51 s to 108.2 s after its first retransmission. A heartbeat of 15 s ends the connection first, 45.010 s after the last data. At 60 s the kernel gives up first, with ETIMEDOUT 53.008 s after its first retransmission.
+- **O03: the frames of the broker against a router that forgets an idle flow in silence**, at 30 s: the Azure LB at 240 s, divided by 8. The broker sends a frame each half heartbeat, thus the border is a heartbeat of 60 s. At a heartbeat of 40 s, at the client and at the broker, the frames each 20 s keep the flow, and nothing occurs in 150 s. At 80 s the router forgets the flow first, and the heartbeat of amqplib ends it <Read of="rabbitmq" cell="T01.border-off.162" /> after the last data.
+- **O17: the heartbeat against the give-up of the kernel**, behind a black hole with an RPC in flight and `tcp_retries2` = 7. The kernel gives up 51 s to <Read of="rabbitmq" cell="T01.border-off.206" stat="law-high" /> after its first retransmission. A heartbeat of 15 s ends the connection first, <Read of="rabbitmq" cell="T01.border-off.205" /> after the last data. At 60 s the kernel gives up first, with ETIMEDOUT <Read of="rabbitmq" cell="T01.border-off.206" /> after its first retransmission.
 
 ## The cells that wait
 

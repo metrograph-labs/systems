@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
-import { copyOf, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf } from "./moves.ts";
+import { copyOf, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf, turnsOf } from "./moves.ts";
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
 
@@ -107,6 +107,30 @@ describe("the move of the pages of a refresh", () => {
     expect(text(PAGES.http)).toBe("These are the cells of the queue, from 2026-11-11. A person did not write them.\n");
   });
 
+  it("keeps a first sentence that reads its day from the copy", () => {
+    put(PAGES.http, 'These are the results of the HTTP cells, from <Day of="http" />. The server is Node.\n\nThe run of 2026-10-17 had a fault.\n');
+    writeFileSync(join(copies, "http-2026-11-11.json"), "{}\n");
+    const [move] = moveCopies(site, copies, PAGES);
+    expect(move).toMatchObject({ page: PAGES.http, review: [`${PAGES.http}:3: The run of 2026-10-17 had a fault.`] });
+    expect(text(PAGES.http)).toContain('from <Day of="http" />. The server');
+  });
+
+  it("lists each cell whose decision changed, because the text of the page can make a claim about it", () => {
+    const copy = (cells: object[]): string => JSON.stringify({ cells });
+    const old = copy([{ plan: "T01.a.1", name: "idle", decision: "holds" }, { name: "stall", verdict: { decision: "holds" } }, { id: "T9", name: "gone", decision: "holds" }]);
+    const now = copy([{ plan: "T01.a.1", name: "idle", decision: "fails" }, { name: "stall", verdict: { decision: "holds" } }, { name: "new", result: { decision: "measured" } }]);
+    expect(turnsOf(old, now)).toEqual([
+      { cell: "T01.a.1 idle", from: "holds", to: "fails" },
+      { cell: "T9 gone", from: "holds", to: undefined },
+      { cell: "new", from: undefined, to: "measured" },
+    ]);
+    put("src/data/http-2026-10-17.json", old);
+    writeFileSync(join(copies, "http-2026-11-11.json"), now);
+    const report = reportOf(moveCopies(site, copies, PAGES));
+    expect(report).toContain("- http: `T01.a.1 idle`: holds → fails\n- http: `T9 gone`: holds → no cell\n- http: `new`: no cell → measured\n");
+    expect(report).not.toContain("stall");
+  });
+
   it("lists a series with no first sentence of its own, and keeps the day of the page", () => {
     const before = text(PAGES.http);
     writeFileSync(join(copies, "http-2026-11-11.json"), "{}\n");
@@ -145,7 +169,8 @@ describe("the pages of the refresh in the site", () => {
       const first = readFileSync(join(SITE, page), "utf8")
         .split("\n")
         .find((line) => /^These are the (?:results|cells)\b/.test(line));
-      expect(first, page).toMatch(new RegExp(`, from (?:[\\d-]+(?:, | and ))*${copyOf(current ?? "").date}\\.`));
+      // each page reads its day from the copy, thus a move needs no edit of the text
+      expect(first, page).toContain(`, from <Day of="${page.replace(/^.*\/|\.mdx$/g, "")}" />.`);
     }
   });
 

@@ -2,21 +2,22 @@
 title: gRPC through Istio in kind
 sidebar:
   label: gRPC through Istio
-description: The T15 cells in kind on the runners of GitHub, with grpc-js through two hops of an Istio 1.31.3 mesh to grpc-go. Of 16 cells, 14 hold and 2 are calibrations.
+description: The T15 cells in kind on the runners of GitHub, with grpc-js through two hops of an Istio 1.31.3 mesh to grpc-go.
 ---
 
 import { KindResults } from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
+import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 
 <Summary of="mesh" />
 
-These are the results of the T15 cells over gRPC, from 2026-12-18. Each cell operates in kind: Kubernetes 1.37.0 in Docker, with one control plane and two workers. A client of grpc-js on each node calls the server of grpc-go through two hops of an Istio 1.31.3 mesh.
+These are the results of the T15 cells over gRPC, from <Day of="mesh" />. Each cell operates in kind: Kubernetes 1.37.0 in Docker, with one control plane and two workers. A client of grpc-js on each node calls the server of grpc-go through two hops of an Istio 1.31.3 mesh.
 
 The mesh has two flavors. In the sidecar flavor, each pod has an Envoy sidecar. In the ambient flavor, the ztunnel of each node carries the calls over HBONE: HTTP/2 tunnels between the nodes.
 
-CI started the cells at main in the run [50258497337](https://github.com/metrograph-labs/systems/actions/runs/50258497337), on hosted runners of GitHub. The kernel is Linux 7.0, with HZ 1000. The run started each of the 16 cells, on 7 shards.
+CI started the cells at main in the run <CiRuns of="mesh" />, on hosted runners of GitHub. The kernel is <Kernel of="mesh" />.
 
-Of the 16 cells, 14 hold against the prediction, and 2 are the calibrations of the propagation. No run of the 176 is void. The script judges each record again with the catalog, and each verdict agrees with the summary of its run. No cell failed, thus no cell has a second run.
+<Outcome of="mesh" law="the catalog" /> The calibrations measure the propagation. The script judges each record again with the catalog, and each verdict agrees with the summary of its run.
 
 In the runs of 2026-10-25, two cells failed in the first run, and each one held in the next run. The two changes stay:
 
@@ -25,15 +26,15 @@ In the runs of 2026-10-25, two cells failed in the first run, and each one held 
 
 ## What the cells found
 
-- **The sidecar flavor propagates in a quarter of a second.** Each client sidecar dropped a deleted pod 116 ms to 178 ms after the deletion. A policy reached each server sidecar 330 ms to 413 ms after its apply. With no preStop, the retries of the client sidecar kept each deletion with no failed call.
-- **A policy that denies the clients fails each call in its window.** The median run had 2,246 denied calls in 15 s, and each one started in the window of the prediction.
-- **A reset on the HBONE leg fails the calls until the backoff of grpc-js connects again.** The median run had 2,374 failed calls, each in the window of the prediction.
-- **The PING of ztunnel ends a tunnel behind a black hole.** The socket of grpc-js ended 20.069 s to 29.804 s after the fault: one PING after a sleep of 10 s, then its timeout of 20 s.
+- **The sidecar flavor propagates in a quarter of a second.** Each client sidecar dropped a deleted pod <Read of="mesh" at="propagation/CAL.T15.sidecar/all/min" /> to <Read of="mesh" at="propagation/CAL.T15.sidecar/all/max" /> after the deletion. A policy reached each server sidecar <Read of="mesh" at="propagation/CAL.T15.policy/all/min" /> to <Read of="mesh" at="propagation/CAL.T15.policy/all/max" /> after its apply. With no preStop, the retries of the client sidecar kept each deletion with no failed call.
+- **A policy that denies the clients fails each call in its window.** The median run had <Read of="mesh" cell="T15.defaults.5" /> denied calls in 15 s, and each one started in the window of the prediction.
+- **A reset on the HBONE leg fails the calls until the backoff of grpc-js connects again.** The median run had <Read of="mesh" cell="T15.defaults.12" /> failed calls, each in the window of the prediction.
+- **The PING of ztunnel ends a tunnel behind a black hole.** The socket of grpc-js ended <Read of="mesh" cell="T15.defaults.2" stat="min" /> to <Read of="mesh" cell="T15.defaults.2" stat="max" /> after the fault: one PING after a sleep of 10 s, then its timeout of 20 s.
 - **Nothing in the mesh ends an idle connection.** After 330 s with no call, no socket of a client ended, and each client called again on its socket.
-- **O03: the PING of ztunnel keeps a flow through a middlebox that forgets it at 11 s.** A middlebox at 9 s forgets the flow before the PING. Then the PING timeout ends the tunnel, and the socket ended 29.243 s to 38.537 s after the fault. 9 runs ended near 38.3 s and 2 runs near 29.4 s. Each time is in the band of the prediction, 28.98 s to 39.73 s.
-- **O17: tcp_retries2 of the client pod decides who gives up first.** With 6, the PING timeout ends the tunnel, at 24.953 s to 26.645 s. With 4, TCP gives up first, at 12.474 s to 13.917 s. On Linux 6.17, the times were 28.164 s to 28.517 s and 15.079 s to 15.621 s.
-- **O10: the deadline of the drain of ztunnel.** With a deadline of 29 s in a grace of 30 s, ztunnel ends each flow at 29.014 s to 29.349 s. With 31 s, the SIGKILL at the end of the grace ends it, at 30.018 s to 30.06 s.
-- **O02: the pool of ztunnel releases an unused tunnel 300 s after its last checkout.** The tunnel closed 300.03 s to 300.121 s after the fault, in each run.
+- **O03: the PING of ztunnel keeps a flow through a middlebox that forgets it at 11 s.** A middlebox at 9 s forgets the flow before the PING. Then the PING timeout ends the tunnel, and the socket ended <Read of="mesh" cell="T15.border-off.80" stat="min" /> to <Read of="mesh" cell="T15.border-off.80" stat="max" /> after the fault. The band of the prediction is <Read of="mesh" cell="T15.border-off.80" stat="law-low" /> to <Read of="mesh" cell="T15.border-off.80" stat="law-high" />.
+- **O17: tcp_retries2 of the client pod decides who gives up first.** With 6, the PING timeout ends the tunnel, at <Read of="mesh" cell="T15.border-off.87" stat="min" /> to <Read of="mesh" cell="T15.border-off.87" stat="max" />. With 4, TCP gives up first, at <Read of="mesh" cell="T15.border-off.88" stat="min" /> to <Read of="mesh" cell="T15.border-off.88" stat="max" />. On Linux 6.17, the times were 28.164 s to 28.517 s and 15.079 s to 15.621 s.
+- **O10: the deadline of the drain of ztunnel.** With a deadline of 29 s in a grace of 30 s, ztunnel ends each flow at <Read of="mesh" cell="T15.border-off.85" stat="min" /> to <Read of="mesh" cell="T15.border-off.85" stat="max" />. With 31 s, the SIGKILL at the end of the grace ends it, at <Read of="mesh" cell="T15.border-off.86" stat="min" /> to <Read of="mesh" cell="T15.border-off.86" stat="max" />.
+- **O02: the pool of ztunnel releases an unused tunnel 300 s after its last checkout.** The tunnel closed <Read of="mesh" cell="T15.border-off.77" stat="min" /> to <Read of="mesh" cell="T15.border-off.77" stat="max" /> after the fault, in each run.
 - **O22: an open tunnel outlives its certificate.** Each workload certificate was valid for 600 s, after a backdate of 120 s. The clients stayed busy for 630 s, and no socket ended in any run. A renewal changes no open connection.
 - **A restart of ztunnel fails no call in the sidecar flavor.** No ztunnel is on the path of a pod with a sidecar.
 

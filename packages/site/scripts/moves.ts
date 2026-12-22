@@ -4,6 +4,7 @@
 
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fullNameOf, judgedOf, type StudyCell } from "../src/lib/study.ts";
 
 /** One copy of a refresh: the series of its study and the day of its run, from its name. */
 export interface Copy {
@@ -19,10 +20,34 @@ export interface Move {
   readonly from: string | undefined;
   /** These are the source files that name the new copy after the move, relative to the site. */
   readonly files: readonly string[];
-  /** This is the page of the study, relative to the site, when its first sentence gets the new day. */
+  /** This is the page of the study, relative to the site, when its first sentence shows the new day. */
   readonly page: string | undefined;
   /** These lines still name the day of the old file. Their text can be false for the new copy. */
   readonly review: readonly string[];
+  /** These are the cells whose decision is not the decision of the old file. A claim of the text about them can be false now. */
+  readonly turns: readonly Turn[];
+}
+
+/** One cell whose decision changed. `from` or `to` is undefined for a cell that only one of the two files has. */
+export interface Turn {
+  readonly cell: string;
+  readonly from: string | undefined;
+  readonly to: string | undefined;
+}
+
+/** This function gives the decision of each cell of a copy, by the full name of the cell. */
+const decisionsOf = (text: string): ReadonlyMap<string, string> => {
+  const { cells } = JSON.parse(text) as { readonly cells?: readonly StudyCell[] };
+  return new Map((cells ?? []).map((cell) => [fullNameOf(cell), judgedOf(cell).decision ?? "no decision"]));
+};
+
+/** This function gives the cells whose decision changed between the text of an old file and the text of its new copy. */
+export function turnsOf(old: string, copy: string): Turn[] {
+  const before = decisionsOf(old);
+  const after = decisionsOf(copy);
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .map((cell) => ({ cell, from: before.get(cell), to: after.get(cell) }))
+    .filter((turn) => turn.from !== turn.to);
 }
 
 const DATED = /^([a-z0-9][a-z0-9-]*?)-(\d{4}-\d{2}-\d{2})\.json$/;
@@ -71,15 +96,16 @@ export function namedFiles(texts: readonly string[], series: string): string[] {
 /**
  * The first sentence of a page of results, for example "These are the results of the HTTP cells, from 2026-10-17." A
  * study of two days names both, for example "from 2026-10-19 and 2026-10-20.". The copy of a round has one day. The page
- * of the queue R3 names its cells: "These are the cells of R3's queue, from 2026-12-18."
+ * of the queue R3 names its cells: "These are the cells of R3's queue, from 2026-12-18." A page that reads its numbers
+ * from the copy has the component `Day` in place of the day, thus its first sentence moves with the copy.
  */
-const FIRST_SENTENCE = /^These are the (?:results|cells)\b.*, from (\d{4}-\d{2}-\d{2}(?:(?:, | and )\d{4}-\d{2}-\d{2})*)\./;
+const FIRST_SENTENCE = /^These are the (?:results|cells)\b.*, from (\d{4}-\d{2}-\d{2}(?:(?:, | and )\d{4}-\d{2}-\d{2})*|<Day of="[\w-]+" \/>)\./;
 
 /**
  * This function moves each copy of the folder `copies` into the site. Each copy goes into `src/data`. Then each source
  * that names the newest older file of its series names the copy. `pages` gives the page of each series, relative to
  * the site, for example `src/content/docs/results/http.mdx`. Its first sentence gets the day of the copy, and each other
- * line with the old day goes to `review`. A copy that no source names stops the move, because no page shows it.
+ * line with the old day goes to `review`. The cells with a different decision go to `turns`. A copy that no source names stops the move, because no page shows it.
  */
 export function moveCopies(site: string, copies: string, pages: Readonly<Record<string, string>>): Move[] {
   const data = join(site, "src", "data");
@@ -91,8 +117,9 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
     const named = namedFiles(texts, copy.series);
     const older = named.filter((each) => copyOf(each).date < copy.date);
     if (older.length === 0 && !named.includes(name)) throw new Error(`No page shows the series ${copy.series}, thus the copy ${name} has no page.`);
-    copyFileSync(join(copies, name), join(data, name));
     const from = named.includes(name) ? undefined : older.at(-1);
+    const turns = turnsOf(readFileSync(join(data, from ?? name), "utf8"), readFileSync(join(copies, name), "utf8"));
+    copyFileSync(join(copies, name), join(data, name));
     const files: string[] = [];
     const review: string[] = [];
     let page: string | undefined;
@@ -112,7 +139,8 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
         const lines = readFileSync(join(site, at), "utf8").split("\n");
         lines.forEach((line, index) => {
           const days = FIRST_SENTENCE.exec(line)?.[1];
-          if (page === undefined && days !== undefined && days.split(/, | and /).at(-1) === old) {
+          if (page === undefined && days?.startsWith("<")) page = at;
+          else if (page === undefined && days !== undefined && days.split(/, | and /).at(-1) === old) {
             lines[index] = line.replace(`, from ${days}.`, `, from ${copy.date}.`);
             page = at;
           } else if (line.includes(old)) review.push(`${at}:${index + 1}: ${line.trim()}`);
@@ -121,7 +149,7 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
         else review.unshift(`${at}: no first sentence names ${old}, thus the page keeps its text`);
       }
     }
-    moves.push({ copy, from, files, page, review });
+    moves.push({ copy, from, files, page, review, turns });
   }
   return moves;
 }
@@ -148,5 +176,7 @@ export function reportOf(moves: readonly Move[]): string {
   for (const move of moves) lines.push(`| \`${move.copy.name}\` | ${move.from === undefined ? "the same name" : `\`${move.from}\``} | ${move.files.length} |`);
   const review = moves.flatMap((move) => move.review);
   if (review.length > 0) lines.push("", "These lines name the day of an old file. Examine each one against the new copy:", "", ...review.map((line) => `- ${line}`));
+  const turns = moves.flatMap((move) => move.turns.map((turn) => `- ${move.copy.series}: \`${turn.cell}\`: ${turn.from ?? "no cell"} → ${turn.to ?? "no cell"}`));
+  if (turns.length > 0) lines.push("", "The decision of these cells changed. Examine each sentence of the page about them:", "", ...turns);
   return `${lines.join("\n")}\n`;
 }
