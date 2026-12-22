@@ -22,6 +22,7 @@ CLUSTER_STAGES: build/index.d.ts#CLUSTER_STAGES
 CONVERGE_MS: build/index.d.ts#CONVERGE_MS
 CPU_STATES: build/index.d.ts#CPU_STATES
 type CallReading: build/index.d.ts#CallReading
+type CaseStamps: build/index.d.ts#CaseStamps
 type Cell: build/cell.chunk.d.ts#Cell
 type CellResult: build/index.d.ts#CellResult
 type Client: build/cell.chunk.d.ts#Client
@@ -46,6 +47,8 @@ type Crossings: build/index.d.ts#Crossings
 type Cut: build/index.d.ts#Cut
 DAEMONS: build/index.d.ts#DAEMONS
 DEBUG: build/index.d.ts#DEBUG
+DIAGNOSIS_NETWORK: build/index.d.ts#DIAGNOSIS_NETWORK
+DIAGNOSIS_SERVICES: build/index.d.ts#DIAGNOSIS_SERVICES
 DIRTY: build/index.d.ts#DIRTY
 DISK_MOUNT: build/index.d.ts#DISK_MOUNT
 DISK_RECORD_FORMAT: build/index.d.ts#DISK_RECORD_FORMAT
@@ -196,6 +199,7 @@ LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
 LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
 LIMITS: build/layers.d.ts#LIMITS
 LINGER_MS: build/index.d.ts#LINGER_MS
+LINK_FAULTS: build/index.d.ts#LINK_FAULTS
 LISTING: build/index.d.ts#LISTING
 LOAD_FORMAT: build/index.d.ts#LOAD_FORMAT
 LOAD_PATH: build/index.d.ts#LOAD_PATH
@@ -227,6 +231,10 @@ type Limit: build/layers.d.ts#Limit
 type LineCount: build/cell.chunk.d.ts#LineCount
 type LineMatch: build/cell.chunk.d.ts#LineMatch
 type Lines: build/index.d.ts#Lines
+type LinkCounterTexts: build/index.d.ts#LinkCounterTexts
+type LinkCounters: build/index.d.ts#LinkCounters
+type LinkFault: build/index.d.ts#LinkFault
+type LinkFaultKind: build/index.d.ts#LinkFaultKind
 type LoadBand: build/cell.chunk.d.ts#LoadBand
 type LoadConnections: build/cell.chunk.d.ts#LoadConnections
 type LoadJudgement: build/index.d.ts#LoadJudgement
@@ -261,9 +269,32 @@ type MergeTimers: build/index.d.ts#MergeTimers
 type MiddleboxEvent: build/cell.chunk.d.ts#MiddleboxEvent
 type MiddleboxExpectation: build/cell.chunk.d.ts#MiddleboxExpectation
 type MiddleboxForm: build/cell.chunk.d.ts#MiddleboxForm
+NETWORK_CA: build/index.d.ts#NETWORK_CA
+NETWORK_CASE_FORMAT: build/index.d.ts#NETWORK_CASE_FORMAT
+NETWORK_DAEMONS: build/index.d.ts#NETWORK_DAEMONS
+NETWORK_DNS_SCRIPT: build/index.d.ts#NETWORK_DNS_SCRIPT
+NETWORK_DOMAIN: build/index.d.ts#NETWORK_DOMAIN
+NETWORK_FORMAT: build/index.d.ts#NETWORK_FORMAT
+NETWORK_HTTPS_SCRIPT: build/index.d.ts#NETWORK_HTTPS_SCRIPT
 NODE_MARKS: build/index.d.ts#NODE_MARKS
 NOISE: build/index.d.ts#NOISE
+type Network: build/index.d.ts#Network
+type NetworkCase: build/index.d.ts#NetworkCase
+type NetworkCaseRecord: build/index.d.ts#NetworkCaseRecord
+type NetworkControl: build/index.d.ts#NetworkControl
+type NetworkEnd: build/index.d.ts#NetworkEnd
 type NetworkFault: build/index.d.ts#NetworkFault
+type NetworkFiles: build/index.d.ts#NetworkFiles
+type NetworkLab: build/index.d.ts#NetworkLab
+type NetworkLabOptions: build/index.d.ts#NetworkLabOptions
+type NetworkLink: build/index.d.ts#NetworkLink
+type NetworkNode: build/index.d.ts#NetworkNode
+type NetworkNodeKind: build/index.d.ts#NetworkNodeKind
+type NetworkOutput: build/index.d.ts#NetworkOutput
+type NetworkReach: build/index.d.ts#NetworkReach
+type NetworkRoute: build/index.d.ts#NetworkRoute
+type NetworkRouting: build/index.d.ts#NetworkRouting
+type NetworkService: build/index.d.ts#NetworkService
 type NodeLine: build/index.d.ts#NodeLine
 type Observer: build/cell.chunk.d.ts#Observer
 type OpCounts: build/index.d.ts#OpCounts
@@ -442,6 +473,7 @@ type WindowCount: build/index.d.ts#WindowCount
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
 ackTrip: build/index.d.ts#ackTrip
+addressOf: build/index.d.ts#addressOf
 amqpClientImage: build/index.d.ts#amqpClientImage
 arrivalOf: build/index.d.ts#arrivalOf
 basesOf: build/index.d.ts#basesOf
@@ -493,7 +525,9 @@ drillOnce: build/index.d.ts#drillOnce
 drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
 dropOf: build/index.d.ts#dropOf
+echoCount: build/index.d.ts#echoCount
 encodeFrame: build/index.d.ts#encodeFrame
+endAt: build/index.d.ts#endAt
 endpointAfter: build/index.d.ts#endpointAfter
 envOf: build/index.d.ts#envOf
 environmentCounts: build/index.d.ts#environmentCounts
@@ -538,8 +572,10 @@ historyText: build/index.d.ts#historyText
 hitBy: build/index.d.ts#hitBy
 hitShare: build/index.d.ts#hitShare
 host: build/index.d.ts#host
+hostCommands: build/index.d.ts#hostCommands
 hostLimitsOf: build/cell.chunk.d.ts#hostLimitsOf
 hzOf: build/index.d.ts#hzOf
+idleFault: build/index.d.ts#idleFault
 imageOf: build/index.d.ts#imageOf
 imagePinProblems: build/index.d.ts#imagePinProblems
 imageProblems: build/index.d.ts#imageProblems
@@ -581,6 +617,9 @@ leftAfter: build/index.d.ts#leftAfter
 limitsOf: build/layers.d.ts#limitsOf
 limitsProblems: build/cell.chunk.d.ts#limitsProblems
 lines: build/index.d.ts#lines
+linkCounters: build/index.d.ts#linkCounters
+linkFaultCommands: build/index.d.ts#linkFaultCommands
+linkFaultProblems: build/index.d.ts#linkFaultProblems
 loadOf: build/index.d.ts#loadOf
 loadPlanOf: build/index.d.ts#loadPlanOf
 loadVerdict: build/index.d.ts#loadVerdict
@@ -614,7 +653,16 @@ monotonicAt: build/index.d.ts#monotonicAt
 monotonicOf: build/index.d.ts#monotonicOf
 namesGroup: build/index.d.ts#namesGroup
 needsB: build/index.d.ts#needsB
+networkCaseProblems: build/index.d.ts#networkCaseProblems
+networkFrrConf: build/index.d.ts#networkFrrConf
+networkNames: build/index.d.ts#networkNames
 networkOf: build/cell.chunk.d.ts#networkOf
+networkOfTopology: build/index.d.ts#networkOfTopology
+networkPaths: build/index.d.ts#networkPaths
+networkProblems: build/index.d.ts#networkProblems
+networkReach: build/index.d.ts#networkReach
+networkRoute: build/index.d.ts#networkRoute
+networkTopology: build/index.d.ts#networkTopology
 nodeClientImage: build/index.d.ts#nodeClientImage
 nodeCommand: build/index.d.ts#nodeCommand
 nodeHttpImage: build/index.d.ts#nodeHttpImage
@@ -638,6 +686,7 @@ openKafkaLab: build/index.d.ts#openKafkaLab
 openLab: build/index.d.ts#openLab
 openLanLab: build/index.d.ts#openLanLab
 openMergePeer: build/index.d.ts#openMergePeer
+openNetworkLab: build/index.d.ts#openNetworkLab
 openPathLab: build/index.d.ts#openPathLab
 openReplicaSetLab: build/index.d.ts#openReplicaSetLab
 openSitesLab: build/index.d.ts#openSitesLab
@@ -659,6 +708,7 @@ plainOf: build/index.d.ts#plainOf
 planOf: build/index.d.ts#planOf
 pongsOf: build/index.d.ts#pongsOf
 poolOf: build/index.d.ts#poolOf
+prefixOf: build/index.d.ts#prefixOf
 programLines: build/index.d.ts#programLines
 programOf: build/index.d.ts#programOf
 quantileOf: build/index.d.ts#quantileOf
@@ -692,17 +742,20 @@ roomVoidOf: build/index.d.ts#roomVoidOf
 routeLine: build/index.d.ts#routeLine
 routeQueries: build/index.d.ts#routeQueries
 routerImage: build/index.d.ts#routerImage
+routerOf: build/index.d.ts#routerOf
 routesOf: build/index.d.ts#routesOf
 runCell: build/index.d.ts#runCell
 runCpusOf: build/index.d.ts#runCpusOf
 runDiskFault: build/index.d.ts#runDiskFault
 runFabricFault: build/index.d.ts#runFabricFault
 runLanFault: build/index.d.ts#runLanFault
+runNetworkCase: build/index.d.ts#runNetworkCase
 runPathFault: build/index.d.ts#runPathFault
 runTopologyOf: build/index.d.ts#runTopologyOf
 samePlace: build/index.d.ts#samePlace
 seedScript: build/index.d.ts#seedScript
 sentinelConfig: build/index.d.ts#sentinelConfig
+serviceProblems: build/index.d.ts#serviceProblems
 sessionsOf: build/index.d.ts#sessionsOf
 settledAt: build/index.d.ts#settledAt
 shippedClientRecord: build/index.d.ts#shippedClientRecord
@@ -721,6 +774,7 @@ stagesOf: build/index.d.ts#stagesOf
 stamped: build/index.d.ts#stamped
 standaloneCommand: build/index.d.ts#standaloneCommand
 standbyCommand: build/index.d.ts#standbyCommand
+staticRoutes: build/index.d.ts#staticRoutes
 statusViewOf: build/index.d.ts#statusViewOf
 stealShare: build/index.d.ts#stealShare
 stepBand: build/index.d.ts#stepBand
@@ -753,7 +807,9 @@ verdictOfText: build/index.d.ts#verdictOfText
 versionsOf: build/index.d.ts#versionsOf
 viewOf: build/index.d.ts#viewOf
 vmArmProblems: build/index.d.ts#vmArmProblems
+withHost: build/index.d.ts#withHost
 withPid: build/index.d.ts#withPid
+withServices: build/index.d.ts#withServices
 writesOf: build/index.d.ts#writesOf
 
 ## ./schema (build/schema.d.ts): names
@@ -2145,6 +2201,13 @@ interface CallReading {
   readonly after: Quantity | null;
 }
 
+### build/index.d.ts#CaseStamps
+interface CaseStamps {
+  readonly on: readonly [string, string];
+  readonly command: readonly [string, string];
+  readonly off: readonly [string, string];
+}
+
 ### build/index.d.ts#CellResult
 interface CellResult {
   readonly cell: Cell;
@@ -2247,6 +2310,12 @@ export declare const DAEMONS: string;
 
 ### build/index.d.ts#DEBUG
 export declare const DEBUG = "the record is of a local debug run, and no page reads it";
+
+### build/index.d.ts#DIAGNOSIS_NETWORK
+export declare const DIAGNOSIS_NETWORK: Network;
+
+### build/index.d.ts#DIAGNOSIS_SERVICES
+export declare const DIAGNOSIS_SERVICES: Readonly<Record<string, NetworkService>>;
 
 ### build/index.d.ts#DIRTY
 export declare const DIRTY = "the checkout has changes to tracked files that no commit holds";
@@ -3129,6 +3198,9 @@ export declare const LAN_ROUTER = "router";
 ### build/index.d.ts#LINGER_MS
 export declare const LINGER_MS = 1e3;
 
+### build/index.d.ts#LINK_FAULTS
+export declare const LINK_FAULTS: readonly ["loss", "delay", "blackhole", "mtu", "link-down", "reject", "rst"];
+
 ### build/index.d.ts#LISTING
 export declare const LISTING: Quantity;
 
@@ -3374,6 +3446,48 @@ interface Lines<T extends {
   consume: (stream: NodeJS.ReadableStream) => void;
   until(kinds: readonly string[], within: number, who: string): Promise<T>;
 }
+
+### build/index.d.ts#LinkCounterTexts
+interface LinkCounterTexts {
+  readonly link: string;
+  readonly qdisc: string;
+  readonly rules: string;
+  readonly snmp: string;
+}
+
+### build/index.d.ts#LinkCounters
+interface LinkCounters {
+  readonly up: boolean;
+  readonly mtu: number;
+  readonly sent: number;
+  readonly netem: {
+    readonly packets: number;
+    readonly drops: number;
+  } | null;
+  readonly answered: number;
+  readonly tooLong: number;
+}
+
+### build/index.d.ts#LinkFault
+type LinkFault = {
+  readonly link: string;
+  readonly at: string;
+} & ({
+  readonly kind: "loss";
+  readonly percent: number;
+} | {
+  readonly kind: "delay";
+  readonly ms: number;
+  readonly jitterMs: number;
+} | {
+  readonly kind: "mtu";
+  readonly bytes: number;
+} | {
+  readonly kind: "blackhole" | "link-down" | "reject" | "rst";
+});
+
+### build/index.d.ts#LinkFaultKind
+type LinkFaultKind = (typeof LINK_FAULTS)[number];
 
 ### build/index.d.ts#LoadJudgement
 interface LoadJudgement {
@@ -3626,6 +3740,27 @@ interface MergeTimers {
   readonly silenceMs: number;
 }
 
+### build/index.d.ts#NETWORK_CA
+export declare const NETWORK_CA: string;
+
+### build/index.d.ts#NETWORK_CASE_FORMAT
+export declare const NETWORK_CASE_FORMAT = "harness-network-case/1";
+
+### build/index.d.ts#NETWORK_DAEMONS
+export declare const NETWORK_DAEMONS: string;
+
+### build/index.d.ts#NETWORK_DNS_SCRIPT
+export declare const NETWORK_DNS_SCRIPT: string;
+
+### build/index.d.ts#NETWORK_DOMAIN
+export declare const NETWORK_DOMAIN = "test";
+
+### build/index.d.ts#NETWORK_FORMAT
+export declare const NETWORK_FORMAT = "harness-network/1";
+
+### build/index.d.ts#NETWORK_HTTPS_SCRIPT
+export declare const NETWORK_HTTPS_SCRIPT: string;
+
 ### build/index.d.ts#NODE_MARKS
 export declare const NODE_MARKS: Readonly<Record<Exclude<ClusterStage, "first-write">, {
   readonly message: RegExp;
@@ -3635,8 +3770,142 @@ export declare const NODE_MARKS: Readonly<Record<Exclude<ClusterStage, "first-wr
 ### build/index.d.ts#NOISE
 export declare const NOISE: Quantity;
 
+### build/index.d.ts#Network
+interface Network {
+  readonly format: typeof NETWORK_FORMAT;
+  readonly name: string;
+  readonly nodes: readonly NetworkNode[];
+  readonly links: readonly NetworkLink[];
+  readonly routing: NetworkRouting;
+}
+
+### build/index.d.ts#NetworkCase
+interface NetworkCase {
+  readonly fault: LinkFault | NetworkControl;
+  readonly command: {
+    readonly node: string;
+    readonly argv: readonly string[];
+    readonly limitMs?: number;
+  };
+}
+
+### build/index.d.ts#NetworkCaseRecord
+interface NetworkCaseRecord {
+  readonly format: typeof NETWORK_CASE_FORMAT;
+  readonly at: string;
+  readonly code: RecordCode;
+  readonly substrate: Substrate;
+  readonly image: FabricImage;
+  readonly containerlab: string;
+  readonly network: Network;
+  readonly routes: Readonly<Record<string, readonly string[]>>;
+  readonly fault: LinkFault | NetworkControl;
+  readonly stamps: CaseStamps;
+  readonly command: NetworkOutput & {
+    readonly node: string;
+  };
+  readonly counters: {
+    readonly before: LinkCounters;
+    readonly after: LinkCounters;
+  } | null;
+  readonly idle: string | null;
+  readonly expected: NetworkReach;
+  readonly measured: NetworkReach;
+  readonly restoredMs: number;
+}
+
+### build/index.d.ts#NetworkControl
+interface NetworkControl {
+  readonly kind: "none";
+}
+
+### build/index.d.ts#NetworkEnd
+interface NetworkEnd {
+  readonly node: string;
+  readonly device: string;
+  readonly address?: string | undefined;
+  readonly weight?: number | undefined;
+}
+
 ### build/index.d.ts#NetworkFault
 type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+
+### build/index.d.ts#NetworkFiles
+interface NetworkFiles {
+  readonly dir: string;
+  readonly host: {
+    readonly image: string;
+  };
+}
+
+### build/index.d.ts#NetworkLab
+interface NetworkLab {
+  readonly network: Network;
+  readonly code: RecordCode;
+  readonly image: FabricImage;
+  readonly containerlab: string;
+  readonly substrate: Substrate;
+  readonly routes: Readonly<Record<string, readonly string[]>>;
+  run(node: string, argv: readonly string[], limitMs?: number): Promise<NetworkOutput>;
+  tool(node: string, argv: readonly string[]): Promise<string>;
+  reach(fault?: LinkFault | NetworkControl): Promise<NetworkReach>;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#NetworkLabOptions
+interface NetworkLabOptions {
+  readonly network: Network;
+  readonly services?: Readonly<Record<string, NetworkService>>;
+  readonly code: RecordCode;
+}
+
+### build/index.d.ts#NetworkLink
+interface NetworkLink {
+  readonly name: string;
+  readonly ends: readonly [NetworkEnd, NetworkEnd];
+}
+
+### build/index.d.ts#NetworkNode
+interface NetworkNode {
+  readonly name: string;
+  readonly kind: NetworkNodeKind;
+  readonly image?: string | undefined;
+  readonly command?: readonly string[] | undefined;
+}
+
+### build/index.d.ts#NetworkNodeKind
+type NetworkNodeKind = "host" | "router";
+
+### build/index.d.ts#NetworkOutput
+interface NetworkOutput {
+  readonly argv: readonly string[];
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly code: number;
+}
+
+### build/index.d.ts#NetworkReach
+type NetworkReach = Readonly<Record<string, readonly string[]>>;
+
+### build/index.d.ts#NetworkRoute
+interface NetworkRoute {
+  readonly prefix: string;
+  readonly via: string;
+  readonly device: string;
+}
+
+### build/index.d.ts#NetworkRouting
+type NetworkRouting = {
+  readonly protocol: "static";
+} | {
+  readonly protocol: "bgp";
+  readonly fabric: Fabric;
+  readonly as: Readonly<Record<string, number>>;
+  readonly ids: Readonly<Record<string, string>>;
+};
+
+### build/index.d.ts#NetworkService
+type NetworkService = "https" | "dns";
 
 ### build/index.d.ts#NodeLine
 interface NodeLine extends SentinelEvent {
@@ -4025,6 +4294,7 @@ interface Router {
     readonly weight?: number;
   }>;
   readonly network?: string;
+  readonly networks?: readonly string[];
   readonly remote?: string;
 }
 
@@ -4477,6 +4747,9 @@ interface Writes {
 ### build/index.d.ts#ackTrip
 export declare const ackTrip: (acks: AckSet, trips: Readonly<Record<ReplicaSite, number>>) => number;
 
+### build/index.d.ts#addressOf
+export declare const addressOf: (end: NetworkEnd) => string;
+
 ### build/index.d.ts#amqpClientImage
 export declare const amqpClientImage: () => Promise<string>;
 
@@ -4628,8 +4901,14 @@ export declare const dropFinding: (expected: "frame" | "close", drop: ProgramEve
 ### build/index.d.ts#dropOf
 export declare const dropOf: (lines: readonly ProbeEvent[], socket: readonly KernelRecord[], local: unknown, delta?: Quantity) => ProgramEvent | undefined;
 
+### build/index.d.ts#echoCount
+export declare const echoCount: (fault: LinkFault | NetworkControl) => number;
+
 ### build/index.d.ts#encodeFrame
 export declare const encodeFrame: ({ kind, body }: Frame) => Uint8Array;
+
+### build/index.d.ts#endAt
+export declare const endAt: (link: NetworkLink, node: string) => NetworkEnd | undefined;
 
 ### build/index.d.ts#endpointAfter
 export declare const endpointAfter: (hops: readonly Pick<Hop, "kind">[], element: number) => number;
@@ -4766,6 +5045,9 @@ export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) 
 ### build/index.d.ts#host
 export declare const host: (program: string, args: readonly string[]) => Promise<string>;
 
+### build/index.d.ts#hostCommands
+export declare const hostCommands: (network: Network, name: string) => string[][];
+
 ### build/index.d.ts#hzOf
 export declare const hzOf: (first: {
   now: number;
@@ -4774,6 +5056,9 @@ export declare const hzOf: (first: {
   now: number;
   jiffies: number;
 }) => string | null;
+
+### build/index.d.ts#idleFault
+export declare const idleFault: (network: Network, fault: LinkFault | NetworkControl, before: LinkCounters, after: LinkCounters) => string | null;
 
 ### build/index.d.ts#imageOf
 export declare const imageOf: (source: string | ImageSource) => Promise<string>;
@@ -4888,6 +5173,15 @@ export declare const lines: <T extends {
   readonly ev: string;
 }>(also?: (line: T) => void) => Lines<T>;
 
+### build/index.d.ts#linkCounters
+export declare const linkCounters: (texts: LinkCounterTexts) => LinkCounters;
+
+### build/index.d.ts#linkFaultCommands
+export declare const linkFaultCommands: (network: Network, fault: LinkFault | NetworkControl, state: "on" | "off") => string[][];
+
+### build/index.d.ts#linkFaultProblems
+export declare const linkFaultProblems: (network: Network, fault: LinkFault | NetworkControl) => string[];
+
 ### build/index.d.ts#loadOf
 export declare const loadOf: (events: readonly ProbeEvent[], plan: Schedule, windows?: readonly LoadWindow[]) => RunLoad | null;
 
@@ -4992,6 +5286,35 @@ export declare const namesGroup: (line: string, group: string) => boolean;
 ### build/index.d.ts#needsB
 export declare const needsB: (acks: AckSet) => boolean;
 
+### build/index.d.ts#networkCaseProblems
+export declare const networkCaseProblems: (record: Pick<NetworkCaseRecord, "code" | "image" | "idle" | "expected" | "measured">) => string[];
+
+### build/index.d.ts#networkFrrConf
+export declare const networkFrrConf: (network: Network, name: string) => string;
+
+### build/index.d.ts#networkNames
+export declare const networkNames: (network: Network) => Readonly<Record<string, string>>;
+
+### build/index.d.ts#networkOfTopology
+export declare const networkOfTopology: (topology?: Topology) => Network;
+
+### build/index.d.ts#networkPaths
+export declare const networkPaths: (network: Network, from: string, to: string) => string[][];
+
+### build/index.d.ts#networkProblems
+export declare const networkProblems: (network: Network) => string[];
+
+### build/index.d.ts#networkReach
+export declare const networkReach: (network: Network, fault?: LinkFault | NetworkControl, options?: {
+  readonly moved?: boolean;
+}) => NetworkReach;
+
+### build/index.d.ts#networkRoute
+export declare const networkRoute: (network: Network, from: string, to: string) => string[] | null;
+
+### build/index.d.ts#networkTopology
+export declare const networkTopology: (lab: string, network: Network, { dir, host }: NetworkFiles) => string;
+
 ### build/index.d.ts#nodeClientImage
 export declare const nodeClientImage: () => Promise<string>;
 
@@ -5064,6 +5387,9 @@ export declare const openLanLab: (options: LanLabOptions) => Promise<LanLab>;
 
 ### build/index.d.ts#openMergePeer
 export declare const openMergePeer: ({ document, at, timers, emit }: MergePeerOptions) => Promise<MergePeer>;
+
+### build/index.d.ts#openNetworkLab
+export declare const openNetworkLab: (options: NetworkLabOptions) => Promise<NetworkLab>;
 
 ### build/index.d.ts#openPathLab
 export declare const openPathLab: (options: {
@@ -5142,6 +5468,9 @@ export declare const pongsOf: (lines: readonly ProbeEvent[], socket: readonly Ke
 export declare const poolOf: (measures: readonly RunLoad[]) => RunLoad & {
   readonly failed: number;
 };
+
+### build/index.d.ts#prefixOf
+export declare const prefixOf: (end: NetworkEnd) => string;
 
 ### build/index.d.ts#programLines
 export declare const programLines: (cell: Cell, run: Run) => readonly ProbeEvent[];
@@ -5232,6 +5561,9 @@ export declare const routeQueries: (direction: "request" | "reply", ports: reado
 ### build/index.d.ts#routerImage
 export declare const routerImage: () => Promise<string>;
 
+### build/index.d.ts#routerOf
+export declare const routerOf: (network: Network, name: string) => Router;
+
 ### build/index.d.ts#routesOf
 export declare const routesOf: (hops: readonly Pick<Hop, "kind">[]) => Array<{
   readonly from: number;
@@ -5253,6 +5585,9 @@ export declare const runFabricFault: (lab: FabricTierLab, fault: FabricFault | F
 
 ### build/index.d.ts#runLanFault
 export declare const runLanFault: (lab: LanLab, fault: LanFault | LanControl) => Promise<LanRecord>;
+
+### build/index.d.ts#runNetworkCase
+export declare const runNetworkCase: (lab: NetworkLab, { fault, command }: NetworkCase) => Promise<NetworkCaseRecord>;
 
 ### build/index.d.ts#runPathFault
 export declare const runPathFault: (lab: PathLab, options: {
@@ -5282,6 +5617,9 @@ export declare const seedScript: (drill: Drill, copies: number) => string;
 
 ### build/index.d.ts#sentinelConfig
 export declare const sentinelConfig: (group: Group, primary: string) => string;
+
+### build/index.d.ts#serviceProblems
+export declare const serviceProblems: (network: Network, services: Readonly<Record<string, NetworkService>>) => string[];
 
 ### build/index.d.ts#sessionsOf
 export declare const sessionsOf: (json: string) => LeafSessions;
@@ -5336,6 +5674,9 @@ export declare const standaloneCommand: (set: ReplicaSet, port: number) => strin
 
 ### build/index.d.ts#standbyCommand
 export declare const standbyCommand: (primary: string) => string[];
+
+### build/index.d.ts#staticRoutes
+export declare const staticRoutes: (network: Network, node: string) => NetworkRoute[];
 
 ### build/index.d.ts#statusViewOf
 export declare const statusViewOf: (set: ReplicaSet, ips: Readonly<Record<string, string>>, status: Status) => GroupView;
@@ -5445,8 +5786,16 @@ export declare const viewOf: (group: Group, ips: Readonly<Record<string, string>
 ### build/index.d.ts#vmArmProblems
 export declare const vmArmProblems: (arm: VmArm, cases: readonly VmCase[]) => string[];
 
+### build/index.d.ts#withHost
+export declare const withHost: (network: Network, router: string, host: NetworkNode & {
+  readonly kind: "host";
+}, subnet: string) => Network;
+
 ### build/index.d.ts#withPid
 export declare const withPid: <T extends Testcontainers.GenericContainer>(container: T, mode: string) => T;
+
+### build/index.d.ts#withServices
+export declare const withServices: (network: Network, services: Readonly<Record<string, NetworkService>>) => Network;
 
 ### build/index.d.ts#writesOf
 export declare const writesOf: (run: Run, after: number, primary: string) => Writes;

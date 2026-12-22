@@ -1,4 +1,5 @@
 import type { Cell, Fabric, Prediction } from "@mark1russell7/harness";
+import { bfdDetector, bgpHold, routeConvergence } from "@mark1russell7/algebra";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Spec } from "./catalog.ts";
 import { CELLS, REDIS, ms, predict, q, s } from "./catalog.ts";
@@ -40,12 +41,12 @@ const LAB = { runs: RUNS, environments: 2, concurrency: 1 } as const;
 
 /** This function gives the interval of the later move of the leaves after a silence, in seconds. */
 export const moveOf = (fabric: Fabric): { readonly low: number; readonly high: number } => {
-  if (fabric.bfd === null) {
-    const hold = valueIn(fabric.hold, "s");
-    return { low: hold - valueIn(fabric.keepalive, "s"), high: hold + valueIn(INSTALL.bgp, "s") };
-  }
-  const interval = valueIn(fabric.bfd.interval, "s");
-  return { low: interval * (fabric.bfd.multiplier - 1), high: interval * fabric.bfd.multiplier + valueIn(INSTALL.bfd, "s") };
+  const move =
+    fabric.bfd === null
+      ? routeConvergence("silence", [bgpHold(valueIn(fabric.keepalive, "s"), valueIn(fabric.hold, "s"))], { install: valueIn(INSTALL.bgp, "s") })
+      : routeConvergence("silence", [bfdDetector(valueIn(fabric.bfd.interval, "s"), fabric.bfd.multiplier)], { install: valueIn(INSTALL.bfd, "s") });
+  if (move === null) throw new Error("a fabric with a hold time of 0 and no BFD never leaves a silent router");
+  return { low: move.low, high: move.high };
 };
 
 /**

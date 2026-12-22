@@ -11,6 +11,8 @@
 // the last fsync, or a part of one write. A fault layer above LazyFS fails an fsync, fills the disk or
 // slows each write and fsync (`openDiskLab`, `runDiskFault`). The fabric tier silences a spine of a BGP
 // fabric under containerlab, and records the moves of the routes and a stream of datagrams (`openFabricLab`, `runFabricFault`).
+// A network is a topology as a graph, with a law for its reach. A lab opens it, applies one fault to one end of a link, and
+// starts a command that finds the cause (`networkOfTopology`, `networkReach`, `openNetworkLab`, `runNetworkCase`).
 // Three sites on routed links with a real delay: the time of a write of four stores when a route fails or moves
 // (`openSitesLab`, `ackTrip`, `needsB`, `sitesRecordProblems`).
 export type { AckSet, ReplicaSite, Site, SiteWrite, SitesFault, SitesRecord, StoreStream, StreamReading, StreamTimes } from "./sites.ts";
@@ -360,6 +362,47 @@ export {
   openLanLab,
   runLanFault,
 } from "./lan.ts";
+export type { LinkCounterTexts, LinkCounters, LinkFault, LinkFaultKind, Network, NetworkControl, NetworkEnd, NetworkFiles, NetworkLink, NetworkNode, NetworkNodeKind, NetworkReach, NetworkRoute, NetworkRouting } from "./network.ts";
+export {
+  DIAGNOSIS_NETWORK,
+  LINK_FAULTS,
+  NETWORK_DAEMONS,
+  NETWORK_FORMAT,
+  addressOf,
+  endAt,
+  hostCommands,
+  idleFault,
+  linkCounters,
+  linkFaultCommands,
+  linkFaultProblems,
+  networkFrrConf,
+  networkOfTopology,
+  networkPaths,
+  networkProblems,
+  networkReach,
+  networkRoute,
+  networkTopology,
+  prefixOf,
+  routerOf,
+  staticRoutes,
+  withHost,
+} from "./network.ts";
+export type { CaseStamps, NetworkCase, NetworkCaseRecord, NetworkLab, NetworkLabOptions, NetworkOutput, NetworkService } from "./network-lab.ts";
+export {
+  DIAGNOSIS_SERVICES,
+  NETWORK_CA,
+  NETWORK_CASE_FORMAT,
+  NETWORK_DNS_SCRIPT,
+  NETWORK_DOMAIN,
+  NETWORK_HTTPS_SCRIPT,
+  echoCount,
+  networkCaseProblems,
+  networkNames,
+  openNetworkLab,
+  runNetworkCase,
+  serviceProblems,
+  withServices,
+} from "./network-lab.ts";
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind, VmGuestFaultKind, VmLeaseCase, VmLossCase } from "./vm-tier.ts";
 export { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
 export type { VmClockStep, VmFaults, VmFsyncFail, VmLease, VmLeaseSystem, VmLoss, VmPowerOff } from "./vm-faults.ts";

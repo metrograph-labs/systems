@@ -813,6 +813,36 @@ await lab.close();
 - **The parts are containers on one kernel.** A lost host is thus a host with its ports down, and a disk has no fault here. The disk tier has a slow disk.
 - **The self-test** has four cases: the control, a cut cable, a lost host and a lost router. The workflow `fabric.yml` starts it.
 
+## The network lab
+
+A network is a topology as a graph: its nodes, its links and one address at each end of a link (`network.ts`). A chain of hops cannot name two paths, and a network can. `networkOfTopology` gives the network of a `Topology`, thus one law reads a chain and a fabric. A lab opens a network on the same containerlab as the fabric tier (`network-lab.ts`).
+
+```ts
+import { DIAGNOSIS_NETWORK, DIAGNOSIS_SERVICES, networkCaseProblems, openNetworkLab, runNetworkCase } from "@mark1russell7/harness";
+
+const lab = await openNetworkLab({ network: DIAGNOSIS_NETWORK, services: DIAGNOSIS_SERVICES, code: { commit, dirty: false } });
+const record = await runNetworkCase(lab, {
+  fault: { kind: "blackhole", link: "to-target", at: "r3" },
+  command: { node: "client", argv: ["my-tool", "https://target.test/"] },
+});
+console.log(record.command.stdout, networkCaseProblems(record));
+await lab.close();
+```
+
+- **The sample** is `DIAGNOSIS_NETWORK`: a client, three routers in a line, a target and a reference on HTTPS, and a resolver on DNS. A tool that finds the cause of a network fault operates in the client, and the lab knows the cause.
+- **The law** has three parts, and each one is a pure function.
+  - `networkPaths` gives each path between two nodes, the shortest first.
+  - `networkRoute` gives the path of the static routes.
+  - `networkReach` gives the pairs of hosts that reach each other under a fault. With `moved`, it gives the reach after BGP left the faulted link.
+- **The faults** are in `LINK_FAULTS`: `loss`, `delay`, `blackhole`, `mtu`, `link-down`, `reject` and `rst`. A fault goes on the egress of one end of one named link.
+- **The record** (`harness-network-case/1`) holds the output and the exit code of the command. It also holds the routes of each router and the instants of the fault on the monotonic clock.
+  - The counters of the faulted device come from before and after the command. A fault that did not act on a packet of the command gives no read (`idle`).
+- **A sibling** is a host behind a leaf: `withHost(network, "leaf2", host, subnet)`. The leaf advertises the subnet of each of its hosts.
+- **The images.** A node can have its own image. The tools of the lab operate in a second container with the same network namespace. With a resolver, the image also needs `sh`.
+- **The certificate** of the HTTPS hosts comes from `openssl` of the runner, one time for each lab. A client trusts it at the path `NETWORK_CA`.
+- **What is not there:** no route protocol between static routes and BGP, no NAT, no DHCP and no VLAN.
+- **The self-test** has nine cases: the control, each kind of fault, and a fabric that moves its routes. The workflow `fabric.yml` starts it.
+
 ## Runs
 
 - **`runCell(cell)`** (`run.ts`) divides the 11 runs of a cell across two new environments. It records the manifest of each environment, and it removes the fault after each run.

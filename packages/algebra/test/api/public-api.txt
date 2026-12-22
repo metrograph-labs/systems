@@ -43,6 +43,11 @@ type Replayable: build/replay.chunk.d.ts#Replayable
 type RingCompletion: build/index.d.ts#RingCompletion
 type RingOutcome: build/index.d.ts#RingOutcome
 type RingSchedule: build/index.d.ts#RingSchedule
+type RouteConvergence: build/index.d.ts#RouteConvergence
+type RouteDetector: build/index.d.ts#RouteDetector
+type RouteFailure: build/index.d.ts#RouteFailure
+type RouteInterval: build/index.d.ts#RouteInterval
+type RouteTerms: build/index.d.ts#RouteTerms
 type RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
 type ScheduleOptions: build/run.chunk.d.ts#ScheduleOptions
 type Scheduled: build/run.chunk.d.ts#Scheduled
@@ -62,6 +67,8 @@ acceptQueueHeld: build/index.d.ts#acceptQueueHeld
 acceptQueueLimit: build/index.d.ts#acceptQueueLimit
 algebraProblems: build/run.chunk.d.ts#algebraProblems
 arr: build/index.d.ts#arr
+bfdDetector: build/index.d.ts#bfdDetector
+bgpHold: build/index.d.ts#bgpHold
 conntrackFloor: build/index.d.ts#conntrackFloor
 detection: build/run.chunk.d.ts#detection
 dqlCompleted: build/index.d.ts#dqlCompleted
@@ -74,6 +81,7 @@ evaluate: build/run.chunk.d.ts#evaluate
 exprKnobs: build/machine.chunk.d.ts#exprKnobs
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
 firings: build/run.chunk.d.ts#firings
+flowOutage: build/index.d.ts#flowOutage
 fromStates: build/index.d.ts#fromStates
 gsoQdiscLength: build/index.d.ts#gsoQdiscLength
 machineProblems: build/machine.chunk.d.ts#machineProblems
@@ -86,6 +94,7 @@ netemPacketTime: build/index.d.ts#netemPacketTime
 netemSchedule: build/index.d.ts#netemSchedule
 oomBadness: build/index.d.ts#oomBadness
 oomVictim: build/index.d.ts#oomVictim
+ospfDead: build/index.d.ts#ospfDead
 overValues: build/run.chunk.d.ts#overValues
 parseExpr: build/run.chunk.d.ts#parseExpr
 portSearchChain: build/index.d.ts#portSearchChain
@@ -101,7 +110,9 @@ recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
 ringSchedule: build/index.d.ts#ringSchedule
+routeConvergence: build/index.d.ts#routeConvergence
 runMachine: build/run.chunk.d.ts#runMachine
+silenceDetection: build/index.d.ts#silenceDetection
 stackedDetection: build/run.chunk.d.ts#stackedDetection
 synGiveUpSends: build/run.chunk.d.ts#synGiveUpSends
 tbfBuckets: build/index.d.ts#tbfBuckets
@@ -777,6 +788,35 @@ interface RingSchedule {
   readonly completions: readonly RingCompletion[];
 }
 
+### build/index.d.ts#RouteConvergence
+interface RouteConvergence extends RouteInterval {
+  readonly by: string;
+}
+
+### build/index.d.ts#RouteDetector
+interface RouteDetector {
+  readonly name: string;
+  readonly interval: number;
+  readonly length: number;
+}
+
+### build/index.d.ts#RouteFailure
+type RouteFailure = "link-down" | "silence";
+
+### build/index.d.ts#RouteInterval
+interface RouteInterval {
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/index.d.ts#RouteTerms
+interface RouteTerms {
+  readonly message?: number | undefined;
+  readonly routers?: number | undefined;
+  readonly compute?: number | undefined;
+  readonly install?: number | undefined;
+}
+
 ### build/index.d.ts#TbfBuckets
 interface TbfBuckets {
   readonly buffer: number;
@@ -806,6 +846,12 @@ export declare const acceptQueueLimit: (backlog: number, somaxconn: number) => n
 ### build/index.d.ts#arr
 export declare const arr: <T>(value: T | readonly T[]) => readonly T[];
 
+### build/index.d.ts#bfdDetector
+export declare const bfdDetector: (interval: number, multiplier: number) => RouteDetector;
+
+### build/index.d.ts#bgpHold
+export declare const bgpHold: (keepalive: number, hold: number) => RouteDetector;
+
 ### build/index.d.ts#conntrackFloor
 export declare const conntrackFloor: (max: number, hz: number, expired?: number) => number;
 
@@ -826,6 +872,9 @@ export declare const ethernetWireTime: (length: number, rate: number) => number;
 
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
+
+### build/index.d.ts#flowOutage
+export declare const flowOutage: (convergence: RouteInterval, rto: number, cap?: number) => RouteInterval;
 
 ### build/index.d.ts#fromStates
 export declare const fromStates: (m: Pick<Machine, "states">, from: string | readonly string[]) => string[];
@@ -857,6 +906,9 @@ export declare const oomBadness: (task: OomTask, totalPages: number, pageSize?: 
 ### build/index.d.ts#oomVictim
 export declare const oomVictim: (tasks: readonly OomTask[], totalPages: number, pageSize?: number) => number | undefined;
 
+### build/index.d.ts#ospfDead
+export declare const ospfDead: (hello: number, dead: number) => RouteDetector;
+
 ### build/index.d.ts#portSearchChain
 export declare const portSearchChain: (size: number, rounds?: number) => ReadonlyMap<number, number>;
 
@@ -874,6 +926,12 @@ export declare const pschedLengthTime: (length: number, rate: PschedRate) => num
 
 ### build/index.d.ts#ringSchedule
 export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
+
+### build/index.d.ts#routeConvergence
+export declare const routeConvergence: (failure: RouteFailure, detectors: readonly RouteDetector[], terms?: RouteTerms) => RouteConvergence | null;
+
+### build/index.d.ts#silenceDetection
+export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
 
 ### build/index.d.ts#tbfBuckets
 export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;

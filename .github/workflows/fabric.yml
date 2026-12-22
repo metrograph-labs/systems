@@ -23,6 +23,8 @@ on:
       - "packages/harness/src/fabric.ts"
       - "packages/harness/src/fabric-tier.ts"
       - "packages/harness/src/lan.ts"
+      - "packages/harness/src/network.ts"
+      - "packages/harness/src/network-lab.ts"
       - "packages/harness/src/fabric-tier.test.ts"
       - "packages/harness/image/native/src/bin/inject.rs"
 
@@ -58,6 +60,8 @@ jobs:
             packages/harness/src/fabric.ts
             packages/harness/src/fabric-tier.ts
             packages/harness/src/lan.ts
+            packages/harness/src/network.ts
+            packages/harness/src/network-lab.ts
             packages/harness/src/fabric-tier.test.ts
             packages/harness/image/native/src/bin/inject.rs
 
