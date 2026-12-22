@@ -3646,9 +3646,11 @@ What is left is the first read of the six cells `E3.`: the bridge of T01, the ex
 
 One path of an equal-cost set drops each packet, while each route stays up. A share of the flows stops, and the rest stay healthy. The cell predicts that share from the hash, and it measures what each client sees.
 
-The path tier of the harness ([`path-tier.ts`](../packages/harness/src/path-tier.ts)) has the lab, the law and the gate. The two leaves of the first fabric hold the two spines at the same cost, and spine1 drops each packet that it forwards. The kernel of each leaf gives the path of each of 128 connections before the fault. The share is 1/2 when the two leaves have one seed of the hash, and 3/4 when each leaf has its own. The workflow `fabric.yml` starts the control and the two kinds of seeds on each change of the fabric.
+The path tier of the harness ([`path-tier.ts`](../packages/harness/src/path-tier.ts)) has the lab, the law and the gate. The two leaves of the first fabric hold the two spines at the same cost, and spine1 drops each packet that it forwards. The kernel of each leaf gives the path of each of 128 connections before the fault. The share is 3/4 when each leaf has a seed of its own. With one seed, it is 1/2 or 1, from the order of the paths in the two leaves. The workflow `fabric.yml` starts the control and the two kinds of seeds on each change of the fabric.
 
-This item did not wait for the graph of SYS-92: the fabric keeps its fixed form, and it gets one option for equal costs. What is left is the first read of the three cases.
+This item did not wait for the graph of SYS-92: the fabric keeps its fixed form, and it gets one option for equal costs.
+
+The first read of the three cases is of 2026-12-22 (run 51063623366). The prediction of each flow held: 0, 128 and 102 of 128 flows stopped. The first law gave 1/2 for one seed, and the read refused it. The two leaves had opposite picks for each flow, thus one failed path stopped all of them. The law has the order of the paths as a term. What is left is a read with that order in the record.
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
@@ -3663,14 +3665,18 @@ containerlab wires kind nodes to FRR through `ext-container` links. The cells as
 
 ### SYS-80 · Three sites: the writes when a route fails
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-92
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
 The replication of PostgreSQL, Valkey, Kafka and etcd crosses routed links with a real delay. A route between sites fails or moves. The cells reuse the laws of S3, with the delay and the convergence as new terms. The systems must fit in 16 GB on one runner.
+
+The harness has the lab ([`sites-lab.ts`](../packages/harness/src/sites-lab.ts)) and the law ([`sites.ts`](../packages/harness/src/sites.ts)). The round trips are 40, 80 and 60 ms. The six streams of writes operate at the same time, and each one has a rule of its own for the replies that it needs. The law is the k-th shortest round trip, and a stall only for a rule that needs the site behind the failed route.
+
+The workflow `fabric.yml` starts the control, a move and a failure on each change of the fabric. The record holds the memory of the host, with a gate of 12 GB. The item did not wait for the graph of SYS-92: the lab has its own topology of three routers. What is left is the first read of the three cases.
 
 ### SYS-81 · The VM tier: QEMU on a runner, and its bridge
 

@@ -43,7 +43,7 @@ const READY_MS = 90_000;
 const READY_POLL_MS = 250;
 
 /** A router is one box of the fabric, as data. */
-interface Router {
+export interface Router {
   readonly name: string;
   readonly as: number;
   readonly id: string;
@@ -455,6 +455,35 @@ const nameOf = (container: StartedTestContainer): string => container.getName().
 const clockPair = (): ClockPair => ({ mono: Number(process.hrtime.bigint()), wall: Date.now() });
 
 /**
+ * This function starts a monitor of the routes in the network namespace of a container, from the image of the harness. It
+ * gives each change of a route to a listener, with its time on the monotonic clock. The caller stops the container.
+ */
+export const monitorRoutes = async (
+  image: string,
+  container: string,
+  listen: (route: Omit<RunRoute, "leaf">) => void,
+): Promise<StartedTestContainer> => {
+  const { GenericContainer } = await import("testcontainers");
+  return new GenericContainer(image)
+    .withNetworkMode(`container:${container}`)
+    .withCommand(["ip", "-ts", "-o", "monitor", "route"])
+    .withLogConsumer((stream) => {
+      let rest = "";
+      stream.on("data", (chunk: Buffer | string) => {
+        const text = (rest + chunk.toString()).split("\n");
+        rest = text.pop() ?? "";
+        for (const each of text) {
+          const line = routeLine(each);
+          if (line === null) continue;
+          const { wall, ...route } = line;
+          listen({ ...route, t: monotonicAt(wall, clockPair()) });
+        }
+      });
+    })
+    .start();
+};
+
+/**
  * This function deploys the routers of a lab and joins the client and the target to them. It also
  * starts the sidecars: the injector of spine1 and a route monitor on each leaf. The caller stops the
  * sidecars with the other containers of the lab, and it calls `close` first.
@@ -489,23 +518,7 @@ export const openFabric = async (parts: FabricParts): Promise<FabricLab> => {
     const routes: RunRoute[] = [];
     const monitors = new Map<string, StartedTestContainer>();
     for (const leaf of LEAVES) {
-      const monitor = await new GenericContainer(image)
-        .withNetworkMode(`container:${node(leaf.name)}`)
-        .withCommand(["ip", "-ts", "-o", "monitor", "route"])
-        .withLogConsumer((stream) => {
-          let rest = "";
-          stream.on("data", (chunk: Buffer | string) => {
-            const text = (rest + chunk.toString()).split("\n");
-            rest = text.pop() ?? "";
-            for (const each of text) {
-              const line = routeLine(each);
-              if (line === null) continue;
-              const { wall, ...route } = line;
-              routes.push({ ...route, leaf: leaf.name, t: monotonicAt(wall, clockPair()) });
-            }
-          });
-        })
-        .start();
+      const monitor = await monitorRoutes(image, node(leaf.name), (line) => routes.push({ ...line, leaf: leaf.name }));
       opened.push(monitor);
       monitors.set(leaf.name, monitor);
     }

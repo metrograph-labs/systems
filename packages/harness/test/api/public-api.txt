@@ -7,6 +7,7 @@
 ## . (build/index.d.ts): names
 
 AWS_FROM: build/index.d.ts#AWS_FROM
+type AckSet: build/index.d.ts#AckSet
 type Agent: build/index.d.ts#Agent
 type BuildImage: build/cell.chunk.d.ts#BuildImage
 type BuildRecord: build/index.d.ts#BuildRecord
@@ -264,6 +265,7 @@ type Pairing: build/index.d.ts#Pairing
 type PartitionView: build/index.d.ts#PartitionView
 type PathFlow: build/index.d.ts#PathFlow
 type PathLab: build/index.d.ts#PathLab
+type PathOrder: build/index.d.ts#PathOrder
 type PathRecord: build/index.d.ts#PathRecord
 type PathRedial: build/index.d.ts#PathRedial
 type PathSeeds: build/index.d.ts#PathSeeds
@@ -309,6 +311,7 @@ type Reordering: build/index.d.ts#Reordering
 type ReplicaSet: build/cell.chunk.d.ts#ReplicaSet
 type ReplicaSetLab: build/index.d.ts#ReplicaSetLab
 type ReplicaSetStage: build/cell.chunk.d.ts#ReplicaSetStage
+type ReplicaSite: build/index.d.ts#ReplicaSite
 type Replies: build/cell.chunk.d.ts#Replies
 type RequestPrediction: build/cell.chunk.d.ts#RequestPrediction
 type RequestReading: build/index.d.ts#RequestReading
@@ -346,17 +349,29 @@ SCHEDULE_PATH: build/index.d.ts#SCHEDULE_PATH
 SEED_DOCUMENT: build/index.d.ts#SEED_DOCUMENT
 SHIPPED_CLIENTS: build/index.d.ts#SHIPPED_CLIENTS
 SHIPPED_NAMES: build/index.d.ts#SHIPPED_NAMES
+SITES: build/index.d.ts#SITES
+SITES_FABRIC: build/index.d.ts#SITES_FABRIC
+SITES_IMAGES: build/index.d.ts#SITES_IMAGES
+SITES_RECORD_FORMAT: build/index.d.ts#SITES_RECORD_FORMAT
+SITE_LINKS: build/index.d.ts#SITE_LINKS
 STAGES: build/index.d.ts#STAGES
 STANDBY_READY: build/index.d.ts#STANDBY_READY
 STATUS_SCRIPT: build/index.d.ts#STATUS_SCRIPT
 STEPS: build/index.d.ts#STEPS
 STEP_DOWN: build/index.d.ts#STEP_DOWN
+STORE_ACKS: build/index.d.ts#STORE_ACKS
+STORE_STREAMS: build/index.d.ts#STORE_STREAMS
 type SentinelEvent: build/cell.chunk.d.ts#SentinelEvent
 type SentinelStage: build/cell.chunk.d.ts#SentinelStage
 type Shipped: build/cell.chunk.d.ts#Shipped
 type ShippedImage: build/cell.chunk.d.ts#ShippedImage
 type Sibling: build/index.d.ts#Sibling
 type SilenceDrops: build/index.d.ts#SilenceDrops
+type Site: build/index.d.ts#Site
+type SiteWrite: build/index.d.ts#SiteWrite
+type SitesFault: build/index.d.ts#SitesFault
+type SitesLab: build/index.d.ts#SitesLab
+type SitesRecord: build/index.d.ts#SitesRecord
 type SocketPlace: build/index.d.ts#SocketPlace
 type Spine: build/index.d.ts#Spine
 type Spread: build/index.d.ts#Spread
@@ -368,6 +383,9 @@ type StallReading: build/index.d.ts#StallReading
 type Stamp: build/index.d.ts#Stamp
 type Status: build/index.d.ts#Status
 type StatusRow: build/index.d.ts#StatusRow$1
+type StoreStream: build/index.d.ts#StoreStream
+type StreamReading: build/index.d.ts#StreamReading
+type StreamTimes: build/index.d.ts#StreamTimes
 type Subject: build/cell.chunk.d.ts#Subject
 type Substrate: build/index.d.ts#Substrate
 type SubstrateSource: build/index.d.ts#SubstrateSource
@@ -400,6 +418,7 @@ type WallStamp: build/index.d.ts#WallStamp
 type WindowCount: build/index.d.ts#WindowCount
 type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
+ackTrip: build/index.d.ts#ackTrip
 amqpClientImage: build/index.d.ts#amqpClientImage
 arrivalOf: build/index.d.ts#arrivalOf
 basesOf: build/index.d.ts#basesOf
@@ -556,6 +575,7 @@ mongoClientImage: build/index.d.ts#mongoClientImage
 monotonicAt: build/index.d.ts#monotonicAt
 monotonicOf: build/index.d.ts#monotonicOf
 namesGroup: build/index.d.ts#namesGroup
+needsB: build/index.d.ts#needsB
 networkOf: build/cell.chunk.d.ts#networkOf
 nodeClientImage: build/index.d.ts#nodeClientImage
 nodeCommand: build/index.d.ts#nodeCommand
@@ -581,7 +601,9 @@ openLab: build/index.d.ts#openLab
 openLanLab: build/index.d.ts#openLanLab
 openPathLab: build/index.d.ts#openPathLab
 openReplicaSetLab: build/index.d.ts#openReplicaSetLab
+openSitesLab: build/index.d.ts#openSitesLab
 openStandby: build/index.d.ts#openStandby
+orderOf: build/index.d.ts#orderOf
 pairArgs: build/index.d.ts#pairArgs
 pairOnce: build/index.d.ts#pairOnce
 pairingOf: build/index.d.ts#pairingOf
@@ -638,12 +660,16 @@ runDiskFault: build/index.d.ts#runDiskFault
 runFabricFault: build/index.d.ts#runFabricFault
 runLanFault: build/index.d.ts#runLanFault
 runPathFault: build/index.d.ts#runPathFault
+samePlace: build/index.d.ts#samePlace
 seedScript: build/index.d.ts#seedScript
 sentinelConfig: build/index.d.ts#sentinelConfig
 sessionsOf: build/index.d.ts#sessionsOf
+settledAt: build/index.d.ts#settledAt
 shippedClientRecord: build/index.d.ts#shippedClientRecord
 shippedSource: build/index.d.ts#shippedSource
 silenceDrops: build/index.d.ts#silenceDrops
+siteTrips: build/index.d.ts#siteTrips
+sitesRecordProblems: build/index.d.ts#sitesRecordProblems
 sliceQuery: build/index.d.ts#sliceQuery
 socketAt: build/index.d.ts#socketAt
 socketOf: build/index.d.ts#socketOf
@@ -660,6 +686,7 @@ stepBand: build/index.d.ts#stepBand
 stopScript: build/index.d.ts#stopScript
 streamEnded: build/index.d.ts#streamEnded
 streamOf: build/index.d.ts#streamOf
+streamTimes: build/index.d.ts#streamTimes
 streamsLoadOf: build/index.d.ts#streamsLoadOf
 subjectClient: build/index.d.ts#subjectClient
 subjectProblems: build/index.d.ts#subjectProblems
@@ -2014,6 +2041,12 @@ declare const resourceReadingOf: (line: ProbeEvent) => ResourceReading | null;
 
 ### build/index.d.ts#AWS_FROM
 export declare const AWS_FROM = "2026-10-28";
+
+### build/index.d.ts#AckSet
+interface AckSet {
+  readonly of: readonly ReplicaSite[];
+  readonly count: number;
+}
 
 ### build/index.d.ts#Agent
 interface Agent {
@@ -3503,6 +3536,9 @@ interface PathLab {
   close(): Promise<void>;
 }
 
+### build/index.d.ts#PathOrder
+type PathOrder = Readonly<Record<"leaf1" | "leaf2", readonly Spine[]>>;
+
 ### build/index.d.ts#PathRecord
 interface PathRecord extends FabricPinnable {
   readonly format: typeof PATH_RECORD_FORMAT;
@@ -3513,6 +3549,7 @@ interface PathRecord extends FabricPinnable {
   readonly image: FabricImage;
   readonly containerlab: string;
   readonly seeds: PathSeeds | null;
+  readonly order: PathOrder;
   readonly failed: FabricStamp | null;
   readonly healed: FabricStamp | null;
   readonly drops: number | null;
@@ -3737,6 +3774,9 @@ interface ReplicaSetLab {
   close(): Promise<void>;
 }
 
+### build/index.d.ts#ReplicaSite
+type ReplicaSite = Exclude<Site, "a">;
+
 ### build/index.d.ts#RequestReading
 interface RequestReading {
   readonly connection: "reused" | "new";
@@ -3783,6 +3823,21 @@ export declare const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>>;
 ### build/index.d.ts#SHIPPED_NAMES
 export declare const SHIPPED_NAMES: readonly [Shipped, ...Shipped[]];
 
+### build/index.d.ts#SITES
+export declare const SITES: readonly Site[];
+
+### build/index.d.ts#SITES_FABRIC
+export declare const SITES_FABRIC: Fabric;
+
+### build/index.d.ts#SITES_IMAGES
+export declare const SITES_IMAGES: Readonly<Record<"frr" | "node" | "valkey" | "kafka" | "postgres", string>>;
+
+### build/index.d.ts#SITES_RECORD_FORMAT
+export declare const SITES_RECORD_FORMAT = "harness-sites/1";
+
+### build/index.d.ts#SITE_LINKS
+export declare const SITE_LINKS: Readonly<Record<"ab" | "ac" | "bc", number>>;
+
 ### build/index.d.ts#STAGES
 export declare const STAGES: readonly SentinelStage[];
 
@@ -3801,6 +3856,12 @@ export declare const STEP_DOWN: {
   readonly catchUp: 10;
 };
 
+### build/index.d.ts#STORE_ACKS
+export declare const STORE_ACKS: Readonly<Record<StoreStream, AckSet>>;
+
+### build/index.d.ts#STORE_STREAMS
+export declare const STORE_STREAMS: readonly StoreStream[];
+
 ### build/index.d.ts#Sibling
 interface Sibling {
   readonly ip: string;
@@ -3813,6 +3874,47 @@ interface SilenceDrops {
   readonly input: number;
   readonly output: number;
   readonly forward: number;
+}
+
+### build/index.d.ts#Site
+type Site = "a" | "b" | "c";
+
+### build/index.d.ts#SiteWrite
+interface SiteWrite {
+  readonly start: number;
+  readonly ms: number | null;
+}
+
+### build/index.d.ts#SitesFault
+type SitesFault = "fail" | "move" | "none";
+
+### build/index.d.ts#SitesLab
+interface SitesLab {
+  ready(): Promise<void>;
+  run(fault: SitesFault): Promise<SitesRecord>;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#SitesRecord
+interface SitesRecord {
+  readonly format: typeof SITES_RECORD_FORMAT;
+  readonly fault: SitesFault;
+  readonly at: string;
+  readonly code: RecordCode;
+  readonly substrate: Substrate;
+  readonly images: Readonly<Record<string, FabricImage>>;
+  readonly containerlab: string;
+  readonly links: typeof SITE_LINKS;
+  readonly faulted: FabricStamp | null;
+  readonly moved: Readonly<Record<"a" | "b", number | null>>;
+  readonly drops: number | null;
+  readonly trips: Readonly<Record<"before" | "after", Readonly<Record<ReplicaSite, number>>>>;
+  readonly streams: Readonly<Record<StoreStream, StreamReading>>;
+  readonly end: number;
+  readonly memory: {
+    readonly total: number;
+    readonly used: number;
+  };
 }
 
 ### build/index.d.ts#SocketPlace
@@ -3896,6 +3998,22 @@ interface StatusRow$1 {
   readonly "Raft State": string;
   readonly Term: number | string;
   readonly "Commit Index": number | string;
+}
+
+### build/index.d.ts#StoreStream
+type StoreStream = "etcd" | "valkey-wait-1" | "valkey-wait-2" | "postgres-first-b" | "postgres-any-1" | "kafka-acks-all";
+
+### build/index.d.ts#StreamReading
+interface StreamReading {
+  readonly writes: readonly SiteWrite[];
+  readonly errors: readonly string[];
+}
+
+### build/index.d.ts#StreamTimes
+interface StreamTimes {
+  readonly before: number | null;
+  readonly longest: number;
+  readonly after: number | null;
 }
 
 ### build/index.d.ts#Substrate
@@ -4114,6 +4232,9 @@ interface Writes {
   readonly duplicates?: readonly number[] | null;
   readonly sets?: PairSets;
 }
+
+### build/index.d.ts#ackTrip
+export declare const ackTrip: (acks: AckSet, trips: Readonly<Record<ReplicaSite, number>>) => number;
 
 ### build/index.d.ts#amqpClientImage
 export declare const amqpClientImage: () => Promise<string>;
@@ -4372,7 +4493,7 @@ export declare const historyText: (history: readonly HistoryLine[]) => string;
 export declare const hitBy: (path: FlowPath, failed: Spine) => boolean;
 
 ### build/index.d.ts#hitShare
-export declare const hitShare: (paths: number, seeds: PathSeeds) => number;
+export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) => number;
 
 ### build/index.d.ts#hzOf
 export declare const hzOf: (first: {
@@ -4574,6 +4695,9 @@ export declare const monotonicOf: (stamp: WallStamp, events: readonly ProbeEvent
 ### build/index.d.ts#namesGroup
 export declare const namesGroup: (line: string, group: string) => boolean;
 
+### build/index.d.ts#needsB
+export declare const needsB: (acks: AckSet) => boolean;
+
 ### build/index.d.ts#nodeClientImage
 export declare const nodeClientImage: () => Promise<string>;
 
@@ -4652,8 +4776,16 @@ export declare const openPathLab: (options: {
 ### build/index.d.ts#openReplicaSetLab
 export declare const openReplicaSetLab: (set: ReplicaSet, backups?: boolean) => Promise<ReplicaSetLab>;
 
+### build/index.d.ts#openSitesLab
+export declare const openSitesLab: (options: {
+  readonly code: RecordCode;
+}) => Promise<SitesLab>;
+
 ### build/index.d.ts#openStandby
 export declare const openStandby: (lab: Lab, cell: Cell) => Promise<Sibling>;
+
+### build/index.d.ts#orderOf
+export declare const orderOf: (text: string) => Spine[];
 
 ### build/index.d.ts#pairArgs
 export declare const pairArgs: (cell: Cell, lab: Pick<Lab, "targetIp" | "targetPort">) => string[];
@@ -4831,6 +4963,9 @@ export declare const runPathFault: (lab: PathLab, options: {
   readonly seeds: PathSeeds;
 }) => Promise<PathRecord>;
 
+### build/index.d.ts#samePlace
+export declare const samePlace: (order: PathOrder, failed: Spine) => boolean;
+
 ### build/index.d.ts#seedScript
 export declare const seedScript: (drill: Drill, copies: number) => string;
 
@@ -4840,6 +4975,9 @@ export declare const sentinelConfig: (group: Group, primary: string) => string;
 ### build/index.d.ts#sessionsOf
 export declare const sessionsOf: (json: string) => LeafSessions;
 
+### build/index.d.ts#settledAt
+export declare const settledAt: (moved: SitesRecord["moved"]) => number;
+
 ### build/index.d.ts#shippedClientRecord
 export declare const shippedClientRecord: (kind: Client, image: string) => Manifest["client"];
 
@@ -4848,6 +4986,12 @@ export declare const shippedSource: (name: Shipped) => ImageSource;
 
 ### build/index.d.ts#silenceDrops
 export declare const silenceDrops: (text: string) => SilenceDrops | null;
+
+### build/index.d.ts#siteTrips
+export declare const siteTrips: (route: "direct" | "detour") => Readonly<Record<ReplicaSite, number>>;
+
+### build/index.d.ts#sitesRecordProblems
+export declare const sitesRecordProblems: (record: SitesRecord) => string[];
 
 ### build/index.d.ts#sliceQuery
 export declare const sliceQuery: (after: OplogTime) => string;
@@ -4902,6 +5046,9 @@ export declare const streamEnded: (run: Run, stream: DeliveryStream) => boolean;
 
 ### build/index.d.ts#streamOf
 export declare const streamOf: (cell: Cell) => DeliveryStream;
+
+### build/index.d.ts#streamTimes
+export declare const streamTimes: (record: Pick<SitesRecord, "moved" | "end">, stream: StreamReading) => StreamTimes;
 
 ### build/index.d.ts#streamsLoadOf
 export declare const streamsLoadOf: (events: readonly ProbeEvent[], streams: readonly RunStream[]) => {

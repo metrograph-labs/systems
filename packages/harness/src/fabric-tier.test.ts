@@ -30,6 +30,8 @@ import {
 import { FRR_IMAGE } from "./fabric.ts";
 import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
 import { FLOWS, openPathLab, pathRecordProblems, pathShareOf, runPathFault, type PathLab, type PathRecord } from "./path-tier.ts";
+import { openSitesLab, type SitesLab } from "./sites-lab.ts";
+import { STORE_STREAMS, sitesRecordProblems, streamTimes, type SitesFault } from "./sites.ts";
 import type { BuildRecord } from "./image.ts";
 import { DIRTY } from "./pins.ts";
 import type { Fabric } from "./cell.ts";
@@ -516,7 +518,7 @@ describe.skipIf(!RUN)("the fabric tier on containerlab (HARNESS_FABRIC=1)", () =
  */
 const PATH_CASES: ReadonlyArray<Pick<PathRecord, "fault"> & { readonly seeds: "one" | "own"; readonly name: string }> = [
   { name: "the control: no flow stops, and each new connection succeeds", fault: "none", seeds: "own" },
-  { name: "one seed in the two leaves: half of the flows stop", fault: "path", seeds: "one" },
+  { name: "one seed in the two leaves: the order of their paths gives the share", fault: "path", seeds: "one" },
   { name: "a seed for each leaf: three quarters of the flows stop", fault: "path", seeds: "own" },
 ];
 
@@ -537,11 +539,44 @@ describe.skipIf(!RUN)("the path tier on containerlab (HARNESS_FABRIC=1)", () => 
       const record = await runPathFault(lab!, options);
       if (OUT !== undefined) writeFileSync(join(OUT, `path-${index}.json`), `${JSON.stringify(record, null, 2)}\n`);
       const share = pathShareOf(record);
-      console.log(`${name}: ${share.predicted} of ${share.flows} flows are on the failed path, ${share.stopped} stopped, ${share.escaped} of ${FLOWS} new connections succeeded, seeds ${String(record.seeds)}`);
+      console.log(`${name}: ${share.predicted} of ${share.flows} flows are on the failed path, ${share.stopped} stopped, ${share.escaped} of ${FLOWS} new connections succeeded, seeds ${String(record.seeds)}, order ${record.order.leaf1.join(" ")} and ${record.order.leaf2.join(" ")}`);
       expect(pathRecordProblems(record)).toEqual([]);
       expect(share.stopped).toBe(share.predicted);
       if (record.seeds === null) context.skip("the kernel has no sysctl for the seed of the hash, thus the two leaves have one seed");
     }, 180_000);
+  }
+});
+
+/** The cases of the three sites. The control comes first: a wrong delay or a slow disk there makes each later case false. */
+const SITES_CASES: ReadonlyArray<{ readonly name: string; readonly fault: SitesFault }> = [
+  { name: "the control: each write takes the round trip of its replies", fault: "none" },
+  { name: "a route moves: no write waits, and the round trips change", fault: "move" },
+  { name: "a route fails: only a write that needs the far reply waits", fault: "fail" },
+];
+
+// The three sites need the same containerlab as the fabric tier, thus the one job of fabric.yml starts the two.
+describe.skipIf(!RUN)("the stores of three sites on containerlab (HARNESS_FABRIC=1)", () => {
+  let lab: SitesLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openSitesLab({ code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const { name, fault } of SITES_CASES) {
+    it(name, async () => {
+      const record = await lab!.run(fault);
+      if (OUT !== undefined) writeFileSync(join(OUT, `sites-${fault}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      for (const stream of STORE_STREAMS) {
+        const { before, longest, after } = streamTimes(record, record.streams[stream]);
+        console.log(`${fault}, ${stream}: a write takes ${before} ms before and ${after} ms after, and the longest one took ${longest} ms`);
+      }
+      console.log(`${fault}: the routes moved at ${record.moved.a} ms and ${record.moved.b} ms, and the host uses ${record.memory.used} MB`);
+      expect(sitesRecordProblems(record)).toEqual([]);
+    }, 300_000);
   }
 });
 

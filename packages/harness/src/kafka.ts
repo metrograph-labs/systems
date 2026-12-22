@@ -32,10 +32,10 @@ export const kafkaClientRecord = (image: string): Manifest["client"] => {
 };
 
 /** This path is the class path of the Kafka image: the JVM expands the star itself. */
-const CLASS_PATH = "/opt/harness/kafka/classes:/opt/harness/kafka/lib/*";
+export const CLASS_PATH = "/opt/harness/kafka/classes:/opt/harness/kafka/lib/*";
 
 /** This option is the heap of the client and of the admin. It has no source: the two hold a producer or a read of one partition. */
-const CLIENT_HEAP = "-Xmx256m";
+export const CLIENT_HEAP = "-Xmx256m";
 
 /** This function gives the node id of a name. A broker has its place in the list from 1, and the controller has the id after them. */
 export const nodeIdOf = (kafka: Kafka, name: string): number => {

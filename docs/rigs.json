@@ -52,9 +52,9 @@
       ]
     },
     {
-      "id": "systems.fabric-next", "title": "Three sites (SYS-80)", "state": "planned", "gated": true,
+      "id": "systems.sites", "title": "Three sites with a real delay: the writes of four stores when a route fails or moves (SYS-80)", "path": "packages/harness/src/sites-lab.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
       "cells": [
-        { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }
+        { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["constant"] }
       ]
     },
     {

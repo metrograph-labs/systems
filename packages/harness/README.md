@@ -718,7 +718,9 @@ await lab.close();
 
 - **The law:** a flow stops when its request or its reply goes through the failed path. Each other flow stays healthy.
 - **The prediction** of each flow comes before the fault. The kernel of each leaf gives the path for the five numbers of the flow (`ip route get`).
-- **The share** (`hitShare`) comes from the count of the paths. With one seed in the two leaves, a flow and its reply take the same spine, thus 1/2 of the flows stop.
+- **The share** (`hitShare`) comes from the seeds and from the order of the paths in each leaf. The hash picks a place in the list of the paths.
+  - With one seed in the two leaves, a flow and its reply have the same place. With one order in the two lists, 1/2 of the flows stop.
+  - With one seed and two orders, each flow has the two spines. Then one failed path stops **each** flow. The first run of the lab found this case, and `order` in the record holds the two lists.
   - With a seed for each leaf, the reply picks again, thus 3/4 of the flows stop. Real routers have a seed of their own.
   - The seed is `net.ipv4.fib_multipath_hash_seed`, from Linux 6.11. On an older kernel, `seeds` is null in the record.
 - **What a client sees.** 128 TCP connections each send a line in each 100 ms. The record holds the longest interval with no answer for each one.
@@ -726,6 +728,37 @@ await lab.close();
   - At the time of the fault, the client also connects again from a new port for each flow. A new port picks a new path, thus some of these connections succeed at once.
 - **The hash reads the header of the packet** (policy 3 of the kernel). Policy 1 takes the hash of the socket of the sender when the packet still has it, as it does on one kernel. Then TCP changes the path at each retransmission, which it cannot do through real routers.
 - **The self-test** has three cases: the control and the two kinds of seeds. The workflow `fabric.yml` starts it. The record is `harness-path/1`.
+
+## Three sites
+
+Three sites have routed links with a real delay, on routers of FRRouting under containerlab (`sites.ts`, `sites-lab.ts`). The leader of each store is in site `a`, with one replica in `b` and one in `c`. Then the direct route between `a` and `b` fails or moves, and the packets go through `c`.
+
+```ts
+import { openSitesLab, sitesRecordProblems, streamTimes } from "@mark1russell7/harness";
+
+const lab = await openSitesLab({ code: { commit, dirty: false } });
+const record = await lab.run("fail");
+console.log(streamTimes(record, record.streams["kafka-acks-all"]), sitesRecordProblems(record));
+await lab.close();
+```
+
+The time of a write is the round trip to the last replica whose reply it needs (`ackTrip`), plus the work of the disks:
+
+| Stream | It needs | Before | After | A failed route |
+| --- | --- | --- | --- | --- |
+| `etcd` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `valkey-wait-1` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `postgres-any-1` | one of `b` and `c` | 40 ms | 80 ms | no write waits |
+| `postgres-first-b` | `b` | 40 ms | 140 ms | a write waits |
+| `valkey-wait-2` | `b` and `c` | 80 ms | 140 ms | a write waits |
+| `kafka-acks-all` | `b` and `c` | 80 ms | 140 ms | a write waits |
+
+- **A route that moves** (`move`) changes the round trip, and it loses no packet. The lab stops the BGP session of the direct link, and the link stays up. Thus no write waits.
+- **A route that fails** (`fail`) loses each packet until BFD moves the two routers, 1 s to 1.5 s after the fault. A write that needs `b` waits for the next retransmission of TCP after the later move (`settledAt`).
+- **No write is lost.** Site `c` connects each pair of sites, thus no fault here starts a failover.
+- **One fault, each rule.** The six streams operate at the same time. Valkey and PostgreSQL each have two rules, thus a difference in a pair comes from the rule alone.
+- **The memory.** The record holds the memory of the host with the whole lab open. The gate is 12 GB, thus the lab fits a runner of 16 GB.
+- **The self-test** has the control and the two faults. The workflow `fabric.yml` starts it. The record is `harness-sites/1`.
 
 ## The LAN lab
 

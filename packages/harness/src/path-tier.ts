@@ -27,9 +27,13 @@ import { substrateHere, type Substrate } from "./substrate.ts";
  *
  * - The path of each flow is known before the fault. The kernel of each leaf gives it for the five numbers of the flow,
  *   with the same function that forwards the packet (`ip route get`).
- * - The share of the flows comes from the count of the paths. The hash of the kernel puts the lower address first, thus a flow
- *   and its reply have one hash. Two leaves with one seed then pick the same spine, and the share is 1/2. Two leaves
- *   with a seed of their own pick two times, thus the share is 3/4. Real routers have a seed of their own.
+ * - The share of the flows comes from the seeds and from the order of the paths in each leaf. The hash of the kernel puts the
+ *   lower address first, thus a flow and its reply have one hash. The hash picks a place in the list of the paths.
+ *   - Two leaves with one seed pick the same place. With one order in the two lists, a flow and its reply have one spine, and
+ *     the share is 1/2. With two orders, each flow has the two spines, and the share is 1: one failed path stops each flow.
+ *   - Two leaves with a seed of their own pick two times, thus the share is 3/4. Real routers have a seed of their own.
+ * - The first run of this lab found the second case. BGP gives no order to the paths of a set, thus the record holds the two
+ *   lists of the kernel.
  * - A connection keeps its five numbers, thus it does not leave the failed path. A client that connects again gets a new port,
  *   and the new port picks again. Thus some of the new connections succeed at once.
  *
@@ -84,11 +88,18 @@ export const PATH_SEEDS: Readonly<Record<PathSeeds, Readonly<Record<"leaf1" | "l
 /** The sysctl of the seed. Linux has it from 6.11. */
 const SEED_SYSCTL = "net.ipv4.fib_multipath_hash_seed";
 
+/** The spines in the list of the paths of each leaf, in the order of the kernel. */
+export type PathOrder = Readonly<Record<"leaf1" | "leaf2", readonly Spine[]>>;
+
+/** This function tells if a failed spine has the same place in the lists of the two leaves. */
+export const samePlace = (order: PathOrder, failed: Spine): boolean => order.leaf1.indexOf(failed) === order.leaf2.indexOf(failed);
+
 /**
- * This function gives the share of the flows that a failed path stops, from the count of the equal paths. With one seed,
- * a reply goes through the spine of its request. With a seed for each leaf, the two picks are independent.
+ * This function gives the share of the flows that a failed path stops, from the count of the equal paths. With a seed for each
+ * leaf, the two picks are independent. With one seed, the two leaves pick the same place in their lists. Thus the share is
+ * one place when the failed path has the same place in the two lists, and two places when it has not.
  */
-export const hitShare = (paths: number, seeds: PathSeeds): number => (seeds === "one" ? 1 / paths : 1 - (1 - 1 / paths) ** 2);
+export const hitShare = (paths: number, seeds: PathSeeds, same: boolean): number => (seeds === "own" ? 1 - (1 - 1 / paths) ** 2 : (same ? 1 : 2) / paths);
 
 /** The two paths of a flow: the spine of its request and the spine of its reply. */
 export interface FlowPath {
@@ -114,6 +125,10 @@ export const spinesOf = (text: string): Spine[] =>
       if (device === "eth2") return "spine2";
       throw new Error(`the route goes through no spine: ${line}`);
     });
+
+/** This function gives the spines of a route with equal paths, in the order of the kernel, from `ip -o route show`. */
+export const orderOf = (text: string): Spine[] =>
+  [...text.matchAll(/\sdev (eth[12])(?=\s|$)/g)].map((found) => (found[1] === "eth1" ? "spine1" : "spine2"));
 
 /** This function gives the queries of the route of each flow, one for each port, as the input of `ip -batch`. */
 export const routeQueries = (direction: "request" | "reply", ports: readonly number[]): string =>
@@ -229,6 +244,7 @@ export interface PathRecord extends FabricPinnable {
   readonly containerlab: string;
   /** The seeds of the two leaves, or null when the kernel has no sysctl for a seed. Then the two leaves have one random seed. */
   readonly seeds: PathSeeds | null;
+  readonly order: PathOrder;
   readonly failed: FabricStamp | null;
   readonly healed: FabricStamp | null;
   /** The count of the packets that the failed path dropped, before it healed. */
@@ -327,6 +343,12 @@ const pathsOf = async (fabric: FabricLab, ports: readonly number[]): Promise<Flo
   return ports.map((port, index) => ({ port, request: requests[index]!, reply: replies[index]! }));
 };
 
+/** This function reads the list of the equal paths of each leaf from its kernel. */
+const orderIn = async (fabric: FabricLab): Promise<PathOrder> => {
+  const list = async (leaf: string): Promise<Spine[]> => orderOf(await fabric.at(leaf, ["ip", "-o", "route", "show", ROUTERS.find((router) => router.name === leaf)!.remote!]));
+  return { leaf1: await list("leaf1"), leaf2: await list("leaf2") };
+};
+
 const ms = (t: number, origin: number): number => Math.round((t - origin) / 1e3) / 1e3;
 
 /**
@@ -371,6 +393,7 @@ export const runPathFault = async (lab: PathLab, options: { readonly fault: "pat
   const portsFrom = (from: number): number[] => Array.from({ length: FLOWS }, (_, index) => from + index);
   const paths = await pathsOf(fabric, portsFrom(first));
   const redialPaths = await pathsOf(fabric, portsFrom(first + REDIAL_PORTS));
+  const order = await orderIn(fabric);
   const before = await fabric.bgp();
   const routesFrom = fabric.routes.length;
   const argv = [FABRIC_TARGET, FABRIC_STREAM_PORT, first, FLOWS, first + REDIAL_PORTS, FLOW_INTERVAL_MS, REDIAL_MS, DIAL_LIMIT_MS, END_MS];
@@ -404,6 +427,7 @@ export const runPathFault = async (lab: PathLab, options: { readonly fault: "pat
     stream: { image: FABRIC_STREAM_IMAGE },
     containerlab: fabric.manifest().containerlab,
     seeds: seeded ? options.seeds : null,
+    order,
     failed: stamp(failed),
     healed: stamp(healed),
     drops,
@@ -438,6 +462,7 @@ export const pathShareOf = (record: Pick<PathRecord, "fault" | "flows" | "redial
  * - Each flow on the failed path stops for the time of the fault, and TCP starts it again after the path heals.
  * - Each other flow has no interval of more than `HEALTHY_MS`.
  * - A new connection succeeds only when its new port picks the healthy path.
+ * - With one seed, a flow and its reply have the same place in the lists of the two leaves.
  * - The count of the flows on the failed path is in the interval of the binomial law of `hitShare`.
  */
 export const pathRecordProblems = (record: PathRecord): string[] => {
@@ -467,9 +492,16 @@ export const pathRecordProblems = (record: PathRecord): string[] => {
     const hit = inFault && hitBy(redial, "spine1");
     if (hit === (redial.connectedMs !== null)) problems.push(`the new connection from the port ${redial.port} ${hit ? "connected through the failed path" : "did not connect on a healthy path"}`);
   }
+  const { order } = record;
+  // with no sysctl for a seed, the leaves of one kernel have one random seed
+  const seeds = record.seeds ?? "one";
+  if (order.leaf1.length !== PATHS || order.leaf2.length !== PATHS) problems.push(`a leaf does not hold ${PATHS} paths`);
+  else if (seeds === "one") {
+    const apart = record.flows.filter((flow) => order.leaf1.indexOf(flow.request) !== order.leaf2.indexOf(flow.reply)).length;
+    if (apart > 0) problems.push(`${apart} flows have two places in the lists of the leaves, and one seed gives one place`);
+  }
   if (inFault) {
-    // with no sysctl for a seed, the leaves of one kernel have one random seed
-    const share = hitShare(PATHS, record.seeds ?? "one");
+    const share = hitShare(PATHS, seeds, samePlace(order, "spine1"));
     const { predicted, flows } = pathShareOf(record);
     const { low, high } = binomialInterval(flows, share, SHARE_LEVEL);
     if (predicted < low || predicted > high) problems.push(`${predicted} of ${flows} flows are on the failed path, not ${low} to ${high}`);

@@ -14,6 +14,8 @@ import {
   PATH_TIER_FABRIC,
   hitBy,
   hitShare,
+  orderOf,
+  samePlace,
   pathFlowsOf,
   pathRecordProblems,
   pathRedialsOf,
@@ -44,6 +46,7 @@ const holds = (hits: number, seeds: PathRecord["seeds"] = "one"): PathRecord => 
     stream: { image: FABRIC_STREAM_IMAGE },
     containerlab: "0.82.0",
     seeds,
+    order: { leaf1: ["spine1", "spine2"], leaf2: ["spine1", "spine2"] },
     failed: { t0: 1_800, t1: 1_950 },
     healed: { t0: 8_000, t1: 8_150 },
     drops: 900,
@@ -121,9 +124,28 @@ describe("the path of a flow", () => {
 });
 
 describe("the share of the flows that a failed path stops", () => {
-  it("is 1/2 with one seed and 3/4 with a seed for each leaf", () => {
-    expect(hitShare(PATHS, "one")).toBe(0.5);
-    expect(hitShare(PATHS, "own")).toBe(0.75);
+  it("is 1/2 or 1 with one seed, and 3/4 with a seed for each leaf", () => {
+    expect(hitShare(PATHS, "one", true)).toBe(0.5);
+    expect(hitShare(PATHS, "one", false)).toBe(1);
+    expect(hitShare(PATHS, "own", true)).toBe(0.75);
+    expect(hitShare(PATHS, "own", false)).toBe(0.75);
+  });
+
+  it("reads the order of the paths of a leaf from its kernel", () => {
+    const [one, two] = ["nexthop via 10.0.3.1 dev eth1 weight 1 ", "nexthop via 10.0.4.1 dev eth2 weight 1"];
+    expect(orderOf(`10.1.0.0/24 nhid 9 proto bgp metric 20 \\ ${two} \\ ${one}`)).toEqual(["spine2", "spine1"]);
+    expect(orderOf(`10.1.0.0/24 proto bgp \\ ${one}\\ ${two}`)).toEqual(["spine1", "spine2"]);
+    expect(samePlace({ leaf1: ["spine1", "spine2"], leaf2: ["spine2", "spine1"] }, "spine1")).toBe(false);
+  });
+
+  // With one seed, the place of the request is the place of the reply. The failed path is the first one of leaf1.
+  it("is the count of the places that touch the failed path with one seed, for each place in the other leaf", () => {
+    for (let paths = 2; paths <= 16; paths += 1) {
+      for (let place = 0; place < paths; place += 1) {
+        const hits = Array.from({ length: paths }, (_, pick) => pick).filter((pick) => pick === 0 || pick === place).length;
+        expect(hitShare(paths, "one", place === 0)).toBeCloseTo(hits / paths, 12);
+      }
+    }
   });
 
   // The count over each pair of picks: a leaf picks one of n paths for the request, and the other picks for the reply.
@@ -131,9 +153,8 @@ describe("the share of the flows that a failed path stops", () => {
     for (let paths = 1; paths <= 16; paths += 1) {
       let hits = 0;
       for (let request = 0; request < paths; request += 1) for (let reply = 0; reply < paths; reply += 1) if (request === 0 || reply === 0) hits += 1;
-      expect(hitShare(paths, "own")).toBeCloseTo(hits / paths ** 2, 12);
-      expect(hitShare(paths, "one")).toBeCloseTo(1 / paths, 12);
-      expect(hitShare(paths, "own")).toBeGreaterThanOrEqual(hitShare(paths, "one"));
+      expect(hitShare(paths, "own", true)).toBeCloseTo(hits / paths ** 2, 12);
+      expect(hitShare(paths, "own", true)).toBeGreaterThanOrEqual(hitShare(paths, "one", true));
     }
   });
 
@@ -154,6 +175,19 @@ describe("the record of a failed path", () => {
     expect(pathRecordProblems(holds(96, "one"))).toEqual([expect.stringMatching(/^96 of 128 flows are on the failed path, not \d+ to \d+$/)]);
     expect(pathRecordProblems(holds(64, "own"))).toEqual([expect.stringContaining("64 of 128 flows")]);
     expect(pathRecordProblems(holds(64, null))).toEqual([]);
+  });
+
+  // the first read of the lab: the lists of the two leaves have two orders, and one failed path stops each flow
+  it("takes a stop of each flow with one seed when the two leaves have two orders, and refuses a half", () => {
+    const order = { leaf1: ["spine1", "spine2"], leaf2: ["spine2", "spine1"] } as const;
+    const crossed = <T extends FlowPath>(path: T, index: number): T => ({ ...path, request: index % 2 === 0 ? "spine1" : "spine2", reply: index % 2 === 0 ? "spine2" : "spine1" });
+    const all = holds(FLOWS);
+    expect(pathRecordProblems({ ...all, order, flows: all.flows.map(crossed), redials: all.redials.map(crossed) })).toEqual([]);
+    expect(pathRecordProblems({ ...holds(64), order })).toEqual([
+      "128 flows have two places in the lists of the leaves, and one seed gives one place",
+      "64 of 128 flows are on the failed path, not 128 to 128",
+    ]);
+    expect(pathRecordProblems({ ...holds(64), order: { ...order, leaf2: ["spine1"] } })).toContain("a leaf does not hold 2 paths");
   });
 
   it("refuses a flow that the path predicts wrong, in the two ways", () => {
