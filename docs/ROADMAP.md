@@ -5271,6 +5271,310 @@ The runs of the kind cells are plain functions. They have no procedure and no te
 - **The metrics.** The metrics give the duration of each phase and the count of stops, by phase and by catalog.
 - **The tests.** `captureTelemetry` of `@mark1russell7/rigor-testkit` examines the spans and the metrics. The labs operate in CI only.
 
+## Headroom at each level
+
+A lease is a share of memory, of processors or of a slot. A lease can hold child leases, at any depth. The items of this section give each level an arbiter of its leases. The arbiter of a level is data, and the code above it gets the same two things from each kind of arbiter.
+
+### SYS-166 · The entry `/authority` of `@mark1russell7/service`: the arbiter of a level as data
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:**
+- **Started:**
+- **Shipped:**
+- **Links:** [template#741](https://github.com/mark1russell7/template/pull/741) (the map row)
+
+Each lease that has child leases has one record. The record has one of four kinds:
+
+- `{ kind: "inline" }` has no process of its own. The arbiter of the parent lease also splits this lease.
+- `{ kind: "local", at }` is one process.
+- `{ kind: "dedicated", primary, standby, promote }` is a primary and a standby, with a rule to promote the standby.
+- `{ kind: "elected", voters }` is a group of voters. A majority picks the writer.
+
+The code knows no count of levels. A lease of a lease of a lease has the same record. Consensus occurs only among the processes of one arbiter, and only when they are on two or more machines. Each kind gives two things to the code above it: a log with one writer, and an epoch that goes up when the writer changes.
+
+The kinds `inline`, `local` and `dedicated` come first. The state machines are data in `@mark1russell7/algebra`. The log is a typed event log of `@mark1russell7/sqlite`. It moves to the home of event logs when that home exists, thus no second event log grows.
+
+The test:
+
+- Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
+- A fault test with the plans of rigor-chaos.
+
+### SYS-167 · The service runner removes a service only when two signals agree, and it has a canary
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:**
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+This is the open gap of S6. A guard removes a service only when the report from the inside and a view from the outside agree. A canary has three outcomes: `ok`, `failed` and `indeterminate`. The service runner has no canary in code. The first user is the canary lease of a memory broker.
+
+The test: one check from one place fails, and the service stays.
+
+### SYS-168 · A new version of a daemon goes to one cell first, with the canary as its gate
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-167
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+A new version goes to one cell first. The canary of SYS-167 is its gate. Then the version goes to the next cell. The rollout plan is data.
+
+The test: a fixture with a failed canary. The second cell keeps the old version.
+
+### SYS-169 · Lab: the memory sum under lost, doubled and late messages
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-81
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The lab runs on the VM tier of SYS-81: a host daemon, two VM daemons and a pool. The fault plans of rigor-chaos lose, double and delay each message. The checks:
+
+- The sum of the limits is not more than the memory at any time.
+- No share grows in silence.
+- No VM starts in a slot that was given back.
+
+The test: the lab fails on a broker with no rule for silence, and it passes on a broker with that rule.
+
+### SYS-170 · Lab: a link cut and a promote, one owner for each job id
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-166
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The lab has two hosts and the arbiter of their group. It cuts the link, stops the primary and promotes the standby. The checks:
+
+- No job id has two VMs.
+- An old primary is refused, as in SYS-73.
+- The claims are linearizable, as in SYS-75.
+
+The test: the lab fails on a dispatcher with no claims, because one job id gets two VMs. It passes with one claim for each job id.
+
+### SYS-171 · The kind `elected` (Raft) of `/authority` and its labs
+
+- **Status:** blocked
+- **Area:** server stack
+- **Depends on:** SYS-166, SYS-170, SYS-84
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+An election needs three voters on three hosts. The third host is not ready, thus this item is blocked.
+
+A majority picks the leader, and an event counts only when a majority has it. The record of the group changes its kind, and the log and the events stay. A host that cannot renew the claim of a job stops that job itself. This rule depends on clocks (SYS-84).
+
+The test: the labs remove the leader, cut the link and step the clocks. No epoch has two leaders, and no decision is lost.
+
+## The service as a graph
+
+A service of today has fixed fields: dependencies, transports, controllers and checks. The only edge is `Controller.requires`. The start and the stop follow the order of the description, not the edges.
+
+The items of this section make a graph the model of a service. A service is a list of nodes. Each node has an id, a type, its dependencies and the config of its type. Clients, servers, routes, consumers and schedules are all nodes. The edges give four things:
+
+- The start order: the dependencies come first.
+- The stop order: the exact reverse of the start.
+- What each handler gets: `ctx.deps`, by slot.
+- When each node is ready: its own checks pass, and each hard dependency is ready.
+
+The builder of today stays as a typed front end, and a v1 description converts to nodes with no loss. Before 1.0 the change is a MINOR. Each item ships with procedures of `@procedures/client`, with the traces, metrics and logs of otel-ts, and with tests that have a gate. Each gate is shown to fail one time.
+
+### SYS-172 · The node record and the format `mark1russell7.service/2`
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:**
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+A node has an id, a type, its dependencies and the config of its type. The dependencies are a list of ids or a map of named slots. Each edge is `hard`, `soft` or `after`:
+
+- A hard edge orders the start and gates the readiness.
+- A soft edge orders the start and injects the dependency, but it does not gate the readiness. A cache is an example.
+- An `after` edge only orders the start.
+
+The steps: the node and edge types and the format v2, the converter from v1, and a builder that emits nodes.
+
+The test: each v1 description of the tests converts to v2 and back with no change. A property test on random descriptions holds it.
+
+### SYS-173 · The type registry, with a type for each client that exists
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-172
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+`defineType` gives a type: its role, the JSON Schema of its config, its slots, what it gives to its dependents, its steps and its checks. The roles are `resource`, `host`, `source`, `view` and `policy`. The steps are `create`, `start`, `open`, `drain` and `stop`. The runner names no type.
+
+The built-in types come from the clients that exist: redis, pg, mongodb, rabbitmq, the HTTP client, websocket, grpc and the HTTP server.
+
+The test: a record with an unknown type, a wrong slot or a config that fails its schema is refused before any start. The refusal gives the path of the bad field.
+
+### SYS-174 · The graph check and the plan, on the entry `./dag` of collections
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-172, SYS-173
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The check refuses a cycle with its path, an unknown id and an empty hard slot. The plan gives the layers as data, from `buildLeveledDAG` of `@mark1russell7/collections` (entry `./dag`). The range of collections goes from `^0.11` to `^0.12`.
+
+The test: property tests on random graphs. Each edge goes from a lower layer to a higher layer, and each cycle is refused with its members.
+
+### SYS-175 · The lifecycle from the edges
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-174
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The steps of a service:
+
+1. `create`, in layers, with no I/O.
+2. `start`, in layers. The nodes of one layer start in parallel, and each node has its own cap.
+3. `open`, after all starts. A host listens after its routes mount, thus no early request gets a 404.
+4. `close`, `drain` and `stop`, in reverse layers.
+
+The 8 fixed stop stages of today become the defaults of each role.
+
+The test is on the test clock. The start keeps each edge, and the stop is the exact reverse of the start. A slow node uses only its own cap.
+
+### SYS-176 · Each handler gets its dependencies
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-175
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+Each source context (a route, a job, a round) gets `ctx.deps`, by slot. The slots of the type give the types of `ctx.deps`. A soft dependency comes with its state. The typed builder checks the slots in TypeScript.
+
+The test: a type test fails when a handler reads a slot that its node does not have. A unit test shows that a restart gives the new handle.
+
+### SYS-177 · One schedule source: loop, fixed rate and cron
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-175, SYS-166
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+One source type, `schedule`, on the loop kernel of today. A loop and a scheduler are two settings of it:
+
+- `from: "end"` gives a loop. The next start comes a sleep after the end of the last round, thus rounds do not overlap.
+- `from: "start"` gives a fixed rate. Rounds can overlap, and `overlap` decides: `skip`, `queue` (one tick waits), `allow` with a count of lanes, or `fail`.
+- `cron` with an IANA zone gives calendar times, through the entry `/cron` of `@mark1russell7/algebra`.
+
+Also: `missed` (`one`, `all` or `none`), jitter, a first delay, a time-out for each round and backoff. `singleton` takes a lease of `/authority` (SYS-166), thus only one replica runs the rounds. The poller, the heartbeat and the worker loop become presets of the source. The `queue` rule and `cron` are new: the kernel of today has `skip`, `allow` and `fail`.
+
+The entry `/cron` of algebra parses a cron expression and gives its fire times in a zone (#788). `@procedures/schedule` has its own parser today, and it depends on service. Thus service cannot import that parser. `@procedures/schedule` moves to the entry `/cron`, and one cron parser serves the two packages.
+
+The test: a matrix on the test clock gives the exact starts for each `from`, `overlap`, round time and `missed`. On a change of the clock for daylight time, the starts follow the rules of the entry `/cron`.
+
+### SYS-178 · Readiness and liveness for each node
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-175
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+A node is ready when its own checks pass and each hard dependency is ready. A soft dependency that is not ready makes the node degraded, not down. Each source admits work by the readiness of its subgraph:
+
+- A route answers 503 with `Retry-After`.
+- A consumer stops taking messages, and the broker keeps them.
+- A schedule skips its rounds and records the reason.
+
+The probe route `/readiness/<node>` gives the path of the reason. Liveness is for each node too.
+
+The test: a model test over random graphs and random sets of failed nodes. The readiness of each node equals the rule. In the example graph, a failed database client stops only its dependents.
+
+### SYS-179 · Drain and restart for each subgraph
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-178
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+Each node has a restart rule: `one`, `dependents` or `all`. Each rule has backoff and a limit of K restarts in T. The rule `dependents` restarts the node first. Then it restarts each node that depends on it, in layer order. Past the limit, the failure goes up one level. The levels are the node, the process, the host group and the stack.
+
+Drain runs for the subgraph that stops, not for the whole service.
+
+The test: a property test shows that a restart touches only the failed node and its dependents, in layer order. Past the limit, the process stops with a record.
+
+### SYS-180 · The procedures of a service graph
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-174, SYS-178
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart` and `service.node.drain`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
+
+The test: the propagation gate passes on each transport, and `captureTelemetry` shows one span for each call.
+
+### SYS-181 · Host groups on the same graph core
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-174
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+`startOrder` of `host/group.ts` gives layers by the method of Kahn over the `after` edges. It moves to the entry `./dag` of collections. Thus the parts of a process and the programs of a host use one graph core. The reports of a cycle keep their words.
+
+The test: the tests of host groups pass with no change to their expected layers.
+
+### SYS-182 · A push consumer for RabbitMQ
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-173
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The RabbitMQ source polls with `basic.get`. A push consumer uses `basic.consume` with a prefetch. It acks after the handler, and it pauses when its subgraph is not ready.
+
+The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no message, and no message gets two acks.
+
+### SYS-183 · A live change of the graph
+
+- **Status:** later
+- **Area:** server stack
+- **Depends on:** SYS-179
+- **Started:**
+- **Shipped:**
+- **Links:**
+
+The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
+
+The test: a property test on random pairs of graphs. After the change, the running graph equals the new graph, and no node outside the difference restarted.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions
