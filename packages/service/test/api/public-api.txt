@@ -883,6 +883,7 @@ type HandleOptions: build/http/outcome.d.ts#HandleOptions
 type HandledRoute: build/http/outcome.d.ts#HandledRoute
 type HandledWork: build/http/outcome.d.ts#HandledWork
 type HealthSource: build/http/probes.d.ts#HealthSource
+type HttpAdmission: build/http/transport.d.ts#HttpAdmission
 type HttpKnobs: build/http/transport.d.ts#HttpKnobs
 type HttpTransport: build/http/transport.d.ts#HttpTransport
 type HttpTransportKnobs: build/http/transport.d.ts#HttpTransportKnobs
@@ -4620,6 +4621,12 @@ export declare const probeServer: (options: ProbeServerOptions) => ProbeServer;
 ### build/http/transport.d.ts#EdgeServer
 export type EdgeServer = Server | Http2Server;
 
+### build/http/transport.d.ts#HttpAdmission
+export interface HttpAdmission {
+  readonly admission: Pick<Admission, "take">;
+  readonly cost: (req: IncomingMessage) => Resources | undefined;
+}
+
 ### build/http/transport.d.ts#HttpKnobs
 export interface HttpKnobs {
   readonly server_idle_close: Extent;
@@ -4653,6 +4660,7 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   readonly onError?: ((error: unknown, req: IncomingMessage) => void) | undefined;
   readonly callContext?: CallContext | false | undefined;
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  readonly admission?: HttpAdmission | undefined;
   readonly handover?: boolean | undefined;
 }
 

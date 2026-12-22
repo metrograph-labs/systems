@@ -5864,11 +5864,16 @@ A request takes a lease of its cost before it operates. The resources are whole 
 
 The test: on a fake clock, the 99th percentile of the admitted requests stays under one limit at 1.5, 2 and 4 times the capacity. The same service with no leases fails that limit.
 
+The HTTP edge takes the admission as an option. A request with no lease gets a 503 with `Retry-After`, and its body gives the reason.
+
+Two gates are in the workflow `http.yml`:
+
+- The timed run has a real server in its own process, past its knee. It fits the law of the cost first. The 99th percentile and the goodput hold at 1.5, 2 and 4 times the capacity. With no leases, the server fails the limit.
+- The speed gate uses `@mark1russell7/rigor-bench`. One lease with its release takes 5 microseconds or less, and so does one refusal.
+
 Not built yet:
 
-- A timed run in CI on a real server past its knee, with the costs from the laws of `@mark1russell7/capacity`.
-- A speed gate on the time of one lease, in `@mark1russell7/rigor-bench`. The limit is a small number of microseconds.
-- The admission as an option of the HTTP edge of the service, with the status 503.
+- The costs of the timed run from the laws of `@mark1russell7/capacity`.
 
 ## Decisions for Mark
 
