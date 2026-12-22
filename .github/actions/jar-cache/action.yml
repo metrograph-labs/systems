@@ -1,0 +1,39 @@
+name: Jar cache
+description: >-
+  Gives the builds of the Java images their jars from the cache of GitHub. A warm cache asks Maven Central for
+  nothing, thus a 429 of Central fails no build. The key is the SHA-256 lists of the jars. A cold cache gets each
+  jar through the stage jars of its Dockerfile, which tries again with a backoff and checks each SHA-256.
+inputs:
+  images:
+    description: The folder that holds a folder for each image. An image with a file jars.sha256 has jars.
+    required: false
+    default: packages/harness/image
+  context:
+    description: The build context of the Dockerfiles.
+    required: false
+    default: packages
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/harness-jars
+        key: harness-jars-${{ hashFiles(format('{0}/*/jars.sha256', inputs.images)) }}
+    - shell: bash
+      env:
+        IMAGES: ${{ inputs.images }}
+        CONTEXT: ${{ inputs.context }}
+        HIT: ${{ steps.cache.outputs.cache-hit }}
+        JARS: ${{ runner.temp }}/harness-jars
+      run: |
+        mkdir -p "$JARS"
+        if [ "$HIT" != true ]; then
+          for list in "$IMAGES"/*/jars.sha256; do
+            # a failed fill fails no job: the build of the image gets its jars itself, with its own tries
+            docker build --quiet --file "$(dirname "$list")/Dockerfile" --target jars --output "type=local,dest=$JARS" "$CONTEXT" \
+              || echo "::warning title=Jar cache::the jars of $(dirname "$list") did not come"
+          done
+        fi
+        echo "HARNESS_JARS=$JARS" >> "$GITHUB_ENV"
+        echo "the jars of the cache ($([ "$HIT" = true ] && echo warm || echo cold)): $(ls "$JARS" | tr '\n' ' ')"

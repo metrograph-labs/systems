@@ -190,6 +190,7 @@ A Kafka group (`Kafka`, `Cell.kafka`) is a group of Kafka brokers in KRaft mode 
 
 ## The clients and the agents
 
+- **The jars of a Java image** come from Maven Central, or from the Google mirror after five tries. When the variable `HARNESS_JARS` names a folder with those jars, a build takes them from there. The build checks the SHA-256 of each jar in both cases. The action `.github/actions/jar-cache` fills that folder from the cache of GitHub, thus a 429 of Maven Central fails no build.
 - **A client image** (`ClientImage`, `Cell.client`) replaces the TCP client of the harness in each run. It operates in the namespace of the client. Its command gets the arguments of the TCP client, and it prints the same JSON lines. Its image is a stock image by its name, or the source of the image of a subject (`ImageSource`).
 - **A client by its name** (`Cell.client`) is a client that the harness ships (`SHIPPED_CLIENTS`): the source of its image and its command. Thus each client of the harness is data too.
 - **An HTTP client** (`Cell.client`: `go-http`, `http-agent` or `undici`) is a client of the harness from its own image. It sends a GET of the root, then a second request (`probe.http`):
