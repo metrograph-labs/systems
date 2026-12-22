@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import pg from "./pg-2026-10-19.json";
+import pg from "./pg-2026-12-07.json";
 
 type Cell = (typeof pg.cells)[number];
 
@@ -13,11 +14,15 @@ const outside = (each: Cell): number[] =>
   each.runs.flat().flatMap((t) => (t === null || each.band === null || (t >= each.band.low && t <= each.band.high) ? [] : [t])).sort((a, b) => a - b);
 
 describe("the copy of the PostgreSQL cells holds the figures of their CI run", () => {
-  it("has 75 cells on Linux 6.17 at HZ 1000, each holds, with 825 counted runs and no void run", () => {
-    expect([pg.kernel, pg.hz, pg.target]).toEqual(["6.17.0", 1000, "postgres:17.11"]);
+  it("has 75 cells at one commit, on Linux 7.0 at HZ 1000: 74 hold and 1 fails, with 825 counted runs and no void run", () => {
+    expect([pg.commit, pg.kernel, pg.hz, pg.target]).toEqual(["655644d213f93539a404309ea1c1c86084ba5d18", "7.0.0", 1000, "postgres:17.11"]);
+    // the noise of this copy is 4 ms, thus each band is the prediction with 4 ms at each end
+    expect(pg.noise).toBe(0.004);
+    for (const each of pg.cells)
+      if (each.band !== null) expect([each.band.low, each.band.high].map((t) => Math.round(t * 1e6))).toEqual([(each.prediction.low ?? 0) - 0.004, (each.prediction.high ?? 0) + 0.004].map((t) => Math.round(t * 1e6)));
     expect(pg.clients).toEqual({ "node-postgres": "pg 8.23.1 with pg-pool 3.14.0 on Node 24.21.0", HikariCP: "HikariCP 7.1.0 over pgjdbc 42.7.13 on Temurin 21.0.12.1" });
     expect(pg.cells).toHaveLength(75);
-    expect(pg.cells.every((each) => each.decision === "holds")).toBe(true);
+    expect(pg.cells.filter((each) => each.decision !== "holds").map((each) => [each.plan, each.decision])).toEqual([["T10.defaults.29", "fails"]]);
     expect(pg.cells.reduce((sum, each) => sum + each.counted, 0)).toBe(825);
     expect(pg.cells.reduce((sum, each) => sum + each.voided, 0)).toBe(0);
     const count = (group: string, client: string, stage: string) => pg.cells.filter((each) => each.group === group && each.client === client && each.stage === stage).length;
@@ -56,8 +61,10 @@ describe("the copy of the PostgreSQL cells holds the figures of their CI run", (
     ] as const)
       expect(cell(chain).band, chain).toEqual(cell(alone).band);
     const stall = cell("T03.defaults.35");
-    expect(stall.band).toEqual({ low: 1.603, high: 1.71 });
-    expect(cell("T03.defaults.52").band).toEqual({ low: 1.603, high: 1.698 });
+    // the page: "The median is 1.658 s, and the band ends at 1.713 s, not at 1.701 s"
+    expect(stall.band).toEqual({ low: 1.6, high: 1.713 });
+    expect(stall.median).toBe(1.65758);
+    expect(cell("T03.defaults.52").band).toEqual({ low: 1.6, high: 1.701 });
     expect(outside(stall)).toEqual([]);
   });
 
@@ -147,5 +154,42 @@ describe("the copy of the PostgreSQL cells holds the figures of their CI run", (
       ].sort(),
     );
     for (const each of quiet) expect(each.runs.flat().every((t) => t === null), each.plan).toBe(true);
+  });
+  it("fails the FIN behind Pgpool-II in 1 run of 11: the client got no end of file", () => {
+    const fin = cell("T10.defaults.29");
+    expect([fin.client, fin.decision, fin.counted, fin.voided, fin.median]).toEqual(["node-postgres", "fails", 11, 0, 0.00056]);
+    expect(fin.runs.flat().filter((t) => t === null)).toHaveLength(1);
+    expect(outside(fin)).toEqual([]);
+    expect(fin.why).toMatch(/1 of the counted runs have a finding: nothing detected the fault/);
+  });
+
+  it("gives the times of the cells as the page gives them", () => {
+    const at = (plan: string) => Number(cell(plan).median?.toFixed(3));
+    const figures: Record<string, number> = {
+      "T01.defaults.122": 10.003, "T01.defaults.128": 10.003, "T01.defaults.130": 5.006,
+      "T01.border-off.179": 9.503, "T01.border-off.180": 10.502, "T01.border-off.191": 29.007, "T01.border-off.192": 31.008,
+      "T01.border-off.171": 10.003, "T01.border-off.172": 9.503, "T01.border-off.157": 10.004,
+      "T01.defaults.52": 5.005, "T01.defaults.60": 5.006, "T01.border-off.187": 9.01, "T01.border-off.188": 11.009,
+      "T01.border-off.173": 10.003, "T01.border-off.174": 9.01, "T01.defaults.59": 1.006, "T01.border-off.197": 29.033, "T01.border-off.198": 31.027,
+      "T01.border-off.152": 5.005, "T03.defaults.36": 5.005, "T03.defaults.58": 3.12, "T03.defaults.29": 5.005,
+      "T10.defaults.1": 5.005, "T10.defaults.12": 5.006, "T10.defaults.15": 5.006, "T10.defaults.7": 120.26,
+      "T10.border-off.7": 5.006, "T10.border-off.8": 4.163, "T10.border-off.91": 10.003, "T10.border-off.92": 12.226,
+      "T10.border-off.83": 128, "T10.border-off.84": 133.237, "T10.border-off.43": 5.006, "T10.border-off.44": 12.968,
+      "T10.border-off.45": 9.01, "T10.border-off.46": 10.01, "T10.border-off.47": 10.004, "T10.border-off.48": 9.01,
+      "T10.defaults.8": 5.007, "T10.defaults.11": 5.004, "T10.border-off.97": 10.004, "T10.border-off.98": 9.01,
+      "T10.defaults.27": 10.003, "T10.defaults.31": 5.007,
+    };
+    expect(Object.fromEntries(Object.keys(figures).map((plan) => [plan, at(plan)]))).toEqual(figures);
+    // "a reset of the SYN refuses the first connect in 3.0 ms", "ECONNRESET in 0.7 ms", "in 21 µs", "in 0.3 ms", "in 15 µs"
+    const ms = (plan: string) => Number(((cell(plan).median ?? 0) * 1000).toFixed(1));
+    expect(["T01.defaults.9", "T01.defaults.123", "T01.defaults.2"].map(ms)).toEqual([3, 0.7, 0.3]);
+    expect([cell("T01.defaults.124").median, cell("T01.defaults.53").median]).toEqual([0.000021, 0.000015]);
+  });
+
+  it("names no machine: no boot id, image digest, namespace inode, address, user or path", () => {
+    // the commit of the code is the one long hex string that the copy can name, and Temurin 21.0.12.1 is a version, not an address
+    const text = readFileSync(new URL("./pg-2026-12-07.json", import.meta.url), "utf8").replace(pg.commit, "").replace(pg.clients.HikariCP, "");
+    expect(text).not.toMatch(/boot_id|sha256|digest|netns|inode|[0-9a-f]{12,}|\b\d{1,3}(\.\d{1,3}){3}\b/i);
+    expect(text).not.toMatch(/@|[A-Za-z]:[\\/]|\\\\|\/(home|Users|tmp|var|mnt|opt)\/|AppData|WSL|microsoft/i);
   });
 });

@@ -1,0 +1,1083 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness",
+  "ranAt": "2026-11-18",
+  "commit": "cdfdecfc61190925a42fb15acf050919ce2709f4",
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "rabbitmq:4.3.6",
+  "clients": {
+    "amqplib": "amqplib 2.2.0 on Node 24.21.0"
+  },
+  "cells": [
+    {
+      "plan": "T01.defaults.134",
+      "catalog": "T01",
+      "name": "blackhole, idle: the heartbeat of amqplib ends the connection",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 120,
+        "high": 180.03,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection after two receive checks with no bytes of the broker, and the kernel stamps its FIN. The band is 120 s to 180.03 s after the last segment with data from the broker."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 119.996,
+        "high": 180.034
+      },
+      "median": 180.007902,
+      "why": "11 of the 11 counted runs are in the band of 119.996 s to 180.034 s. The median is 180.008 s, and its interval is 180.002 s to 180.009 s.",
+      "runs": [
+        [180.005684, 180.009022, 180.001605, 180.007902, 180.009073, 180.009121],
+        [180.007305, 180.008498, 180.00854, 180.002226, 179.922596]
+      ],
+      "warmups": [180.007754, 179.899879],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.135",
+      "catalog": "T01",
+      "name": "rst, an operation in flight",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the operation with ECONNRESET. The band is 0 s to 2 ms after the send of the operation."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000627,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 627 µs, and its interval is 567 µs to 917 µs.",
+      "runs": [
+        [0.00091, 0.000567, 0.000592, 0.000917, 0.000579, 0.000537],
+        [0.000574, 0.000852, 0.001094, 0.000627, 0.000643]
+      ],
+      "warmups": [0.000513, 0.000703],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.136",
+      "catalog": "T01",
+      "name": "fin, idle: the killed broker resets the connection, because its sockets have linger 0",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the stopped broker resets the idle connection with ECONNRESET. The band is 0 s to 12 ms after the close of the socket of the broker."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000054,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 54 µs, and its interval is 46 µs to 65 µs.",
+      "runs": [
+        [0.000046],
+        [0.000065],
+        [0.000054],
+        [0.000042],
+        [0.00006],
+        [0.00005],
+        [0.000057],
+        [0.000074],
+        [0.000064],
+        [0.000053],
+        [0.00005]
+      ],
+      "warmups": [0.000205, 0.000365, 0.000605, 0.000199, 0.00024, 0.000211, 0.000233, 0.000242, 0.000248, null, 0.000191],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.137",
+      "catalog": "T01",
+      "name": "unreachable-host, an operation in flight, tcp_retries2 = 3",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.120009,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119999, 3.120146, 3.120009, 3.119981, 3.12001, 3.120012],
+        [3.120017, 3.120003, 3.120002, 3.119993, 3.120013]
+      ],
+      "warmups": [3.119993, 3.120024],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.138",
+      "catalog": "T01",
+      "name": "freeze-process, an operation in flight: the heartbeat of amqplib ends the connection",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 120,
+        "high": 180.03,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection after two receive checks with no bytes of the broker, and the kernel stamps its FIN. The band is 120 s to 180.03 s after the last segment with data from the broker."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 119.996,
+        "high": 180.034
+      },
+      "median": 180.008594,
+      "why": "11 of the 11 counted runs are in the band of 119.996 s to 180.034 s. The median is 180.009 s, and its interval is 180.007 s to 180.01 s.",
+      "runs": [
+        [180.010248, 180.010713, 180.009278, 180.008594, 180.008961, 180.008433],
+        [180.008015, 180.008833, 180.007893, 180.006924, 180.007246]
+      ],
+      "warmups": [180.00312, 180.006422],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.139",
+      "catalog": "T01",
+      "name": "a 1 s stall, an operation in flight",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.796,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.796 s after the send of the operation."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.8
+      },
+      "median": 1.679164,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.8 s. The median is 1.679 s, and its interval is 1.666 s to 1.695 s.",
+      "runs": [
+        [1.664873, 1.695132, 1.665939, 1.684509, 1.679164, 1.680767],
+        [1.688281, 1.670418, 1.700738, 1.673174, 1.672955]
+      ],
+      "warmups": [1.705626, 1.656162],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.140",
+      "catalog": "T01",
+      "name": "event:idle, no fault, idle for 300 s: the heartbeat frames keep the connection",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed operation or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.142",
+      "catalog": "T01",
+      "name": "rst at the connect: the broker refuses before the client starts",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.022,
+        "window": null,
+        "text": "The algebra predicts that the reset of the SYN refuses the first connect with ECONNREFUSED. The band is 0 s to 22 ms after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.026
+      },
+      "median": 0.003481,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 26 ms. The median is 3.48 ms, and its interval is 2.98 ms to 3.88 ms.",
+      "runs": [
+        [0.003861, 0.003748, 0.003481, 0.00323, 0.003806, 0.003881],
+        [0.002983, 0.003096, 0.003928, 0.002977, 0.00296]
+      ],
+      "warmups": [0.003728, 0.003247],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.161",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, heartbeat 40 s, at the broker too: inside O03 against a silent-drop router at 30 s, thus a heartbeat of 60 s",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 150,
+        "text": "The algebra predicts that nothing detects the fault in a window of 150 s. The prediction has no failed operation or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 150 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.162",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, heartbeat 80 s, at the broker too: outside O03 against a silent-drop router at 30 s, thus a heartbeat of 60 s",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 160,
+        "high": 240.03,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection after two receive checks with no bytes of the broker, and the kernel stamps its FIN. The band is 160 s to 240.03 s after the last segment with data from the broker."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 159.996,
+        "high": 240.034
+      },
+      "median": 240.015573,
+      "why": "11 of the 11 counted runs are in the band of 159.996 s to 240.034 s. The median is 240.016 s, and its interval is 240.013 s to 240.017 s.",
+      "runs": [
+        [240.016461, 240.01651, 240.009669, 240.013627, 240.015978, 240.015624],
+        [240.01504, 240.015346, 240.017376, 240.015573, 240.012798]
+      ],
+      "warmups": [240.007271, 240.013344],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.205",
+      "catalog": "T01",
+      "name": "blackhole, an operation in flight, tcp_retries2 = 7, heartbeat 15 s: inside O17 against a give-up of the kernel at 51 s",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 30,
+        "high": 45.03,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection after two receive checks with no bytes of the broker, and the kernel stamps its FIN. The band is 30 s to 45.03 s after the last segment with data from the broker."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.996,
+        "high": 45.034
+      },
+      "median": 45.012834,
+      "why": "11 of the 11 counted runs are in the band of 29.996 s to 45.034 s. The median is 45.013 s, and its interval is 45.01 s to 45.015 s.",
+      "runs": [
+        [45.013657, 45.008823, 45.009592, 45.014811, 45.012196, 45.011577],
+        [45.011071, 45.015264, 45.014427, 45.012834, 45.0155]
+      ],
+      "warmups": [45.007818, 45.011982],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.206",
+      "catalog": "T01",
+      "name": "blackhole, an operation in flight, tcp_retries2 = 7, heartbeat 60 s: outside O17 against a give-up of the kernel at 51 s",
+      "group": "T01",
+      "client": "amqplib",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 51,
+        "high": 108.288,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with ETIMEDOUT. The band is 51 s to 108.288 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 50.996,
+        "high": 108.292
+      },
+      "median": 53.02401,
+      "why": "11 of the 11 counted runs are in the band of 50.996 s to 108.292 s. The median is 53.024 s, and its interval is 52.856 s to 53.216 s.",
+      "runs": [
+        [53.215989, 53.02401, 52.856001, 53.152036, 52.952001, 52.760051],
+        [52.943993, 53.264008, 53.048074, 52.888014, 53.192007]
+      ],
+      "warmups": [53.176004, 52.912031],
+      "voids": null
+    },
+    {
+      "plan": "T11.defaults.7",
+      "catalog": "T11",
+      "name": "event:stepdown, transfer_leadership to a follower",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.196,
+        "window": null,
+        "text": "The algebra predicts that the queue gets a new leader, and the first publish after the fault gets its confirm through it. The band is 0 s to 196 ms after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.2
+      },
+      "median": 0.014647,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 200 ms. The median is 14.6 ms, and its interval is 9.75 ms to 40.9 ms.",
+      "runs": [
+        [0.015269, 0.007911, 0.025115, 0.040923, 0.009754, 0.013951],
+        [0.010844, 0.013106, 0.014647, 0.019126, 0.050394]
+      ],
+      "warmups": [0.014183, 0.020552],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": -0.004,
+          "high": 0.042,
+          "median": 0.002879,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 0.003225,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 0,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": -0.004,
+          "high": 0.202,
+          "median": 0.014647,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.74",
+      "catalog": "T11",
+      "name": "freeze-process at the node of the leader, 20 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.051,
+        "high": 12.003,
+        "window": null,
+        "text": "The algebra predicts that the queue gets a new leader, and the first publish after the fault gets its confirm through it. The band is 5.051 s to 12.003 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.047,
+        "high": 12.007
+      },
+      "median": 6.878158,
+      "why": "11 of the 11 counted runs are in the band of 5.047 s to 12.007 s. The median is 6.878 s, and its interval is 6.288 s to 7.464 s.",
+      "runs": [
+        [6.878158, 6.287566, 7.35209, 6.734499, 7.463831, 6.632087],
+        [7.010859, 6.685791, 7.511115, 6.104549, 7.192648]
+      ],
+      "warmups": [6.46914, 6.097669],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": 5.047,
+          "high": 11.849,
+          "median": 6.876505,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 6.877023,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 20.004527,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 5.047,
+          "high": 12.009,
+          "median": 6.878158,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.75",
+      "catalog": "T11",
+      "name": "blackhole at the node of the leader, cut from each node and the client, 20 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.051,
+        "high": 12.003,
+        "window": null,
+        "text": "The algebra predicts that the queue gets a new leader, and the first publish after the fault gets its confirm through it. The band is 5.051 s to 12.003 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.047,
+        "high": 12.007
+      },
+      "median": 6.512509,
+      "why": "11 of the 11 counted runs are in the band of 5.047 s to 12.007 s. The median is 6.513 s, and its interval is 5.855 s to 8.057 s.",
+      "runs": [
+        [6.765675, 5.8739, 6.512509, 5.83897, 5.854802, 6.071245],
+        [7.371431, 6.993045, 8.841779, 8.057086, 6.100942]
+      ],
+      "warmups": [6.491865, 7.016906],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": 5.047,
+          "high": 11.849,
+          "median": 6.511196,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 6.511409,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 27.261748,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 5.047,
+          "high": 12.009,
+          "median": 6.512509,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.76",
+      "catalog": "T11",
+      "name": "partition:complete, the node of the leader cut from the other nodes, 20 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.051,
+        "high": 12.003,
+        "window": null,
+        "text": "The algebra predicts that the queue gets a new leader, and the first publish after the fault gets its confirm through it. The band is 5.051 s to 12.003 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.047,
+        "high": 12.007
+      },
+      "median": 7.732082,
+      "why": "11 of the 11 counted runs are in the band of 5.047 s to 12.007 s. The median is 7.732 s, and its interval is 5.852 s to 10.105 s.",
+      "runs": [
+        [10.399583, 6.812435, 7.824039, 8.557322, 5.851647, 10.10515],
+        [5.629401, 6.184853, 7.851981, 6.796461, 7.732082]
+      ],
+      "warmups": [5.322749, 9.462002],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": 5.047,
+          "high": 11.849,
+          "median": 7.73005,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 7.730522,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 27.362732,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 5.047,
+          "high": 12.009,
+          "median": 7.732082,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 2,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.77",
+      "catalog": "T11",
+      "name": "partition:partial, the node of the leader cut from one follower, 20 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.16,
+        "window": null,
+        "text": "The algebra predicts that the queue keeps its leader, and the next publish gets its confirm. The band is 0 s to 160 ms after the fault. The prediction has no new leader of the queue."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.164
+      },
+      "median": 0.015773,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 164 ms. The median is 15.8 ms, and its interval is 4.55 ms to 31.8 ms.",
+      "runs": [
+        [0.004553, 0.036145, 0.015773, 0.020852, 0.031755, 0.017871],
+        [0.011647, 0.028065, 0.01496, 0.011839, 0.00368]
+      ],
+      "warmups": [0.014651, 0.103542],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 20.029116,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": -0.004,
+          "high": 0.166,
+          "median": 0.015773,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 2,
+          "held": 2
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.78",
+      "catalog": "T11",
+      "name": "partition:simplex, the segments from the node of the leader to one follower dropped, 20 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.16,
+        "window": null,
+        "text": "The algebra predicts that the queue keeps its leader, and the next publish gets its confirm. The band is 0 s to 160 ms after the fault. The prediction has no new leader of the queue."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.164
+      },
+      "median": 0.015414,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 164 ms. The median is 15.4 ms, and its interval is 11.2 ms to 25.1 ms.",
+      "runs": [
+        [0.025751, 0.015876, 0.012911, 0.025136, 0.015414, 0.011169],
+        [0.013093, 0.015726, 0.016825, 0.010291, 0.012884]
+      ],
+      "warmups": [0.019203, 0.018343],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 20.016053,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": -0.004,
+          "high": 0.166,
+          "median": 0.015414,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.79",
+      "catalog": "T11",
+      "name": "event:broker-drain, rabbitmq-upgrade drain at the node of the leader",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0.001,
+        "high": 0.294,
+        "window": null,
+        "text": "The algebra predicts that the queue gets a new leader, and the first publish after the fault gets its confirm through it. The band is 1 ms to 294 ms after the fault."
+      },
+      "decision": "fails",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.003,
+        "high": 0.298
+      },
+      "median": 0.048519,
+      "why": "10 of the 11 counted runs are in the band of −3 ms to 298 ms. The median is 48.5 ms, and its interval is 41.7 ms to 85.5 ms.",
+      "runs": [
+        [0.071853, 0.047097, 0.062295, 0.02315, 0.0855, 0.049819],
+        [0.041707, 0.042251, 0.505518, 0.048519, 0.042424]
+      ],
+      "warmups": [0.034005, 0.031073],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "monitor-down",
+          "low": null,
+          "high": null,
+          "median": 0,
+          "decision": null
+        },
+        {
+          "stage": "elected",
+          "low": -0.003,
+          "high": 0.14,
+          "median": 0.044993,
+          "decision": "fails"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 0.045533,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": -0.003,
+          "high": 0.3,
+          "median": 0.048519,
+          "decision": "fails"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.74",
+      "catalog": "T11",
+      "name": "freeze-process at the node of the leader, the client on it, 200 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 120.89,
+        "high": 181.162,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection of the client, and the first publish on the next node gets its confirm. The band is 120.89 s to 181.162 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 120.886,
+        "high": 181.166
+      },
+      "median": 180.039003,
+      "why": "11 of the 11 counted runs are in the band of 120.886 s to 181.166 s. The median is 180.039 s, and its interval is 180.026 s to 180.045 s.",
+      "runs": [
+        [180.01958, 180.041808, 180.0304, 180.039694, 180.039578, 180.039003],
+        [180.026322, 180.031508, 180.038709, 180.045281, 180.048264]
+      ],
+      "warmups": [180.034247, 180.050536],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": 5.047,
+          "high": 11.849,
+          "median": 6.507905,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 6.508404,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 200.009874,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 120.886,
+          "high": 181.168,
+          "median": 180.039003,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 178.991859
+          }
+        ],
+        "moved": 0,
+        "stayed": 11
+      }
+    },
+    {
+      "plan": "T11.defaults.75",
+      "catalog": "T11",
+      "name": "blackhole at the node of the leader, the client on it, 200 s",
+      "group": "T11",
+      "client": "amqplib",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 120.89,
+        "high": 181.162,
+        "window": null,
+        "text": "The algebra predicts that the heartbeat of amqplib ends the connection of the client, and the first publish on the next node gets its confirm. The band is 120.89 s to 181.162 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 120.886,
+        "high": 181.166
+      },
+      "median": 180.026059,
+      "why": "11 of the 11 counted runs are in the band of 120.886 s to 181.166 s. The median is 180.026 s, and its interval is 180.013 s to 180.033 s.",
+      "runs": [
+        [180.0245, 180.033253, 180.008321, 180.026047, 180.032255, 180.013345],
+        [180.025222, 180.03157, 180.027705, 180.026059, 180.037246]
+      ],
+      "warmups": [180.036726, 180.029978],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "elected",
+          "low": 5.047,
+          "high": 11.849,
+          "median": 6.064717,
+          "decision": "holds"
+        },
+        {
+          "stage": "followed",
+          "low": null,
+          "high": null,
+          "median": 6.065315,
+          "decision": null
+        },
+        {
+          "stage": "old-leader-steps-down",
+          "low": null,
+          "high": null,
+          "median": 200.178319,
+          "decision": null
+        },
+        {
+          "stage": "first-write",
+          "low": 120.886,
+          "high": 181.168,
+          "median": 180.026059,
+          "decision": "holds"
+        }
+      ],
+      "writes": {
+        "kind": "publishes",
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 1,
+          "held": 1
+        },
+        "errors": [
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 178.978862
+          }
+        ],
+        "moved": 0,
+        "stayed": 11
+      }
+    }
+  ]
+}

@@ -78,7 +78,8 @@ describe("the charts of the borders", () => {
     // the read timeout of the check counts from its empty query, which comes at a phase of the keepalive: the chart gives it as text
     expect(onAxis(o03!.outside, o03!.at)).toBe(false);
     const html = renderToString(<Borders copy="pg" />);
-    expect(html).toContain("it ended 5.005 s after the empty query of the check");
+    // the median of the copy of 2026-12-07 is 5.005197 s
+    expect(html).toContain("it ended 5.0052 s after the empty query of the check");
     expect(html).toContain("nothing ended it in the window of 30 s");
     expect(html.split('class="sy-border"').length - 1).toBe(8);
   });

@@ -24,12 +24,13 @@ The job `export` of the round writes the new copy of each of its studies, with t
 
 ## The studies with no round
 
-These studies have a limit, but no round operates them yet. Each one gets its round before 2026-12-07.
+These studies have a limit, but no round operates them yet. Until a round operates them, the build of the site on a schedule fails for each one that is older than its limit.
 
 - [r3](../r3/): its cells are compiled from the corpus into a file at a ref. Thus a round needs that file on a branch.
 - [kind](../kind/) and [mesh](../mesh/): the workflow `kind.yml` needs a check that fails on a failing cell first. Then `kind.yml` gets a schedule.
-- [calibration](../calibration/), [timers](../timers/), [detection](../../lab/detection/) and the home page: their runs operated on one lab machine. Each one needs a study on the runners of GitHub.
 
 ## The pages with no limit
 
 The pages [harness](../harness/) and [cells](../cells/) are records of history from one lab machine. No current run can reproduce them, and they claim nothing about the current code.
+
+The pages [calibration](../calibration/), [timers](../timers/) and [detection](../../lab/detection/) and the home page show runs of the same lab machine. Thus they have no limit too. The stamp of each page gives the age of its runs, and it says what the page claims nothing about. A study on the runners of GitHub can give these pages a limit again.

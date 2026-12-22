@@ -1,0 +1,2319 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness",
+  "ranAt": "2026-12-07",
+  "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "postgres:17.11",
+  "clients": {
+    "node-postgres": "pg 8.23.1 with pg-pool 3.14.0 on Node 24.21.0",
+    "HikariCP": "HikariCP 7.1.0 over pgjdbc 42.7.13 on Temurin 21.0.12.1"
+  },
+  "cells": [
+    {
+      "plan": "T01.defaults.9",
+      "catalog": "T01",
+      "name": "rst at connect: the server refuses before the client starts",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.022,
+        "window": null,
+        "text": "The algebra predicts that the reset of the SYN refuses the first connect with ECONNREFUSED. The band is 0 s to 22 ms after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.026
+      },
+      "median": 0.003035,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 26 ms. The median is 3.04 ms, and its interval is 2.94 ms to 3.08 ms.",
+      "runs": [
+        [0.002941, 0.003058, 0.003084, 0.002943, 0.003073, 0.002969],
+        [0.002991, 0.003014, 0.003035, 0.003067, 0.003202]
+      ],
+      "warmups": [0.003121, 0.00315],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.122",
+      "catalog": "T01",
+      "name": "blackhole, idle: the pool ends its idle client before any detector",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.01,
+        "window": null,
+        "text": "The algebra predicts that the pool closes its idle client at its idle timer, and the kernel stamps its FIN. The band is 10 s to 10.01 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.014
+      },
+      "median": 10.003007,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.014 s. The median is 10.003 s, and its interval is 10.002 s to 10.003 s.",
+      "runs": [
+        [10.003107, 10.003007, 10.00121, 10.003366, 10.002315, 10.002885],
+        [10.002966, 10.002419, 10.003037, 10.003025, 10.004111]
+      ],
+      "warmups": [10.004027, 10.00303],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.123",
+      "catalog": "T01",
+      "name": "rst, a query in flight",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the query with ECONNRESET. The band is 0 s to 2 ms after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000707,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 707 µs, and its interval is 572 µs to 1.02 ms.",
+      "runs": [
+        [0.000946, 0.000792, 0.000564, 0.000707, 0.000711, 0.000603],
+        [0.000699, 0.001148, 0.00065, 0.000572, 0.001017]
+      ],
+      "warmups": [0.000797, 0.000763],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.124",
+      "catalog": "T01",
+      "name": "fin, idle",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the stopped server ends the idle client with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000021,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 21 µs, and its interval is 17 µs to 24 µs.",
+      "runs": [
+        [0.000021],
+        [0.000017],
+        [0.000019],
+        [0.000022],
+        [0.000024],
+        [0.000023],
+        [0.000019],
+        [0.000021],
+        [0.000035],
+        [0.000022],
+        [0.000017]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.125",
+      "catalog": "T01",
+      "name": "unreachable-host, a query in flight, tcp_retries2 = 3",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.120007,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119979, 3.119985, 3.120021, 3.120024, 3.120015, 3.119978],
+        [3.11998, 3.119992, 3.120017, 3.120007, 3.120024]
+      ],
+      "warmups": [3.120011, 3.120014],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.126",
+      "catalog": "T01",
+      "name": "freeze-process, a query in flight",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.127",
+      "catalog": "T01",
+      "name": "a 1 s stall, a query in flight",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.697 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.646184,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.646 s, and its interval is 1.634 s to 1.687 s.",
+      "runs": [
+        [1.684367, 1.686717, 1.686891, 1.633524, 1.635431, 1.633476],
+        [1.685418, 1.64003, 1.687564, 1.640052, 1.646184]
+      ],
+      "warmups": [1.638323, 1.656131],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.128",
+      "catalog": "T01",
+      "name": "event:idle, no fault: the pool ends its idle client at its idle timer",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.01,
+        "window": null,
+        "text": "The algebra predicts that the pool closes its idle client at its idle timer, and the kernel stamps its FIN. The band is 10 s to 10.01 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.014
+      },
+      "median": 10.003176,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.014 s. The median is 10.003 s, and its interval is 10.003 s to 10.004 s.",
+      "runs": [
+        [10.003483, 10.002708, 10.002925, 10.003883, 10.003377, 10.003176],
+        [10.003968, 10.002948, 10.002347, 10.003711, 10.002864]
+      ],
+      "warmups": [10.003121, 10.002982],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.130",
+      "catalog": "T01",
+      "name": "app-stall: the server holds each reply 5 s, and nothing ends the query",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.022,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.022 s after the send of the query. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.026
+      },
+      "median": 5.006395,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.026 s. The median is 5.006 s, and its interval is 5.006 s to 5.007 s.",
+      "runs": [
+        [5.006108, 5.006753, 5.006931, 5.006395, 5.006547, 5.006582],
+        [5.006588, 5.00568, 5.005565, 5.006004, 5.002397]
+      ],
+      "warmups": [5.003014, 5.006819],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.171",
+      "catalog": "T01",
+      "name": "app-stall in flight, query_timeout 10.5 s: inside O07 against a statement_timeout of 10 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.032,
+        "window": null,
+        "text": "The algebra predicts that the statement timer of the server ends the query with 57014. The band is 10 s to 10.032 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.036
+      },
+      "median": 10.002505,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.036 s. The median is 10.003 s, and its interval is 10.002 s to 10.003 s.",
+      "runs": [
+        [10.00262, 10.002502, 10.002505, 10.002632, 10.0023, 10.002437],
+        [10.002566, 10.002281, 10.002635, 10.002713, 10.002198]
+      ],
+      "warmups": [10.002446, 10.002306],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.172",
+      "catalog": "T01",
+      "name": "app-stall in flight, query_timeout 9.5 s: outside O07 against a statement_timeout of 10 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9.5,
+        "high": 9.51,
+        "window": null,
+        "text": "The algebra predicts that the query timer of the pool fails the query with 'Query read timeout'. The band is 9.5 s to 9.51 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.496,
+        "high": 9.514
+      },
+      "median": 9.502598,
+      "why": "11 of the 11 counted runs are in the band of 9.496 s to 9.514 s. The median is 9.503 s, and its interval is 9.503 s to 9.504 s.",
+      "runs": [
+        [9.502583, 9.502598, 9.503704, 9.502593, 9.50251, 9.502504],
+        [9.50382, 9.502639, 9.502743, 9.502966, 9.502577]
+      ],
+      "warmups": [9.502909, 9.502743],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.157",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, idleTimeoutMillis 10 s, the socket of the server: inside O03 against a silent-drop router at 12 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9.959,
+        "high": 10.012,
+        "window": null,
+        "text": "The algebra predicts that the pool closes its idle client at its idle timer with an end of file. The band is 9.959 s to 10.012 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.955,
+        "high": 10.016
+      },
+      "median": 10.003977,
+      "why": "11 of the 11 counted runs are in the band of 9.955 s to 10.016 s. The median is 10.004 s, and its interval is 10.003 s to 10.004 s.",
+      "runs": [
+        [10.004093, 10.004054, 10.003687, 10.005167, 10.003977, 10.002854],
+        [10.003455, 10.003201, 10.004339, 10.003665, 10.004031]
+      ],
+      "warmups": [10.004321, 10.004402],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.158",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, idleTimeoutMillis 14 s, the socket of the server: outside O03 against a silent-drop router at 12 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 30,
+        "text": "The algebra predicts that nothing detects the fault in a window of 30 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 30 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.179",
+      "catalog": "T01",
+      "name": "blackhole, a query in flight, query_timeout 9.5 s: inside O13 against a poll of 10 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9.5,
+        "high": 9.51,
+        "window": null,
+        "text": "The algebra predicts that the query timer of the pool fails the query with 'Query read timeout'. The band is 9.5 s to 9.51 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.496,
+        "high": 9.514
+      },
+      "median": 9.50325,
+      "why": "11 of the 11 counted runs are in the band of 9.496 s to 9.514 s. The median is 9.503 s, and its interval is 9.502 s to 9.503 s.",
+      "runs": [
+        [9.50236, 9.503459, 9.502692, 9.502528, 9.502353, 9.50325],
+        [9.503265, 9.503393, 9.503366, 9.501978, 9.503468]
+      ],
+      "warmups": [9.503101, 9.502398],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.180",
+      "catalog": "T01",
+      "name": "blackhole, a query in flight, query_timeout 10.5 s: outside O13 against a poll of 10 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.5,
+        "high": 10.51,
+        "window": null,
+        "text": "The algebra predicts that the query timer of the pool fails the query with 'Query read timeout'. The band is 10.5 s to 10.51 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.496,
+        "high": 10.514
+      },
+      "median": 10.502117,
+      "why": "11 of the 11 counted runs are in the band of 10.496 s to 10.514 s. The median is 10.502 s, and its interval is 10.502 s to 10.503 s.",
+      "runs": [
+        [10.502117, 10.50292, 10.502602, 10.501696, 10.502271, 10.502645],
+        [10.501223, 10.503009, 10.5021, 10.501516, 10.501586]
+      ],
+      "warmups": [10.501213, 10.502467],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.191",
+      "catalog": "T01",
+      "name": "blackhole before the connect, connectionTimeoutMillis 29 s: inside O15 against a startup budget of 30 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29,
+        "high": 29.01,
+        "window": null,
+        "text": "The algebra predicts that the connect timer of the pool fails the first connect with 'Connection terminated due to connection timeout'. The band is 29 s to 29.01 s after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 28.996,
+        "high": 29.014
+      },
+      "median": 29.006598,
+      "why": "11 of the 11 counted runs are in the band of 28.996 s to 29.014 s. The median is 29.007 s, and its interval is 29.005 s to 29.007 s.",
+      "runs": [
+        [29.007088, 29.006177, 29.005951, 29.007132, 29.006474, 29.007068],
+        [29.00383, 29.006779, 29.006598, 29.006695, 29.005431]
+      ],
+      "warmups": [29.006232, 29.003827],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.192",
+      "catalog": "T01",
+      "name": "blackhole before the connect, connectionTimeoutMillis 31 s: outside O15 against a startup budget of 30 s",
+      "group": "T01",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 31,
+        "high": 31.01,
+        "window": null,
+        "text": "The algebra predicts that the connect timer of the pool fails the first connect with 'Connection terminated due to connection timeout'. The band is 31 s to 31.01 s after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 30.996,
+        "high": 31.014
+      },
+      "median": 31.007782,
+      "why": "11 of the 11 counted runs are in the band of 30.996 s to 31.014 s. The median is 31.008 s, and its interval is 31.005 s to 31.009 s.",
+      "runs": [
+        [31.007408, 31.005883, 31.008834, 31.007782, 31.008565, 31.008041],
+        [31.008968, 31.003529, 31.004583, 31.006118, 31.008336]
+      ],
+      "warmups": [31.009037, 31.00352],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.2",
+      "catalog": "T01",
+      "name": "rst, a query in flight",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the query with ECONNRESET. The band is 0 s to 2 ms after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000315,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 315 µs, and its interval is 273 µs to 340 µs.",
+      "runs": [
+        [0.000321, 0.000277, 0.000308, 0.000317, 0.000349, 0.00034],
+        [0.000315, 0.000273, 0.000284, 0.000267, 0.000333]
+      ],
+      "warmups": [0.000517, 0.000299],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.52",
+      "catalog": "T01",
+      "name": "blackhole, idle: the keepalive of the pool checks the connection, and the read timeout closes it",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.005165,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.004 s to 5.005 s.",
+      "runs": [
+        [5.004644, 5.004519, 5.005165, 5.005227, 5.003881, 5.005229],
+        [5.005213, 5.001092, 5.005245, 5.005235, 5.005126]
+      ],
+      "warmups": [5.000407, 5.005097],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.53",
+      "catalog": "T01",
+      "name": "fin, idle",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the stopped server ends the idle client with an end of file. The band is 0 s to 2 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000015,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 15 µs, and its interval is 13 µs to 17 µs.",
+      "runs": [
+        [0.000015],
+        [0.000013],
+        [0.000017],
+        [0.000016],
+        [0.000013],
+        [0.000016],
+        [0.000014],
+        [0.000015],
+        [0.000016],
+        [0.000019],
+        [0.000014]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.54",
+      "catalog": "T01",
+      "name": "unreachable-host, a query in flight, tcp_retries2 = 3",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119992,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120001, 3.119977, 3.119983, 3.119983, 3.119992, 3.119996],
+        [3.119982, 3.119984, 3.120007, 3.120015, 3.119999]
+      ],
+      "warmups": [3.119981, 3.119994],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.55",
+      "catalog": "T01",
+      "name": "freeze-process, a query in flight",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.56",
+      "catalog": "T01",
+      "name": "a 1 s stall, a query in flight",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.697 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.655758,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.656 s, and its interval is 1.636 s to 1.669 s.",
+      "runs": [
+        [1.667675, 1.668595, 1.637615, 1.635524, 1.677107, 1.641018],
+        [1.667229, 1.660499, 1.640616, 1.655758, 1.63237]
+      ],
+      "warmups": [1.681806, 1.640271],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.57",
+      "catalog": "T01",
+      "name": "event:idle, no fault: the pool keeps its idle connection",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.59",
+      "catalog": "T01",
+      "name": "rst at the start: the server refuses the check of the pool",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 1,
+        "high": 1.012,
+        "window": null,
+        "text": "The algebra predicts that the start of the pool fails after the sleep of its check with 08001. The band is 1 s to 1.012 s after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 0.996,
+        "high": 1.016
+      },
+      "median": 1.006306,
+      "why": "11 of the 11 counted runs are in the band of 996 ms to 1.016 s. The median is 1.006 s, and its interval is 1.005 s to 1.007 s.",
+      "runs": [
+        [1.006682, 1.00502, 1.005439, 1.00587, 1.006306, 1.007036],
+        [1.006579, 1.006367, 1.005827, 1.00674, 1.006229]
+      ],
+      "warmups": [1.006261, 1.00603],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.60",
+      "catalog": "T01",
+      "name": "app-stall: the server holds the query in flight 5 s, and nothing ends it",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.012,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.012 s after the send of the query. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.016
+      },
+      "median": 5.005935,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.016 s. The median is 5.006 s, and its interval is 5.005 s to 5.006 s.",
+      "runs": [
+        [5.00603, 5.002893, 5.005475, 5.005943, 5.005935, 5.006053],
+        [5.006234, 5.005674, 5.005901, 5.006353, 5.005411]
+      ],
+      "warmups": [5.005497, 5.005304],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.151",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, keepaliveTime 55 s: inside O03 against a silent-drop router at 60 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 150,
+        "text": "The algebra predicts that nothing detects the fault in a window of 150 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 150 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.152",
+      "catalog": "T01",
+      "name": "middlebox-forget, idle, keepaliveTime 80 s: outside O03 against a silent-drop router at 60 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.005197,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.005 s to 5.005 s.",
+      "runs": [
+        [5.002353, 5.005242, 5.00498, 5.005231, 5.00522, 5.0049],
+        [5.004977, 5.005236, 5.005197, 5.005278, 5.005065]
+      ],
+      "warmups": [5.004603, 5.005178],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.187",
+      "catalog": "T01",
+      "name": "blackhole, a query in flight, socketTimeout 9 s: inside O13 against a poll of 10 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9,
+        "high": 9.019,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 9 s to 9.019 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.023
+      },
+      "median": 9.009851,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.023 s. The median is 9.01 s, and its interval is 9.003 s to 9.01 s.",
+      "runs": [
+        [9.004016, 9.010062, 9.003494, 9.009851, 9.003766, 9.009798],
+        [9.001214, 9.009962, 9.009889, 9.010184, 9.009861]
+      ],
+      "warmups": [9.003519, 9.009888],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.188",
+      "catalog": "T01",
+      "name": "blackhole, a query in flight, socketTimeout 11 s: outside O13 against a poll of 10 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 11,
+        "high": 11.021,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 11 s to 11.021 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.996,
+        "high": 11.025
+      },
+      "median": 11.008638,
+      "why": "11 of the 11 counted runs are in the band of 10.996 s to 11.025 s. The median is 11.009 s, and its interval is 11.003 s to 11.012 s.",
+      "runs": [
+        [11.01186, 11.004656, 11.00645, 11.011958, 11.008638, 11.002733],
+        [11.011927, 11.003378, 11.011882, 11.012395, 11.00726]
+      ],
+      "warmups": [11.005375, 11.008562],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.173",
+      "catalog": "T01",
+      "name": "app-stall in flight, socketTimeout 11 s: inside O07 against a statement_timeout of 10 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.022,
+        "window": null,
+        "text": "The algebra predicts that the statement timer of the server ends the query with 57014. The band is 10 s to 10.022 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.026
+      },
+      "median": 10.003477,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.026 s. The median is 10.003 s, and its interval is 10.003 s to 10.004 s.",
+      "runs": [
+        [10.00337, 10.003867, 10.003928, 10.003866, 10.003463, 10.003394],
+        [10.003451, 10.003889, 10.003712, 10.003443, 10.003477]
+      ],
+      "warmups": [10.003386, 10.003844],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.174",
+      "catalog": "T01",
+      "name": "app-stall in flight, socketTimeout 9 s: outside O07 against a statement_timeout of 10 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9,
+        "high": 9.019,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 9 s to 9.019 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.023
+      },
+      "median": 9.009988,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.023 s. The median is 9.01 s, and its interval is 9.004 s to 9.01 s.",
+      "runs": [
+        [9.010007, 9.009988, 9.009599, 9.010166, 9.010012, 9.003815],
+        [9.003565, 9.010487, 9.010042, 9.00399, 9.003642]
+      ],
+      "warmups": [9.009763, 9.002466],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.197",
+      "catalog": "T01",
+      "name": "blackhole before the start, connectTimeout 28 s: the start of the pool fails inside O15 against a budget of 30 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.001,
+        "high": 29.059,
+        "window": null,
+        "text": "The algebra predicts that the connect timer of the pool fails the first connect with 08001. The band is 29.001 s to 29.059 s after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 28.997,
+        "high": 29.063
+      },
+      "median": 29.032803,
+      "why": "11 of the 11 counted runs are in the band of 28.997 s to 29.063 s. The median is 29.033 s, and its interval is 29.013 s to 29.037 s.",
+      "runs": [
+        [29.032803, 29.016463, 29.012237, 29.036418, 29.029761, 29.036902],
+        [29.021112, 29.035667, 29.037882, 29.036102, 29.013486]
+      ],
+      "warmups": [29.031656, 29.036306],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.198",
+      "catalog": "T01",
+      "name": "blackhole before the start, connectTimeout 30 s: the start of the pool fails outside O15 against a budget of 30 s",
+      "group": "T01",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 31.001,
+        "high": 31.061,
+        "window": null,
+        "text": "The algebra predicts that the connect timer of the pool fails the first connect with 08001. The band is 31.001 s to 31.061 s after the start of the first connect."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 30.997,
+        "high": 31.065
+      },
+      "median": 31.026879,
+      "why": "11 of the 11 counted runs are in the band of 30.997 s to 31.065 s. The median is 31.027 s, and its interval is 31.014 s to 31.038 s.",
+      "runs": [
+        [31.03761, 31.009147, 31.037606, 31.037315, 31.02363, 31.038904],
+        [31.026879, 31.024393, 31.038213, 31.014923, 31.013747]
+      ],
+      "warmups": [31.011101, 31.038722],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.6",
+      "catalog": "T03",
+      "name": "blackhole at the router, idle: the keepalive checks the connection, AWS NAT form",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.005028,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.004 s to 5.005 s.",
+      "runs": [
+        [5.005071, 5.004495, 5.005256, 5.005028, 5.005259, 5.00423],
+        [5.000619, 5.005042, 5.003521, 5.005399, 5.004408]
+      ],
+      "warmups": [5.004571, 5.003672],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.8",
+      "catalog": "T03",
+      "name": "mtu-blackhole at the router, a long reply in flight, Azure LB with TCP reset",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.9",
+      "catalog": "T03",
+      "name": "unreachable-host at the router, a query in flight, tcp_retries2 = 3, GCP firewall form",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119998,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119998, 3.119997, 3.119986, 3.120017, 3.119982, 3.119994],
+        [3.119013, 3.120012, 3.120005, 3.120002, 3.120003]
+      ],
+      "warmups": [3.12002, 3.120998],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.42",
+      "catalog": "T03",
+      "name": "event:idle, no fault, idle for 300 s: the keepalive keeps the flow, Azure NAT form",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.43",
+      "catalog": "T03",
+      "name": "fin, idle, Azure LB with TCP reset",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the stopped server ends the idle client with an end of file. The band is 0 s to 2 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.000041,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 41 µs, and its interval is 31 µs to 55 µs.",
+      "runs": [
+        [0.00004],
+        [0.000051],
+        [0.00004],
+        [0.000031],
+        [0.000021],
+        [0.000041],
+        [0.00005],
+        [0.000037],
+        [0.000043],
+        [0.000057],
+        [0.000055]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.51",
+      "catalog": "T03",
+      "name": "middlebox-forget, idle for 400 s: the keepalive keeps the flow, AWS NAT form",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 400,
+        "text": "The algebra predicts that nothing detects the fault in a window of 400 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 400 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.52",
+      "catalog": "T03",
+      "name": "a 1 s stall at the router, a query in flight, AWS NAT form",
+      "group": "T03",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.697 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.666061,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.666 s, and its interval is 1.627 s to 1.677 s.",
+      "runs": [
+        [1.653845, 1.632245, 1.626709, 1.676596, 1.670355, 1.684344],
+        [1.669197, 1.626149, 1.660611, 1.666061, 1.672469]
+      ],
+      "warmups": [1.674339, 1.639575],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.7",
+      "catalog": "T03",
+      "name": "middlebox-forget through Supavisor, idle for 300 s: the keepalive keeps the flow, Azure NAT form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.29",
+      "catalog": "T03",
+      "name": "simplex-to-client at the router in front of Supavisor, idle: the keepalive checks the connection, AWS NAT form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.004762,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.005 s to 5.005 s.",
+      "runs": [
+        [5.004936, 5.004551, 5.005232, 5.004861, 5.004456, 5.004679],
+        [5.004768, 5.004762, 5.004571, 5.005214, 5.004509]
+      ],
+      "warmups": [5.004206, 5.004787],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.35",
+      "catalog": "T03",
+      "name": "a 1 s stall at the router in front of Supavisor, a query in flight, GCP firewall form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.709,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.709 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.713
+      },
+      "median": 1.65758,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.713 s. The median is 1.658 s, and its interval is 1.634 s to 1.674 s.",
+      "runs": [
+        [1.67418, 1.639613, 1.642898, 1.66289, 1.634138, 1.628683],
+        [1.660856, 1.65758, 1.676331, 1.65395, 1.674291]
+      ],
+      "warmups": [1.678915, 1.685883],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.36",
+      "catalog": "T03",
+      "name": "blackhole at a plain router in front of Supavisor, idle: the keepalive checks the connection",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.005187,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.003 s to 5.005 s.",
+      "runs": [
+        [5.000774, 5.004415, 5.005276, 5.004594, 5.002527, 5.005386],
+        [5.005187, 5.003616, 5.005239, 5.005339, 5.005263]
+      ],
+      "warmups": [5.000539, 5.004823],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.58",
+      "catalog": "T03",
+      "name": "unreachable-host at the router in front of Supavisor, a query in flight, tcp_retries2 = 3, AWS NAT form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119998,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.119 s to 3.12 s.",
+      "runs": [
+        [3.120016, 3.120013, 3.118991, 3.11998, 3.118986, 3.119998],
+        [3.119999, 3.120996, 3.119994, 3.119995, 3.120004]
+      ],
+      "warmups": [3.119997, 3.119993],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.59",
+      "catalog": "T03",
+      "name": "mtu-blackhole at the router in front of Supavisor, a long reply in flight, AWS NAT form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.60",
+      "catalog": "T03",
+      "name": "event:idle through Supavisor, no fault, idle for 400 s: the keepalive keeps the flow, AWS NAT form",
+      "group": "T03",
+      "via": "Supavisor",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 400,
+        "text": "The algebra predicts that nothing detects the fault in a window of 400 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 400 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.91",
+      "catalog": "T10",
+      "name": "event:idle behind PgBouncer, no fault, idleTimeoutMillis 10 s against client_idle_timeout 12 s: inside: the pool closes its idle client first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.022,
+        "window": null,
+        "text": "The algebra predicts that the pool closes its idle client at its idle timer with an end of file. The band is 10 s to 10.022 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.026
+      },
+      "median": 10.002692,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.026 s. The median is 10.003 s, and its interval is 10.002 s to 10.004 s.",
+      "runs": [
+        [10.003888, 10.001275, 10.002727, 10.002867, 10.002433, 10.002419],
+        [10.003611, 10.001672, 10.002675, 10.002704, 10.002692]
+      ],
+      "warmups": [10.002358, 10.001488],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.92",
+      "catalog": "T10",
+      "name": "event:idle behind PgBouncer, no fault, idleTimeoutMillis 14 s against client_idle_timeout 12 s: outside: PgBouncer closes the idle client first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "node-postgres",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 11.988,
+        "high": 12.345333,
+        "window": null,
+        "text": "The algebra predicts that client_idle_timeout of PgBouncer closes the idle client with an end of file. The band is 11.988 s to 12.345 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 11.984,
+        "high": 12.349333
+      },
+      "median": 12.226367,
+      "why": "11 of the 11 counted runs are in the band of 11.984 s to 12.349 s. The median is 12.226 s, and its interval is 12.199 s to 12.236 s.",
+      "runs": [
+        [12.226367, 12.215323, 12.198511, 12.231, 12.195438, 12.236361],
+        [12.241543, 12.23417, 12.22893, 12.223785, 12.219736]
+      ],
+      "warmups": [12.078673, 12.073417],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.7",
+      "catalog": "T10",
+      "name": "event:PAUSE on the console of PgBouncer, then a query: it waits in the queue, and query_wait_timeout ends it",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 120,
+        "high": 120.375333,
+        "window": null,
+        "text": "The algebra predicts that query_wait_timeout of PgBouncer ends the query that waits in its queue, and closes the client with 08P01. The band is 120 s to 120.375 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 119.996,
+        "high": 120.379333
+      },
+      "median": 120.260022,
+      "why": "11 of the 11 counted runs are in the band of 119.996 s to 120.379 s. The median is 120.26 s, and its interval is 120.215 s to 120.288 s.",
+      "runs": [
+        [120.295446, 120.260022, 120.265608, 120.269603, 120.270947, 120.288155],
+        [120.212575, 120.235186, 120.214551, 120.232195, 120.223703]
+      ],
+      "warmups": [120.170577, 120.103152],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.8",
+      "catalog": "T10",
+      "name": "event:reload behind Pgpool-II: SIGHUP while the server holds the query 5 s, and the reply comes",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.034,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.034 s after the send of the query. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.038
+      },
+      "median": 5.007452,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.038 s. The median is 5.007 s, and its interval is 5.006 s to 5.008 s.",
+      "runs": [
+        [5.007526, 5.004244, 5.006144, 5.007758, 5.007452, 5.007321],
+        [5.0078, 5.007498, 5.007431, 5.00762, 5.007287]
+      ],
+      "warmups": [5.003286, 5.003167],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.29",
+      "catalog": "T10",
+      "name": "fin behind Pgpool-II, idle: the FIN of the server ends the session of Pgpool-II, which closes the client",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.024,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the stopped server ends the idle client with an end of file. The band is 0 s to 24 ms after the close of the socket of the server."
+      },
+      "decision": "fails",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.028
+      },
+      "median": 0.00056,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 28 ms. The median is 560 µs, and its interval is 516 µs to 643 µs. 1 of the counted runs have a finding: nothing detected the fault: the timer the server ends the connection: rx.fin did not fire.",
+      "runs": [
+        [0.000551],
+        [null],
+        [0.000618],
+        [0.000547],
+        [0.000526],
+        [0.000643],
+        [0.000568],
+        [0.000709],
+        [0.000491],
+        [0.00057],
+        [0.000516]
+      ],
+      "warmups": [-0.000047, -0.000041, -0.000045, -0.000043, -0.000042, null, -0.000442, -0.000049, -0.000043, -0.000051, -0.000041],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.27",
+      "catalog": "T10",
+      "name": "blackhole behind Supavisor, idle: the client holds no server connection, and the pool ends its idle client at its idle timer",
+      "group": "T10",
+      "via": "Supavisor",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.022,
+        "window": null,
+        "text": "The algebra predicts that the pool closes its idle client at its idle timer with an end of file. The band is 10 s to 10.022 s after the last segment on the socket."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.026
+      },
+      "median": 10.002987,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.026 s. The median is 10.003 s, and its interval is 10.003 s to 10.003 s.",
+      "runs": [
+        [10.003244, 10.002997, 10.002987, 10.003156, 10.00407, 10.003071],
+        [10.002902, 10.002874, 10.002949, 10.002779, 10.002035]
+      ],
+      "warmups": [10.002916, 10.003055],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.28",
+      "catalog": "T10",
+      "name": "freeze-process behind Supavisor, a query in flight: Supavisor waits on the server with no bound, and nothing ends the query",
+      "group": "T10",
+      "via": "Supavisor",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.30",
+      "catalog": "T10",
+      "name": "blackhole behind Supavisor, a query in flight: Supavisor acknowledges the query and waits with no bound, and nothing ends it",
+      "group": "T10",
+      "via": "Supavisor",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.31",
+      "catalog": "T10",
+      "name": "app-stall behind Supavisor: the server holds the query 5 s, and nothing ends it",
+      "group": "T10",
+      "via": "Supavisor",
+      "client": "node-postgres",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.034,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.034 s after the send of the query. The prediction has no failed query or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.038
+      },
+      "median": 5.006871,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.038 s. The median is 5.007 s, and its interval is 5.006 s to 5.007 s.",
+      "runs": [
+        [5.007239, 5.006921, 5.006279, 5.006242, 5.006871, 5.006599],
+        [5.007054, 5.007732, 5.00746, 5.006311, 5.006682]
+      ],
+      "warmups": [5.007609, 5.006571],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.1",
+      "catalog": "T10",
+      "name": "blackhole behind PgBouncer, idle: the keepalive checks the connection through the pooler, and its read timeout closes it",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.005212,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.005 s, and its interval is 5.003 s to 5.006 s.",
+      "runs": [
+        [5.005199, 5.002863, 5.005143, 5.003444, 5.000391, 5.005521],
+        [5.005496, 5.005504, 5.005309, 5.005212, 5.005223]
+      ],
+      "warmups": [5.004728, 5.005478],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.12",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer: the server holds the query in flight 5 s, and nothing ends it",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.024,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.024 s after the send of the query. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.028
+      },
+      "median": 5.005687,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.028 s. The median is 5.006 s, and its interval is 5.004 s to 5.006 s.",
+      "runs": [
+        [5.005824, 5.005299, 5.006501, 5.003737, 5.005687, 5.005501],
+        [5.006217, 5.00625, 5.001565, 5.005817, 5.005655]
+      ],
+      "warmups": [5.006265, 5.001997],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.15",
+      "catalog": "T10",
+      "name": "event:reload behind PgBouncer: SIGHUP while the server holds the query 5 s, and the reply comes",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.024,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.024 s after the send of the query. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.028
+      },
+      "median": 5.006263,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.028 s. The median is 5.006 s, and its interval is 5.002 s to 5.006 s.",
+      "runs": [
+        [5.001737, 5.006475, 5.006306, 5.006413, 5.006263, 5.001778],
+        [5.006305, 5.006451, 5.002118, 5.00616, 5.004198]
+      ],
+      "warmups": [5.006612, 5.006329],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.45",
+      "catalog": "T10",
+      "name": "blackhole behind PgBouncer, idle, keepaliveTime 0: HikariCP of the earlier epoch has no keepalive, and nothing reads the idle connection",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.7",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, the server holds the query 5 s, query_timeout 6 s: inside: the reply comes first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.024,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.024 s after the send of the query. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.028
+      },
+      "median": 5.005579,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.028 s. The median is 5.006 s, and its interval is 5.003 s to 5.006 s.",
+      "runs": [
+        [5.002593, 5.005579, 5.006379, 5.00445, 5.005618, 5.002748],
+        [5.005572, 5.006553, 5.005769, 5.00636, 5.002506]
+      ],
+      "warmups": [5.002603, 5.006609],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.8",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, the server holds the query 5 s, query_timeout 4 s: outside: PgBouncer ends the query and closes the client",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 4,
+        "high": 4.355333,
+        "window": null,
+        "text": "The algebra predicts that query_timeout of PgBouncer ends the query and closes the client with 08P01. The band is 4 s to 4.355 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 3.996,
+        "high": 4.359333
+      },
+      "median": 4.162738,
+      "why": "11 of the 11 counted runs are in the band of 3.996 s to 4.359 s. The median is 4.163 s, and its interval is 4.038 s to 4.244 s.",
+      "runs": [
+        [4.038294, 4.243709, 4.187061, 4.185801, 4.211596, 4.162738],
+        [4.28987, 4.033953, 4.085407, 4.040658, 4.06847]
+      ],
+      "warmups": [4.049089, 4.325964],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.43",
+      "catalog": "T10",
+      "name": "blackhole of the server behind PgBouncer, a query in flight, tcp_retries2 = 4 at PgBouncer, minimumIdle 1, socketTimeout 5 s: inside: the read timeout comes first, and PgBouncer closes its server socket",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.027,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.027 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.031
+      },
+      "median": 5.005875,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.031 s. The median is 5.006 s, and its interval is 5.005 s to 5.006 s.",
+      "runs": [
+        [5.0054],
+        [5.005614],
+        [5.00606],
+        [5.006328],
+        [5.00549],
+        [5.005875],
+        [5.006047],
+        [5.00548],
+        [5.005734],
+        [5.006682],
+        [5.006251]
+      ],
+      "warmups": [5.006214, 5.004805, 5.006104, 5.002231, 5.006079, 5.005417, 5.006051, 5.006167, 5.005195, 5.004002, 5.001343],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.44",
+      "catalog": "T10",
+      "name": "blackhole of the server behind PgBouncer, a query in flight, tcp_retries2 = 4 at PgBouncer, minimumIdle 1, socketTimeout 15 s: outside: the kernel of PgBouncer gives up on its server socket first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 6.2,
+        "high": 13.344,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with ETIMEDOUT. The band is 6.2 s to 13.344 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 6.196,
+        "high": 13.348
+      },
+      "median": 12.967998,
+      "why": "11 of the 11 counted runs are in the band of 6.196 s to 13.348 s. The median is 12.968 s, and its interval is 12.752 s to 13.04 s.",
+      "runs": [
+        [12.880009],
+        [12.968031],
+        [6.200027],
+        [12.992018],
+        [12.936004],
+        [12.967998],
+        [13.039986],
+        [13.056016],
+        [12.752007],
+        [12.896021],
+        [13.032015]
+      ],
+      "warmups": [12.752011, 12.840016, 12.944008, 12.831977, 12.784002, 12.848, 12.839988, 13.000021, 12.624006, 12.776002, 12.84002],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.83",
+      "catalog": "T10",
+      "name": "blackhole of the server before the client starts, the connect of PgBouncer, server_connect_timeout 128 s: inside: the connect timer of PgBouncer closes its socket in SYN_SENT",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 127.99,
+        "high": 128.01,
+        "window": null,
+        "text": "The algebra predicts that the connect timer of PgBouncer closes its socket to the server in SYN_SENT, with no error and no FIN. The band is 127.99 s to 128.01 s after the SYN of the connect of PgBouncer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 127.986,
+        "high": 128.014
+      },
+      "median": 127.999912,
+      "why": "11 of the 11 counted runs are in the band of 127.986 s to 128.014 s. The median is 128 s, and its interval is 127.999 s to 128.001 s.",
+      "runs": [
+        [128.000589, 128.000555, 127.999707, 127.99991, 127.99946, 127.999912],
+        [128.000202, 128.000714, 128.000981, 127.999299, 127.999568]
+      ],
+      "warmups": [128.000022, 127.999515],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.84",
+      "catalog": "T10",
+      "name": "blackhole of the server before the client starts, the connect of PgBouncer, server_connect_timeout 140 s: outside: the kernel of PgBouncer gives up on the SYNs first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 131,
+        "high": 137.08,
+        "window": null,
+        "text": "The algebra predicts that the kernel of PgBouncer gives up on the SYNs of its connect to the server with ETIMEDOUT. The band is 131 s to 137.08 s after the SYN of the connect of PgBouncer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 130.996,
+        "high": 137.084
+      },
+      "median": 133.236532,
+      "why": "11 of the 11 counted runs are in the band of 130.996 s to 137.084 s. The median is 133.237 s, and its interval is 132.751 s to 133.533 s.",
+      "runs": [
+        [132.72462, 132.907385, 133.052793, 133.237836, 133.398069, 133.532678],
+        [133.049145, 133.236532, 133.407305, 133.583827, 132.750527]
+      ],
+      "warmups": [133.269002, 134.60561],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.45",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, the server holds the query 9 s, socketTimeout 10 s: inside: the reply comes before the read timeout",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "replies",
+        "low": 9,
+        "high": 9.024,
+        "window": 54,
+        "text": "The algebra predicts that no timer ends the query, and that the reply comes back after the hold of the server. The band of the reply is 9 s to 9.024 s after the send of the query. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.028
+      },
+      "median": 9.009663,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.028 s. The median is 9.01 s, and its interval is 9.009 s to 9.01 s.",
+      "runs": [
+        [9.009149, 9.010508, 9.005868, 9.009663, 9.010365, 9.010029],
+        [9.00989, 9.008952, 9.008712, 9.00994, 9.009602]
+      ],
+      "warmups": [9.01062, 9.007038],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.46",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, the server holds the query 11 s, socketTimeout 10 s: outside: the read timeout closes the socket first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.02,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 10 s to 10.02 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.024
+      },
+      "median": 10.00952,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.024 s. The median is 10.01 s, and its interval is 10.005 s to 10.011 s.",
+      "runs": [
+        [10.006296, 10.011033, 10.010939, 10.010197, 10.011027, 10.004919],
+        [10.008258, 10.008926, 10.001558, 10.00952, 10.011066]
+      ],
+      "warmups": [10.004748, 10.010995],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.2",
+      "catalog": "T10",
+      "name": "freeze-process behind Pgpool-II, a query in flight: Pgpool-II waits on the server with no bound, and nothing ends the query",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed query after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.defaults.11",
+      "catalog": "T10",
+      "name": "blackhole behind Pgpool-II, idle, minimumIdle 1: the keepalive checks the connection through the pooler, and its read timeout closes it",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "HikariCP",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 5,
+        "high": 5.015,
+        "window": null,
+        "text": "The algebra predicts that the check of the pool gets no reply, and its read timeout closes the socket, and the kernel stamps its FIN. The band is 5 s to 5.015 s after the empty query of the check, the first segment after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.019
+      },
+      "median": 5.004342,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.019 s. The median is 5.004 s, and its interval is 5.003 s to 5.005 s.",
+      "runs": [
+        [5.005428],
+        [5.005436],
+        [5.004342],
+        [5.005423],
+        [5.004864],
+        [5.002649],
+        [5.005453],
+        [5.003798],
+        [5.003134],
+        [5.003542],
+        [5.002658]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.97",
+      "catalog": "T10",
+      "name": "app-stall behind Pgpool-II, statement_timeout 10 s, socketTimeout 11 s: inside: the server ends the query first",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.034,
+        "window": null,
+        "text": "The algebra predicts that the statement timer of the server ends the query with 57014. The band is 10 s to 10.034 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.038
+      },
+      "median": 10.004101,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.038 s. The median is 10.004 s, and its interval is 10.004 s to 10.004 s.",
+      "runs": [
+        [10.003774, 10.004, 10.004368, 10.003841, 10.003886, 10.004322],
+        [10.004383, 10.004101, 10.004669, 10.004086, 10.004441]
+      ],
+      "warmups": [10.005674, 10.005867],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.98",
+      "catalog": "T10",
+      "name": "app-stall behind Pgpool-II, statement_timeout 10 s, socketTimeout 9 s: outside: the read timeout closes the socket first, and the server goes on",
+      "group": "T10",
+      "via": "Pgpool-II",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9,
+        "high": 9.019,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 9 s to 9.019 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.023
+      },
+      "median": 9.00983,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.023 s. The median is 9.01 s, and its interval is 9.002 s to 9.01 s.",
+      "runs": [
+        [9.009958, 9.009924, 9.00596, 9.009979, 9.003958, 9.006021],
+        [9.010008, 9.010126, 9.002359, 9.002238, 9.00983]
+      ],
+      "warmups": [9.005403, 9.00996],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.47",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, statement_timeout 10 s, socketTimeout 11 s: inside: the server ends the query first",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 10,
+        "high": 10.034,
+        "window": null,
+        "text": "The algebra predicts that the statement timer of the server ends the query with 57014. The band is 10 s to 10.034 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.996,
+        "high": 10.038
+      },
+      "median": 10.003865,
+      "why": "11 of the 11 counted runs are in the band of 9.996 s to 10.038 s. The median is 10.004 s, and its interval is 10.004 s to 10.005 s.",
+      "runs": [
+        [10.003536, 10.003794, 10.003895, 10.003865, 10.003459, 10.003745],
+        [10.004242, 10.003772, 10.004301, 10.008062, 10.004886]
+      ],
+      "warmups": [10.005099, 10.004101],
+      "voids": null
+    },
+    {
+      "plan": "T10.border-off.48",
+      "catalog": "T10",
+      "name": "app-stall behind PgBouncer, statement_timeout 10 s, socketTimeout 9 s: outside: the read timeout closes the socket first, and the server goes on",
+      "group": "T10",
+      "via": "PgBouncer",
+      "client": "HikariCP",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 9,
+        "high": 9.019,
+        "window": null,
+        "text": "The algebra predicts that the read timeout of pgjdbc closes the socket, and the kernel stamps its FIN. The band is 9 s to 9.019 s after the send of the query."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.023
+      },
+      "median": 9.009774,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.023 s. The median is 9.01 s, and its interval is 9.006 s to 9.01 s.",
+      "runs": [
+        [9.004481, 9.00976, 9.005888, 9.009774, 9.009545, 9.010542],
+        [9.00764, 9.009844, 9.009897, 9.010172, 9.009812]
+      ],
+      "warmups": [9.009794, 9.009792],
+      "voids": null
+    }
+  ]
+}

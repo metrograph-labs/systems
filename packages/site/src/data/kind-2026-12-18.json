@@ -1,0 +1,787 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again with the catalog after the calibration of the propagation",
+  "ranAt": "2026-12-18",
+  "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
+  "units": "s",
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "kubernetes": "v1.37.0",
+  "kind": "v0.33.0",
+  "propagation": {
+    "iptables": {
+      "all": {
+        "count": 33,
+        "min": 0.022,
+        "median": 0.05,
+        "p99": 0.134,
+        "max": 0.134
+      },
+      "slice": {
+        "count": 11,
+        "min": 0.006,
+        "median": 0.014,
+        "p99": 0.067,
+        "max": 0.067
+      },
+      "intake": {
+        "count": 11,
+        "min": 12.007,
+        "median": 12.009,
+        "p99": 12.016,
+        "max": 12.016
+      },
+      "values": [0.022, 0.031, 0.031, 0.032, 0.032, 0.033, 0.034, 0.034, 0.037, 0.039, 0.04, 0.043, 0.043, 0.044, 0.045, 0.049, 0.05, 0.052, 0.053, 0.058, 0.063, 0.063, 0.068, 0.07, 0.077, 0.084, 0.092, 0.102, 0.108, 0.11, 0.124, 0.131, 0.134]
+    },
+    "ipvs": {
+      "all": {
+        "count": 33,
+        "min": 0.124,
+        "median": 0.251,
+        "p99": 0.504,
+        "max": 0.504
+      },
+      "slice": {
+        "count": 11,
+        "min": 0.006,
+        "median": 0.013,
+        "p99": 0.041,
+        "max": 0.041
+      },
+      "intake": {
+        "count": 11,
+        "min": 12.007,
+        "median": 12.014,
+        "p99": 12.017,
+        "max": 12.017
+      },
+      "values": [0.124, 0.139, 0.158, 0.161, 0.174, 0.176, 0.192, 0.197, 0.204, 0.208, 0.208, 0.212, 0.215, 0.227, 0.231, 0.244, 0.251, 0.254, 0.266, 0.271, 0.274, 0.29, 0.302, 0.306, 0.309, 0.311, 0.311, 0.314, 0.329, 0.375, 0.434, 0.482, 0.504]
+    },
+    "nftables": {
+      "all": {
+        "count": 33,
+        "min": 0.009,
+        "median": 0.05,
+        "p99": 0.244,
+        "max": 0.244
+      },
+      "slice": {
+        "count": 11,
+        "min": 0.007,
+        "median": 0.017,
+        "p99": 0.031,
+        "max": 0.031
+      },
+      "intake": {
+        "count": 11,
+        "min": 12.004,
+        "median": 12.011,
+        "p99": 12.023,
+        "max": 12.023
+      },
+      "values": [0.009, 0.012, 0.015, 0.017, 0.02, 0.021, 0.031, 0.032, 0.034, 0.044, 0.045, 0.046, 0.046, 0.047, 0.048, 0.05, 0.05, 0.053, 0.057, 0.061, 0.068, 0.072, 0.073, 0.074, 0.075, 0.077, 0.09, 0.094, 0.122, 0.166, 0.191, 0.221, 0.244]
+    }
+  },
+  "cells": [
+    {
+      "id": "CAL.T07.iptables",
+      "template": "T07",
+      "name": "iptables, the propagation of a deletion, preStop 10 s",
+      "mode": "iptables",
+      "trigger": "pod-deletion",
+      "group": "calibration",
+      "prediction": {
+        "kind": "calibration",
+        "band": null,
+        "text": "This cell is a calibration. A preStop sleep of 10 s keeps the pod open while the deletion propagates, thus no request fails. Each node gives its propagation: the time from the deletion to the first poll of its rules without the pod."
+      },
+      "decision": "calibration",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "The calibration measured the propagation in each of the 11 counted runs.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.9",
+      "template": "T07",
+      "name": "iptables, pod deletion, the design's hold of 2 s",
+      "mode": "iptables",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.68",
+      "template": "T07",
+      "name": "iptables, pod deletion, no hold and no preStop",
+      "mode": "iptables",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens at the stop of the intake, and it closes 0 s to 105 ms after the deletion of the pod. A request after the window can also fail with a timeout, on a port that a reset of the same client closed up to 10 s before it: the CLOSE entry of that reset keeps its NAT to the pod."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 1,
+      "values": [0, 0, 2, 0, 3, 1, 2, 2, 2, 0, 1],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 1 failed request. The counted runs had 0 to 3 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.34",
+      "template": "T07",
+      "name": "iptables, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s",
+      "mode": "iptables",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens −2 min 2 s after the stop of the intake, and it closes 0 s to 2 min 2.1 s after the resume of kube-proxy. Only the clients of the paused node fail. At least one request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 78,
+      "values": [125, 69, 70, 78, 114, 70, 90, 95, 60, 75, 129],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 78 failed requests. The counted runs had 60 to 129 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.1",
+      "template": "T07",
+      "name": "iptables, pod deletion while kube-proxy pauses 5 s on one node, a hold of 8 s",
+      "mode": "iptables",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "CAL.T07.ipvs",
+      "template": "T07",
+      "name": "ipvs, the propagation of a deletion, preStop 10 s",
+      "mode": "ipvs",
+      "trigger": "pod-deletion",
+      "group": "calibration",
+      "prediction": {
+        "kind": "calibration",
+        "band": null,
+        "text": "This cell is a calibration. A preStop sleep of 10 s keeps the pod open while the deletion propagates, thus no request fails. Each node gives its propagation: the time from the deletion to the first poll of its rules without the pod."
+      },
+      "decision": "calibration",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "The calibration measured the propagation in each of the 11 counted runs.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.1",
+      "template": "T07",
+      "name": "ipvs, pod deletion, the design's hold of 2 s",
+      "mode": "ipvs",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.68",
+      "template": "T07",
+      "name": "ipvs, pod deletion, no hold and no preStop",
+      "mode": "ipvs",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens at the stop of the intake, and it closes 73 ms to 309 ms after the deletion of the pod."
+      },
+      "decision": "extend",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 20,
+      "values": [14, 19, 21, 20, 22, 16, 21, 12, 21, 25, 20],
+      "why": "No counted run disagrees with the prediction. In 4 of the 11 counted runs, a request failed after the calibrated window, at most 191 ms after it, and before the rules of its node dropped the pod. Thus the band of the calibration is too short for this cell. The median run had 20 failed requests. The counted runs had 12 to 25 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.31",
+      "template": "T07",
+      "name": "ipvs, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s",
+      "mode": "ipvs",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens −2 min 2 s after the stop of the intake, and it closes 73 ms to 2 min 2.3 s after the resume of kube-proxy. Only the clients of the paused node fail. At least one request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 57,
+      "values": [57, 58, 58, 56, 56, 57, 57, 57, 59, 58, 56],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 57 failed requests. The counted runs had 56 to 59 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.1",
+      "template": "T07",
+      "name": "ipvs, pod deletion while kube-proxy pauses 5 s on one node, a hold of 8 s",
+      "mode": "ipvs",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "CAL.T07.nftables",
+      "template": "T07",
+      "name": "nftables, the propagation of a deletion, preStop 10 s",
+      "mode": "nftables",
+      "trigger": "pod-deletion",
+      "group": "calibration",
+      "prediction": {
+        "kind": "calibration",
+        "band": null,
+        "text": "This cell is a calibration. A preStop sleep of 10 s keeps the pod open while the deletion propagates, thus no request fails. Each node gives its propagation: the time from the deletion to the first poll of its rules without the pod."
+      },
+      "decision": "calibration",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "The calibration measured the propagation in each of the 11 counted runs.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.30",
+      "template": "T07",
+      "name": "nftables, pod deletion, the design's hold of 2 s",
+      "mode": "nftables",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.68",
+      "template": "T07",
+      "name": "nftables, pod deletion, no hold and no preStop",
+      "mode": "nftables",
+      "trigger": "pod-deletion",
+      "group": "deletion",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens at the stop of the intake, and it closes 0 s to 79 ms after the deletion of the pod. A request after the window can also fail with a timeout, on a port that a reset of the same client closed up to 10 s before it: the CLOSE entry of that reset keeps its NAT to the pod."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 1,
+      "values": [3, 0, 0, 0, 5, 0, 1, 1, 2, 1, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 1 failed request. The counted runs had 0 to 5 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.28",
+      "template": "T07",
+      "name": "nftables, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s",
+      "mode": "nftables",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens −2 min 2 s after the stop of the intake, and it closes 0 s to 2 min 2.1 s after the resume of kube-proxy. Only the clients of the paused node fail. At least one request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 79,
+      "values": [73, 88, 79, 95, 69, 89, 67, 101, 60, 82, 78],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 79 failed requests. The counted runs had 60 to 101 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.border-off.1",
+      "template": "T07",
+      "name": "nftables, pod deletion while kube-proxy pauses 5 s on one node, a hold of 8 s",
+      "mode": "nftables",
+      "trigger": "freeze-process",
+      "group": "pause",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.23",
+      "template": "T07",
+      "name": "iptables, rolling update, the design's hold of 2 s",
+      "mode": "iptables",
+      "trigger": "rolling-update",
+      "group": "triggers",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.27",
+      "template": "T07",
+      "name": "nftables, scale-in from 3 to 2, the design's hold of 2 s",
+      "mode": "nftables",
+      "trigger": "scale-in",
+      "group": "triggers",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.24",
+      "template": "T07",
+      "name": "iptables, node drain, the design's hold of 2 s",
+      "mode": "iptables",
+      "trigger": "node-drain",
+      "group": "triggers",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.25",
+      "template": "T07",
+      "name": "iptables, crash of the server process",
+      "mode": "iptables",
+      "trigger": "crash",
+      "group": "triggers",
+      "prediction": {
+        "kind": "measured",
+        "band": null,
+        "text": "This cell has no band. No document gives the time from the exit of a container to the removal of its endpoint. The kubelet finds the exit at its own relist, and the relist is not a setting."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 29,
+      "values": [78, 26, 29, 30, 7, 17, 88, 20, 33, 30, 15],
+      "why": "The harness measured 11 counted runs. The median run had 29 failed requests. The counted runs had 7 to 88 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.11",
+      "template": "T07",
+      "name": "ipvs, liveness restart, liveness fails readiness, readiness 2 s × 3 and liveness 10 s × 3",
+      "mode": "ipvs",
+      "trigger": "liveness-restart",
+      "group": "triggers",
+      "prediction": {
+        "kind": "none",
+        "band": null,
+        "text": "The algebra predicts that no request ends with a refusal, a reset, a timeout, an unreachable error or another error. An answer of 503 from a replica is not one of them."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 0 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T07.defaults.11",
+      "template": "T07",
+      "name": "ipvs, liveness restart, liveness does not fail readiness",
+      "mode": "ipvs",
+      "trigger": "liveness-restart",
+      "group": "triggers",
+      "prediction": {
+        "kind": "window",
+        "band": null,
+        "text": "The algebra predicts that each failed request starts in a window. The window opens at the stop of the intake. At least one request fails."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 25,
+      "values": [28, 22, 23, 26, 21, 27, 22, 25, 26, 25, 35],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 25 failed requests. The counted runs had 21 to 35 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.1",
+      "template": "T18",
+      "name": "rst from Redis to each replica, the round trip gates readiness",
+      "mode": "iptables",
+      "trigger": "rst",
+      "group": "redis",
+      "prediction": {
+        "kind": "removal",
+        "band": {
+          "low": 28,
+          "high": 48.105
+        },
+        "text": "The algebra predicts that the Service has no ready endpoint, and that the rules of each node have no backend. The band is 28 s to 48.105 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 43.04,
+      "values": [43.588, 43.15, 43.04, 34.039, 33.983, 43.143, 42.699, 43.226, 32.973, 42.899, 43.255],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 43.04 s. The counted runs measured 32.973 s to 43.588 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.10",
+      "template": "T18",
+      "name": "Redis frozen with SIGSTOP, the round trip gates readiness",
+      "mode": "iptables",
+      "trigger": "freeze-process",
+      "group": "redis",
+      "prediction": {
+        "kind": "removal",
+        "band": {
+          "low": 28,
+          "high": 50.105
+        },
+        "text": "The algebra predicts that the Service has no ready endpoint, and that the rules of each node have no backend. The band is 28 s to 50.105 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 42.876,
+      "values": [42.499, 42.933, 43.087, 42.92, 33.027, 35.134, 42.575, 42.876, 45.01, 43.056, 32.947],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 42.876 s. The counted runs measured 32.947 s to 45.01 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.11",
+      "template": "T18",
+      "name": "blackhole between Redis and each replica, the round trip gates readiness",
+      "mode": "iptables",
+      "trigger": "blackhole",
+      "group": "redis",
+      "prediction": {
+        "kind": "removal",
+        "band": {
+          "low": 28,
+          "high": 50.105
+        },
+        "text": "The algebra predicts that the Service has no ready endpoint, and that the rules of each node have no backend. The band is 28 s to 50.105 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 42.984,
+      "values": [32.708, 43.168, 43.014, 43.03, 33.069, 43.106, 42.681, 42.889, 42.984, 42.986, 33.038],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 42.984 s. The counted runs measured 32.708 s to 43.168 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.11",
+      "template": "T18",
+      "name": "blackhole between Redis and each replica, the round trip gates nothing",
+      "mode": "iptables",
+      "trigger": "blackhole",
+      "group": "redis",
+      "prediction": {
+        "kind": "stays",
+        "band": null,
+        "text": "The algebra predicts that each replica stays in the Service, and that no request is refused. The requests that need Redis fail at the replica."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 8508,
+      "values": [8311, 8459, 8597, 8579, 8557, 8640, 8510, 8508, 8507, 8495, 8467],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median run had 8,508 failed requests. The counted runs had 8,311 to 8,640 failed requests.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.5",
+      "template": "T18",
+      "name": "Redis gone without a close, the round trip gates readiness",
+      "mode": "iptables",
+      "trigger": "peer-gone-without-close",
+      "group": "redis",
+      "prediction": {
+        "kind": "removal",
+        "band": {
+          "low": 28,
+          "high": 50.105
+        },
+        "text": "The algebra predicts that the Service has no ready endpoint, and that the rules of each node have no backend. The band is 28 s to 50.105 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 42.365,
+      "values": [42.676, 41.308, 42.365, 43.341, 41.35, 41.509, 42.383, 43.437, 41.512, 42.624, 41.502],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 42.365 s. The counted runs measured 41.308 s to 43.437 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.4",
+      "template": "T18",
+      "name": "the event loop of one replica blocked for 40 s",
+      "mode": "iptables",
+      "trigger": "app-stall",
+      "group": "other",
+      "prediction": {
+        "kind": "leaves",
+        "band": {
+          "low": 21,
+          "high": 31.105
+        },
+        "text": "The algebra predicts that the replica leaves the EndpointSlice and the rules of each node. The band is 21 s to 31.105 s after the start of the stall."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 28.72,
+      "values": [23.345, 29.623, 23.744, 29.89, 26.413, 27.989, 25.693, 29.418, 29.281, 28.72, 28.944],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 28.72 s. The counted runs measured 23.345 s to 29.89 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.6",
+      "template": "T18",
+      "name": "blackhole of Redis for 60 s, liveness reads only the event loop",
+      "mode": "iptables",
+      "trigger": "blackhole",
+      "group": "liveness",
+      "prediction": {
+        "kind": "restarts",
+        "band": null,
+        "text": "The algebra predicts that no replica receives SIGTERM, thus no replica restarts."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "replicas",
+      "median": 0,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "why": "Each of the 11 counted runs agrees with the prediction. No replica received SIGTERM.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.6",
+      "template": "T18",
+      "name": "blackhole of Redis, readiness fails liveness",
+      "mode": "iptables",
+      "trigger": "blackhole",
+      "group": "liveness",
+      "prediction": {
+        "kind": "restarts",
+        "band": {
+          "low": 28,
+          "high": 50
+        },
+        "text": "The algebra predicts that each replica receives SIGTERM. The band is 28 s to 50 s after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 38.812,
+      "values": [39.142, 38.511, 38.275, 38.812, 37.604, 39.163, 39.168, 38.723, 39.38, 39.232, 38.756],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 38.812 s. The counted runs measured 37.604 s to 39.38 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.7",
+      "template": "T18",
+      "name": "rolling update while Redis has no endpoint",
+      "mode": "iptables",
+      "trigger": "rollout",
+      "group": "other",
+      "prediction": {
+        "kind": "stalls",
+        "band": null,
+        "text": "The algebra predicts that the rollout stops while Redis is down, and that it continues after Redis is back. The harness measures the time from the return of Redis to the first new pod that is ready."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "s",
+      "median": 6.785,
+      "values": [16.055, 5.822, 5.875, 15.752, 15.993, 5.811, 5.996, 5.941, 6.785, 16.027, 15.953],
+      "why": "Each of the 11 counted runs agrees with the prediction. The median is 6.785 s. The counted runs measured 5.811 s to 16.055 s.",
+      "first": null
+    },
+    {
+      "id": "T18.defaults.9",
+      "template": "T18",
+      "name": "cpu.max of one replica at 1 ms in each 1 s for 40 s",
+      "mode": "iptables",
+      "trigger": "cpu-throttle",
+      "group": "other",
+      "prediction": {
+        "kind": "measured",
+        "band": null,
+        "text": "This cell has no band. The quota gives the stall in each period, 0.999 s, but not the CPU time that the replica needs. A probe meets its deadline of 1 s or not by that need."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "failed": 0,
+      "unit": "requests",
+      "median": 1377,
+      "values": [1409, 1082, 1221, 1489, 1602, 1088, 1422, 1233, 1194, 1377, 1477],
+      "why": "The harness measured 11 counted runs. The median run had 1,377 failed requests. The counted runs had 1,082 to 1,602 failed requests.",
+      "first": null
+    }
+  ]
+}

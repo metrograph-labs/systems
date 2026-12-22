@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commitOf, voidsOf } from "./records.ts";
+import { commitOf, replacedBy, voidsOf } from "./records.ts";
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
@@ -73,5 +73,28 @@ describe("the text of the void runs of a cell", () => {
     expect(voidsOf(["the environment cannot do this cell: ip6tables", "the environment cannot do this cell: ip4tables"])).toBe(
       "One run is void: the environment cannot do this cell: ip6tables. One run is void: the environment cannot do this cell: ip4tables.",
     );
+  });
+});
+
+describe("the earlier cell that a later folder replaces", () => {
+  const entry = (id: string, name: string) => ({ record: { cell: { id, name } } });
+  const CATALOG = ["T07 iptables, pod deletion", "T07 ipvs, pod deletion", "T15 sidecar, a new name"];
+  const known = (name: string): boolean => CATALOG.includes(name);
+
+  it("keeps the cells of each mode that share an id", () => {
+    const found = new Map([["T07 iptables, pod deletion", entry("T07.defaults.1", "T07 iptables, pod deletion")]]);
+    expect(replacedBy(found, { id: "T07.defaults.1", name: "T07 ipvs, pod deletion" }, known)).toBeUndefined();
+  });
+
+  it("replaces the cell of the same name", () => {
+    const first = entry("T07.defaults.1", "T07 ipvs, pod deletion");
+    const found = new Map([["T07 ipvs, pod deletion", first]]);
+    expect(replacedBy(found, { id: "T07.defaults.1", name: "T07 ipvs, pod deletion" }, known)).toEqual(["T07 ipvs, pod deletion", first]);
+  });
+
+  it("replaces an old name of the same id, when the catalog no longer has that name", () => {
+    const first = entry("T15.border-off.92", "T15 sidecar, an old name");
+    const found = new Map([["T15 sidecar, an old name", first]]);
+    expect(replacedBy(found, { id: "T15.border-off.92", name: "T15 sidecar, a new name" }, known)).toEqual(["T15 sidecar, an old name", first]);
   });
 });

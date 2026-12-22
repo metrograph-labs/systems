@@ -6,6 +6,7 @@
  * - `holds`: the runs agree with the prediction (good).
  * - `fails`: the runs disagree with the prediction (critical).
  * - `void`: the verdict does not count the run (warning).
+ * - `extend`: the runs agree with the law, but some runs are past the calibrated band (warning).
  * - `measured` and `calibration`: the cell has no band to judge (neutral).
  */
 import type { ReactElement } from "react";
@@ -15,17 +16,18 @@ export type Status = "good" | "critical" | "warning" | "neutral";
 
 /** This function gives the status of a decision. A decision that the site does not know is critical. */
 export const statusOf = (decision: string): Status =>
-  decision === "holds" ? "good" : decision === "void" ? "warning" : decision === "measured" || decision === "calibration" ? "neutral" : "critical";
+  decision === "holds" ? "good" : decision === "void" || decision === "extend" ? "warning" : decision === "measured" || decision === "calibration" ? "neutral" : "critical";
 
 const PATHS: Readonly<Record<string, string>> = {
   holds: "M2.4 6.4 4.8 8.8 9.6 3.4",
   fails: "M3 3l6 6M9 3l-6 6",
   measured: "M1.4 6c1.1-2.9 2.6-2.9 3.6 0s2.5 2.9 3.6 0 1.6-1.5 2-1.5",
   calibration: "M6 1.6 10.4 6 6 10.4 1.6 6Z",
+  extend: "M1.6 6h8.8M7.2 3.2 10.4 6 7.2 8.8",
   void: "M2.8 9.2 9.2 2.8M6 1.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 1 0 0-8.8Z",
 };
 
-/** The icon of a decision: a check, a cross, a wave, a diamond or a struck circle. */
+/** The icon of a decision: a check, a cross, an arrow, a wave, a diamond or a struck circle. */
 export function VerdictIcon(props: { readonly decision: string }): ReactElement {
   const path = PATHS[props.decision] ?? PATHS["fails"]!;
   return (
