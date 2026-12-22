@@ -4417,17 +4417,18 @@ GitHub refused the tag of prober `0.3.5` with HTTP 403: the workflow files of it
 
 ### SYS-144 · `scale` refuses a factor that is not finite
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
-- **Depends on:** SYS-107
-- **Started:**
+- **Depends on:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
-`scale(amount, by)` of `@mark1russell7/quantity` gives an amount that is not finite, with no error, when `by` is not finite. Each caller checks each result itself. A `UnitError` in `scale` removes that check. SYS-140 found this gap.
+A caller of `scale(amount, by)` of `@mark1russell7/quantity` gets a `UnitError` when `by` is not finite, as for each other wrong amount. Thus a caller needs no check of the factor. SYS-140 found this gap.
 
-- **The version.** The change breaks a caller that reads a value that is not finite, thus it is a MINOR before 1.0.
-- **The home.** After SYS-107, quantity lives in the math repository. The change goes there.
+- **The version.** The change breaks a caller that reads the class of the error, thus it is a MINOR before 1.0.
+- **The home.** The math repository has no quantity package yet, thus the change is here. It moves with the package in SYS-107.
+- **The behavior before.** The product is exact since the package uses rational numbers. Thus a factor that is not finite gave the `RangeError` of that package, not an amount.
 
 The test: `scale` with `by` equal to `NaN`, `Infinity` or `-Infinity` throws a `UnitError`. A property test holds that a finite factor gives the same amount as before.
 
