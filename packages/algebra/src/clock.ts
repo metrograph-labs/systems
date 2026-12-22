@@ -879,24 +879,68 @@ export interface DayTextOptions {
    * It needs `clock: true`. When it is absent, the text has the date.
    */
   readonly date?: boolean | undefined;
+  /**
+   * The BCP 47 tag of the language of the reader, for example `de-DE`. When it is absent, the text is en-US.
+   * Each other language gives its own order of the parts, its own names and its own clock: `Do., 3. Dez., 20:05`.
+   */
+  readonly locale?: string | undefined;
 }
 
+/** The language of `dayText` with fixed names. */
+const FIXED_LOCALE = "en-US";
+
+/** The longest language tag that `dayText` reads. A longer text is not a tag. */
+const LOCALE_NAME_MAX = 100;
+
+/** The formats of `dayText` in the languages with no fixed names. The limit is the same as for the zones. */
+const DAY_FORMATS = new Map<string, Intl.DateTimeFormat>();
+
+const dayFormat = (locale: string, options: DayTextOptions): Intl.DateTimeFormat | undefined => {
+  if (typeof locale !== "string" || locale.length > LOCALE_NAME_MAX) return undefined;
+  const date = options.date !== false;
+  const shape = [date, date && options.year === true, date && options.weekday === true, options.clock === true];
+  const key = JSON.stringify([locale, options.zone, ...shape]);
+  let format = DAY_FORMATS.get(key);
+  if (format === undefined) {
+    const [day, year, weekday, clock] = shape;
+    try {
+      format = new Intl.DateTimeFormat(locale, {
+        timeZone: options.zone,
+        ...(day === true ? { month: "short", day: "numeric" } : {}),
+        ...(year === true ? { year: "numeric" } : {}),
+        ...(weekday === true ? { weekday: "short" } : {}),
+        ...(clock === true ? { hour: "numeric", minute: "2-digit" } : {}),
+      });
+    } catch {
+      return undefined;
+    }
+    if (DAY_FORMATS.size >= ZONE_CACHE_MAX) DAY_FORMATS.clear();
+    DAY_FORMATS.set(key, format);
+  }
+  return format;
+};
+
 /**
- * This function gives the en-US text of the day of `instant` on the wall clock of `options.zone`, for example `Dec 3`.
+ * This function gives the text of the day of `instant` on the wall clock of `options.zone`, for example `Dec 3`.
  * The options add the day of the week, the year and the time: `Thu, Dec 3, 2026, 2:05 PM`.
  * With `clock: true` and `date: false`, the text is only the time: `2:05 PM`.
  *
- * - The text comes from `localTime` and fixed names. It does not come from the text of `Intl`, so each host gives the same text.
+ * - The en-US text comes from `localTime` and fixed names. It does not come from the text of `Intl`, so each host gives the same text.
  *   For example, a new ICU puts a narrow space (U+202F) before `PM`, and this function puts a space.
  * - A local time that occurs two times gives the same text two times.
  * - A bad zone, an instant that is not a date, or a year out of 1 to 9999 gives `undefined`.
  * - `date: false` with no `clock: true` leaves no part of the text, so it gives `undefined`.
+ * - With another `locale`, the text comes from `Intl.DateTimeFormat`, with plain spaces. Its words are those of the ICU of the host.
+ *   A test of a page can pin such a text for one host only. A text that is not a language tag gives `undefined`.
  */
 export function dayText(instant: number, options: DayTextOptions): string | undefined {
   const local = localTime(instant, options.zone);
   if (local === undefined || local.year < 1 || local.year > 9999) return undefined;
   const clock = `${String(local.hour % 12 === 0 ? 12 : local.hour % 12)}:${pad(local.minute, 2)} ${local.hour < 12 ? "AM" : "PM"}`;
-  if (options.date === false) return options.clock === true ? clock : undefined;
+  if (options.date === false && options.clock !== true) return undefined;
+  const locale = options.locale ?? FIXED_LOCALE;
+  if (locale !== FIXED_LOCALE) return dayFormat(locale, options)?.format(instant).replace(/[\u00a0\u202f]/g, " ");
+  if (options.date === false) return clock;
   const parts = [`${MONTH_NAMES[local.month - 1] ?? ""} ${String(local.day)}`];
   if (options.weekday === true) parts.unshift(WEEKDAY_NAMES[local.weekday] ?? "");
   if (options.year === true) parts.push(String(local.year));
