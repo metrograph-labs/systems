@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { checkDiskFault, stopTriggerOf, type DiskFault, type DiskFaultKind } from "@mark1russell7/rigor-chaos";
 import { STOP_ENV, parseProgress, stopOrderOf } from "@mark1russell7/rigor-testkit/stop";
@@ -121,11 +121,19 @@ export interface DiskImage {
   readonly build?: BuildRecord;
 }
 
+/** One package in the `node_modules` of a subject folder: the version of its `package.json`, and the digest of its files. */
+export interface DiskPackage {
+  readonly version: string;
+  readonly digest: string;
+}
+
 /** A disk lab holds the parts that stay the same from one fault of a plan to the next. */
 export interface DiskLab {
   readonly subject: DiskSubject;
-  /** The sha256 of the path and the content of each file of the subject folder. */
+  /** The sha256 of the path and the content of each file of the subject folder, but not of its packages. */
   readonly digest: string;
+  /** The packages in the `node_modules` of the subject folder, by name. A folder with no packages has no value here. */
+  readonly packages?: Readonly<Record<string, DiskPackage>>;
   readonly image: DiskImage;
   readonly code: RecordCode;
   readonly substrate: Substrate;
@@ -179,7 +187,8 @@ export interface DiskLayerRecord {
 export interface DiskRecord {
   readonly format: typeof DISK_RECORD_FORMAT;
   readonly fault: DiskFault;
-  readonly subject: { readonly name: string; readonly digest: string };
+  /** The subject: the digest of its own files, and each package that its folder brings into the container. */
+  readonly subject: { readonly name: string; readonly digest: string; readonly packages?: Readonly<Record<string, DiskPackage>> };
   /** The image: its tag, the id of the image of the container, and the record of its build. */
   readonly image: DiskImage & { readonly id: string };
   readonly code: RecordCode;
@@ -269,6 +278,26 @@ export const folderDigest = (folder: string): string => {
 };
 
 /**
+ * This function gives each package in the `node_modules` of a subject folder, by name. The digest of the folder does not
+ * read them, but the container gets them. Thus a record names the version and the content of each one. It throws an
+ * `Error` for a package with no version, because a record cannot name it.
+ */
+export const folderPackages = (folder: string): Readonly<Record<string, DiskPackage>> => {
+  const modules = join(resolve(folder), "node_modules");
+  const list = (path: string): string[] =>
+    statSync(path, { throwIfNoEntry: false })?.isDirectory() === true ? readdirSync(path).filter((name) => !name.startsWith(".")) : [];
+  const names = list(modules).flatMap((name) => (name.startsWith("@") ? list(join(modules, name)).map((part) => `${name}/${part}`) : [name]));
+  return Object.fromEntries(
+    names.sort().map((name) => {
+      const path = join(modules, name);
+      const { version } = JSON.parse(readFileSync(join(path, "package.json"), "utf8")) as { readonly version?: unknown };
+      if (typeof version !== "string" || version === "") throw new Error(`the package ${name} of the subject folder has no version`);
+      return [name, { version, digest: folderDigest(path) }];
+    }),
+  );
+};
+
+/**
  * This function builds the image `lazyfs` once, and gives the lab of a subject. It throws a `RangeError` for a subject
  * with problems. The lab reads the substrate of this machine: a container lab is the layer E1.
  */
@@ -278,9 +307,11 @@ export const openDiskLab = async (options: DiskLabOptions): Promise<DiskLab> => 
   const source = shippedSource("lazyfs");
   const tag = await imageOf(source);
   const build = buildRecordOf(source);
+  const packages = folderPackages(options.subject.folder);
   return {
     subject: options.subject,
     digest: folderDigest(options.subject.folder),
+    ...(Object.keys(packages).length === 0 ? {} : { packages }),
     image: { tag, ...(build === undefined ? {} : { build }) },
     code: options.code,
     substrate: substrateHere("E1"),
@@ -403,7 +434,7 @@ export const runDiskFault = async (lab: DiskLab, fault: DiskFault): Promise<Disk
     return {
       format: DISK_RECORD_FORMAT,
       fault,
-      subject: { name: lab.subject.name, digest: lab.digest },
+      subject: { name: lab.subject.name, digest: lab.digest, ...(lab.packages === undefined ? {} : { packages: lab.packages }) },
       image: { ...lab.image, id },
       code: lab.code,
       substrate: lab.substrate,

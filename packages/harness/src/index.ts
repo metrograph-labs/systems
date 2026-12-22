@@ -299,8 +299,8 @@ export type { ContextFile } from "./locks.ts";
 export { LOCK_NAMES, cargoVersions, goVersions, jarVersions, locksOf, npmDrift, npmVersions, versionsOf } from "./locks.ts";
 export type { Pinnable, RecordCode } from "./pins.ts";
 export { commitProblems, DEBUG, DIRTY, imagePinProblems, manifestProblems, recordProblems } from "./pins.ts";
-export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
-export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, openDiskLab, runDiskFault } from "./disk.ts";
+export type { DiskImage, DiskLab, DiskLabOptions, DiskLayerRecord, DiskPackage, DiskPinnable, DiskRecord, DiskSubject, DiskTornRecord, DiskWriterRecord } from "./disk.ts";
+export { DISK_MOUNT, DISK_RECORD_FORMAT, DISK_ROOT, DISK_SUBJECT, DISK_TIER_KINDS, diskLayerCommand, diskRecordProblems, diskSubjectProblems, diskTornCommand, folderDigest, folderPackages, openDiskLab, runDiskFault } from "./disk.ts";
 export {
   CLIENT_NAMES,
   PINNED,
@@ -310,6 +310,7 @@ export {
   amqpClientImage,
   basesOf,
   buildRecordOf,
+  dockerBuild,
   goHttpImage,
   grpcClientImage,
   harnessImage,
@@ -441,3 +442,4 @@ export type { PauseCommit, PauseReading } from "./pause.ts";
 export { isFenceLine, logTimeOf, measurePause, namesGroup, pauseReady } from "./pause.ts";
 export type { CellResult } from "./run.ts";
 export { LINGER_MS, QUIET_MS, environmentCounts, judge, runCell, spread } from "./run.ts";
+export { killOf } from "./stop.ts";

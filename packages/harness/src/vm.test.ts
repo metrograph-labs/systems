@@ -5,18 +5,24 @@ import { describe, expect, it } from "vitest";
 import {
   argvOf,
   cellsEnv,
+  diskKernelOf,
   endOf,
   fragmentOf,
+  guestOf,
+  GUESTS,
   hzOf,
   installArgs,
   kernelUrl,
+  LAB_GUEST,
   LIMIT_STATUS,
   limitOf,
   missingOptions,
   NODE0,
+  nodeOf,
   pipeTo,
   qemuArgs,
   sshArgs,
+  type Guest,
   type GuestNode,
   startErrorOf,
 } from "./vm.ts";
@@ -102,6 +108,51 @@ describe("the guest", () => {
     expect(args.slice(-3)).toEqual(["root@127.0.0.1", "docker", "info"]);
     expect(args[args.indexOf("-p") + 1]).toBe("2222");
     expect(sshArgs("/vm", ["true"], 2223)[sshArgs("/vm", ["true"], 2223).indexOf("-p") + 1]).toBe("2223");
+  });
+});
+
+describe("a guest as data", () => {
+  /** A guest of a distribution: its kernel comes from its packages, and an API tells when it is ready. */
+  const other: Guest = { name: "other", dockerfile: "other.Dockerfile", kernel: "disk", ready: ["systemctl", "is-active", "api"] };
+  const boot = ["config-6.14.8-2-pve", "initrd.img-6.14.8-2-pve", "vmlinuz-6.14.8-2-pve"];
+
+  it("finds a guest by its name, and names the guests in the error", () => {
+    expect(guestOf("lab")).toBe(LAB_GUEST);
+    expect(guestOf("other", [LAB_GUEST, other])).toBe(other);
+    expect(() => guestOf("none", [LAB_GUEST, other])).toThrow("no guest none: the guests are lab, other");
+  });
+
+  it("starts each disk from an image with a digest", () => {
+    expect(new Set(GUESTS.map((guest) => guest.name)).size).toBe(GUESTS.length);
+    for (const guest of GUESTS) {
+      const text = readFileSync(new URL(`../vm/${guest.dockerfile}`, import.meta.url), "utf8");
+      const images = text.split("\n").filter((line) => line.startsWith("FROM "));
+      expect(images.length).toBeGreaterThan(0);
+      for (const image of images) expect(image).toMatch(/@sha256:[0-9a-f]{64}\b/);
+    }
+  });
+
+  it("boots the guest of the cells with no initrd, and the kernel of a disk with its initrd", () => {
+    expect(nodeOf(LAB_GUEST)).toBe(NODE0);
+    const args = qemuArgs("/vm", 4, nodeOf(other));
+    expect(args[args.indexOf("-initrd") + 1]).toBe(join("/vm", "initrd.img"));
+    expect(args.filter((arg, i) => arg !== "-initrd" && args[i - 1] !== "-initrd")).toEqual(qemuArgs("/vm", 4));
+  });
+
+  it("reads the kernel of a disk from the names in /boot", () => {
+    expect(diskKernelOf([...boot, "grub", "System.map-6.14.8-2-pve"])).toEqual({
+      release: "6.14.8-2-pve",
+      image: "vmlinuz-6.14.8-2-pve",
+      initrd: "initrd.img-6.14.8-2-pve",
+      config: "config-6.14.8-2-pve",
+    });
+  });
+
+  it("refuses a disk with no kernel, with two kernels, or with a file missing", () => {
+    expect(() => diskKernelOf(["grub"])).toThrow("no kernel in /boot");
+    expect(() => diskKernelOf([...boot, "vmlinuz-6.12.57+deb13-amd64"])).toThrow("more than one kernel in /boot: 6.14.8-2-pve, 6.12.57+deb13-amd64");
+    expect(() => diskKernelOf(boot.slice(1))).toThrow("no config-6.14.8-2-pve in /boot");
+    expect(() => diskKernelOf([boot[0] as string, boot[2] as string])).toThrow("no initrd.img-6.14.8-2-pve in /boot");
   });
 });
 

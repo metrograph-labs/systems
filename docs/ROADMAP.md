@@ -3199,12 +3199,12 @@ The second part is the test. The cells `AQ.1` to `AQ.7` operate the server of th
 
 ### SYS-102 · The port that LAST_ACK holds
 
-- **Status:** later
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-64
 - **Started:** 2026-11-09
-- **Shipped:**
-- **Links:** [the result of SYS-64](#sys-64--the-port-range-its-count-and-its-error)
+- **Shipped:** 2026-11-17
+- **Links:** [#469](https://github.com/metrograph-labs/systems/pull/469), [#593](https://github.com/metrograph-labs/systems/pull/593), [the result of SYS-64](#sys-64--the-port-range-its-count-and-its-error)
 
 The side that closes second holds its port in `LAST_ACK` until its FIN has an ACK. One run of `PR.7` showed this hold, and the law of `PR.7` has no term for it. This item writes that term into the law, with the bound of the retransmission timeout. A new cell then drops the ACK on purpose, thus each run shows the hold. A new prediction comes before its dispatch, and `PR.7` keeps its old record.
 
@@ -3215,6 +3215,8 @@ The side that closes second holds its port in `LAST_ACK` until its FIN has an AC
 - The new fault `fin-ack` operates in the namespace of the client. The mark of each connection in conntrack counts the FINs of the client. A pure ACK from the target drops at mark 1, thus only the ACK of the first FIN drops.
 - The client starts its round after the fault (`--mode inflight`). After each FIN of the target, it writes `closing`, closes each connection, and connects again each 10 ms (`--reclaim`).
 - The law: 4 ports, 4 retransmissions, and each port comes back in the band of the RTO from the `closing` line. At HZ 250 the band is 0.196 s to 0.264 s.
+
+**The result.** `PR.8` holds in each of its 4 counted runs. The first port came back after 203.1 ms to 213.9 ms, in the band of 199 ms to 268 ms, with 4 retransmissions in each run. The term is in the law of [S3](S3.md), and the page of the port range cells gives the record.
 
 ### SYS-65 · A pool at its limit
 
@@ -3965,12 +3967,12 @@ The test: one job of `vm-run-test.yml` gives a wrong commit in the input `harnes
 
 ### SYS-114 · A Proxmox VE guest: a real API for the provider of runner-dispatch
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package/@mark1russell7/runner-dispatch) makes one machine for each job through the API of Proxmox VE. A fake of that API tests only the fake. A guest of the VM tier can operate Proxmox VE, and its API listens on port 8006. Thus the test of the provider meets the real API on a public runner.
 
@@ -3978,6 +3980,10 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 - **The disk.** The packages of Proxmox VE install on Debian, at a pinned version. The kernel of the guest comes from that disk.
 - **The machines in the guest.** The guest gives no KVM to its own machines. Thus a machine that the provider makes is a container of LXC, or a VM with the emulation of QEMU.
 - **The test.** The provider asks for a machine, waits until it starts, and removes it. A fault cell stops the API in the middle of a request, and the provider must leave no machine behind.
+
+**The guest is data (2026-12-22).** `Guest` in `src/vm.ts` gives the Dockerfile of the disk, the source of the kernel and the command that tells when the guest is ready. `GUESTS` holds the guest of SYS-81, and its argv of QEMU does not change. A guest can also take the kernel and the initrd that the packages of its disk install in `/boot`. The command `root` takes the name of the guest and writes it beside the disk.
+
+**What is left.** The Dockerfile of Proxmox VE, with the digest of its base image and the version of each package. Then its value in `GUESTS`, a job that boots it on a runner with KVM, and the test of the provider with its fault cell. No run used the kernel of a disk at this time.
 
 ### SYS-130 · The layers as data, with the faults of each layer
 
@@ -4142,30 +4148,40 @@ Each push to main gives the artifact `coverage` for the ten packages with Vitest
 
 ### SYS-110 · The coverage of the labs of harness and kind
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** engines
 - **Depends on:** SYS-109
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The unit tests do not start the labs of harness and kind. The containers and the kind clusters run only in the workflows Cells and Kind. Thus these two packages have the lowest coverage of main, 53 % and 62 % of their lines. This item merges the coverage of the lab code from those runs with the unit report. It starts only when a lab run already uploads its raw coverage, and the work is in CI only. It blocks no item.
 
+**The merge (2026-12-22).** `packages/site/scripts/coverage-merge.ts` adds the raw report of a lab run to the raw report of the unit tests. It gives the percent of each measure before and after, and the files that only the lab starts. The function is `mergedCoverage` in `src/lib/coverage.ts`.
+
+**The runs.** Two jobs upload their raw coverage: the lab test of the harness in Cells, and the capture of Cilium in Kind. The two jobs are tests and not measurements. The cells of Kind stay with no coverage, because the coverage makes the code slower and a cell measures times.
+
+**What is left.** The change of the two workflows goes in first. Then one run of each gives the first merged figures.
+
 ### SYS-127 · The errors of an image build show in each lab
 
-- **Status:** blocked
+- **Status:** done
 - **Area:** engines
-- **Depends on:** a release of testcontainers that shows the errors of an image build (step 2)
+- **Depends on:**
 - **Started:** 2026-11-15
-- **Shipped:**
-- **Links:** [#551, step 1](https://github.com/metrograph-labs/systems/pull/551)
+- **Shipped:** 2026-12-22
+- **Links:** [#551, step 1](https://github.com/metrograph-labs/systems/pull/551), [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 testcontainers does not show the errors of an image build. A build that fails gives no error, and an old image with the same tag can stand in for the new one.
 
 This happened in the gate Flip of #550 at 288179b. The f6 step of the Redis close puts a fault in the code of the probe. The copy with the fault measured 307 ms, the figure of the copy with no fault. At 556209a the same fault measured 803 ms. A second try of the job passed.
 
 - **Step 1 (done, #551).** The image of the f6 probe gets a tag from the SHA-256 of the files of its build. After the build, the test reads the image from Docker. A build that made no image stops the test, and an old image cannot stand in for it.
-- **Step 2 (blocked).** The fix of the build errors is in testcontainers upstream. On 2026-11-16 the latest release is 12.2.1, of 2026-10-13, and it does not have the fix. When a release has it, the harness takes it in a PATCH. The release also gets a check of the alerts on `glob` and `minimatch`, which come through `archiver` in testcontainers 12.2.1. An override in the harness does not reach the users of the harness, thus the fix comes from that chain.
+- **Step 2 (the plan of 2026-11-16).** The fix of the build errors is in testcontainers upstream. On 2026-11-16 the latest release is 12.2.1, of 2026-10-13, and it does not have the fix. When a release has it, the harness takes it in a PATCH. The release also gets a check of the alerts on `glob` and `minimatch`, which come through `archiver` in testcontainers 12.2.1. An override in the harness does not reach the users of the harness, thus the fix comes from that chain.
+
+**Step 2 with no release of testcontainers (2026-12-22).** The latest release is 12.2.3, of 2026-12-14. Its `docker-image-client.ts` reads the lines of a build only for its log, thus a failed build gives no error. The harness has a build with the CLI of Docker, and its error holds the tag and the error lines. The harness exports it as `dockerBuild`, and the f6 test uses it. No lab of this repository builds through testcontainers.
+
+**The alerts.** testcontainers 12.2.3 replaces `archiver` with `tar-fs`, thus `glob` and `minimatch` leave that chain. The harness can take 12.2.3 in a PATCH of its own.
 
 The test: a build that fails stops the f6 test with the tag in its message.
 
@@ -4190,18 +4206,20 @@ The test: a lab connects through the fault 20 times, and each connect succeeds. 
 
 ### SYS-129 · The writer of the disk tier uses the stop point of rigor-testkit
 
-- **Status:** later
+- **Status:** done
 - **Area:** engines
 - **Depends on:**
-- **Started:**
-- **Shipped:**
-- **Links:** [#560, the disk tier](https://github.com/metrograph-labs/systems/pull/560)
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#560, the disk tier](https://github.com/metrograph-labs/systems/pull/560), [#805](https://github.com/metrograph-labs/systems/pull/805)
 
-The writer of the self-test of the disk tier (`disk-subject/writer.mts`) operates in a container with no packages. Thus it keeps its own copy of the stop protocol of `@mark1russell7/rigor-testkit/stop`. Since `0.1.18`, rigor-testkit has the entry `/stop-point`. Its runtime imports are only `node:fs` and `node:os`, and a build gate of the package holds this.
+The writer of the self-test of the disk tier (`disk-subject/writer.mts`) operates in a container with no packages. It kept its own copy of the stop protocol of `@mark1russell7/rigor-testkit/stop`. The entry `/stop-point` of rigor-testkit imports only `node:fs` and `node:os`, and a build gate of the package holds this.
 
-The change: the harness takes rigor-testkit `^0.1.18`. The self-test copies `build/stop-point.js` into `node_modules/@mark1russell7/rigor-testkit/` of the subject folder, with a `package.json` that exports `./stop-point`. The writer imports `stopPoint` from there, and its copy goes. The digest of the subject folder skips `node_modules`. Thus the change also decides how the record of a run names the version of the copied file.
+The harness takes rigor-testkit `^0.2.0`. The self-test copies `build/stop-point.js` into `node_modules/@mark1russell7/rigor-testkit/` of a copy of the subject folder, with a `package.json` that exports `./stop-point`. The writer imports `stopPoint` from there, and its copy of the protocol is gone.
 
-The test: the self-test of the disk tier passes in CI with the import, and the writer has no code of the protocol.
+The digest of the subject folder skips `node_modules`. Thus the record of a run has the new field `subject.packages`: the version and the content digest of each package in the folder. A subject with no packages has no such field, and its record does not change.
+
+The test: the writer stops itself at the step of an order, with no Docker. The writer has no code of the protocol. The self-test in `disk.yml` operates the same import in a container, and each record names the copied package.
 
 ### SYS-132 · An in-flight bound in the keyed limiter
 

@@ -419,11 +419,13 @@ export const buildFailure = (output: string): string => {
 };
 
 /**
- * This function builds a staged context with the CLI of Docker, thus with BuildKit where the CLI has
- * it. Testcontainers reads nothing of the output of a build, and it fails with "Failed to build
- * image" only. The error of a failed build here holds its error lines and the end of its output.
+ * This function builds a folder with the CLI of Docker, thus with BuildKit where the CLI has it. A failed build
+ * rejects, and its error holds the tag, the error lines and the end of the output. The build of testcontainers
+ * (`GenericContainer.fromDockerfile`, 12.2.3) reads no error of a build. An old image with the same tag can then
+ * stand in for the new one. A test with a context of its own uses this function too. A subject of a lab uses
+ * `imageOf`, which also holds the pins.
  */
-const dockerBuild = (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>): Promise<void> =>
+export const dockerBuild = (context: string, plan: { readonly tag: string; readonly dockerfile: string }): Promise<void> =>
   new Promise((resolve, reject) => {
     const args = ["build", "--progress=plain", "--tag", plan.tag, "--file", join(context, plan.dockerfile), context];
     execFile("docker", args, { maxBuffer: 64 * 1024 * 1024 }, (error, _stdout, stderr) => {
