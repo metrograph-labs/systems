@@ -139,6 +139,7 @@ describe("defineType and the registry (SYS-173)", () => {
   it("gives each type as data, in the sequence of the names", () => {
     const list = types.list();
     expect(list.map(({ type, role, provides }) => `${type} ${role} ${provides.join(",")}`)).toEqual([
+      "graph-health view ",
       "grpc-client resource grpc",
       "http-client resource http",
       "http-route source ",

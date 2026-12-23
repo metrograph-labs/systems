@@ -19,6 +19,7 @@ export const NODE_STEP_BOUNDS: readonly number[] = [0.001, 0.005, 0.01, 0.05, 0.
  *
  * - `service.graph.start` and `service.graph.stop` are the spans of the sweeps. `service.node.<step>` is the span of each step.
  * - `service.node.step.duration` is a histogram in seconds, with the node, its type, the step and its outcome.
+ * - `service.node.check.passing` is 1 for a check that passes, and 0 for a check that fails.
  * - `service.node.ready` is 1 for a node that is ready or degraded, and 0 for a node that is down.
  *
  * The spans of the steps are not active, as the span of the start of `run()`. A loop that a step starts operates for days, and
@@ -33,6 +34,7 @@ export const graphTelemetry = (options: GraphTelemetryOptions = {}): GraphTeleme
     advice: { explicitBucketBoundaries: [...NODE_STEP_BOUNDS] },
   });
   const ready = meter.createGauge("service.node.ready", { unit: "1", description: "1 for a node that is ready or degraded, and 0 for a node that is down." });
+  const passing = meter.createGauge("service.node.check.passing", { unit: "1", description: "1 for a check of a node that passes, and 0 for a check that fails." });
   // the runner does one sweep at a time, thus each step in it has this parent
   let parent: Context | undefined;
 
@@ -72,6 +74,7 @@ export const graphTelemetry = (options: GraphTelemetryOptions = {}): GraphTeleme
     },
     record(record) {
       if (record.kind === "health") ready.record(record.to === "down" ? 0 : 1, { "service.node.id": record.node });
+      if (record.kind === "check") passing.record(record.state === "passing" ? 1 : 0, { "service.node.id": record.node, "service.node.check.name": record.check });
     },
   };
 };

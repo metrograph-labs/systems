@@ -246,7 +246,7 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
 - **The steps.** They are `create`, `start`, `open`, `close`, `drain` and `stop`. `create` makes the value of the node with no input or output. Only `create` is necessary.
 - **The slots.** A slot names the kind that it takes, for example `http-host`. A type gives its kinds in `provides`. The slot `*` takes each other dependency, by the name that the node gives it. A `soft` slot takes a node that can be down.
-- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server` and `http-route`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
+- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server`, `http-route` and `graph-health`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
 - **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
 - **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
 - **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
@@ -256,7 +256,11 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **The caps.** Each step of a node has its own cap. A slow node uses only its own cap, and the step then counts as `late`. The defaults come from the role of the type, in `ROLE_CAPS`.
 - **A failure.** A node that does not start stops each node that started. `run.started` rejects with the node and the step, and the exit code is 1.
 - **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
-- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The readiness.** A node is ready when its readiness checks pass and each hard dependency is ready. A soft dependency that is down makes the node `degraded`, and it still takes work. Each cause has the path of dependencies to it. `readinessOf` is this rule as a pure function.
+- **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
+- **The liveness.** A liveness check that trips is a failure of its node. It tells nothing about the dependencies of the node.
+- **The probes.** A `graph-health` node gives `/readiness`, `/readiness/<node>`, `/liveness` and `/liveness/<node>`. A node that is not ready gives 503 and each cause. The probes answer to the close of the server.
+- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ## Workers and queues

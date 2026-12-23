@@ -4,10 +4,13 @@
 
 import type { NodeType } from "./graph-runner/types.ts";
 import { grpcClientType, httpClientType, mongoClientType, pgClientType, rabbitClientType, redisClientType, wsClientType } from "./node-types/clients.ts";
+import { graphHealthType } from "./node-types/health.ts";
 import { httpRouteType, httpServerType } from "./node-types/http.ts";
 
 export type { ClientChecks, ClientConfig, ClientNodeType, ClientTypeOptions, SecretText } from "./node-types/clients.ts";
 export { grpcClientType, httpClientType, mongoClientType, pgClientType, rabbitClientType, redisClientType, wsClientType } from "./node-types/clients.ts";
+export type { GraphHealthConfig, GraphHealthSlots, NodeProbe } from "./node-types/health.ts";
+export { graphHealthType } from "./node-types/health.ts";
 export type {
   HostedRoute,
   HttpHost,
@@ -36,4 +39,5 @@ export const builtInTypes = (): readonly NodeType[] =>
     grpcClientType(),
     httpServerType(),
     httpRouteType(),
+    graphHealthType(),
   ];

@@ -1457,6 +1457,8 @@ type ClientChecks: build/node-types/clients.d.ts#ClientChecks
 type ClientConfig: build/node-types/clients.d.ts#ClientConfig
 type ClientNodeType: build/node-types/clients.d.ts#ClientNodeType
 type ClientTypeOptions: build/node-types/clients.d.ts#ClientTypeOptions
+type GraphHealthConfig: build/node-types/health.d.ts#GraphHealthConfig
+type GraphHealthSlots: build/node-types/health.d.ts#GraphHealthSlots
 type HostedRoute: build/node-types/http.d.ts#HostedRoute
 type HttpHost: build/node-types/http.d.ts#HttpHost
 type HttpRoute: build/node-types/http.d.ts#HttpRoute
@@ -1466,8 +1468,10 @@ type HttpRouteReply: build/node-types/http.d.ts#HttpRouteReply
 type HttpRouteSlots: build/node-types/http.d.ts#HttpRouteSlots
 type HttpServerConfig: build/node-types/http.d.ts#HttpServerConfig
 type HttpServerTypeOptions: build/node-types/http.d.ts#HttpServerTypeOptions
+type NodeProbe: build/node-types/health.d.ts#NodeProbe
 type SecretText: build/node-types/clients.d.ts#SecretText
 builtInTypes: build/node-types.d.ts#builtInTypes
+graphHealthType: build/node-types/health.d.ts#graphHealthType
 grpcClientType: build/node-types/clients.d.ts#grpcClientType
 httpClientType: build/node-types/clients.d.ts#httpClientType
 httpRouteType: build/node-types/http.d.ts#httpRouteType
@@ -3340,6 +3344,12 @@ export type GraphRecord = {
   readonly outcome: StepOutcome;
   readonly error?: unknown;
 } | {
+  readonly kind: "check";
+  readonly node: string;
+  readonly check: string;
+  readonly state: NodeCheckReport["state"];
+  readonly cause: string | null;
+} | {
   readonly kind: "health";
   readonly node: string;
   readonly from: NodeHealth;
@@ -3528,6 +3538,7 @@ export interface NodeReason {
 export interface NodeReport {
   readonly node: string;
   readonly type: string;
+  readonly role: NodeRole;
   readonly phase: NodePhase;
   readonly health: NodeHealth;
   readonly ready: boolean;
@@ -6551,6 +6562,38 @@ export declare const redisClientType: (options?: ClientTypeOptions<RedisClientOp
 
 ### build/node-types/clients.d.ts#wsClientType
 export declare const wsClientType: (options?: ClientTypeOptions<WsClientOptions> & Pick<WsClientSpec, "replies">) => ClientNodeType<WsClientSpec, WsClient>;
+
+### build/node-types/health.d.ts#GraphHealthConfig
+export interface GraphHealthConfig {
+  readonly readiness?: string | undefined;
+  readonly liveness?: string | undefined;
+  readonly sources?: "any" | "all" | undefined;
+}
+
+### build/node-types/health.d.ts#GraphHealthSlots
+export interface GraphHealthSlots {
+  readonly [name: string]: Slot;
+  readonly host: Slot<HttpHost, {
+    readonly kind: "http-host";
+  }>;
+}
+
+### build/node-types/health.d.ts#NodeProbe
+export interface NodeProbe {
+  readonly node: string;
+  readonly phase: NodeReport["phase"];
+  readonly health: NodeReport["health"];
+  readonly alive: boolean;
+  readonly because: ReadonlyArray<{
+    readonly node: string;
+    readonly check: string;
+    readonly path: readonly string[];
+    readonly age: number;
+  }>;
+}
+
+### build/node-types/health.d.ts#graphHealthType
+export declare const graphHealthType: () => NodeType<GraphHealthConfig, null, GraphHealthSlots>;
 
 ### build/node-types/http.d.ts#HostedRoute
 export interface HostedRoute {

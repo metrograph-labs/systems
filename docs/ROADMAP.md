@@ -5771,12 +5771,12 @@ The test: a matrix on the test clock gives the exact starts for each `from`, `ov
 
 ### SYS-178 · Readiness and liveness for each node
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A node is ready when its own checks pass and each hard dependency is ready. A soft dependency that is not ready makes the node degraded, not down. Each source admits work by the readiness of its subgraph:
 
@@ -5787,6 +5787,8 @@ A node is ready when its own checks pass and each hard dependency is ready. A so
 The probe route `/readiness/<node>` gives the path of the reason. Liveness is for each node too.
 
 The test: a model test over random graphs and random sets of failed nodes. The readiness of each node equals the rule. In the example graph, a failed database client stops only its dependents.
+
+The consumer is a part of SYS-182, and the schedule is a part of SYS-177.
 
 ### SYS-179 · Drain and restart for each subgraph
 

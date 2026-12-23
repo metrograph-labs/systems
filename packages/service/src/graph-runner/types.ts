@@ -244,6 +244,7 @@ export interface TypeRecord {
 export interface NodeReport {
   readonly node: string;
   readonly type: string;
+  readonly role: NodeRole;
   readonly phase: NodePhase;
   readonly health: NodeHealth;
   /** This flag is false for a node that is down. A degraded node is ready. */

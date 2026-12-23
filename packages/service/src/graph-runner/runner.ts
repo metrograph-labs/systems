@@ -19,6 +19,8 @@ import { rootScope } from "../scope.ts";
 import type { StartedTelemetry, TelemetryOptions } from "../telemetry.ts";
 import { nodeLoad, runnerCallContext, runnerLoopMetrics, runnerPoolMetrics, startTelemetry } from "../telemetry.ts";
 import { settleWithin } from "../units.ts";
+import type { NodeChecks } from "./checks.ts";
+import { nodeChecks } from "./checks.ts";
 import type { NodeProblem } from "./check.ts";
 import { configOf } from "./check.ts";
 import type { PlannedNode, ServicePlan } from "./plan.ts";
@@ -114,6 +116,8 @@ interface Life {
   made: boolean;
   /** This flag is true from the step `start`: `stop` then gives the resources back, also after a start that failed. */
   started: boolean;
+  /** The checks of this life, from the end of `open` to the start of `close`. */
+  checks: NodeChecks | null;
 }
 
 interface Unit {
@@ -222,7 +226,8 @@ class GraphRunner implements GraphRun {
     const unit = this.units.get(id);
     if (unit === undefined) return null;
     const { health, because } = this.shown(id);
-    return { node: id, type: unit.node.type, phase: unit.phase, health, ready: health !== "down", alive: true, because, restarts: 0, checks: [] };
+    const checks = unit.life?.checks;
+    return { node: id, type: unit.node.type, role: unit.node.role, phase: unit.phase, health, ready: health !== "down", alive: checks?.alive ?? true, because, restarts: 0, checks: checks?.reports() ?? [] };
   }
 
   stop(cause = "stop"): Promise<number> {
@@ -273,9 +278,27 @@ class GraphRunner implements GraphRun {
     this.changed();
   }
 
-  /** The causes of a node itself: its phase. */
-  private own(unit: Unit): OwnReason[] {
-    return unit.phase === "running" ? [] : [{ check: unit.phase, since: unit.since }];
+  /** The causes of a node itself: its phase, or its readiness checks. */
+  private own(unit: Unit): readonly OwnReason[] {
+    return unit.phase === "running" ? (unit.life?.checks?.own() ?? []) : [{ check: unit.phase, since: unit.since }];
+  }
+
+  /** This method makes the checks of a node that is open, and starts them. The node has its checks before it is ready. */
+  private watch(unit: Unit, life: Life): void {
+    const id = unit.node.id;
+    const checks = unit.type.checks?.({ ...life.context, value: life.value } as never) ?? [];
+    if (checks.length === 0) return;
+    life.checks = nodeChecks(checks, {
+      node: id,
+      clock: this.clock,
+      random: this.options.random ?? Math.random,
+      changed: ({ name, state, cause }) => {
+        this.record({ kind: "check", at: this.clock.now(), node: id, check: name, state, cause });
+        this.changed();
+      },
+      tripped: (error) => life.context.fail(error),
+    });
+    life.checks.start();
   }
 
   /** This method computes the readiness again after a change of a cause, and tells each node whose admission changed. */
@@ -333,6 +356,7 @@ class GraphRunner implements GraphRun {
       value: undefined,
       made: false,
       started: false,
+      checks: null,
       context: {
         id,
         type,
@@ -392,6 +416,7 @@ class GraphRunner implements GraphRun {
     const { node, type } = unit;
     this.move(unit, PHASES[step][0]);
     if (step === "start") life.started = true;
+    if (step === "close") life.checks?.stop();
     let end: StepEnd = { outcome: "done" };
     if (type[step] !== undefined) {
       const started = this.clock.now();
@@ -418,6 +443,7 @@ class GraphRunner implements GraphRun {
         this.logger.log("error", `the step ${step} of the node ${node.id} ${end.outcome === "late" ? "is late" : "failed"}`, { graph: this.plan.name, node: node.id, step, error: end.error });
     }
     if (step === "create" && end.outcome === "done") life.made = true;
+    if (step === "open" && end.outcome === "done") this.watch(unit, life);
     if (end.outcome === "done" || DOWN.includes(step)) this.move(unit, PHASES[step][1]);
     return end;
   }
@@ -428,6 +454,7 @@ class GraphRunner implements GraphRun {
     if (life === null) return true;
     const from = this.clock.now();
     const cap = valueIn(unit.node.caps.stop, "ms");
+    life.checks?.stop();
     const end: StepEnd = life.started ? await this.step(unit, "stop") : { outcome: "done" };
     const shut = await settleWithin(this.clock, Math.max(1, cap - (this.clock.now() - from)), life.scope.close());
     if (shut.kind !== "done") this.logger.log("error", `the scope of the node ${unit.node.id} did not close`, { graph: this.plan.name, node: unit.node.id, error: shut.kind === "failed" ? shut.error : "late" });
