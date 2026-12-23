@@ -9,7 +9,7 @@ const restores = recovery.drills.filter((each) => each.recovery === "restore" &&
 
 /** SYS-94: the recovery drills, from the run 51321103240. */
 describe("the copy of the recovery drills holds the figures of its run", () => {
-  it("has the 8 drills, each with 4 counted runs and no void run, and 7 of them hold", () => {
+  it("has the 9 drills, each with 4 counted runs and no void run, and 8 of them hold", () => {
     expect(recovery.workflow).toBe(51321103240);
     expect(recovery.cells.map((cell) => [cell.name.split(" ")[0], cell.decision, cell.counted, cell.voided])).toEqual([
       ["RD.1", "holds", 4, 0],
@@ -20,6 +20,7 @@ describe("the copy of the recovery drills holds the figures of its run", () => {
       ["RD.1000.failover", "holds", 4, 0],
       ["RD.1000.restore", "holds", 4, 0],
       ["RD.control", "holds", 4, 0],
+      ["RD.8000.restore", "holds", 4, 0],
     ]);
   });
 
@@ -51,7 +52,7 @@ describe("the copy of the recovery drills holds the figures of its run", () => {
         expect(run.sameData, each.id).toBe(true);
       }
     }
-    for (const run of [...drill("RD.100.restore").runs, ...drill("RD.1000.restore").runs]) expect(run.lost).toBeLessThanOrEqual(SLICE_BOUND);
+    for (const run of [...drill("RD.100.restore").runs, ...drill("RD.1000.restore").runs, ...drill("RD.8000.restore").runs]) expect(run.lost).toBeLessThanOrEqual(SLICE_BOUND);
   });
 
   it("loses no write with a copy left", () => {
@@ -59,6 +60,7 @@ describe("the copy of the recovery drills holds the figures of its run", () => {
   });
 
   it("restores a real dump of each size", () => {
+    expect(drill("RD.8000.restore").runs.map((run) => run.dump?.value ?? 0).every((bytes) => bytes > 8_000_000_000)).toBe(true);
     expect(drill("RD.1000.restore").runs.map((run) => run.dump?.value ?? 0).every((bytes) => bytes > 1_000_000_000)).toBe(true);
     expect(drill("RD.100.restore").runs.map((run) => run.dump?.value ?? 0).every((bytes) => bytes > 100_000_000)).toBe(true);
     expect(drill("RD.10.restore").runs.map((run) => run.dump?.value ?? 0).every((bytes) => bytes > 10_000_000)).toBe(true);
@@ -68,5 +70,11 @@ describe("the copy of the recovery drills holds the figures of its run", () => {
   it("gives the growth of the time with the size: 1.37 times from 100 MB to 1 GB, not 3 to 12", () => {
     const timeOf = (id: string) => recovery.cells.find((cell) => cell.name.startsWith(`${id} `))!.median;
     expect(timeOf("RD.1000.restore") / timeOf("RD.100.restore")).toBeCloseTo(1.366, 3);
+  });
+
+  it("has the third size of a restore, outside the rungs: 5.29 times the time of 1 GB, in the predicted 2.7 to 8.2", () => {
+    const timeOf = (id: string) => recovery.cells.find((cell) => cell.name.startsWith(`${id} `))!.median;
+    expect(timeOf("RD.8000.restore") / timeOf("RD.1000.restore")).toBeCloseTo(5.293, 3);
+    expect(recovery.ladder.rungs.some((rung) => rung.test.includes("RD.8000"))).toBe(false);
   });
 });

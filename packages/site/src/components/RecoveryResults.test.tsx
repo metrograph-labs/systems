@@ -36,14 +36,15 @@ describe("the results of the recovery drills of SYS-94", () => {
       ["RD.10.restore", 4],
       ["RD.100.restore", 4],
       ["RD.1000.restore", 4],
+      ["RD.8000.restore", 4],
       ["RD.100.failover", 4],
       ["RD.1000.failover", 4],
     ]);
-    expect(rows.map((row) => timeText(row.median))).toEqual(["2.67 s", "2.68 s", "2.69 s", "2.75 s", "15.86 s", "21.67 s", "10.28 s", "10.73 s"]);
+    expect(rows.map((row) => timeText(row.median))).toEqual(["2.67 s", "2.68 s", "2.69 s", "2.75 s", "15.86 s", "21.67 s", "114.69 s", "10.28 s", "10.73 s"]);
   });
 
   it("tells a run with a loss from a run with none", () => {
-    const [control, one, , , , , failover] = drillRows();
+    const [control, one, , , , , , failover] = drillRows();
     expect(runText(one!, one!.runs[0]!)).toBe("RD.1, run 1 of 4. 1,161 writes lost, each one after the last backup, and no hole.");
     expect(runText(control!, control!.runs[0]!)).toBe("RD.control, run 1 of 4. No write lost: none came after the backup.");
     expect(runText(failover!, failover!.runs[0]!)).toBe("RD.100.failover, run 1 of 4. No accepted write lost.");
@@ -55,7 +56,7 @@ describe("the results of the recovery drills of SYS-94", () => {
     expect(rungs).toContain("holds");
     expect(rungs.match(/class="sy-recovery-budget"/g)).toHaveLength(8);
     const chart = renderToString(<RecoveryTimes />);
-    expect(chart.match(/class="sy-run"/g)).toHaveLength(32);
-    expect(chart.match(/class="sy-median"/g)).toHaveLength(8);
+    expect(chart.match(/class="sy-run"/g)).toHaveLength(36);
+    expect(chart.match(/class="sy-median"/g)).toHaveLength(9);
   });
 });

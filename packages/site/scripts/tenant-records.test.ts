@@ -5,11 +5,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Measured } from "../../harness/src/index.ts";
 import { ladderCell, RUNGS } from "../../cells/src/ladder.ts";
+import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "../../cells/src/recovery.ts";
 import { loadRecords, loadVerdictOf } from "../../cells/src/tenant-ladder.ts";
 import { readOf } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import type { Found } from "./records.ts";
-import { drillEntries, nightOf } from "./tenant-records.ts";
+import { drillEntries, nightOf, sizeEntries } from "./tenant-records.ts";
 
 const COMMIT = "a".repeat(40);
 const SCRIPT = fileURLToPath(new URL("tenants.ts", import.meta.url));
@@ -54,6 +55,14 @@ describe("the night of some folders", () => {
 
   it("stops when a drill has no record", () => {
     expect(() => drillEntries(new Map())).toThrow("the folders have no record of RD.1 ");
+  });
+
+  it("gives the drill of 8 GB when the folders have it, and no error when they do not", () => {
+    const drills = new Map([...RECOVERY_CELLS, ...RECOVERY_SIZE_CELLS].map((cell) => [cell.name, { record: { cell }, summary: { name: cell.name }, first: null } as unknown as Found<CellRecord, Summary>]));
+    expect(sizeEntries(drills).map(({ record }) => record.cell.name.split(" ")[0])).toEqual(["RD.8000.restore"]);
+    // the ladder reads the drills of its rungs only
+    expect(drillEntries(drills).map(({ record }) => record.cell.name)).toEqual(RECOVERY_CELLS.map((cell) => cell.name));
+    expect(sizeEntries(new Map())).toEqual([]);
   });
 });
 

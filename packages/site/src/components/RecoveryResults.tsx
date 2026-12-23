@@ -73,6 +73,7 @@ const ROWS: readonly (readonly [string, string])[] = [
   ["RD.10.restore", "10 MB, restore"],
   ["RD.100.restore", "100 MB, restore"],
   ["RD.1000.restore", "1 GB, restore"],
+  ["RD.8000.restore", "8 GB, restore"],
   ["RD.100.failover", "100 MB, election"],
   ["RD.1000.failover", "1 GB, election"],
 ];
