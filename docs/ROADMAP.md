@@ -134,18 +134,26 @@ The schedules of faults, of latency and of load come from `@mark1russell7/rigor-
 
 ### S4 · The host, the NIC and the cloud
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** program
 - **Depends on:** S1, HW-1
-- **Started:**
+- **Started:** 2026-12-23
 - **Shipped:**
-- **Links:**
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 VMs with a kernel for each node, the failover of a host, block storage and shared fate. The cloud adds managed load balancers and real zones.
 
 Mark's decision of 2026-10-19: the VM tier runs on the hosted Linux runners of GitHub. Their KVM lets QEMU start one VM for each node. systems is public, thus its CI is free. The tier needs no hardware from Mark. The SR-IOV NIC and a cloud account wait until S4 starts. HW-1 holds that choice.
 
 The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. A hosted runner of GitHub gives `/dev/kvm`: 8 runs of `vm.yml` logged `kvm: yes`, for example run 43821694330. A dispatch treats a runner with no KVM as a void run. The gate of SYS-155 fails on it.
+
+**What the VM tier has (2026-12-23).** The gate of `vm.yml` tests the parts of a host in three more guests (`packages/harness/src/vm-host.ts`). It uses option 0 of [HW-1](#hw-1--the-lab-for-the-nic-and-the-cloud-parts-of-s4), the emulated card.
+
+- **The NIC.** Linux makes a virtual function of the card `igb`. `net_failover` moves the traffic to the virtio NIC when the function goes, and back when it returns.
+- **The block storage and the failover of a host.** Two guests share one store. The power of one host goes off, and the other host mounts its volume and starts its servers.
+- **The shared fate.** Three members of etcd are on two hosts and one store. One fault stops the store, and one fault stops the host of two members.
+
+**What is left.** HW-1 holds the parts that cost money: a real card with its times, faults and firmware, the managed load balancers and the real zones. A switch that learns the new port of a MAC address is also left: the hub of QEMU sends each frame to each port.
 
 ### HW-1 · The lab for the NIC and the cloud parts of S4
 

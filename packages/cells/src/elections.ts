@@ -167,7 +167,7 @@ const TREE: Lease = {
 };
 
 /** This function gives the text of an event in a trace. */
-const textOf = (event: AuthorityEvent): string => {
+const eventText = (event: AuthorityEvent): string => {
   if (event.type === "epoch") return `epoch ${event.epoch} ${event.writer}`;
   return event.type === "grant" ? `grant ${event.child}` : `${event.type} ${event.job} ${event.owner}`;
 };
@@ -200,7 +200,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
     const owner = `${self}#${life}`;
     if (!keeps("disk")) disk = memoryDisk();
     let on = true;
-    const tell = (seq: number, event: AuthorityEvent): void => world.tell({ ev: "kept", at: clock.now(), host: self, seq, what: textOf(event) });
+    const tell = (seq: number, event: AuthorityEvent): void => world.tell({ ev: "kept", at: clock.now(), host: self, seq, what: eventText(event) });
     const elected = openElected({
       tree: TREE,
       lease: "group",
@@ -355,7 +355,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
     stop: () => stopLife?.(),
     up: () => current !== undefined,
     receive: (from: ElectionHost, frame: Frame) => current?.receive(from, frame),
-    log: () => current?.elected.voter.entries(0, current.elected.voter.commit()).map(({ event }) => textOf(event)),
+    log: () => current?.elected.voter.entries(0, current.elected.voter.commit()).map(({ event }) => eventText(event)),
   };
 };
 

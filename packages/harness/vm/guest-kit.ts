@@ -7,8 +7,8 @@ import { MongoClient } from "mongodb";
 import type { VmPresent, VmServer } from "../src/vm-faults.ts";
 
 /**
- * This file has the parts that the programs of a guest share: `faults-guest.ts` for one guest, and `group-guest.ts` for
- * a member of a replicated group. It operates commands, containers, the clients of the servers and the wall clock.
+ * This file has the parts that the programs of a guest share: `faults-guest.ts` for one guest, `group-guest.ts` for a
+ * member of a replicated group, and `host-guest.ts` for the parts of a host. It operates commands, containers, the clients of the servers and the wall clock.
  */
 
 /** The images of the servers, each pinned by its digest. */
@@ -126,6 +126,12 @@ export const etcdAcquire = (base: string, key: string, who: string, ttlMs: numbe
 /** This function starts a container on the network of the guest. */
 export const start = (name: string, image: string, options: readonly string[], args: readonly string[]): string =>
   must("docker", "run", "-d", "--name", name, "--network", "host", ...options, image, ...args);
+
+/**
+ * This function gives the block device of a device of the mapper. The kernel makes this node. The name in `/dev/mapper`
+ * comes from the library of `dmsetup` or from udev, and the guest has no such name.
+ */
+export const mapperNode = (name: string): string => `/dev/dm-${must("dmsetup", "info", "--columns", "--noheadings", "--options", "minor", name)}`;
 
 /** This function removes containers and their volumes. A name with no container is not an error. */
 export const removeBoxes = (names: readonly string[]): void => void run("docker", "rm", "-f", "-v", ...names);

@@ -449,6 +449,7 @@ type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
 type Toxic: build/cell.chunk.d.ts#Toxic
 VM_GUEST_FAULTS: build/index.d.ts#VM_GUEST_FAULTS
+VM_HOST_FAULTS: build/index.d.ts#VM_HOST_FAULTS
 VM_TIER_FAULTS: build/index.d.ts#VM_TIER_FAULTS
 type Verdict: build/index.d.ts#Verdict
 type VmArm: build/index.d.ts#VmArm
@@ -462,12 +463,21 @@ type VmFaultKind: build/index.d.ts#VmFaultKind
 type VmFaults: build/index.d.ts#VmFaults
 type VmFsyncFail: build/index.d.ts#VmFsyncFail
 type VmGuestFaultKind: build/index.d.ts#VmGuestFaultKind
+type VmHost: build/index.d.ts#VmHost
+type VmHostCase: build/index.d.ts#VmHostCase
+type VmHostFaultKind: build/index.d.ts#VmHostFaultKind
 type VmLease: build/index.d.ts#VmLease
 type VmLeaseCase: build/index.d.ts#VmLeaseCase
 type VmLeaseSystem: build/index.d.ts#VmLeaseSystem
 type VmLoss: build/index.d.ts#VmLoss
 type VmLossCase: build/index.d.ts#VmLossCase
+type VmNicPhase: build/index.d.ts#VmNicPhase
+type VmNicPhaseName: build/index.d.ts#VmNicPhaseName
+type VmNicRun: build/index.d.ts#VmNicRun
 type VmPowerOff: build/index.d.ts#VmPowerOff
+type VmServiceSubject: build/index.d.ts#VmServiceSubject
+type VmSharedFault: build/index.d.ts#VmSharedFault
+type VmTakeover: build/index.d.ts#VmTakeover
 type WallStamp: build/index.d.ts#WallStamp
 type WindowCount: build/index.d.ts#WindowCount
 type Writes: build/index.d.ts#Writes
@@ -4554,6 +4564,9 @@ interface TimeFromFault {
 ### build/index.d.ts#VM_GUEST_FAULTS
 export declare const VM_GUEST_FAULTS: Readonly<Record<VmGuestFaultKind, "disk" | "clock">>;
 
+### build/index.d.ts#VM_HOST_FAULTS
+export declare const VM_HOST_FAULTS: Readonly<Record<VmHostFaultKind, "disk" | "process">>;
+
 ### build/index.d.ts#VM_TIER_FAULTS
 export declare const VM_TIER_FAULTS: readonly VmFaultKind[];
 
@@ -4596,6 +4609,7 @@ interface VmArm {
   readonly records: readonly VmCellRecord[];
   readonly faults?: VmFaults | null;
   readonly group?: VmGroup | null;
+  readonly host?: VmHost | null;
 }
 
 ### build/index.d.ts#VmBoot
@@ -4606,7 +4620,7 @@ interface VmBoot {
 }
 
 ### build/index.d.ts#VmCase
-type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase;
+type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase | VmHostCase;
 
 ### build/index.d.ts#VmCellRecord
 interface VmCellRecord {
@@ -4667,6 +4681,21 @@ interface VmFsyncFail {
 ### build/index.d.ts#VmGuestFaultKind
 type VmGuestFaultKind = "disk-lose-unsynced" | "disk-fsync-error" | "clock-step";
 
+### build/index.d.ts#VmHost
+interface VmHost {
+  readonly format: "harness-vm-host/1";
+  readonly error: string | null;
+  readonly nics: readonly VmNicRun[];
+  readonly takeovers: readonly VmTakeover[];
+  readonly shared: readonly VmSharedFault[];
+}
+
+### build/index.d.ts#VmHostCase
+type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+
+### build/index.d.ts#VmHostFaultKind
+type VmHostFaultKind = "disk-slow" | "node-loss";
+
 ### build/index.d.ts#VmLease
 interface VmLease {
   readonly system: VmLeaseSystem;
@@ -4711,10 +4740,53 @@ interface VmLossCase {
   readonly lastAckMaxMs?: number;
 }
 
+### build/index.d.ts#VmNicPhase
+interface VmNicPhase {
+  readonly name: VmNicPhaseName;
+  readonly sent: number;
+  readonly primaryTx: number;
+  readonly standbyTx: number;
+}
+
+### build/index.d.ts#VmNicPhaseName
+type VmNicPhaseName = "primary" | "standby" | "back";
+
+### build/index.d.ts#VmNicRun
+interface VmNicRun {
+  readonly index: number;
+  readonly phases: readonly VmNicPhase[];
+  readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
+  readonly stream: {
+    readonly sent: number;
+    readonly echoed: number;
+    readonly error: string | null;
+  };
+}
+
 ### build/index.d.ts#VmPowerOff
 interface VmPowerOff {
   readonly index: number;
   readonly bootMs: number;
+  readonly losses: readonly VmLoss[];
+}
+
+### build/index.d.ts#VmServiceSubject
+type VmServiceSubject = (typeof VM_SERVICE_SUBJECTS)[number];
+
+### build/index.d.ts#VmSharedFault
+interface VmSharedFault {
+  readonly index: number;
+  readonly kind: "store" | "majority";
+  readonly faultMs: number;
+  readonly stallMs: number;
+  readonly ackedAfter: number;
+  readonly loss: VmLoss;
+}
+
+### build/index.d.ts#VmTakeover
+interface VmTakeover {
+  readonly index: number;
+  readonly outageMs: number;
   readonly losses: readonly VmLoss[];
 }
 

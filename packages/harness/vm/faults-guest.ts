@@ -2,7 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmClockStep, type VmLease, type VmLeaseSystem, type VmSubject } from "../src/vm-faults.ts";
-import { HOST, IMAGES, READY_MS, etcdAcquire, etcdCall, etcdKeys, etcdPut, line, mongoClient, must, offsetMs, pgClient, pull, readAgain, redisClient, removeBoxes, reply, retry, run, setClock, start } from "./guest-kit.ts";
+import { HOST, IMAGES, READY_MS, etcdAcquire, etcdCall, etcdKeys, etcdPut, line, mapperNode, mongoClient, must, offsetMs, pgClient, pull, readAgain, redisClient, removeBoxes, reply, retry, run, setClock, start } from "./guest-kit.ts";
 
 /**
  * This program is the side of `src/vm-faults.ts` in the guest of the VM tier. It operates as root in the guest only:
@@ -149,11 +149,7 @@ const write = async (): Promise<void> => {
 
 const dmsetup = (command: string, ...args: readonly string[]): string => must("dmsetup", command, "--noudevrules", "--noudevsync", DEVICE, ...args);
 
-/**
- * This function gives the block device of the mapper. The kernel makes this node. The name in `/dev/mapper` comes from
- * the library of `dmsetup` or from udev, and the guest has no such name.
- */
-const nodeOf = (): string => `/dev/dm-${must("dmsetup", "info", "--columns", "--noheadings", "--options", "minor", DEVICE)}`;
+const nodeOf = (): string => mapperNode(DEVICE);
 
 /** This function gives the device a new table. The suspend writes the dirty pages of the file system first. */
 const tableOf = (target: string): void => {
