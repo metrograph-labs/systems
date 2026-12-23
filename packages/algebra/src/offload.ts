@@ -39,6 +39,7 @@ export interface FlowOutcome extends FlowPacket {
 }
 
 export interface FlowTableSchedule {
+  /** the path of each packet with its reason, in the sequence of the packets */
   readonly outcomes: readonly FlowOutcome[];
   /** the largest count of entries, with the entries that do not operate yet */
   readonly most: number;
