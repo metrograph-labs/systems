@@ -188,6 +188,60 @@ describe("a band of a driver with more than one socket", () => {
     expect(measure(fin, record)).toMatchObject({ outcome: { kind: "eof" }, elapsed: s(0.0025), void: null, finding: null });
   });
 
+  describe("the FIN of a peer whose error message makes the client close first", () => {
+    const fin = cellOf(
+      { detects: true, timer: "the server ends the connection", errno: "EOF", from: "peer-closed", low: s(0), high: s(1), driver: { socket: "pool" } },
+      { probe: { mode: "idle", keepalive: false, driver: { name: "pg" } }, fault: "fin" },
+    );
+    const mine = (seconds: number, more: object) => ({ mono: at(seconds), netns: 77, cookie: 3, src: POOL, dst: "10.0.1.5:9999", ...more });
+    const state = (seconds: number, old: number, now: number) => mine(seconds, { ev: "state", old, new: now });
+    /** This function gives a run with these records of the client after the close of the target at 0.5 ms. */
+    const raced = (...records: readonly object[]): Run =>
+      run({
+        events: run().events.slice(0, 8),
+        topology: { targetPeer: "10.0.1.5", hops: {} },
+        kernel: [
+          rx(-11.69, POOL, 3),
+          { ev: "state", mono: at(0.0005), netns: 1, cookie: 9, src: "10.0.1.2:5432", dst: "10.0.1.5:51000", old: 1, new: 4 },
+          ...records,
+          { ev: "clock", mono: at(12), lost: 0 },
+        ] as KernelRecord[],
+      });
+    // the order of a recorded run behind Pgpool-II: the FATAL message of 106 bytes, the close of the client, then the FIN of the pooler
+    const message = rx(0.000582, POOL, 3, 106);
+    const closed = state(0.001603, 1, 4);
+
+    it("is an end of file at the arrival of that FIN, with no CLOSE_WAIT", () => {
+      const record = raced(message, closed, state(0.002011, 4, 5), mine(0.002017, { ev: "tw_enter", x: 6 }), state(0.002022, 5, 7));
+      expect(measure(fin, record)).toMatchObject({ outcome: { kind: "eof" }, elapsed: s(0.001517), void: null, finding: null });
+      expect(settled(fin, record)).toBe(true);
+    });
+
+    it("is an end of file when the two FINs cross, at the change to CLOSING", () => {
+      const record = raced(message, closed, state(0.0018, 4, 11), mine(0.0019, { ev: "tw_enter", x: 6 }), state(0.0019, 11, 7));
+      expect(measure(fin, record)).toMatchObject({ outcome: { kind: "eof" }, elapsed: s(0.0013), void: null, finding: null });
+      expect(settled(fin, record)).toBe(true);
+    });
+
+    it.each([
+      ["the client closes with no message of the peer", [closed, state(0.002011, 4, 5), mine(0.002017, { ev: "tw_enter", x: 6 })]],
+      ["the peer sends only an ACK before the close of the client", [rx(0.000582, POOL, 3, 0), closed, state(0.002011, 4, 5), mine(0.002017, { ev: "tw_enter", x: 6 })]],
+      ["the message of the peer comes after the close of the client", [closed, { ...message, mono: at(0.0017) }, mine(0.002017, { ev: "tw_enter", x: 6 })]],
+      ["the FIN of the peer never comes, and the kernel drops the half-closed socket", [message, closed, state(0.002011, 4, 5), mine(0.002017, { ev: "tw_enter", x: 5 }), state(0.002022, 5, 7)]],
+      ["the peer sends its message and closes nothing", [message]],
+    ])("is a finding when %s", (_, records) => {
+      const record = raced(...records);
+      expect(measure(fin, record).finding).toBe("nothing detected it: the server ends the connection never fired");
+      expect(settled(fin, record)).toBe(false);
+    });
+
+    it("is a finding when the harness stops the client at the end of the wait, and the peer answers that close", () => {
+      const late = raced(message, state(11, 1, 4), state(11.0001, 4, 5), mine(11.0002, { ev: "tw_enter", x: 6 }));
+      const record = { ...late, events: [...late.events, { ev: "done", t: at(10.999) }] };
+      expect(measure(fin, record).finding).toBe("nothing detected it: the server ends the connection never fired");
+    });
+  });
+
   it("times the connect of a pooler into a black hole from its SYN, to its own close in SYN_SENT or to the give-up of its kernel", () => {
     const connect = (errno: string, low: number, high: number) =>
       cellOf(
