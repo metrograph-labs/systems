@@ -26,6 +26,9 @@
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 //
+// `electedMetrics` gives the records of the voters and the owners of `@mark1russell7/service/elected` as metrics, and
+// `tracedElected` makes a span for each action.
+//
 // `diagnosisTelemetry` gives the records of the runners of `@mark1russell7/service/diagnosis` as metrics and spans.
 //
 // `fallbackTelemetry` gives the messages of `@mark1russell7/service/fallback` as metrics and spans.
@@ -73,6 +76,8 @@ export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts"
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 export type { DiagnosisTelemetry, DiagnosisTelemetryOptions } from "./diagnosis-telemetry.ts";
 export { DIAGNOSIS_BOUNDS, DIAGNOSIS_PARK_BOUNDS, diagnosisTelemetry } from "./diagnosis-telemetry.ts";
+export type { ElectedMetrics } from "./elected-telemetry.ts";
+export { DECISION_BOUNDS, electedMetrics, tracedElected } from "./elected-telemetry.ts";
 export type { FallbackTelemetry, FallbackTelemetryOptions } from "./fallback-telemetry.ts";
 export { FALLBACK_BOUNDS, fallbackTelemetry } from "./fallback-telemetry.ts";
 export type { GraphTelemetryOptions } from "./graph-runner/telemetry.ts";

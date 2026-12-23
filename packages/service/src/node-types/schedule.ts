@@ -289,19 +289,29 @@ export const scheduleType = (options: ScheduleTypeOptions = {}): NodeType<Schedu
   });
 };
 
+/** What the type of a lease uses of an arbiter. An `Authority` has it, and so has an `Elected` of the entry `/elected`. */
+export interface LeaseArbiter {
+  epoch(): number | undefined;
+  state(): { readonly epoch: number };
+  /** This function starts the process. The answer of an `Authority` tells if the process holds the lease. An elected process has no answer yet. */
+  start(): { readonly ok: true } | { readonly ok: false; readonly refusal: { readonly kind: string } } | undefined;
+  /** This function stops the process of an elected arbiter. An `Authority` has no timer, thus it has no stop. */
+  stop?(): void;
+}
+
 /** The options of the type of a lease. */
-export interface AuthorityLeaseOptions<Config> {
+export interface AuthorityLeaseOptions<Config, Arbiter extends LeaseArbiter = Authority> {
   /** This text is the name of the type. The default is `authority-lease`. */
   readonly type?: string | undefined;
   /** This JSON Schema accepts the config of a node. The default accepts an empty config. */
   readonly config?: JsonSchema | undefined;
-  /** This function opens the process of the arbiter, with `openAuthority` of the entry `/authority`. */
-  open(config: Config, context: NodeContext<Config>): Authority;
+  /** This function opens the process of the arbiter, with `openAuthority` of the entry `/authority` or `openElected` of the entry `/elected`. */
+  open(config: Config, context: NodeContext<Config>): Arbiter;
 }
 
 /** The value of an authority lease node: the lease, and the arbiter for the program that promotes a standby. */
-export interface AuthorityLease extends NodeLease {
-  readonly authority: Authority;
+export interface AuthorityLease<Arbiter extends LeaseArbiter = Authority> extends NodeLease {
+  readonly authority: Arbiter;
 }
 
 /**
@@ -309,8 +319,10 @@ export interface AuthorityLease extends NodeLease {
  * next epoch. A process that the arbiter refuses is a standby: its node is ready, and it does not hold the lease. Each
  * question reads the log of the arbiter, thus a process that lost its epoch knows it before its next round.
  */
-export const authorityLeaseType = <Config = Readonly<Record<string, never>>>(options: AuthorityLeaseOptions<Config>): NodeType<Config, AuthorityLease> =>
-  defineType<Config, AuthorityLease>({
+export const authorityLeaseType = <Config = Readonly<Record<string, never>>, Arbiter extends LeaseArbiter = Authority>(
+  options: AuthorityLeaseOptions<Config, Arbiter>,
+): NodeType<Config, AuthorityLease<Arbiter>> =>
+  defineType<Config, AuthorityLease<Arbiter>>({
     type: options.type ?? "authority-lease",
     role: "policy",
     description: "A lease of an arbiter with epochs. One process holds it.",
@@ -328,6 +340,7 @@ export const authorityLeaseType = <Config = Readonly<Record<string, never>>>(opt
     },
     start: ({ id, value, logger }) => {
       const taken = value.authority.start();
-      if (!taken.ok) logger.log("info", "the process is a standby of its lease", { node: id, refusal: taken.refusal.kind });
+      if (taken?.ok === false) logger.log("info", "the process is a standby of its lease", { node: id, refusal: taken.refusal.kind });
     },
+    stop: ({ value }) => value.authority.stop?.(),
   });

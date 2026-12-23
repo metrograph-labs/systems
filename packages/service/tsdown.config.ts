@@ -43,6 +43,7 @@ export default defineConfig({
     "src/fallback.ts",
     "src/handover.ts",
     "src/authority.ts",
+    "src/elected.ts",
     "src/admission.ts",
     "src/graph.ts",
     "src/graph-runner.ts",

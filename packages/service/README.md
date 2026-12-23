@@ -742,7 +742,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 | `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
 | `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
 
-- **Three kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines.
+- **Four kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines. An `elected` arbiter has three or more voters, and [its own entry](#an-elected-arbiter) operates them.
 - **One check at each depth.** `leaseProblems(tree)` checks each lease with the same rules: the children fit, each amount is whole, each id is unique. The code knows no count of levels.
 - **The default rule.** `defaultArbiter` gives `dedicated` to a top lease over two or more machines, `local` to a machine and `inline` to a lease in a machine. A record can change it.
 - **One writer in each epoch.** `start` and `promote` take the next epoch in the log. The log refuses each write of an older epoch. Thus an old writer that wakes up changes nothing. When the log already has the same event, another process wrote it. The answer is then `stale-epoch`.
@@ -754,9 +754,10 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
   - A box in each state keeps its last grant. The arbiter has no timer, thus call `boxes()` at each interval.
 - **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
 - **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
+- **The claims.** `claim(job, owner)` gives a job to one owner, and `release(job, owner, seq)` ends that claim. A claim for another owner gets the refusal `claimed`.
 - **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
 - **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
-- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines. The kind `elected` (a vote of three or more processes) is planned.
+- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines.
 
 ```ts
 import { grantInbox, memoryLog, openAuthority } from "@mark1russell7/service/authority";
@@ -774,6 +775,44 @@ standby.promote(); // epoch 2: each later write of the primary gets the refusal 
 const holder = grantInbox("host-a");
 if (granted.ok) holder.offer(granted.frame);
 ```
+
+## An elected arbiter
+
+`@mark1russell7/service/elected` operates an arbiter of the kind `elected`. Three or more hosts keep its log together with the Raft algorithm. A majority picks the writer, and an event counts only when a majority has it on its disk. The entry loads no `node:` module and no OpenTelemetry.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
+
+```ts
+import { claimHolder, openElected } from "@mark1russell7/service/elected";
+
+const life = { ttl: 15_000, grace: 5_000 };
+const arbiter = openElected({ tree, lease: "group", process: "host-a", disk, send, claims: life });
+arbiter.start(); // give each message of another voter to arbiter.voter.receive
+
+// the owner of the jobs, on each host. askWriter sends the question to the writer
+const holder = claimHolder({ owner: "host-a#1", ttl: life.ttl, renew: askWriter, stop: (job) => stopJob(job) });
+const asked = performance.now();
+const claimed = await arbiter.claim("job-7", "host-a#1");
+if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
+```
+
+- **The rules of an arbiter stay.** The refusals, the epochs and the grants are the rules of `openAuthority`. Each action gives a promise, because the answer waits for the majority.
+- **An answer with the refusal `open`.** The writer did not learn in time if the event counts. The event can count later, thus read the state before you ask again.
+- **A change of the kind.** Change the record of the lease. The events of the old log are the seed: give them to `memoryDisk` or to your disk. Each voter must have the same seed. The next epoch is one above the last epoch of the seed.
+- **The disk is a port.** `VoterDisk` keeps the vote, the term and the log. Each method returns only when the data stays after a loss of power. A voter that lost its disk must not come back with the same name.
+- **A cut host.** A writer with no answer of a majority stops itself after the option `patience`. A voter that comes back does not stop a writer that operates.
+- **The life of a claim.** An owner renews its claims at the writer. With no renewal for `ttl`, `claimHolder` stops the jobs of the owner. The writer gives them to another owner only after `ttl + grace`.
+- **The clocks.** The elections do not depend on a clock. The claims depend on the speed of the clocks, thus `claimHolder` reads the monotonic clock. A step of a wall clock changes nothing.
+- **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
+- **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
+- **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
+- **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
 
 ## A lease for each request
 

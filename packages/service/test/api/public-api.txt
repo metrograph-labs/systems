@@ -1139,10 +1139,12 @@ type CallContext: build/call-context.d.ts#CallContext
 type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
 type ClientSpan: build/call-context.d.ts#ClientSpan
+DECISION_BOUNDS: build/elected-telemetry.d.ts#DECISION_BOUNDS
 DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
 DIAGNOSIS_PARK_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
 type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
 type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
+type ElectedMetrics: build/elected-telemetry.d.ts#ElectedMetrics
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
 type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
 type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
@@ -1175,6 +1177,7 @@ authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
 currentScope: build/otel.d.ts#currentScope
 diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
+electedMetrics: build/elected-telemetry.d.ts#electedMetrics
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
 graphTelemetry: build/graph-runner/telemetry.d.ts#graphTelemetry
@@ -1189,6 +1192,7 @@ traceOf: build/otel.d.ts#traceOf
 tracedAdmission: build/admission-metrics.d.ts#tracedAdmission
 tracedAuthorityLog: build/authority-metrics.d.ts#tracedAuthorityLog
 tracedCallContext: build/otel.d.ts#tracedCallContext
+tracedElected: build/elected-telemetry.d.ts#tracedElected
 tracedRound: build/otel.d.ts#tracedRound
 verdictTelemetry: build/verdict-telemetry.d.ts#verdictTelemetry
 
@@ -1318,6 +1322,7 @@ ARBITER_KINDS: build/authority.d.ts#ARBITER_KINDS
 AUTHORITY_BOX_MACHINE: build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
 AUTHORITY_HOLDER_MACHINE: build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
 AUTHORITY_MACHINES: build/authority-machines.d.ts#AUTHORITY_MACHINES
+AUTHORITY_VOTER_MACHINE: build/authority-machines.d.ts#AUTHORITY_VOTER_MACHINE
 AUTHORITY_WRITER_MACHINE: build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
 Appended: build/authority.d.ts#Appended
 Arbiter: build/authority.d.ts#Arbiter
@@ -1332,11 +1337,13 @@ AuthorityResult: build/authority.d.ts#AuthorityResult
 AuthorityState: build/authority.d.ts#AuthorityState
 BOX_STATES: build/authority.d.ts#BOX_STATES
 BoxState: build/authority.d.ts#BoxState
+ClaimEvent: build/authority.d.ts#ClaimEvent
 EpochEvent: build/authority.d.ts#EpochEvent
 EpochReason: build/authority.d.ts#EpochReason
 GrantEvent: build/authority.d.ts#GrantEvent
 GrantFrame: build/authority.d.ts#GrantFrame
 GrantInbox: build/authority.d.ts#GrantInbox
+JobClaim: build/authority.d.ts#JobClaim
 Lease: build/authority.d.ts#Lease
 LeaseFinding: build/authority.d.ts#LeaseFinding
 LeaseRule: build/authority.d.ts#LeaseRule
@@ -1360,6 +1367,30 @@ splitterOf: build/authority.d.ts#splitterOf
 totalOf: build/authority.d.ts#totalOf
 walkLeases: build/authority.d.ts#walkLeases
 writerInstance: build/authority.d.ts#writerInstance
+
+## ./elected (build/elected.d.ts): names
+
+type ClaimHolder: build/claim-holder.d.ts#ClaimHolder
+type ClaimHolderOptions: build/claim-holder.d.ts#ClaimHolderOptions
+ClaimLife: build/elected.d.ts#ClaimLife
+Elected: build/elected.d.ts#Elected
+ElectedOptions: build/elected.d.ts#ElectedOptions
+type HolderRecord: build/claim-holder.d.ts#HolderRecord
+type Settled: build/voter.d.ts#Settled
+type StopReason: build/claim-holder.d.ts#StopReason
+VOTER_ROLES: build/voter.d.ts#VOTER_ROLES
+type Voter: build/voter.d.ts#Voter
+type VoterDisk: build/voter.d.ts#VoterDisk
+type VoterEntry: build/voter.d.ts#VoterEntry
+type VoterFrame: build/voter.d.ts#VoterFrame
+type VoterOptions: build/voter.d.ts#VoterOptions
+type VoterPlace: build/voter.d.ts#VoterPlace
+type VoterRecord: build/voter.d.ts#VoterRecord
+type VoterRole: build/voter.d.ts#VoterRole
+claimHolder: build/claim-holder.d.ts#claimHolder
+memoryDisk: build/voter.d.ts#memoryDisk
+openElected: build/elected.d.ts#openElected
+openVoter: build/voter.d.ts#openVoter
 
 ## ./admission (build/admission.d.ts): names
 
@@ -1688,7 +1719,11 @@ export declare const AUTHORITY_MACHINES: {
   readonly writer: Machine;
   readonly holder: Machine;
   readonly box: Machine;
+  readonly voter: Machine;
 };
+
+### build/authority-machines.d.ts#AUTHORITY_VOTER_MACHINE
+export declare const AUTHORITY_VOTER_MACHINE: Machine;
 
 ### build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
 export declare const AUTHORITY_WRITER_MACHINE: Machine;
@@ -1712,7 +1747,7 @@ export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
 export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
 
 ### build/authority.d.ts#ARBITER_KINDS
-export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated"];
+export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated", "elected"];
 
 ### build/authority.d.ts#Appended
 export type Appended<E, P> = {
@@ -1741,6 +1776,9 @@ export type Arbiter = {
   readonly primary: string;
   readonly standby: readonly string[];
   readonly promote: "by-hand";
+} | {
+  readonly kind: "elected";
+  readonly voters: readonly string[];
 };
 
 ### build/authority.d.ts#ArbiterKind
@@ -1761,16 +1799,20 @@ export interface Authority {
   grant(split: string, child: string, size: Resources): AuthorityResult<{
     readonly frame: GrantFrame;
   }>;
+  claim(job: string, owner: string): AuthorityResult<{
+    readonly claim: JobClaim;
+  }>;
+  release(job: string, owner: string, seq?: number): AuthorityResult<object>;
   state(): AuthorityState;
   read(child: string): BoxState | undefined;
   boxes(): ReadonlyMap<string, BoxState>;
 }
 
 ### build/authority.d.ts#AuthorityAction
-export type AuthorityAction = "start" | "promote" | "grant";
+export type AuthorityAction = "start" | "promote" | "grant" | "claim" | "release";
 
 ### build/authority.d.ts#AuthorityEvent
-export type AuthorityEvent = EpochEvent | GrantEvent;
+export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent;
 
 ### build/authority.d.ts#AuthorityLog
 export interface AuthorityLog {
@@ -1817,6 +1859,14 @@ export type AuthorityRecord = {
   readonly split: string;
   readonly child: string;
 } | {
+  readonly kind: "claim" | "release";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly job: string;
+  readonly owner: string;
+} | {
   readonly kind: "refused";
   readonly lease: string;
   readonly arbiter: ArbiterKind;
@@ -1848,6 +1898,7 @@ export interface AuthorityState {
   readonly epoch: number;
   readonly writer: string | undefined;
   readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
+  readonly claims: ReadonlyMap<string, JobClaim>;
   readonly head: number;
 }
 
@@ -1856,6 +1907,18 @@ export declare const BOX_STATES: readonly ["live", "frozen", "silent"];
 
 ### build/authority.d.ts#BoxState
 export type BoxState = (typeof BOX_STATES)[number];
+
+### build/authority.d.ts#ClaimEvent
+export interface ClaimEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "claim" | "release";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly job: string;
+  readonly owner: string;
+}
 
 ### build/authority.d.ts#EpochEvent
 export interface EpochEvent {
@@ -1869,7 +1932,7 @@ export interface EpochEvent {
 }
 
 ### build/authority.d.ts#EpochReason
-export type EpochReason = "start" | "restart" | "promote";
+export type EpochReason = "start" | "restart" | "promote" | "elected";
 
 ### build/authority.d.ts#GrantEvent
 export interface GrantEvent {
@@ -1900,6 +1963,14 @@ export interface GrantInbox {
   current(): GrantFrame | undefined;
 }
 
+### build/authority.d.ts#JobClaim
+export interface JobClaim {
+  readonly job: string;
+  readonly owner: string;
+  readonly epoch: number;
+  readonly seq: number;
+}
+
 ### build/authority.d.ts#Lease
 export interface Lease {
   readonly id: string;
@@ -1918,7 +1989,7 @@ export interface LeaseFinding {
 }
 
 ### build/authority.d.ts#LeaseRule
-export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby";
+export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby" | "voters";
 
 ### build/authority.d.ts#Offered
 export type Offered = "kept" | "stale" | "copy" | "other";
@@ -1958,6 +2029,16 @@ export type Refusal = {
   readonly resource: string;
   readonly used: number;
   readonly size: number;
+} | {
+  readonly kind: "claimed";
+  readonly job: string;
+  readonly owner: string | undefined;
+} | {
+  readonly kind: "renewed";
+  readonly owner: string;
+} | {
+  readonly kind: "open";
+  readonly epoch: number;
 } | {
   readonly kind: "conflict";
   readonly id: string;
@@ -2540,6 +2621,44 @@ export declare const within: <T>(work: WithinWork<T>, ms: number, clock?: Clock)
 
 ### build/channel.d.ts#workerPool
 export declare const workerPool: <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R>, options?: WorkerPoolOptions<T>) => Channel<R>;
+
+### build/claim-holder.d.ts#ClaimHolder
+export interface ClaimHolder {
+  add(job: string, asked: number): boolean;
+  remove(job: string): void;
+  jobs(): readonly string[];
+  close(): void;
+}
+
+### build/claim-holder.d.ts#ClaimHolderOptions
+export interface ClaimHolderOptions {
+  readonly owner: string;
+  readonly ttl: number;
+  readonly every?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly renew: (signal: AbortSignal) => Promise<readonly string[] | undefined>;
+  readonly stop: (job: string, reason: StopReason) => void;
+  readonly record?: ((record: HolderRecord) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/claim-holder.d.ts#HolderRecord
+export type HolderRecord = {
+  readonly kind: "renewal";
+  readonly owner: string;
+  readonly ok: boolean;
+} | {
+  readonly kind: "stop";
+  readonly owner: string;
+  readonly job: string;
+  readonly reason: StopReason;
+};
+
+### build/claim-holder.d.ts#StopReason
+export type StopReason = "silence" | "lost";
+
+### build/claim-holder.d.ts#claimHolder
+export declare const claimHolder: (options: ClaimHolderOptions) => ClaimHolder;
 
 ### build/client/core.d.ts#Attempt
 export type Attempt<T = unknown> = {
@@ -3142,6 +3261,69 @@ export declare const portProblems: (options: PortOptions) => string[];
 
 ### build/diagnosis.d.ts#verdictProblem
 export declare const verdictProblem: (value: unknown) => string | null;
+
+### build/elected-telemetry.d.ts#DECISION_BOUNDS
+export declare const DECISION_BOUNDS: readonly number[];
+
+### build/elected-telemetry.d.ts#ElectedMetrics
+export interface ElectedMetrics {
+  readonly recordVoter: (record: VoterRecord) => void;
+  readonly recordHolder: (record: HolderRecord) => void;
+}
+
+### build/elected-telemetry.d.ts#electedMetrics
+export declare const electedMetrics: (meter?: Meter) => ElectedMetrics;
+
+### build/elected-telemetry.d.ts#tracedElected
+export declare const tracedElected: (elected: Elected, options?: {
+  readonly tracer?: Tracer | undefined;
+}) => Elected;
+
+### build/elected.d.ts#ClaimLife
+export interface ClaimLife {
+  readonly ttl: number;
+  readonly grace: number;
+}
+
+### build/elected.d.ts#Elected
+export interface Elected {
+  readonly lease: string;
+  readonly process: string;
+  readonly arbiter: Arbiter;
+  readonly voter: Voter<AuthorityEvent>;
+  start(): undefined;
+  stop(): void;
+  epoch(): number | undefined;
+  state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
+  grant(split: string, child: string, size: Resources): Promise<AuthorityResult<{
+    readonly frame: GrantFrame;
+  }>>;
+  claim(job: string, owner: string): Promise<AuthorityResult<{
+    readonly claim: JobClaim;
+  }>>;
+  release(job: string, owner: string, seq?: number): Promise<AuthorityResult<object>>;
+  renew(owner: string): Promise<readonly JobClaim[] | undefined>;
+  expired(): readonly string[];
+  takeBack(owner: string): Promise<AuthorityResult<{
+    readonly jobs: readonly string[];
+  }>>;
+}
+
+### build/elected.d.ts#ElectedOptions
+export interface ElectedOptions extends Omit<AuthorityOptions, "log" | "instance" | "clock">, Pick<VoterOptions<AuthorityEvent>, "heartbeat" | "patience" | "random"> {
+  readonly disk: VoterDisk<AuthorityEvent>;
+  readonly send: (to: string, frame: VoterFrame<AuthorityEvent>) => void;
+  readonly claims: ClaimLife;
+  readonly wait?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly onEpoch?: ((epoch: number | undefined) => void) | undefined;
+  readonly recordVoter?: VoterOptions<AuthorityEvent>["record"];
+}
+
+### build/elected.d.ts#openElected
+export declare const openElected: (options: ElectedOptions) => Elected;
 
 ### build/events.d.ts#LifecycleEvent
 export interface LifecycleEvent {
@@ -6870,15 +7052,15 @@ export declare const httpRouteType: () => NodeType<HttpRouteConfig, HttpRoute, H
 export declare const httpServerType: (options?: HttpServerTypeOptions) => NodeType<HttpServerConfig, HttpHost, Readonly<Record<never, SlotSpec>>>;
 
 ### build/node-types/schedule.d.ts#AuthorityLease
-export interface AuthorityLease extends NodeLease {
-  readonly authority: Authority;
+export interface AuthorityLease<Arbiter extends LeaseArbiter = Authority> extends NodeLease {
+  readonly authority: Arbiter;
 }
 
 ### build/node-types/schedule.d.ts#AuthorityLeaseOptions
-export interface AuthorityLeaseOptions<Config> {
+export interface AuthorityLeaseOptions<Config, Arbiter extends LeaseArbiter = Authority> {
   readonly type?: string | undefined;
   readonly config?: JsonSchema | undefined;
-  open(config: Config, context: NodeContext<Config>): Authority;
+  open(config: Config, context: NodeContext<Config>): Arbiter;
 }
 
 ### build/node-types/schedule.d.ts#NodeLease
@@ -6928,7 +7110,7 @@ export interface ScheduleTypeOptions {
 }
 
 ### build/node-types/schedule.d.ts#authorityLeaseType
-export declare const authorityLeaseType: <Config = Readonly<Record<string, never>>>(options: AuthorityLeaseOptions<Config>) => NodeType<Config, AuthorityLease>;
+export declare const authorityLeaseType: <Config = Readonly<Record<string, never>>, Arbiter extends LeaseArbiter = Authority>(options: AuthorityLeaseOptions<Config, Arbiter>) => NodeType<Config, AuthorityLease<Arbiter>>;
 
 ### build/node-types/schedule.d.ts#scheduleType
 export declare const scheduleType: (options?: ScheduleTypeOptions) => NodeType<ScheduleConfig, ScheduleHandle, ScheduleSlots, ScheduleEvent>;
@@ -8260,6 +8442,128 @@ export interface VerdictTelemetryOptions {
 
 ### build/verdict-telemetry.d.ts#verdictTelemetry
 export declare const verdictTelemetry: (options?: VerdictTelemetryOptions) => VerdictTelemetry;
+
+### build/voter.d.ts#Settled
+export type Settled = "kept" | "lost" | "open";
+
+### build/voter.d.ts#VOTER_ROLES
+export declare const VOTER_ROLES: readonly ["follower", "asking", "candidate", "leader"];
+
+### build/voter.d.ts#Voter
+export interface Voter<E> {
+  readonly process: string;
+  start(): void;
+  stop(): void;
+  receive(frame: VoterFrame<E>): void;
+  role(): VoterRole;
+  term(): number;
+  leader(): string | undefined;
+  leads(): boolean;
+  head(): number;
+  commit(): number;
+  entries(after?: number, to?: number): readonly VoterEntry<E>[];
+  propose(event: E): VoterPlace | undefined;
+  settled(place: VoterPlace, ms: number): Promise<Settled>;
+  confirm(ms: number): Promise<boolean>;
+}
+
+### build/voter.d.ts#VoterDisk
+export interface VoterDisk<E> {
+  load(): {
+    readonly term: number;
+    readonly vote: string | undefined;
+    readonly entries: readonly VoterEntry<E>[];
+  };
+  vote(term: number, vote: string | undefined): void;
+  write(after: number, entries: readonly VoterEntry<E>[]): void;
+}
+
+### build/voter.d.ts#VoterEntry
+export interface VoterEntry<E> {
+  readonly term: number;
+  readonly event: E;
+}
+
+### build/voter.d.ts#VoterFrame
+export type VoterFrame<E> = (FrameBase & {
+  readonly kind: "ask";
+  readonly pre: boolean;
+  readonly index: number;
+  readonly last: number;
+}) | (FrameBase & {
+  readonly kind: "vote";
+  readonly pre: boolean;
+  readonly granted: boolean;
+}) | (FrameBase & {
+  readonly kind: "append";
+  readonly index: number;
+  readonly last: number;
+  readonly entries: readonly VoterEntry<E>[];
+  readonly commit: number;
+  readonly round: number;
+  readonly sent: number;
+}) | (FrameBase & {
+  readonly kind: "kept";
+  readonly ok: boolean;
+  readonly index: number;
+  readonly round: number;
+  readonly sent: number;
+});
+
+### build/voter.d.ts#VoterOptions
+export interface VoterOptions<E> {
+  readonly group: string;
+  readonly process: string;
+  readonly voters: readonly string[];
+  readonly disk: VoterDisk<E>;
+  readonly send: (to: string, frame: VoterFrame<E>) => void;
+  readonly heartbeat?: number | undefined;
+  readonly patience?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly random?: (() => number) | undefined;
+  readonly onRole?: ((role: VoterRole) => void) | undefined;
+  readonly onCommit?: ((commit: number) => void) | undefined;
+  readonly record?: ((record: VoterRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/voter.d.ts#VoterPlace
+export interface VoterPlace {
+  readonly index: number;
+  readonly term: number;
+}
+
+### build/voter.d.ts#VoterRecord
+export type VoterRecord = {
+  readonly kind: "role";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly from: VoterRole;
+  readonly to: VoterRole;
+} | {
+  readonly kind: "settled";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly outcome: Settled;
+  readonly ms: number;
+} | {
+  readonly kind: "dropped";
+  readonly group: string;
+  readonly process: string;
+  readonly why: "group" | "seed" | "stranger";
+};
+
+### build/voter.d.ts#VoterRole
+export type VoterRole = (typeof VOTER_ROLES)[number];
+
+### build/voter.d.ts#memoryDisk
+export declare const memoryDisk: <E>(seed?: readonly E[]) => VoterDisk<E>;
+
+### build/voter.d.ts#openVoter
+export declare const openVoter: <E>(options: VoterOptions<E>) => Voter<E>;
 
 ### build/watchdog.d.ts#Watchdog
 export interface Watchdog {

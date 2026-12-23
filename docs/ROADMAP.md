@@ -5560,9 +5560,8 @@ The test:
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
 
-The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. What is left:
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)). What is left:
 
-- The kind `elected`.
 - The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
 - The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
@@ -5642,18 +5641,33 @@ The procedures `lab.claims.sweep`, `lab.claims.trace` and `lab.claims.check` ope
 
 ### SYS-171 · The kind `elected` (Raft) of `/authority` and its labs
 
-- **Status:** blocked
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-166, SYS-170, SYS-84
-- **Started:**
+- **Started:** 2026-12-23
 - **Shipped:**
-- **Links:**
-
-An election needs three voters on three hosts. The third host is not ready, thus this item is blocked.
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A majority picks the leader, and an event counts only when a majority has it. The record of the group changes its kind, and the log and the events stay. A host that cannot renew the claim of a job stops that job itself. This rule depends on clocks (SYS-84).
 
 The test: the labs remove the leader, cut the link and step the clocks. No epoch has two leaders, and no decision is lost.
+
+The code is the entry `/elected` of the service package: `voter.ts` (the voters), `elected.ts` (the arbiter) and `claim-holder.ts` (the owner of the jobs). `packages/cells/src/elections.ts` is the lab. It operates three hosts on a virtual clock with that code, and a test breaks one rule at a time:
+
+- **`disk`:** a voter keeps its log and its vote on its disk.
+- **`majority`:** an event counts only when a majority has it.
+- **`newest`:** a voter gives no vote to a host with an older log.
+- **`stop`:** a host that cannot renew the claim of a job stops that job.
+- **`clock`:** a host counts the life of a claim on its monotonic clock.
+- **`release`:** a release names its claim, and the host does not claim the job again before the answer.
+
+The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
+
+The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
+
+- The group on three real hosts. The third host is not ready.
+- A disk of a voter on `@mark1russell7/sqlite`, and snapshots of a long log.
+- A change of the voters while they operate.
 
 ## The service as a graph
 

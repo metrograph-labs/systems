@@ -58,6 +58,7 @@
     "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
+    "./elected": "./src/elected.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
     "./graph-runner": "./src/graph-runner.ts",
@@ -283,6 +284,10 @@
       "./authority": {
         "types": "./build/authority.d.ts",
         "default": "./build/authority.js"
+      },
+      "./elected": {
+        "types": "./build/elected.d.ts",
+        "default": "./build/elected.js"
       },
       "./admission": {
         "types": "./build/admission.d.ts",

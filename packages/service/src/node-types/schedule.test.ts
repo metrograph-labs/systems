@@ -6,6 +6,9 @@ import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-ho
 import { afterEach, describe, expect, it } from "vitest";
 import type { AuthorityLog, Lease } from "../authority.ts";
 import { memoryLog, openAuthority } from "../authority.ts";
+import type { Elected } from "../elected.ts";
+import { memoryDisk, openElected } from "../elected.ts";
+import { NAMES, netOf } from "../elected-fixture.ts";
 import { GRAPH_FORMAT } from "../graph.ts";
 import type { NodeType, RunGraphOptions, RunnableGraph } from "../graph-runner.ts";
 import { checkGraph, defineType, runGraph, typeRegistry } from "../graph-runner.ts";
@@ -279,6 +282,52 @@ describe("a schedule with a lease (SYS-177)", () => {
     expect(b.rounds.length).toBeGreaterThan(3);
     expect(b.rounds.every(({ epoch }) => epoch === 2)).toBe(true);
     expect((a.run.value("turn") as AuthorityLease).held()).toBeNull();
+  });
+
+  it("moves the rounds to another replica with an elected arbiter, and no person promotes it", async () => {
+    const net = netOf();
+    const { clock } = net;
+    const hosts = {} as Record<string, Elected>;
+    const tree: Lease = { ...TREE, arbiter: { kind: "elected", voters: NAMES } };
+    const made = await Promise.all(
+      NAMES.map((name, index) =>
+        rig(graphOf({ period: s(1), from: "start" }, [{ id: "turn", type: "authority-lease" }], { lease: "turn" }), undefined, {
+          clock,
+          types: [
+            authorityLeaseType({
+              open: () =>
+                (hosts[name] = openElected({
+                  tree,
+                  lease: "nightly",
+                  process: name,
+                  disk: memoryDisk(),
+                  send: net.send(name, (to) => hosts[to]?.voter),
+                  claims: { ttl: 4000, grace: 1000 },
+                  clock,
+                  wall: { now: () => EPOCH },
+                  random: () => index / 4,
+                })),
+            }) as unknown as NodeType,
+          ],
+        }),
+      ),
+    );
+    await made[0]!.pass(6000);
+    const epochs = () => made.map(({ rounds }) => [...new Set(rounds.map(({ epoch }) => epoch))]);
+    // the first process has the shortest wait, thus it wins
+    expect(epochs()).toEqual([[1], [], []]);
+    net.apart.add("a");
+    await made[0]!.pass(6000);
+    expect(epochs()).toEqual([[1], [2], []]);
+    net.apart.clear();
+    const before = made[0]!.rounds.length;
+    await made[0]!.pass(3000);
+    expect(made[0]!.rounds).toHaveLength(before);
+    // the stop of the graph stops the voter, thus the others take the next epoch
+    void made[1]!.run.stop();
+    await made[0]!.pass(6000);
+    expect(hosts["b"]!.voter.role()).toBe("follower");
+    expect(hosts["a"]!.epoch() ?? hosts["c"]!.epoch()).toBe(3);
   });
 
   it("starts no round when the log of the lease cannot answer", async () => {
