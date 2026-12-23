@@ -1,5 +1,12 @@
 # @mark1russell7/harness
 
+## 0.16.39
+
+### Patch Changes
+
+- 5382d53: A topology is a graph: `networkOfTopology`, its law and its lab in the harness, and the terms of route convergence in the algebra.
+- 5382d53: The VM tier tests the parts of a host in three more guests: the virtual function of a NIC, a store that two hosts share, and the failover of a host. `VM_HOST_FAULTS` names the new faults of the gate, `VmHostCase` is the type of its new cases, and `VmHost` is the record of the parts.
+
 ## 0.16.38
 
 ### Patch Changes

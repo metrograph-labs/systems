@@ -1,5 +1,13 @@
 # @mark1russell7/machines
 
+## 0.4.14
+
+### Patch Changes
+
+- 97f9e0f: `DHCP_CLIENT` (`dhcp-client`) is one DHCPv4 client of RFC 2131 and its lease: the renewal at T1, the request to each server at T2, the end of the lease, and the wait before each retransmission. A new document is a feature, thus the version is a PATCH before 1.0.0.
+- Updated dependencies [5382d53]
+  - @mark1russell7/algebra@0.9.21
+
 ## 0.4.13
 
 ### Patch Changes
