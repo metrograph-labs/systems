@@ -174,40 +174,6 @@ jobs:
           path: packages/harness/coverage/coverage-final.json
           if-no-files-found: error
           retention-days: 30
-      # TEMPORARY, for the proof on this pull request: the lab test of Pgpool-II 20 times, with no retry
-      - name: Twenty runs of the lab test of Pgpool-II
-        if: ${{ !cancelled() }}
-        env:
-          HARNESS_LAB: "1"
-          HARNESS_LAB_OUT: ${{ runner.temp }}/lab-records/twenty
-        run: |
-          passed=0
-          for run in $(seq 1 20); do
-            if pnpm --filter @mark1russell7/harness exec vitest run src/lab.test.ts -t "through Pgpool-II" --retry=0 > /tmp/twenty.log 2>&1; then
-              passed=$((passed + 1))
-            else
-              echo "::group::run $run failed"; tail -n 80 /tmp/twenty.log; echo "::endgroup::"
-            fi
-            grep -E "Tests " /tmp/twenty.log || true
-          done
-          node --input-type=module -e '
-            import { readdirSync, readFileSync } from "node:fs";
-            const dir = process.env.HARNESS_LAB_OUT;
-            let first = 0;
-            for (const file of readdirSync(dir)) {
-              for (const run of JSON.parse(readFileSync(dir + "/" + file, "utf8")).runs) {
-                const ready = run.events.find((event) => event.ev === "ready").t;
-                const local = run.events.find((event) => event.ev === "connected").local;
-                const cookie = run.kernel.find((record) => record.netns === run.netns && record.src === local).cookie;
-                const left = run.kernel.find((record) => record.netns === run.netns && record.cookie === cookie && record.ev === "state" && record.old === 1 && record.mono > ready);
-                console.log(file, left === undefined ? "no close" : left.new === 4 ? "the client closed first" : "the FIN of Pgpool-II came first");
-                if (left?.new === 4) first += 1;
-              }
-            }
-            console.log("the client closed first in " + first + " runs");
-          '
-          echo "$passed of 20 runs passed with no retry"
-          [ "$passed" -eq 20 ]
       # a retry can hide a failed attempt, thus the records go up for a green run too
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
