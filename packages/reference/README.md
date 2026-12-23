@@ -42,6 +42,12 @@ that stops one of them gets `CONFLICT`, because it waits for its own call.
 `callTelemetry()` of `src/call-telemetry.ts` is an interceptor for `hostPolicy`. It gives each call one server span and one
 point of the histogram `rpc.server.call.duration`.
 
+## The procedures of a rollout
+
+`rolloutProcedures()` of `src/rollout-procedures.ts` gives `service.rollout.check` and `service.rollout.state`. The first gives the
+problems of a plan of `@mark1russell7/service/rollout`. The second gives the version of each cell and the next step, from the plan and its events. The
+two start nothing. The program that has the credentials of the cells does the rollout with `runRollout`.
+
 ## The settings
 
 `src/main.ts` reads these variables of the environment:

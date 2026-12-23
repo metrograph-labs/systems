@@ -1180,6 +1180,7 @@ fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
 graphTelemetry: build/graph-runner/telemetry.d.ts#graphTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
+rolloutTelemetry: build/rollout-telemetry.d.ts#rolloutTelemetry
 runScope: build/otel.d.ts#runScope
 runnerInstruments: build/runner-metrics.d.ts#runnerInstruments
 scopeHeaders: build/otel.d.ts#scopeHeaders
@@ -1555,6 +1556,24 @@ Trial: build/canary.d.ts#Trial
 canary: build/canary.d.ts#canary
 canaryProblems: build/canary.d.ts#canaryProblems
 runCanary: build/canary.d.ts#runCanary
+
+## ./rollout (build/rollout.d.ts): names
+
+ROLLOUT_FORMAT: build/rollout.d.ts#ROLLOUT_FORMAT
+ROLLOUT_UNDOS: build/rollout.d.ts#ROLLOUT_UNDOS
+RolloutEnd: build/rollout.d.ts#RolloutEnd
+RolloutEvent: build/rollout.d.ts#RolloutEvent
+RolloutGate: build/rollout.d.ts#RolloutGate
+RolloutOptions: build/rollout.d.ts#RolloutOptions
+RolloutPlan: build/rollout.d.ts#RolloutPlan
+RolloutResult: build/rollout.d.ts#RolloutResult
+RolloutState: build/rollout.d.ts#RolloutState
+RolloutStep: build/rollout.d.ts#RolloutStep
+RolloutTelemetry: build/rollout.d.ts#RolloutTelemetry
+RolloutUndo: build/rollout.d.ts#RolloutUndo
+rolloutProblems: build/rollout.d.ts#rolloutProblems
+rolloutState: build/rollout.d.ts#rolloutState
+runRollout: build/rollout.d.ts#runRollout
 
 ## Declarations
 
@@ -7769,6 +7788,111 @@ export declare const retry: <T>(run: (attempt: number) => Promise<T>, options: R
 
 ### build/retrier.d.ts#retryAfterDelay
 export declare const retryAfterDelay: (header: string | null | undefined, now: number) => number | null;
+
+### build/rollout-telemetry.d.ts#rolloutTelemetry
+export declare const rolloutTelemetry: (options?: VerdictTelemetryOptions) => RolloutTelemetry;
+
+### build/rollout.d.ts#ROLLOUT_FORMAT
+export declare const ROLLOUT_FORMAT = "mark1russell7.rollout/1";
+
+### build/rollout.d.ts#ROLLOUT_UNDOS
+export declare const ROLLOUT_UNDOS: readonly RolloutUndo[];
+
+### build/rollout.d.ts#RolloutEnd
+export type RolloutEnd = "done" | "refused" | "stuck";
+
+### build/rollout.d.ts#RolloutEvent
+export type RolloutEvent = {
+  readonly ev: "deploy";
+  readonly cell: string;
+  readonly version: string;
+  readonly outcome: "ok" | "failed";
+  readonly error: string | null;
+} | {
+  readonly ev: "gate";
+  readonly cell: string;
+  readonly verdict: CanaryVerdict;
+};
+
+### build/rollout.d.ts#RolloutGate
+export interface RolloutGate extends Omit<CanarySpec, "name"> {
+  readonly every: Quantity;
+  readonly timeout: Quantity;
+}
+
+### build/rollout.d.ts#RolloutOptions
+export interface RolloutOptions {
+  readonly deploy: (cell: string, version: string, signal: AbortSignal) => Promise<void>;
+  readonly trial: (cell: string, signal: AbortSignal) => Outcome | void | Promise<Outcome | void>;
+  readonly record?: ((event: RolloutEvent) => void | Promise<void>) | undefined;
+  readonly history?: readonly RolloutEvent[] | undefined;
+  readonly clock?: Clock | undefined;
+  readonly signal?: AbortSignal | undefined;
+  readonly telemetry?: RolloutTelemetry | undefined;
+  readonly onVerdict?: CanaryOptions["onVerdict"];
+}
+
+### build/rollout.d.ts#RolloutPlan
+export interface RolloutPlan {
+  readonly format: typeof ROLLOUT_FORMAT;
+  readonly name: string;
+  readonly from: string;
+  readonly to: string;
+  readonly cells: readonly string[];
+  readonly deploy: Quantity;
+  readonly gate: RolloutGate;
+  readonly undo: RolloutUndo;
+}
+
+### build/rollout.d.ts#RolloutResult
+export interface RolloutResult extends Omit<RolloutState, "next"> {
+  readonly outcome: RolloutEnd | "stopped";
+  readonly cell: string | null;
+  readonly reason: string | null;
+  readonly events: readonly RolloutEvent[];
+}
+
+### build/rollout.d.ts#RolloutState
+export interface RolloutState {
+  readonly versions: Readonly<Record<string, string | null>>;
+  readonly next: RolloutStep;
+}
+
+### build/rollout.d.ts#RolloutStep
+export type RolloutStep = {
+  readonly do: "deploy";
+  readonly cell: string;
+  readonly version: string;
+} | {
+  readonly do: "gate";
+  readonly cell: string;
+  readonly baseline: string | null;
+} | {
+  readonly do: "end";
+  readonly outcome: RolloutEnd;
+  readonly cell: string | null;
+  readonly reason: string | null;
+};
+
+### build/rollout.d.ts#RolloutTelemetry
+export interface RolloutTelemetry {
+  rollout(plan: RolloutPlan, run: () => Promise<RolloutResult>): Promise<RolloutResult>;
+  step(plan: RolloutPlan, step: Exclude<RolloutStep, {
+    readonly do: "end";
+  }>, run: () => Promise<RolloutEvent | null>): Promise<RolloutEvent | null>;
+}
+
+### build/rollout.d.ts#RolloutUndo
+export type RolloutUndo = "none" | "cell" | "all";
+
+### build/rollout.d.ts#rolloutProblems
+export declare const rolloutProblems: (plan: RolloutPlan) => string[];
+
+### build/rollout.d.ts#rolloutState
+export declare const rolloutState: (plan: RolloutPlan, events: readonly RolloutEvent[]) => RolloutState;
+
+### build/rollout.d.ts#runRollout
+export declare const runRollout: (plan: RolloutPlan, options: RolloutOptions) => Promise<RolloutResult>;
 
 ### build/routes.d.ts#OperationOf
 export type OperationOf = (request: RouteRequest) => string;

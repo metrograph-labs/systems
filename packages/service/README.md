@@ -880,6 +880,37 @@ if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
 
 `verdictTelemetry()` of the entry `/otel` gives the decisions and the answers as metrics, log entries and spans. The metrics are `service.removal.decisions`, `service.removal.removed`, `service.canary.answers` and `service.canary.duration`.
 
+## The rollout from cell to cell
+
+`@mark1russell7/service/rollout` puts a new version on one cell first. The canary is the gate of the cell, and the next cell gets the version only after `ok`. A cell is a group that fails alone, for example one host.
+
+```ts
+import { ROLLOUT_FORMAT, runRollout } from "@mark1russell7/service/rollout";
+import { rolloutTelemetry } from "@mark1russell7/service/otel";
+
+const result = await runRollout(
+  {
+    format: ROLLOUT_FORMAT,
+    name: "relay",
+    from: "1.4.0",
+    to: "1.5.0",
+    cells: ["cell-a", "cell-b"],
+    deploy: { value: 2, unit: "min" },
+    gate: { trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required", every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+    undo: "all",
+  },
+  { deploy: installOn, trial: workOn, record: (event) => log.append(event), history: log.events, telemetry: rolloutTelemetry() },
+);
+```
+
+- **The baseline** of a cell is the next cell, which has the old version. The last cell has no such cell, thus its canary decides alone.
+- **After another answer than `ok`**, no more cell gets the version. `undo` tells which cells get the old version back: `none`, `cell` or `all`.
+- **The plan and the events are data.** `rolloutState(plan, events)` gives the version of each cell and the next step. Thus a rollout goes on after a restart of its program: give the events as `history`.
+- **A deploy can occur two times.** A program that stops in a deploy has no event of it, and the next start repeats it. Make `deploy` idempotent.
+- **One program does a rollout.** A program with replicas takes a lease first.
+
+The outcome is `done`, `refused`, `stuck` (an undo failed) or `stopped` (the owner stopped it). `rolloutTelemetry()` of the entry `/otel` gives a span for the rollout with a child for each step. Its metrics are `service.rollout.steps` and `service.rollout.answers`.
+
 ## The channels
 
 `@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock, `@mark1russell7/collections` and the types of its metrics: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.

@@ -64,6 +64,7 @@
     "./node-types": "./src/node-types.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
+    "./rollout": "./src/rollout.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -306,6 +307,10 @@
       "./canary": {
         "types": "./build/canary.d.ts",
         "default": "./build/canary.js"
+      },
+      "./rollout": {
+        "types": "./build/rollout.d.ts",
+        "default": "./build/rollout.js"
       },
       "./package.json": "./package.json"
     }

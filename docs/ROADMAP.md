@@ -5581,16 +5581,18 @@ The test: one check from one place fails, and the service stays.
 
 ### SYS-168 · A new version of a daemon goes to one cell first, with the canary as its gate
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-167
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A new version goes to one cell first. The canary of SYS-167 is its gate. Then the version goes to the next cell. The rollout plan is data.
 
 The test: a fixture with a failed canary. The second cell keeps the old version.
+
+The code is `packages/service/src/rollout.ts`, the entry `/rollout`. The deploy of each daemon is a function of its program.
 
 ### SYS-169 · Lab: the memory sum under lost, doubled and late messages
 

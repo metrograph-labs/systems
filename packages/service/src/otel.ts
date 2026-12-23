@@ -79,6 +79,7 @@ export type { GraphTelemetryOptions } from "./graph-runner/telemetry.ts";
 export { graphTelemetry, NODE_STEP_BOUNDS } from "./graph-runner/telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
 export { verdictTelemetry } from "./verdict-telemetry.ts";
+export { rolloutTelemetry } from "./rollout-telemetry.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {

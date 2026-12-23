@@ -8,4 +8,6 @@ Node types for a service graph: the entry `/graph-runner` has `defineType`, `typ
 
 The RabbitMQ client has `consume`, a push consumer with a prefetch, a pause and one settle for each message. The node type `rabbitmq-consumer` starts a handler for each message, and it pauses while its node is not ready. A publish carries the trace of its caller in the headers of the message.
 
+The new entry `/rollout` puts a new version on one cell first, with the canary as the gate of each cell. The plan and the events are data, and `rolloutTelemetry` of the entry `/otel` gives a span to each step.
+
 The loop core has the overlap `queue`, the field `missed`, the field `calendar` and the option `gate`. The new entry `/schedule` gives a calendar from a cron expression in a time zone. `authorityLeaseType` makes a lease from an arbiter, thus only one replica starts the rounds of a schedule.

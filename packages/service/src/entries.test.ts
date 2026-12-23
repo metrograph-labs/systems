@@ -22,6 +22,7 @@ import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
 import * as browserEntry from "./browser.ts";
 import * as canaryEntry from "./canary.ts";
+import * as rolloutEntry from "./rollout.ts";
 import * as diagnosisEntry from "./diagnosis.ts";
 import * as fallbackEntry from "./fallback.ts";
 import * as loopEntry from "./loop.ts";
@@ -658,7 +659,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -686,6 +687,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "graphTelemetry",
       "loopErrorType",
       "loopMetrics",
+      "rolloutTelemetry",
       "runScope",
       "runnerInstruments",
       "scopeHeaders",
@@ -883,12 +885,14 @@ describe("the removal entry and the canary entry: a client in a browser can impo
     expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
     expect(reach("canary.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
     expect(reachAll("removal.ts")).toEqual([]);
+    expect(reachAll("rollout.ts")).toEqual([]);
   });
 
   it("give the guard and the canary, and the root gives none of them", () => {
     expect(Object.keys(removalEntry).sort()).toEqual(["REMOVAL_MACHINE", "removalGuard"]);
     expect(Object.keys(canaryEntry).sort()).toEqual(["CANARY_MACHINE", "canary", "canaryProblems", "runCanary"]);
-    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry)]) expect(root, name).not.toHaveProperty(name);
+    expect(Object.keys(rolloutEntry).sort()).toEqual(["ROLLOUT_FORMAT", "ROLLOUT_UNDOS", "rolloutProblems", "rolloutState", "runRollout"]);
+    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry), ...Object.keys(rolloutEntry)]) expect(root, name).not.toHaveProperty(name);
   });
 
   it("are in the manifest, for the source and for npm", () => {
@@ -896,7 +900,7 @@ describe("the removal entry and the canary entry: a client in a browser can impo
       exports: Record<string, string>;
       publishConfig: { exports: Record<string, { types: string; default: string }> };
     };
-    for (const entry of ["removal", "canary"]) {
+    for (const entry of ["removal", "canary", "rollout"]) {
       expect(manifest.exports[`./${entry}`]).toBe(`./src/${entry}.ts`);
       expect(manifest.publishConfig.exports[`./${entry}`]).toEqual({ types: `./build/${entry}.d.ts`, default: `./build/${entry}.js` });
     }

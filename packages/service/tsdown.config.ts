@@ -49,6 +49,7 @@ export default defineConfig({
     "src/node-types.ts",
     "src/removal.ts",
     "src/canary.ts",
+    "src/rollout.ts",
   ],
   // Each module of src/ is a file of build/. A bundle of a caller then drops each module that it
   // does not import. A shared chunk joins modules into one file, and the bundle keeps all of it.
