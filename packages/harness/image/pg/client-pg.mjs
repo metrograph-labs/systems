@@ -130,7 +130,7 @@ setTimeout(() => {
 /** This function sends query n through the pool, with the text of n. Its stamp is before the call. It gives null for a reply, or the error. */
 const operate = async (n, text = query) => {
   const at = now();
-  const reply = pool.query(text.replaceAll("$n", String(n)));
+  const reply = pool.query(text.replaceAll("$n", () => String(n)));
   // a band of a cell that starts into a fault counts from the start of the first connect
   if (n === 1) emit("connecting", { at: `${host}:${port}` }, at);
   emit("sent", { n }, at);

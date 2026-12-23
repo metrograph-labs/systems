@@ -154,7 +154,7 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
       const pattern = new RegExp(`${START}${escape(from ?? name)}`, "g");
       sources.forEach((path, at) => {
         const text = texts[at] ?? "";
-        const moved = text.replace(pattern, name);
+        const moved = text.replace(pattern, () => name);
         if (moved === text) return;
         writeFileSync(path, moved);
         files.push(relative(site, path).replaceAll("\\", "/"));
@@ -169,7 +169,7 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
           if (page === undefined && days?.startsWith("<")) page = at;
           else if (old === undefined) return;
           else if (page === undefined && days !== undefined && days.split(/, | and /).at(-1) === old) {
-            lines[index] = line.replace(`, from ${days}.`, `, from ${copy.date}.`);
+            lines[index] = line.replace(`, from ${days}.`, () => `, from ${copy.date}.`);
             page = at;
           } else if (line.includes(old)) review.push(`${at}:${index + 1}: ${line.trim()}`);
         });

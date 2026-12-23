@@ -51,6 +51,7 @@ jobs:
             packages/harness/src/disk.test.ts
             packages/harness/src/disk-subject/**
             packages/harness/image/lazyfs/**
+            pnpm-lock.yaml
 
   disk:
     needs: changes

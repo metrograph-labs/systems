@@ -79,23 +79,11 @@
         "baseline": 0,
         "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts, and the start script of an image writes its log to stderr. A baseline of 0 holds it."
       },
-      "telemetry-tested": {
-        "known": [
-          "@systems/reference telemetry-tests"
-        ],
-        "reason": "This server package has no test of its spans, metrics and log records. Remove the entry together with the change that adds the test."
-      },
       "service-otel": {
         "known": [
           "@systems/reference server-telemetry"
         ],
         "reason": "This server package has no telemetry. Remove the entry together with the change that adds it."
-      },
-      "context-gated": {
-        "known": [
-          "@systems/reference server-context-gate"
-        ],
-        "reason": "This server package has no propagation gate. Remove the entry together with the change that adds it."
       }
     }
   }

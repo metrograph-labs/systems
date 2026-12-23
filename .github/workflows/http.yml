@@ -51,6 +51,7 @@ jobs:
           paths: |
             .github/workflows/http.yml
             packages/service/**
+            pnpm-lock.yaml
 
   http:
     needs: changes

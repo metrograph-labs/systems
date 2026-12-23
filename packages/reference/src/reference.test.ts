@@ -2,23 +2,13 @@ import type { MongoClient } from "@mark1russell7/service/mongodb";
 import { Client, HttpTransport } from "@procedures/client";
 import { WebSocketTransport } from "@procedures/client/node";
 import { createPeer, type Peer } from "@procedures/peer";
-import { createServer } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { DOCS, StoreError, mongoStore } from "./mongo-store.ts";
+import { portOf } from "./peer-port.ts";
 import { reference } from "./procedures.ts";
 import { memoryStore } from "./store.ts";
 
 const TENANTS = { "token-a": "a", "token-b": "b" };
-
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => resolve(typeof address === "object" && address ? address.port : 0));
-    });
-  });
 
 describe("the store in memory", () => {
   it("gives each write a new version, and each tenant its own documents in the order of their ids", async () => {
@@ -125,26 +115,28 @@ describe("the reference service", () => {
   });
 
   const started = async () => {
-    const port = await freePort();
     const parts = reference(memoryStore(), TENANTS);
-    peer = await createPeer({
+    const host = await createPeer({
       id: "reference-test",
       registry: parts.registry,
       policy: parts.policy,
       transports: [
-        { type: "http", port },
-        { type: "websocket", port },
+        { type: "http", port: 0 },
+        { type: "websocket", port: 0 },
       ],
     });
-    await peer.start();
+    peer = host;
+    await host.start();
+    const httpPort = portOf(host, "http");
+    const wsPort = portOf(host, "websocket");
     const http = (token?: string) => {
       const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
-      const client = new Client({ transport: new HttpTransport({ baseUrl: `http://127.0.0.1:${port}/api`, defaultHeaders: headers }) });
+      const client = new Client({ transport: new HttpTransport({ baseUrl: `http://127.0.0.1:${httpPort}/api`, defaultHeaders: headers }) });
       clients.push(client);
       return client;
     };
     const ws = (token: string) => {
-      const client = new Client({ transport: new WebSocketTransport({ url: `ws://127.0.0.1:${port}/ws?token=${token}` }) });
+      const client = new Client({ transport: new WebSocketTransport({ url: `ws://127.0.0.1:${wsPort}/ws?token=${token}` }) });
       clients.push(client);
       return client;
     };

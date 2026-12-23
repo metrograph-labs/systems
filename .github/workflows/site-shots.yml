@@ -35,6 +35,7 @@ jobs:
           paths: |
             packages/site/**
             .github/workflows/site-shots.yml
+            pnpm-lock.yaml
 
   shots:
     needs: changes

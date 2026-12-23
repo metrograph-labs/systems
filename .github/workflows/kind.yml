@@ -113,6 +113,7 @@ jobs:
             packages/cells/src/t07.ts
             packages/cells/src/t18.ts
             packages/cells/src/vip.ts
+            pnpm-lock.yaml
 
   plan:
     needs: changes
@@ -458,7 +459,8 @@ jobs:
         run: pnpm exec tsx packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"
 
   kind-ok:
-    name: Kind OK
+    # A run by hand of other cells is not the gate, so it does not give the check of the gate
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.only != '' && 'Kind part' || 'Kind OK' }}
     if: ${{ !cancelled() }}
     needs: [changes, plan, kind, capture, export]
     runs-on: ubuntu-latest

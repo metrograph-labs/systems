@@ -37,6 +37,7 @@ jobs:
             .github/workflows/isolation-ladder.yml
             packages/cells/src/isolation.ts
             packages/cells/src/isolation-cli.ts
+            pnpm-lock.yaml
 
   ladder:
     needs: changes

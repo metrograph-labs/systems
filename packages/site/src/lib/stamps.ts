@@ -269,7 +269,7 @@ export function homeStampHtml(folder: string): string {
   let html = renderDataStamp(homeStamp(folder));
   for (const [page, home] of WHOLE_PAGE_WORDS) {
     if (!html.includes(page)) throw new Error(`The stamp of the home page does not have the words "${page}".`);
-    html = html.replace(page, home);
+    html = html.replace(page, () => home);
   }
   return html;
 }

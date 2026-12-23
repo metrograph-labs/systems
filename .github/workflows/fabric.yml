@@ -70,6 +70,7 @@ jobs:
             packages/harness/src/sites-lab.ts
             packages/harness/src/fabric-tier.test.ts
             packages/harness/image/native/src/bin/inject.rs
+            pnpm-lock.yaml
 
   fabric:
     needs: changes

@@ -56,6 +56,7 @@ jobs:
             packages/harness/src/lab.ts
             packages/harness/image/Dockerfile
             packages/harness/image/native/**
+            pnpm-lock.yaml
 
   resources:
     needs: changes
