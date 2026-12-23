@@ -1,5 +1,11 @@
 # @mark1russell7/harness
 
+## 0.16.37
+
+### Patch Changes
+
+- 6259c0b: The package uses `testcontainers` 12.2.2.
+
 ## 0.16.36
 
 ### Patch Changes

@@ -11,6 +11,7 @@
 
 export type {
   EdgeServer,
+  HttpAdmission,
   HttpKnobs,
   HttpTransport,
   HttpTransportKnobs,
