@@ -4,7 +4,7 @@
 
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import type { NodeProblem, NodeRestart, NodeRun, ResolvedEdge } from "./check.ts";
+import type { NodeProblem, NodeRestart, NodeRun, ResolvedEdge, RestartRule } from "./check.ts";
 import type { CheckGraphOptions, GraphCheck } from "./check.ts";
 import { checkRecords } from "./check.ts";
 import { layering } from "../layers.ts";
@@ -78,6 +78,17 @@ const checked = (graph: unknown, options: CheckGraphOptions): { readonly check: 
  * nothing, and it does not throw.
  */
 export const checkGraph = (graph: unknown, options: CheckGraphOptions): readonly NodeProblem[] => checked(graph, options).problems;
+
+/**
+ * This function gives the nodes that a restart of a node stops, in the sequence of the layers. The rule `one` gives the node,
+ * `dependents` adds each node that needs it through hard edges, and `all` gives the graph. A drain has the rule `dependents`.
+ */
+export const touchedNodes = (nodes: readonly PlannedNode[], id: string, rule: RestartRule): readonly string[] => {
+  const found = new Set([id]);
+  // each node of the plan comes after its dependencies, thus one walk finds each dependent
+  if (rule === "dependents") for (const node of nodes) if (node.edges.some(({ ref, edge }) => edge === "hard" && found.has(ref))) found.add(node.id);
+  return nodes.filter((node) => rule === "all" || found.has(node.id)).map((node) => node.id);
+};
 
 const longest = (nodes: readonly PlannedNode[], step: NodeStep): number => Math.max(0, ...nodes.map(({ caps }) => valueIn(caps[step], "ms")));
 

@@ -1409,6 +1409,7 @@ type GraphRecord: build/graph-runner/records.d.ts#GraphRecord
 type GraphRun: build/graph-runner/runner.d.ts#GraphRun
 type GraphState: build/graph-runner/records.d.ts#GraphState
 type GraphTelemetry: build/graph-runner/records.d.ts#GraphTelemetry
+HIDDEN: build/graph-runner/secret-fields.d.ts#HIDDEN
 type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
 NODE_RESTART: build/graph-runner/plan.d.ts#NODE_RESTART
 NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
@@ -1473,7 +1474,9 @@ planGraph: build/graph-runner/plan.d.ts#planGraph
 readinessOf: build/graph-runner/readiness.d.ts#readinessOf
 runGraph: build/graph-runner/runner.d.ts#runGraph
 serviceGraph: build/graph-runner/build.d.ts#serviceGraph
+shownConfig: build/graph-runner/secret-fields.d.ts#shownConfig
 slot: build/graph-runner/types.d.ts#slot
+touchedNodes: build/graph-runner/plan.d.ts#touchedNodes
 typeRecord: build/graph-runner/types.d.ts#typeRecord
 typeRegistry: build/graph-runner/types.d.ts#typeRegistry
 
@@ -3413,6 +3416,9 @@ export declare const checkGraph: (graph: unknown, options: CheckGraphOptions) =>
 ### build/graph-runner/plan.d.ts#planGraph
 export declare const planGraph: (graph: unknown, options: CheckGraphOptions) => PlanResult;
 
+### build/graph-runner/plan.d.ts#touchedNodes
+export declare const touchedNodes: (nodes: readonly PlannedNode[], id: string, rule: RestartRule) => readonly string[];
+
 ### build/graph-runner/readiness.d.ts#NodeReadiness
 export interface NodeReadiness {
   readonly health: NodeHealth;
@@ -3556,6 +3562,14 @@ export type RunnableGraph = Pick<ServiceGraph, "format" | "name" | "nodes"> & {
 
 ### build/graph-runner/runner.d.ts#runGraph
 export declare const runGraph: (graph: RunnableGraph, options: RunGraphOptions) => GraphRun;
+
+### build/graph-runner/secret-fields.d.ts#HIDDEN
+export declare const HIDDEN: {
+  readonly hidden: true;
+};
+
+### build/graph-runner/secret-fields.d.ts#shownConfig
+export declare const shownConfig: (schema: JsonSchema, config: unknown) => unknown;
 
 ### build/graph-runner/telemetry.d.ts#GraphTelemetryOptions
 export interface GraphTelemetryOptions {

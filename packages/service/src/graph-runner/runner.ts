@@ -26,7 +26,7 @@ import { nodeChecks } from "./checks.ts";
 import type { NodeProblem, RestartRule } from "./check.ts";
 import { configOf } from "./check.ts";
 import type { PlannedNode, ServicePlan } from "./plan.ts";
-import { planGraph } from "./plan.ts";
+import { planGraph, touchedNodes } from "./plan.ts";
 import type { NodeReadiness, OwnReason } from "./readiness.ts";
 import { readinessOf } from "./readiness.ts";
 import type { GraphRecord, GraphState, GraphTelemetry, StepEnd, SweepName } from "./records.ts";
@@ -435,12 +435,7 @@ class GraphRunner implements GraphRun {
 
   /** The nodes that a restart of a node stops: the node, each node that needs it through hard edges, or the graph. */
   private touched(id: string, rule: RestartRule): ReadonlySet<string> {
-    if (rule === "all") return new Set(this.units.keys());
-    const found = new Set([id]);
-    if (rule === "one") return found;
-    // each node of the plan comes after its dependencies, thus one walk finds each dependent
-    for (const node of this.plan.nodes) if (node.edges.some(({ ref, edge }) => edge === "hard" && found.has(ref))) found.add(node.id);
-    return found;
+    return new Set(touchedNodes(this.plan.nodes, id, rule));
   }
 
   /**

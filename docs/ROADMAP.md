@@ -5809,16 +5809,18 @@ The rule `dependents` touches the nodes that need the node through hard edges. A
 
 ### SYS-180 · The procedures of a service graph
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174, SYS-178
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart` and `service.node.drain`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
 
 The test: the propagation gate passes on each transport, and `captureTelemetry` shows one span for each call.
+
+The code is in `packages/reference/src/graph-procedures.ts`. A generated wrapper of the service package takes it after the release of the entry `/graph-runner`. The gate has no read for MCP: the MCP server is not a dependency of the package.
 
 ### SYS-181 · Host groups on the same graph core
 

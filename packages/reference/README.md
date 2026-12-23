@@ -19,6 +19,29 @@ The tenant of a call comes from its token, not from its input. A call with no to
 token that the service does not know, gets `UNAUTHORIZED`. A WebSocket client subscribes only to
 the topic `doc.<tenant>` of its own tenant. Another topic gives `FORBIDDEN`.
 
+## The procedures of a service graph
+
+`graphProcedures({ types, handlers, running, mayOperate, carriers })` of `src/graph-procedures.ts` gives the procedures of a
+graph of `@mark1russell7/service/graph-runner`. `doc.*` does not use them: a program adds them to its registry.
+
+| Procedure | Input | Output | Effects |
+| --- | --- | --- | --- |
+| `service.types.list` | `{ role }`, or `{}` | `{ types }`, each with the JSON Schema of its config | None. |
+| `service.graph.check` | `{ graph }` | `{ ok, problems }`, each with the path of the bad field | None. |
+| `service.graph.plan` | `{ graph }` | `{ plan, problems }` | None. |
+| `service.graph.describe` | `{}` | The graph that runs, with each secret hidden | It reads `service.graph`. |
+| `service.nodes.list` | `{}` | The phase and the health of each node | It reads `service.graph`. |
+| `service.nodes.health` | `{ node }` | The report of one node, with each cause | It reads `service.graph`. |
+| `service.node.restart` | `{ node }` | `{ report, touched }` | It writes `service.graph`. |
+| `service.node.drain` | `{ node }` | `{ report, touched }` | It writes `service.graph`. It is idempotent. |
+
+A check and a plan start nothing, and they need no graph that runs. A restart and a drain need the rule `mayOperate`. Without
+the rule, each caller gets `FORBIDDEN`. `carriers` names the nodes that carry the calls, for example the HTTP server. A change
+that stops one of them gets `CONFLICT`, because it waits for its own call.
+
+`callTelemetry()` of `src/call-telemetry.ts` is an interceptor for `hostPolicy`. It gives each call one server span and one
+point of the histogram `rpc.server.call.duration`.
+
 ## The settings
 
 `src/main.ts` reads these variables of the environment:
@@ -41,4 +64,4 @@ gives a `StoreError` with its outcome. The outcome `indeterminate` tells that a 
 
 `pnpm test` starts the service on a free port of `127.0.0.1`, with the store in memory. The tests
 examine the data and the events of two tenants, and the refusals. A fake client examines the
-commands of the Mongo store. The cells examine the service on a real replica set.
+commands of the Mongo store. The propagation gate sends a context id through the process, HTTP and WebSocket to a procedure. The cells examine the service on a real replica set.

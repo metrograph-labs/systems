@@ -63,4 +63,5 @@ export type {
   SlotNames,
 } from "./graph-runner/build.ts";
 export { serviceGraph } from "./graph-runner/build.ts";
-export { checkGraph, NODE_RESTART, PLAN_FORMAT, planGraph } from "./graph-runner/plan.ts";
+export { checkGraph, NODE_RESTART, PLAN_FORMAT, planGraph, touchedNodes } from "./graph-runner/plan.ts";
+export { HIDDEN, shownConfig } from "./graph-runner/secret-fields.ts";

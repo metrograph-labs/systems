@@ -356,7 +356,11 @@ export const EXTENT_SCHEMA: JsonSchema = {
   additionalProperties: false,
 };
 
-/** The JSON Schema of a text that can be a secret reference: `{ "env": "REDIS_PASSWORD" }`. */
+/**
+ * The JSON Schema of a text that can be a secret reference: `{ "env": "REDIS_PASSWORD" }`. The mark `writeOnly` tells a view
+ * to hide the text: `shownConfig` obeys it.
+ */
 export const SECRET_SCHEMA: JsonSchema = {
+  writeOnly: true,
   anyOf: [{ type: "string" }, { type: "object", properties: { env: { type: "string", minLength: 1 } }, required: ["env"], additionalProperties: false }],
 };
