@@ -1,5 +1,14 @@
 # @mark1russell7/algebra
 
+## 0.9.20
+
+### Patch Changes
+
+- bce9c87: New functions give the paths that a card or a hypervisor gives to a guest. `flowTableSchedule` gives the path of each packet with a table of flows on the card. `failoverSpans` gives the path of the traffic while a virtual function goes away and comes back.
+- bce9c87: New laws of the path between a program and a network card. `pcieRate` and `pcieTime` give the time of a DMA transfer. `hostSend` and `hostReceive` give the steps of one frame, with its copies and its moves between two NUMA nodes. `receiveSchedule` gives the interrupts of a train of frames, and the drops at a full ring.
+- bce9c87: New functions walk one packet through the rules of a Linux host. `walkHook` gives each rule of a hook with its verdict. `netfilterPath` gives the hooks, the changes of NAT and the end of the packet. `storedChanges` gives the changes that conntrack keeps for later packets. `chooseRoute` gives the route of a destination.
+- bce9c87: New laws of the wire of Ethernet. `LINE_CODES` has the line codes from 10BASE-T to 100GBASE-R4, and `frameSymbols` gives the symbols of a frame on each lane. `propagationTime` gives the time of a signal on a cable, and `frameErrorChance` gives the chance of a wrong checksum. `negotiateLink` gives the speed and the duplex of two ends, with the duplex mismatch.
+
 ## 0.9.19
 
 ### Patch Changes
