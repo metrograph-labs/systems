@@ -434,7 +434,7 @@ The CI dispatches 39070231927 and 39073727730 did each cell of WS and WST 11 tim
 
 The Socket.IO catalog has the client and the server of Socket.IO 4.8.4 on a direct pair, with the WebSocket transport only (`src/socketio.ts`, SYS-87). The names of its cells start with `SIO`, thus the nightly selection of the WS catalog does not take them.
 
-- **The subject.** The image of `targets/socketio` holds the two programs. One lockfile pins socket.io 4.8.4, socket.io-client 4.8.4, engine.io-client 6.6.7, engine.io 6.6.11 and ws 8.21.3. The lines of the programs are the lines of the procedures subject, thus the judge of the harness reads both.
+- **The subject.** The image of `targets/socketio` holds the two programs. One lockfile pins socket.io 4.8.4, socket.io-client 4.8.4, engine.io-client 6.6.7, engine.io 6.6.13 and ws 8.23.0. The lines of the programs are the lines of the procedures subject, thus the judge of the harness reads both.
 - **The documents** (`SOCKETIO_CLIENT` and `SOCKETIO_SERVER` of `@mark1russell7/machines`) cite the files of each tarball at its version.
 - **The heartbeat.** The server writes a ping each `pingInterval`, and it gives `pingInterval` and `pingTimeout` to the client in its handshake. Thus the settings of the server set the timers of both sides:
   - The client waits `pingInterval + pingTimeout` for each ping, from the last ping that it read. At the end of that wait, close() of ws writes a close frame.
