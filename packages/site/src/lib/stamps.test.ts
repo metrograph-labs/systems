@@ -95,16 +95,20 @@ describe("the stamps of the site", () => {
     const ageOf = (id: string) => stampOfPage(folder, id);
     try {
       cpSync(DATA, folder, { recursive: true });
-      for (const name of readdirSync(folder).filter((each) => each.startsWith("calibration-"))) rmSync(join(folder, name));
+      for (const name of readdirSync(folder).filter((each) => /^(?:calibration|memory)-/.test(each))) rmSync(join(folder, name));
       const faults = JSON.parse(readFileSync(join(folder, HOME_LAB_FILE), "utf8")) as { cells: object[] };
       const write = (cells: object[]): void => writeFileSync(join(folder, HOME_LAB_FILE), JSON.stringify({ ...faults, cells }));
       write(faults.cells.map((cell) => ({ ...cell, timers: undefined })));
-      expect(waitingPages(folder)).toEqual(["results/calibration/index.html", "results/timers/index.html"]);
+      expect(waitingPages(folder)).toEqual(["results/calibration/index.html", "results/timers/index.html", "lab/memory/index.html"]);
+      // the page of the memory shows no measured value before its first copy, thus it has no stamp
+      expect(ageOf("lab/memory")).toBeUndefined();
       for (const id of ["results/calibration", "results/timers"]) expect(ageOf(id), id).toMatchObject({ runs: [{ id: "harness-2026-10-13.json" }], noLimit: {} });
 
       write(faults.cells.map((cell) => ({ ...cell, timers: { firings: 1 } })));
       for (const day of ["2027-01-06", "2027-02-03"]) writeFileSync(join(folder, `calibration-${day}.json`), JSON.stringify({ ranAt: day, target: "redis:7.4", kernel: "7.0.0" }));
+      for (const day of ["2026-12-30", "2027-01-27"]) writeFileSync(join(folder, `memory-${day}.json`), JSON.stringify({ ranAt: day, kernel: "7.0.0" }));
       expect(waitingPages(folder)).toEqual([]);
+      expect(ageOf("lab/memory")).toMatchObject({ runs: [{ id: "memory-2027-01-27.json", engines: { kernel: "7.0.0" } }], limit: { days: 30 } });
       expect(ageOf("results/calibration")).toMatchObject({ runs: [{ id: "calibration-2027-02-03.json" }], limit: { days: 30 } });
       expect(ageOf("results/timers")).toMatchObject({ runs: [{ id: HOME_LAB_FILE }], limit: { days: 30 } });
     } finally {

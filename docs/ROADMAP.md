@@ -20,7 +20,7 @@ SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. The first CI read of the five cells `MEM` waits for free CI slots, and the measured values of the page come from it.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
 - **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
@@ -2785,7 +2785,7 @@ The page shipped on 2026-11-16 in #569. The measured values of part 3 of SYS-120
 
 ### SYS-123 · The memory of a process: a lens, its law and its cells
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119
 - **Started:** 2026-11-16
@@ -2797,6 +2797,8 @@ A process grows until the limit of its cgroup stops it. The page shows the memor
 Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle` gives the sleeps of a task above `memory.high`, from `mm/memcontrol.c` of Linux 7.0. The function `oomBadness` gives the points of a task for the OOM killer, and `oomVictim` gives the task that it takes. Part 2 is the memory tier of `@mark1russell7/harness` 0.16.6 and five cells, in CI only. `MEM.1` and `MEM.2` grow a client above `memory.high` of 100 MiB and of 50 MiB. The judge compares the time of each step with the law. `MEM.3` to `MEM.5` start three tasks under `memory.max` of 200 MiB, and the law names the task that the OOM killer takes. The first records of CI give the band of the slack of a step, from a first value of 20 ms.
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
+
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -3957,6 +3959,8 @@ The time of a grant has no claim. A grant writes to a disk, and Shadow has no co
 **The decision rule.** The first run in which each arm does its 60 leases decides. A claim that does not hold leaves the table of [S7](S7.md). No limit changes after a result.
 
 **The limits of the arms.** Shadow puts a library into a program, thus etcd is a dynamic build with cgo. The build removes the keep-alive period from etcd, because Shadow does not have that socket option. The Linux arm uses the same binary. The Linux arm has no container: it is the kernel of E1 with no network of Docker.
+
+**The workflow.** `shadow.yml` builds the programs, operates the three arms and gives their lines to the test. A pull request that changes the test or its arms starts it after its draft.
 
 **What is left.** The first run in CI. The claims have no result yet.
 
@@ -5323,7 +5327,7 @@ These assertions have no flip:
 
 ### SYS-101 · A 30-day limit for the studies of the site that depend on current code
 
-- **Status:** todo
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-99
 - **Started:** 2026-11-05
@@ -5358,7 +5362,7 @@ The order of the work:
 2. The age shows on each page from its first stamp. Each limit starts at the first green read of its study or on 2026-12-07, at the earlier of these. The study of 2026-10-08 reaches 30 days on 2026-11-07, and the study of 2026-10-13 on 2026-11-12. Thus a limit at the first stamp fails the gate of the Pages workflow at once.
 3. On 2026-12-07, each limit is on. A page with no green read fails the gate, or gets an exception with a date in the public issue of the limit.
 
-**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:30 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
+**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
@@ -5375,9 +5379,9 @@ The order of the work:
   - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
-  - The step that starts `open-refresh.ts` is a change of `cells.yml` and `kind.yml`. Until these changes are on main, a session starts `adopt.ts`.
+  - The job `export` of `cells.yml` and of `kind.yml` starts `open-refresh.ts` only on main. When the repository has no version App, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
-- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. Their copies of 2026-12-18 reach 30 days on 2027-01-17. A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
+- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
   - The home page and `lab/detection` show the runs of four T01 cells, from the copy of `results/faults`. Thus they have the limit of 30 days.
   - The exporter `faults.ts` counts the firings of the timers of each cell. The page `results/timers` shows these counts from the first copy that has them.
@@ -5397,8 +5401,8 @@ The order of the work:
 - The stamp of the page of Kubernetes names two files, and each file has an age. Thus the cell of Pulsar gets a run too.
 - The runner of the kind catalogs fails for these selections when a record does not pin its programs. The runner of the cells did this before.
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
-- `UNSCHEDULED` holds the three pages until `studies.yml` is on main. A test fails when the two disagree.
-- `notes/workflow-studies.patch` has `studies.yml`, the export job of `kind.yml` and the pull request step of `cells.yml`. Apply it with `git apply` before 2027-01-17, the day when the first three copies reach their limit.
+- `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
+- By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
@@ -5606,6 +5610,24 @@ The runner `kind.test.ts` gives its phases to the same receiver. It has no expor
 
 The new option is a feature, thus the release of kind is a PATCH before 1.0.
 
+### SYS-165 · A DHCP server and a DNS server from records
+
+- **Status:** in progress
+- **Area:** server stack
+- **Depends on:** none
+- **Started:** 2026-12-22
+- **Shipped:**
+- **Links:**
+
+A DHCP server and a DNS server of our own take their leases, their reservations and their names from records. Thus a record and a server cannot differ. The parts:
+
+- **The lease, done:** `DHCP_CLIENT` of `@mark1russell7/machines` is the client of RFC 2131 and its lease, as a machine document. It gives T1, T2, the end of the lease and the wait before each retransmission.
+- **The home:** the code of the wire formats and of the servers has no home yet. No code of them starts before the home has a name.
+- **The wire format of DHCP:** a parser and a writer of RFC 2131 and RFC 2132, as plain functions with property tests.
+- **The wire format of DNS:** the same for RFC 1035, with the compression of names and a limit on its pointers.
+- **The servers:** each one is a service of `@mark1russell7/service`, with procedures, traces, metrics, logs and fault tests. The server keeps the state of each address: free, offered, bound or refused.
+- **The start of use:** first beside the old server on a test network, then in its place.
+
 ## Headroom at each level
 
 A lease is a share of memory, of processors or of a slot. A lease can hold child leases, at any depth. The items of this section give each level an arbiter of its leases. The arbiter of a level is data, and the code above it gets the same two things from each kind of arbiter.
@@ -5670,10 +5692,10 @@ The code is `packages/service/src/rollout.ts`, the entry `/rollout`. The deploy 
 
 ### SYS-169 · Lab: the memory sum under lost, doubled and late messages
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -5684,6 +5706,16 @@ The lab runs on the VM tier of SYS-81: a host daemon, two VM daemons and a pool.
 - No VM starts in a slot that was given back.
 
 The test: the lab fails on a broker with no rule for silence, and it passes on a broker with that rule.
+
+The entry `@mark1russell7/harness/shares` is the lab on a virtual clock, with the three checks. The procedures `lab.shares.sweep`, `lab.shares.trace` and `lab.shares.check` operate it.
+
+The real broker is the pair of modules of the rooms in `mark1russell7/headroom`. The adapter `packages/cells/targets/headroom-rooms/rooms.ts` puts them in the lab. The workflow Shares reads their source at a pinned commit, and it operates 3,085 runs:
+
+- The broker breaks no check, and each job starts.
+- The same broker breaks the three checks when a box does not follow the rule of silence.
+- A box that applies an answer after the limit of its call breaks the check of silence.
+
+The policy that divides the memory is that of the lab, because the broker has no policy. The rest is a run with real daemons on the VM tier. It needs a policy in the host daemon, and a daemon that writes the trace `harness-shares/1`.
 
 ### SYS-170 · Lab: a link cut and a promote, one owner for each job id
 
