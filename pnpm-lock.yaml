@@ -205,8 +205,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.2
       '@mark1russell7/template-cli':
-        specifier: ^0.1.2
-        version: 0.1.18
+        specifier: ^0.2.0
+        version: 0.2.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -713,7 +713,7 @@ importers:
         version: link:../machines
       '@mark1russell7/optional':
         specifier: ^1.6.0
-        version: 1.6.0
+        version: 1.10.0
       '@mark1russell7/quantity':
         specifier: workspace:^
         version: link:../quantity
@@ -1795,8 +1795,8 @@ packages:
     resolution: {integrity: sha512-KakhISvwK/Q5NG8t7W+4kcyvaGZlHLIbHUeE4FgSMaIhYiK7kr8xzdu3iZEekNf20HuNXnXYRJPUmGHf1JfyyQ==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/optional@1.6.0':
-    resolution: {integrity: sha512-IODICW4PK5rOYNA0WOOhHEWsjauGbEk95zBcq8jJdidoCmzQbORTvOXF2P8YiRW0gaQf2LndeBm5k2lrWc9zKg==}
+  '@mark1russell7/optional@1.10.0':
+    resolution: {integrity: sha512-rwq+qorslt9sqLXqfwZOewA+5Mq3xjdDDb9WlPjAo5xPOpvzh+QJWxJkL3+Pqyt+go94ddXyXCVe8jQgzFHs0w==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/otel-ts@0.16.9':
@@ -1991,8 +1991,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/template-cli@0.1.18':
-    resolution: {integrity: sha512-dFltiepqFAoaK5gOKtUM6ACQV35q0DL5qRcmSyAkDlT256IqGtrKWMYb2abwvWw1LiBCAUuZA8qiRlhxJMOUqg==}
+  '@mark1russell7/template-cli@0.2.0':
+    resolution: {integrity: sha512-Jyrbf3BslsR3O4UI08ccTOL65+AO/GJxCcn25oK87WcPJpSxxr+nT38WpYaClQS7dxpuPjff4wIsjkXd5BpveQ==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -5957,7 +5957,7 @@ snapshots:
   '@mark1russell7/collections@0.10.1(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.8.3(zod@4.6.7)
-      '@mark1russell7/optional': 1.6.0
+      '@mark1russell7/optional': 1.10.0
       '@mark1russell7/rigor-statistics': 0.1.29
     transitivePeerDependencies:
       - zod
@@ -5965,7 +5965,7 @@ snapshots:
   '@mark1russell7/collections@0.11.0(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.8.3(zod@4.6.7)
-      '@mark1russell7/optional': 1.6.0
+      '@mark1russell7/optional': 1.10.0
       '@mark1russell7/rigor-statistics': 0.2.42
     transitivePeerDependencies:
       - zod
@@ -5987,7 +5987,7 @@ snapshots:
 
   '@mark1russell7/integer@0.1.3': {}
 
-  '@mark1russell7/optional@1.6.0': {}
+  '@mark1russell7/optional@1.10.0': {}
 
   '@mark1russell7/otel-ts@0.16.9(82e2879fdb02da9d55b86872fc70376a)':
     dependencies:
@@ -6094,7 +6094,7 @@ snapshots:
   '@mark1russell7/site-pages@0.9.9(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       '@mark1russell7/files': 0.0.13
-      '@mark1russell7/optional': 1.6.0
+      '@mark1russell7/optional': 1.10.0
       '@mark1russell7/rigor-statistics': 0.2.42
       '@mark1russell7/text': 0.0.40
     optionalDependencies:
@@ -6107,9 +6107,9 @@ snapshots:
       '@mark1russell7/files': 0.0.13
       js-tokens: 10.0.3
 
-  '@mark1russell7/template-cli@0.1.18':
+  '@mark1russell7/template-cli@0.2.0':
     dependencies:
-      '@clack/prompts': 1.8.1
+      '@clack/prompts': 1.9.0
 
   '@mark1russell7/text@0.0.28': {}
 
