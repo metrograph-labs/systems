@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
+import { CELLS } from "../atlas/cells.ts";
 import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
 import { FAILOVER_DEFAULTS, failoverTimes } from "../atlas/failover.ts";
 import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
@@ -9,6 +10,7 @@ import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
 import { withFault } from "../atlas/scene.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
+import AtlasCellsStage, { AtlasIdeas, CellRecord, medianText, plotOf } from "./AtlasCells.tsx";
 import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
@@ -171,5 +173,38 @@ describe("the pages of the atlas", () => {
     expect(new Set([0.01, 0.49, 0.51, 0.99].map((share) => token(at(share)))).size).toBe(4);
     // the root complex lights at one half of the hop
     expect(count(at(0.51), 'data-lit="true"') - count(at(0.49), 'data-lit="true"')).toBe(1);
+  });
+});
+
+describe("the stage of the cells", () => {
+  const timed = CELLS.cells.find((cell) => cell.name === "T01 client idle, blackhole")!;
+  const counted = CELLS.cells.find((cell) => cell.unit === "requests")!;
+
+  it("shows the fault alone, and then a cell with its record", () => {
+    const alone = renderToStaticMarkup(<AtlasCellsStage />);
+    expect(alone).toContain("The fault alone");
+    expect(alone).not.toContain("The law and the record");
+    const html = renderToStaticMarkup(<AtlasCellsStage fault="blackhole" cell={timed.name} />);
+    expect(html).toContain("The law and the record");
+    expect(html).toContain(`href="../../${timed.href}"`);
+  });
+
+  it("puts the band and each run on one axis of milliseconds", () => {
+    const plot = plotOf(timed)!;
+    expect(plot.band).toEqual({ low: timed.band![0] * 1000, high: timed.band![1] * 1000 });
+    expect(plot.runs).toHaveLength(timed.runs!.length);
+    expect(renderToStaticMarkup(<CellRecord cell={timed} />)).toContain("10.996 s to 11.352 s");
+  });
+
+  it("does not draw a count as a time", () => {
+    expect(counted.runs!.length).toBeGreaterThan(0);
+    expect(plotOf(counted)).toBeNull();
+    expect(medianText(counted)).toMatch(/ failed requests$/);
+  });
+
+  it("marks an idea as a sketch, and says what it needs", () => {
+    const html = renderToStaticMarkup(<AtlasIdeas />);
+    expect(html).toContain("Sketch, with no law");
+    expect(html).toContain("What the idea needs");
   });
 });

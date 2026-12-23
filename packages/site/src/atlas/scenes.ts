@@ -5,8 +5,10 @@ import { FAILOVER_DEFAULTS, failoverOf } from "./failover.ts";
 import { FLOW_DEFAULTS, flowOf } from "./flows.ts";
 import { GUEST_PATHS, guestScene } from "./guest.ts";
 import { HOST_SCENES } from "./host.ts";
+import { IDEAS } from "./ideas.ts";
 import { KERNEL_DEFAULTS, kernelOf } from "./kernel.ts";
 import { KINDS_SCENE } from "./kinds.ts";
+import { FAULT_SCENES } from "./lab.ts";
 import { WIRE_SCENES } from "./wire.ts";
 import type { Scene } from "./scene.ts";
 import { inSequence, type Story } from "./story.ts";
@@ -57,4 +59,6 @@ export const SCENES: readonly Scene[] = [
   flowOf(FLOW_DEFAULTS).scene,
   flowOf({ ...FLOW_DEFAULTS, slow: "card" }).scene,
   ...DATAPLANES.map((dataplane) => dataplaneOf({ dataplane, event: "packet" }).scene),
+  ...FAULT_SCENES,
+  ...IDEAS.map(({ scene }) => scene),
 ];

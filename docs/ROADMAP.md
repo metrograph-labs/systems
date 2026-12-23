@@ -2974,11 +2974,11 @@ This level shows the paths of a guest and of a container, and the work that a NI
 
 ### SYS-161 · The cells, the faults and the ideas as visuals
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156
-- **Started:**
-- **Shipped:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
 - **Links:**
 
 Each test and each idea of this repository gets a place in the atlas.
@@ -2986,6 +2986,15 @@ Each test and each idea of this repository gets a place in the atlas.
 - **The cells.** Each cell shows the parts that it uses and its fault on the parts that the fault cuts. Its measured values stand next to the band of its law.
 - **The faults.** Each fault plan of the harness plays on the parts that it touches: a netem queue, an iptables rule or a cut link.
 - **The ideas.** An idea of the roadmap can start as a sketch: a composition of part records with no law. The page marks it as a sketch.
+
+**What is here.** The page `atlas/cells` of the docs site has two stages.
+
+- **The faults.** Each fault of the labs plays on the parts that it touches: a rule, a queue, a cut link or an act of a part.
+- **The cells.** `scripts/atlas-cells.ts` makes one record for each cell of the labs. The record has its bench, its fault, the band of its law and the runs of its CI record. A test compares the file with the labs.
+- **The gauge.** Each fault and each cell has a visual, and the test of the gauge fails when one has no visual.
+- **The ideas.** Two ideas are sketches: a firmware update of a card, and a router of a vendor.
+
+**What is not here.** A bench shows the parts that the fault acts on, not each container of the lab. The steps of a story have no time. Two cells of MongoDB show no record, because their record has other settings than the cell.
 
 ### SYS-162 · Real configurations in the atlas
 

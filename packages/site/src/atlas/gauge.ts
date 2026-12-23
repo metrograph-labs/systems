@@ -5,6 +5,7 @@
  */
 import { TERMS } from "../components/Term.tsx";
 import { PARTS } from "./catalog.ts";
+import { cellParts, faultParts } from "./cells.ts";
 import { SCENES } from "./scenes.ts";
 import type { Part } from "./part.ts";
 import type { Scene } from "./scene.ts";
@@ -56,4 +57,4 @@ export const gaugeProblems = (rows: readonly GaugeRow[], known: Readonly<Record<
 };
 
 /** The input of the gauge of the site. */
-export const GAUGE: GaugeInput = { parts: PARTS, scenes: SCENES, concepts: Object.keys(TERMS), faults: new Map(), cells: new Map() };
+export const GAUGE: GaugeInput = { parts: PARTS, scenes: SCENES, concepts: Object.keys(TERMS), faults: faultParts(), cells: cellParts() };
