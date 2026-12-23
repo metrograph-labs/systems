@@ -3,9 +3,10 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stringify } from "./records.ts";
 
 /** This function gives the sha256 of each JSON file of a folder, by its name. */
 export const snapshot = (folder: string): ReadonlyMap<string, string> =>
@@ -25,15 +26,40 @@ const DATA = fileURLToPath(new URL("../src/data/", import.meta.url));
 /** This form is the name of an exporter: a script of this folder. */
 const EXPORTER = /^[a-z][a-z0-9-]*$/;
 
+/** This form is the ID of a run of CI. */
+const RUN = /^\d+$/;
+
+/**
+ * This function gives the IDs of the runs of CI that made the records of a copy. `WORKFLOW_RUNS` has them for a copy
+ * from the records of earlier runs, with a space between two IDs. In a workflow, the records are from the run itself.
+ */
+export const workflowRunsOf = (env: Readonly<Record<string, string | undefined>>): readonly string[] => {
+  const runs = (env["WORKFLOW_RUNS"] ?? env["GITHUB_RUN_ID"] ?? "").split(/\s+/).filter((run) => run !== "");
+  if (runs.length === 0) throw new Error("the page links the runs of its records: set WORKFLOW_RUNS to their IDs");
+  const strange = runs.filter((run) => !RUN.test(run));
+  if (strange.length > 0) throw new Error(`${strange.join(", ")}: a run ID is a number`);
+  return runs;
+};
+
+/** This function puts the runs of CI in the text of a copy, after its commit. The page of the study links them. */
+export const withRuns = (text: string, runs: readonly string[]): string => {
+  const { workflowRuns: _old, ...copy } = JSON.parse(text) as Readonly<Record<string, unknown>>;
+  const fields = Object.entries(copy);
+  const at = fields.findIndex(([key]) => key === "commit");
+  // the records of the old form have no commit: then the runs are the last field
+  return stringify(Object.fromEntries(fields.toSpliced(at < 0 ? fields.length : at + 1, 0, ["workflowRuns", runs])));
+};
+
 /**
  * This function starts each exporter on all the folders, and it copies each file of src/data that is new or
- * changed to the out folder. An exporter that stops does not stop the next one. The function gives the
- * names of the copies and the exporters that stopped.
+ * changed to the out folder, with the runs of CI that made its records. An exporter that stops does not stop the
+ * next one. The function gives the names of the copies and the exporters that stopped.
  */
 export const exportCopies = (
   exporters: readonly string[],
   out: string,
   folders: readonly string[],
+  runs: readonly string[],
 ): { readonly copies: readonly string[]; readonly failed: readonly string[] } => {
   const before = snapshot(DATA);
   const failed: string[] = [];
@@ -49,6 +75,10 @@ export const exportCopies = (
   mkdirSync(out, { recursive: true });
   // a copy of a second round on one day overwrites the file of the first, thus a changed hash counts too
   const copies = changedFiles(before, snapshot(DATA));
-  for (const name of copies) copyFileSync(join(DATA, name), join(out, name));
+  for (const name of copies) {
+    const text = withRuns(readFileSync(join(DATA, name), "utf8"), runs);
+    writeFileSync(join(DATA, name), text);
+    writeFileSync(join(out, name), text);
+  }
   return { copies, failed };
 };

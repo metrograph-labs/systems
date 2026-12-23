@@ -1,0 +1,94 @@
+# The gate of the VM tier of vm-run.yml (SYS-136): a pull request that changes the tier operates its test argv.
+#
+# Each pull request starts this workflow, so its summary check is always there. The job changes skips the
+# work when the pull request changes no file of the tier (CI.md of the template, "A gate with paths").
+# A runner with no KVM gives a void run, which ends green, as in vm.yml (rule 8).
+name: VM run test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          paths: |
+            .github/workflows/vm-run.yml
+            .github/workflows/vm-run-test.yml
+            packages/harness/src/vm.ts
+            packages/harness/vm/**
+            packages/harness/src/image.ts
+            packages/harness/src/image.guest.test.ts
+            packages/harness/image/Dockerfile
+            packages/harness/image/native/**
+            pnpm-lock.yaml
+
+  # In this repository, the commit of vm-run.yml is the commit of the run, thus the test examines the code of the pull request.
+  test:
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/vm-run.yml
+    with:
+      # the build of the harness image in the guest takes minutes (SYS-146)
+      limit: 30
+
+  # A failed job of a called workflow makes the run red. Thus this job starts the script of the step itself, with a wrong
+  # commit in the input harness. The script must stop, and its error must name the two commits.
+  wrong-commit:
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A wrong commit stops the job
+        shell: bash
+        env:
+          GIVEN: "0000000000000000000000000000000000000000"
+          OWN: ${{ github.sha }}
+        run: |
+          yq -r '.jobs.run.steps[] | select(.id == "own") | .run' .github/workflows/vm-run.yml > "$RUNNER_TEMP/own.sh"
+          if said="$(bash -eo pipefail "$RUNNER_TEMP/own.sh")"; then
+            echo "::error::the step took the commit $GIVEN: $said"
+            exit 1
+          fi
+          # the text loses its "::", so it does not make an error of this run
+          echo "${said//::/ }"
+          [[ "$said" =~ "the input harness is $GIVEN, and the line uses is at "[0-9a-f]{40} ]]
+
+  vm-run-ok:
+    name: VM run OK
+    if: ${{ !cancelled() }}
+    needs: [changes, test, wrong-commit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          needs: ${{ toJSON(needs) }}
+          allow-skip: test wrong-commit

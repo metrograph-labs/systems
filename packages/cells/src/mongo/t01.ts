@@ -3,7 +3,7 @@ import type { Alias, MongoCell, MongoSpec, Waiting } from "./cells.ts";
 import { assumingSingle } from "./single.ts";
 
 /**
- * The MongoDB catalog of T01: the driver of MongoDB 7.7.0 and a replica set of one member of
+ * The MongoDB catalog of T01: the driver of MongoDB 7.9.0 and a replica set of one member of
  * mongod 9.0.4, on the direct pair. The driver monitors the member as it monitors a set. Each
  * cell is named by the cell of the plan that it stands for.
  */

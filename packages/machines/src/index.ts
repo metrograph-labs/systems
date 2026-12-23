@@ -6,6 +6,8 @@
 
 import type { Machine } from "@mark1russell7/automata";
 import { DEADLINE_CALL } from "./call.ts";
+import { CONNECT_NODE_SESSION } from "./connect-node.ts";
+import { DHCP_CLIENT } from "./dhcp.ts";
 import { ETCD_SERVER, GRPC_GO_SERVER } from "./grpc/grpc-go-server.ts";
 import { GRPC_JS } from "./grpc/grpc-js.ts";
 import { GO_TRANSPORT } from "./http/go-transport.ts";
@@ -43,13 +45,21 @@ import { ATEN_DETECTOR } from "./rabbit/aten.ts";
 import { RA_MEMBER } from "./rabbit/ra-member.ts";
 import { RABBITMQ_CONNECTION } from "./rabbit/rabbitmq-connection.ts";
 import { SENTINEL } from "./sentinel.ts";
-import { SOCKETIO_CLIENT, SOCKETIO_SERVER } from "./socketio.ts";
+import { ENGINEIO_CLIENT } from "./engineio.ts";
+import { MQTTJS_CLIENT } from "./mqttjs.ts";
+import { SOCKJS_CLIENT } from "./sockjs.ts";
+import { SOCKETIO_CLIENT, SOCKETIO_SERVER, SOCKETIO_SESSION } from "./socketio.ts";
+import { WS_CLIENT } from "./ws.ts";
+import { FAYE_CLIENT } from "./faye.ts";
+import { WEBSOCKET_NODE_CLIENT } from "./websocket-node.ts";
 
 export {
   AMQPLIB,
   ATEN_DETECTOR,
   CADDY_HTTP2,
+  CONNECT_NODE_SESSION,
   DEADLINE_CALL,
+  DHCP_CLIENT,
   DOCKER_PROXY_LINK,
   ENVOY_HTTP2,
   ETCD_SERVER,
@@ -85,8 +95,15 @@ export {
   RABBITMQ_CONNECTION,
   REDIS_CLIENT,
   SENTINEL,
+  ENGINEIO_CLIENT,
+  MQTTJS_CLIENT,
+  SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  SOCKETIO_SESSION,
+  WS_CLIENT,
+  FAYE_CLIENT,
+  WEBSOCKET_NODE_CLIENT,
   SUPAVISOR_CLIENT,
   SUPAVISOR_SERVER,
   TOXIPROXY_LINK,
@@ -138,8 +155,15 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   GO_TRANSPORT,
   PROCEDURES_WS_CLIENT,
   PROCEDURES_WS_SERVER,
+  ENGINEIO_CLIENT,
+  MQTTJS_CLIENT,
+  SOCKJS_CLIENT,
   SOCKETIO_CLIENT,
   SOCKETIO_SERVER,
+  SOCKETIO_SESSION,
+  WS_CLIENT,
+  FAYE_CLIENT,
+  WEBSOCKET_NODE_CLIENT,
   MONGODB_NODE,
   MONGOD_REPL,
   MONGOD_SESSION,
@@ -158,6 +182,7 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   KAFKA_CONSUMER_GROUP,
   KAFKA_PARTITION,
   GRPC_JS,
+  CONNECT_NODE_SESSION,
   GRPC_GO_SERVER,
   ETCD_SERVER,
   TOXIPROXY_LINK,
@@ -172,5 +197,6 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   PILOT_AGENT,
   ZTUNNEL_HBONE,
   DEADLINE_CALL,
+  DHCP_CLIENT,
   KUBELET_READINESS,
 ]);

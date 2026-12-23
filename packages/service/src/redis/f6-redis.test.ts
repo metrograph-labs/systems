@@ -4,7 +4,7 @@ import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { harnessImage } from "@mark1russell7/harness";
+import { dockerBuild, harnessImage } from "@mark1russell7/harness";
 import type { StartedNetwork, StartedTestContainer } from "testcontainers";
 import { GenericContainer, Network, Wait } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -117,14 +117,13 @@ const probeTag = (context: string): string => {
 
 /**
  * This function builds the image of the probe from the tarballs of the workspace, as an application installs
- * them, and gives its tag. The testcontainers library does not show the errors of a build. Thus the function reads the image
- * from Docker after the build, and a build that made no image stops the test (SYS-127).
+ * them, and gives its tag. A build that fails stops the test with the tag and the error lines of the build (SYS-127).
  */
 const buildProbe = async (): Promise<string> => {
   const context = mkdtempSync(join(tmpdir(), "f6-"));
   try {
     execFileSync("pnpm", ["--filter", "@mark1russell7/quantity", "--filter", "@mark1russell7/automata", "--filter", "@mark1russell7/service", "build"], { cwd: REPO, shell, stdio: "ignore" });
-    for (const name of ["quantity", "algebra", "service"])
+    for (const name of ["quantity", "automata", "service"])
       execFileSync("pnpm", ["pack", "--pack-destination", context], { cwd: join(REPO, "packages", name), shell, stdio: "ignore" });
     const tarball = (name: string): string => `file:./${readdirSync(context).find((file) => file.startsWith(`mark1russell7-${name}-`))!}`;
     writeFileSync(
@@ -135,7 +134,7 @@ const buildProbe = async (): Promise<string> => {
         type: "module",
         dependencies: {
           "@mark1russell7/quantity": tarball("quantity"),
-          "@mark1russell7/automata": tarball("algebra"),
+          "@mark1russell7/automata": tarball("automata"),
           "@mark1russell7/service": tarball("service"),
           ioredis: "6.0.0",
           zod: "^4.1.0",
@@ -156,12 +155,7 @@ const buildProbe = async (): Promise<string> => {
       ].join("\n"),
     );
     const tag = probeTag(context);
-    await GenericContainer.fromDockerfile(context).build(tag, { deleteOnExit: false });
-    try {
-      execFileSync("docker", ["image", "inspect", tag], { shell, stdio: "ignore" });
-    } catch {
-      throw new Error(`the build of ${tag} made no image: build the context of the probe with docker build to see its error`);
-    }
+    await dockerBuild(context, { tag, dockerfile: "Dockerfile" });
     return tag;
   } finally {
     rmSync(context, { recursive: true, force: true });

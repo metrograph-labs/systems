@@ -52,7 +52,7 @@ const inUnit = (doc: Machine, name: string, value: number): Extent => {
 /** These are options of the driver, by the names of its connection string, in the unit of each knob. */
 export type DriverOptions = Readonly<Record<string, number>>;
 
-/** This function gives the values of the driver's knobs: the defaults of 7.7.0, then the options, at a round trip in ms. */
+/** This function gives the values of the driver's knobs: the defaults of 7.9.0, then the options, at a round trip in ms. */
 export const driverValues = (options: DriverOptions = {}, rttMs = RTT_MS): Record<string, Extent> => {
   const out = defaultsOf(MONGODB_NODE);
   for (const [name, value] of Object.entries(options)) out[name] = inUnit(MONGODB_NODE, name, value);

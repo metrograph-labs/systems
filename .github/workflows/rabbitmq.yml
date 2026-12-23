@@ -1,0 +1,79 @@
+# Runs the opt-in tests of the push consumer of RabbitMQ of @mark1russell7/service against a real RabbitMQ, on
+# GitHub's runners. ci.yml runs the same consumer against the fake broker only.
+#
+#   it   RABBIT_IT=1: the consumer against RabbitMQ 4.3 and the real amqplib. The proxy of
+#        @mark1russell7/rigor-proxy puts cuts, resets and stalls into its connection.
+#
+# A pull request that changes the RabbitMQ client, the core of the clients, the queue or this file runs it.
+# Start it with: gh workflow run rabbitmq.yml -R metrograph-labs/systems
+name: RabbitMQ
+
+on:
+  workflow_dispatch:
+  # Each pull request starts this workflow, so its summary check is always there. The job changes skips the
+  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rabbitmq-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          paths: |
+            .github/workflows/rabbitmq.yml
+            packages/service/src/rabbitmq/**
+            packages/service/src/client/**
+            packages/service/src/rabbitmq.ts
+            packages/service/src/queue.ts
+            packages/service/src/units.ts
+            packages/service/src/scope.ts
+            packages/service/src/backoff.ts
+            pnpm-lock.yaml
+
+  it:
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: The consumer against RabbitMQ 4.3, with faults
+        env:
+          RABBIT_IT: "1"
+        run: pnpm --filter @mark1russell7/service exec vitest run src/rabbitmq/rabbitmq-it.test.ts
+
+  rabbitmq-ok:
+    name: RabbitMQ OK
+    if: ${{ !cancelled() }}
+    needs: [changes, it]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          needs: ${{ toJSON(needs) }}

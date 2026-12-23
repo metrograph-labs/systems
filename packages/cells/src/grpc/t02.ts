@@ -203,6 +203,14 @@ echo "docker-proxy listens on ${GRPC_PORT}"
 wait
 `;
 
+/**
+ * This script starts nginx as the child of a shell. The kernel drops a STOP to the first process of a namespace, so the
+ * hold of T02.defaults.34 needs nginx under a parent.
+ */
+const NGINX_SCRIPT = `nginx -g 'daemon off;' &
+wait
+`;
+
 /** This function gives the hop of a proxy. */
 export const proxyHop = (proxy: GrpcProxy): ProxyHop => {
   switch (proxy) {
@@ -245,8 +253,8 @@ export const proxyHop = (proxy: GrpcProxy): ProxyHop => {
         kind: "proxy",
         image: NGINX_IMAGE,
         port: GRPC_PORT,
-        command: ["nginx", "-g", "daemon off;"],
-        files: { "/etc/nginx/nginx.conf": NGINX_CONF },
+        command: ["sh", "/nginx.sh"],
+        files: { "/etc/nginx/nginx.conf": NGINX_CONF, "/nginx.sh": NGINX_SCRIPT },
         ready: "start worker process",
         program: "nginx",
       };

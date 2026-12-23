@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,9 @@ import { openLab } from "./lab.ts";
 import { measure } from "./observe.ts";
 import { manifestProblems } from "./pins.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
+import type { CellResult } from "./run.ts";
 import { runCell } from "./run.ts";
+import { killOf } from "./stop.ts";
 
 /**
  * A lab on Docker, opt-in: `HARNESS_LAB=1`. It needs Docker and privileged containers. It starts a
@@ -58,7 +60,7 @@ const POSTGRES: Target = {
   ready: 'listening on IPv4 address "0.0.0.0", port 5432',
   program: "postgres",
   command: ["sh", "-c", "POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = postgres ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("postgres"),
 };
 // RabbitMQ 4.3.6. The user guest connects only from localhost at the defaults (loopback_users): a file of conf.d lets it connect from the client
 const RABBITMQ: Target = {
@@ -67,7 +69,7 @@ const RABBITMQ: Target = {
   ready: "Server startup complete",
   program: "beam.smp",
   command: ["sh", "-c", "echo loopback_users.guest = false > /etc/rabbitmq/conf.d/90-harness.conf; docker-entrypoint.sh rabbitmq-server & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = beam.smp ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("beam.smp"),
 };
 /** This base is the Alpine of the gRPC servers of the harness, for the record. */
 const ALPINE = "alpine:3.22@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8";
@@ -81,6 +83,7 @@ const GRPC_GO: Target = {
   ready: '"ev":"listening"',
   lines: true,
   program: "grpc-go-server",
+  // test-ports: the server binds this port in its own container
   command: held("grpc-go-server --port 50051"),
   kill: ["sh", "-c", 'kill -KILL "$(cat /tmp/server.pid)"'],
 };
@@ -133,6 +136,24 @@ const INITIATE = [
   `${SHELL} --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "'"$(hostname -i)"':27017" }] })' && ` +
     `for i in $(seq 1 300); do ${SHELL} --eval 'db.hello().isWritablePrimary' | grep -q true && exit 0; sleep 0.2; done; exit 1`,
 ];
+
+/** This folder gets the raw record of each cell of the lab tests, one file for each attempt. */
+const OUT = process.env["HARNESS_LAB_OUT"] || undefined;
+
+/**
+ * This function does the runs of a cell and keeps its raw record in `HARNESS_LAB_OUT`. A retry
+ * writes a file of its own. Thus an attempt that failed keeps its kernel records.
+ */
+const keptRun = async (cell: Cell): Promise<CellResult> => {
+  const result = await runCell(cell);
+  if (OUT !== undefined) {
+    mkdirSync(OUT, { recursive: true });
+    const { manifests, runs, warmups, at } = result;
+    const name = cell.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    writeFileSync(join(OUT, `${name}-${Date.parse(at.started)}.json`), JSON.stringify({ format: "loom.cell-record/1", cell, case: null, manifests, runs, warmups, at }));
+  }
+  return result;
+};
 
 describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
   it("steps a replica set of MongoDB down, and the driver writes to the new primary", async () => {
@@ -198,7 +219,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     const [read] = result.measured;
     expect(read).toMatchObject({ outcome: { kind: "error", errno: "ECONNRESET" }, void: null, finding: null });
     expect(result.manifests[0]?.client.kind).toBe("mongodb");
@@ -216,7 +237,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     const [read] = result.measured;
     expect(read).toMatchObject({ outcome: { kind: "error", errno: "ECONNRESET" }, void: null, finding: null });
     expect(result.manifests[0]?.client.kind).toBe("pg");
@@ -234,7 +255,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     const [read] = result.measured;
     expect(read).toMatchObject({ outcome: { kind: "error", errno: "ECONNRESET" }, void: null, finding: null });
     expect(result.manifests[0]?.client.kind).toBe("hikari");
@@ -285,7 +306,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     const [read] = result.measured;
     expect(read).toMatchObject({ void: null, finding: null });
     // PgBouncer sends FATAL 08P01 'server conn crashed?' before it closes the client (src/server.c:806-815)
@@ -339,7 +360,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const reloaded = await runCell(reload);
+    const reloaded = await keptRun(reload);
     expect(reloaded.measured[0]).toMatchObject({ void: null, finding: null });
     // the injector signalled PgBouncer after the query went out
     const sent = reloaded.runs[0]?.events.find((event) => event.ev === "sent" && event["n"] === 2);
@@ -365,7 +386,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 2,
       environments: 1,
     };
-    const paused = await runCell(pause);
+    const paused = await keptRun(pause);
     // RESUME after the first run lets the second one connect and pause again
     expect(paused.measured.map((read) => [read.void, read.finding])).toEqual([
       [null, null],
@@ -387,7 +408,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     expect(result.measured[0]).toMatchObject({ void: null, finding: null });
     expect(result.manifests[0]?.client.kind).toBe("amqp");
     // the client takes the heartbeat of the broker, and amqplib sets no TCP_NODELAY
@@ -407,7 +428,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     expect(result.measured[0]).toMatchObject({ void: null, finding: null });
     expect(result.manifests[0]?.client.kind).toBe("grpc");
     const events = result.runs[0]?.events ?? [];
@@ -434,7 +455,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     expect(result.measured[0]).toMatchObject({ void: null, finding: null });
     expect(result.runs[0]?.server?.filter((line) => line.ev === "hold" || line.ev === "held").map((line) => line.ev)).toEqual(["hold", "held"]);
   }, 900_000);
@@ -451,7 +472,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     expect(result.measured[0]).toMatchObject({ void: null, finding: null });
     // the health service of etcd answers the first call
     expect(result.runs[0]?.events.find((event) => event.ev === "ack" && event["n"] === 1)).toMatchObject({ status: "SERVING" });
@@ -498,7 +519,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
     }
   }, 900_000);
 
-  it("passes a query of node-postgres through Pgpool-II, and the FIN of a stopped server ends the idle client", async () => {
+  it("passes a query of node-postgres through Pgpool-II, and the FIN of a stopped server ends the idle client", { retry: 0, timeout: 600_000 }, async () => {
     const s = (value: number) => ({ value, unit: "s" });
     const pgpool: ProxyHop = {
       name: "pgpool",
@@ -545,11 +566,11 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       runs: 1,
       environments: 1,
     };
-    const result = await runCell(cell);
+    const result = await keptRun(cell);
     const [read] = result.measured;
     expect(read).toMatchObject({ void: null, finding: null });
     expect(result.manifests[0]?.hops?.[0]).toMatchObject({ name: "pgpool", kind: "proxy" });
-  }, 600_000);
+  });
 
   it("fails a group of Valkey over with a planned failover, and the client writes to the new primary", async () => {
     const cell: Cell = {
@@ -619,6 +640,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       'import http from "node:http";',
       "const emit = (ev, f = {}) => process.stdout.write(JSON.stringify({ ev, t: Number(process.hrtime.bigint()), ...f }) + '\\n');",
       'const server = http.createServer((req, res) => { req.resume(); res.on("finish", () => emit("finished")); res.end("ok\\n"); });',
+      // test-ports: the server binds this port in its own container
       'server.listen(8080, "0.0.0.0", () => emit("listening", { keepAliveTimeout: server.keepAliveTimeout }));',
     ].join("\n");
     // the stock image is a subject pinned by its digest: the lab pulls it
@@ -669,6 +691,7 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
       subject: image,
       port: 8080,
       ready: '"ev":"listening"',
+      // test-ports: the server binds this port in its own container
       command: [...programOf(subject, "server"), "--port", "8080", "--tcp-keepalive", "off", "--heartbeat", "off"],
       lines: true,
     };

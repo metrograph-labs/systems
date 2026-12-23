@@ -6,7 +6,8 @@
 #   pack    The tarballs of a release, packed and tested in an empty project, as release.yml does it
 #           (reusable-release-build.yml of the template, with the release scripts of the template).
 #   site    The site, as pages.yml builds it for GitHub Pages.
-#   checker The format, the vet and the tests of the checker of linearizability, in Go.
+#   checker The format, the vet and the tests of the checker of linearizability, in Go, and the build
+#           of the client of the etcd read cells: etcd-kv, with the checker and etcdctl.
 #   native  The build and the tests of the native programs of the harness, in Rust.
 #   ci      The required check of main. It fails when a different job of this file fails.
 name: CI
@@ -32,7 +33,7 @@ jobs:
     # (queue.yml, SYS-118), its job pull finds the pull request of the branch. Then check:conventions
     # examines the change of the pull request against the newest main (template#350). The release
     # build keeps the pin of release.yml.
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@1c012ca75898046cf806b464c99514d0b2fade3d # main
     permissions:
       contents: read
     with:
@@ -53,7 +54,7 @@ jobs:
   # this job runs only in a run of CI itself: two jobs of one run cannot upload the artifact "release".
   pack:
     if: github.workflow == 'CI'
-    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@1c012ca75898046cf806b464c99514d0b2fade3d # main
     permissions:
       contents: read
     with:
@@ -71,12 +72,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - run: pnpm --filter @systems/site run build
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
@@ -88,7 +89,7 @@ jobs:
   # the image of the prober is the only other build of that collector.
   checker:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -107,6 +108,12 @@ jobs:
           -v "$PWD/packages/prober/go:/src" -w /src
           golang:1.27.2-alpine@sha256:f92b6ef800e499660581efdabdf25d9d817a9d124eaf900924f0504e7e27e12d
           sh -c 'test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }; go mod verify && go vet ./... && go build -o /dev/null .'
+      # The build of the client runs the format and the vet of etcd-kv, from its go.mod and go.sum.
+      # The harness builds the same context for the cells LR (packages/cells/src/etcd-reads.ts).
+      - name: The image of etcd-kv, with the checker and etcdctl
+        run: |
+          docker build -t etcd-kv:ci -f packages/cells/clients/etcd-kv/Dockerfile packages/cells
+          docker run --rm etcd-kv:ci sh -c 'command -v etcd-kv linearizability etcdctl'
 
   # The tests of the native programs of the harness. The Rust is that of the harness image: the
   # same Alpine, pinned by digest, with its packages rust and cargo. The image build of the cells
@@ -127,13 +134,36 @@ jobs:
           alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62
           sh -c 'apk add --no-cache rust cargo > /dev/null && cargo test --locked'
 
+  # The kernel program of the prober compiles against the BTF of the runner kernel, on each runner image of the labs.
+  # A new kernel can declare a kfunc that libbpf also declares. The bpf stage of the image of the prober has the same
+  # Alpine, the same packages and the same command as the image of the harness.
+  bpf:
+    name: BPF program (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the kernel program
+        run: |
+          echo "kernel: $(uname -r)"
+          docker build --target bpf -f packages/prober/image/Dockerfile packages/prober
+
   # The required check of main (the ruleset ci-required). Its name stays "ci". It fails when a job
   # fails or stops. The job pack can be skipped only in a release run.
   ci:
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native]
+    needs: [checks, pack, site, checker, native, bpf]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
       - name: All jobs passed
@@ -143,19 +173,21 @@ jobs:
           SITE: ${{ needs.site.result }}
           CHECKER: ${{ needs.checker.result }}
           NATIVE: ${{ needs.native.result }}
+          BPF: ${{ needs.bpf.result }}
           WORKFLOW: ${{ github.workflow }}
         run: |
-          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE"
+          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF"
           test "$CHECKS" = success
           test "$SITE" = success
           test "$CHECKER" = success
           test "$NATIVE" = success
+          test "$BPF" = success
           if [ "$WORKFLOW" = CI ]; then test "$PACK" = success; else test "$PACK" = skipped; fi
 
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site-check:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@1c012ca75898046cf806b464c99514d0b2fade3d # main
     permissions:
       contents: read
 
@@ -164,12 +196,12 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native, ci, site-check]
+    needs: [checks, pack, site, checker, native, bpf, ci, site-check]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
           # The jobs that their own if can skip. Each other job must pass.

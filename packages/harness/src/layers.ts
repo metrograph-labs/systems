@@ -175,3 +175,125 @@ export const limitsOf = (cell: { readonly prediction: object }): readonly Limit[
   const laws = new Map(Object.entries(cell.prediction));
   return LIMITS.filter((limit) => laws.get(limit) !== undefined);
 };
+
+/**
+ * A rig term is one pair of the space of the rig map of rigor: a fault and the layer that the fault acts on. It uses
+ * the words of that map. The rig records of this repository (`docs/rigs.json`) name these pairs.
+ */
+export interface RigTerm {
+  readonly fault: string;
+  readonly layer: string;
+}
+
+/** These are the environments of the rig map for the layers. E0 has no environment: it runs no lab. */
+export const LAYER_RIG_ENV: Readonly<Record<Layer, string | undefined>> = {
+  E0: undefined,
+  E1: "container",
+  E2: "kind",
+  E3: "fabric",
+  E4: "vm",
+  E5: "vendor",
+  E6: "hardware",
+};
+
+const term = (fault: string, layer: string): RigTerm => ({ fault, layer });
+
+/**
+ * These are the rig terms of each fault name of the labs: the faults of the harness and the kinds of the triggers of
+ * `@mark1russell7/kind`. The two vocabularies share the names that they share. The terms of `netem`
+ * and `toxic` come from the settings of the cell (`rigTermsOf`), so their lists here are empty. `none` injects nothing.
+ * Each other fault has one term or more. The meaning of each word is in `docs/RIGS.md` of rigor.
+ */
+export const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
+  // The faults of the harness.
+  blackhole: [term("blackhole", "L3")],
+  "freeze-process": [term("freeze", "process")],
+  rst: [term("reset", "L4")],
+  stall: [term("stall", "L3")],
+  fin: [term("kill", "process")],
+  unreachable: [term("unreachable", "L3")],
+  simplex: [term("blackhole", "L3")],
+  "mtu-blackhole": [term("mtu", "L3")],
+  netem: [],
+  "fin-ack": [term("loss", "L4")],
+  "middlebox-forget": [term("cut", "L4")],
+  "proxy-idle": [term("cut", "L7")],
+  toxic: [],
+  "server-close": [term("cut", "L7")],
+  partition: [term("partition", "L3")],
+  "planned-failover": [term("failover", "process")],
+  "app-stall": [term("stall", "L7")],
+  "step-down": [term("step-down", "process")],
+  drain: [term("drain", "process")],
+  "hop-event": [term("proxy-event", "L7")],
+  silence: [term("blackhole", "L3")],
+  // A calibration cell injects nothing.
+  none: [],
+  // The kinds of the triggers of kind that the harness does not name.
+  // The deletion of a pod, a new version and a scale-in stop a pod with its grace.
+  "pod-deletion": [term("stop", "process")],
+  "rolling-update": [term("stop", "process")],
+  "node-drain": [term("drain", "process"), term("stop", "process")],
+  "scale-in": [term("stop", "process")],
+  crash: [term("kill", "process")],
+  "liveness-restart": [term("kill", "process")],
+  "peer-gone-without-close": [term("blackhole", "L3")],
+  rollout: [term("stop", "process")],
+  "cpu-throttle": [term("cpu", "process")],
+  "authorization-policy": [term("deny", "L4")],
+  idle: [term("call-gap", "L7")],
+  "ztunnel-restart": [term("stop", "process")],
+  "certificate-expiry": [term("cert-bad", "TLS")],
+  "cannot-serve": [term("error-reply", "L7")],
+  "zone-loss": [term("node-loss", "process")],
+  latency: [term("delay", "L3")],
+  "dns-blackhole": [term("dns", "L7")],
+};
+
+/** These are the rig terms of each type of a toxic of Toxiproxy. A slow close and a limit of bandwidth have no word in the rig map. */
+export const TOXIC_RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
+  latency: [term("delay", "L4")],
+  timeout: [term("stall", "L4")],
+  reset_peer: [term("reset", "L4")],
+  slow_close: [],
+  bandwidth: [],
+  limit_data: [term("cut", "L4")],
+  slicer: [term("split-frame", "L7")],
+};
+
+/** These are the words of tc netem that the rig map names, each with its fault of the map. */
+const NETEM_TERMS: readonly (readonly [string, string])[] = [
+  ["delay", "delay"],
+  ["loss", "loss"],
+  ["duplicate", "duplicate"],
+  ["reorder", "reorder"],
+  ["corrupt", "corrupt"],
+];
+
+/** These parts of a cell tell its rig terms. A cell of kind gives the kind of its trigger as `fault`. */
+export interface RigTermCell {
+  readonly fault: string;
+  readonly toxic?: { readonly type: string } | undefined;
+  readonly netem?: string | undefined;
+}
+
+/**
+ * This function gives the rig terms of a cell. The terms of `netem` come from the words of its setting, and the terms
+ * of `toxic` from the type of its toxic. This function throws a `RangeError` for a fault name that `RIG_TERMS` does
+ * not have, thus a new fault gets its terms in the same change.
+ */
+export function rigTermsOf(cell: RigTermCell): readonly RigTerm[] {
+  const own = RIG_TERMS[cell.fault];
+  if (own === undefined) throw new RangeError(`rigTermsOf: the fault ${cell.fault} has no entry in RIG_TERMS.`);
+  if (cell.fault === "netem") {
+    const words = (cell.netem ?? "").split(/\s+/);
+    return NETEM_TERMS.filter(([word]) => words.includes(word)).map(([, fault]) => term(fault, "L3"));
+  }
+  if (cell.fault === "toxic") {
+    if (cell.toxic === undefined) return [];
+    const terms = TOXIC_RIG_TERMS[cell.toxic.type];
+    if (terms === undefined) throw new RangeError(`rigTermsOf: the toxic ${cell.toxic.type} has no entry in TOXIC_RIG_TERMS.`);
+    return terms;
+  }
+  return own;
+}

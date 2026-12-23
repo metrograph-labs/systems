@@ -33,6 +33,7 @@ const CLIENT = "10.0.0.8";
 
 describe("a replica set as data", () => {
   it("starts each member with the name of the set, and the set with the address of each member", () => {
+    // test-ports: this text is data, and no program of the test binds the port
     expect(memberCommand(SET)).toBe("mongod --replSet rs0 --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.25");
     const script = initiateScript(SET, IPS);
     expect(script).toContain('"members":[{"_id":0,"host":"10.0.0.2:27017"},{"_id":1,"host":"10.0.0.3:27017"},{"_id":2,"host":"10.0.0.4:27017"}]');
@@ -227,6 +228,91 @@ describe("a run of a replica set cell, measured", () => {
     );
     // the same primary: the first write sent after the fault, not the late ack of the write before it
     expect(read.group?.stages["first-write"]).toEqual(s(35.31));
+  });
+
+  it("reads the first election of a new set as no failover, as after a restore of each disk", () => {
+    const base = setRun();
+    const termed = (term: number): Run => ({
+      ...base,
+      group: { ...base.group!, timeline: base.group!.timeline.map((line) => (line["id"] === 21450 ? { ...line, attr: { term } } : line)) },
+    });
+    // the record of the weekly run of 2026-11-22: a new set at term 0, and m2 won its first election
+    expect(replicaSetStagesOf(termed(1), at(0), at(0.0002), "new")["elected"]).toBeUndefined();
+    expect(replicaSetStagesOf(termed(2), at(0), at(0.0002), "new")["elected"]).toEqual(s(10.9));
+    const still: Cell = {
+      ...CELL,
+      prediction: { ...CELL.prediction, group: { lands: "new", failover: false, stages: [], quiet: [] } } as Cell["prediction"],
+    };
+    expect(measure(still, termed(1)).finding ?? "").not.toContain("failed over");
+    expect(measure(still, termed(2)).finding).toBe("the group failed over 10.9 s after the fault, where it should not");
+  });
+
+  describe("the primary of a restored set", () => {
+    // the times of the run "env 0 run 0" of RD.100.restore, in the Cells run 51321103240. The old primary was m2
+    const RESTORE: Cell = {
+      ...CELL,
+      drill: { tenants: 100, perTenant: { value: 1_048_576, unit: "B" }, slices: 3, sliceEvery: s(10), age: s(10), recovery: "restore" },
+      prediction: { ...CELL.prediction, low: s(0), high: s(180), group: { lands: "same", failover: false, stages: [] } } as Cell["prediction"],
+    };
+    const election = (seconds: number, name: string, term: number) => member(seconds, name, 21450, "Election succeeded, assuming primary role", { term });
+    /** This function gives a restore where the client writes to a member at 15.857 s, after some elections. */
+    const restored = (elections: ReadonlyArray<ReturnType<typeof member>>, wrote: "m1" | "m2" | "m3"): Run => {
+      const address = `${IPS[wrote]}:27017`;
+      return setRun({
+        events: [
+          { ev: "ready", t: at(-5), at: "10.0.0.3:27017" },
+          { ev: "sent", t: at(-0.05), n: 1 },
+          { ev: "ack", t: at(-0.049), n: 1, at: "10.0.0.3:27017" },
+          { ev: "sent", t: at(15.842), n: 2 },
+          { ev: "ack", t: at(15.857), n: 2, at: address },
+          { ev: "done", t: at(20) },
+        ],
+        kernel: [],
+        group: {
+          members: MEMBERS,
+          sentinels: {},
+          primary: "m2",
+          at: "m2",
+          timeline: elections,
+          after: wrote,
+          holds: [1, 2],
+          drill: { backups: [{ kind: "dump", last: { n: 1 } }], second: 2, before: "a", after: "a" },
+        } as unknown as NonNullable<Run["group"]>,
+      });
+    };
+
+    it("is the member that won the first election: the client that follows it has no finding", () => {
+      expect(measure(RESTORE, restored([election(15.22, "m1", 1)], "m1"))).toMatchObject({ outcome: { kind: "answered" }, void: null, finding: null });
+      expect(measure(RESTORE, restored([election(15.22, "m2", 1)], "m2")).finding).toBeNull();
+    });
+
+    it("finds a write to a member that did not win, also when that member is the old primary", () => {
+      expect(measure(RESTORE, restored([election(15.22, "m1", 1)], "m3")).finding).toBe("the client wrote to m3, where the restored set elected m1");
+      expect(measure(RESTORE, restored([election(15.22, "m1", 1)], "m2")).finding).toBe("the client wrote to m2, where the restored set elected m1");
+      expect(measure(RESTORE, restored([election(15.22, "m2", 1)], "m1")).finding).toBe("the client wrote to m1, where the restored set elected m2");
+    });
+
+    it("comes from the last election before the write, and an election after the write does not count", () => {
+      // m1 won term 1, and the old primary won term 2 before the write: a write to m1 is to a member that is no primary
+      const twice = [election(15.22, "m1", 1), election(15.6, "m2", 2)];
+      expect(measure(RESTORE, restored(twice, "m2")).finding).toBeNull();
+      expect(measure(RESTORE, restored(twice, "m1")).finding).toBe("the client wrote to m1, where the restored set elected m2");
+      expect(measure(RESTORE, restored([election(15.22, "m1", 1), election(16, "m2", 2)], "m1")).finding).toBeNull();
+    });
+
+    it("stays the old primary when the timeline has no first election of a new set after the fault", () => {
+      const stays = "the client wrote to m1, where it should stay on m2";
+      expect(measure(RESTORE, restored([], "m1")).finding).toBe(stays);
+      // the election of the set before the fault is not the election of the restored set
+      expect(measure(RESTORE, restored([election(-30, "m1", 1)], "m1")).finding).toBe(stays);
+      // a set that kept its term did not start again: this is a failover
+      expect(measure(RESTORE, restored([election(15.22, "m1", 2)], "m1")).finding).toBe("the group failed over 15.22 s after the fault, where it should not");
+    });
+
+    it("stays the old primary in each cell that is not a restore", () => {
+      const { drill: _drill, ...still } = RESTORE;
+      expect(measure(still, restored([election(15.22, "m1", 1)], "m1")).finding).toBe("the client wrote to m1, where it should stay on m2");
+    });
   });
 
   it("gives the client the address of each member and the write concern of the cell", () => {

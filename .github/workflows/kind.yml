@@ -13,16 +13,25 @@
 #           dump is the artifact cilium-capture. It starts on a pull request, on a dispatch with no
 #           only, and on a dispatch with capture=true.
 #
-# Start it with `gh workflow run kind.yml -R mark1russell7/systems --ref <branch> -f only='^T07' -f shards=10`.
+# Start it with `gh workflow run kind.yml -R metrograph-labs/systems --ref <branch> -f only='^T07' -f shards=10`.
 # The shards keep the cells of one kube-proxy mode and one mesh flavor together (shardOf).
-# A pull request that changes this file runs a smoke: the calibration of each mode, 2 runs, one cluster.
-# A dispatch with no only is the gate of a pull request: the same smoke on one shard, and the capture.
+# A pull request that changes this file, packages/kind or the kind catalogs runs the gate (only=gate,
+# packages/cells/src/kind-gate.ts): the calibration of each mode and one short cell of each fault, on 3 shards.
+# Each cell of a fault must hold. A dispatch with no only is the gate of a pull request: the same gate, and the capture.
 # The queue starts this dispatch on each pull request that is behind main (SYS-118).
 # To run each cell of the catalogs, give -f only=. by name.
 #
+# The workflow Studies starts a study of the site by its name, for example only=refresh-mesh (own-refresh.ts).
+# Then each record must pin its programs, and the job export writes the new copy of the study.
+#
 # The step The cells stops after `minutes` (36 by default), approximately 3 times the 12 min of a
-# shard of the backlog cells. Thus a shard that does not end fails fast, and the job still uploads
-# its records. A dispatch of a long catalog sets a larger bound, for example -f minutes=300.
+# shard of the backlog cells. The gate has 45 minutes. Thus a shard that does not end fails fast, and the job
+# still uploads its records. A dispatch of a long catalog sets a larger bound, for example -f minutes=300.
+#
+# Each cell also has a bound in each environment: 3 times its estimate (cellBound of packages/kind).
+# A cell at its bound stops, and its record tells the phase of the stop: setup, warm-up, baseline or run.
+# Then the shard goes on with the next environment. Each phase of each cell is a line of phase.ndjson
+# in the artifact. A dispatch sets another factor, for example -f bound=0.2 to see a stop.
 #
 # A runner has 4 CPUs and 16 GB. A cluster of one control plane and 2 workers idles at approximately
 # 1.2 GB and a quarter of a CPU. Thus each job makes one cluster at a time.
@@ -49,6 +58,9 @@ on:
       minutes:
         description: The bound of the step The cells on each runner, in minutes (5 to 330)
         default: "36"
+      bound:
+        description: The bound of each cell in each environment, as a factor of its estimate (empty for 3)
+        default: ""
       held:
         description: The run claims that its cells hold, and it fails unless each cell has a record and holds (true or false)
         default: "false"
@@ -74,7 +86,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -82,25 +94,41 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/kind.yml
+            packages/kind/**
+            packages/cells/src/kind*.ts
+            packages/cells/src/backlog.ts
+            packages/cells/src/callers.ts
+            packages/cells/src/detection.ts
+            packages/cells/src/dns.ts
+            packages/cells/src/gate.ts
+            packages/cells/src/grpc/t07.ts
+            packages/cells/src/grpc/t15.ts
+            packages/cells/src/metallb.ts
+            packages/cells/src/own-refresh.ts
+            packages/cells/src/pulsar.ts
+            packages/cells/src/t07.ts
+            packages/cells/src/t18.ts
+            packages/cells/src/vip.ts
+            pnpm-lock.yaml
 
   plan:
     needs: changes
     if: needs.changes.outputs.match == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       shards: ${{ steps.shards.outputs.list }}
       count: ${{ steps.shards.outputs.count }}
     steps:
       - id: shards
         env:
-          # a pull request and a dispatch with no only (the gate) get the smoke: one shard, 36 minutes
-          SHARDS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '1' || inputs.shards }}
-          MINUTES: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '36' || inputs.minutes }}
+          # a pull request and a dispatch with no only get the gate: 3 shards, 45 minutes (KIND_GATE_SHARDS and KIND_GATE_MINUTES)
+          SHARDS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '3' || inputs.shards }}
+          MINUTES: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '45' || inputs.minutes }}
         run: |
           case "$SHARDS" in
             ''|*[!0-9]*) echo "::error::shards must be a whole number"; exit 1 ;;
@@ -128,22 +156,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     env:
-      # the smoke of a pull request and of a dispatch with no only (the gate): 2 runs, one cluster
-      KIND_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '^T07 (iptables|ipvs|nftables), the propagation' || inputs.only }}
-      # an empty count of a dispatch that names its cells keeps the count of the catalog
-      KIND_RUNS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '2' || inputs.runs }}
+      # the gate of a pull request and of a dispatch with no only: the cells of kind-gate.ts with their runs, one cluster
+      KIND_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && 'gate' || inputs.only }}
+      # an empty count keeps the count of the catalog. The gate ignores it: each cell of the gate has its runs.
+      KIND_RUNS: ${{ inputs.runs }}
+      # an empty factor keeps the bound of each cell at 3 times its estimate (BOUND_FACTOR)
+      KIND_BOUND: ${{ inputs.bound }}
       KIND_ENVIRONMENTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == '') && '1' || inputs.environments }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: The runner, beside the records
         run: |
           mkdir -p "$RUNNER_TEMP/kindcells"
@@ -288,7 +318,7 @@ jobs:
           fi
       - name: The cells
         # a bound for a shard that does not end (SYS-43): the step fails, and the steps below still run
-        timeout-minutes: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.only == '') && '36' || inputs.minutes) }}
+        timeout-minutes: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.only == '') && '45' || inputs.minutes) }}
         env:
           KIND_LAB: "1"
           KIND_SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
@@ -333,12 +363,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: The runner, beside the dump
         run: |
           mkdir -p "$RUNNER_TEMP/cilium-capture"
@@ -354,7 +384,14 @@ jobs:
         env:
           KIND_CAPTURE: ${{ runner.temp }}/cilium-capture
           KIND_WORK: ${{ runner.temp }}/kind-work
-        run: pnpm --filter @mark1russell7/kind exec vitest run src/cilium.capture.test.ts
+        run: pnpm --filter @mark1russell7/kind exec vitest run src/cilium.capture.test.ts --coverage --coverage.reporter=json --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
+      # the raw coverage of the lab: packages/site/scripts/coverage-merge.ts adds it to the report of the unit tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-lab-kind
+          path: packages/kind/coverage/coverage-final.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Delete each cluster
         if: always()
         run: |
@@ -371,15 +408,66 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # A study with a schedule of its own writes its new copy with the exporter of the site, as a round of the workflow
+  # Cells does. The workflow Studies starts it, for example with only=refresh-mesh. A failing cell is a finding, and
+  # not a failure of this job. An exporter stops only when it cannot read a record again.
+  export:
+    needs: [plan, kind]
+    if: ${{ !cancelled() && startsWith(inputs.only, 'refresh-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kind-*
+          path: ${{ runner.temp }}/records
+      - name: The copy of the study
+        env:
+          SELECTION: ${{ inputs.only }}
+        run: pnpm exec tsx packages/site/scripts/refresh.ts "$SELECTION" "$RUNNER_TEMP/copies" "$RUNNER_TEMP"/records/kind-*
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/copies/
+          if-no-files-found: warn
+          retention-days: 30
+      # The token of a workflow opens a pull request that starts no checks. Thus the version App opens it, as in release.yml
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.VERSION_PR_APP_ID != '' }}
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.VERSION_PR_APP_ID }}
+          private-key: ${{ secrets.VERSION_PR_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: The pull request of the copies
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          SELECTION: ${{ inputs.only }}
+        run: pnpm exec tsx packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"
+
   kind-ok:
-    name: Kind OK
+    # A run by hand of other cells is not the gate, so it does not give the check of the gate
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.only != '' && 'Kind part' || 'Kind OK' }}
     if: ${{ !cancelled() }}
-    needs: [changes, plan, kind, capture]
+    needs: [changes, plan, kind, capture, export]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
-          allow-skip: capture
+          allow-skip: capture export

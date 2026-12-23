@@ -1,0 +1,82 @@
+diff --git a/.github/workflows/page.yml b/.github/workflows/page.yml
+new file mode 100644
+index 0000000..81214c6
+--- /dev/null
++++ b/.github/workflows/page.yml
+@@ -0,0 +1,76 @@
++# The laws of a service in a real page (SYS-135): a page runs a service, the gate closes the page in three ways, and
++# a Node server records each event. It operates in the Chromium and the WebKit of Playwright. Local machines do not
++# run it, because it is timing-sensitive.
++#
++# Start it with: gh workflow run page.yml -R metrograph-labs/systems --ref <branch>
++name: Page laws
++
++on:
++  # Each pull request starts this workflow, so its summary check is always there. The job changes skips the
++  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
++  pull_request:
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: page-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  changes:
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    permissions:
++      contents: read
++      pull-requests: read
++    outputs:
++      match: ${{ steps.changes.outputs.match }}
++    steps:
++      - id: changes
++        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
++        with:
++          paths: |
++            packages/service/**
++            packages/automata/**
++            packages/quantity/**
++            .github/workflows/page.yml
++
++  laws:
++    needs: changes
++    if: needs.changes.outputs.match == 'true'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      # The pnpm version comes from "packageManager" in package.json
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      # Only this job uses Playwright, thus it stays out of the lockfile of the repository
++      - name: Playwright, its Chromium and its WebKit
++        run: |
++          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.64.0
++          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
++      - name: The laws
++        env:
++          PW_DIR: ${{ runner.temp }}/pw
++        run: node packages/service/test/page/gate.ts chromium webkit
++
++  page-ok:
++    name: Page laws OK
++    if: ${{ !cancelled() }}
++    needs: [changes, laws]
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    permissions: {}
++    steps:
++      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
++        with:
++          needs: ${{ toJSON(needs) }}

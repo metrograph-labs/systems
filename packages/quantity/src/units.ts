@@ -37,10 +37,10 @@ export const ATOMS: readonly Atom[] = [
   atom("cm", "centimetre", L, r("0.01"), { aliases: ["centimeter", "centimeters"] }),
   atom("m", "metre", L, ONE, { aliases: ["meter", "meters", "metre", "metres"] }),
   atom("km", "kilometre", L, r("1000"), { aliases: ["kilometer", "kilometers"] }),
-  atom("in", "inch", L, r("0.0254"), { aliases: ["inch", "inches"] }),
-  atom("ft", "foot", L, r("0.3048"), { aliases: ["foot", "feet"] }),
-  atom("yd", "yard", L, r("0.9144"), { aliases: ["yard", "yards"] }),
-  atom("mi", "mile", L, r("1609.344"), { aliases: ["mile", "miles"] }),
+  atom("in", "inch", L, r("0.0254"), { aliases: ["inch", "inches", "[in_i]"] }),
+  atom("ft", "foot", L, r("0.3048"), { aliases: ["foot", "feet", "[ft_i]"] }),
+  atom("yd", "yard", L, r("0.9144"), { aliases: ["yard", "yards", "[yd_i]"] }),
+  atom("mi", "mile", L, r("1609.344"), { aliases: ["mile", "miles", "[mi_i]"] }),
   // mass (avoirdupois for oz and lb)
   atom("ug", "microgram", M, r("1e-6"), {
     display: "µg",
@@ -49,22 +49,27 @@ export const ATOMS: readonly Atom[] = [
   atom("mg", "milligram", M, r("0.001"), { aliases: ["milligram", "milligrams"] }),
   atom("g", "gram", M, ONE, { aliases: ["gram", "grams"] }),
   atom("kg", "kilogram", M, r("1000"), { aliases: ["kgs", "kilogram", "kilograms"] }),
-  atom("oz", "ounce", M, r("28.349523125"), { aliases: ["ounce", "ounces"] }),
-  atom("lb", "pound", M, r("453.59237"), { aliases: ["lbs", "pound", "pounds"] }),
+  atom("oz", "ounce", M, r("28.349523125"), { aliases: ["ounce", "ounces", "[oz_av]"] }),
+  atom("lb", "pound", M, r("453.59237"), { aliases: ["lbs", "pound", "pounds", "[lb_av]"] }),
+  // the US (short) hundredweight is 100 lb exactly, the unit of the crop yields of USDA NASS (cwt/acre)
+  atom("cwt", "hundredweight (US)", M, r("45359.237"), { aliases: ["hundredweight", "hundredweights", "[scwt_av]"] }),
+  // area: the international acre is 4840 square yards (0.9144 m each) exactly, and the hectare is 10000 square metres
+  atom("acre", "acre", { length: 2 }, r("4046.8564224"), { aliases: ["acres", "ac"] }),
+  atom("ha", "hectare", { length: 2 }, r("10000"), { aliases: ["hectare", "hectares", "har"] }),
   // volume (US customary for the kitchen measures)
   atom("mL", "millilitre", V, r("1e-6"), { aliases: ["ml", "milliliter", "milliliters"] }),
   atom("L", "litre", V, r("0.001"), { aliases: ["l", "liter", "liters", "litre", "litres"] }),
-  atom("tsp", "teaspoon", V, kitchen(768), { aliases: ["teaspoon", "teaspoons"] }),
+  atom("tsp", "teaspoon", V, kitchen(768), { aliases: ["teaspoon", "teaspoons", "[tsp_us]"] }),
   atom("tbsp", "tablespoon", V, kitchen(256), {
-    aliases: ["Tbsp", "Tbs", "tbs", "tablespoon", "tablespoons"],
+    aliases: ["Tbsp", "Tbs", "tbs", "tablespoon", "tablespoons", "[tbs_us]"],
   }),
   atom("fl oz", "fluid ounce", V, kitchen(128), {
-    aliases: ["floz", "fl. oz", "fl. oz.", "fluid ounce", "fluid ounces"],
+    aliases: ["floz", "fl. oz", "fl. oz.", "fluid ounce", "fluid ounces", "[foz_us]"],
   }),
-  atom("cup", "cup", V, kitchen(16), { aliases: ["cups"] }),
-  atom("pt", "pint", V, kitchen(8), { aliases: ["pint", "pints"] }),
-  atom("qt", "quart", V, kitchen(4), { aliases: ["quart", "quarts"] }),
-  atom("gal", "gallon", V, GALLON, { aliases: ["gallon", "gallons"] }),
+  atom("cup", "cup", V, kitchen(16), { aliases: ["cups", "[cup_us]"] }),
+  atom("pt", "pint", V, kitchen(8), { aliases: ["pint", "pints", "[pt_us]"] }),
+  atom("qt", "quart", V, kitchen(4), { aliases: ["quart", "quarts", "[qt_us]"] }),
+  atom("gal", "gallon", V, GALLON, { aliases: ["gallon", "gallons", "[gal_us]"] }),
   // temperature: kelvin is the base, and the Celsius and Fahrenheit scales are affine
   atom("K", "kelvin", { temperature: 1 }, ONE, { aliases: ["kelvin"] }),
   atom("degC", "degree Celsius", { temperature: 1 }, ONE, {
@@ -75,7 +80,7 @@ export const ATOMS: readonly Atom[] = [
   atom("degF", "degree Fahrenheit", { temperature: 1 }, div(r("5"), r("9")), {
     offset: r("459.67"),
     display: "°F",
-    aliases: ["°F", "fahrenheit"],
+    aliases: ["°F", "fahrenheit", "[degF]"],
   }),
   // data: decimal prefixes for decimal multiples (KB is 1000 bytes), binary ones for KiB
   atom("bit", "bit", D, ONE, { aliases: ["bits"] }),
@@ -97,13 +102,18 @@ export const ATOMS: readonly Atom[] = [
   atom("transfer", "transfer", NONE, ONE, { counts: "transfer", aliases: ["transfers"] }),
   atom("MT", "megatransfer", NONE, r("1e6"), { counts: "transfer" }),
   atom("GT", "gigatransfer", NONE, r("1e9"), { counts: "transfer" }),
+  // risk: a micromort is a chance of one in a million of a death (R. A. Howard, 1980). It counts deaths, thus it converts to {death}.
+  atom("micromort", "micromort", NONE, r("1e-6"), { counts: "death", aliases: ["micromorts"] }),
   // energy and power
   atom("J", "joule", E, JOULE, { aliases: ["joule", "joules"] }),
   atom("kJ", "kilojoule", E, mul(JOULE, r("1000"))),
+  atom("MJ", "megajoule", E, mul(JOULE, r("1e6"))),
   atom("cal", "calorie", E, mul(JOULE, r("4.184"))),
   atom("kcal", "kilocalorie", E, mul(JOULE, r("4184")), {
     aliases: ["Cal", "kilocalorie", "kilocalories"],
   }),
+  // the international (IT) British thermal unit is 1055.05585262 J exactly (ISO 31-4, NIST SP 811, footnote 9 of Appendix B)
+  atom("BTU", "British thermal unit (IT)", E, mul(JOULE, r("1055.05585262")), { aliases: ["Btu", "[Btu_IT]"] }),
   atom("Wh", "watt-hour", E, mul(JOULE, r("3600"))),
   atom("kWh", "kilowatt-hour", E, mul(JOULE, r("3600000"))),
   atom("MWh", "megawatt-hour", E, mul(JOULE, r("3.6e9"))),

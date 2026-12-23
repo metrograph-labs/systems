@@ -82,6 +82,7 @@ ENV/
 .tox/
 .coverage
 .coverage.*
+coverage/
 .cache
 .pytest_cache/
 .mypy_cache/

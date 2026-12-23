@@ -8,6 +8,9 @@
  * artifact `coverage` of each run with `gh`, and the tests give the functions fixtures.
  */
 
+import type { CoverageMapData } from "@vitest/istanbul-lib-coverage";
+import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
+
 /** The measures that get a floor. Vitest gives the share of each measure as a percent. */
 export const MEASURES = ["lines", "functions", "branches"] as const;
 
@@ -99,5 +102,52 @@ export const floorsOf = (runs: readonly CoverageRun[]): FloorsFile => {
     floors,
     worst,
     spread,
+  };
+};
+
+/** The coverage of one package from more than one run of its tests. */
+export interface MergedCoverage {
+  /** The package: the name of its folder in `packages/`. */
+  readonly name: string;
+  /** The percent of each measure of the first report only, as a rule the report of the unit tests. */
+  readonly first: Shares;
+  /** The percent of each measure of all the reports together. */
+  readonly merged: Shares;
+  /** The files that no line of the first report started, and a later report did. */
+  readonly added: readonly string[];
+}
+
+/**
+ * This function gives the coverage of one package from its raw reports. A raw report is the file coverage-final.json
+ * of Vitest. The reports must be of one commit, because a report gives each statement by its place in the file.
+ *
+ * A report gives each file by its full path on its machine. The function keeps the part from `packages/`, thus
+ * the reports of two jobs agree. It leaves out the files of the other packages, which a lab of one package can start.
+ * Code that no report starts is not in the total: Vitest gives only the files that a test imports.
+ */
+export const mergedCoverage = (name: string, reports: readonly unknown[]): MergedCoverage => {
+  if (reports.length < 2) throw new Error(`A merge needs two reports or more, not ${reports.length}.`);
+  const maps = reports.map((report, i) => {
+    const files: CoverageMapData = {};
+    for (const [path, file] of Object.entries((report ?? {}) as CoverageMapData)) {
+      const at = path.replaceAll("\\", "/").lastIndexOf(`packages/${name}/`);
+      if (at < 0) continue;
+      const short = path.replaceAll("\\", "/").slice(at);
+      files[short] = { ...file, path: short } as CoverageMapData[string];
+    }
+    if (Object.keys(files).length === 0) throw new Error(`The report ${i + 1} has no file of packages/${name}.`);
+    return createCoverageMap(files);
+  });
+  const first = maps[0] as (typeof maps)[number];
+  const started = (map: typeof first): string[] => map.files().filter((file) => map.fileCoverageFor(file).toSummary().lines.covered > 0);
+  const before = new Set(started(first));
+  const firstShares = sharesOf({ total: first.getCoverageSummary().toJSON() });
+  const all = createCoverageMap({});
+  for (const map of maps) all.merge(map);
+  return {
+    name,
+    first: firstShares,
+    merged: sharesOf({ total: all.getCoverageSummary().toJSON() }),
+    added: started(all).filter((file) => !before.has(file)).sort(),
   };
 };

@@ -10,7 +10,7 @@ import { INTERVAL, contactAfterCut, driverTimes, driverValues, electionOf, first
 import { FAULT, POOL_SENT, WRITE_OFF, bandOf } from "./single.ts";
 
 /**
- * The MongoDB catalog of T11: the driver of MongoDB 7.7.0 and a replica set of three members of
+ * The MongoDB catalog of T11: the driver of MongoDB 7.9.0 and a replica set of three members of
  * mongod 9.0.4. The members elect their own primary, and the driver finds it by its monitors. The
  * client writes a stream of sequence numbers, one at a time, 50 ms after each reply. Each cell is
  * named by the cell of the plan that it stands for.

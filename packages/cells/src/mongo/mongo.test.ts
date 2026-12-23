@@ -40,7 +40,7 @@ describe("the machine documents of MongoDB", () => {
     }
   });
 
-  it("gives the timers of the driver 7.7.0 at its defaults", () => {
+  it("gives the timers of the driver 7.9.0 at its defaults", () => {
     // the write-off: connectTimeoutMS + heartbeatFrequencyMS, 1 ms after the socket's timeout
     expect(values("stream_timeout")).toEqual([40000, 1, 11]);
     expect(values("connect_timeout")).toEqual([30000, null, 11]);

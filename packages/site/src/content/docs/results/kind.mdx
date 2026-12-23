@@ -2,23 +2,24 @@
 title: Kubernetes endpoints in kind
 sidebar:
   label: Kubernetes in kind
-description: The T07, T18 and S2 cells in kind on the runners of GitHub, with the service of this repository behind a Service. Of 31 cells of T07 and T18, 26 hold, 3 are calibrations and 2 are measurements only.
+description: The T07, T18 and S2 cells in kind on the runners of GitHub, with the service of this repository behind a Service.
 ---
 
 import { CallersScores, CallersTable, KindResults, ModeTable, Propagation } from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
+import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import StallBand from "../../../components/StallBand.tsx";
 import { DetectionPauses, DetectionTimes, DetectionTrade } from "../../../components/DetectionSweep.tsx";
 
 <Summary of="kind" />
 
-These are the results of the T07 and T18 cells, from 2026-10-18. Each cell operates in kind: Kubernetes 1.37.0 in Docker, with one control plane and two workers. The server is the service of this repository, `@mark1russell7/service`, as a Deployment behind a Service. A client on each node sends a request each 20 ms, each on a new connection to the ClusterIP.
+These are the results of the T07 and T18 cells, from <Day of="kind" />. Each cell operates in kind: Kubernetes 1.37.0 in Docker, with one control plane and two workers. The server is the service of this repository, `@mark1russell7/service`, as a Deployment behind a Service. A client on each node sends a request each 20 ms, each on a new connection to the ClusterIP.
 
 T07 is the endpoint lifecycle of a Service. Its question is O04 with the hold of the service. The listener of a leaving pod stays open for its preStop sleep and its hold of `fail readiness`. A connection fails when the rules of its node select the pod after that. T18 is a fleet of 3 replicas, and the readiness of each replica needs Redis 7.4.
 
-CI started the cells at main in the run [39090689204](https://github.com/mark1russell7/systems/actions/runs/39090689204), on 10 hosted runners of GitHub. The kernel is Linux 6.17, with HZ 1000, and the three modes of kube-proxy operate on it. The cells of one mode get new clusters in sequence. Each cluster does its share of the 11 runs of each cell, after one warm-up run.
+CI started the cells at main in the run <CiRuns of="kind" />, on hosted runners of GitHub. The kernel is <Kernel of="kind" />, and the three modes of kube-proxy operate on it. The cells of one mode get new clusters in sequence. Each cluster does its share of the 11 runs of each cell, after one warm-up run.
 
-Of the 31 cells, 26 hold against the prediction, and no cell fails. 3 cells are the calibrations of the propagation, and 2 are measurements only. No run of the 341 is void. The calibration changes the windows of the catalog, thus a script judges each record again with the catalog after the calibration.
+<Outcome of="kind" law="the catalog" /> The calibrations measure the propagation. The calibration changes the windows of the catalog, thus a script judges each record again with the catalog after the calibration.
 
 The client waits 2 s, thus the retransmission of a lost SYN gets through. A pause cell lets a stale SYN_SENT entry fail its node up to 122 s before the stop of the intake. Two changes after the run of 2026-10-17 removed its 4 failures:
 
@@ -27,22 +28,23 @@ The client waits 2 s, thus the retransmission of a lost SYN gets through. A paus
 
 ## What the cells found
 
-- **No lone failure is left.** On 2026-10-17, each of the 4 cells that failed lost one or two lone requests in 11 runs. In this run, each failed request is in the prediction of its cell.
+- **No lone failure is left.** On 2026-10-17, each of the 4 cells that failed lost one or two lone requests in 11 runs. Since 2026-10-18, no cell failed for that reason.
 - **A reset leaves a CLOSE entry that a reused port meets.** With no hold and no preStop on `iptables`, the pod resets a connection in flight. Conntrack keeps its flow in CLOSE for 10 s, with the NAT to the pod.
   - A SYN on a CLOSE entry looks up again only after a FIN, or after a reset from the client. Thus a later connection from the same port goes to the deleted pod, and it times out.
-  - In one run, a client used the port of a reset again 8.2 s later, and no counter of its node grew. The run on the branch of #50 had the same case, 6.8 s after its reset.
-  - The prediction has this mechanism in `iptables` and `nftables`, thus the cell holds. IPVS keeps its own table of connections, and no run of it had the case.
-- **The propagation of a deletion depends on the mode of kube-proxy.** The calibration measures the time from the deletion of a pod to the first poll of the rules of each node without the pod. The median is 51 ms for `nftables`, 53 ms for `iptables` and 128 ms for `ipvs`. The slowest of 33 times is 131 ms, 92 ms and 241 ms.
-- **O04 with the hold of the service decides a deletion, in each mode.** With the hold of 2 s of the design, no request failed in the 33 runs. With no hold and no preStop, O04 does not hold. Then the failed requests start between the stop of the intake and the propagation. The median run lost 2 requests on `nftables` and on `iptables`, and 13 on `ipvs`, which propagates more slowly.
-- **A pause of kube-proxy opens the window on its node.** kube-proxy on one node stops for 5 s, from 0.5 s before a deletion. With the hold of 2 s, the clients of the paused node fail until that node syncs: 57 to 58 failed requests in the median run. With a hold of 8 s, the pod stays open longer than the pause, and the prediction is that no request fails. In each mode, no request failed.
+  - In one run of 2026-10-18, a client used the port of a reset again 8.2 s later, and no counter of its node grew. The run on the branch of #50 had the same case, 6.8 s after its reset.
+  - The prediction has this mechanism in `iptables` and `nftables`, thus the cell holds. IPVS keeps its own table of connections.
+- **The propagation of a deletion depends on the mode of kube-proxy.** The calibration measures the time from the deletion of a pod to the first poll of the rules of each node without the pod. The median is <Read of="kind" at="propagation/nftables/all/median" /> for `nftables`, <Read of="kind" at="propagation/iptables/all/median" /> for `iptables` and <Read of="kind" at="propagation/ipvs/all/median" /> for `ipvs`. The slowest time is <Read of="kind" at="propagation/nftables/all/max" />, <Read of="kind" at="propagation/iptables/all/max" /> and <Read of="kind" at="propagation/ipvs/all/max" />. On Linux 6.17, the medians were 51 ms, 53 ms and 128 ms.
+- **O04 with the hold of the service decides a deletion, in each mode.** With the hold of 2 s of the design, no request failed in the runs of the three modes. With no hold and no preStop, O04 does not hold. Then the failed requests start between the stop of the intake and the propagation. The count of lost requests of the median run is <Read of="kind" cell="nftables, pod deletion, no hold and no preStop" /> on `nftables`, <Read of="kind" cell="iptables, pod deletion, no hold and no preStop" /> on `iptables` and <Read of="kind" cell="ipvs, pod deletion, no hold and no preStop" /> on `ipvs`, which propagates more slowly.
+- **The band of `ipvs` is too short on Linux 7.0.** This case has no hold and no preStop. In the run of 2026-12-18, 4 of the 11 runs of `ipvs` had a failed request after the calibrated window. The latest came 191 ms after it, before the rules of its node dropped the pod. Thus the mechanism of O04 holds, but the calibration gives a window that is too short. The judge gives the cell the decision "extend", not "holds" or "fails". The propagation of `ipvs` is approximately two times slower than on Linux 6.17.
+- **A pause of kube-proxy opens the window on its node.** kube-proxy on one node stops for 5 s, from 0.5 s before a deletion. With the hold of 2 s, the clients of the paused node fail until that node syncs. The median run had <Read of="kind" cell="iptables, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s" /> failed requests on `iptables`, <Read of="kind" cell="ipvs, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s" /> on `ipvs` and <Read of="kind" cell="nftables, pod deletion while kube-proxy pauses 5 s on one node, the design's hold of 2 s" /> on `nftables`. With a hold of 8 s, the pod stays open longer than the pause, and the prediction is that no request fails. In each mode, no request failed.
 - **A stale conntrack entry catches a later connection.** The paused node sends each new connection to the address of the gone pod. The SYN of each connection makes a conntrack entry in SYN_SENT, and that entry stays for 120 s. A later connection from the same source port meets the entry, and it goes to the address of the pod again. The windows of the pause cells include that time, thus the late failures of the run of 2026-10-16 are in the prediction.
 - **A rolling update loses no request.** The rules wait `minSyncPeriod` after a sync before they drop the old pod. The hold of 2 s covers that wait, and no request failed in 11 runs.
-- **A liveness that fails readiness keeps each connection.** When liveness fails readiness, the pod leaves the Service before the kubelet stops its container. No connection failed, and the service answered 503 for that time. Without that coupling, the endpoint stays until the container stops, and the median run had 22 failed requests.
-- **T18: a readiness that needs Redis empties the Service in its band.** After a reset, a freeze, a black hole or a loss of Redis, the Service had no ready endpoint 33 s to 43.7 s after the fault. The band is the latch, then 3 probes of the kubelet 10 s apart, then the propagation. The times are near 33 s or near 43 s, one period of the probe apart.
-- **A readiness that does not need Redis keeps the fleet in the Service.** Behind a black hole to Redis, no replica leaves the Service, and no request is refused. The requests that need Redis time out instead: 8,574 in the median run.
-- **Liveness and the stall are in their bands.** With readiness coupled into liveness, a black hole to Redis restarts each replica. SIGTERM comes at 39.225 s in the median run, in the band of 28 s to 50 s. Without the coupling, no replica got SIGTERM. A blocked event loop removes its replica at 29.07 s, in the band of 21 s to 31.105 s.
-- **A rollout waits for Redis.** While Redis has no endpoint, no old pod goes away and no new pod becomes ready. In the median run, the first new pod is ready 6.471 s after Redis is back.
-- **Two cells are measurements only.** A crash of the server process gives 21 failed requests in the median run. The kubelet finds the exit at its own relist, and no document gives that time. A throttle of `cpu.max` at 1 ms in each 1 s gives 1,282 failed requests in the median run.
+- **A liveness that fails readiness keeps each connection.** When liveness fails readiness, the pod leaves the Service before the kubelet stops its container. No connection failed, and the service answered 503 for that time. Without that coupling, the endpoint stays until the container stops, and the median run had <Read of="kind" cell="ipvs, liveness restart, liveness does not fail readiness" /> failed requests.
+- **T18: a readiness that needs Redis empties the Service in its band.** After a reset, a freeze, a black hole or a loss of Redis, the Service had no ready endpoint <Read of="kind" cell={["T18.defaults.1","T18.defaults.10","blackhole between Redis and each replica, the round trip gates readiness","T18.defaults.5"]} stat="min" /> to <Read of="kind" cell={["T18.defaults.1","T18.defaults.10","blackhole between Redis and each replica, the round trip gates readiness","T18.defaults.5"]} stat="max" /> after the fault. The band is the latch, then 3 probes of the kubelet 10 s apart, then the propagation. Most times are near 33 s or near 43 s, one period of the probe apart.
+- **A readiness that does not need Redis keeps the fleet in the Service.** Behind a black hole to Redis, no replica leaves the Service, and no request is refused. The requests that need Redis time out instead: <Read of="kind" cell="blackhole between Redis and each replica, the round trip gates nothing" /> in the median run.
+- **Liveness and the stall are in their bands.** With readiness coupled into liveness, a black hole to Redis restarts each replica. SIGTERM comes at <Read of="kind" cell="blackhole of Redis, readiness fails liveness" /> in the median run, in the band of <Read of="kind" cell="blackhole of Redis, readiness fails liveness" stat="law-low" /> to <Read of="kind" cell="blackhole of Redis, readiness fails liveness" stat="law-high" />. Without the coupling, no replica got SIGTERM. A blocked event loop removes its replica at <Read of="kind" cell="T18.defaults.4" />, in the band of 21 s to <Read of="kind" cell="T18.defaults.4" stat="law-high" />.
+- **A rollout waits for Redis.** While Redis has no endpoint, no old pod goes away and no new pod becomes ready. In the median run, the first new pod is ready <Read of="kind" cell="T18.defaults.7" /> after Redis is back.
+- **Two cells are measurements only.** A crash of the server process gives <Read of="kind" cell="T07.defaults.25" /> failed requests in the median run. The kubelet finds the exit at its own relist, and no document gives that time. A throttle of `cpu.max` at 1 ms in each 1 s gives <Read of="kind" cell="T18.defaults.9" /> failed requests in the median run.
 
 ## The propagation
 
@@ -90,7 +92,7 @@ The round trip of the Redis client of each replica gates its readiness, unless t
 
 ## S2: how callers learn that a pod cannot serve
 
-One replica of 2 cannot serve for 30 s. A flag file fails its route with 503, and the same flag fails its readiness check. The clients keep 8 keep-alive connections each, and kube-proxy selects a backend only for a new connection. The S2 cells come from the run [40358038728](https://github.com/mark1russell7/systems/actions/runs/40358038728), with 3 counted runs of each cell in each mode. The cells of D come from the run [40394320219](https://github.com/mark1russell7/systems/actions/runs/40394320219). The judge counted 3 runs of each cell of D in each mode.
+One replica of 2 cannot serve for 30 s. A flag file fails its route with 503, and the same flag fails its readiness check. The clients keep 8 keep-alive connections each, and kube-proxy selects a backend only for a new connection. The S2 cells come from the run [40358038728](https://github.com/metrograph-labs/systems/actions/runs/40358038728), with 3 counted runs of each cell in each mode. The cells of D come from the run [40394320219](https://github.com/metrograph-labs/systems/actions/runs/40394320219). The judge counted 3 runs of each cell of D in each mode.
 
 - **A: endpoints only.** The edge keeps each connection open. The removal of the endpoint changes nothing for an open connection, thus its requests fail until the heal.
 - **B: in band (lame duck).** While the service is not ready, each answer has `Connection: close`. Each caller then opens a new connection, and the rules send it to the other replica after the removal.
@@ -113,7 +115,7 @@ The target answers each stream of D at once, thus the session check closed no se
 
 ### A partitioned pod
 
-The same cells, with a black hole between the clients and one replica of 2 for 22 s. The agent puts the black hole in the namespace of the target, with the pods of the clients as peers. The kubelet probes from the node, thus the readiness and the endpoint of the target stay. Thus B is the same as A: the service stays ready, and it sends no `Connection: close`. The cells come from the run [40380943331](https://github.com/mark1russell7/systems/actions/runs/40380943331). The judge counted 3 runs of each cell in each mode.
+The same cells, with a black hole between the clients and one replica of 2 for 22 s. The agent puts the black hole in the namespace of the target, with the pods of the clients as peers. The kubelet probes from the node, thus the readiness and the endpoint of the target stay. Thus B is the same as A: the service stays ready, and it sends no `Connection: close`. The cells come from the run [40380943331](https://github.com/metrograph-labs/systems/actions/runs/40380943331). The judge counted 3 runs of each cell in each mode.
 
 Each cell held in 3 of 3 runs, in each mode, and each counted run is in its prediction. A and B fail one request on each connection that picks the target, at its timeout. Then a new connection picks again. The rules of iptables and nftables gave 14 to 37 failed requests, and IPVS gave 24 in each run. The last failure started 0.27 s to 1.38 s after the fault, and the prediction was up to 2.24 s.
 
@@ -131,7 +133,7 @@ The medians of D were 73, 158 and 107 failed requests. That is more than A and B
 
 ### A stalled pod
 
-The same cells, with the event loop of one replica of 2 blocked for 12 s. This is a gray failure. The kernel of the target accepts each connection and acknowledges each segment, but the app and its probes do not answer. The cells come from the run [40406199754](https://github.com/mark1russell7/systems/actions/runs/40406199754). The judge counted 3 runs of each cell in each mode, and each cell held in 3 of 3 runs.
+The same cells, with the event loop of one replica of 2 blocked for 12 s. This is a gray failure. The kernel of the target accepts each connection and acknowledges each segment, but the app and its probes do not answer. The cells come from the run [40406199754](https://github.com/metrograph-labs/systems/actions/runs/40406199754). The judge counted 3 runs of each cell in each mode, and each cell held in 3 of 3 runs.
 
 Each readiness probe fails at its timeout, thus the target leaves the rules 5 s to 7.3 s after the fault. The watchdog of the service fails only one check, thus the service stays ready. No candidate gets a signal in band, and B is the same as A.
 
@@ -149,11 +151,11 @@ D learns from its session check. A next session on the target connects, but its 
 
 #### The backlog band of C (SYS-48)
 
-In the run [40558968382](https://github.com/mark1russell7/systems/actions/runs/40558968382), C in the stall of Cilium failed 1,507 requests in one run. The band was 0 to 1,503. The last failure came 166 ms after the end of the window, with 3 sessions on the target. This miss is the backlog of the target after the resume.
+In the run [40558968382](https://github.com/metrograph-labs/systems/actions/runs/40558968382), C in the stall of Cilium failed 1,507 requests in one run. The band was 0 to 1,503. The last failure came 166 ms after the end of the window, with 3 sessions on the target. This miss is the backlog of the target after the resume.
 
 For the 4 stall cells of C, SYS-48 adds the backlog term to the band. With n sessions on the target, the window closes up to (n − 1) × 45 ms + 100 ms later. At the setting of 20 ms, the band goes from 0 to 1,503 to 0 to 1,542.
 
-The cells come from the run [40643221421](https://github.com/mark1russell7/systems/actions/runs/40643221421). Each of the 4 cells held in 3 of 3 counted runs. Each run of the earlier copies is in the new band too.
+The cells come from the run [40643221421](https://github.com/metrograph-labs/systems/actions/runs/40643221421). Each of the 4 cells held in 3 of 3 counted runs. Each run of the earlier copies is in the new band too.
 
 The chart puts the two bands of each mode on one axis. The grey bar is the band without the term, with the runs of the earlier copy. The blue bar is the band with the term, with the runs of SYS-48. Select a dot to go to its cell. "The top end" shows where the two bands end.
 
@@ -163,7 +165,7 @@ The chart puts the two bands of each mode on one axis. The grey bar is the band 
 
 ### A failed prober
 
-The same cells, with a false failure of the readiness check of one replica of 2 for 30 s. The flag file fails only the readiness check, and the route of the target still serves (`serves` of the trigger). The cells come from the run [40419289511](https://github.com/mark1russell7/systems/actions/runs/40419289511). The judge counted 3 runs of each cell in each mode, and each cell held in 3 of 3 runs.
+The same cells, with a false failure of the readiness check of one replica of 2 for 30 s. The flag file fails only the readiness check, and the route of the target still serves (`serves` of the trigger). The cells come from the run [40419289511](https://github.com/metrograph-labs/systems/actions/runs/40419289511). The judge counted 3 runs of each cell in each mode, and each cell held in 3 of 3 runs.
 
 The latch of the check trips 8 s to 18 s after the fault. Then the controller of the service is not ready, and the service refuses each request with a 503. Thus a false failure of the prober gives real failed requests. The kubelet removed the target 13.16 s to 21.05 s after the fault, in the band of 12 s to 24.31 s. Each candidate has this false removal.
 
@@ -179,7 +181,7 @@ One run of C in nftables had 12 failed requests. The prediction was 0 to 9, a ba
 
 ### A black-holed shared dependency
 
-The same cells, with a black hole on the Redis of both replicas for 27 s. Redis gates the readiness of each replica, thus no replica can serve. The cells come from the run [40430856093](https://github.com/mark1russell7/systems/actions/runs/40430856093). The judge counted 3 runs of each cell in each mode. 11 of the 12 cells held in 3 of 3 runs.
+The same cells, with a black hole on the Redis of both replicas for 27 s. Redis gates the readiness of each replica, thus no replica can serve. The cells come from the run [40430856093](https://github.com/metrograph-labs/systems/actions/runs/40430856093). The judge counted 3 runs of each cell in each mode. 11 of the 12 cells held in 3 of 3 runs.
 
 Each request waits on Redis and times out at 2 s. The latch of each replica trips 8 s to 20 s after the fault. Then each replica refuses each request at once with a 503. The kubelet removed both replicas, and the Service was empty 16.98 s to 19.71 s after the fault by the median run. That is in the bands of 12 s to 26.31 s.
 
@@ -201,7 +203,7 @@ One run of B in nftables had no failure after the heal. A request that waits on 
 
 ### A flapping dependency
 
-The same black hole on the Redis of both replicas, three times in one run. Each fault holds for 27 s, and a rest of 15 s comes after each heal. The cells come from the run [40464814086](https://github.com/mark1russell7/systems/actions/runs/40464814086). The judge counted 3 runs of each cell in each mode. Each of the 12 cells held in 3 of 3 runs.
+The same black hole on the Redis of both replicas, three times in one run. Each fault holds for 27 s, and a rest of 15 s comes after each heal. The cells come from the run [40464814086](https://github.com/metrograph-labs/systems/actions/runs/40464814086). The judge counted 3 runs of each cell in each mode. Each of the 12 cells held in 3 of 3 runs.
 
 The judge gives each fault its own window. The Service was empty 14.26 s to 21.64 s after each of the 108 faults, in the bands of 12 s to 26.31 s. At each later fault, the Service was ready again, with its backends.
 
@@ -219,7 +221,7 @@ D sent 112 to 138 PINGs in each run, in the band of 9 to 378. The prediction of 
 
 ### A lost zone
 
-The lab has two zones. The node of the target is the only node of its zone, and the clients are only in the other zone. The trigger drops each packet on the link of that node and freezes the node for 70 s. Thus its kubelet stops too, and the node lifecycle controller removes the target, not a probe. The cells come from the run [40500297695](https://github.com/mark1russell7/systems/actions/runs/40500297695). Each of the 12 cells held in 3 of 3 runs.
+The lab has two zones. The node of the target is the only node of its zone, and the clients are only in the other zone. The trigger drops each packet on the link of that node and freezes the node for 70 s. Thus its kubelet stops too, and the node lifecycle controller removes the target, not a probe. The cells come from the run [40500297695](https://github.com/metrograph-labs/systems/actions/runs/40500297695). Each of the 12 cells held in 3 of 3 runs.
 
 The prediction comes from the defaults of Kubernetes: a grace of 50 s, a monitor period of 5 s and a lease renewal of 10 s. The target left the rules of each kept node 41.64 s to 51.55 s after the fault, in the bands of 39.6 s to 55.56 s. It was ready again 1.3 s to 25.88 s after the heal, in the band of 0 s to 26.85 s.
 
@@ -227,7 +229,7 @@ A and B knew 0.49 s to 1.06 s after the fault by the median run, from the timeou
 
 D closed each session on the lost node at its PING, 1.34 s to 4.36 s after the fault. Its worst run failed 285 requests, and the worst run of C failed 10,487. Each run of 0 to 2 PINGs, in the band of 0 to 2.
 
-An earlier run, [40494462562](https://github.com/mark1russell7/systems/actions/runs/40494462562), held 11 of the 12 cells. One run started before the controller saw the node Ready again, thus that loss removed nothing. Each run of a zone loss then waits until the node is Ready and has no taint.
+An earlier run, [40494462562](https://github.com/metrograph-labs/systems/actions/runs/40494462562), held 11 of the 12 cells. One run started before the controller saw the node Ready again, thus that loss removed nothing. Each run of a zone loss then waits until the node is Ready and has no taint.
 
 <CallersTable incident="zone" />
 
@@ -235,7 +237,7 @@ An earlier run, [40494462562](https://github.com/mark1russell7/systems/actions/r
 
 ### A slow dependency
 
-Each packet that Redis sends waits 300 ms for 27 s, through `tc netem` on the link of the Redis pod. The delay is shorter than each check of Redis and each probe, thus no replica leaves the Service. It is longer than the turn of a connection of HTTP/1.1, 160 ms. The cells come from the run [40521784305](https://github.com/mark1russell7/systems/actions/runs/40521784305). Each of the 12 cells held in 3 of 3 runs.
+Each packet that Redis sends waits 300 ms for 27 s, through `tc netem` on the link of the Redis pod. The delay is shorter than each check of Redis and each probe, thus no replica leaves the Service. It is longer than the turn of a connection of HTTP/1.1, 160 ms. The cells come from the run [40521784305](https://github.com/metrograph-labs/systems/actions/runs/40521784305). Each of the 12 cells held in 3 of 3 runs.
 
 A connection of HTTP/1.1 carries one request at a time. Thus each next request waits behind the earlier ones, and the queue grows until each request times out. Each run of A and B failed 3,481 to 3,490 requests, each one a timeout. The first failure started 2.09 s to 2.11 s after the fault, in the band of 0.96 s to 2.24 s.
 
@@ -249,7 +251,7 @@ C and D carry each stream on its own, thus no stream waits for another one. They
 
 ### The shared gate (E)
 
-E is B with the shared gate of the kind lab. The readiness probe of the kubelet leaves out each check of Redis, because each replica shares Redis. The controller still reads those checks, thus each replica refuses each request at once with a 503. A check of no dependency still fails the probe. The cells come from the run [40533209929](https://github.com/mark1russell7/systems/actions/runs/40533209929). Each of the 9 cells held in 3 of 3 runs, and each measure was in its band.
+E is B with the shared gate of the kind lab. The readiness probe of the kubelet leaves out each check of Redis, because each replica shares Redis. The controller still reads those checks, thus each replica refuses each request at once with a 503. A check of no dependency still fails the probe. The cells come from the run [40533209929](https://github.com/metrograph-labs/systems/actions/runs/40533209929). Each of the 9 cells held in 3 of 3 runs, and each measure was in its band.
 
 The decision rule came before the run, in the message of commit 221b5bc. The gate becomes the default only if two conditions hold. In the shared and the flapping dependency, it cuts the failed requests of the median run of B by 50 % in each mode. In a pod that cannot serve, it keeps the failed requests and the removal of B.
 
@@ -321,7 +323,7 @@ The 14 counted runs have 70 pauses. Of the 30 pauses that the law gives no death
 
 The setting 500 ms × 2 cuts the median failure time by 3.797 s from the default, and the failed requests outside the cluster fall by 65 %. For that cut, the false deaths in the median run rise from 2 to 4 of 5 pauses.
 
-[Kind run 41748420837](https://github.com/mark1russell7/systems/actions/runs/41748420837) gave 30 counted runs of 32. The wait for a quiet VM voided 2 runs of the pauses of 500 ms × 2. The one re-dispatch, [kind run 41870241848](https://github.com/mark1russell7/systems/actions/runs/41870241848), gave no counted run for the same reason. Thus that row has 2 runs.
+[Kind run 41748420837](https://github.com/metrograph-labs/systems/actions/runs/41748420837) gave 30 counted runs of 32. The wait for a quiet VM voided 2 runs of the pauses of 500 ms × 2. The one re-dispatch, [kind run 41870241848](https://github.com/metrograph-labs/systems/actions/runs/41870241848), gave no counted run for the same reason. Thus that row has 2 runs.
 
 ### A lost owner of a topic (Pulsar)
 
@@ -329,7 +331,7 @@ One broker of Pulsar owns the bundle of a topic through its session in ZooKeeper
 
 The law gives a change of the owner 20.5 s to 33 s after the crash. Each producer is back at the first try of its backoff after that change. The return is a race between two timers of 30 s: the session of the broker and the mandatory stop of the producer. If the bundle moves first, the producer is back at approximately 30 s. If the stop try comes first, the next delay is approximately 50 s, and the producer is back at approximately 80 s. A difference of less than 1 s adds 50 s.
 
-The cell held in each of its 4 counted runs in kind run 41870080724: 2 runs at approximately 30 s and 2 runs at approximately 80 s. In 3 of the 4 runs, the crashed broker took the bundle back after its restart.
+The cell held in each of its 4 counted runs in kind run 50258306659: 1 run at approximately 30 s and 3 runs at approximately 80 s. In 2 of the 4 runs, the crashed broker took the bundle back after its restart. In the other 2, another broker took the bundle 30.4 s and 30.5 s after the crash. On 2026-11-04, kind run 41870080724 gave 2 runs at approximately 30 s and 2 runs at approximately 80 s.
 
 <KindResults template="T07" group="broker" copy="sys-56" client:visible />
 
@@ -337,4 +339,4 @@ The cell held in each of its 4 counted runs in kind run 41870080724: 2 runs at a
 
 Each runner wrote a raw record of each of its cells. A record has the cell and the manifests of its clusters. It also has each run with the lines of the clients, of the watcher and of the agent of each node.
 
-The script `packages/site/scripts/kind.ts` judges each record with the cell of the same name in the catalog. It stops when a verdict disagrees with the summary of the run. It writes the copy that this page shows, and that copy names no machine. The cells and their predictions are in the [catalogs](https://github.com/mark1russell7/systems/tree/main/packages/cells).
+The script `packages/site/scripts/kind.ts` judges each record with the cell of the same name in the catalog. It stops when a verdict disagrees with the summary of the run. It writes the copy that this page shows, and that copy names no machine. The cells and their predictions are in the [catalogs](https://github.com/metrograph-labs/systems/tree/main/packages/cells).

@@ -19,6 +19,7 @@ import { median } from "@mark1russell7/rigor-statistics";
 import type { Cell, FaultPlace, Hop, Manifest, Measured, ProxyHop, Run, Verdict } from "../../harness/src/index.ts";
 import { judge, measure, NOISE } from "../../harness/src/index.ts";
 import { duration } from "../src/lib/format.ts";
+import { inBand } from "./judged.ts";
 import { commitOf } from "./records.ts";
 
 const folders = process.argv.slice(2);
@@ -274,12 +275,9 @@ const whyOf = (cell: Cell, verdict: Verdict, measured: readonly Measured[]): str
   }
   const low = secondsOf(verdict.band.low)!;
   const high = secondsOf(verdict.band.high)!;
-  const off = new Set(
-    verdict.outside.filter((each) => each.why.includes(" is outside [")).map((each) => each.run),
-  ).size;
   const interval = verdict.medianInterval;
   const parts = [
-    `${counted.length - off} of the ${counted.length} counted runs are in the band of ${time(low)} to ${time(high)}.`,
+    `${inBand(verdict, counted)} of the ${counted.length} counted runs are in the band of ${time(low)} to ${time(high)}.`,
     `The median is ${time(median ?? 0)}, and its interval is ${time(secondsOf(interval?.low) ?? 0)} to ${time(secondsOf(interval?.high) ?? 0)}.`,
   ];
   // a run that ended with an errno other than the prediction is a finding, whatever its time

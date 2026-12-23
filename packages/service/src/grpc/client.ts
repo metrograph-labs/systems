@@ -110,10 +110,14 @@ export interface GrpcClientSpec extends ClientSpec<GrpcKnobs> {
 /** These options make a client. Without them, it uses grpc-js, the real clock, and a dial with the HTTP/2 preface. */
 export interface GrpcClientOptions extends ClientOptions<GrpcFactory> {
   /**
-   * With this call context, each call gets the headers of the active context of its caller in its
-   * metadata, for example `traceparent`. The metadata of the spec and of the call stays. `callContext` of the entry `/otel` gives one.
+   * With this call context, each call gets the trace headers of the active scope of its caller in its metadata,
+   * for example `traceparent`. A context with `rpc` gives each call one span, and those headers name it. The metadata of the spec and of the call stays, and it wins over a trace header of
+   * the same name. The deadline of the call is the earlier of `request_timeout` and the deadline of the active
+   * scope. The scope and the client use one clock. `callContext` of the entry `/otel` gives one.
+   * In a service of `run()`, the client gets one with no option, and it
+   * sends the headers only to the hosts of `telemetry.propagateTo`. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 /**
@@ -450,10 +454,11 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
     metadata: Readonly<Record<string, string>>,
     timeout: number,
     signal: AbortSignal | undefined,
+    seen: (status: GrpcStatus) => void,
   ): Promise<Attempt<Buffer>> => {
     const c = usable(signal);
     if ("outcome" in c) return Promise.resolve(c);
-    if (!(timeout > 0)) return Promise.resolve(notSent("no time is left in request_timeout"));
+    if (!(timeout > 0)) return Promise.resolve(notSent("no time is left in the bound of the call: request_timeout or the deadline of the scope"));
     let handle: GrpcCallHandle | null = null;
     let ended = false;
     return flight.track<Buffer>(
@@ -463,6 +468,7 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
         try {
           handle = c.unary(method, request, metadata, timeout, (given, response) => {
             ended = true;
+            seen(given);
             settle(grpcOutcome(given, response));
           });
         } catch (error) {
@@ -477,21 +483,48 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
     );
   };
 
+  // without the option, the connect gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   const call = (method: string, request: Buffer, callOptions: GrpcCallOptions = {}): Promise<Sent<Buffer>> => {
     const started = clock.now();
-    // the headers of the context of the caller, read now: each try of the call sends the same ones
-    const metadata = { ...options.callContext?.headers(), ...spec.metadata, ...callOptions.metadata };
-    return sendWithReissue({
+    // the active scope of the caller, read now: each try of the call sends the same trace, in the same bound
+    const context = callContext;
+    const scope = context?.current();
+    // the bound of the call is the earlier of request_timeout and the deadline of the scope: a scope does not make it longer
+    const bound = scope === undefined ? requestTimeout : Math.min(requestTimeout, Math.max(0, scope.remaining()));
+    // with `rpc` of the call context, the call has one span over each try, and the headers of that span
+    const facts = { method: "POST", path: method, host: spec.host, port: spec.port };
+    const span = context?.rpc?.(scope, { ...facts, declared: Object.hasOwn(operations, method) });
+    // a host that the call context refuses gets no trace header
+    const sends = context?.sendsTo?.(facts) ?? true;
+    const metadata = { ...(span !== undefined ? span.headers : sends ? context?.headers(scope) : {}), ...spec.metadata, ...callOptions.metadata };
+    // the status code of the last try: a try that ends in the client has none
+    let code: string | undefined;
+    const sent = sendWithReissue({
       clock,
-      bound: requestTimeout,
+      bound,
       operation: operations[method],
       options: callOptions,
       // The deadline of each try is the time that is left: a second try ends at the bound of the call
-      attempt: (signal) => attempt(method, request, metadata, requestTimeout - (clock.now() - started), signal),
+      attempt: (signal) => {
+        code = undefined;
+        return attempt(method, request, metadata, bound - (clock.now() - started), signal, (status) => (code = GRPC_CODES[status.code] ?? String(status.code)));
+      },
       // The grpc-js driver connects again by itself: the second try waits for a ready channel, in the time that is left
       beforeAgain: (left, signal) => readied.wait(left, signal),
       onReissue: () => record("command.reissue", status, method),
     });
+    if (span === undefined) return sent;
+    return sent.then(
+      (value) => {
+        span.end(value.outcome === "ok" ? { code: "OK" } : { code, errorType: value.outcome, error: value.error });
+        return value;
+      },
+      (error: unknown) => {
+        span.end({ errorType: "_OTHER", error: String(error) });
+        throw error;
+      },
+    );
   };
 
   const health = async (service = "", sendOptions: SendOptions = {}): Promise<Sent<GrpcServingStatus>> => {
@@ -504,7 +537,8 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
   };
 
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
       record("status.connecting", "connecting", target);
       let c: GrpcChannel;

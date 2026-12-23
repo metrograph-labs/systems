@@ -4,10 +4,12 @@ description: Set the timers of Linux, select a failure, and see which timer tell
 ---
 
 import DetectionLab from "../../../components/DetectionLab.tsx";
+import { Day, Kernel } from "../../../components/Figures.tsx";
+import { DETECTION_RUNS } from "../../../lib/detection-runs.ts";
 
 A peer goes silent. The client finds out when the first live timer fires. This lab computes that timer from the rules of the kernel at version 6.6.
 
-<DetectionLab client:visible />
+<DetectionLab client:visible measured={DETECTION_RUNS} />
 
 ## How the lab computes the time
 
@@ -24,3 +26,5 @@ The real RTO is the round trip plus 200 ms, in whole jiffies. At HZ 250 on a fas
 ## Where the numbers come from
 
 Each time comes from the algebra of this repository, `@mark1russell7/automata`, on the document of Linux TCP in `@mark1russell7/machines`. At the defaults, the algebra gives 7875 s for keepalive, 924.6 s for the give-up, and 149.504 s for the lateness of keepalive. The lab does no timer arithmetic of its own.
+
+The measured runs come from the study of the [network failures](../../results/faults/), from <Day of="faults" />. Their kernel is <Kernel of="faults" />, thus each harness cell sets the lab to that HZ. A round of the [refresh](../../results/refresh/) measures them again each 28 days.

@@ -104,17 +104,25 @@ export type Vantage =
 
 /** A machine is one state machine document. */
 export interface Machine {
+  /** This text is the name and the version of the format. */
   readonly format: "mark1russell7.machine/1";
+  /** This text identifies the document. */
   readonly id: string;
+  /** This text is the name of the machine for a person. */
   readonly title: string;
+  /** This word is the layer that the machine is seen from. */
   readonly layer: Vantage;
+  /** This text is the version of the document. */
   readonly version: string;
+  /** These texts are the conditions that the document applies to, each by its name. */
   readonly conditions?: Readonly<Record<string, string>> | undefined;
+  /** These records are the sources of the document, each with the strength of its evidence. */
   readonly sources: ReadonlyArray<{
     readonly ref: string;
     readonly rung: "normative" | "implemented" | "documented" | "observed" | "derived";
     readonly note?: string | undefined;
   }>;
+  /** These are the states, each by its name. */
   readonly states: Readonly<
     Record<
       string,
@@ -126,6 +134,7 @@ export interface Machine {
       }
     >
   >;
+  /** These are the events, each by its name. */
   readonly events: Readonly<
     Record<
       string,
@@ -135,6 +144,7 @@ export interface Machine {
       }
     >
   >;
+  /** These are the settings that change the timers and the guards, each by its name. */
   readonly knobs: Readonly<
     Record<
       string,
@@ -149,12 +159,15 @@ export interface Machine {
       }
     >
   >;
+  /** These are the timers, each by its name. */
   readonly timers: Readonly<Record<string, Timer>>;
   /** These are the mechanisms whose time this machine gives, by the identifier of each mechanism. */
   readonly realizes?: Readonly<Record<string, Realization>> | undefined;
   /** This is the machine that this machine operates on, for a machine on another machine. */
   readonly over?: Over | undefined;
+  /** These are the transitions between the states. */
   readonly transitions: readonly TransitionDef[];
+  /** These records tell what each observer shows of the states. */
   readonly observe?:
     | Readonly<
         Record<
@@ -168,6 +181,7 @@ export interface Machine {
         >
       >
     | undefined;
+  /** This record tells the source and the program of a document that a program made. */
   readonly generated?: { readonly from: string; readonly by: string } | undefined;
 }
 

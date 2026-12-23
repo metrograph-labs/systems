@@ -8,7 +8,7 @@ This release has the declaration, its export, the law, the health runtime, the l
 
 - **The builder.** `service(name)` gives a builder. You add each part with a call: `svc.dependency(…)`, `svc.server(…)`, `svc.controller("checkout").requires(…).route(…)`, `svc.check(check, run)`, the policies, the couplings and the shutdown phases.
 - **No defaults.** The runtime has no defaults of its own. Thus `describe()` refuses a service that does not declare its readiness, its liveness, its startup budget, its shutdown phases or its cooperative window. It also refuses a service that does not declare what a repeat signal does. The error tells which. `start()` also refuses a check without its function.
-- **One timing shape.** Each policy has a `Timing`: a debounce of polls, or a window of time. Each converts to the other (`asWindow`, `asDebounce`). `failSpan` and `recoverSpan` give the earliest and the latest time to detect a change. At 3 polls of 5 s ± 20 %, a latch fails in 8–18 s on an error, and in 12–22 s on a 4 s timeout.
+- **One timing shape.** Each policy has a `Timing`: a debounce of polls, or a window of time. Each converts to the other (`asWindow`, `asDebounce`). `failSpan` and `recoverSpan` give the earliest and the latest time to detect a change. Each one takes a `Poll`, or the `Schedule` of a loop, for example `pollSchedule(poll)`. At 3 polls of 5 s ± 20 %, a latch fails in 8–18 s on an error, and in 12–22 s on a 4 s timeout.
 - **Checks.** A check names the step of the connection that it examines (`dial`, `round-trip`, `checkout` and others). It also tells if it uses the connection of the application, and which policy it controls. The policy has no default.
 - **The catalog of a client.** The checks of each client name the steps that they gate: `steps: { "round-trip": "readiness" }`. With `catalog: true`, the client also gives a check for each other step that it has. These checks gate nothing and poll each 30 s. A nominated step that the client does not have then fails the attach. The name of each check is the pair of the component and the step (`db.round-trip`).
 - **Idempotency for each operation.** One dependency has the two kinds of operation. A Redis GET is safe to send again. An INCR that goes again after a timeout counts two times. Thus each operation of a dependency, and each route of a controller, declares if it can go again: `true`, `false`, or keyed.
@@ -35,7 +35,7 @@ The format of a description is `mark1russell7.service/1`.
 
 `await svc.start()` closes the composition and gives a `Health`. The runtime reads each timing, poll and coupling from the description.
 
-- **Checks on their own loops.** Each check polls on a fixed delay from the start of each poll, with its jitter. Each poll has a timeout, and the runtime aborts the signal of the check at that timeout. An answer is `"ok"`, `"error"` or `"indeterminate"`. A throw is an error with a flag. An indeterminate poll measured nothing, thus it moves no streak.
+- **Checks on their own loops.** Each check polls on a fixed delay from the planned start of each poll, with its jitter, as a loop of the loop core. Each poll has a timeout, and the runtime aborts the signal of the check at that timeout. An answer is `"ok"`, `"error"` or `"indeterminate"`. A throw is an error with a flag. An indeterminate poll measured nothing, thus it moves no streak.
 - **A pending use is not started again.** While a use of a check is pending, each later poll fails at once with the same cause. Thus a check that hangs fails a debounce of two polls or more as fast as an error does (`failSpan(timing, poll, "hang")`).
 - **The metrics.** `health.metrics()` gives the counts of the runtime, and starts no check. For each check, it counts each outcome, each throw and each forced failure. Its histogram counts the durations of the polls. The bounds are fractions of the timeout of the poll, and a poll that timed out goes into `timedOut`. Its last 8 episodes of failure each go from the first error to the next pass. The cause of an episode has no user, password or token (`redact`). It also counts each transition of the machines of the runtime.
 - **A latch for each check that gates a policy.** A debounce counts polls in sequence. A window measures time on the monotonic clock from the first failure of a sequence. A readiness latch starts tripped, thus readiness is earned. A liveness latch starts released.
@@ -57,13 +57,15 @@ The format of a description is `mark1russell7.service/1`.
 - **A repeat signal.** Each declaration tells what a signal during the shutdown does (`svc.onRepeatSignal`). With `"exit"`, the signal ends the process at once, with the code 1. With `"ignore"`, the signal has no effect, as in 0.4. A second `shutdown()` and a second process trigger do not end the process.
 - **A declaration without the policy.** `describe()` refuses a declaration that does not declare `onRepeatSignal`. A description from another source can lack it, for example the JSON of 0.4. Then `lint()` gives a `depends` finding of the rule `declaration`, and `unbound` names the field.
 - **Process triggers.** `svc.trigger("stdin-close")` starts the shutdown when the standard input ends, as when the parent of a stdio child stops. `"ipc-close"` starts it when the IPC channel to the parent closes. Each trigger is opt-in. The process must read its input, as a stdio transport does, or Node does not see the end.
+- **The parent-exit trigger.** `svc.trigger("parent-exit")` starts the shutdown when the parent process stops, at the next examination of the parent (each second). Use it when a parent has no channel to the child, as a hidden console host of a scheduled task. When the task ends, Windows stops only the host, and the trigger stops its child.
 - **A message of the IPC channel.** Windows cannot give a child a SIGTERM that the child can catch, thus a parent sends a message. `svc.trigger("ipc-message", { match: "shutdown", as: "SIGTERM" })` starts the shutdown at that message.
 - **The shape of a message.** `match` is a value of JSON. A string, a number, a boolean or null matches an equal message. An object matches a message that has each of its fields, and an array matches item by item.
 - **A message as a signal.** With `as`, the message is that exit signal: it gets its exit code and the policy of a repeat signal. Without `as`, the message is the trigger `ipc-message`, with its own exit code (`svc.exitCode("ipc-message", code)`).
 - **The shutdown.** Readiness fails first. Then the declared phases occur in their sequence, and each phase races its cap. `svc.onPhase(name, work)` adds the work of an owner to a phase.
 - **The stages.** A declared phase with the name of a stage gets the work of that stage. The stages are `fail readiness`, `stop intake`, `drain`, `close transports`, `stop the poller`, `tear down dependencies`, `close the health server` and `flush the output`. The phase `fail readiness` holds for its cap while the endpoints update. The signal of the service aborts after the poller stops. `describe()` refuses the stages out of their sequence.
 - **The cooperative abort.** During the drain, the requests and the transports get a signal that aborts at the cap less the cooperative window. With the floor `half`, that time is half the cap at the least, and a window without a bound gives half the cap. With `svc.cooperativeFloor("none")`, a window of the whole cap aborts the work at the start of the drain.
-- **Requests.** `life.request(controller, route, work, { detail })` does one request on a declared route or route pattern. While the service cannot take new work, it refuses the request with a retryable 503. That occurs before the start, after the intake stops, or while the controller is not ready. A route that no route and no pattern declares throws, because it has no idempotency.
+- **Requests.** `life.request(controller, route, work, { detail, scope })` does one request on a declared route or route pattern. While the service cannot take new work, it refuses the request with a retryable 503. That occurs before the start, after the intake stops, or while the controller is not ready. A route that no route and no pattern declares throws, because it has no idempotency.
+- **The scope of a request.** The work gets a signal and a scope: `work(signal, scope)`. With the option `scope`, the scope of the work is a `call` child of that scope. That scope can be the scope of an HTTP request or of a job. Without it, the scope is a `request` entry with no trace and no identity. The signal of the work is the signal of that scope, and the scope closes at the end of the request.
 - **Each request is a stream.** The request gives a `RequestStream`: each item of the work, and then one end. A work that gives an async iterable is a stream, also through a promise. Each other value is a stream of one item. `stream.collect()` reads the items and the end.
 - **The reader controls the work.** The stream asks the work for an item only when its reader asks for the next event. The request stays in flight until the iterator of the work ends. Thus the drain waits for an open stream. When the reader stops before the end, the work gets its abort and the `return()` of its iterator.
 - **The end.** The end is `done`, `failed`, `refused` or `cut`, with the count of the delivered items. Before the first item, `refused` and `cut` have a status. After the first item, the end is in-band: the transport sent its answer, thus it writes the end as the last line of the stream.
@@ -73,6 +75,8 @@ The format of a description is `mark1russell7.service/1`.
 - **Route patterns.** `controller.pattern(pattern, operations, operationOf)` matches the routes that the exact routes do not name, in the sequence of the patterns. In a pattern, `*` matches each text, and `:name` matches one part without `/`. The declaration names each operation that a request of the pattern can be, with its idempotency.
 - **The idempotency of each request.** The function `operationOf` gets the route, the parts of the pattern and the `detail` of the request. It gives the name of the operation, thus the retry rule and the answer of a cut. A pattern with one operation needs no function. `describe()` exports each pattern and its operations as data, and it checks them as it checks a route.
 - **Keep-alive.** `life.keepAlive()` is false while the service is not ready. Thus each response then closes its connection.
+- **The scopes of the lifecycle (SYS-134).** `life.scope` is the `service` scope, and `life.signal` is its signal. It is a child of the process scope: the option `run({ scope })`, or a scope that the lifecycle makes and closes at the exit. After the poller stops, the service scope aborts with the reason `the service stopped`.
+- **The scope of each phase.** Each phase gets a `phase` scope under the process scope, with the cap of the phase as its timeout. Thus a phase after `stop the poller` does not start aborted. At the cap, its signal aborts with a `TimeoutError`. The phase scope closes at the end of its phase. The service scope closes before the lifecycle sets the exit code, and each close error is an error of the lifecycle.
 - **The exit.** Only the lifecycle ends the process, through its `ProcessPort`. The exit code is 0 after a clean shutdown. It is 1 after an error: a startup that failed, a phase whose work did not end in its cap, or a work that threw. A phase over its cap does not stop the sequence.
 - **A phase fails only for its own work.** At the cap of the drain, a transport that waits only for the bytes of its answers did its work. Then the cap is not a failure, and the exit code stays 0.
 - **The answers that did not go.** The event of that cap (`phase.cap`) gives the cause and the count, for example `answers not flushed: 2`. The close of the transports then destroys those sockets.
@@ -84,17 +88,62 @@ The format of a description is `mark1russell7.service/1`.
 - **The port of the errors.** The runtime adds the handler through `ProcessPort.onUncaught`, an optional method. `embeddedProcess()` does not have it, because the owner of the process keeps its errors.
 - **Exit codes.** `life.shutdown(cause, { code })` gives the exit code of the work, a whole number from 0 to 255. The first request with a code sets it. `svc.exitCode(trigger, code)` gives the code of a shutdown that a trigger starts, for example 130 for SIGINT. A code that is not 0 stays after an error. A code of 0, or no code, becomes 1 after an error.
 - **The output.** The stage `flush the output` comes last. The owners of the phase write their last output first, for example a log or a trace exporter. Then the `ProcessPort` writes the buffered output of stdout and stderr, in the cap of the stage. Without this phase, the process exits without a wait, as in 0.4.
+- **Telemetry by default.** `run()` starts the context of OpenTelemetry for the service, with `startNodeContext({ serviceName })` of `@mark1russell7/otel-ts/node/context`. Each span of the service then has a trace, and the stage `flush the output` stops the context. A service without that stage stops it after its exit, with no wait.
+- **No export without an endpoint.** Without `OTEL_EXPORTER_OTLP_ENDPOINT`, no span leaves the process, and the exporters do not load. With it, the spans go to the exporters of `exportSpanProcessors()` of otel-ts.
+- **Metrics with an endpoint.** With otel-ts 0.11.2 or later, the metrics also go to the meter provider of `exportMeterProvider()`. `OTEL_METRICS_EXPORTER=none` turns them off.
+- **Log records with an endpoint.** With otel-ts 0.12.1 or later, the log records of the API go to the logger provider of `exportLoggerProvider()`. Each record has its severity and the trace id and span id of the active span. `diagnostics()` of otel-ts writes such records. `OTEL_LOGS_EXPORTER=none` turns them off.
+- **The metrics of the Node runtime.** With otel-ts 0.12.4 or later, `run()` calls `startRuntimeMetrics()` of `@mark1russell7/otel-ts/node/env`. The metrics go to that meter provider. otel-ts records the delay and the use of the event loop. It also records the heap of V8. An example is `nodejs.eventloop.delay.p99`. It needs the optional peer `@opentelemetry/instrumentation-runtime-node` (`RUNTIME_METRICS`). It also records the blocks of the event loop when `@mark1russell7/lag` is installed. Without the packages, the service starts with no runtime metrics. The function is async, so the metrics start in the next ticks. The shutdown waits for that start, and stops the metrics before it flushes the meter provider.
+- **No second context.** `run()` starts nothing when `contextOwner()` of otel-ts gives an owner: the program started its own context, or a test captures the telemetry. The service then uses that context.
+- **Without otel-ts.** otel-ts is an optional peer. When it, or a package of its entry `/node/context`, is not installed, `run()` starts nothing, and the service starts as before.
+- **The options.** `run({ telemetry: { env, version } })` gives the environment of the endpoint (the default is `process.env`) and the resource attribute `service.version`. `run({ telemetry: false })` turns the telemetry off.
 - **The hold.** The lifecycle holds its process from its start to its exit, through `ProcessPort.hold`, as a listening socket does. The hold is one timer of the event loop, and the exit releases it. The other timers of the runtime still do not keep the process alive (A14).
 - **Why the hold lasts to the exit.** A drain can wait on a timer that does not keep the process alive. Without the hold, Node then ends the process with the code 0 in the drain. The teardown and the declared exit code are then lost. Thus the hold does not end at the stop of the intake, and it is not a knob.
-- **The watchdog.** `svc.watchdog(spec)` declares a check on the event loop. A blocked loop delays each timer, thus a tick that comes late by more than the threshold fails the check. A liveness window then reads the wedge of the process.
+- **The watchdog.** `svc.watchdog(spec)` declares a check on the event loop. A blocked loop delays each timer, thus a tick that comes late by more than the threshold fails the check. A liveness window then reads the wedge of the process. The ticks of the watchdog are rounds of the loop core, thus they keep their grid after a block.
 - **The logger.** `run({ logger })` and `start({ logger })` give each transition of the machines to a logger, as an entry with a level and fields. The logger is one sink of the same stream as `record` (`logEvents`).
 - **The levels.** Each step of the startup, each phase with its cap, its outcome and its duration, and the exit code are `info`. A phase at its cap is `warn`, and an error of the lifecycle is `error`. The polls are `debug`.
 - **The logger port.** A `Logger` has one method, `log(level, message, fields)`, thus an adapter to another logger is a few lines. `consoleLogger({ level })` writes to the console at `info` and above by default.
 - **Lines of JSON.** `consoleLogger({ level, format: "json" })` writes one line of JSON for each entry, with `level`, `message` and each field. An error field gives its name, its message and its stack. The default format is `text`, as before.
 - **Trace ids.** `consoleLogger({ traceIds })`, with `traceIds` from `@mark1russell7/service/otel`, adds the `trace_id` and the `span_id` of the active span of OpenTelemetry to each entry. A field of the entry with the same name stays. When no span is active, for example when no program registered an SDK, the entry does not change. Only the entry `/otel` loads `@opentelemetry/api`.
-- **The context of a call.** `callContext` from `@mark1russell7/service/otel` takes the trace and the baggage across the network, with the propagator that the program registers:
-  - `httpTransport(server, knobs, { callContext })` runs each handler in the context of the headers of its request. The request joins the trace of `traceparent`. Its `baggage` is dropped, unless `trustBaggage(req)` gives true, for example after a token check.
-  - `httpClient(name, spec, { callContext })` and `grpcClient(name, spec, { callContext })` send the headers of the active context with each call, for example `traceparent`. A header of the call, or metadata of the spec or of the call, with the same name stays.
+- **The context of a call.** `callContext` from `@mark1russell7/service/otel` takes the trace, the baggage and the remaining time across the network, with the propagator that the program registers. It reads a trace (`trace(headers, trusted)`), makes a scope the active scope (`run(scope, fn)`), gives the active scope (`current()`) and writes trace headers (`headers(scope)`):
+  - `httpTransport(server, knobs, { callContext })` does each handler in the scope of its request ([The HTTP edge](#the-http-edge)). The request joins the trace of `traceparent`. Its `baggage` is dropped, unless `trustBaggage(req)` gives true, for example after a token check.
+  - `httpClient(name, spec, { callContext })` sends the trace headers of the active scope with each call, for example `traceparent`, and the remaining time of the scope in `timeout-ms`. A header of the call with the same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope.
+  - `grpcClient(name, spec, { callContext })` sends the trace headers of the active scope in the metadata of each call. Metadata of the spec or of the call with the same name stays. The deadline of the call is the earlier of `request_timeout` and the deadline of the scope.
+- **The spans of the calls.** `callContext` also makes the spans of the HTTP and gRPC calls, with the span helpers of otel-ts. `tracedCallContext({ tracer, propagateTo })` gives one with your tracer:
+  - Each request of `httpTransport` gets a SERVER span, a child of the span in its `traceparent`. The span has the name of the method, `url.path` and the status. A status of 500 or more is an error. The scope of the request holds the span, thus each span of the handler is its child.
+  - Each call of `httpClient` gets one CLIENT span over each try, a child of the active span. Its `traceparent` names that span. The span has `url.full` with no secret query values. A status of 400 or more, or a call with no response, is an error.
+  - Each call of `grpcClient` gets one CLIENT span over each try, in the same way. Its name is the method, for example `kv.KV/Get`. The span has `rpc.system.name`, `rpc.method`, `server.address`, `server.port` and `rpc.status_code`. Each status other than `OK` is an error, with the name of the status in `error.type`.
+  - A gRPC method that the `operations` of the client do not name gives `_OTHER`, and the span has its name in `rpc.method_original`.
+  - `propagateTo(call)` tells if a call gets the trace headers. A call that does not get them still has its span. Without it, each call gets them, because each client names one server of the service.
+  - With no SDK, the spans do not record, and the headers name the span of the caller.
+- **The metrics of the calls.** The same call context records three histograms in seconds, with the bounds of `HTTP_DURATION_BOUNDS`. Their meter is `SERVICE_METER` of the provider at the time of each call, thus a provider that `run()` registers later gets them too. `tracedCallContext({ meter })` gives your meter, and `meter: false` records no metric:
+  - `http.server.request.duration` for each request of `httpTransport`, with `http.request.method`, `http.route`, `http.response.status_code`, `url.scheme` and `network.protocol.version`. A status of 500 or more adds `error.type`.
+  - `http.client.request.duration` for each call of `httpClient`, over each try, with `http.request.method`, `server.address`, `server.port`, `url.scheme` and the status. A status of 400 or more, or a call with no response, adds `error.type`.
+  - `rpc.client.call.duration` for each call of `grpcClient`, over each try, with `rpc.system.name`, `rpc.method`, `server.address`, `server.port` and `rpc.status_code`. Each status other than `OK` adds `error.type`.
+  - An HTTP method that is not in the semantic conventions gives `_OTHER`. The path is not an attribute, thus the count of series stays small.
+  - `http.route` is the route or the pattern that the controller declares, for example `/orders/:id`. A request that no handler takes has no route.
+- **The telemetry of the calls with no code.** `run()` gives a call context to each transport and to each dependency. Thus each `httpTransport`, `httpClient` and `grpcClient` has the spans and the metrics above with no option:
+  - `run({ telemetry: { propagateTo } })` is the allow-list of the trace. `propagateTo(call)` tells if a call goes to a host that gets `traceparent`, the baggage and `timeout-ms`. Without it, no host gets them.
+  - The option `callContext` of a transport or a client replaces that call context, and `callContext: false` removes it.
+  - With `telemetry: false`, or without otel-ts, the parts get no call context.
+- **The spans of the work with no request.** The same call context gives a span to each unit of work that no request starts. Each one starts a new trace, because it is not a part of its cause, and it has a link to its cause:
+  - `<service> start` is the span of the startup. It is not the active span, thus no timer of the app is in its trace.
+  - `<worker> round` is the span of each iteration of a `workerLoop`, with a link to the start of the service.
+  - `<consumer> job` is the span of each job of a `queueDrain`, of the kind CONSUMER. Its link is the trace that `entry(job)` gives, or else the start of the service.
+  - The unit operates in its scope, thus each span and each call of its work is in its trace. A failure sets the status ERROR and `error.type`.
+  - The option `callContext: false` of a worker or a consumer removes the span. The scope of a job then has the trace of `entry`.
+- **The metrics of the pools and the restarts.** `run()` also records the worker pools, the jobs of the consumers and the restarts of a group in the same process. The meter is `SERVICE_METER`. `runnerInstruments(meter)` from `@mark1russell7/service/otel` gives the same instruments for the option `metrics`:
+
+| Metric | Kind | Unit | Value |
+| --- | --- | --- | --- |
+| `pool.queue.length` | gauge | `{job}` | the jobs that wait for a worker of the pool |
+| `pool.jobs.active` | gauge | `{job}` | the jobs in work |
+| `pool.size` | gauge | `{job}` | the most jobs that the pool does at one time. A pool with no bound has no value. |
+| `pool.wait.duration` | histogram | `s` | the time of each job in the queue |
+| `pool.job.duration` | histogram | `s` | the time of the work of each job, with `pool.job.outcome` and `error.type` |
+| `service.part.restarts` | counter | `{restart}` | each start again of a program, with its group, its name and its cause |
+
+- **The names of the pools.** `pool.name` is the option `name` of `workerPool`, or the name of `svc.consumer(name, …)`. The outcome of a job is `done`, `failed`, `refused` or `cut`.
+- **The queue of a consumer.** A broker holds the queue, thus the drain does not know it. The option `waiting()` of `queueDrain` gives its count, and `waited(job)` gives the wait of a job in milliseconds. Without them, those two metrics have no value.
 - **No logger.** Without a logger, the runtime writes no log, as before. `testLogger()` of `@mark1russell7/service/testing` keeps each entry, thus a test can examine the log.
 
 ## The machines
@@ -159,17 +208,122 @@ svc
 const life = await svc.run(); // only the entry calls run(), and the process exits after the shutdown
 ```
 
-The requirements that the lifecycle follows are in [the requirements of S6](https://github.com/mark1russell7/systems/blob/main/docs/S6.md).
+The requirements that the lifecycle follows are in [the requirements of S6](https://github.com/metrograph-labs/systems/blob/main/docs/S6.md).
+
+## The service as a graph
+
+`svc.graph()` gives the same service as a list of nodes. The format is `mark1russell7.service/2`. A node has an id, a type and its dependencies. Each other field is the config of its type. A dependency, a server, a consumer, a worker, a controller, a check and a limiter are all nodes. The policies, the couplings and the shutdown belong to the whole process, thus they stay beside the nodes.
+
+```ts
+import { descriptionOf, edgesOf, graphOf } from "@mark1russell7/service/graph";
+
+const graph = svc.graph(); // the same as graphOf(svc.describe())
+graph.nodes[0]; // { id: "dependency/weather", type: "dependency", name: "weather", system: null, knobs, operations }
+graph.nodes[2]; // { id: "controller/forecast", type: "controller", dependencies: ["dependency/weather"], name, routes }
+edgesOf(graph.nodes[2]); // [{ slot: null, ref: "dependency/weather", edge: "hard" }]
+descriptionOf(graph); // the description again, with no change
+```
+
+- **The dependencies of a node.** They are a list, or a map of named slots. An id alone is a `hard` edge, and `{ ref, edge }` gives another kind. `edgesOf(node)` gives one form for the two.
+- **The three kinds of an edge.** A `hard` edge orders the start and gates the readiness. A `soft` edge orders the start, but it does not gate the readiness. A cache is an example. An `after` edge only orders the start.
+- **The edges of a description.** A controller has a `hard` edge to each dependency that it uses. A check has a `soft` edge to the dependency that it examines, in the slot `examines`. A limiter with a shared store has a `soft` edge in the slot `store`. The converter adds no other edge.
+- **The way back.** The format v1 has fewer forms than a graph. Thus `descriptionOf` refuses a graph with a part that v1 has no place for, and its error names each such part. An empty list of limiters comes back as no list.
+- **What it does not do.** `run()` reads the description, and the edges of a graph do not change its start or its stop. [The runner of a service graph](#the-runner-of-a-service-graph) reads the edges. `descriptionOf` does not examine the values of the fields.
+
+The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
+
+## The runner of a service graph
+
+A node type is data and steps, and a program is a list of nodes. The entry `@mark1russell7/service/graph-runner` checks a graph against its types. It names no type and loads no `node:` module. The entry `@mark1russell7/service/node-types` has the types of the package.
+
+```ts
+import { planGraph, typeRegistry } from "@mark1russell7/service/graph-runner";
+import { builtInTypes } from "@mark1russell7/service/node-types";
+
+const types = typeRegistry(builtInTypes());
+const result = planGraph(JSON.parse(text), { types });
+if (result.ok) result.plan.layers; // [["db", "http"], ["orders"]]
+else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "…" }
+```
+
+- **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
+- **The steps.** They are `create`, `start`, `open`, `close`, `drain` and `stop`. `create` makes the value of the node with no input or output. Only `create` is necessary.
+- **The slots.** A slot names the kind that it takes, for example `http-host`. A type gives its kinds in `provides`. The slot `*` takes each other dependency, by the name that the node gives it. A `soft` slot takes a node that can be down.
+- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server`, `http-route`, `schedule`, `rabbitmq-consumer` and `graph-health`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
+- **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
+- **The schedule.** A `schedule` node starts its handler on a period or on a `cron` expression. `from: "end"` is a loop, and `from: "start"` is a fixed rate. The fields `overlap`, `missed`, `jitter`, `first` and `backoff` are those of [the loop core](#the-loop), and the `timeout` of a round is necessary.
+- **The rounds that do not start.** A schedule starts no round while its node is not ready. The metric `loop.skipped` counts each one with its cause.
+- **One replica.** A `schedule` node with a `lease` starts rounds only in the process that holds the lease. `authorityLeaseType({ open })` makes a type of such a lease from the entry `/authority`. The handler gets the epoch, thus its store can refuse the writes of an old holder.
+- **The consumer.** A `rabbitmq-consumer` node starts its handler for each message of a `queue`, with at most `prefetch` handlers at one time. The ack goes after the handler. A failed message comes back one time, and `onFailure` gives its action after that. While the node is not ready, the broker keeps the messages.
+- **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
+- **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
+- **The plan.** `planGraph` gives the layers of the start as data. Each edge goes from a lower layer to a higher layer. The plan also has the caps and the restart rule of each node, and the most time of the start and of the stop.
+- **The start.** `runGraph(graph, { types, handlers })` does `create`, then `start`, then `open` for each node. The nodes of one layer go at one time. A server listens at `open`, thus no early request finds a path without its route.
+- **The stop.** An exit signal or `run.stop()` starts `close`, `drain` and `stop`, from the last layer to the first. A client closes after each node that uses it.
+- **The caps.** Each step of a node has its own cap. A slow node uses only its own cap, and the step then counts as `late`. The defaults come from the role of the type, in `ROLE_CAPS`.
+- **A failure of the start.** A node that does not start stops each node that started. A node that others use only through soft dependencies does not stop the start. `run.started` rejects with the node and the step, and the exit code is 1.
+- **The restart.** A node that fails starts again by its rule: `one`, `dependents` or `all`. The rule `dependents` stops the node and each node that needs it. The node then starts first, and its dependents start in the sequence of the layers. The other nodes go on.
+- **The limit.** Each rule has a backoff and a limit of restarts in a window. The default is 5 restarts in 60 s. A failure past the limit stops the process with the exit code 1. A supervisor, for example a host group, then applies its own rule.
+- **The drain of a part.** `run.drain(id)` stops a node and each node that needs it, and holds them down. `run.restart(id)` starts them again.
+- **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
+- **The readiness.** A node is ready when its readiness checks pass and each hard dependency is ready. A soft dependency that is down makes the node `degraded`, and it still takes work. Each cause has the path of dependencies to it. `readinessOf` is this rule as a pure function.
+- **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
+- **The liveness.** A liveness check that trips is a failure of its node. It tells nothing about the dependencies of the node.
+- **The probes.** A `graph-health` node gives `/readiness`, `/readiness/<node>`, `/liveness` and `/liveness/<node>`. A node that is not ready gives 503 and each cause. The probes answer to the close of the server.
+- **The typed builder.** `serviceGraph(name)` makes a graph in TypeScript. The compiler refuses an empty slot, a node with a wrong value and an unknown id. A handler reads only the dependencies that its node names. `build()` gives the graph as data, and `run()` starts it.
+
+```ts
+const run = serviceGraph("shop")
+  .node("http", httpServerType(), { port: 8080, knobs })
+  .node("db", pgClientType(), config)
+  .node("order", httpRouteType(), { method: "GET", path: "/orders/:id" }, {
+    deps: { host: "http", db: "db" },
+    handler: async ({ deps, params }) => ({ body: await orderOf(deps.db, params["id"]) }),
+  })
+  .run();
+```
+
+- **The telemetry.** `graphRunnerTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
+
+### A live change of a graph
+
+`@mark1russell7/service/graph-live` operates a graph of nodes, and it goes to another graph while the nodes operate. The root of the package does not give its functions.
+
+```ts
+import { liveGraph } from "@mark1russell7/service/graph-live";
+import { graphTelemetry } from "@mark1russell7/service/otel";
+
+const live = liveGraph({
+  name: "shop",
+  types: {
+    pool: { start: async ({ node, signal }) => { const pool = await open(node.url, signal); return { value: pool, stop: () => pool.end() }; } },
+    route: { start: ({ node, deps }) => ({ value: mount(node.path, deps.db) }) },
+  },
+  record: graphTelemetry({ logger }).record,
+});
+await live.apply({ nodes: [{ id: "db", type: "pool", url }, { id: "orders", type: "route", path: "/orders", dependencies: { db: "db" } }] });
+const record = await live.apply(next); // the difference only
+```
+
+- **The difference.** `graphChange(from, to)` gives it as data. Each node is in one of five lists: `left`, `came`, `changed`, `dependents` or `kept`. A node of `dependents` did not change, but it holds a node that starts.
+- **The dependents.** A node with a hard or a soft edge holds the value of its dependency. Thus it starts again when that dependency starts again. An `after` edge gives no value, thus it starts nothing again.
+- **The sequence.** The stops come first, from the dependents to the dependencies. Then the starts go from the dependencies to the dependents. The nodes of one layer go together, and each step has its own limit (`startLimit` and `stopLimit`).
+- **A refusal.** `graphProblems` gives an unknown id, two equal ids, a config that is not JSON, and each cycle with its path. An unknown type is a problem too. A refused graph touches no node.
+- **A step that fails.** The change goes on. A node that failed to start blocks each node with a hard edge to it, and the outcome is `partial`. The next `apply` tries these nodes again, also with the same graph. A node with a soft edge to a node that starts again also starts again.
+- **The telemetry.** `graphTelemetry` gives the metrics `service.graph.*`, one log entry for each change, and the span `service.graph.change` with a child for each step.
+- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller. The runner of a service graph and its node types have no live change at this time.
 
 ## Workers and queues
 
 `workerLoop(knobs, options)` makes a worker from a loop, and `queueDrain(knobs, options)` makes a consumer from a queue. Each one is a `TransportImpl`, with no defaults. Give `loop.knobs` to `svc.worker(name, knobs, impl)`, and `drain.knobs` to `svc.consumer(…)`. Thus the declaration and the law read the same knobs.
 
-- **The worker loop (S6 A10).** A worker has a setup, an iteration and a teardown. The start does the setup, and each iteration gets its state. Each lane does its iterations one at a time, thus two iterations of a lane do not overlap. `concurrency` is the number of lanes.
+- **The worker loop (S6 A10).** A worker has a setup, an iteration and a teardown. The start does the setup, and each iteration gets its state. Each lane does its iterations one at a time, thus two iterations of a lane do not overlap. `concurrency` is the number of lanes. The lanes are the lanes of a loop of [the loop core](#the-loop), with `workerSchedule(knobs)`.
 - **The sleep.** `worker_sleep` is the time from the end of one iteration to the start of the next. An iteration that gives `"more"` starts the next one after a zero sleep. A sleep without a bound waits for `wake()`.
 - **The first iteration.** The first iteration of each lane comes after the startup ends, because the service refuses a request before that end.
 - **The failures.** A throw is a failure, and the lane then waits its backoff. The first delay is `retry_base`, and each delay is two times longer, up to `retry_cap`, with a jitter up to the base. A success ends the sequence. `onError` gets each failure, and the loop does not end the process (A5).
-- **`wake()`.** It ends each sleep at once, also a sleep that comes after the iteration in flight. It does not end a backoff. After the stop of the intake, it gives false.
+- **The metrics of a worker.** `run()` gives each worker loop the loop instruments of [the loop core](#the-loop), on the meter `@mark1russell7/service` of the provider that the program registers. The worker writes no code for them. `loop.name` is the name of `svc.worker(name, …)`. With `telemetry: false`, or without otel-ts, a worker records no metric. The lifecycle gives the instruments in the third argument of `start(signal, life, part)`, a `TransportPart`.
+- **`wake()`.** It ends each sleep at once, also a sleep that comes after the iteration in flight. Then the next iteration starts at the end of that iteration, with no timer. It does not end a backoff. After the stop of the intake, it gives false.
 - **The queue drain (S6 A11).** One taker takes a job from the source while a slot is free. `concurrency` is the number of slots, and a count without a bound takes each job that comes. The source is a function that takes the next job, or an async iterable.
 - **An empty source.** A take with no job waits `queue_poll_interval`, or until `wake()`. A failed take waits the backoff.
 - **The end of a source.** The end of an async iterable stops the takes. While the intake is open, `onError` gets that end, because the drain then takes no more jobs. An async generator that throws gives its throw and then its end.
@@ -177,13 +331,18 @@ The requirements that the lifecycle follows are in [the requirements of S6](http
 - **The policy of A11.** `redeliverOnce(then, poison)` gives `ack` to a poison message. Each other job goes back one time after its first failure, and `then` decides each later failure.
 - **The deliveries.** The policy gets the count of deliveries of the job, 1 at the first. `settle.delivery` gives that count from the queue, for example `x-delivery-count` of RabbitMQ or `ApproximateReceiveCount` of SQS. It is necessary, because a broker gives a new object at each delivery. A queue in memory counts for itself.
 - **The bound of a unit.** `unit_processing_time` is the most time of one iteration or one job. At it, the signal of the unit aborts, and a throw after it is a failure. The law reads it as `unit_processing_time@consumer`.
+- **The scope of each unit (SYS-134).** Each transport makes a work scope: a `phase` child of `life.scope`, with the name `workerLoop` or `queueDrain`. Each iteration is a `round` entry, and each job is a `job` entry, under the work scope. The deadline of a unit is its `unit_processing_time`, and at it the signal aborts with a `TimeoutError`. The scope of a unit closes after the unit ends, before the settle of its job.
+- **The context of a unit.** The context is the scope of the unit, with its facts. Each context has `intake` and `life`. An iteration also has `state`, `lane` and `failures`, and a job has `delivery`. A fact is an own property of the scope that cannot change.
+- **The trace of a job.** `options.entry(job)` gives the trace and the identity of the scope of a job, for example from the headers of a message. In a service of `run()`, the job has a span with a link to that trace, and the scope has the trace of the span. Without it, a job has no trace and no identity. A throw of `entry` is a failure of the job, and the handler does not start. A round gets the identity of the work scope.
+- **The work scope.** It aborts at the cooperative abort and at the close, and then it closes. `onError` gets each error of the close of a scope.
 - **The stop of the intake.** No new iteration starts, and the drain takes no new job. Each sleep and each backoff ends. The drain ends an async iterable through `return()`. A take that gives a job after the stop gives it back (`settle.requeue(job, "unstarted")`).
 - **The drain.** `drain(deadline, signal)` waits for each unit in flight until the deadline, and gives each one the cooperative abort. A throw after that abort is a cut, not a failure.
+- **A cut iteration.** A cut stops the worker loop: no lane starts an iteration after it. Each cut comes from the shutdown, and the lifecycle stops the intake before the shutdown.
 - **A cut job.** A cut job goes back (`"cut"`) only when its route can go again (A12). Each other cut job gets `settle.reject`.
 - **The close.** `close` aborts each unit, waits for its end, and then does the teardown or `options.close`, all in `close_bound`. The teardown occurs each time that the setup started, also after a failed setup. The close rejects a job that does not end in the bound.
-- **The request tracking.** With `request: { controller, route }`, each unit goes through `life.request`. The service then admits, counts, drains and cuts each unit as it does each request. A route function and `detail` can give each job a route of a pattern.
+- **The request tracking.** With `request: { controller, route }`, each unit goes through `life.request`. The service then admits, counts, drains and cuts each unit as it does each request. A route function and `detail` can give each job a route of a pattern. The request is a `call` child of the scope of its unit, and the handler gets it in `scope.children()`.
 - **The refusals.** While the service refuses its units, the loop and the taker wait their backoff, and each refused job goes back (`"unstarted"`). Thus a worker stops while a dependency of its controller is not ready.
-- **The clock.** The sleeps, the backoffs and the bounds use the clock of the options. Give the clock of the lifecycle. With the real clock, the timers do not keep a Node process alive (A14). The lifecycle holds the process until its exit, thus a process whose only parts are workers does not end while it waits.
+- **The clock.** The sleeps and the backoffs use the clock of the options. Give the clock of the lifecycle. The bound of a unit is the deadline of its scope, on the clock of the tree of scopes: the clock of the lifecycle. With the real clock, the timers do not keep a Node process alive (A14). The lifecycle holds the process until its exit, thus a process whose only parts are workers does not end while it waits.
 - **The law.** `lint()` applies O20 one time for each consumer and each worker. A knob of the transport binds at the hop `consumer`, and a knob with a hop in its name binds at that hop. The scenario gives the lease of each source, for example the visibility timeout of SQS.
 - **The bounds.** `lint()` compares the bounds of each consumer and each worker with the caps of two phases (`BOUND_RULES`). `unit_processing_time` is less than the cap of `drain`, or the drain can cut a unit (`unit-bound`). `close_bound` is less than the cap of `close transports` (`close-bound`). A unit without a bound violates `unit-bound`.
 - **The problems.** `problems(description)` gives each phase that the loop needs and that the declaration does not give: `drain` and `close transports`.
@@ -252,8 +411,8 @@ A profile is a part of a declaration as data: the phases, the cooperative window
 | `kubernetes({ grace, preStop })` | A pod | Caps from the grace less the preStop sleep, and no effect for a repeat signal |
 | `ephemeral` | A command that runs one time, or a stdio child | No gating checks, an abort at the start of the drain, a flush of the output, and the exit codes 130, 143 and 131 |
 
-- **Kubernetes.** The budget is the grace less the preStop sleep: the time from SIGTERM to SIGKILL. The stages get 2, 5, 15, 2, 1, 2 and 1 thirtieths of the budget, rounded down to the millisecond. The cooperative window is 5 thirtieths. Thus 2 thirtieths stay as a margin, and O10 and O16 hold.
-- **The defaults of Kubernetes.** At a grace of 30 s and no preStop hook, the caps are 2, 5, 15, 2, 1, 2 and 1 s, with a window of 5 s. These are the caps of the kind lab.
+- **Kubernetes.** The budget is the grace less the preStop sleep: the time from SIGTERM to SIGKILL. The stages get 2, 5, 15, 2, 1, 2, 1 and 1 thirtieths of the budget, rounded down to the millisecond. The last stage flushes the output. The cooperative window is 5 thirtieths. Thus 1 thirtieth stays as a margin, and O10 and O16 hold.
+- **The defaults of Kubernetes.** At a grace of 30 s and no preStop hook, the caps are 2, 5, 15, 2, 1, 2, 1 and 1 s. The window is 5 s. These are the caps of the kind lab.
 - **Local development.** No load balancer routes to a computer of a developer, thus the profile has no readiness hold. A second Ctrl-C exits at once.
 - **A background host.** A supervisor or a command stops the host with a signal. A repeat signal has no effect, thus the host ends its drain. The host has no parent on stdin, thus the profile declares no process trigger.
 - **The repeat signal.** Each profile declares `onRepeatSignal`: `"exit"` for `localDev` and `ephemeral`, and `"ignore"` for `daemon` and `kubernetes`.
@@ -319,7 +478,7 @@ The clock, the heartbeat and the backoff have their own entries. Each entry impo
 | --- | --- |
 | `@mark1russell7/service/clock` | `Clock`, `Cancel`, `realClock`, `platformClock`, `unrefClock` |
 | `@mark1russell7/service/heartbeat` | `heartbeat`, `detectionTime` |
-| `@mark1russell7/service/backoff` | `backoffDelay`, `backoffBand`, `backoffProblems` |
+| `@mark1russell7/service/backoff` | `backoffDelay`, `backoffBand`, `backoffProblems`, `doublingBackoff` |
 
 - **The clock.** `platformClock({ unref })` gives a clock on `performance.now()` and `setTimeout`. With `unref: true`, its timers do not keep a Node process alive. `realClock` is `platformClock()`: its timers keep the process alive, as `setTimeout` does. Each cancel also has `unref`, for one timer.
 - **The rule of `unref`.** The service uses the `unref` of a timer only when a socket, a child process or the hold of the lifecycle keeps the process alive. Each other timer stays referenced. Thus a wait that a caller awaits, for example `retry` or `within`, ends before the process exits.
@@ -327,7 +486,7 @@ The clock, the heartbeat and the backoff have their own entries. Each entry impo
 - **The timers that keep the process alive.** These timers are work, or they bound work that a caller awaits. Examples are a retry, a ticker, the sleeps of a worker loop and the polls of `watchTargets`. The owner stops each one.
 - **Before 0.9.0.** The default clock did not keep the process alive. Thus a command-line tool ended in the wait of a retry, with the code 0 and lost work.
 - **The home of the clock.** The clock lives in `@mark1russell7/automata/clock`, beside its fake. This entry gives the same functions. Thus a package that the service imports, for example collections, can use the clock with no cycle.
-- **The heartbeat.** `heartbeat(options)` sends a ping each interval, and a timeout bounds each ping. A ping without an answer at its timeout is a miss. The last of `misses` misses in sequence starts `onDead`.
+- **The heartbeat.** `heartbeat(options)` sends a ping each interval, and a timeout bounds each ping. A ping without an answer at its timeout is a miss. The last of `misses` misses in sequence starts `onDead`. Each tick is a round of the loop core, thus the ticks keep their grid after a block of the event loop.
 - **Two kinds of ping.** A ping gives its answer as a promise, as a request and its reply do. Or the answer comes later through `answer()`, as a pong message does.
 - **The hooks of a heartbeat.** At each tick, `due` tells if the tick sends a ping. `live` tells if a miss counts. `turn` waits one turn of the event loop before the heartbeat counts. Without `overlap`, the heartbeat sends one ping at a time.
 - **The detection time.** `detectionTime(interval, timeout, misses)` gives the most time to find a silent peer: `misses` intervals plus a timeout. `heartbeatDetection` gives that time as an amount for the law.
@@ -393,9 +552,438 @@ const response = await retry(
 );
 ```
 
+## The handover of ports
+
+`@mark1russell7/service/handover` keeps the ports of a service open across a restart of its worker process. Before it, each restart refused connections for some seconds. The entry loads only `node:net` and the clock.
+
+- A holder process opens each port with `pauseOnConnect`. It gives each accepted socket to the live worker on the IPC channel. Thus the worker sees the real address of each client.
+- A swap starts the new worker first. The new worker gets the new connections after its ready message. Then the old worker gets the stop message.
+- After an exit of the live worker, the holder starts a new worker with a backoff. The sockets wait in a queue with a limit.
+- A limit: the holder does not read a socket that waits. Thus a socket stays in the queue after its client closes it, and the next worker reads its end.
+- The holder tells the live worker when no other worker runs. A job that permits one copy only starts at that message (`whenAlone`).
+- The option `handover` of `httpTransport` keeps the open connections through the stop. Each later answer closes its connection. Thus a client of an idle connection does not get a reset.
+
+| Import | Gives |
+| --- | --- |
+| `@mark1russell7/service/handover` | `portHolder`, `heldListen`, `handoverReady`, `whenAlone`, `askSwap`, `HANDOVER_STOP`, `HANDOVER_KIND`, `isHandoverMessage` and their types |
+
+```ts
+// the holder process
+import { fork } from "node:child_process";
+import { portHolder } from "@mark1russell7/service/handover";
+
+const holder = portHolder({
+  listeners: { web: { host: "127.0.0.1", port: 8080 } },
+  spawn: () => fork("worker.ts"),
+  readyWithin: 120_000,
+  stopWithin: 45_000,
+});
+await holder.start();
+// later, for new code on the disk
+await holder.swap("new code");
+```
+
+```ts
+// the worker process, under run()
+import { HANDOVER_STOP, handoverReady, heldListen } from "@mark1russell7/service/handover";
+import { httpTransport } from "@mark1russell7/service/http";
+
+const web = httpTransport(createServer(), knobs, { listen: heldListen("web"), handover: true });
+// declare .trigger("ipc-message", { match: HANDOVER_STOP, as: "SIGTERM" }), then send the ready message after the start
+handoverReady();
+```
+
+## The loop
+
+`@mark1russell7/service/loop` is the one loop core of the service. A loop starts rounds on a schedule, on a clock, with a scope for each round. The entry imports only the quantity package and the clock: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/loop` | `loop`, `scheduleProblems`, `pollSchedule`, `workerSchedule`, `streamSchedule`, `LOOP_MACHINE` and the types `Schedule`, `Budget`, `Round`, `RoundContext`, `LoopRecord` |
+| `@mark1russell7/service/schedule` | `cronSchedule`, `cronCalendar`, `cronProblems` and the type `CronTime` |
+
+- **In place of `setInterval`.** A schedule from `start` plans each round one period after the planned start of the last round. A round that is late does not move the grid.
+- **In place of `setTimeout` after `await`.** A schedule from `end` plans each round one period after the end of the last round. A lane from `end` has one round at a time.
+- **The schedule is data.** Each field of a `Schedule` is necessary. `scheduleProblems(schedule)` names each value that the loop cannot use, and `loop()` throws for a schedule with problems.
+- **The period and the jitter.** Each period is `period × (1 ± jitter)`. A test gives a seeded `random`, and each gap is then exact. A period without a bound starts a round only at `wake()`.
+- **The timeout.** At `timeout`, the scope of the round aborts, and the round is a failure. A round that does not stop at the abort keeps its lane `hung` until it settles.
+- **The backoff.** After the k-th failure in sequence, the gap is the backoff delay of try k. A pass sets the count to zero. With `backoff: null`, the gap after a failure is the period.
+- **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). With `queue`, one due round waits, and it starts at the end of the round in flight. Each later one does not occur.
+- **The missed starts.** A block of the event loop can pass more than one planned start. `missed: "one"` starts one late round, `all` starts one round for each planned start, and `none` waits for the next planned start. The default is `one`.
+- **The calendar.** `calendar` is a function that gives the next start after a time. It takes the place of the period. `cronSchedule({ cron, zone }, { timeout })` of the entry `/schedule` gives a schedule with a cron calendar in an IANA time zone. The rules for daylight time are those of `@mark1russell7/automata/cron`.
+- **The gate.** The option `gate` gives a cause, or null. With a cause, a due round does not start, and its skip record has the cause. The grid goes on. A lane from `end` asks a closed gate again after its period, and after at least 100 ms.
+- **The lanes and the budget.** `lanes` is the count of lanes. Each lane is one instance of `LOOP_MACHINE`. A `budget` lets at most `rounds` rounds start in each window of `per`, over all lanes. A due round past the budget waits for the window.
+- **The hold.** With `hold: true`, the timers of the loop keep a Node process alive. With `hold: false`, only the deadline of a round in flight keeps the process alive.
+- **The proof of a stream.** With a `stable` time, a round proves its lane when it uses `reset()`, or when it stays in flight for that time. A round with no proof is a failure, also when it passes. Its error is an `UnprovedRoundError`. Thus a stream that drops after each open backs off up to the cap.
+- **Where to use `reset()`.** Use `reset()` at a proof, for example the first useful message of a stream. Do not use it when a connection opens. Else a server that refuses each connection after the handshake gets a new connection with no backoff.
+- **A round.** A round gets its scope, its signal, its lane, its number, its planned start and the count of failures in sequence. It gives `"more"` for the next round at once, or nothing for a pass. A throw or a rejection is a failure.
+- **The records.** `record` gets one record for each start, end, skip and wait of the budget. `onTransition` gets each transition of each lane, with the instance `<name>#<lane>`. `replay` of `@mark1russell7/automata/replay` checks them against `LOOP_MACHINE`.
+- **`wake()`.** It starts a round at once on each lane that waits for its period. A lane from `end` with a round in flight starts its next round at once after that round, in its settle, with no timer. A wake does not end a backoff.
+- **The stop.** `stop()` aborts and closes the scope of each round in flight. No round starts after it, and no timer of the schedule stays. A second stop gives the same promise.
+- **The scope.** The scope of a loop is a `process`, `service` or `phase` scope. An abort of it stops the loop. Without a scope, the loop makes a root scope of the kind `service` and closes it at the stop.
+- **The spans.** `tracedRound(name, round, { tracer, causes })` from `@mark1russell7/service/otel` gives a round that operates in a span:
+  - A round is not a part of its cause, thus each span starts a new trace with a link to each cause. Without `causes`, the link is the span that is active at `tracedRound()`, for example the span of the start of the service.
+  - The round operates with its scope as the active scope. Thus each span of its work is a child of the round span. Each HTTP call of its work sends the trace of that span.
+  - A round that throws, rejects or ends after its timeout sets the status ERROR, with `error.type`.
+- **The metrics.** `loopMetrics()` from `@mark1russell7/service/otel` gives a `record` and an `onTransition` for the options of `loop()`. They count the records as instruments of OpenTelemetry, with the names and units of the table below. Each metric has `loop.name` and `loop.lane`, and each failure has `error.type`: `timeout`, `blocked`, `unproved`, the class of the error, or `_OTHER`. `LOOP_BOUNDS` gives the bounds of the buckets in seconds.
+- **The loops on the core.** The heartbeat, the watchdog, the poller of the checks and the ticker of a channel are loops of this core, from `start`. Their ticks keep the grid. After a block of the event loop, the late tick comes at once, and the next tick comes at its planned time. The worker loop is a loop of this core from `end`, with `workerSchedule(knobs)`.
+
+| Metric | Kind | Unit | Value |
+| --- | --- | --- | --- |
+| `loop.rounds` | counter | `{round}` | each round that starts. A blocked round does not start, thus it is not in this count. |
+| `loop.failures` | counter | `{round}` | each round that fails, with each round past its timeout and each blocked round |
+| `loop.skipped` | counter | `{round}` | each round that a late loop skips, that a busy lane drops, or that a closed gate refuses. The last one has the attribute `loop.skip.cause` |
+| `loop.deferred` | counter | `{round}` | each round that waits for the window of the budget |
+| `loop.lateness` | histogram | `s` | the real start of a round minus its planned start |
+| `loop.round.duration` | histogram | `s` | the end of a round minus its start. A round past its timeout gives the timeout. |
+| `loop.inflight` | up-down counter | `{round}` | the rounds whose scope did not close yet. A round past its timeout stays in it until it settles. |
+
+| Function | Schedule |
+| --- | --- |
+| `pollSchedule(poll)` | the health poller: from `start`, the jitter of the poll, no backoff, one lane, and `overlap: "fail"` |
+| `workerSchedule(knobs)` | a worker loop: from `end`, the sleep as the period, the doubling backoff, and one lane for each unit of `concurrency` |
+| `streamSchedule(backoff, { stable })` | a stream: from `end`, no period, no timeout, and a stable time of 30 s by default |
+
+```ts
+import { doublingBackoff } from "@mark1russell7/service/backoff";
+import { loop, streamSchedule } from "@mark1russell7/service/loop";
+
+// one long connection for each round: after a drop, the next open waits for the backoff
+const feed = loop(streamSchedule(doublingBackoff(1000, 30_000)), async ({ signal, reset }) => {
+  for await (const message of openFeed({ signal })) {
+    reset(); // the first useful message is the proof: the count of failures goes to zero
+    handle(message);
+  }
+}, { name: "feed" });
+feed.start();
+life.signal.addEventListener("abort", () => feed.stop().catch(() => undefined)); // the drain stops the feed
+
+// the same loop with its metrics: the meter of the provider that the program registers
+import { loopMetrics } from "@mark1russell7/service/otel";
+const meters = loopMetrics();
+const counted = loop(schedule, round, { name: "feed", ...meters });
+```
+
+### Move a loop to the core
+
+A loop of a timer in a package of the preset `service` moves to `loop()`. Each case below gives the old form and its schedule. The stop of the loop replaces `clearInterval`, `clearTimeout` and the check of a flag.
+
+| Old form | Schedule |
+| --- | --- |
+| `setInterval(work, ms)` | from `start`, `period` and `first` equal to `ms` |
+| a `setTimeout` that starts its own function again after an `await` | from `end`, `period` equal to the delay |
+| a `for` or `while` loop that awaits a timer after each step | from `end`, `period` equal to the delay, and `backoff` for the wait after a failure |
+
+```ts
+import { doublingBackoff } from "@mark1russell7/service/backoff";
+import type { Schedule } from "@mark1russell7/service/loop";
+import { loop } from "@mark1russell7/service/loop";
+
+// old: const id = setInterval(() => void refresh(), 30_000); ... clearInterval(id);
+const grid: Schedule = {
+  from: "start", period: { value: 30, unit: "s" }, jitter: 0, first: { value: 30, unit: "s" },
+  timeout: { value: 10, unit: "s" }, backoff: null, overlap: "skip", lanes: 1, budget: null, hold: true, stable: null,
+};
+const refresher = loop(grid, ({ signal }) => refresh(signal), { name: "refresh" });
+
+// old: const tick = async () => { await sweep(); timer = setTimeout(tick, 5000); };
+// old: while (!stopped) { try { await sweep(); } catch { await sleep(backoff(k++)); continue; } await sleep(5000); }
+const afterEach: Schedule = {
+  from: "end", period: { value: 5, unit: "s" }, jitter: 0, first: { value: 0, unit: "s" },
+  timeout: { value: 1, unit: "min" }, backoff: doublingBackoff(1000, 60_000), overlap: "skip", lanes: 1, budget: null, hold: true, stable: null,
+};
+const sweeper = loop(afterEach, ({ signal }) => sweep(signal), { name: "sweep" });
+
+refresher.start();
+sweeper.start();
+await Promise.all([refresher.stop(), sweeper.stop()]); // at the drain: no round starts, and no timer stays
+```
+
+## The diagnosis port
+
+`@mark1russell7/service/diagnosis` asks an add-on for the cause of a failed round, and gives the action of the answer to the loop. The core names no topic: only the add-on reads a cause. The entry imports only the quantity package and the clock. Thus a client in a browser can use it.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/diagnosis` | `diagnosis`, `diagnosed`, `nullPort`, `portCases`, `portProblems`, `verdictProblem` and the types `DiagnosisPort`, `Failure`, `Verdict`, `Action`, `Recovery`, `DiagnosisRecord`, `DiagnosisEvent`, `SourceState` |
+
+```ts
+const runner = diagnosis(port, { floors, park, probe, budget, ...diagnosisTelemetry() });
+const feed = loop(schedule, round, { name: "feed", ...diagnosed(runner, { kind: "connection", name: "feed" }) });
+const health = await svc.start({ diagnosis: runner }); // the report names the causes
+```
+
+- **The port.** An add-on gives `key(failure)`, `diagnose(failure, budget)` and `recovered(key, budget)`. The failures with one key share one diagnosis. Its verdict holds until its `until`, and at most for `park`.
+- **The loop does not wait.** The loop starts its backoff first, and then it asks the port. Thus a slow port does not make the loop slower. A verdict that comes after the next round started is `late`, and it changes nothing.
+- **The actions of a loop.** `retry` starts the next round at once, for the first failure of a sequence only. `back-off` keeps the next round back for its least time, and it does not make the backoff shorter.
+- **The actions of a transport.** `change-path` and `change-copy` go to the `transport` of the source. A label that the transport does not know gives the action with no label, and the record names that label.
+- **The clients that change the path.** The clients of `./http-client` and `./websocket` have a `transport` for `change-path`. Give it to the source of a loop that uses the client. The labels are `ipv4` and `ipv6`.
+  - The next new connection dials the next address of the DNS answer first, and the other addresses after it. An open connection stays.
+  - Before the first change, Node dials with its own lookup. A host that is an address has no other path, and a browser holds its own connections. In both, the transport takes no action.
+  - The WebSocket client has a connection of its own, thus it has the option `diagnosis`. The runner gets each lost connection and each failed connect, and its action moves the next try.
+  - No client of the package picks a copy, thus `change-copy` gets `cannot-take`. The driver of MongoDB picks its server itself.
+- **An action that nothing can take.** The loop keeps its backoff, and the record gives the reason `cannot-take`. A loop with no backoff takes no action of a loop.
+- **The park.** `wait-network` and `stop` move a lane to the state `parked`: it starts no round, and a wake does not end the park.
+- **The bound of a park.** A park ends at the first of three times: the `until` of the verdict, the `until` of the stop and the `park` of the options. Then the lane goes back to its backoff, and its next failure asks the port again.
+- **The wait on the network.** The loops with the same key wait together. One loop asks `recovered(key, budget)` each `probe.every`, with a new budget each time. When the network is back, each parked loop starts after a random delay below `probe.spread`.
+- **The stop.** A source that stops gives one event `stopped` to the option `event`. It gives the next one only after a pass. Give this event to the alert path.
+- **The causes.** `sources()` gives the cause of each source that fails, until its next pass. With the start option `diagnosis`, the health report has the same list in `diagnoses`, and each failed check asks the port too. A check takes no action.
+- **The floors.** An action needs a confidence at or above the floor of its kind. The floors have no defaults.
+- **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
+- **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
+- **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
+- **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
+- **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
+- **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.
+
+## A message with fallback paths
+
+`@mark1russell7/service/fallback` sends one message over some paths, one after another, until a path confirms it. The entry imports only the quantity package and the clock.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/fallback` | `fallback`, `FALLBACK_MACHINE` and the types `FallbackOptions`, `FallbackPath`, `FallbackResult`, `FallbackTry`, `FallbackRecord`, `TryEnd` |
+
+```ts
+const result = await fallback({
+  name: "alert",
+  signal: scope.signal,
+  trace: scope.trace,
+  next: (tried) => order(down).find((path) => !tried.includes(path.name)) ?? null,
+  ...fallbackTelemetry(),
+});
+// { state: "delivered", path: "call", tries: [...], took: 135, fault: null }
+```
+
+- **The order is not in the runner.** It asks `next` at each step. Thus a part that fails during the message changes the next path.
+- **The next path.** It starts when the newest path refuses the message, or at the end of its time-out.
+- **A late confirmation.** A path stays open after its time-out. Its confirmation ends the message, and the signal of each other path aborts.
+- **Two copies.** A slow path and the next path can both deliver. Give each message an id that the reader can compare.
+- **The end.** `delivered`, `exhausted` or `stopped`. The promise does not reject. A fault of `next` gives `exhausted`, and `fault` names it.
+- **The telemetry.** `fallbackTelemetry()` from `@mark1russell7/service/otel` gives the `record` of the options. Its metrics are `fallback.messages`, `fallback.tries` and `fallback.duration` (ms). The span `fallback` has one event for each try.
+
+## The arbiter of a lease
+
+`@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
+
+The entry loads only the clock of `@mark1russell7/automata`, thus a client in a browser can use it. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
+
+- **Four kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines. An `elected` arbiter has three or more voters, and [its own entry](#an-elected-arbiter) operates them.
+- **One check at each depth.** `leaseProblems(tree)` checks each lease with the same rules: the children fit, each amount is whole, each id is unique. The code knows no count of levels.
+- **The default rule.** `defaultArbiter` gives `dedicated` to a top lease over two or more machines, `local` to a machine and `inline` to a lease in a machine. A record can change it.
+- **One writer in each epoch.** `start` and `promote` take the next epoch in the log. The log refuses each write of an older epoch. Thus an old writer that wakes up changes nothing. When the log already has the same event, another process wrote it. The answer is then `stale-epoch`.
+- **The room is the granted size.** The children of a lease fit in its grant, not only in its size in the tree. An inline lease with no grant has no room. When the parent has another log, give the option `granted`.
+- **Shrink first.** The arbiter refuses a size below the sum of the grants inside the child. Make the grants inside smaller first.
+- **The state of a box.** A box is a child lease that the arbiter grants. `boxes()` gives `live`, `frozen` or `silent` for each box:
+  - `frozen`: the arbiter refuses grants for the box, until the log keeps a grant for it. A process without the newest epoch sees each box as `frozen`.
+  - `silent`: the arbiter got no reading for 3 intervals. Call `read(child)` at each reading, and give the option `interval`.
+  - A box in each state keeps its last grant. The arbiter has no timer, thus call `boxes()` at each interval.
+- **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
+- **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
+- **The claims.** `claim(job, owner)` gives a job to one owner, and `release(job, owner, seq)` ends that claim. A claim for another owner gets the refusal `claimed`.
+- **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
+- **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
+- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines.
+
+```ts
+import { grantInbox, memoryLog, openAuthority } from "@mark1russell7/service/authority";
+
+const log = memoryLog();
+const primary = openAuthority({ tree, lease: "all", process: "host-a", log, interval: 5000 });
+primary.start(); // epoch 1
+const granted = primary.grant("all", "host-a", { memory: 64 });
+primary.read("host-a"); // a reading of the box arrived
+primary.boxes().get("host-a"); // "live", and "silent" after 15 s with no reading
+
+const standby = openAuthority({ tree, lease: "all", process: "host-b", log });
+standby.promote(); // epoch 2: each later write of the primary gets the refusal stale-epoch
+
+const holder = grantInbox("host-a");
+if (granted.ok) holder.offer(granted.frame);
+```
+
+## An elected arbiter
+
+`@mark1russell7/service/elected` operates an arbiter of the kind `elected`. Three or more hosts keep its log together with the Raft algorithm. A majority picks the writer, and an event counts only when a majority has it on its disk. The entry loads no `node:` module and no OpenTelemetry.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
+
+```ts
+import { claimHolder, openElected } from "@mark1russell7/service/elected";
+
+const life = { ttl: 15_000, grace: 5_000 };
+const arbiter = openElected({ tree, lease: "group", process: "host-a", disk, send, claims: life });
+arbiter.start(); // give each message of another voter to arbiter.voter.receive
+
+// the owner of the jobs, on each host. askWriter sends the question to the writer
+const holder = claimHolder({ owner: "host-a#1", ttl: life.ttl, renew: askWriter, stop: (job) => stopJob(job) });
+const asked = performance.now();
+const claimed = await arbiter.claim("job-7", "host-a#1");
+if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
+```
+
+- **The rules of an arbiter stay.** The refusals, the epochs and the grants are the rules of `openAuthority`. Each action gives a promise, because the answer waits for the majority.
+- **An answer with the refusal `open`.** The writer did not learn in time if the event counts. The event can count later, thus read the state before you ask again.
+- **A change of the kind.** Change the record of the lease. The events of the old log are the seed: give them to `memoryDisk` or to your disk. Each voter must have the same seed. The next epoch is one above the last epoch of the seed.
+- **The disk is a port.** `VoterDisk` keeps the vote, the term and the log. Each method returns only when the data stays after a loss of power. A voter that lost its disk must not come back with the same name.
+- **A cut host.** A writer with no answer of a majority stops itself after the option `patience`. A voter that comes back does not stop a writer that operates.
+- **The life of a claim.** An owner renews its claims at the writer. With no renewal for `ttl`, `claimHolder` stops the jobs of the owner. The writer gives them to another owner only after `ttl + grace`.
+- **The clocks.** The elections do not depend on a clock. The claims depend on the speed of the clocks, thus `claimHolder` reads the monotonic clock. A step of a wall clock changes nothing.
+- **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
+- **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
+- **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
+- **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
+
+## A lease for each request
+
+`@mark1russell7/service/admission` gives each request a lease of its cost before the request operates. A service past its knee then refuses work, and the time of the admitted requests stays flat. The root of the package does not give its functions.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/admission` | `openAdmission`, `runAdmitted`, `wholeCost` and the types `AdmissionSpec`, `Admission`, `Admitted`, `Shed`, `ShedReason`, `AdmissionReading`, `AdmissionRecord` |
+| `@mark1russell7/service/otel` | `admissionMetrics`, `tracedAdmission` |
+
+```ts
+import { openAdmission, runAdmitted, wholeCost } from "@mark1russell7/service/admission";
+import { admissionMetrics, tracedAdmission } from "@mark1russell7/service/otel";
+
+const meters = admissionMetrics();
+const plain = openAdmission({
+  name: "api",
+  size: { "memory.mib": 512, "loop.ms": 50, connections: 200 },
+  queue: { length: 20, wait: 250 },
+  record: meters.record,
+});
+meters.observe(plain);
+const admission = tracedAdmission(plain);
+
+const answer = await runAdmitted(admission, wholeCost(costOf(request)), () => handle(request), { signal });
+if (!answer.ok) reply(503, { reason: answer.reason, resource: answer.resource });
+```
+
+- **The cost is an input.** `costOf` is your function. It can be a law of the cost over the size of a request, from a measurement. A lease needs whole amounts, thus `wholeCost` rounds each amount up.
+- **The size.** For memory and connections, an amount is what the service has. For CPU time and event-loop time, an amount is the largest admitted work that is not complete. With 1 event loop and 50 ms, 50 ms of work or less is in front of a request at its admission.
+- **The queue has a bound.** The queue has a length and a longest wait. It is first in, first out: a large request at its head holds back the small requests behind it.
+- **The refusal tells why.** The reason is `too-large`, `queue-full`, `timeout`, `aborted` or `closed`. The refusal names the resource that has no room.
+- **The scale signal.** `reading().waiting` and the metric `admission.queue.length` give the length of the queue. Add an instance when the queue stays above 0.
+- **A change of the size.** `resize` takes a new size, for example after a grant of an arbiter. The leases that exist stay.
+- **The drain.** `close` refuses each request that waits and each new request.
+- **Your function gives the cost back.** `runAdmitted` does this for you. With `take`, call `release` in a `finally` block.
+
+The HTTP edge can do these steps for each request. Give the admission to `httpTransport`:
+
+```ts
+import { httpTransport } from "@mark1russell7/service/http";
+
+const edge = httpTransport(server, knobs, {
+  listen: { port: 8080 },
+  admission: {
+    admission,
+    cost: (req) => (req.url === "/readyz" ? undefined : wholeCost(costOf(req))),
+  },
+});
+```
+
+- **The refusal is an answer.** A request with no lease gets a 503 with `Retry-After`. Its body is JSON with the reason in `cause` and the resource in `resource`.
+- **A cost that cannot fit.** A cost above the full size gets a 500 with no `Retry-After`, because a retry does not help.
+- **A probe takes no lease.** The cost `undefined` gives the request to its handler at once. Without this, a full service looks dead.
+- **The lease goes back at the end.** The end is the close of the response or the end of the handler, and the later one counts.
+- **A client that leaves** gives its place in the queue back. An upgraded connection takes no lease.
+- **The handler must give the event loop back.** A handler that does all its work in one turn of the loop blocks the next request before its admission. The kernel then holds the queue, and the bound of the admission does not apply.
+
+## The guard against a false removal
+
+`@mark1russell7/service/removal` removes a service only when two views agree: the report from its inside, and the checks of its callers from the outside. One check from one place can be wrong. For example, a readiness check that reads a shared dependency fails on each replica at the same time. The root of the package does not give its functions.
+
+```ts
+import { removalGuard } from "@mark1russell7/service/removal";
+
+const s = (value: number) => ({ value, unit: "s" });
+const guard = removalGuard({ name: "api", places: 2, fresh: s(30), silence: "indeterminate" });
+
+svc.check({ name: "db.round-trip", dependency: "db", step: "round-trip", ownConnection: true, gates: "readiness", poll }, guard.check(ping, s(2)));
+// an observer in each zone reports what it sees
+guard.report({ view: "outside", from: "zone-a", outcome: "error" });
+```
+
+- **The outside view** fails when `places` observers or more see the failure, and they are more than the observers that see the service work. Each place has one vote: its latest signal.
+- **A stale signal** is older than `fresh`, and it tells nothing. `silence` gives the meaning of an inside that stopped its reports.
+- **The return.** A removed service comes back when its inside passes and the outside does not fail. Silence does not bring it back.
+- **The guarded check** fails only when the guard removes the service. A service still earns its first readiness. Keep the bound of the check under the timeout of its poll.
+- **The outside view needs observers.** With no outside signal, the guard removes nothing. Keep the liveness probe of the platform for a process that stops.
+
+## The canary
+
+`@mark1russell7/service/canary` does real work on a new version, beside the version that operates today. Its answer has three outcomes, and a gate goes on at `ok` only.
+
+| Outcome | When |
+| --- | --- |
+| `ok` | The interval of the failure rate of the canary is under `limit` |
+| `failed` | The interval is over `limit`, and the baseline passes |
+| `indeterminate` | The interval holds the limit, the baseline fails too, the deadline came, or the owner stopped the canary |
+
+```ts
+import { runCanary } from "@mark1russell7/service/canary";
+
+const verdict = await runCanary(
+  { name: "broker 2.1", trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required" },
+  { canary: (signal) => lease(next, signal), baseline: (signal) => lease(current, signal), every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+);
+if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
+```
+
+- **The count of trials is fixed**, thus a look after each trial does not make a false answer more probable. The canary answers sooner only when the other trials cannot change the answer.
+- **The interval** is the Wilson interval of `rigor-statistics`, at 95 % or at the `z` of the declaration.
+- **A gate that cannot pass is refused.** For example, 10 trials with no failure have an interval up to 0.278. Thus 10 trials cannot show a failure rate under 0.1.
+- **A trial with no answer** in its timeout is `indeterminate`, and it does not count.
+
+`verdictTelemetry()` of the entry `/otel` gives the decisions and the answers as metrics, log entries and spans. The metrics are `service.removal.decisions`, `service.removal.removed`, `service.canary.answers` and `service.canary.duration`.
+
+## The rollout from cell to cell
+
+`@mark1russell7/service/rollout` puts a new version on one cell first. The canary is the gate of the cell, and the next cell gets the version only after `ok`. A cell is a group that fails alone, for example one host.
+
+```ts
+import { ROLLOUT_FORMAT, runRollout } from "@mark1russell7/service/rollout";
+import { rolloutTelemetry } from "@mark1russell7/service/otel";
+
+const result = await runRollout(
+  {
+    format: ROLLOUT_FORMAT,
+    name: "relay",
+    from: "1.4.0",
+    to: "1.5.0",
+    cells: ["cell-a", "cell-b"],
+    deploy: { value: 2, unit: "min" },
+    gate: { trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required", every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+    undo: "all",
+  },
+  { deploy: installOn, trial: workOn, record: (event) => log.append(event), history: log.events, telemetry: rolloutTelemetry() },
+);
+```
+
+- **The baseline** of a cell is the next cell, which has the old version. The last cell has no such cell, thus its canary decides alone.
+- **After another answer than `ok`**, no more cell gets the version. `undo` tells which cells get the old version back: `none`, `cell` or `all`.
+- **The plan and the events are data.** `rolloutState(plan, events)` gives the version of each cell and the next step. Thus a rollout goes on after a restart of its program: give the events as `history`.
+- **A deploy can occur two times.** A program that stops in a deploy has no event of it, and the next start repeats it. Make `deploy` idempotent.
+- **One program does a rollout.** A program with replicas takes a lease first.
+
+The outcome is `done`, `refused`, `stuck` (an undo failed) or `stopped` (the owner stopped it). `rolloutTelemetry()` of the entry `/otel` gives a span for the rollout with a child for each step. Its metrics are `service.rollout.steps` and `service.rollout.answers`.
+
 ## The channels
 
-`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock and `@mark1russell7/collections`: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
+`@mark1russell7/service/channel` has channels in the style of Go. The entry imports only the clock, `@mark1russell7/collections` and the types of its metrics: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
 
 | Function | What it does |
 | --- | --- |
@@ -409,6 +997,138 @@ const response = await retry(
 - **The clock.** `timeout` and `ticker` take a clock. The default is `realClock`. A test gives `fakeClock()` of `./testing`, and the time of each channel is then exact.
 - **The timer of a timeout.** `timeout` gives no cancel, as `time.After` of Go. Its timer stays until it comes due, also after `select` takes another case.
 - **A late timer.** A ticker gives the number of the last tick that came due, and skips the ticks that it missed. A slow receiver loses ticks, because the buffer has one tick.
+
+## The slices of long work
+
+`@mark1russell7/service/slices` does long synchronous work in short slices. The entry imports only the clock. Thus a client in a browser can use it. The root of the package does not give its functions.
+
+The work is a generator, and each `yield` ends one step. `runSlices(steps, options)` does the steps until a slice of `sliceMs` ends. Then it gives the event loop one turn. Thus the timers, the sockets and the probes of a server get their turns during a long calculation.
+
+| Option | What it does |
+| --- | --- |
+| `sliceMs` | The time of one slice, in milliseconds. The default is `SLICE_MS` (8). With 0, each slice does one step. |
+| `clock` | The clock that measures a slice. The default is the real clock. |
+| `turn` | The function that gives the event loop one turn. The default is `setImmediate`. |
+| `signal` | An abort stops the work between two slices. The function closes the steps and rejects with the reason. |
+
+The function gives the result with the counts of the steps and the slices, and the longest slice. A step is synchronous, thus a long step makes a long slice. Keep each step short.
+
+## The worker thread
+
+`@mark1russell7/service/thread` moves long work off the event loop of a service. A job in the thread stops only the other jobs of that thread. The entry imports `node:worker_threads`, thus only Node can use it.
+
+```ts
+// the service
+import { threadTelemetry } from "@mark1russell7/service/otel";
+import { JobThread } from "@mark1russell7/service/thread";
+
+const reads = new JobThread({
+  name: "reads",
+  module: new URL("./read-thread.ts", import.meta.url),
+  data: () => ({ root }),
+  log: (line, level = "info") => logger[level](line),
+  telemetry: threadTelemetry(),
+});
+const answer = reads.up ? await reads.call("search", { words }) : search(words);
+```
+
+```ts
+// read-thread.ts, the worker
+import { threadTelemetry } from "@mark1russell7/service/otel";
+import { serveThread } from "@mark1russell7/service/thread";
+
+serveThread({ call: (job) => search((job as { words: string }).words) }, { telemetry: threadTelemetry() });
+```
+
+- **The order.** The thread gets the jobs of `call` and the notes of `tell` in the order of the sends.
+- **The time limit.** A job has 60 s, or `limitMs`. At the limit the thread stops, and each job that waits gets the error `unavailable`. A new try can pass.
+- **The rest.** A thread that stops starts again with the next job. After three stops in sequence it rests for 60 s, or `restMs`. In that time `up` is false. Do the job on the main thread then, and count it with `fellBack(name)`.
+- **The errors.** A clone of an error loses its code. Thus an error goes as a record with its name, its message and its plain fields. Give `errorOf` to get the classes of your program again.
+- **The telemetry.** The metrics are `job_thread.call.duration` (s), `job_thread.stops` and `job_thread.fallbacks`. The span `job_thread.call` is in the trace of the caller, and the job of the worker is its child. The option `prefix` changes the names.
+
+## The liveness check
+
+`@mark1russell7/service/liveness` ends a process whose event loop hangs. Such a process keeps its process ID, so a service manager does not start it again. Start the check only under a service manager.
+
+```ts
+import { livenessUrl, startLiveness } from "@mark1russell7/service/liveness";
+import { loopMetrics, tracedRound } from "@mark1russell7/service/otel";
+
+const liveness = startLiveness({
+  url: livenessUrl(["http://127.0.0.1:8080/_probes"])!,
+  logFile: "/var/log/shop.log",
+  log: (line) => logger.info(line),
+  running: () => started.life.state === "running",
+  metrics: loopMetrics(),
+  traced: (round) => tracedRound("heartbeat", round),
+});
+```
+
+- **The probe.** A worker thread sends a request to the liveness address each 30 s, with a time limit of 10 s. After two misses in sequence it ends the process with SIGKILL. The most time to find a hang is 70 s. Change the times with `rules`.
+- **The stop.** A miss counts only while `running` gives true. Thus the probe does not end a service in its drain.
+- **The start.** Before the first answer, a miss counts only after 5 min (`startGraceMs`).
+- **The record.** The worker writes the reason into `<log>.liveness-end.json`. The next process names it in its start line.
+- **The heartbeat line.** The main thread writes a line each minute with its memory, its requests in flight and its delay. A hang shows as a gap.
+
+## The throttle
+
+`@mark1russell7/service/throttle` starts a function one time in each gap at most. The newest value of a gap always gets its turn, so the last state is not lost. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.
+
+```ts
+import { throttle } from "@mark1russell7/service/throttle";
+
+const live = throttle<string, "error" | "routine">((words) => region.replaceChildren(words), {
+  gapMs: 2000,
+  lanes: ["error", "routine"], // the most urgent lane first
+  onOutcome: (outcome) => announcements.add(1, { outcome }),
+});
+live.give("12 jobs"); // at once
+live.give("13 jobs"); // it waits, and newer words replace it
+live.give("The read failed.", "error"); // it goes first at the end of the gap
+live.stop(); // the words that wait are dropped
+```
+
+| Option | What it does |
+| --- | --- |
+| `gapMs` | The least time between two starts of the function, in milliseconds. With 0, no value waits. |
+| `lanes` | The lanes, the most urgent lane first. Each lane keeps its own newest value. The default is one lane. |
+| `clock` | The clock of the gap. The default is the real clock. A test gives `fakeClock()` of `./testing`. |
+| `onOutcome` | It gets the end of each value: `first`, `waited`, `replaced` or `dropped`. Count these in a metric. |
+
+- **A value with no lane** goes to the last lane, which is the least urgent one.
+- **An error of the function** goes to the caller of `give`, or to the timer. The throttle continues, and the other values keep their turns.
+- **The limiter is different.** The keyed limiter refuses a call over its rate. The throttle refuses nothing: it joins the values of a gap into the newest one.
+
+## The scopes
+
+`@mark1russell7/service/scope` gives one scope for each part of the work. The parts are the process, the service, a phase, a request, a job, a loop round and a procedure. A scope holds the signal, the deadline, the clock, the trace, the identity and the values of keys of its work. It also holds the resources that close at its end.
+
+The entry imports only the clock: no `node:` module and no zod. Thus a client in a browser can use it. The root of the package does not give its functions.
+
+```ts
+import { bind, rootScope, scopeKey, timeoutHeaders } from "@mark1russell7/service/scope";
+
+const service = rootScope({ name: "checkout", kind: "service" });
+const request = service.entry("request", "POST /order", { trace: undefined, identity: principal, headers: req.headers, timeout: 2_000 });
+const db = await request.use(() => pool.connect(), (client) => client.release());
+await fetch(url, { signal: request.signal, headers: timeoutHeaders(request) });
+await request.close();
+```
+
+- **The nest.** Each kind has a rank: `process` 0, `service` 1, `phase` 2, `request`, `job` and `round` 3, and `call` 4. A child has a higher rank than its parent. A `call` can also be the child of a `call`. Each other child throws a `ScopeError`.
+- **The entry.** `entry()` makes a scope of rank 3 for an incoming request, a message or a loop round. It states its trace and its identity, also when they are `undefined`. A request without authentication thus does not keep the identity of the service. Each other child gets the trace and the identity of its parent.
+- **The deadline.** A child takes the earliest of its timeout, its bound `DEADLINE` and the deadline of its parent. A child cannot make the deadline later. At the deadline, the signal aborts with a `DOMException` of the name `TimeoutError`. A `NaN` timeout or deadline throws a `RangeError`.
+- **The timer of a deadline.** It keeps a Node process alive, as `setTimeout` does. A root on `unrefClock(realClock)` has deadlines that do not hold the process.
+- **The abort.** `abort(reason)` aborts the scope and its subtree with one reason, unchanged. Thus a handler can tell a deadline from a cancel. A child of an aborted scope starts aborted, with the reason of its parent. Its parent keeps it until its close, thus the close of the parent also closes its resources.
+- **The keys.** `scopeKey(name, meet)` makes a key, and `bind(key, value)` binds it in a child. A key with a meet narrows: the value of a child is the meet of its own value and the value of its parent. A key without a meet keeps the value of the parent until a child binds a new value. A bound client is such a key.
+- **The resources.** `defer(close)` and `use(open, close)` add a close to the scope. `close()` aborts and closes each open child, the last child first. Then it closes the resources of the scope, the last first. Each close starts, also after a throw, and the promise rejects with a `ScopeCloseError` that holds each error. A resource whose open throws does not close.
+- **The close.** A child of a closed or closing scope starts closed and takes no resource. A second `close()` gives the same promise, also from a listener during the close.
+- **The hop.** `timeoutHeaders(scope)` writes the remaining time in whole milliseconds, in the header `timeout-ms`. `entry()` reads it from `headers` with `readTimeout`. The header holds a time, not an instant. Thus a skew of the clocks of two hosts cannot make the deadline later.
+- **The memory.** A parent keeps only its children that are not closed, and a scope has no listener on the signal of its parent. A scope has a timer only when its deadline is earlier than the deadline of its parent. A closed child leaves no timer.
+- **The active scope.** `runScope(scope, fn)` from `@mark1russell7/service/otel` makes a scope the active scope while `fn` operates. `currentScope()` gives it, also after `await`. The scope is a value in the context of OpenTelemetry. Thus it has the same store as the trace: the context manager that the program registers, for example with `startNodeTelemetry()` of otel-ts. Without a context manager, `currentScope()` gives `undefined`.
+- **The facts.** The option `facts` of `child()`, `entry()` and `rootScope()` adds values to the new scope, for example the lane of a round. `child<F>()` gives `Scope & Readonly<F>`. Each fact is an own property that cannot change, and the scope keeps its identity. A child does not get the facts of its parent. A fact with the name of a member of a scope throws a `ScopeError` with the code `fact`, also `then`.
+- **The scopes of the runtime.** The lifecycle, the transports and the clients use these scopes ([The lifecycle](#the-lifecycle), [Workers and queues](#workers-and-queues), [The HTTP edge](#the-http-edge)). The tree of a job is `process`, `service`, the `phase` of the work of its transport, the `job`, and the `call` of its request.
+- **The trace of a scope.** `traceOf(headers, trusted)` reads the trace and the baggage of an incoming request for the option `trace` of `entry()`. A request that is not trusted keeps its trace and loses its baggage. Inside `runScope`, each span starts in the trace of the scope. A child keeps each span that started in the scope of its parent. `scopeHeaders(scope)` writes the trace and the remaining time of a scope for an outgoing request.
 
 ## The keyed limiter
 
@@ -545,6 +1265,8 @@ The files of a folder, for example a built page, have their own entry: [The file
 - **Why the drain waits.** The cut of the requests and the deadline of the transport come at the same time, in either sequence. Thus each cut call gets its 503, its 500 or its in-band end before the close.
 - **The bound of that wait.** The cap of the phase bounds the wait. A client that does not read its answer holds the drain to the cap. That cap is not a failure: its event gives `answers not flushed` and the count. A response that is open for another reason does not hold the drain.
 - **The lifecycle.** The transport gets the lifecycle at its start (`start(signal, life)`), before the warm-up. Each handler gets it in its context (`context.life`), with `server_retry_after` (`context.retryAfter`).
+- **The scope of each request (SYS-134).** Each request gets its own scope: a `request` entry with the name of its method and its path, for example `GET /a`. The context of a handler is that scope, with the facts `intake`, `life`, `retryAfter` and `keepAlive`. The scope is under a work scope of the transport, a `phase` child of `life.scope` with the name `httpTransport`. A request before the start gets a scope under a root of its own, and `life` is null.
+- **The trace and the deadline of a request.** With the option `callContext`, the scope gets the trace of the headers, and the handler operates in the scope. A header `timeout-ms` sets the deadline of the scope. A defer on the scope closes when the response closes, also when the client goes away. An upgrade gets a scope too, and it closes with its socket.
 - **Keep-alive.** The transport reads `life.keepAlive()` when the headers of each response go, or the option `keepAlive` in its place. While it gives false, each response gets `Connection: close`. That occurs during the warm-up too. An upgrade does not get it.
 - **HTTP/2.** `httpTransport` also takes a server of `node:http2` without TLS (h2c, `http2.createServer()`). HTTP/2 has no `Connection` header (RFC 9113, section 8.2.2), thus each close of a connection is a GOAWAY on its session:
   - While the transport cannot keep a connection, each response sends GOAWAY on its session. A `Connection: close` of a handler does the same, and the header does not go.
@@ -557,7 +1279,7 @@ The files of a folder, for example a built page, have their own entry: [The file
 - **The mounts.** `transport.mount(handler)` adds a request handler at the end of the list. The first handler that gives true answers the request. A handler that gives false lets the next handler try, and a request that no handler takes gets 404.
 - **The upgrades.** `transport.upgrade(path, handler)` gives an upgrade to its handler, by its path or by a function. An upgrade that no handler takes gets 404. Thus several faces and the routes of the application share one port.
 - **One owner of the listener.** The transport refuses a server that has a request or upgrade listener of its own. Mount that listener as a handler: `transport.mount((req, res) => (app(req, res), true))`.
-- **The signals of a handler.** `context.intake` aborts when the intake stops, and `context.signal` aborts at the cooperative abort or at the close. A long stream ends in its own protocol at them.
+- **The signals of a handler.** `context.intake` aborts when the intake stops, and `context.signal` aborts at the cooperative abort or at the close, with the reason of the transport. A long stream ends in its own protocol at them. The close of the transport waits for the close of each request scope, and a close error rejects it.
 - **A mount through the drain.** A mount with `{ until: "close transports" }` answers until the close. While it is mounted, the listener stays open through the drain, and each other request gets a retryable 503.
 - **The probes on their own port.** `probeServer({ port, host, server_retry_after })` is a health server. It starts first and closes last, thus its probes answer through the whole shutdown. It has no defaults, thus `server_retry_after` is necessary, and each 503 of a probe gets its `Retry-After`.
 - **The probes on the port of the application.** `probeHandler(health, { prefix })` answers the same probes. Its mount answers until `close transports`, thus it answers through the drain. After the close of the transports, only a probe server answers.
@@ -571,7 +1293,7 @@ The files of a folder, for example a built page, have their own entry: [The file
 - **A bad option `paths`.** The two functions refuse an unknown kind, a kind that `kinds` does not name and a path two times. They also refuse a path that is not a whole path, and a probe path of a kind.
 - **A route through the request tracking.** `handle(controller, route, work, options)` gives a request handler. Each request that it takes goes through `life.request`, thus the service admits it, counts it and can cut it.
 - **The route of a handler.** A route name takes a request whose method and path are that name, for example `POST /orders`. A function gives the name of a route or of a pattern (`controller.pattern`), or null for a request of another handler. `options.detail` gives the detail of a request for the function of a pattern.
-- **The work.** The work gets the request and a signal. The signal aborts when the shutdown cuts the request, at the cooperative abort, or when the client goes away.
+- **The work.** The work gets the request, a signal and a scope: `work(req, signal, scope)`. The scope is a `call` child of the scope of the request, and the signal is its signal. The signal aborts when the shutdown cuts the request, at the cooperative abort, or when the client goes away. It also aborts at the end of the request, when the scope closes.
 - **A unary response.** Without `options.stream`, the response waits for the end of the work. A value gets 200, and no value gets 204. A work that gives more than one value gets 500.
 - **A stream response.** With `options.stream` (`ndjson` or `sse`), the status 200 goes with the first item. Then each item goes as it comes, and the next item waits while the client reads slowly.
 - **The end of a stream.** An end after the first item goes in the body, as the last record (`endRecord`), with no status of its own. The cooperative abort and a cut end a stream in this way. When the client goes away, the work stops through `return()`.
@@ -680,20 +1402,26 @@ Each effect goes through a port (`HostPorts`): the commands, the files, the proc
 
 - **The task.** On Windows, `installService` writes the XML of a scheduled task and gives it to `schtasks /Create`. The task starts at logon, at boot or each day, as the user, without a window. It starts the program again after a failure.
 - **The unit.** On Linux, `installService` writes a systemd user unit in `$XDG_CONFIG_HOME/systemd/user` and enables it. A daily start also gets a timer. Other platforms get `unsupported`, and nothing changes.
-- **The restart on Linux.** A unit with a restart has `Restart=always`. Thus the program starts again after each exit, also with the code 0. A stop of `stopService` keeps it stopped.
+- **The restart on Linux.** A unit with a restart has `Restart=always`. Thus the program starts again after each exit, also with the code 0. A stop of `stopService` keeps it stopped. With `on: "failure"` in the restart, the unit has `Restart=on-failure`, and an exit with the code 0 is the end.
 - **The stop on Linux.** `stopGrace` is the most time of the stop (`TimeoutStopSec`). After it, systemd stops each process of the unit with `SIGKILL`. `stopsChildren: true` sends the stop signal only to the program (`KillMode=mixed`), thus a supervisor stops its children in stages. Give a supervisor both.
+- **The children that stay on Linux.** `keepsChildren: true` stops only the program (`KillMode=process`). Thus the jobs of a broker live across its restart.
+- **The clean stop.** Windows has no signal that a program can catch. With `cleanStop: { ask, wait }`, `stopService` and `uninstallService` first call `ask` with the discovery record, for example to send an HTTP request. They wait for the end of the instance, 10 seconds by default. An instance that stays gets the stop by force. On Linux, systemd sends SIGTERM first, thus the host asks only an instance that stays.
 - **The start at boot.** `start: "boot"` starts the program when the computer starts, before a logon. Thus a program starts again after a power cut, and it does not wait for the user. A boot start is in the background.
 - **The background.** `background: true` runs the program when the user is not logged on. On Windows, the task gets an S4U logon, and Windows keeps no password. Thus the task has no access to a network share that needs the credentials of the user. On Linux, the install starts `loginctl enable-linger`. Thus the user manager of systemd starts at boot and stays after the logout. The removal keeps the linger, because other units can need it.
 - **The elevation.** Task Scheduler refuses a boot trigger and an S4U logon from a shell that is not elevated (`Access is denied`). Thus the owner of the computer starts the install of a task in the background one time, in a shell of an administrator. The problem of the outcome tells so.
 - **The outcomes.** Each operation gives data, not a throw: `done`, `failed` with each command and its output, `refused` with the problems of the spec, or `unsupported`.
 - **The lock.** The lock file has the process ID and its start time. Thus a new process with the same ID does not hold the lock. A lock whose process stopped is stale, and the next take removes it.
-- **The discovery file.** A client reads the port and the address of a running instance from it. `readDiscovery` tells `running`, `absent`, `stale` or `malformed`, and it does not throw.
+- **The discovery file.** A client reads the port and the address of a running instance from it. `readDiscovery` tells `running`, `absent`, `stale` or `malformed`, and it does not throw. A record can hold a secret in `extra`, for example a token. Write such a record with `{ private: true }`: the file gets the mode `0600`. On Windows, the file has the access rules of its folder.
 - **The sequence of a group.** A program starts when each program of its `after` is ready. A ready probe is an HTTP status, a TCP connection or a command that gives 0. An HTTP probe can also examine the times in its JSON answer (`fresh`). The times of a probe are quantities.
 - **A program that stops.** It starts again after the backoff of its `retrier`. The count of tries goes back to 0 after the program is ready for `resetAfter`. A program also waits until its `after` programs are ready again.
-- **A program that is not ready in its time.** The supervisor stops it after `within`, and starts it again after the backoff. The state of the program tells the reason.
+- **A program that is not ready in its time.** The supervisor stops it after `within`, and starts it again after the backoff. The state of the program tells the reason. With `grow`, each start that is not ready in its window makes the next window `factor` times longer, to `cap`. A ready start sets the window back to `within`. Thus a slow host gets one start through, and its starts do not stop at the same time again and again.
+- **A measured window.** With `measured`, the window of each start comes from the ready times of the starts before it on this host. The window is the worst of the last `keep` times, plus the worst minus the best, from `floor` to `cap`. The file `<stateDir>/<name>.ready.json` keeps the times, thus a new supervisor keeps them. A missed start makes the next window at least two times longer. An app gets the window of the next start from `nextReadyWindow`, with the text of the file at `readyTimesPath`.
 - **A program that hangs.** A hung program does not exit, thus only a probe finds it. With `alive`, the supervisor uses a liveness probe each `interval` after the program is ready. After `failures` failures in sequence, it stops the program in stages and starts it again after the backoff. A pass sets the count to 0. Without `alive`, only an exit starts a program again.
 - **One instance of each program.** Each program has its own lock. The supervisor holds the lock for its child, thus a second supervisor of the same group gets `held` and starts nothing.
 - **The files of a program.** Its output goes to `<stateDir>/logs/<name>.log`, which rotates at its size. Its environment is the host, then its env file, then its `env`. It also gets its own `cwd`.
+- **The notes in the log.** With the option `notesInLog`, each line of the supervisor about a program also goes into the log of that program, in the form of `supervisorNote()`. Thus the end of the log tells why the program stopped.
+- **The hook before a start.** The supervisor awaits the option `beforeStart` before each spawn of a program, after it takes the lock. The hook gets the count of starts again, the last exit and a signal of the stop. Thus a caller can put back the last good code after repeated stops, before the next start.
+- **A bad hook.** A hook that throws gives a warning, and the program starts. With `beforeStartLimit`, a hook that does not end in that time gives a warning, and the program starts. A stop of the group during the hook starts nothing.
 - **The staged stop.** The supervisor stops the programs in the reverse sequence. A program with an IPC channel gets the message `"shutdown"`, which `svc.trigger("ipc-message", …)` matches. Else Linux sends SIGTERM, and Windows starts `taskkill /T /PID` without `/F`.
 - **The stop of the tree.** After the grace, Windows starts `taskkill /T /F /PID <pid>`. Linux sends SIGKILL to the process group of the child. The host does not stop a process by its name or its command line at any time.
 
@@ -796,7 +1524,7 @@ const watcher = watchTargets(
 - `seeded(seed)` gives a seeded random number generator for the jitter (`start({ random })`).
 - `scriptedCheck(behavior)` gives a check whose behavior a test sets: `"ok"`, `"error"`, `"indeterminate"`, `"throw"`, `"timeout"` or `"hang"`.
 - `quietServer()` starts a TCP echo server that can go quiet. Its connections stay open while it is quiet, as with a frozen peer. `close()` resolves after the close of each connection, thus `connections` is 0 at that time.
-- `detachedLifecycle()` gives a lifecycle with no service, for the start of a transport in a test.
+- `detachedLifecycle(clock)` gives a lifecycle with no service, for the start of a transport in a test. Its scope has the clock of the option, the real clock by default. Give it the clock of the transport, because the bound of a unit uses the clock of the scope.
 - `fakeHost(options)` gives the ports of the host entry on a fake clock, a fake file system and fake processes. It records each command and each signal. A test ends a child with `exit(code)`, and `polite` makes each child obey a staged stop.
 - `transportConformance(make, options)` generates the conformance test of a transport. `make` gives a subject: the transport, a way to offer new work and a way to hold work in flight. The cases check that `stopIntake` refuses new work, and that the count is correct and comes from events. They also check that `drain` holds to its deadline and gives the cooperative abort, and that `close` is idempotent and bounded. The fake clock makes the cases fast, and the real clock measures them. The option `streams` adds six cases of the streams (S6 D4). Then the subject also gives `call`, which sends the work of the kit through `life.request`. A unary call gives one value and its status. A stream stays in flight until its end, and a failure after its first item is an error line, not a status. The drain waits for an open stream, and its cooperative abort and its cut end the stream with an end that the caller gets.
 - `contractCases(declare)` generates the contract test of a declaration. The cases are the service at rest, each dependency unavailable, each dependency degraded by 100 ms, each recovery, and a negative control. A dependency that no check exercises is a finding, and so is a check whose timeout a latency of 100 ms fails.
@@ -867,6 +1595,9 @@ const watcher = watchTargets(
 - **One generation.** The client has one connection and one confirm channel. The end of either one ends the generation. The client then connects again by itself, to the next node, after a backoff from `retry_base` to `retry_cap`. The built-in recovery of amqplib stays off.
 - **The join.** At each generation, the client records the node and the name of the connection, `local:port -> remote:port` (`joins`).
 - **The jobs of a queue drain.** `jobs(operation, queue)` gives the source and the settle of `queueDrain`. The count of deliveries comes from `x-delivery-count`. A message that arrives after its call ended goes back to its queue at once.
+- **The push consumer.** `consume(queue, { prefetch })` gets the messages of a queue through `basic.consume`, on a channel of its own. It has the `source` and the `settle` of `queueDrain` too. `pause()` cancels the consumer, and each message with no handler goes back to its queue. After a lost connection, the consumer starts again by itself.
+- **One settle.** A message gets one settle, on the channel that gave it. The end of that channel aborts the signal `lost(message)`, and the broker gives the message again. Thus a handler can operate two times for one message.
+- **The trace.** With a call context, `publish` writes the trace of its caller into the headers of the message. The `sendsTo` of the context can refuse the host.
 - **No unheard error.** The client listens to the error events of the connection and of the channel. In Node, an error with no listener ends the process.
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (a passive declare of `amq.direct` on the channel of the application) and `dial` (the protocol header on a new connection, with no login).
 - **The close.** At the shutdown, the client sends `connection.close`, and it destroys the socket at its `close_bound`.
@@ -881,11 +1612,12 @@ const watcher = watchTargets(
 - **The problems of a spec.** `specProblems` refuses a knob that the agent cannot use. An example is a free socket timer of 0, which the agent reads as no timer. Others are a keepalive that is not a whole number of seconds, and a finite connection age.
 - **The options of the agent.** `agentOptions(spec)` gives `timeout`, `agentKeepAliveTimeoutBuffer`, `keepAliveMsecs`, `maxSockets` and `maxFreeSockets` from the declaration, and `scheduling: "lifo"`.
 - **The starting knobs.** `HTTP_CLIENT_STARTING_KNOBS` and `HTTP_CLIENT_STARTING_POLL` are a declaration from the HTTP cells. Each value has its measured reason in its doc comment.
-- **A call.** A call is one request until the end of the body of its response. The client ends each call at `request_timeout`, and each connect of a new socket at `connect_bound`, because the agent has no timer for them.
+- **A call.** A call is one request until the end of the body of its response. The client ends each call at `request_timeout`, and each connect of a new socket at `connect_bound`, because the agent has no timer for them. With a call context, the call sends the remaining time of the active scope in `timeout-ms`. The deadline of that scope can make the wait shorter, but not longer.
 - **Three outcomes.** `request(call)` gives `ok`, `error` or `indeterminate`. Each whole response is `ok`, with its status: RFC 9110 does not say that a 5xx did not apply. A request that did not get a connected socket did not leave the client. A failure after that is not certain.
 - **Idempotency for each method.** The table names each method by RFC 9110. GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent, and POST and PATCH are not. A spec can name a keyed operation, for example a POST with an `Idempotency-Key`.
 - **The keep-alive race.** A server can close a free socket while a request goes on it. The client then sends again only an idempotent operation, one time, on a new socket. It records `reuse.failed`.
 - **The join.** At each new socket, the client records the ends of the socket (`joins`). HTTP gives no id of a connection.
+- **The path.** After a `change-path`, no request gets a free socket of the old path. Each path has its own limit `pool.max`, thus the count of sockets can be higher until the old ones close.
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (the check request through the pool, which fails at a status of 500 or more) and `dial` (`OPTIONS *` on a new connection). The check request is `OPTIONS *`, or the `check` of the spec.
 - **The close.** At the shutdown, the client waits for its calls in flight. At its `close_bound`, it destroys each socket of the agent, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `HTTP_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.
@@ -908,6 +1640,38 @@ const watcher = watchTargets(
 - **The close.** At the shutdown, the client waits for its calls in flight, then it sends a close frame. At its `close_bound`, `terminate()` destroys the socket, and each call that stays is indeterminate.
 - **The manifestations and the machine.** `meets` lists the manifestations and their detectors. `WS_CLIENT_MACHINE` is the client as a `mark1russell7.machine/1` document, and the tests replay the client against it.
 
+## The service in a page
+
+`@mark1russell7/service/browser` gives the ports of a service in a page. Its HTTP client and its WebSocket client are the clients of the two sections above, on `fetch` and on the WebSocket of the browser. Their outcomes, their second try, their backoff and their trace headers are the same. The entry imports no `node:` module.
+
+```ts
+import { loop, pollSchedule } from "@mark1russell7/service/loop";
+import { service } from "@mark1russell7/service";
+import { beacon, browserHttpClient, pageProcess, pageRuns } from "@mark1russell7/service/browser";
+
+// lifecycle is a tracker of page-lifecycle-tracker
+pageRuns(lifecycle, async () => {
+  const api = browserHttpClient("api", { origin, system: null, knobs: { request_timeout, close_bound }, check: { method: "GET", path: "/health" } });
+  const svc = declare(service("page"), api); // the policies and the phases
+  const life = await svc.run({ process: pageProcess(lifecycle), telemetry: false });
+  await life.scope.use(openView, (view) => beacon("/closed", view.id));
+  loop(pollSchedule(poll), refresh, { name: "refresh", scope: life.scope }).start();
+  return life;
+});
+```
+
+- **The knobs of a page.** `browserHttpClient` takes `request_timeout` and `close_bound`. `browserWsClient` takes `connect_bound`, `request_timeout`, `retry_base`, `retry_cap` and `close_bound`. A browser holds each other knob: the timers and the counts of its pool, and the ping frames. A declaration with such a knob throws, and the error names the knob.
+- **The checks.** A page opens no socket of its own, thus no client has a `dial`. The HTTP client has `local-state` and `round-trip`. The WebSocket client has `local-state`. A check of another step throws.
+- **The check request.** `fetch` cannot send `OPTIONS *`, thus `check` is necessary for the HTTP client.
+- **The outcome.** `fetch` tells no connect. Thus each failed call left the page, and it is `indeterminate`. The client then sends an idempotent call again, in the bound of the call.
+- **The origin.** `fetchAgent` sends a request only to its own origin. A path with two slashes at its start, for example `//host/x`, does not leave the page.
+- **The stop.** `pageProcess(lifecycle)` is the `process` of `run()`. It gives the runtime a `SIGTERM` when the page closes, and when the browser freezes it. A page gets no time after that, thus the port is `immediate`. In the task of the event, each `fetch` aborts, each WebSocket sends its close frame, and each scope aborts. The close of each resource starts in that task too, the last one first. No phase holds.
+- **The return.** The back/forward cache can bring a page back. The old run stopped, thus `pageRuns(lifecycle, start)` starts a new one. `start` makes a new service each time.
+- **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
+- **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
+- **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as with `run()` in Node.
+- **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
+
 ## The gRPC client
 
 `@mark1russell7/service/grpc` is the gRPC client of the service, over grpc-js 1.14. This entry is a part of S6. The peer dependency `@grpc/grpc-js` is optional. The client loads it only when it connects.
@@ -917,7 +1681,7 @@ const watcher = watchTargets(
 - **The problems of a spec.** `specProblems` refuses a knob that grpc-js cannot use. Examples are a zero keepalive, a timer that is not a whole number of milliseconds, and an idle timeout below 1 s. A timer above the longest timer of Node is a problem too. It also refuses a TCP keepalive and a password: give the credentials in `metadata`.
 - **The options of the channel.** `grpcOptions(spec)` gives the target and each timer of grpc-js from the declaration. It also turns the retries of grpc-js off, and the service config of the resolver.
 - **The starting knobs.** `GRPC_CLIENT_STARTING_KNOBS`, `GRPC_CLIENT_STARTING_WITHOUT_CALLS` and `GRPC_CLIENT_STARTING_POLL` are a declaration from the gRPC cells. Each value has its measured reason in its doc comment.
-- **A call.** A call is one unary call until its status. `request` and the response are the bytes of the messages, thus the caller encodes them. A stream is not a call. The deadline of a call is the time that is left in `request_timeout`, and grpc-js sends it as `grpc-timeout`.
+- **A call.** A call is one unary call until its status. `request` and the response are the bytes of the messages, thus the caller encodes them. A stream is not a call. The deadline of a call is the time that is left in `request_timeout`, and grpc-js sends it as `grpc-timeout`. With a call context, the deadline of the active scope can make that time shorter, but not longer.
 - **Three outcomes.** `call(method, request)` gives `ok`, `error` or `indeterminate` from the status code (`grpcOutcome`). A code that tells a refusal is certain. A status that tells that the call did not leave the client is not sent. Each other status is not certain.
 - **Idempotency for each method.** `grpcOperations` makes the table from the `idempotency_level` of each method in its proto. The client sends again only an idempotent method, one time, after it is ready again. `GRPC_OPERATIONS` names the Check of the health service.
 - **One channel.** The client has one channel for its life, and each READY is one generation. The grpc-js driver connects again by itself after its backoff. The client connects an IDLE channel again at once.
@@ -934,7 +1698,7 @@ pnpm add @mark1russell7/service
 
 For the Redis client, the application also installs `ioredis@6`. For the PostgreSQL client, it installs `pg@8`. For the MongoDB client, it installs `mongodb@7`. For the RabbitMQ client, it installs `amqplib@2`. For the WebSocket client, it installs `ws@8`.
 
-For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids and the call context of `/otel`, it installs `@opentelemetry/api@1`.
+For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` (from `0.16.9` to `0.21`). The entry loads only the context, the names and the span helpers of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2. The start of the runtime metrics needs otel-ts 0.12.4.
 
 ### One copy of service
 
@@ -1053,7 +1817,19 @@ for await (const event of stream) {
 - **The gRPC client.** These tests use a fake channel and a fake clock. They cover the declaration, the outcome of each status code, the methods that the client sends again or not, the keepalive and the IDLE channel. They also cover a GOAWAY, the close, the checks and the manifestations. Seven scenarios replay against the document of the client. One test sends calls through grpc-js to a server of the loopback.
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
+- **The live change of a graph.** A property test on fast-check gives random sequences of graphs to a live graph. After each change the nodes that operate are the nodes of the new graph, and each one holds the values of today. No node outside the difference starts again. A second property makes random starts fail, and the next change gets to the new graph.
+- **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
+- **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.
+- **The guard and the canary.** On random signals, a service leaves only when the two views fail. A readiness check behind the guard keeps its service while one view fails, and the same check with no guard removes it. The canary gives the same answer in each order of its trials.
+- **The worker thread.** These tests start a real thread. They cover the order of the jobs and the notes, the errors, the time limit, the rest, an abort and the stop. They also hold the trace of a job in the worker, and each metric.
+- **The liveness check.** The probe has tests on a fake clock: the count of misses, the start grace, the stop and the record. Three tests start a real process. A process whose event loop blocks ends before its block ends. A process in its stop and a process that answers do not end.
+- **The loops on the core (SYS-138).** Law 8 compared the heartbeat, the watchdog, the ticker, the poller and the worker loop on the core with their old code. The old code and law 8 went in one pull request for each loop. Three tests hold the grid of the heartbeat, the watchdog and the poller after a block. Law 9 holds the spans on the schedule of a loop. A latch trips and recovers inside them for each seed, and a second test reaches each end of each span.
+- **The scopes (SYS-134).** A model test on fast-check builds random trees of scopes, with aborts and steps of a test clock. It holds laws 1, 2, 4 and 5 against a plain model. It checks the reach and the reason of each abort, each deadline, the trace, the identity, and the count of the children and the timers.
+- **The resources and the keys of a scope.** A property test holds the close order and each error of each close (law 3). Another one holds the meet of each key (law 6). One more test holds the deadline across a hop, for each skew of the two clocks. After 100,000 requests, the service scope keeps no child, no timer and no listener.
+- **The active scope (law 7).** Inside `runScope`, `currentScope()` gives the scope, also after `await`. The active context has the span and the baggage of the trace of the scope. A property test holds this over random trees of scopes and random nests of `runScope`, with a span that starts in each step.
+- **The facts of a scope.** Each fact is an own property that cannot change, and a child does not get it. A fact with the name of a member throws, and makes no child.
+- **The scopes of the runtime.** The phase of the lifecycle does not start aborted after `stop the poller`, and its cap aborts it with a `TimeoutError`. Each HTTP request, each job and each round gets its own scope, with its deadline, its trace and its facts. Each scope closes at the end of its work. The tree of a job holds the process, the service, the work, the job and the call. The HTTP client sends `timeout-ms`, and the deadline of a gRPC call comes from the active scope.
 - **The requests.** A unary work is a stream of one item, and a stream gives each item when its reader asks. The drain waits for an open stream. The cooperative abort ends a stream through `return()`, and a cut or a failure after the first item ends in-band. A reader that stops early stops the work. The function of a route pattern decides the answer of each cut request.
 - **The options of the runner.** These tests cover the requests of a transport while the startup runs, the policy of a repeat signal, the profiles and the process triggers. They also cover the exit codes, a first Ctrl-C that aborts at once, and the flush of the output.
 - **The composition.** Two components, each with a transport, a dependency and a check, share one service and one `run()`. The parts start and stop in their sequence, and the process exits one time.

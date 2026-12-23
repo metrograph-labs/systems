@@ -111,6 +111,26 @@ Before each run, the lab waits for a quiet VM (`quiet.ts`). It waits for no lab 
 - **The share.** A run needs the baseline less the margin, between the floor and the flat share of 60%. Thus a cell at rest at 60% or more keeps its gate. A warm-up with no baseline needs only the floor. Each sample of the gate keeps its share in the field `needed`.
 - **The test of the gate.** A cell with `plannedLoad` starts a process in the loader after the baseline, and the process keeps that count of CPUs busy. The gate must refuse that run, and thus the run is void.
 
+## The lab with the interface of the harness
+
+`openKindTopology(cluster, target, client, topology)` (`topology.ts`) opens the lab of `openLab` of `@mark1russell7/harness` in a cluster. It gives the same `Lab`, thus one cell operates on the two tiers with the same code:
+
+```ts
+import { runCell } from "@mark1russell7/harness";
+import { openKindTopology } from "@mark1russell7/kind";
+
+await runCell(cell, console.log, { open: (...world) => openKindTopology(cluster, ...world) });
+```
+
+- The client, the target and each router are one pod. All the pods are on the last node, in a namespace of their own.
+- Each link is a veth pair between the namespaces of two pods. The path has no bridge of the CNI and no rule of kube-proxy, thus the hops of the topology are its only hops.
+- The injector of the harness applies each fault in the network namespace of a pod, between its two stamps.
+- The client of each run is a process of the pod of the client, thus a lab operates one client at a time. A client image needs `sh`, and the lab does not use its entry point.
+- A topology with a proxy or a fabric does not open. The methods `toxic`, `event`, `sibling`, `resources` and `hostSysctl` give an error that names the method.
+- The files of the target are read-only, because a ConfigMap holds them.
+
+The gate of a pull request does one cell of a black hole at a router on the two tiers. The gate fails when the two verdicts are different.
+
 ## The stacks
 
 From 0.2.0, a cell names its stack (`stack`): its server and its clients. A cell without a stack has the service.
@@ -154,6 +174,50 @@ From 0.7.0, a cell can restart ztunnel, and it can set the environment of ztunne
 - **The DaemonSet.** The chart of ztunnel sets `maxSurge` 1. Then the controller of the DaemonSet of Kubernetes v1.37.0 skips a pod with a deletion timestamp. It makes a new pod on that node at once (`daemon_controller.go`, lines 863–924). Thus the new ztunnel runs beside the old one while the old one drains.
 
 A new member of the union `Template` breaks a reader that switches on it. That is a breaking change before 1.0.0, thus the version is 0.3.0. The record format stays `/2`, with the optional field `mesh`. A judge before 0.3.0 cannot read a record of T15.
+
+## One cell on two distributions
+
+A cell that holds on kind and on k3s tests a law. A cell that holds on one of them tests that distribution (`distribution.ts`, `k3s-cluster.ts`).
+
+```ts
+import { distributionPairs, distributionTable, runKindCells } from "@mark1russell7/kind";
+
+const kind = await runKindCells(cells, { out: "out/kind", log: console.log });
+const k3s = await runKindCells(cells, { out: "out/k3s", log: console.log, distribution: "k3s" });
+```
+
+- **The nodes are the same.** A node of k3s is a container of the pinned node image of kind, from the same scenario. Thus the names, the labels, the subnets and the settings of kube-proxy are equal. The lab does not use k3d.
+- **The differences are data** (`DISTRIBUTION_PARTS`): the datastore, the network of the pods, ServiceLB, the one process of k3s, containerd and the patch release.
+- **The reading** (`distributionReading`) is `law`, `kind-only`, `k3s-only` or `neither`. It is `undecided` for a cell with no answer on one side, and for a calibration.
+- **k3s refuses some cells** (`distributionProblems`): Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy.
+- **CI:** a dispatch of `kind.yml` with `only=distributions` does each cell on the two, and writes `distributions.json`. The gate of a pull request does one cell on k3s.
+
+## A VIP over BGP
+
+containerlab joins the two workers of a cluster to one router of FRRouting, and a client is behind the router (`bgp.ts`, `bgp-lab.ts`). MetalLB or kube-vip announces the VIP from each worker. Then one of the two pods stops.
+
+```ts
+import { bgpRecordProblems, openBgpLab, triggersOf } from "@mark1russell7/kind";
+
+const lab = await openBgpLab({ announcer: "metallb", code: { commit, dirty: false } });
+const record = await lab.run({ policy: "Local", preStop: { value: 5, unit: "s" } });
+console.log(triggersOf(record), bgpRecordProblems(record));
+await lab.close();
+```
+
+`drainOf` gives the order of two events: the withdraw of the route of the node, and the stop of the listener of the pod.
+
+| Policy | The withdraw follows | New connections fail | Open connections of the node |
+| --- | --- | --- | --- |
+| `Local` | the deletion of the pod | only with a preStop sleep below 2 s | break at the withdraw |
+| `Local` | the end of `serving` | from the end of the sleep to the withdraw | break at the withdraw |
+| `Cluster` | nothing, the route stays | only with a preStop sleep below 2 s | go to their end |
+
+- **The policy `Local` has no safe sleep.** A withdraw moves the packets of each open connection to the other node. That node does not know them, thus its pod answers with a reset.
+- **The policy `Cluster` keeps the route.** Its cost is a second hop, and the pod does not see the address of the client.
+- **`triggersOf` reads the event that an announcer follows.** The two cases with a sleep of 0 s cannot tell the two events apart, and a sleep of 5 s can.
+
+The test `src/bgp-tier.test.ts` does three drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
 
 ## The image
 
@@ -332,6 +396,11 @@ The cells operate on the runners of GitHub, and not on a machine that does other
 - **The shards.** `shardOf` gives each shard an equal share of the estimated time, and the cells of one mode stay together. Thus a shard makes few clusters.
 - **The output.** Each job uploads its raw records, `summary.ndjson`, `selection.ndjson` and what the runner is. The run folder of each cluster stays out of the output, because a kubeconfig holds credentials.
 - **A pull request** that changes the workflow starts a smoke run: the calibration of each mode, with 2 runs on one cluster.
+- **The bound of a cell.** From 0.15.2, each cell has a bound in each environment (`cellBound`). The bound is 3 times the estimate of the cell in one environment (`BOUND_FACTOR`), and `RunOptions.bound` changes the factor.
+  - At the bound, the lab stops the cell, and the cell gets a void run with the field `stopped`. This field gives the phase of the stop: `setup`, `warm-up`, `baseline` or `run`.
+  - The other cells of the group get no run in that environment, and the next environment starts.
+  - Each start of a phase, each end of a cell and each stop is a line of `phase.ndjson`. `RunOptions.onPhase` receives the same records. The line of a cell in `summary.ndjson` gives its first stop.
+  - Thus a cell that stalls does not use all the time of its shard, and its record tells where it stopped. A dispatch of `kind.yml` sets another factor with `-f bound=`.
 
 ## Releases
 

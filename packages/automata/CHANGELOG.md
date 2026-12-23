@@ -1,0 +1,37 @@
+# @mark1russell7/algebra
+
+## 0.9.22
+
+### Patch Changes
+
+- 48cdcf0: The fields of `RouteInterval`, `FlowTableSchedule`, `NetfilterWalk` and `NetfilterPath` have a text each. `storedChanges` gives the new record `NetfilterStoredChanges`: it has the same fields as before, and each field has a text. A tool that is made from the types of the package shows these texts to its user. The behaviour does not change.
+
+## 0.9.21
+
+### Patch Changes
+
+- 5382d53: A topology is a graph: `networkOfTopology`, its law and its lab in the harness, and the terms of route convergence in the algebra.
+
+## 0.9.20
+
+### Patch Changes
+
+- bce9c87: New functions give the paths that a card or a hypervisor gives to a guest. `flowTableSchedule` gives the path of each packet with a table of flows on the card. `failoverSpans` gives the path of the traffic while a virtual function goes away and comes back.
+- bce9c87: New laws of the path between a program and a network card. `pcieRate` and `pcieTime` give the time of a DMA transfer. `hostSend` and `hostReceive` give the steps of one frame, with its copies and its moves between two NUMA nodes. `receiveSchedule` gives the interrupts of a train of frames, and the drops at a full ring.
+- bce9c87: New functions walk one packet through the rules of a Linux host. `walkHook` gives each rule of a hook with its verdict. `netfilterPath` gives the hooks, the changes of NAT and the end of the packet. `storedChanges` gives the changes that conntrack keeps for later packets. `chooseRoute` gives the route of a destination.
+- bce9c87: New laws of the wire of Ethernet. `LINE_CODES` has the line codes from 10BASE-T to 100GBASE-R4, and `frameSymbols` gives the symbols of a frame on each lane. `propagationTime` gives the time of a signal on a cable, and `frameErrorChance` gives the chance of a wrong checksum. `negotiateLink` gives the speed and the duplex of two ends, with the duplex mismatch.
+
+## 0.9.19
+
+### Patch Changes
+
+- e28ef1d: The new entry `/cron` has a parser of cron expressions and the fire times of a schedule.
+- 1945091: `dayText` of the entry `/clock` gives the text in another language with the option `locale`. The default stays en-US.
+- e28ef1d: `dayText` of the entry `/clock` gives only the time of day with the option `date: false`.
+- e28ef1d: The law of the transmit ring of a network card joins the laws of the egress path.
+- 5852519: The entry `/clock` has `wallText` and `wallInstant`: the text `2026-12-03 10:04:05` of an instant on the clock of a zone, and its inverse. PATCH: new exports, before 1.0.0.
+- 250ce04: Each field of a result has a doc comment. A tool that reads the types can show this text. The values and the types do not
+  change.
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+  - @mark1russell7/quantity@0.6.0

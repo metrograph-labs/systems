@@ -1,24 +1,27 @@
 /**
  * The egress queue. A program sends bursts of UDP datagrams, and a qdisc in front of the device holds
  * them. The netem qdisc has a rate, a delay and a limit in packets. The tbf qdisc has a rate, a bucket
- * and a limit in bytes. The page computes, in the browser, when each datagram leaves, which datagrams
+ * and a limit in bytes. The pfifo qdisc is in front of the ring of a network card, and the link gives
+ * the rate. The page computes, in the browser, when each datagram leaves, which datagrams
  * drop, and who knows of a drop.
  *
- * The three lanes are the lenses of `../model/lenses/egress.ts`. The timeline, the player and the cards
+ * The lanes are the lenses of `../model/lenses/egress.ts`. The timeline, the player and the cards
  * are the parts of each page of lenses (`./Lens.tsx`). The chart of the datagrams shows the mechanism
  * under the lanes. It shows the time of each datagram in the queue, and what the queue holds.
  */
 import { useMemo, useState, type ReactElement } from "react";
 import { format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { say, type Lane, type LaneNames } from "../model/lens.ts";
-import { EGRESS_DEFAULTS, EGRESS_LENSES, EGRESS_PRESETS, UDP_HEADERS, egressModel, headlineOf, limitText, sec, type EgressLaneId, type EgressModel, type EgressSettings, type Qdisc, type TrainBurst } from "../model/lenses/egress.ts";
+import { EGRESS_DEFAULTS, EGRESS_LENSES, EGRESS_PRESETS, UDP_HEADERS, egressModel, headlineOf, limitText, sec, type BacklogStep, type EgressLaneId, type EgressModel, type EgressSettings, type Qdisc, type TrainBurst } from "../model/lenses/egress.ts";
 import { AmountKnob, Choice, CountKnob, LensKnobs, OptionalTimeKnob, TimeKnob, mtuKnob, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, usePlayer, type Scale } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
 import Term from "./Term.tsx";
 
 const LENSES = EGRESS_LENSES;
-const ORDER: readonly EgressLaneId[] = ["program", "qdisc", "device"];
+const ORDER: readonly EgressLaneId[] = ["program", "qdisc", "ring", "device"];
+/** The least end of the axis, in nanoseconds: a story of one frame on a fast link still has a readable axis. */
+const LEAST_END = 1e5;
 const namesOf = (id: string): LaneNames => LENSES[id as EgressLaneId].names;
 
 const B = (value: number): Quantity => quantity(value, "B");
@@ -81,9 +84,18 @@ function TrainControl(props: { readonly value: readonly TrainBurst[]; readonly r
 const QDISCS: ReadonlyArray<{ readonly id: Qdisc; readonly label: string }> = [
   { id: "netem", label: "netem" },
   { id: "tbf", label: "tbf" },
+  { id: "pfifo", label: "pfifo and a NIC" },
 ];
 
-/** The controls of the knobs for the settings. tbf has no delay and no limit in packets, and netem has no bucket. */
+/** The sizes of the ring that the page offers. The driver igb takes 64 to 4,096 descriptors. */
+const RINGS = [64, 128, 256, 1024, 4096];
+/** The rates of the link that the page offers, in Gbit/s. */
+const LINKS = [0.1, 1, 2.5, 10];
+
+/**
+ * The controls of the knobs for the settings. The tbf has no delay and no limit in packets, and netem has no
+ * bucket. The pfifo has no rate and no delay: the link behind its ring has the rate.
+ */
 const knobsOf = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
   const common: KnobRegistry<EgressSettings> = {
     train: (value, set) => <TrainControl value={value} room={bytes(settings.mtu) - UDP_HEADERS} onChange={set} />,
@@ -101,21 +113,50 @@ const knobsOf = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
     ),
     mtu: mtuKnob,
     qdisc: (value, set) => <Choice label={<Term name="qdisc">The qdisc</Term>} name="The qdisc" options={QDISCS} value={value} onChange={set} />,
+  };
+  const limitOf = (name: string): KnobRegistry<EgressSettings> => ({
+    packetLimit: (value, set) => (
+      <AmountKnob label={`The limit of ${name}, in packets`} value={quantity(value, "count")} unit="count" min={1} max={10_000} onChange={(limit) => set(Math.max(1, Math.round(valueIn(limit, "count"))))} />
+    ),
+  });
+  if (settings.qdisc === "pfifo") {
+    return {
+      ...common,
+      ...limitOf("pfifo"),
+      rate: (value, set) => (
+        <Choice label="Link rate" name="Link rate" options={LINKS.map((rate) => ({ id: rate, label: format(rate < 1 ? quantity(rate * 1000, "Mbit/s") : quantity(rate, "Gbit/s")) }))} value={valueIn(value, "Gbit/s")} onChange={(rate) => set(quantity(rate, "Gbit/s"))} />
+      ),
+      ringSize: (value, set) => <Choice label={<Term name="ring">Descriptors of the ring</Term>} name="Descriptors of the ring" options={RINGS.map((size) => ({ id: size, label: format(quantity(size, "count")) }))} value={value} onChange={set} />,
+      bql: (value, set) => (
+        <Choice
+          label={<Term name="BQL">Byte queue limits</Term>}
+          name="Byte queue limits"
+          options={[
+            { id: "on", label: "On, the default" },
+            { id: "off", label: "Off" },
+          ]}
+          value={value ? "on" : "off"}
+          onChange={(v) => set(v === "on")}
+        />
+      ),
+      interruptGap: (value, set) => <OptionalTimeKnob label="The least time between two interrupts" name="The least time between two interrupts" value={value} unit="us" min={1} max={1000} onValue={162} onChange={set} />,
+    };
+  }
+  const shaper: KnobRegistry<EgressSettings> = {
+    ...common,
     shapeRate: (value, set) => <AmountKnob label="The rate of the qdisc" value={value} unit="Mbit/s" min={0.1} max={1000} onChange={set} />,
   };
   if (settings.qdisc === "tbf") {
     return {
-      ...common,
+      ...shaper,
       bucket: (value, set) => <AmountKnob label={<Term name="tbf">The bucket of tbf</Term>} value={value} unit="B" min={100} max={1_000_000} onChange={set} />,
       byteLimit: (value, set) => <AmountKnob label="The limit of tbf" value={value} unit="B" min={1000} max={10_000_000} onChange={set} />,
     };
   }
   return {
-    ...common,
+    ...shaper,
+    ...limitOf("netem"),
     delay: (value, set) => <OptionalTimeKnob label={<Term name="netem">The delay of netem</Term>} name="The delay of netem" value={value} unit="ms" min={0.1} max={1000} onValue={100} onChange={set} />,
-    packetLimit: (value, set) => (
-      <AmountKnob label="The limit of netem, in packets" value={quantity(value, "count")} unit="count" min={1} max={10_000} onChange={(limit) => set(Math.max(1, Math.round(valueIn(limit, "count"))))} />
-    ),
   };
 };
 
@@ -129,9 +170,9 @@ const niceStep = (span: number): number => {
   return [1, 2, 5, 10].map((k) => k * power).find((k) => k >= raw) ?? 10 * power;
 };
 
-const levelAt = (model: EgressModel, ns: number, tbfQueue: boolean): number => {
+const levelAt = (backlog: readonly BacklogStep[], ns: number, tbfQueue: boolean): number => {
   let level = 0;
-  for (const step of model.backlog) {
+  for (const step of backlog) {
     if (step.t > ns) break;
     level = tbfQueue ? step.bytes : step.packets;
   }
@@ -140,16 +181,19 @@ const levelAt = (model: EgressModel, ns: number, tbfQueue: boolean): number => {
 
 /**
  * The chart of the datagrams. The upper part has one row for each datagram. A sent datagram has a line
- * from its send to its departure, and a dot at the departure. A dropped datagram has a cross at its
- * send. The lower part is
- * what the qdisc holds at each time, with its limit. The cursor of the player crosses the two parts.
+ * from its send to its departure, and a dot at the departure. With a ring, a second line goes from the
+ * qdisc to the end of the frame on the wire. A dropped datagram has a cross at its send.
+ *
+ * The lower part is what the qdisc and the ring hold at each time, with the limit of the qdisc. The cursor of
+ * the player crosses the two parts.
  */
-function EgressChart(props: { readonly settings: EgressSettings; readonly now: number; readonly label: string }): ReactElement {
+export function EgressChart(props: { readonly settings: EgressSettings; readonly now: number; readonly label: string }): ReactElement {
   const [ref, width] = useWidth();
   const { settings, now } = props;
   const model = egressModel(settings);
   const tbfQueue = settings.qdisc === "tbf";
-  const end = Math.max(model.end, 1e6) * 1.08;
+  const ring = model.ring;
+  const end = Math.max(model.end, LEAST_END) * 1.08;
   const narrow = width < 560;
   const left = narrow ? 34 : 48;
   const right = 14;
@@ -167,18 +211,23 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
   const cursor = Number.isFinite(nowNs) ? X(nowNs) : null;
 
   const limit = tbfQueue ? bytes(settings.byteLimit) : settings.packetLimit;
-  const peak = Math.max(tbfQueue ? model.peak.bytes : model.peak.packets, 1);
+  const peak = Math.max(tbfQueue ? model.peak.bytes : model.peak.packets, ring?.peak.packets ?? 0, 1);
   const showLimit = limit <= peak * 3;
   const ceiling = (showLimit ? Math.max(peak, limit) : peak) * 1.12;
   const Y = (level: number): number => axisY - (backHeight * level) / ceiling;
-  const steps = model.backlog.map((step) => ({ t: step.t, level: tbfQueue ? step.bytes : step.packets }));
-  const path = steps.reduce((d, step, index) => (index === 0 ? `M ${X(step.t)} ${Y(step.level)}` : `${d} H ${X(step.t)} V ${Y(step.level)}`), "") + ` H ${X(end)}`;
+  const pathOf = (backlog: readonly BacklogStep[]): string =>
+    backlog.reduce((d, step, index) => {
+      const y = Y(tbfQueue ? step.bytes : step.packets);
+      return index === 0 ? `M ${X(step.t)} ${y}` : `${d} H ${X(step.t)} V ${y}`;
+    }, "") + ` H ${X(end)}`;
+  const path = pathOf(model.backlog);
   const area = `${path} V ${axisY} H ${X(0)} Z`;
   const unit = (level: number): string => (tbfQueue ? format(B(level)) : `${level} packets`);
 
   const step = niceStep(end / 1e9);
   const ticks = Array.from({ length: Math.floor(end / 1e9 / step) + 1 }, (_, n) => n * step);
-  const held = Number.isFinite(nowNs) ? levelAt(model, nowNs, tbfQueue) : null;
+  const held = Number.isFinite(nowNs) ? levelAt(model.backlog, nowNs, tbfQueue) : null;
+  const inRing = ring !== null && Number.isFinite(nowNs) ? levelAt(ring.backlog, nowNs, false) : null;
   // the first row of each burst, for the labels of the rows
   const starts = model.frames.filter((frame, index) => index === 0 || model.frames[index - 1]!.burst !== frame.burst);
 
@@ -187,7 +236,7 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
       <div ref={ref} className="rp-timeline">
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={props.label}>
           <text className="eq-panel" x={left} y={14}>
-            Each datagram, from its send to its departure
+            {ring === null ? "Each datagram, from its send to its departure" : "Each datagram, from its send to the wire"}
           </text>
           {ticks.map((t) => (
             <line key={`g${t}`} className="rp-grid" x1={X(t * 1e9)} x2={X(t * 1e9)} y1={top - 4} y2={axisY} />
@@ -201,9 +250,10 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
             const y = top + row * (frame.n - 1) + row / 2;
             const outcome = frame.outcome;
             const sent = outcome.kind === "sent";
-            const gone = sent && outcome.at <= nowNs;
+            const leaves = sent ? (frame.wire?.ends ?? outcome.at) : 0;
+            const gone = sent && leaves <= nowNs;
             const tip = sent
-              ? `Datagram ${frame.n}, burst ${frame.burst}: sent at ${say(sec(frame.at))}, ${outcome.ahead} ahead of it, leaves at ${say(sec(outcome.at))}`
+              ? `Datagram ${frame.n}, burst ${frame.burst}: sent at ${say(sec(frame.at))}, ${outcome.ahead} ahead of it, ${frame.wire === null ? "" : `in the ring at ${say(sec(outcome.at))}, `}leaves at ${say(sec(leaves))}`
               : `Datagram ${frame.n}, burst ${frame.burst}: dropped at ${say(sec(frame.at))}, ${outcome.why === "size" ? "longer than the bucket" : "the queue is full"}`;
             return (
               <g key={frame.n} className={sent ? "eq-frame" : "eq-frame eq-drop"} opacity={frame.at <= nowNs ? 1 : 0.3}>
@@ -212,7 +262,8 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
                 {sent ? (
                   <>
                     <line className="eq-wait" x1={X(frame.at)} x2={X(outcome.at)} y1={y} y2={y} />
-                    <circle className={gone ? "eq-leave" : "eq-leave eq-later"} cx={X(outcome.at)} cy={y} r={Math.max(1.5, Math.min(row / 2, 3.5))} />
+                    {frame.wire === null ? null : <line className="eq-ring" x1={X(outcome.at)} x2={X(leaves)} y1={y} y2={y} />}
+                    <circle className={gone ? "eq-leave" : "eq-leave eq-later"} cx={X(leaves)} cy={y} r={Math.max(1.5, Math.min(row / 2, 3.5))} />
                   </>
                 ) : (
                   <path className="eq-cross" d={`M ${X(frame.at) - 3} ${y - 3} L ${X(frame.at) + 3} ${y + 3} M ${X(frame.at) - 3} ${y + 3} L ${X(frame.at) + 3} ${y - 3}`} />
@@ -223,10 +274,11 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
 
           {/* An SVG text does not wrap. Thus the title stays short, and the legend gives a limit above the chart. */}
           <text className="eq-panel" x={left} y={backTop - 14}>
-            {`What the qdisc holds, in ${tbfQueue ? "bytes" : "packets"}`}
+            {`What the qdisc ${ring === null ? "holds" : "and the ring hold"}, in ${tbfQueue ? "bytes" : "packets"}`}
           </text>
           <path className="eq-area" d={area} />
           <path className="eq-level" d={path} />
+          {ring === null ? null : <path className="eq-ring-level" d={pathOf(ring.backlog)} />}
           {showLimit ? (
             <g>
               <line className="eq-limit" x1={left} x2={left + plot} y1={Y(limit)} y2={Y(limit)} />
@@ -245,8 +297,8 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
             <g>
               <line className="rp-cursor" x1={cursor} x2={cursor} y1={top - 4} y2={axisY} />
               {held === null ? null : (
-                <text className="rp-cursor-label" x={Math.min(Math.max(cursor + 6, left), width - right - 90)} y={backTop + 2}>
-                  {`holds ${unit(held)}`}
+                <text className="rp-cursor-label" x={Math.min(Math.max(cursor + 6, left), width - right - (inRing === null ? 90 : 170))} y={backTop + 2}>
+                  {inRing === null ? `holds ${unit(held)}` : `qdisc ${held}, ring ${inRing} packets`}
                 </text>
               )}
             </g>
@@ -255,10 +307,15 @@ function EgressChart(props: { readonly settings: EgressSettings; readonly now: n
       </div>
       <ul className="rp-legend" aria-label="Legend of the chart">
         <li>
-          <span className="eq-key eq-key-wait" /> in the queue
+          <span className="eq-key eq-key-wait" /> in the {ring === null ? "queue" : "qdisc"}
         </li>
+        {ring === null ? null : (
+          <li>
+            <span className="eq-key eq-key-ring" /> in the ring
+          </li>
+        )}
         <li>
-          <span className="eq-key eq-key-leave" /> leaves the qdisc
+          <span className="eq-key eq-key-leave" /> {ring === null ? "leaves the qdisc" : "its end on the wire"}
         </li>
         <li>
           <span className="eq-key eq-key-drop" aria-hidden="true">
@@ -298,7 +355,7 @@ function FramesTable(props: { readonly model: EgressModel }): ReactElement {
               <td>{format(B(frame.length))}</td>
               <td>{say(sec(frame.at))}</td>
               <td>{frame.outcome.ahead}</td>
-              <td>{frame.outcome.kind === "sent" ? `leaves at ${say(sec(frame.outcome.at))}` : frame.outcome.why === "size" ? "dropped, longer than the bucket" : "dropped, the queue is full"}</td>
+              <td>{frame.wire !== null ? `in the ring at ${say(sec(frame.wire.at))}, its end on the wire at ${say(sec(frame.wire.ends))}` : frame.outcome.kind === "sent" ? `leaves at ${say(sec(frame.outcome.at))}` : frame.outcome.why === "size" ? "dropped, longer than the bucket" : "dropped, the queue is full"}</td>
             </tr>
           ))}
         </tbody>
@@ -319,7 +376,7 @@ export default function EgressQueue(): ReactElement {
   const lanes = useMemo(() => ORDER.flatMap((id): Array<Lane<EgressLaneId>> => LENSES[id].lanes(settings)), [settings]);
   const model = egressModel(settings);
   // the axis holds the whole story: the last departure or the last send
-  const least = useMemo(() => sec(Math.max(model.end, 1e6)), [model.end]);
+  const least = useMemo(() => sec(Math.max(model.end, LEAST_END)), [model.end]);
   const player = usePlayer();
   const axis = useMemo(() => axisOf(lanes, null, scale, least), [lanes, scale, least]);
   const registry = knobsOf(settings);
@@ -374,11 +431,11 @@ export default function EgressQueue(): ReactElement {
             scale={scale}
             progress={player.progress}
             least={least}
-            label={`${headline} The timeline shows the program, the qdisc and the device.`}
+            label={`${headline} The timeline shows the program, the qdisc${model.ring === null ? "" : ", the ring"} and the device.`}
           />
           <TimelineLegend band="the lane knows, at this time" />
           <p className="sy-caption">
-            {scale === "log" ? "The axis is logarithmic, thus the first millisecond and the last frame both fit." : "The axis is linear, up to the last frame."}
+            {scale === "log" ? "The axis is logarithmic, thus the first event and the last frame both fit." : "The axis is linear, up to the last frame."}
           </p>
           <EgressChart settings={settings} now={now} label={`The chart of the ${model.frames.length} datagrams. ${headline}`} />
           {table ? (
@@ -390,7 +447,7 @@ export default function EgressQueue(): ReactElement {
         </div>
       </section>
 
-      <ol className="rp-stack" aria-label="The program, the qdisc and the device">
+      <ol className="rp-stack" aria-label="The program, the queues and the device">
         {lanes.map((lane) => (
           <li key={lane.id}>
             <LaneCard lane={lane} names={namesOf(lane.id)} lit={isLit(lane, axis, player.progress)} first={first === lane.id}>

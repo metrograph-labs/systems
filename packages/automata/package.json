@@ -13,14 +13,14 @@
     "timeouts",
     "rational"
   ],
-  "homepage": "https://mark1russell7.github.io/systems/",
+  "homepage": "https://metrograph-labs.github.io/systems/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mark1russell7/systems.git",
+    "url": "git+https://github.com/metrograph-labs/systems.git",
     "directory": "packages/automata"
   },
   "bugs": {
-    "url": "https://github.com/mark1russell7/systems/issues"
+    "url": "https://github.com/metrograph-labs/systems/issues"
   },
   "license": "MIT",
   "author": "Mark Russell (https://github.com/mark1russell7)",
@@ -32,6 +32,8 @@
     ".": "./src/index.ts",
     "./availability": "./src/availability.ts",
     "./clock": "./src/clock.ts",
+    "./cron": "./src/cron.ts",
+    "./opening-hours": "./src/opening-hours.ts",
     "./replay": "./src/replay.ts",
     "./run": "./src/run.ts",
     "./schema": "./src/schema.ts",
@@ -65,9 +67,10 @@
     }
   },
   "devDependencies": {
-    "@mark1russell7/cue": "github:mark1russell7/cue#da04dd56699a2ae806ab64da5b1d677476afe69e",
+    "@mark1russell7/cue": "^2.1.5",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
+    "fast-check": "^4.10.2",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3",
@@ -89,6 +92,14 @@
       "./clock": {
         "types": "./build/clock.d.ts",
         "default": "./build/clock.js"
+      },
+      "./cron": {
+        "types": "./build/cron.d.ts",
+        "default": "./build/cron.js"
+      },
+      "./opening-hours": {
+        "types": "./build/opening-hours.d.ts",
+        "default": "./build/opening-hours.js"
       },
       "./replay": {
         "types": "./build/replay.d.ts",

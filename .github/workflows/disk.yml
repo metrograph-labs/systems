@@ -6,7 +6,7 @@
 # (harness-disk/1) as the artifact disk-records. Each case holds its expected result as data, and the test compares it.
 #
 # A pull request that changes the disk tier or this file starts it. Start it by hand with:
-#   gh workflow run disk.yml -R mark1russell7/systems --ref <branch>
+#   gh workflow run disk.yml -R metrograph-labs/systems --ref <branch>
 name: Disk
 
 on:
@@ -35,7 +35,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -43,7 +43,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/disk.yml
@@ -51,6 +51,7 @@ jobs:
             packages/harness/src/disk.test.ts
             packages/harness/src/disk-subject/**
             packages/harness/image/lazyfs/**
+            pnpm-lock.yaml
 
   disk:
     needs: changes
@@ -62,12 +63,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # The image builds once in the step, and each case starts a new container of it
       - name: The self-test of the disk tier
         env:
@@ -87,9 +88,9 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, disk]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}

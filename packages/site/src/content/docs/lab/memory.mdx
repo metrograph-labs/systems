@@ -1,0 +1,60 @@
+---
+title: The memory of a process
+description: A program grows until the limit of its cgroup stops it. Find when the kernel takes the page cache back, when the program sleeps, and which process the OOM killer takes.
+tableOfContents: false
+---
+
+import MemoryGrowth from "../../../components/MemoryGrowth.tsx";
+import MemoryResults from "../../../components/MemoryResults.tsx";
+import Term from "../../../components/Term.tsx";
+
+A program touches more memory until the limit of its <Term name="cgroup" /> stops it. The limit <Term name="memory.high" /> makes the program slow. The limit <Term name="memory.max" /> calls the <Term name="OOM killer" />. Before each of the two, the kernel takes the <Term name="page cache" /> back. This page computes, in your browser, each sleep of the program and the process that the kernel ends.
+
+<MemoryGrowth client:visible />
+
+## How to read the page
+
+- **The headline** tells how long the kernel puts the programs to sleep, and which program it ends.
+- **The timeline** has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. Press **Play** to see the story.
+- **The chart** under the timeline shows what the cgroup holds at each time, with its limits. When the kernel puts a program to sleep, the lower part shows each sleep. Move over the chart to read one time.
+- **The cards** below the timeline give each lane, with its knobs. Change a knob, and each time on the page changes.
+- **The presets** MEM.1 to MEM.5 are the settings of the cells of the harness.
+
+## Who knows before the kill
+
+A program does not learn of its limit. Each allocation succeeds, because the kernel charges the memory when the program touches the page. Then SIGKILL ends the program, and the program cannot catch it.
+
+- **With memory.max alone**, nothing outside the program sees a sign before the kill. The page cache goes down, but this is normal work of the kernel.
+- **With memory.high below memory.max**, the program sleeps first. The file <Term name="memory.pressure" /> counts each sleep. Thus a monitor can read the growth before the kill.
+
+Compare the first two presets. The program and the limit of 200 MiB are the same. With `memory.high` at 180 MiB, the kill comes at 25.2 s and not at 3.9 s. The pressure tells of it 21.7 s before.
+
+## The law of the limits
+
+**The charge.** The kernel charges memory in batches of 64 pages, thus 256 KiB. A charge above `memory.high` is a debt, and the program pays it on its way back to user space.
+
+**The <Term name="reclaim" />.** The kernel first frees clean pages of files. Memory of a program has no copy on the disk. Thus the kernel cannot free it with no swap.
+
+**The sleep.** With no page to free, the program sleeps. The sleep grows with the square of the overage, and its cap is 2 s for each batch. Above a limit of 100 MiB, the sleep starts at 101.3 MiB. It is 2 s from 117.7 MiB, thus the program grows by 128 KiB each second.
+
+**The kill.** At `memory.max`, the OOM killer gives points to each process: its resident pages and its page tables. It adds <Term name="oom_score_adj" /> times a thousandth of the limit. The process with the most points goes. That process is not always the one that asked for the memory: see the preset MEM.3.
+
+## The measured values
+
+<MemoryResults />
+
+## Where the numbers come from
+
+The sleeps are the law of `memcgThrottle` of `@mark1russell7/automata`, and the points are the law of `oomBadness` and `oomVictim`. Each one follows `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. The page adds the order of the kernel: a charge, the reclaim of page cache, then the sleep or the kill.
+
+Each amount prints through `@mark1russell7/quantity`.
+
+## Limits
+
+- The cgroup has no swap. With swap, the kernel can also move the memory of a program to the disk.
+- The page cache is clean and nobody reads it again. A program that reads its files again then reads them from the disk, and that wait is also a stall.
+- A reclaim takes no time on this page. On a real host, each one takes a part of a millisecond.
+- The programs grow one after the other. Two programs that grow at the same time pay their debts at the same time.
+- The other pages are 7.8 MiB, as a first value of the cells. They hold the parent, shared code, page tables and kernel memory.
+- The parent is PID 1 of the container. When the OOM killer takes it, each process of the container ends.
+- After a kill, the memory of the process is free at once here. The kernel frees it in a few milliseconds.

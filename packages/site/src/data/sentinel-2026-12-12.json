@@ -1,0 +1,1393 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness. A re-run replaces the first run of its cell",
+  "ranAt": "2026-12-12",
+  "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
+  "workflowRuns": ["48978276775"],
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "valkey/valkey:9.1",
+  "quorum": 2,
+  "stampBound": 0.001003,
+  "stamps": {
+    "count": 398,
+    "median": 0.000265,
+    "p99": 0.00067,
+    "max": 0.000871
+  },
+  "cells": [
+    {
+      "plan": "T12.defaults.1",
+      "catalog": "T12",
+      "name": "partition:partial, the primary cut from the Sentinels and the replicas, its clients with it, 40 s",
+      "group": "defaults",
+      "fault": "partition",
+      "at": "primary",
+      "cuts": "group",
+      "hold": 40,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 120,
+        "text": "This cell has no band. This cell is a split brain. The client stays on the old primary while the fault holds, because ioredis has no timer for the group. After the lift, the old primary becomes a replica again only when a Sentinel reaches it. That occurs on the SYN backoff of its kernel, from a time that no document gives. The harness measures the time from the fault to the first write that succeeds."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 52.625412,
+      "why": "The median is 52.625 s from the fault, and the counted runs measured 50.336 s to 53.016 s.",
+      "runs": [
+        [52.60344, 52.942463, 50.463479, 52.861708, 52.686949, 52.938355],
+        [50.335704, 52.625412, 53.016324, 52.584558, 52.623263]
+      ],
+      "warmups": [52.735256, 52.857401],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 31.206003,
+          "median": 30.14611,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 31.308003,
+          "median": 30.353464,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.353483,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 31.412003,
+          "median": 30.406286,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 31.512003,
+          "median": 30.461722,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 32.716003,
+          "median": 31.387581,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 32.818003,
+          "median": 31.446954,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 52.537102,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 11385,
+          "median": 1042,
+          "max": 1049
+        },
+        "old": {
+          "median": 1042,
+          "max": 1049
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.1",
+      "catalog": "T12",
+      "name": "partition:partial, the primary cut from the clients, a 40 s stall",
+      "group": "defaults",
+      "fault": "partition",
+      "at": "primary",
+      "cuts": "clients",
+      "hold": null,
+      "downAfter": 30,
+      "lands": "same",
+      "prediction": {
+        "kind": "recovers",
+        "low": 51.447,
+        "high": 53.209,
+        "window": 63.209,
+        "text": "The algebra predicts that a write of the client succeeds again 51.447 s to 53.209 s after the fault. The Sentinels see a live primary, thus no failover occurs. The reply comes at the first retransmission after the heal, the eighth firing of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 51.443,
+        "high": 53.213
+      },
+      "median": 52.705875,
+      "why": "11 of the 11 counted runs are in the band of 51.443 s to 53.213 s. The median is 52.706 s, and its interval is 52.519 s to 52.91 s.",
+      "runs": [
+        [52.910247, 52.86198, 52.705875, 52.647013, 52.532505, 52.469871],
+        [52.724072, 52.621599, 52.518524, 52.930106, 52.863002]
+      ],
+      "warmups": [52.479148, 52.510708],
+      "voids": null,
+      "stages": [],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 40,
+          "max": 41
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.6",
+      "catalog": "T12",
+      "name": "blackhole at the primary, 40 s",
+      "group": "defaults",
+      "fault": "blackhole",
+      "at": "primary",
+      "cuts": null,
+      "hold": 40,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 120,
+        "text": "This cell has no band. The client stays on the old primary while the fault holds, because ioredis has no timer for the group. After the lift, the old primary becomes a replica again only when a Sentinel reaches it. That occurs on the SYN backoff of its kernel, from a time that no document gives. The harness measures the time from the fault to the first write that succeeds."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 52.738877,
+      "why": "The median is 52.739 s from the fault, and the counted runs measured 50.37 s to 52.883 s.",
+      "runs": [
+        [50.370242, 52.751469, 52.882845, 52.744456, 50.782497, 52.652092],
+        [52.848526, 52.729641, 52.773934, 52.738877, 52.656262]
+      ],
+      "warmups": [50.159086, 50.348109],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 31.206003,
+          "median": 30.279386,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 31.308003,
+          "median": 30.279458,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.279482,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 31.412003,
+          "median": 30.345971,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 31.512003,
+          "median": 30.422809,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 32.716003,
+          "median": 31.300888,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 32.818003,
+          "median": 31.37922,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 52.633411,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 12,
+          "median": 0,
+          "max": 4
+        },
+        "old": {
+          "median": 0,
+          "max": 4
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.7",
+      "catalog": "T12",
+      "name": "freeze-process at the primary, 40 s",
+      "group": "defaults",
+      "fault": "freeze-process",
+      "at": "primary",
+      "cuts": null,
+      "hold": 40,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 50.05,
+        "high": 50.403,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 50.05 s to 50.403 s after the fault. The Sentinels fail over. After the thaw, they make the old primary a replica, and that closes the connection of the client. Then ioredis connects to the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 50.046,
+        "high": 50.407
+      },
+      "median": 50.150492,
+      "why": "11 of the 11 counted runs are in the band of 50.046 s to 50.407 s. The median is 50.15 s, and its interval is 50.084 s to 50.25 s.",
+      "runs": [
+        [50.16242, 50.196531, 50.147254, 50.250486, 50.069473, 50.116792],
+        [50.123394, 50.265084, 50.083833, 50.234281, 50.150492]
+      ],
+      "warmups": [50.267009, 50.137376],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 31.206003,
+          "median": 30.276537,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 31.308003,
+          "median": 30.276612,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.276637,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 31.412003,
+          "median": 30.332567,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 31.512003,
+          "median": 30.387914,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 32.716003,
+          "median": 31.242772,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 32.818003,
+          "median": 31.318943,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 50.016288,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 2180,
+          "median": 198,
+          "max": 199
+        },
+        "old": {
+          "median": 198,
+          "max": 199
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNRESET",
+            "runs": 1,
+            "first": 50.018345
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.8",
+      "catalog": "T12",
+      "name": "fin at the primary",
+      "group": "defaults",
+      "fault": "fin",
+      "at": "primary",
+      "cuts": null,
+      "hold": null,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 31.35,
+        "high": 39.347,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 31.35 s to 39.347 s after the fault. The Sentinels fail over. Then the reconnect ladder of ioredis finds the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 31.346,
+        "high": 39.351
+      },
+      "median": 32.63116,
+      "why": "11 of the 11 counted runs are in the band of 31.346 s to 39.351 s. The median is 32.631 s, and its interval is 32.53 s to 33.129 s.",
+      "runs": [
+        [32.684766, 33.248578, 32.584805, 33.128965, 32.34666, 32.530088],
+        [32.685651, 32.53078, 32.63116, 32.616261, 32.717293]
+      ],
+      "warmups": [32.627838, 32.398736],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 30.208003,
+          "median": 30.044822,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 30.310003,
+          "median": 30.048235,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.048338,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 30.414003,
+          "median": 30.12658,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 30.514003,
+          "median": 30.198088,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 31.718003,
+          "median": 30.663026,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 31.820003,
+          "median": 30.760134,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 44.987442,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 1
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNRESET",
+            "runs": 2,
+            "first": 0.00182
+          },
+          {
+            "name": "ECONNREFUSED",
+            "runs": 11,
+            "first": 0.15094
+          },
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 0.650757
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.9",
+      "catalog": "T12",
+      "name": "event:planned, SENTINEL FAILOVER",
+      "group": "defaults",
+      "fault": "planned-failover",
+      "at": null,
+      "cuts": null,
+      "hold": null,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 10.154,
+        "high": 12.013,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 10.154 s to 12.013 s after the fault. The command SENTINEL FAILOVER starts the failover. Then the Sentinels make the old primary a replica, and that closes the connection of the client. Then ioredis connects to the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 10.15,
+        "high": 12.017
+      },
+      "median": 11.34273,
+      "why": "11 of the 11 counted runs are in the band of 10.15 s to 12.017 s. The median is 11.343 s, and its interval is 11.279 s to 11.42 s.",
+      "runs": [
+        [11.314442, 11.395129, 11.455188, 11.27933, 11.259461, 11.287099],
+        [11.294007, 11.41999, 11.343924, 11.347775, 11.34273]
+      ],
+      "warmups": [11.406271, 11.401027],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 0.00067,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": -0.004,
+          "high": 0.107003,
+          "median": 0.01665,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 0.048,
+          "high": 0.207003,
+          "median": 0.092873,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 0.1,
+          "high": 1.411003,
+          "median": 1.062461,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 0.1,
+          "high": 1.513003,
+          "median": 1.135143,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 11.186406,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 2390,
+          "median": 217,
+          "max": 219
+        },
+        "old": {
+          "median": 221,
+          "max": 223
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.9",
+      "catalog": "T12",
+      "name": "event:planned, SENTINEL FAILOVER COORDINATED",
+      "group": "defaults",
+      "fault": "planned-failover",
+      "at": null,
+      "cuts": null,
+      "hold": null,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 120,
+        "text": "This cell has no band. The FAILOVER command of the server stops the writes and gives the primary to a replica. No machine document gives its time. The harness measures the time from the fault to the first write that succeeds."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 1.260228,
+      "why": "The median is 1.26 s from the fault, and the counted runs measured 1.218 s to 1.388 s.",
+      "runs": [
+        [1.272269, 1.217975, 1.260228, 1.231955, 1.221969, 1.269773],
+        [1.235258, 1.348753, 1.388129, 1.225855, 1.289108]
+      ],
+      "warmups": [1.249957, 1.147021],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 0.000653,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": null,
+          "high": null,
+          "median": 0.04583,
+          "decision": null
+        },
+        {
+          "stage": "+selected-slave",
+          "low": null,
+          "high": null,
+          "median": 0.118614,
+          "decision": null
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": null,
+          "high": null,
+          "median": 1.091531,
+          "decision": null
+        },
+        {
+          "stage": "+switch-master",
+          "low": null,
+          "high": null,
+          "median": 1.148009,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 4,
+          "max": 5
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.defaults.10",
+      "catalog": "T12",
+      "name": "rst at the primary: each peer refused",
+      "group": "defaults",
+      "fault": "rst",
+      "at": "primary",
+      "cuts": null,
+      "hold": null,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 31.35,
+        "high": 39.397,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 31.35 s to 39.397 s after the fault. The primary refuses each connection, and the Sentinels fail over. Then the reconnect ladder of ioredis finds the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 31.346,
+        "high": 39.401
+      },
+      "median": 32.643514,
+      "why": "11 of the 11 counted runs are in the band of 31.346 s to 39.401 s. The median is 32.644 s, and its interval is 32.092 s to 32.897 s.",
+      "runs": [
+        [32.073373, 32.87146, 33.017863, 32.532302, 32.897452, 32.668612],
+        [32.091887, 32.562231, 32.643514, 32.835041, 32.342022]
+      ],
+      "warmups": [32.389963, 32.607368],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 31.206003,
+          "median": 30.182483,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 31.308003,
+          "median": 30.210113,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.210149,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 31.412003,
+          "median": 30.277364,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 31.512003,
+          "median": 30.347425,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 32.716003,
+          "median": 30.83721,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 32.818003,
+          "median": 30.895869,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 44.866522,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 1
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNRESET",
+            "runs": 11,
+            "first": 0.012016
+          },
+          {
+            "name": "ECONNREFUSED",
+            "runs": 11,
+            "first": 0.165705
+          },
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 0.620336
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.border-off.1",
+      "catalog": "T12",
+      "name": "freeze-process at the primary, 29 s, inside down-after-milliseconds 30 s",
+      "group": "border",
+      "fault": "freeze-process",
+      "at": "primary",
+      "cuts": null,
+      "hold": 29,
+      "downAfter": 30,
+      "lands": "same",
+      "prediction": {
+        "kind": "detects",
+        "low": 29,
+        "high": 29.012,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 29 s to 29.012 s after the fault. The thaw comes before down-after-milliseconds. Thus no failover occurs, and the same primary answers again."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 28.996,
+        "high": 29.016
+      },
+      "median": 29.002832,
+      "why": "11 of the 11 counted runs are in the band of 28.996 s to 29.016 s. The median is 29.003 s, and its interval is 29.003 s to 29.003 s.",
+      "runs": [
+        [29.002911, 29.002818, 29.002552, 29.002832, 29.002589, 29.003004],
+        [29.003083, 29.002956, 29.00289, 29.002821, 29.002767]
+      ],
+      "warmups": [29.003668, 29.003546],
+      "voids": null,
+      "stages": [],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 41,
+          "max": 41
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [],
+        "moved": 0,
+        "stayed": 11
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.border-off.2",
+      "catalog": "T12",
+      "name": "freeze-process at the primary, 33 s, outside down-after-milliseconds 30 s",
+      "group": "border",
+      "fault": "freeze-process",
+      "at": "primary",
+      "cuts": null,
+      "hold": 33,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 43.05,
+        "high": 43.403,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 43.05 s to 43.403 s after the fault. The Sentinels fail over. After the thaw, they make the old primary a replica, and that closes the connection of the client. Then ioredis connects to the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 43.046,
+        "high": 43.407
+      },
+      "median": 43.196572,
+      "why": "11 of the 11 counted runs are in the band of 43.046 s to 43.407 s. The median is 43.197 s, and its interval is 43.103 s to 43.283 s.",
+      "runs": [
+        [43.204455, 43.157907, 43.098018, 43.246932, 43.121569, 43.284021],
+        [43.28331, 43.196572, 43.102814, 43.182074, 43.222484]
+      ],
+      "warmups": [43.251605, 43.174007],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 29.997,
+          "high": 31.206003,
+          "median": 30.221754,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 29.997,
+          "high": 31.308003,
+          "median": 30.363759,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 30.363802,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 30.049,
+          "high": 31.412003,
+          "median": 30.426562,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 30.101,
+          "high": 31.512003,
+          "median": 30.517019,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 30.153,
+          "high": 32.716003,
+          "median": 31.397835,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 30.153,
+          "high": 32.818003,
+          "median": 31.465441,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 43.030294,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 2190,
+          "median": 199,
+          "max": 200
+        },
+        "old": {
+          "median": 199,
+          "max": 200
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNRESET",
+            "runs": 2,
+            "first": 43.021501
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.border-off.15",
+      "catalog": "T12",
+      "name": "fin at the primary, down-after-milliseconds 69 s, inside the give-up of the offline queue",
+      "group": "border",
+      "fault": "fin",
+      "at": "primary",
+      "cuts": null,
+      "hold": null,
+      "downAfter": 69,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 69.157,
+        "high": 75.95,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 69.157 s to 75.95 s after the fault. The Sentinels fail over. Then the reconnect ladder of ioredis finds the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 69.153,
+        "high": 75.954
+      },
+      "median": 73.431567,
+      "why": "11 of the 11 counted runs are in the band of 69.153 s to 75.954 s. The median is 73.432 s, and its interval is 73.167 s to 73.981 s.",
+      "runs": [
+        [73.166893, 73.856237, 73.300233, 73.751205, 73.980609, 73.823009],
+        [73.213722, 73.431567, 73.415127, 74.095841, 73.149772]
+      ],
+      "warmups": [73.435081, 72.802134],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 68.997,
+          "high": 69.208003,
+          "median": 69.04511,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 68.997,
+          "high": 69.310003,
+          "median": 69.075884,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 69.075992,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 69.049,
+          "high": 69.414003,
+          "median": 69.157674,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 69.101,
+          "high": 69.514003,
+          "median": 69.228897,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 69.153,
+          "high": 70.718003,
+          "median": 69.80671,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 69.153,
+          "high": 70.820003,
+          "median": 69.869733,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 85.953752,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNREFUSED",
+            "runs": 11,
+            "first": 0.162399
+          },
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 0.606619
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T12.border-off.16",
+      "catalog": "T12",
+      "name": "fin at the primary, down-after-milliseconds 76 s, outside the give-up of the offline queue",
+      "group": "border",
+      "fault": "fin",
+      "at": "primary",
+      "cuts": null,
+      "hold": null,
+      "downAfter": 76,
+      "lands": "new",
+      "prediction": {
+        "kind": "detects",
+        "low": 76.35,
+        "high": 86.408,
+        "window": null,
+        "text": "The algebra predicts that a write of the client succeeds again 76.35 s to 86.408 s after the fault. The Sentinels fail over. Then the reconnect ladder of ioredis finds the new primary."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 76.346,
+        "high": 86.412
+      },
+      "median": 78.600301,
+      "why": "11 of the 11 counted runs are in the band of 76.346 s to 86.412 s. The median is 78.6 s, and its interval is 78.466 s to 78.761 s.",
+      "runs": [
+        [78.606763, 79.053848, 78.465931, 78.665484, 78.529541, 78.760628],
+        [78.5722, 78.593434, 78.45351, 78.750276, 78.600301]
+      ],
+      "warmups": [77.696742, 78.014744],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+sdown",
+          "low": 75.997,
+          "high": 76.208003,
+          "median": 76.038623,
+          "decision": "holds"
+        },
+        {
+          "stage": "+odown",
+          "low": 75.997,
+          "high": 76.310003,
+          "median": 76.043575,
+          "decision": "holds"
+        },
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 76.0436,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": 76.049,
+          "high": 76.414003,
+          "median": 76.139692,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 76.101,
+          "high": 76.514003,
+          "median": 76.204165,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 76.153,
+          "high": 77.718003,
+          "median": 76.88576,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 76.153,
+          "high": 77.820003,
+          "median": 76.98711,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 91.189498,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 0,
+          "median": 0,
+          "max": 0
+        },
+        "old": {
+          "median": 0,
+          "max": 0
+        },
+        "unknown": {
+          "total": 11,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNREFUSED",
+            "runs": 11,
+            "first": 0.153443
+          },
+          {
+            "name": "Error",
+            "runs": 11,
+            "first": 0.715408
+          },
+          {
+            "name": "MaxRetriesPerRequestError",
+            "runs": 11,
+            "first": 73.495523
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": null,
+      "catalog": "CAL",
+      "name": "the stamps of the observer of the Sentinels, event:planned SENTINEL FAILOVER",
+      "group": "calibration",
+      "fault": "planned-failover",
+      "at": null,
+      "cuts": null,
+      "hold": null,
+      "downAfter": 30,
+      "lands": "new",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 120,
+        "text": "This cell has no band. This cell is a calibration. It compares each stamp of the observer with the write of the Sentinel that the observer read. The harness measures the time from the fault to the first write that succeeds."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 11.380121,
+      "why": "The median is 11.38 s from the fault, and the counted runs measured 11.287 s to 11.525 s.",
+      "runs": [
+        [11.294263, 11.525182, 11.451183, 11.307352, 11.460579, 11.383947],
+        [11.286565, 11.348356, 11.380121, 11.373188, 11.426125]
+      ],
+      "warmups": [11.419378, 11.403703],
+      "voids": null,
+      "stages": [
+        {
+          "stage": "+try-failover",
+          "low": null,
+          "high": null,
+          "median": 0.000637,
+          "decision": null
+        },
+        {
+          "stage": "+elected-leader",
+          "low": -0.004,
+          "high": 0.107003,
+          "median": 0.041108,
+          "decision": "holds"
+        },
+        {
+          "stage": "+selected-slave",
+          "low": 0.048,
+          "high": 0.207003,
+          "median": 0.117868,
+          "decision": "holds"
+        },
+        {
+          "stage": "+promoted-slave",
+          "low": 0.1,
+          "high": 1.411003,
+          "median": 1.072505,
+          "decision": "holds"
+        },
+        {
+          "stage": "+switch-master",
+          "low": 0.1,
+          "high": 1.513003,
+          "median": 1.162678,
+          "decision": "holds"
+        },
+        {
+          "stage": "+convert-to-slave",
+          "low": null,
+          "high": null,
+          "median": 11.219452,
+          "decision": null
+        }
+      ],
+      "writes": {
+        "lost": {
+          "runs": 11,
+          "total": 2396,
+          "median": 218,
+          "max": 219
+        },
+        "old": {
+          "median": 222,
+          "max": 223
+        },
+        "unknown": {
+          "total": 0,
+          "held": 0
+        },
+        "errors": [
+          {
+            "name": "ECONNRESET",
+            "runs": 1,
+            "first": 11.135447
+          }
+        ],
+        "moved": 11,
+        "stayed": 0
+      },
+      "first": null,
+      "repeated": null
+    }
+  ]
+}

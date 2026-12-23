@@ -38,9 +38,11 @@ The algebra reads these documents. It gives the closed form of each timer, the f
 | `GO_TRANSPORT` | `go-nethttp-transport` | One connection of the `http.Transport` of Go 1.27.2 | driver | 7 implemented |
 | `PROCEDURES_WS_CLIENT` | `procedures-ws-client` | The WebSocket client of `@procedures/client` 0.22.0 (client 2408cea) | driver | 9 implemented, 1 documented |
 | `PROCEDURES_WS_SERVER` | `procedures-ws-server` | The WebSocket server of `@procedures/client` 0.22.0 (client 2408cea) | server | 5 implemented |
-| `SOCKETIO_CLIENT` | `socketio-client` | The connection of the `Manager` of socket.io-client 4.8.4, on engine.io-client 6.6.7 and ws 8.21.3 | driver | 8 implemented |
-| `SOCKETIO_SERVER` | `socketio-server` | One connection of the `Server` of socket.io 4.8.4, on engine.io 6.6.11 and ws 8.21.3 | server | 6 implemented |
-| `MONGODB_NODE` | `mongodb-node` | The MongoDB Node driver 7.7.0, for one server of a replica set | driver | 19 implemented |
+| `ENGINEIO_CLIENT` | `engineio-client` | One socket of engine.io-client 6.6.8, with HTTP long-polling, WebSocket and the upgrade | driver | 8 implemented |
+| `SOCKETIO_CLIENT` | `socketio-client` | The connection of the `Manager` of socket.io-client 4.8.4, on engine.io-client 6.6.7 and ws 8.23.0 | driver | 8 implemented |
+| `SOCKETIO_SERVER` | `socketio-server` | One connection of the `Server` of socket.io 4.8.4, on engine.io 6.6.13 and ws 8.23.0 | server | 6 implemented |
+| `SOCKETIO_SESSION` | `socketio-session` | The session of one client in the `SessionAwareAdapter` of socket.io-adapter 2.5.9, under socket.io 4.8.4 | server | 9 implemented |
+| `MONGODB_NODE` | `mongodb-node` | The MongoDB Node driver 7.9.0, for one server of a replica set | driver | 19 implemented |
 | `MONGOD_REPL` | `mongod-replication` | The replication of mongod 9.0.4: one member of a replica set | server | 29 implemented |
 | `MONGOD_SESSION` | `mongod-session` | One client connection of mongod 9.0.4 | server | 6 implemented |
 | `NODE_POSTGRES` | `node-postgres` | node-postgres 8.23.1 with pg-pool 3.14.0: one client of a `pg.Pool` | driver | 30 implemented, 2 documented, 1 derived |
@@ -58,6 +60,7 @@ The algebra reads these documents. It gives the closed form of each timer, the f
 | `KAFKA_PARTITION` | `kafka-partition` | Apache Kafka 4.3.2: one broker that leads one partition, its answers at each acks, its high watermark and the loss of its leadership | server | 24 implemented |
 | `KAFKA_CONSUMER_GROUP` | `kafka-consumer-group` | Apache Kafka 4.3.2: one member of a consumer group under a process stop, its fence, the takeover of its partition and its commit after the stop | server | 14 implemented |
 | `GRPC_JS` | `grpc-js` | grpc-js 1.14.6: one channel to a gRPC server, its HTTP/2 transport, its keepalive and a unary call | driver | 27 implemented, 1 observed |
+| `CONNECT_NODE_SESSION` | `connect-node-session` | One HTTP/2 session manager of `@connectrpc/connect-node` 2.3.2 | driver | 12 implemented |
 | `GRPC_GO_SERVER` | `grpc-go-server` | A server of grpc-go v1.84.0: one HTTP/2 connection, its keepalive, its policy for PINGs and its TCP socket | server | 13 implemented, 1 documented |
 | `ETCD_SERVER` | `etcd-server` | The server of etcd v3.6.15 on grpc-go v1.83.2: one gRPC connection of a client | server | 19 implemented, 1 documented |
 | `ENVOY_HTTP2` | `envoy-http2` | Envoy 1.39.4 as an HTTP/2 proxy of gRPC: one connection of a client, its streams, the local replies and the close | proxy | 16 implemented |
@@ -71,10 +74,11 @@ The algebra reads these documents. It gives the closed form of each timer, the f
 | `ISTIO_SIDECAR_INBOUND` | `istio-sidecar-inbound` | The server sidecar of Istio 1.31.3: Envoy 1.39.4 between the mesh and the app, the policy, an update of LDS and the SIGKILL | proxy | 31 implemented |
 | `PILOT_AGENT` | `pilot-agent` | pilot-agent of Istio 1.31.3: the drain and the SIGKILL of the Envoy of a sidecar at the stop of its pod | proxy | 12 implemented |
 | `DEADLINE_CALL` | `deadline-call` | One call of a program, with a deadline and retries after a capped exponential backoff | self | 1 derived |
+| `DHCP_CLIENT` | `dhcp-client` | One DHCPv4 client of RFC 2131 and its lease: T1, T2, the end of the lease and each retransmission | driver | 4 normative |
 | `KUBELET_READINESS` | `kubelet-readiness` | The readiness probe of the kubelet of Kubernetes 1.37.0, for one container | canary | 9 implemented, 1 documented |
 | `ZTUNNEL_HBONE` | `ztunnel-hbone` | ztunnel 1.31.3 in in-pod mode: one HBONE connection from a client pod to a server pod, its PING, its drain and the close of each flow of the app | proxy | 15 implemented, 3 derived |
 
-Thirty-four documents operate on Linux TCP (`over`). Nine documents operate on no other document. They are Linux TCP, conntrack, the Sentinel, the replication of mongod, aten, the member of Ra, the `RetryAgent` of undici, pilot-agent and the kubelet probe.
+Thirty-eight documents operate on Linux TCP (`over`), and 19 documents operate on no other document. Those 19 are Linux TCP, conntrack, the Sentinel, the replication of mongod, aten, the member of Ra and the two documents of Kafka. The others are the `RetryAgent` of undici, pilot-agent, the kubelet probe, the DHCP client and the session store of Socket.IO. The last six are the session manager of connect-node and the clients of Engine.IO, SockJS, ws, faye and WebSocket-Node.
 
 The call with a deadline is a generic client that the program configures, thus its knobs have no defaults. The readiness probe of the kubelet probes in sequence, thus its probes come at intervals of the longer of the period and the timeout.
 
@@ -123,6 +127,13 @@ A document changes only for one of two reasons:
 A change to the version of a system changes its sources too. Each fact of the document then cites the new version.
 
 In this repository, a snapshot of the predictions of the cells (`packages/cells/src/__snapshots__/predictions.json`) shows each prediction that a change to a document moves.
+
+### 0.4.12
+
+- **The session store of Socket.IO** (`socketio-session`). This new document is the session of one client in the `SessionAwareAdapter` of socket.io-adapter 2.5.9, from the source at its version.
+  - A recoverable close keeps the session. A CONNECT with the session and an offset restores it while the session is younger than `maxDisconnectionDuration`. The adapter must also hold the event of the offset.
+  - A timer of the adapter fires each 60 s from the start of the server, not from the disconnect. It removes each event older than `maxDisconnectionDuration`. The age of an event counts from its emit. Thus the offset of a client can go before its session, and the next CONNECT gets a new session.
+  - The cell `SIO D3` reads the timer `purge`. A new document is a feature, thus the version is a PATCH before 1.0.0.
 
 ### 0.4.1
 

@@ -4,16 +4,17 @@ import type { StartedNetwork, StartedTestContainer } from "testcontainers";
 import type * as Testcontainers from "testcontainers";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import { isHopPlace } from "./cell.ts";
+import type { Exec } from "./acts.ts";
+import { kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
 import type {
   Client,
   ClientCapability,
   ClientImage,
+  ContainerLimits,
   FabricManifest,
   FaultPlace,
   Hop,
   HopEvent,
-  HopPlace,
   HostSysctl,
   ImageSource,
   KernelRecord,
@@ -29,6 +30,8 @@ import type { FabricLab } from "./fabric.ts";
 import { FABRIC_CLIENT, FABRIC_DEVICE, FABRIC_TARGET, openFabric } from "./fabric.ts";
 import { SHIPPED_CLIENTS, buildRecordOf, harnessImage, harnessVersion, imageOf, routerImage, shippedSource, targetImageOf, targetSourceOf, type BuildRecord } from "./image.ts";
 import { layerOf } from "./layers.ts";
+import type { HostLimits, ResourceOptions, ResourceReader, ResourceReading } from "./resources.ts";
+import { RESOURCES_EVENT, hostLimitsOf, resourceArgs, resourceReadingIn, resourceReadingOf } from "./resources.ts";
 import type { Substrate } from "./substrate.ts";
 import { substrateHere } from "./substrate.ts";
 
@@ -107,50 +110,6 @@ export interface FaultOptions {
   /** These are the addresses that the rule faces, in place of the peer of its place. */
   readonly peers?: readonly string[];
 }
-
-/** This function gives the arguments of the injector for the options of a fault. */
-export const optionArgs = (options: FaultOptions): string[] => [
-  ...(options.direction === undefined ? [] : ["--direction", options.direction]),
-  ...(options.protocol === undefined ? [] : ["--protocol", options.protocol]),
-  ...(options.code === undefined ? [] : ["--code", options.code]),
-  ...(options.above === undefined ? [] : ["--above", String(options.above)]),
-  ...(options.handshake === undefined ? [] : ["--handshake", options.handshake]),
-];
-
-/** These are the actions of the injector that lift each network fault. */
-export const LIFT: Readonly<Record<NetworkFault, string>> = {
-  blackhole: "clear",
-  rst: "clear-rst",
-  reject: "clear-reject",
-  mtu: "clear-mtu",
-  "fin-ack": "clear-fin-ack",
-  silence: "clear-silence",
-};
-
-/**
- * This function gives the argv of the injector for a network fault at a place, or for its lift. The
- * lab gives the peer of the place and, at a router, its device (`--via`). The peers of the options
- * replace the peer.
- *
- * A silence names no peer and takes no option. It acts only at a hop, and the side of the hop has no
- * effect on it.
- */
-export const faultArgs = (
-  kind: NetworkFault,
-  at: FaultPlace,
-  peer: string,
-  via: readonly string[],
-  options: FaultOptions = {},
-  lift = false,
-): string[] => {
-  const action = lift ? LIFT[kind] : kind;
-  if (kind === "silence") {
-    if (!isHopPlace(at)) throw new Error(`a silence drops each packet of the namespace of a hop, not of ${JSON.stringify(at)}`);
-    if (Object.values(options).some((value) => value !== undefined)) throw new Error("a silence takes no options");
-    return ["/opt/harness/inject", action];
-  }
-  return ["/opt/harness/inject", action, options.peers?.join(",") ?? peer, ...optionArgs(options), ...via];
-};
 
 /**
  * A fault side is the namespace that gets the rules of a fault: the namespace of the peer of the
@@ -335,6 +294,13 @@ export interface Probe {
   /** This method stops the process of the client with SIGKILL. Its kernel then closes its socket with a FIN, or a reset. */
   kill(): Promise<void>;
   readonly events: readonly ProbeEvent[];
+  /**
+   * This method starts a reader of the resources of the container of the client (`resourceReader`).
+   * The devices are the devices of the network namespace of the client, which each client of the
+   * lab shares. Docker removes the cgroup of the client when its program ends. After that, a `read`
+   * throws, and a reading of a series has no values. The stop of the probe stops the reader.
+   */
+  resources(options?: ResourceOptions): Promise<ResourceReader>;
   stop(): Promise<void>;
 }
 
@@ -353,6 +319,12 @@ export interface Sibling {
   readonly netns: number;
   /** This method starts a command in the sibling, and gives its standard output. */
   exec(argv: readonly string[]): Promise<string>;
+}
+
+/** These are the options of a lab (`openLab`). */
+export interface LabOptions {
+  /** With `false`, the lab starts no prober, and `Lab.kernel` stays empty. */
+  readonly prober?: false;
 }
 
 /** A lab is one environment: the target, the client, the hops of a topology, the injectors and the prober. */
@@ -474,16 +446,24 @@ export interface Lab {
   /**
    * This method starts the client with `args`. Each file is in its container before it starts. With
    * `cgroup`, the lab writes each file of the client cgroup and reads it back. Then it makes the file
-   * `/tmp/cgroup` in the container: the client waits for it.
+   * `/tmp/cgroup` in the container: the client waits for it. With `limits`, the container of the
+   * client starts with a CPU quota, a list of CPUs or a memory limit.
    */
   probe(
     args: readonly string[],
     files?: ReadonlyArray<{ readonly content: string; readonly target: string }>,
     cgroup?: Readonly<Record<string, string>>,
+    limits?: ContainerLimits,
   ): Promise<Probe>;
+  /**
+   * This method starts a reader of the resources of the target (`resourceReader`): its CPU time,
+   * its memory and the traffic of its devices. The close of the lab stops the reader.
+   */
+  resources(options?: ResourceOptions): Promise<ResourceReader>;
   /**
    * This method waits for the next clock line of the prober, which gives the count of lost
    * records. It gives null when no clock line comes in 5 s, because then nothing tells the count.
+   * A lab with no prober lost no record, thus it gives 0 at once.
    */
   settle(): Promise<number | null>;
   manifest(
@@ -493,6 +473,19 @@ export interface Lab {
   ): Promise<Manifest>;
   close(): Promise<void>;
 }
+
+/**
+ * An open lab function opens one environment of a target, a client and the hops between them. The
+ * containers of Docker are one tier (`openLab`). A pod for each part is another tier. The commands of
+ * `setup` start in the target after it is ready and before the first hop starts.
+ */
+export type OpenLab = (
+  target: Target,
+  kind?: Client | ClientImage,
+  topology?: Topology,
+  setup?: ReadonlyArray<readonly string[]>,
+  options?: LabOptions,
+) => Promise<Lab>;
 
 /** This function makes a container share the process namespace of another container, for example `container:<id>`. */
 export const withPid = <T extends Testcontainers.GenericContainer>(container: T, mode: string): T => {
@@ -529,6 +522,60 @@ export const writeCgroup = async (
   }
 };
 
+/** This function gives a container its limits: its CPU quota, its CPUs and its memory, with no swap (`hostLimitsOf`). */
+export const withLimits = <T extends Testcontainers.GenericContainer>(container: T, limits: ContainerLimits | undefined): T => {
+  if (limits !== undefined) Object.assign((container as unknown as { hostConfig: HostLimits }).hostConfig, hostLimitsOf(limits));
+  return container;
+};
+
+/** This time is how long a new reader waits for the first reading of its series, in milliseconds. */
+const FIRST_READING_MS = 15_000;
+
+/**
+ * This function starts a reader of the resources of one container, by the full id of the
+ * container. The sidecar of the reader is in the network namespace of the container `network`,
+ * which is the same container without it. A container that shares the namespace of a holder names
+ * that holder. With a period, the series starts before the function gives the reader.
+ */
+export const resourceReader = async (id: string, options: ResourceOptions = {}, network: string = id): Promise<ResourceReader> => {
+  const { GenericContainer } = await containers();
+  const dirs = cgroupDirs(id);
+  const series: ResourceReading[] = [];
+  const events = lines<ProbeEvent>((line) => {
+    const reading = resourceReadingOf(line);
+    if (reading !== null) series.push(reading);
+  });
+  // privileged in the cgroup namespace of the host, as the admin of a cgroup is: it sees the cgroup of each container
+  const stock = withLimits(
+    withCgroupns(new GenericContainer(await harnessImage()).withNetworkMode(`container:${network}`).withPrivilegedMode(), "host"),
+    options.cpuset === undefined ? undefined : { cpuset: options.cpuset },
+  );
+  const sidecar = await (
+    options.period === undefined ? stock : stock.withCommand(resourceArgs(dirs, options.period)).withLogConsumer(events.consume)
+  ).start();
+  const stop = (): Promise<void> =>
+    sidecar
+      .stop(STOP)
+      .then(() => undefined)
+      .catch(() => undefined);
+  if (options.period !== undefined) {
+    // an error line tells why a reader has no series, for example a container with no cgroup folder
+    const first = await events.until([RESOURCES_EVENT, "error"], FIRST_READING_MS, "reader of the resources").catch(async (error: unknown) => {
+      await stop();
+      throw error;
+    });
+    if (first.ev === "error") {
+      await stop();
+      throw new Error(`the reader of the resources of the container ${id}: ${String(first["what"])}`);
+    }
+  }
+  return {
+    series,
+    read: async () => resourceReadingIn(await output(sidecar, resourceArgs(dirs))),
+    stop,
+  };
+};
+
 /** This container class can share the process namespace of another container. */
 const shared = (Base: typeof Testcontainers.GenericContainer) =>
   class extends Base {
@@ -545,9 +592,9 @@ const shared = (Base: typeof Testcontainers.GenericContainer) =>
 export const templated = (content: string, next: string): string => {
   const at = next.lastIndexOf(":");
   return content
-    .replaceAll("{{next.host}}", next.slice(0, at))
-    .replaceAll("{{next.port}}", next.slice(at + 1))
-    .replaceAll("{{next}}", next);
+    .replaceAll("{{next.host}}", () => next.slice(0, at))
+    .replaceAll("{{next.port}}", () => next.slice(at + 1))
+    .replaceAll("{{next}}", () => next);
 };
 
 /** This function gives the JSON body of a toxic for the API of Toxiproxy. Each toxic of a cell has the name `fault`. */
@@ -618,31 +665,7 @@ export const runTopologyOf = (
 // each container here is a holder, a probe or the prober: nothing drains, thus the stop is immediate
 export const STOP = { timeout: 0 };
 
-/** These are the values of CONFIG_HZ that Linux offers. */
-const RATES: readonly number[] = [100, 250, 300, 1000];
-
-/**
- * This function gives HZ from two readings of /proc/timer_list, one second apart: its `now at`
- * time in ns and its jiffies. It gives the nearest rate that Linux offers, or null when the
- * measurement is more than 5 % from each of them.
- */
-export const hzOf = (first: { now: number; jiffies: number }, second: { now: number; jiffies: number }): string | null => {
-  const seconds = (second.now - first.now) / 1e9;
-  if (!(seconds > 0)) return null;
-  const rate = (second.jiffies - first.jiffies) / seconds;
-  const nearest = RATES.reduce((best, each) => (Math.abs(each - rate) < Math.abs(best - rate) ? each : best));
-  return Math.abs(nearest - rate) / nearest <= 0.05 ? String(nearest) : null;
-};
-
-/** This function measures HZ in a privileged container: jiffies against the time of the kernel, one second apart. */
-const measuredHz = async (container: StartedTestContainer): Promise<string | null> => {
-  const read = "awk '/^now at/ {now=$3} /^jiffies:/ {print now, $2; exit}' /proc/timer_list";
-  const text = await output(container, ["sh", "-c", `${read}; sleep 1; ${read}`]).catch(() => "");
-  const values = text.split(/\s+/).filter((each) => each !== "").map(Number);
-  if (values.length !== 4 || values.some((each) => !Number.isFinite(each))) return null;
-  return hzOf({ now: values[0]!, jiffies: values[1]! }, { now: values[2]!, jiffies: values[3]! });
-};
-
+/** This function starts a command in a container, and gives its standard output with no space at its ends. */
 export const output = async (container: StartedTestContainer, argv: string[]): Promise<string> => {
   const result = await container.exec(argv);
   if (result.exitCode !== 0)
@@ -725,6 +748,9 @@ export const deviceOf = (route: string): string => {
   return device;
 };
 
+/** This function gives the exec of a container: the place of an act (`labActs`). */
+export const execIn = (container: StartedTestContainer): Exec => (argv) => output(container, [...argv]);
+
 /**
  * This function opens one environment:
  * - a chain of new networks, and the stock target on the last one. A direct pair has one network.
@@ -738,7 +764,7 @@ export const deviceOf = (route: string): string => {
  *   starts. A hop can connect to the target at its start, as a service to its replica set. Then it
  *   sees the target in the state that the cell needs.
  * - the prober, a privileged container that loads the kernel program and watches the namespace of
- *   the client, of the target and of each hop.
+ *   the client, of the target and of each hop. With the option `prober: false`, the lab has none.
  *
  * The client of each run is its own container in the namespace of the client. It is the TCP
  * client of the harness, a driver from its own image (ioredis on Node), or an image that the
@@ -748,12 +774,7 @@ export const deviceOf = (route: string): string => {
  * privileged sidecar adds. A router translates the address of the side of the client, thus the
  * target and each later hop see the router as the peer.
  */
-export const openLab = async (
-  target: Target,
-  kind: Client | ClientImage = "tcp",
-  topology?: Topology,
-  setup: ReadonlyArray<readonly string[]> = [],
-): Promise<Lab> => {
+export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [], options = {}): Promise<Lab> => {
   const image = await harnessImage();
   const { clientImage, command, clientKind, capabilities, source } = await clientOf(kind);
   const hops = topology?.hops ?? [];
@@ -761,6 +782,8 @@ export const openLab = async (
   const runtime = await getContainerRuntimeClient();
   const opened: StartedTestContainer[] = [];
   const networks: StartedNetwork[] = [];
+  // the readers of the resources of the target and of the clients: the lab stops them before their containers
+  const readers: ResourceReader[] = [];
   // the lines of a target that writes them, on the clock of the VM
   const serverLines = lines<ProbeEvent>();
   // the values of the host that this lab changed, which each path out of the lab puts back
@@ -773,6 +796,7 @@ export const openLab = async (
       (error: unknown) => error,
     );
     await fabric?.close();
+    for (const reader of readers.splice(0)) await reader.stop();
     for (const container of opened.reverse()) await container.stop(STOP).catch(() => undefined);
     for (const network of networks.reverse()) await network.stop().catch(() => undefined);
     if (restored !== null) throw restored;
@@ -802,7 +826,7 @@ export const openLab = async (
     const last = networks[hops.length]!;
     // a stock image, or an image of the harness that holds the script of the server
     const targetImage = await targetImageOf(target);
-    let stock = new GenericContainer(targetImage)
+    let stock = withLimits(new GenericContainer(targetImage), target.limits)
       .withNetwork(last)
       .withWaitStrategy(Wait.forLogMessage(target.ready));
     // the files of the target go in before it starts, for example the script of a server on a stock image
@@ -1002,20 +1026,22 @@ export const openLab = async (
         : { hops: Object.fromEntries(inChain.map((hop) => [hop.hop.name, hop.netns])) }),
     };
     const records = lines<KernelRecord>();
-    const prober = await new GenericContainer(image)
-      .withPrivilegedMode()
-      .withNetworkMode("none")
-      .withCommand([
-        "/opt/harness/prober",
-        String(netns.client),
-        String(netns.target),
-        ...inChain.map((hop) => String(hop.netns)),
-      ])
-      .withLogConsumer(records.consume)
-      .start();
-    opened.push(prober);
-    const begun = await records.until(["begin", "fail"], 30_000, "prober");
-    if (begun.ev === "fail") throw new Error(`the prober failed: ${String(begun["why"])}`);
+    if (options.prober !== false) {
+      const prober = await new GenericContainer(image)
+        .withPrivilegedMode()
+        .withNetworkMode("none")
+        .withCommand([
+          "/opt/harness/prober",
+          String(netns.client),
+          String(netns.target),
+          ...inChain.map((hop) => String(hop.netns)),
+        ])
+        .withLogConsumer(records.consume)
+        .start();
+      opened.push(prober);
+      const begun = await records.until(["begin", "fail"], 30_000, "prober");
+      if (begun.ev === "fail") throw new Error(`the prober failed: ${String(begun["why"])}`);
+    }
     const first = endpointAfter(hops, 0);
     const targetIp = fabric !== undefined ? FABRIC_TARGET : first === hops.length + 1 ? serverIp : inChain[first - 1]!.ip.client;
     const targetPort = first === hops.length + 1 ? target.port : (inChain[first - 1]!.hop as ProxyHop).port;
@@ -1031,43 +1057,29 @@ export const openLab = async (
       if (found === undefined) throw new Error(`the topology has no hop ${name}`);
       return found;
     };
-    /**
-     * This function gives the namespace and the peer of the rules of a fault at a place, and the
-     * other arguments of the injector. At a proxy, the rules are INPUT and OUTPUT rules, which act
-     * on its sockets. A router forwards past INPUT and OUTPUT, thus its rules are FORWARD rules on
-     * its device toward the side (`--via`).
-     */
-    const hopPlace = (at: FaultPlace): HopPlace => {
-      if (!isHopPlace(at)) throw new Error(`a lab of a topology has no part ${JSON.stringify(at)}: a group cell opens a group lab`);
-      return at;
-    };
-    const placeOf = (place: FaultPlace): [StartedTestContainer, string, string[]] => {
-      if (place === "client") return [admin, targetIp, []];
-      if (place === "target") return [injector, targetPeer, []];
-      const at = hopPlace(place);
-      const hop = hopNamed(at.hop);
-      const peer = at.toward === "client" ? hop.peer.client : hop.peer.target.split(":")[0]!;
-      const via = hop.hop.kind === "router" ? ["--via", hop.devices[at.toward]] : [];
-      return [hop.injector, peer, via];
-    };
-    /** This function gives the namespace and the device of netem at a place: an end, or the device of a hop toward a side. */
-    const deviceAt = (place: FaultPlace): [StartedTestContainer, string] => {
-      if (place === "client") return [admin, device];
-      if (place === "target") return [injector, device];
-      const at = hopPlace(place);
-      const hop = hopNamed(at.hop);
-      return [hop.injector, hop.devices[at.toward]];
-    };
     const toxiproxy = (): HopIn & { hop: ProxyHop & { api: { port: number; proxy: string } } } => {
       const found = inChain.find((hop) => hop.hop.kind === "proxy" && hop.hop.api !== undefined);
       if (found === undefined) throw new Error("the topology has no hop with the API of Toxiproxy");
       return found as HopIn & { hop: ProxyHop & { api: { port: number; proxy: string } } };
     };
-    const stamped = async (where: StartedTestContainer, argv: string[]) => {
-      const stamp = JSON.parse((await output(where, argv)).split("\n").at(-1)!) as { t0: number; t1: number };
-      return { t0: stamp.t0, t1: stamp.t1 };
-    };
-    const proxies = inChain.filter((hop) => hop.hop.kind === "proxy");
+    const acts = labActs({
+      target,
+      server: execIn(server),
+      client: execIn(admin),
+      injector: execIn(injector),
+      async targetAdmin() {
+        // privileged, and only when a cell asks for it: otherwise the namespace of the target stays as it is
+        if (targetAdmin === undefined) {
+          targetAdmin = await new GenericContainer(image).withNetworkMode(`container:${server.getId()}`).withPrivilegedMode().start();
+          opened.push(targetAdmin);
+        }
+        return execIn(targetAdmin);
+      },
+      targetIp,
+      targetPeer,
+      devices: { client: device, target: device },
+      hops: inChain.map((hop) => ({ name: hop.hop.name, kind: hop.hop.kind, exec: execIn(hop.injector), peer: hop.peer, devices: hop.devices })),
+    });
     let hostAdmin: StartedTestContainer | undefined;
     let cgroupAdmin: StartedTestContainer | undefined;
     const hostChanges: HostSetting[] = [];
@@ -1096,35 +1108,7 @@ export const openLab = async (
       server: serverLines.seen,
       kernel: records.seen,
       ...(fabric === undefined ? {} : { fabric }),
-      async sysctl(values) {
-        const settings = Object.entries(values).map(([key, value]) => `${key}=${value}`);
-        if (settings.length > 0) await output(admin, ["sysctl", "-q", "-w", ...settings]);
-        const read: Record<string, string> = {};
-        for (const key of Object.keys(values))
-          read[key] = await output(admin, ["sysctl", "-n", key]);
-        return read;
-      },
-      async targetSysctl(values) {
-        const read: Record<string, string> = {};
-        if (Object.keys(values).length === 0) return read;
-        // privileged, and only when a cell asks for it: otherwise the namespace of the target stays as it is
-        targetAdmin ??= await new GenericContainer(image)
-          .withNetworkMode(`container:${server.getId()}`)
-          .withPrivilegedMode()
-          .start();
-        opened.push(targetAdmin);
-        const settings = Object.entries(values).map(([key, value]) => `${key}=${value}`);
-        await output(targetAdmin, ["sysctl", "-q", "-w", ...settings]);
-        for (const key of Object.keys(values))
-          read[key] = await output(targetAdmin, ["sysctl", "-n", key]);
-        return read;
-      },
-      async namespaceSetup(commands) {
-        for (const command of commands) {
-          await output(admin, [...command]);
-          await output(injector, [...command]);
-        }
-      },
+      ...acts,
       async hostSysctl(settings) {
         if (settings.length === 0) return;
         // privileged and on the network of the host, and only when a cell asks for it: a value of the host applies to each container
@@ -1146,57 +1130,16 @@ export const openLab = async (
         }
       },
       restoreHost: () => restoreHost(),
-      async configure(values) {
-        const read: Record<string, string> = {};
-        if (Object.keys(values).length === 0) return read;
-        const how = target.settings;
-        if (how === undefined) throw new Error(`${target.image} names no way to set its settings`);
-        for (const [name, value] of Object.entries(values)) {
-          await output(server, [...how.set, name, value]);
-          read[name] = (await output(server, [...how.get, name])).split("\n").at(-1) ?? "";
-        }
-        return read;
-      },
-      async fault(kind, at = "target", options = {}) {
-        const [where, peer, via] = placeOf(at);
-        return stamped(where, faultArgs(kind, at, peer, via, options));
-      },
-      async lift(kind, at = "target", options = {}) {
-        const [where, peer, via] = placeOf(at);
-        await output(where, faultArgs(kind, at, peer, via, options, true));
-      },
-      async netem(spec, at = "target") {
-        const [where, device] = deviceAt(at);
-        const args =
-          spec === null
-            ? ["/opt/harness/inject", "clear-netem", device]
-            : ["/opt/harness/inject", "netem", device, ...spec.split(/\s+/)];
-        return stamped(where, args);
-      },
-      async offload(on, at = "target") {
-        // at a hop, the two devices: a router merges what it receives (GRO) and forwards it whole
-        const devices = isHopPlace(at) ? Object.values(hopNamed(at.hop).devices) : [deviceAt(at)[1]];
-        const [where] = deviceAt(at);
-        for (const device of devices)
-          await output(where, ["/opt/harness/inject", "offload", device, on ? "on" : "off"]);
-      },
       async toxic(toxic) {
         const hop = toxiproxy();
         const api = `127.0.0.1:${hop.hop.api.port}`;
         const path = `/proxies/${hop.hop.api.proxy}/toxics`;
         return stamped(
-          hop.injector,
+          execIn(hop.injector),
           toxic === null
             ? ["/opt/harness/inject", "http", "DELETE", api, `${path}/fault`]
             : ["/opt/harness/inject", "http", "POST", api, path, toxicBody(toxic)],
         );
-      },
-      async serverClose() {
-        if (target.close === undefined) throw new Error(`${target.image} names no way to close its clients`);
-        await output(server, [...target.close]);
-      },
-      async exec(argv) {
-        return output(server, [...argv]);
       },
       async sibling(siblingImage, argv, ready) {
         const started = await new GenericContainer(siblingImage)
@@ -1231,28 +1174,6 @@ export const openLab = async (
               .catch(() => undefined),
         };
       },
-      async kill() {
-        if (target.kill === undefined) throw new Error(`${target.image} names no way to kill its server`);
-        await output(server, [...target.kill]);
-      },
-      async warm() {
-        await output(admin, ["ping", "-c", "2", "-W", "2", targetIp]);
-        await output(injector, ["ping", "-c", "2", "-W", "2", targetPeer]);
-        for (const hop of proxies)
-          await output(hop.injector, ["ping", "-c", "2", "-W", "2", hop.peer.target.split(":")[0]!]);
-      },
-      async setup(commands) {
-        for (const argv of commands) await output(server, [...argv]);
-      },
-      async heal(at, when) {
-        const [where, peer, via] = placeOf(at);
-        return stamped(where, ["/opt/harness/inject", "clear", peer, "--at", String(Math.round(when)), ...via]);
-      },
-      async forget() {
-        await output(admin, ["ip", "tcp_metrics", "flush", "all"]);
-        await output(injector, ["ip", "tcp_metrics", "flush", "all"]);
-        for (const hop of proxies) await output(hop.injector, ["ip", "tcp_metrics", "flush", "all"]);
-      },
       freeze: () => paused.pause().then(() => undefined),
       thaw: () => paused.unpause().then(() => undefined),
       async signal(signal, at) {
@@ -1264,7 +1185,7 @@ export const openLab = async (
         ).start();
         if (!opened.includes(signaller)) opened.push(signaller);
         const when = at === undefined ? [] : ["--at", String(Math.round(at))];
-        return stamped(signaller, ["/opt/harness/inject", "signal", target.program, signal, ...when]);
+        return stamped(execIn(signaller), ["/opt/harness/inject", "signal", target.program, signal, ...when]);
       },
       async event(event, undo = false, at) {
         const hop = hopNamed(event.hop);
@@ -1288,7 +1209,7 @@ export const openLab = async (
           if (undo) return null;
           if (program === undefined) throw new Error(`the hop ${event.hop} names no program to signal`);
           const when = at === undefined ? [] : ["--at", String(Math.round(at))];
-          return stamped(await sidecarOf(), ["/opt/harness/inject", "signal", program, event.signal, ...when]);
+          return stamped(execIn(await sidecarOf()), ["/opt/harness/inject", "signal", program, event.signal, ...when]);
         }
         if ("write" in event) {
           const content = undo ? event.write.undo : event.write.content;
@@ -1296,7 +1217,7 @@ export const openLab = async (
           if (program === undefined) throw new Error(`the hop ${event.hop} names no program whose root a write reaches`);
           const output = hopOutput.get(event.hop);
           const before = output?.total ?? 0;
-          const stamp = await stamped(await sidecarOf(), ["/opt/harness/inject", "write", program, event.write.path, content]);
+          const stamp = await stamped(execIn(await sidecarOf()), ["/opt/harness/inject", "write", program, event.write.path, content]);
           const confirm = event.write.confirm;
           if (confirm !== undefined) {
             // the hop confirms the change by a new line of its output, for example the log line of its reload
@@ -1317,11 +1238,13 @@ export const openLab = async (
         const query = undo ? event.console.undo : event.console.query;
         if (query === undefined) return null;
         const { port, user, database } = event.console;
-        return stamped(hop.injector, ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query]);
+        return stamped(execIn(hop.injector), ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query]);
       },
-      async probe(args, files = [], cgroup) {
+      async probe(args, files = [], cgroup, limits) {
         const events = lines<ProbeEvent>();
-        const prober = new GenericContainer(clientImage)
+        // the readers of the resources of this client, which the stop of the probe stops
+        const own: ResourceReader[] = [];
+        const prober = withLimits(new GenericContainer(clientImage), limits)
           .withNetworkMode(`container:${client.getId()}`)
           .withCommand([...command, ...args])
           .withCopyContentToContainer(files.map((file) => ({ ...file })))
@@ -1355,31 +1278,29 @@ export const openLab = async (
               .getById(container.getId())
               .kill({ signal: "SIGKILL" })
               .then(() => undefined),
+          async resources(options) {
+            // the client is in the network namespace of its holder, thus the reader names the holder
+            const reader = await resourceReader(container.getId(), options, client.getId());
+            own.push(reader);
+            readers.push(reader);
+            return reader;
+          },
           // a killed client has no container to stop
-          stop: () =>
-            container
-              .stop(STOP)
-              .then(() => undefined)
-              .catch(() => undefined),
+          async stop() {
+            for (const reader of own.splice(0)) await reader.stop();
+            await container.stop(STOP).catch(() => undefined);
+          },
         };
       },
+      async resources(options) {
+        const reader = await resourceReader(server.getId(), options);
+        readers.push(reader);
+        return reader;
+      },
       async settle() {
-        // the prober drains its ring each 20 ms, and it writes a clock line each second
-        const after = records.seen.length;
-        const clock = await new Promise<KernelRecord | null>((resolve) => {
-          const started = Date.now();
-          const look = () => {
-            const line = records.seen.slice(after).find((record) => record.ev === "clock");
-            if (line !== undefined) resolve(line);
-            else if (Date.now() - started > 5_000) resolve(null);
-            else setTimeout(look, 50);
-          };
-          look();
-        });
-        return clock === null ? null : Number(clock["lost"] ?? 0);
+        return options.prober === false ? 0 : lostAtClock(records.seen);
       },
       async manifest(sysctls, settings = {}, targetSysctls = {}) {
-        const config = await output(admin, ["zcat", "/proc/config.gz"]).catch(() => "");
         const inspect = async (container: StartedTestContainer) =>
           runtime.container.inspect(runtime.container.getById(container.getId()));
         const hopsOf = async (): Promise<ManifestHop[]> => {
@@ -1407,15 +1328,7 @@ export const openLab = async (
           return out;
         };
         return {
-          kernel: await output(client, ["uname", "-r"]),
-          architecture: await output(client, ["uname", "-m"]),
-          ...(await (async () => {
-            const configured = /^CONFIG_HZ=(\d+)$/m.exec(config)?.[1];
-            if (configured !== undefined) return { hz: configured, hzFrom: "config" as const };
-            const measured = await measuredHz(admin);
-            return measured === null ? { hz: null } : { hz: measured, hzFrom: "measured" as const };
-          })()),
-          boot_id: await output(client, ["cat", "/proc/sys/kernel/random/boot_id"]),
+          ...(await kernelFacts(execIn(admin))),
           docker: `${runtime.info.containerRuntime.serverVersion} on ${runtime.info.containerRuntime.operatingSystem}`,
           substrate: substrateHere(layerOf(topology)),
           ...(fabric === undefined ? {} : { fabric: fabric.manifest() }),

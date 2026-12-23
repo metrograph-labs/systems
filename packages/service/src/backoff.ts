@@ -27,7 +27,9 @@ export interface Backoff {
 
 /** A band is the least and the most delay that a policy gives, in milliseconds. */
 export interface DelayBand {
+  /** This time is the least delay, in milliseconds. */
   readonly low: number;
+  /** This time is the most delay, in milliseconds. */
   readonly high: number;
 }
 
@@ -50,6 +52,12 @@ const tryNumber = (attempt: number): number => {
   if (!Number.isInteger(attempt) || attempt < 1) throw new RangeError(`a try is a whole number from 1, not ${attempt}`);
   return attempt;
 };
+
+/**
+ * This function gives a backoff that doubles from `base` up to `cap`, with a jitter that adds up to the base, in
+ * milliseconds. It is the retry of a worker loop and of a stream, as in the Redis client.
+ */
+export const doublingBackoff = (base: number, cap: number): Backoff => ({ base, factor: 2, cap, jitter: { kind: "add", amount: base } });
 
 /**
  * This function gives the delay before a try, in milliseconds. The first try is 1. The delay is

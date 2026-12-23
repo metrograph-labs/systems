@@ -2,18 +2,19 @@
 title: R3, the compiled queue
 sidebar:
   label: R3, the compiled queue
-description: The cells compiled from a private corpus, on the runners of GitHub. Of the 115 cells of the queue, 114 hold and 1 is a measurement only. 9 failed first, on two gaps of the corpus, and held after the fix.
+description: The cells compiled from a private corpus, on the runners of GitHub.
 ---
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
+import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 
 <Summary of="r3" />
 
 <CellMap copy="r3" />
 
-These are the cells of R3's queue, from 2026-10-16 and 2026-10-17. A person did not write these cells. The private repository of this program keeps a corpus of claims about each timer and each knob of the chain.
+These are the cells of R3's queue, from <Day of="r3" />. A person did not write these cells. The private repository of this program keeps a corpus of claims about each timer and each knob of the chain.
 
 Its compiler reads the corpus and the plan of each template. Then it writes each cell, with its settings and its prediction. The cells and their raw records are public, but the corpus is not. Thus a record names no claim.
 
@@ -25,20 +26,30 @@ Its compiler reads the corpus and the plan of each template. Then it writes each
   - `random` draws each value on a log range. The knobs are the idle of the keepalive, `tcp_retries2`, `TCP_USER_TIMEOUT`, the idle of the router and the idle close of Redis.
 - **The scale.** The compiler divides the timers of a cell by a factor, thus the cell takes seconds and not hours. It keeps each ordering of the cell. The canonical cells run at the scale of their profile.
 
-CI started the 115 cells of the queue in the run [38922068182](https://github.com/mark1russell7/systems/actions/runs/38922068182), on 20 hosted runners of GitHub. The kernel is Linux 6.17, with HZ 1000, and each cell has 11 runs.
+The queue is one file of the 121 compiled cells: the 115 cells of the queue and 6 canonical cells. For the run of 2026-12-18, commit `9247ab7` adds that file to main `655644d`, on the branch `r3-cells-2026-12-18`. The code of the harness and of the cells is the code of main.
+
+CI started the 121 cells on the hosted runners of GitHub, in <CiRuns of="r3" />. In the run of 2026-12-18, one shard stopped at the time limit of its job, before the cell `T01.array.7`. That cell takes approximately 4.4 hours. Thus a second run started it alone, at the same commit. The kernel is <Kernel of="r3" />, and each cell has 11 runs.
 
 ## What the cells found
+
+- **The outcome.** <Outcome of="r3" law="the corpus" /> A cell holds when its detection, its silence or its recovery is in its band.
+- **The canonical cells.** The 6 cells operate at the scale of their profile.
+  - `T03.random.31` holds: behind a router with an idle timeout of 600 s, nothing detects the forget in 1,205 s.
+  - The other 5 put the idle close of Redis (600 s) against the keepalive of the kernel (600 s). The two can fire in either order, thus the corpus predicts neither.
+  - Each run of the 5 cells ended <Read of="r3" cell={["T01.array.7 server idle, blackhole","T01.array.17 server idle, admin, unreachable","T01.array.17 server idle, host, unreachable","T01.array.17 server idle, net, unreachable","T01.array.17 server idle, port, unreachable"]} stat="min" /> to <Read of="r3" cell={["T01.array.7 server idle, blackhole","T01.array.17 server idle, admin, unreachable","T01.array.17 server idle, host, unreachable","T01.array.17 server idle, net, unreachable","T01.array.17 server idle, port, unreachable"]} stat="max" /> after the last segment. That is the idle close of Redis, in its range of 600 s to 601.1 s.
+
+## What the cells of 2026-10-16 found
+
+The first copy of the queue, of 2026-10-16 and 2026-10-17, operated on Linux 6.17. The run [38922068182](https://github.com/metrograph-labs/systems/actions/runs/38922068182) started the 115 cells of the queue.
 
 - **The first records found two gaps in the corpus.** 9 of the 115 cells failed, and each failure was a fault of the corpus.
   - **Redis closes an idle client itself.** The corpus said that the idle timeout of Redis ends the client with ETIMEDOUT. Redis closes the client with its own FIN. 7 cells had this gap.
   - **A flow that idles before its request.** The corpus raced the keepalive refresh with the forget of the router only for an idle flow. A flow that idles before a request races them too. 2 cells had this gap.
-  - After the fix of the corpus, CI did the 9 cells again in the run [38964493103](https://github.com/mark1russell7/systems/actions/runs/38964493103). Each one holds.
-- **114 of the 115 cells hold.** Each detection, each silence and each recovery is in its band. The cell `T03.random.15` is a measurement only, and no run of it measured a time.
-- **The canonical cells.** CI started 6 cells at the scale of their profile in the run [38974137508](https://github.com/mark1russell7/systems/actions/runs/38974137508).
-  - `T03.random.31` holds: behind a router with an idle timeout of 600 s, nothing detects the forget in 1,205 s.
-  - The other 5 put the idle close of Redis (600 s) against the keepalive of the kernel (600 s). The two can fire in either order, thus the corpus predicts neither.
-  - In that run, no run of the 5 measured a time. The measurement waited for a close by the peer of the observer, and the close of Redis is its own. The compiler then made these cells end on the close of the observer.
-  - CI did the 5 cells again in the run [39045508827](https://github.com/mark1russell7/systems/actions/runs/39045508827). Each of the 55 runs ended 600.09 s to 600.97 s after the last segment. That is the idle close of Redis, in its range of 600 s to 601.1 s.
+  - After the fix of the corpus, CI did the 9 cells again in the run [38964493103](https://github.com/metrograph-labs/systems/actions/runs/38964493103). Each one held.
+- **The canonical cells needed a change.** CI started the 6 canonical cells in the run [38974137508](https://github.com/metrograph-labs/systems/actions/runs/38974137508).
+  - In that run, no run of the 5 either-order cells measured a time. The measurement waited for a close by the peer of the observer, and the close of Redis is its own. The compiler then made these cells end on the close of the observer.
+  - CI did the 5 cells again in the run [39045508827](https://github.com/metrograph-labs/systems/actions/runs/39045508827). Each of the 55 runs ended 600.09 s to 600.97 s after the last segment.
+- Each later queue has the cells after these fixes.
 
 ## T01: a client and Redis on a direct path
 

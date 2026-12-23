@@ -5,13 +5,13 @@
 #
 # The check itself stays in redis.yml, http.yml and process.yml. This workflow is not a required check.
 # A pull request that changes a fault site or a test of a bound starts it, and a weekly run shows a rot.
-# Start it with: gh workflow run flip.yml -R mark1russell7/systems
+# Start it with: gh workflow run flip.yml -R metrograph-labs/systems
 name: Flip
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "43 6 * * 1"
+    - cron: "51 6 * * 1"
   pull_request:
 
 permissions:
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -37,7 +37,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/flip.yml
@@ -55,11 +55,12 @@ jobs:
             packages/service/src/conformance.ts
             packages/service/src/host/node.ts
             packages/service/src/host-it.test.ts
-            packages/automata/src/clock.ts
-            packages/automata/src/clock-process.test.ts
-            packages/automata/test/clock/wait.ts
+            packages/algebra/src/clock.ts
+            packages/algebra/src/clock-process.test.ts
+            packages/algebra/test/clock/wait.ts
             packages/service/src/process-it.test.ts
             packages/service/test/ipc/wait.ts
+            pnpm-lock.yaml
 
   redis:
     needs: changes
@@ -70,12 +71,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: Redis OK, the request timeout (2 x the timeout, 4 s against 3.5 s)
         uses: ./.github/actions/flip
         env:
@@ -110,12 +111,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: Redis OK, the close at the shutdown (3 x the bound of the QUIT, 800 ms against 350 ms)
         uses: ./.github/actions/flip
         env:
@@ -234,12 +235,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # The fault goes in at the start. The test reads the timer and the hint before the start, thus only the real close moves
       - name: HTTP OK, the idle close (2 s late, 4 s against 2.3 s)
         uses: ./.github/actions/flip
@@ -375,12 +376,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - name: Process OK, the timeout of a command (40 x the timeout, 40 s against 30 s)
         uses: ./.github/actions/flip
         env:
@@ -408,10 +409,10 @@ jobs:
         uses: ./.github/actions/flip
         with:
           what: Process OK, a delay on realClock, the timers of realClock in unref
-          file: packages/automata/src/clock.ts
+          file: packages/algebra/src/clock.ts
           from: "export const realClock: Clock = /* @__PURE__ */ platformClock();"
           to: "export const realClock: Clock = /* @__PURE__ */ platformClock({ unref: true });"
-          test: pnpm --filter @mark1russell7/automata exec vitest run src/clock-process.test.ts -t "ends the delay of a child"
+          test: pnpm --filter @mark1russell7/algebra exec vitest run src/clock-process.test.ts -t "ends the delay of a child"
           fails: |
             expected \{ code: 13, out: '' \} to deeply equal
       - name: Process OK, retry, a retrier and within on realClock (the timers of realClock in unref)
@@ -420,7 +421,7 @@ jobs:
           PROCESS_IT: "1"
         with:
           what: Process OK, retry, a retrier and within on realClock, the timers of realClock in unref
-          file: packages/automata/src/clock.ts
+          file: packages/algebra/src/clock.ts
           from: "export const realClock: Clock = /* @__PURE__ */ platformClock();"
           to: "export const realClock: Clock = /* @__PURE__ */ platformClock({ unref: true });"
           test: pnpm --filter @mark1russell7/service exec vitest run src/process-it.test.ts -t "ends retry, a retrier and within"
@@ -432,9 +433,9 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, redis, f6, http, process]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}

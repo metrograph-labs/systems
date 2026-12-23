@@ -78,7 +78,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         return pause(clock, 3000, given);
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     expect(loop.inFlight()).toBe(0);
     await clock.advance(0);
     expect(starts).toEqual([0]);
@@ -92,6 +92,32 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
     await loop.close();
   });
 
+  it("starts no iteration before the end of the startup, also when the startup takes time on the clock", async () => {
+    const clock = fakeClock();
+    const starts: number[] = [];
+    let ended = (): void => {};
+    const life: Lifecycle = {
+      ...detachedLifecycle(clock),
+      started: new Promise<void>((resolve) => {
+        ended = resolve;
+      }),
+    };
+    const loop = workerLoop(KNOBS, {
+      clock,
+      iteration: () => {
+        starts.push(clock.now());
+        return Promise.resolve();
+      },
+    });
+    await loop.start(signal(), life);
+    await clock.advance(5000);
+    expect(starts).toEqual([]);
+    ended();
+    await clock.advance(0);
+    expect(starts).toEqual([5000]);
+    await loop.close();
+  });
+
   it("starts the next iteration at once after an iteration that gives \"more\"", async () => {
     const clock = fakeClock();
     let calls = 0;
@@ -102,7 +128,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         return calls < 3 ? "more" : undefined;
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     expect(calls).toBe(3);
     await clock.advance(9999);
@@ -128,7 +154,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         if (starts.length <= 5) throw new Error(`failure ${starts.length}`);
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(40_000);
     // 1, 2, 4, 8 and 8 s (the cap), then a success and a sleep of 10 s
     expect(starts).toEqual([0, 1000, 3000, 7000, 15_000, 23_000, 33_000]);
@@ -148,7 +174,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         if (starts.length <= 2) throw new Error("failure");
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(5000);
     // 1 s + 0.5 s, then 2 s + 0.5 s
     expect(starts).toEqual([0, 1500, 4000]);
@@ -168,7 +194,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         if (calls === 4) throw new Error("failure");
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     expect(calls).toBe(1);
     // a sleep without a bound waits for wake()
@@ -203,7 +229,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         calls += 1;
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     expect(calls).toBe(1);
     expect(clock.pending).toBe(1);
@@ -227,7 +253,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         throw new Error("the iteration stopped at its abort");
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     await loop.stopIntake();
     const cooperative = new AbortController();
@@ -246,6 +272,41 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
     await loop.close();
   });
 
+  it("stops each lane at a cut, also with the intake open: a cut comes only from the shutdown", async () => {
+    const clock = fakeClock();
+    const errors: unknown[] = [];
+    const starts: string[] = [];
+    const loop = workerLoop(
+      { ...KNOBS, worker_sleep: NONE, concurrency: count(2) },
+      {
+        clock,
+        onError: (error) => void errors.push(error),
+        iteration: async ({ signal: given, lane }) => {
+          starts.push(`lane ${lane} at ${clock.now()}`);
+          if (lane === 1) return;
+          await aborted(given);
+          throw new Error("the iteration stopped at its abort");
+        },
+      },
+    );
+    await loop.start(signal(), detachedLifecycle(clock));
+    await clock.advance(0);
+    expect(starts).toEqual(["lane 0 at 0", "lane 1 at 0"]);
+    // a drain with the intake open: the cooperative abort cuts the iteration of lane 0
+    const cooperative = new AbortController();
+    cooperative.abort(new Error("the cooperative abort"));
+    await loop.drain(clock.now() + 5000, cooperative.signal);
+    await clock.advance(0);
+    expect(loop.inFlight()).toBe(0);
+    // the wake comes before the stop of the intake, but no lane starts an iteration after the cut
+    expect(loop.wake()).toBe(true);
+    await clock.advance(20_000);
+    expect(starts).toEqual(["lane 0 at 0", "lane 1 at 0"]);
+    expect(clock.pending).toBe(0);
+    expect(errors).toEqual([]);
+    await loop.close();
+  });
+
   it("aborts an iteration at unit_processing_time, and counts a throw after it as a failure", async () => {
     const clock = fakeClock();
     const starts: number[] = [];
@@ -260,10 +321,10 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         throw new Error("aborted");
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     await clock.advance(2000);
-    expect(errors).toEqual([["the unit did not end in its unit_processing_time of 2000 ms", 1]]);
+    expect(errors).toEqual([['The deadline of the scope "lane 0" passed.', 1]]);
     // the backoff of 1 s after the failure
     await clock.advance(1000);
     expect(starts).toEqual([0, 3000]);
@@ -281,7 +342,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         if (calls === 1) await hold.promise;
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     await clock.advance(60_000);
     expect(calls).toBe(1);
@@ -311,7 +372,7 @@ describe("workerLoop: the iterations on the clock (S6 A10)", () => {
         });
       },
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     expect(lanes).toEqual([0, 1, 2]);
     expect(loop.inFlight()).toBe(3);
@@ -341,7 +402,7 @@ describe("workerLoop: the setup, the close and the teardown", () => {
       },
       teardown: (state) => void log.push(`teardown of ${state?.connection ?? "nothing"}`),
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     await loop.close();
     expect(log).toEqual(["setup live", "iteration on c1", "iteration ends", "teardown of c1"]);
@@ -362,7 +423,7 @@ describe("workerLoop: the setup, the close and the teardown", () => {
       iteration: () => void log.push("iteration"),
       teardown: (state) => void log.push(`teardown of ${String(state)}`),
     });
-    await expect(loop.start(signal(), detachedLifecycle())).rejects.toThrow("the connection failed");
+    await expect(loop.start(signal(), detachedLifecycle(clock))).rejects.toThrow("the connection failed");
     await loop.close();
     await clock.advance(100_000);
     expect(log).toEqual(["teardown of undefined"]);
@@ -387,7 +448,7 @@ describe("workerLoop: the setup, the close and the teardown", () => {
       iteration: () => new Promise<void>(() => {}),
       teardown: () => void log.push("teardown"),
     });
-    await loop.start(signal(), detachedLifecycle());
+    await loop.start(signal(), detachedLifecycle(clock));
     await clock.advance(0);
     let failure: unknown = null;
     void Promise.resolve(loop.close()).catch((error: unknown) => {

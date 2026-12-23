@@ -6,9 +6,9 @@
 import { detection, probeTrain, timerOf } from "@mark1russell7/automata";
 import { KUBELET_READINESS, NF_CONNTRACK_TCP } from "@mark1russell7/machines";
 import { add, format, quantity, valueIn } from "@mark1russell7/quantity";
-import kind from "../../data/kind-2026-10-18.json";
 import stall from "../../data/s2-stall-2026-10-26.json";
 import stallCilium from "../../data/s2-stall-cilium-2026-10-27.json";
+import kind from "../kind-copy.ts";
 import { bandOf, say, sayBand, type Band, type Fact, type Lens, type Mark, type Measured } from "../lens.ts";
 import { atLeast, bandOfTimer, conntrackValues, count, probeValues, s, type Dataplane, type LayerId, type LayerResult, type Settings } from "../path.ts";
 

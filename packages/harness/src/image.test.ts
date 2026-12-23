@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BuildImage, ImageSource, Subject, Target } from "./cell.ts";
 import {
   CLIENT_NAMES,
@@ -10,6 +10,7 @@ import {
   SHIPPED_NAMES,
   buildFailure,
   buildOnce,
+  dockerBuild,
   imageProblems,
   inContext,
   planOf,
@@ -120,6 +121,23 @@ describe("the image sources", () => {
     expect(buildFailure([...head, ...tail].join("\n")).split("\n")).toEqual([head[1], "...", ...tail]);
     // a short output is its own tail, with no line before it
     expect(buildFailure("ERROR: failed to solve\n")).toBe("ERROR: failed to solve");
+  });
+
+  it("gives the panic of a failed Rust test with its message, which the tail of BuildKit does not hold (SYS-146)", () => {
+    // the shape of the first E4 run of a consumer: the summary of the test is in the tail, its panic is not
+    const head = [
+      "#15 72.90 running 4 tests",
+      "#15 72.95 ---- tests::a_region_takes_a_touch_of_each_of_its_pages stdout ----",
+      "#15 72.95 thread 'tests::a_region_takes_a_touch_of_each_of_its_pages' panicked at src/bin/memory.rs:466:42:",
+      '#15 72.95 a mapping: Os { code: 22, kind: InvalidInput, message: "Invalid argument" }',
+      "#15 72.95 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+      "#15 73.00 error: test failed, to rerun pass `--bin memory`",
+    ];
+    const tail = Array.from({ length: 15 }, (_, at) => `73.00 summary line ${at}`);
+    expect(buildFailure([...head, ...tail].join("\n")).split("\n")).toEqual([head[2], head[3], head[5], "...", ...tail]);
+    // each panic of several takes its message, in the order of the output, and a panic on the last line before the tail has no message to take
+    const panics = ["thread 'a' panicked at x.rs:1:1:", "message a", "thread 'b' panicked at y.rs:2:2:"];
+    expect(buildFailure([...panics, ...tail].join("\n")).split("\n")).toEqual([...panics, "...", ...tail]);
   });
 
   it("builds a caller's context: each file with its path in the context, and a new tag when a file changes", () => {
@@ -311,5 +329,32 @@ describe("the schemas", () => {
     const admin = { ...image, capabilities: ["NET_ADMIN"] };
     expect(clientSchema.parse(admin)).toEqual(admin);
     expect(clientSchema.safeParse({ ...image, capabilities: ["SYS_ADMIN"] }).success).toBe(false);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("a build with the CLI of Docker", () => {
+  /** This function puts a false `docker` first on the path: it writes its arguments to a file, then operates these lines. */
+  const falseDocker = (lines: string): string => {
+    const folder = contextWith({ docker: `#!/bin/sh\nprintf '%s\\n' "$@" > "$(dirname "$0")/args"\n${lines}\n` });
+    chmodSync(join(folder, "docker"), 0o755);
+    vi.stubEnv("PATH", `${folder}:${process.env["PATH"] ?? ""}`);
+    return folder;
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("gives the tag and the error lines of a build that fails", async () => {
+    falseDocker('echo "#5 ERROR: npm error 404 no such package" >&2; exit 1');
+    const failed = dockerBuild("/context", { tag: "probe:0123", dockerfile: "Dockerfile" });
+    await expect(failed).rejects.toThrow(/docker build of probe:0123 failed/);
+    await expect(failed).rejects.toThrow(/npm error 404 no such package/);
+  });
+
+  it("builds the folder under the tag, with the Dockerfile of the folder", async () => {
+    const folder = falseDocker("exit 0");
+    await dockerBuild("/context", { tag: "probe:0123", dockerfile: "Dockerfile" });
+    const args = readFileSync(join(folder, "args"), "utf8").trim().split("\n");
+    expect(args).toEqual(["build", "--progress=plain", "--tag", "probe:0123", "--file", "/context/Dockerfile", "/context"]);
   });
 });

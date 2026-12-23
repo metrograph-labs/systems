@@ -20,21 +20,24 @@
 #           the PairedTime records of rigor-bench.
 #           A shard with a cell on a fabric (E3) installs the pinned containerlab for its routers.
 #
-# Start it with: gh workflow run cells.yml -R mark1russell7/systems -f only='^T12' -f shards=4
-# A pair: gh workflow run cells.yml -R mark1russell7/systems -f pair=0.5.6,0.6.0 -f only='^O(29|30)[.]' -f shards=6
-# A pull request that changes this file runs the probe only. Each night, the schedule runs the WS
-# cells on 4 shards: the heartbeat and the reconnect of @procedures/client under real faults.
+# Start it with: gh workflow run cells.yml -R metrograph-labs/systems -f only='^T12' -f shards=4
+# A pair: gh workflow run cells.yml -R metrograph-labs/systems -f pair=0.5.6,0.6.0 -f only='^O(29|30)[.]' -f shards=6
+# A pull request that changes this file runs the probe only. Each night, the schedule runs the
+# selection night on 4 shards: the WS cells, the heartbeat and the reconnect of @procedures/client
+# under real faults, and the LADDER cells, the rungs of the reference service (SYS-93).
 # Each Sunday, the schedule runs the RD cells on one shard: the drills of the ladder of recovery.
 # The step of the locked rungs fails that run when a rung is not within its budgets. A drill that does
 # not hold fails the run too. The Sunday run does not hold the drill of 8 GB (SYS-97) until a run of
 # '^RD[.]' on one shard measures its time. Start the run of the Sunday by hand with this command.
-#   gh workflow run cells.yml -R mark1russell7/systems -f selection=drills -f shards=1
+#   gh workflow run cells.yml -R metrograph-labs/systems -f selection=drills -f shards=1
 # Each Wednesday, the schedule runs one round of the refresh of the studies of the site (SYS-101).
 # There are 4 rounds, thus each study operates again each 28 days, inside its age limit of 30 days.
 # The file packages/cells/src/refresh.ts gives the studies of each round. Then the job export writes
 # the new copy of each study of the round, and it uploads the copies as the artifact refresh.
+# The same job then opens the pull request of the copies.
 # Start a round by hand with this command.
-#   gh workflow run cells.yml -R mark1russell7/systems -f selection=refresh-2 -f shards=8
+#   gh workflow run cells.yml -R metrograph-labs/systems -f selection=refresh-2 -f shards=8
+# The workflow Studies starts the selection refresh-r3 on 20 shards: the queue R3 (own-refresh.ts).
 # A dispatch that names no cells (no only, selection, pair or file) is the gate of a pull request: the
 # probe only. The queue starts this dispatch on each pull request that is behind main (SYS-118).
 # To run each cell of the catalogs, give -f only=. by name.
@@ -66,9 +69,9 @@ on:
         description: A count of runs for each selected cell, from 1 to 100, for the rate of a rare outcome (empty for the count of each cell)
         default: ""
   schedule:
-    - cron: "30 3 * * *"
-    - cron: "30 9 * * 0"
-    - cron: "30 12 * * 3"
+    - cron: "6 3 * * *"
+    - cron: "6 9 * * 0"
+    - cron: "6 12 * * 3"
   # Each pull request starts this workflow, so its summary check is always there. The job changes skips the
   # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
   pull_request:
@@ -100,7 +103,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -108,10 +111,13 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/cells.yml
+            .github/actions/jar-cache/**
+            packages/harness/**
+            pnpm-lock.yaml
 
   probe:
     needs: changes
@@ -138,12 +144,14 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      # the jars of the Java images come from the cache of GitHub, thus a 429 of Maven Central fails no build
+      - uses: ./.github/actions/jar-cache
       # the lab test of the procedures WebSocket client builds the subject of the client repository
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,13 +160,29 @@ jobs:
           path: client
           persist-credentials: false
       # the output of each lab test stays in the log: the memory of the runner with a replica set of three.
-      # A lab test that fails runs once more, and the log keeps the first failure. In run 39178402327, one
-      # run of the lab of Pgpool-II found no end of its idle client, and no cell of the run started
+      # A lab test that fails runs once more, and the log keeps the first failure. The artifact lab-records
+      # keeps the kernel records of each attempt. The test of Pgpool-II has no retry (lab.test.ts)
       - name: The harness's lab test
         env:
           HARNESS_LAB: "1"
           HARNESS_PROCEDURES: ${{ github.workspace }}/client
-        run: pnpm --filter @mark1russell7/harness exec vitest run --silent=false --retry=1
+          HARNESS_LAB_OUT: ${{ runner.temp }}/lab-records
+        run: pnpm --filter @mark1russell7/harness exec vitest run --silent=false --retry=1 --coverage --coverage.reporter=json --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
+      # the raw coverage of the lab: packages/site/scripts/coverage-merge.ts adds it to the report of the unit tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-lab-harness
+          path: packages/harness/coverage/coverage-final.json
+          if-no-files-found: error
+          retention-days: 30
+      # a retry can hide a failed attempt, thus the records go up for a green run too
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lab-records
+          path: ${{ runner.temp }}/lab-records
+          if-no-files-found: ignore
+          retention-days: 30
       # the error of a failed build holds its error lines and its last lines: this step gives the whole log
       - name: The images of the harness that do not build, after a failure
         if: failure()
@@ -190,7 +214,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.match == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.only != '' || inputs.selection != '' || inputs.pair != '' || inputs.file != ''))) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       shards: ${{ steps.shards.outputs.list }}
       count: ${{ steps.shards.outputs.count }}
@@ -208,13 +232,14 @@ jobs:
           SHARDS: ${{ inputs.shards }}
           SELECTION: ${{ inputs.selection }}
         run: |
-          # a schedule has no inputs: the night runs the WS cells on 4 shards, and the Sunday runs the RD
-          # cells on 1. The Wednesday runs the round of this week: the count of whole weeks after the
+          # a schedule has no inputs: the night runs the selection night on 4 shards, and the Sunday runs
+          # the RD cells on 1. SCHEDULED_CELLS in packages/cells/src/all.ts names the cells of the night.
+          # The Wednesday runs the round of this week: the count of whole weeks after the
           # first day of round 0, modulo the 4 rounds (roundAt in packages/cells/src/refresh.ts).
           case "$SCHEDULE" in
-            "30 3 * * *") ONLY='^WS'; SHARDS=4; SELECTION='' ;;
-            "30 9 * * 0") ONLY='^RD[.](?!8000[.])'; SHARDS=1; SELECTION='' ;;
-            "30 12 * * 3")
+            "6 3 * * *") ONLY='.'; SHARDS=4; SELECTION=night ;;
+            "6 9 * * 0") ONLY='^RD[.](?!8000[.])'; SHARDS=1; SELECTION='' ;;
+            "6 12 * * 3")
               days=$(( ($(date -u +%s) - $(date -u -d "$REFRESH_EPOCH" +%s)) / 86400 ))
               if [ "$days" -lt 0 ]; then echo "::error::no round operates before $REFRESH_EPOCH"; exit 1; fi
               ONLY='.'; SHARDS="$REFRESH_SHARDS"; SELECTION="refresh-$(( days / 7 % 4 ))" ;;
@@ -230,7 +255,7 @@ jobs:
           esac
           # SCHEDULED_CELLS in packages/cells/src/all.ts has the same names
           case "$SELECTION" in
-            ''|night|drills|refresh-[0-3]) ;;
+            ''|night|drills|refresh-[0-3]|refresh-r3) ;;
             *) echo "::error::no scheduled selection has the name $SELECTION"; exit 1 ;;
           esac
           if [ -n "$SELECTION" ] && [ "${ONLY:-.}" != "." ]; then
@@ -258,12 +283,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      # the jars of the Java images come from the cache of GitHub, thus a 429 of Maven Central fails no build
+      - uses: ./.github/actions/jar-cache
       - name: The runner, beside the records
         run: |
           mkdir -p "$RUNNER_TEMP/cells"
@@ -413,26 +440,28 @@ jobs:
       # that its cells hold: this step judges each record again, and it fails unless each cell of the shard
       # has a record and holds. In the same job, its flip test turns the check red with an injected fault
       # and with a record gone, and the clean copy stays green. A dispatch of the selection night is the night
-      # by hand, thus this step operates on it too.
+      # by hand, on any count of shards, thus this step operates on it too.
       - name: The cells of the night hold
-        if: ${{ github.event.schedule == '30 3 * * *' || ((inputs.only == '^WS' || inputs.selection == 'night') && inputs.shards == '4') }}
+        if: ${{ needs.plan.outputs.selection == 'night' }}
         env:
           SHARD: ${{ matrix.shard }}
-        run: pnpm exec tsx packages/site/scripts/held.ts --flip --cells night --shard "$SHARD/4" "$RUNNER_TEMP/cells"
+          SHARDS: ${{ needs.plan.outputs.count }}
+        run: pnpm exec tsx packages/site/scripts/held.ts --flip --cells night --shard "$SHARD/$SHARDS" "$RUNNER_TEMP/cells"
       # A lost rung fails this workflow too: this step reads the records of the drills again, and it fails
       # when a rung is not within its budgets, when a drill has no record, or when a record has no pin.
       # Its flip (SYS-99): a fault of 1.5 x the limit of each budget turns each rung beyond, and the copies
       # with a record gone, a tag with no digest or a checkout with changes each exit with 1. A dispatch of the
-      # selection drills is the Sunday run by hand, thus this step operates on it too.
+      # selection drills is the Sunday run by hand, thus this step operates on it too. The step "The cells"
+      # fails on a drill that does not hold, thus this step and the next one also start after that failure.
       - name: The locked rungs of recovery
-        if: ${{ github.event.schedule == '30 9 * * 0' || ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1') }}
+        if: ${{ !cancelled() && (github.event.schedule == '6 9 * * 0' || ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1')) }}
         run: pnpm exec tsx packages/site/scripts/recovery.ts --flip --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" "$RUNNER_TEMP/cells"
       # The Sunday claims that its drills hold, as the night claims for its cells. This step judges each
       # record again, with the same flip test, and it fails on a record that does not pin its programs.
       # A run of '^RD[.]' also starts the drill of 8 GB, which the selection drills does not hold. Thus
       # a manual run of this step takes the selection drills on one shard.
       - name: The drills of the Sunday hold
-        if: ${{ github.event.schedule == '30 9 * * 0' || (inputs.selection == 'drills' && inputs.shards == '1') }}
+        if: ${{ !cancelled() && (github.event.schedule == '6 9 * * 0' || (inputs.selection == 'drills' && inputs.shards == '1')) }}
         run: pnpm exec tsx packages/site/scripts/held.ts --flip --cells drills --shard 0/1 "$RUNNER_TEMP/cells"
       # the error of a failed build of a cell holds its error lines and its last lines: this step gives the whole log
       - name: The images of the harness that do not build, after a failure
@@ -459,19 +488,20 @@ jobs:
   # is a finding, and not a failure of this job. An exporter stops only when it cannot read a record again.
   export:
     needs: [plan, cells]
-    if: ${{ !cancelled() && startsWith(needs.plan.outputs.selection, 'refresh-') }}
+    # a failed probe skips the cells: a round with no record has nothing to copy, thus this job skips too
+    if: ${{ !cancelled() && needs.cells.result != 'skipped' && startsWith(needs.plan.outputs.selection, 'refresh-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: cells-*
@@ -487,16 +517,32 @@ jobs:
           path: ${{ runner.temp }}/copies/
           if-no-files-found: warn
           retention-days: 30
+      # The token of a workflow opens a pull request that starts no checks. Thus the version App opens it, as in release.yml
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.VERSION_PR_APP_ID != '' }}
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.VERSION_PR_APP_ID }}
+          private-key: ${{ secrets.VERSION_PR_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: The pull request of the copies
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          SELECTION: ${{ needs.plan.outputs.selection }}
+        run: pnpm exec tsx packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"
 
   cells-ok:
     name: Cells OK
     if: ${{ !cancelled() }}
     needs: [changes, probe, plan, cells, export]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
           allow-skip: plan cells export

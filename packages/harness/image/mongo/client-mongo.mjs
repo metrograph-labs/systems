@@ -1,7 +1,7 @@
 // client-mongo HOST PORT --mode idle|inflight|stream [--hosts H:P,H:P] [--set NAME] [--op write|read-long]
 //              [--interval-ms N] [--max-s N] [--go PATH] [--w majority|1] [--before] [--from N] [--options JSON]
 //
-// The client of a MongoDB cell: the driver mongodb 7.7.0 on Node 24.21.0, against a replica set.
+// The client of a MongoDB cell: the driver mongodb 7.9.0 on Node 24.21.0, against a replica set.
 // Each event is a JSON line with `ev` and `t`, the time on CLOCK_MONOTONIC in nanoseconds
 // (process.hrtime, which libuv reads from it). The prober stamps the records of the kernel on the
 // same clock, and the injector stamps each fault on it.
@@ -34,6 +34,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
+import { roleOf } from "./sockets.mts";
 
 const now = () => process.hrtime.bigint();
 const emit = (ev, fields = {}, at = now()) => process.stdout.write(`${JSON.stringify({ ev, t: Number(at), ...fields })}\n`);
@@ -70,12 +71,6 @@ clocks();
 setInterval(clocks, 1000).unref();
 
 // ---- each socket of the driver, by its role: the stack of the call that makes it names the caller
-const roleOf = (stack) => {
-  if (/measureRoundTripTime/.test(stack)) return "rtt";
-  if (/sdam[\\/]monitor\.js/.test(stack)) return "monitor";
-  if (/cmap[\\/]connection_pool\.js/.test(stack)) return "pool";
-  return "other";
-};
 let connected = null;
 const createConnection = net.createConnection;
 Error.stackTraceLimit = 50;

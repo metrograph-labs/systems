@@ -5,24 +5,27 @@
  *
  * The first harness cells are not in the ledger, because the S1 cells replace them.
  */
-import faults from "../data/faults-2026-10-17.json";
-import grpc from "../data/grpc-2026-10-20.json";
+import faults from "../data/faults-2026-12-10.json";
+import grpc from "../data/grpc-2026-12-07.json";
 import harness from "../data/harness-2026-10-13.json";
-import http from "../data/http-2026-10-17.json";
-import kind from "../data/kind-2026-10-18.json";
-import mongodb from "../data/mongodb-2026-10-18.json";
-import pg from "../data/pg-2026-10-19.json";
-import portRange from "../data/port-range-2026-11-17.json";
-import r3 from "../data/r3-2026-10-17.json";
-import rabbitmq from "../data/rabbitmq-2026-10-19.json";
-import sentinel from "../data/sentinel-2026-10-17.json";
-import t15 from "../data/t15-2026-10-25.json";
-import topologies from "../data/topologies-2026-10-17.json";
+import http from "../data/http-2026-12-12.json";
+import kind from "../data/kind-2026-12-18.json";
+import mongodb from "../data/mongodb-2026-12-10.json";
+import pg from "../data/pg-2026-12-07.json";
+import portRange from "../data/port-range-2026-12-12.json";
+import r3 from "../data/r3-2026-12-18.json";
+import rabbitmq from "../data/rabbitmq-2026-12-12.json";
+import sentinel from "../data/sentinel-2026-12-12.json";
+import t15 from "../data/t15-2026-12-18.json";
+import topologies from "../data/topologies-2026-12-12.json";
+import { STAGE_0 } from "./stage0.ts";
 
 /** The count of the cells of each decision. */
 export interface Tally {
   readonly holds: number;
   readonly fails: number;
+  /** The cells whose runs agree with the law, but some runs are past the calibrated band: the band is too short. */
+  readonly extend: number;
   readonly measured: number;
   readonly calibration: number;
 }
@@ -61,6 +64,7 @@ const short = (kernel: string): string =>
 const tallyOf = (decisions: readonly string[]): Tally => ({
   holds: decisions.filter((each) => each === "holds").length,
   fails: decisions.filter((each) => each === "fails").length,
+  extend: decisions.filter((each) => each === "extend").length,
   measured: decisions.filter((each) => each === "measured").length,
   calibration: decisions.filter((each) => each === "calibration").length,
 });
@@ -70,9 +74,8 @@ const unique = (items: readonly string[]): string[] => [...new Set(items)];
 const latest = (dates: readonly string[]): string => [...dates].sort().at(-1) ?? "";
 
 const s1 = harness.cells.filter((cell) => cell.group !== "calibration");
-const stage0 = harness.cells.filter((cell) => cell.group === "calibration");
 
-/** A harness cell of the S1 copy or the calibration, with the fields that the ledger reads. */
+/** A harness cell of the S1 copy, with the fields that the ledger reads. */
 type HarnessCell = (typeof harness.cells)[number];
 const harnessEntry = (key: string, href: string, label: string, tags: readonly string[], cells: readonly HarnessCell[]): Entry => ({
   key,
@@ -137,7 +140,20 @@ const portJudged: readonly PortVerdict[] = portRange.cells.flatMap((cell) => (ce
 
 /** The entries of the ledger, in the sequence of the program: the calibration first, then each step. */
 export const LEDGER: readonly Entry[] = [
-  harnessEntry("calibration", "results/calibration/", "Calibration", ["Stage 0"], stage0),
+  {
+    key: "calibration",
+    href: "results/calibration/",
+    label: "Calibration",
+    tags: ["Stage 0"],
+    ranAt: STAGE_0.ranAt,
+    kernel: short(STAGE_0.kernel),
+    hz: STAGE_0.hz,
+    cells: STAGE_0.cells.length,
+    tally: tallyOf(STAGE_0.cells.map((cell) => cell.verdict.decision)),
+    heldOnRerun: 0,
+    counted: sum(STAGE_0.cells, (cell) => cell.verdict.counted),
+    voided: sum(STAGE_0.cells, (cell) => cell.verdict.voided),
+  },
   harnessEntry("cells", "results/cells/", "The S1 cells", ["S1"], s1),
   {
     key: "faults",
@@ -241,6 +257,7 @@ export const TOTAL = {
   tally: {
     holds: sum(LEDGER, (entry) => entry.tally.holds),
     fails: sum(LEDGER, (entry) => entry.tally.fails),
+    extend: sum(LEDGER, (entry) => entry.tally.extend),
     measured: sum(LEDGER, (entry) => entry.tally.measured),
     calibration: sum(LEDGER, (entry) => entry.tally.calibration),
   },

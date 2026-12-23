@@ -1,16 +1,20 @@
 import type { Extent } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import type { Cancel, Clock } from "./clock.ts";
+import type { CallContext } from "./call-context.ts";
+import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
-import type { CooperativeFloor, Phase, ServiceDescription } from "./description.ts";
+import type { CooperativeFloor, Phase, ServiceDescription, Transport } from "./description.ts";
 import { lateHolds, ownStream, takeOutside } from "./drains.ts";
 import type { MachineName } from "./events.ts";
 import type { Health, Runtime, StartOptions } from "./health.ts";
+import type { LoopMetrics } from "./loop-metrics.ts";
 import type { ExitTrigger, ProcessPort, UncaughtOrigin } from "./process.ts";
 import { EXIT_SIGNALS, isExitCode, isExitSignal, matchesMessage, nodeProcess } from "./process.ts";
 import type { RequestFn, RequestOptions, RequestStream } from "./requests.ts";
 import { tracker } from "./requests.ts";
 import type { OperationOf } from "./routes.ts";
+import { rootScope, type Scope } from "./scope.ts";
+import type { TelemetryOptions } from "./telemetry.ts";
 
 /**
  * A transport is a source of work: a server, a consumer or a worker. Each has one contract. It
@@ -22,9 +26,10 @@ export interface TransportImpl {
    * This method starts the transport. The lifecycle is the object that `run()` gives at the end of
    * the startup. Its request tracking operates from the start: a request before the startup ends
    * gets a retryable refusal, and `keepAlive()` is false. Do not wait for `life.started` here,
-   * because the startup waits for this method.
+   * because the startup waits for this method. The part tells the name of the transport in the declaration,
+   * and the instruments that `run()` gives it.
    */
-  start(signal: AbortSignal, life: Lifecycle): Promise<void> | void;
+  start(signal: AbortSignal, life: Lifecycle, part?: TransportPart): Promise<void> | void;
   stopIntake(): Promise<void> | void;
   /**
    * This method lets the work in flight end until `deadline` (milliseconds on the monotonic
@@ -35,9 +40,36 @@ export interface TransportImpl {
   close(): Promise<void> | void;
 }
 
+/** A transport part is the place of a transport in its service. The lifecycle gives it to `start()`. */
+export interface TransportPart {
+  /** This name is the name of the transport in the declaration, for example the name of `svc.worker(name, …)`. */
+  readonly name: string;
+  readonly kind: Transport["kind"];
+  /**
+   * These instruments take the records of a loop of the transport, with the name of the transport as `loop.name`.
+   * `run()` gives them when it has the API of OpenTelemetry. Without them, the transport records no metric.
+   */
+  readonly loopMetrics?: LoopMetrics | undefined;
+  /**
+   * This call context gives the spans, the metrics and the trace of each call of the transport, when its options have none.
+   * `run()` gives `callContext` of the entry `/otel` when it has OpenTelemetry.
+   */
+  readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. Each unit of work with no other cause gets a link to it. */
+  readonly startTrace?: unknown;
+}
+
+/** A dependency part is the place of a dependency in its service. The lifecycle gives it to `connect()`. */
+export interface DependencyPart {
+  /** This name is the name of the dependency in the declaration. */
+  readonly name: string;
+  /** This call context gives the spans, the metrics and the trace headers of each call of the client, when its options have none. */
+  readonly callContext?: CallContext | undefined;
+}
+
 /** A dependency handle connects to a dependency at the start, and closes the connection at the end. */
 export interface DependencyHandle {
-  connect(signal: AbortSignal): Promise<void> | void;
+  connect(signal: AbortSignal, part?: DependencyPart): Promise<void> | void;
   close(): Promise<void> | void;
 }
 
@@ -50,14 +82,13 @@ export interface HealthServer {
   close(): Promise<void> | void;
 }
 
-/** A phase context is what a phase gives its work: its deadline, its signal and the clock. */
-export interface PhaseContext {
-  /** This time is the end of the cap of the phase, in milliseconds on the monotonic clock. */
-  readonly deadline: number;
-  /** This signal aborts at the end of the cap of the phase. */
-  readonly signal: AbortSignal;
-  readonly clock: Clock;
-}
+/**
+ * A phase context is the scope of a phase: a `phase` child of the process scope, with the cap of the phase as
+ * its timeout. Its deadline is the end of the cap, and its signal aborts there with a `TimeoutError`. The scope
+ * closes at the end of the phase. It is a child of the process scope, because the service scope aborts after the
+ * poller stops, before the later phases.
+ */
+export type PhaseContext = Scope;
 
 /** A phase work is a step of the shutdown that an owner adds to a phase. */
 export type PhaseWork = (context: PhaseContext) => Promise<void> | void;
@@ -125,11 +156,24 @@ export interface UncaughtOptions {
 export interface RunOptions extends StartOptions {
   readonly process?: ProcessPort | undefined;
   /**
+   * This scope is the process scope: the parent of the service scope and of the scope of each phase. Its kind
+   * is `process`, and its clock is the clock of the lifecycle. Without it, the lifecycle makes a process scope
+   * with the name of the service, and closes it at the exit. The lifecycle does not close a scope of the options.
+   */
+  readonly scope?: Scope | undefined;
+  /**
    * With these options, the lifecycle adds a handler for the errors that no code caught, from its start
    * to its exit. Each error that it does not skip is an error of the lifecycle at `error`. It then
    * starts the shutdown with its exit code, as a signal does. Without them, the runtime adds no handler.
    */
   readonly uncaught?: UncaughtOptions | undefined;
+  /**
+   * These options set the telemetry of the service. By default, `run()` starts the context of OpenTelemetry with
+   * `startNodeContext()` of @mark1russell7/otel-ts, an optional peer, and stops it in the phase `flush the output`.
+   * It starts nothing when otel-ts is not installed, or when a part of the program registered the context first.
+   * Without `OTEL_EXPORTER_OTLP_ENDPOINT`, no span leaves the process. `false` turns the telemetry off.
+   */
+  readonly telemetry?: false | TelemetryOptions | undefined;
 }
 
 /** This function gives the problems of the option `uncaught`: an exit code that is not from 0 to 255. */
@@ -162,7 +206,12 @@ export interface Lifecycle {
   readonly started: Promise<void>;
   /** This promise gives the exit code when the shutdown ends. */
   readonly done: Promise<number>;
-  /** This signal aborts after the poller stops: the background work of the service stops with it. */
+  /**
+   * This scope is the service scope: a `service` child of the process scope. Each transport makes the scope of
+   * its work under it. It aborts after the poller stops, and it closes after the last phase.
+   */
+  readonly scope: Scope;
+  /** This signal aborts after the poller stops: the background work of the service stops with it. It is the signal of `scope`. */
   readonly signal: AbortSignal;
   /**
    * This method asks for the shutdown, as an exit signal does. A second request does not start a
@@ -177,6 +226,11 @@ export interface Lifecycle {
    */
   request<T>(controller: string, route: string, work: RequestFn<T>, options?: RequestOptions): RequestStream<T>;
   inFlight(controller?: string): number;
+  /**
+   * This method gives the declared route of a request: its exact route, else the pattern that matches it, else null. The
+   * metrics use it, because a path is not a route. A lifecycle of a test can be without it.
+   */
+  routeOf?(controller: string, route: string): string | null;
   /**
    * This method tells if a response can keep its connection open. It is false while the service is
    * not ready, thus each response then closes its connection.
@@ -194,6 +248,12 @@ export interface Components {
   readonly choices?: ReadonlyMap<string, ReadonlyMap<string, OperationOf>> | undefined;
   /** This function stops the parts that the poller stage stops beside the checks: the watchdogs. */
   readonly stopPollers: () => void;
+  /** These instruments go to each transport in its part. `run()` makes them on the meter of the package. */
+  readonly loopMetrics?: LoopMetrics | undefined;
+  /** This call context goes to each transport and to each dependency in its part. */
+  readonly callContext?: CallContext | undefined;
+  /** This trace is the trace of the start of the service. It goes to each transport in its part. */
+  readonly startTrace?: unknown;
 }
 
 const message = (error: unknown): string =>
@@ -259,7 +319,10 @@ export const lifecycle = (
       on,
       ...(detail === undefined ? {} : { detail }),
     });
-  const service = new AbortController();
+  // the process scope of the options, or one that the lifecycle makes and closes
+  const processScope = options.scope ?? rootScope({ name: description.name, kind: "process", clock });
+  const ownsProcess = options.scope === undefined;
+  const serviceScope = processScope.child("service", description.name);
   const errors: string[] = [];
   const exitCodes = description.shutdown.exitCodes ?? {};
   const repeatPolicy = description.shutdown.onRepeatSignal;
@@ -289,7 +352,13 @@ export const lifecycle = (
     // still route a request to it until its endpoints update
     if (state === "draining") return null;
     return runtime.verdict().controllers[controller] === true ? null : `controller ${controller} is not ready`;
-  }, components.choices);
+  }, components.choices, serviceScope.child("phase", "requests"), (error) => {
+    try {
+      options.logger?.log("error", `the close of the scope of a request threw: ${message(error)}`, { error: withStack(error) });
+    } catch {
+      // the lifecycle does not depend on its logger
+    }
+  });
 
   let finish: (code: number) => void = () => {};
   const done = new Promise<number>((resolve) => {
@@ -321,12 +390,30 @@ export const lifecycle = (
     port.exit(code);
   };
 
+  // true after a trigger of a process that gets no more time: no phase holds then
+  let atOnce = false;
+  /**
+   * This function stops the work of a process that gets no time after its trigger. It does so in the task of the trigger:
+   * it cuts each request, aborts each scope, and starts the close of each resource.
+   */
+  const stopNow = (cause: string): void => {
+    if (atOnce) return;
+    atOnce = true;
+    requests.stopIntake();
+    requests.cutAll(`the process stopped at once: ${cause}`);
+    const reason = new Error(`the process stopped at once: ${cause}`);
+    serviceScope.abort(reason);
+    if (ownsProcess) processScope.abort(reason);
+    void closeScopes();
+  };
+
   /**
    * This function receives a trigger of the process: the first one starts the shutdown. The cause
    * names the trigger, and a message that stands for a signal tells it.
    */
   const triggered = (trigger: ExitTrigger, cause: string = trigger): void => {
     if (exitState === "exited") return;
+    if (port.immediate === true) stopNow(cause);
     if (shutdownStarted || exitState === "stopping") {
       // a signal while the shutdown runs obeys the declared policy. Another trigger, for example the
       // end of stdin after a SIGTERM, has no effect
@@ -383,19 +470,18 @@ export const lifecycle = (
    */
   const runPhase = async (
     phase: Phase,
-    hold: boolean,
+    holds: boolean,
     work: ReadonlyArray<(context: PhaseContext) => Promise<void> | void>,
     excuse: (left: number) => string | null = () => null,
   ): Promise<{ readonly inTime: boolean; readonly excused: string | null }> => {
     const cap = valueIn(phase.cap, "ms");
-    const deadline = clock.now() + cap;
-    const capped = new AbortController();
-    const context: PhaseContext = { deadline, signal: capped.signal, clock };
+    // the phase scope is a child of the process scope: the service scope aborts after the poller stops
+    const scope = processScope.child("phase", phase.name, { timeout: cap });
     let pending = work.length;
     const all = Promise.all(
       work.map(async (each) => {
         try {
-          await each(context);
+          await each(scope);
         } catch (error) {
           fail(`the phase ${phase.name} failed: ${message(error)}`);
         } finally {
@@ -410,13 +496,33 @@ export const lifecycle = (
       cancelCap = clock.after(cap, () => resolve("cap"));
     });
     const first = await Promise.race([all.then(() => "work" as const), end]);
+    // a stop at once can come while the work runs, thus the phase reads it here
+    const hold = holds && !atOnce;
     if (first === "work" && hold) await end;
     // the work that is left is read at the cap, before the next phase changes it
     const excused = pending > 0 ? excuse(pending) : null;
     cancelCap();
-    capped.abort(new Error(`the phase ${phase.name} reached its cap`));
+    // at the cap, the deadline of the scope aborted its signal with a TimeoutError. Its close ends each child and resource
+    try {
+      await scope.close();
+    } catch (error) {
+      fail(`the phase ${phase.name} failed: the close of its scope threw: ${message(error)}`);
+    }
     return { inTime: pending === 0, excused };
   };
+
+  let scopesClosed: Promise<void> | null = null;
+  /** This function closes the service scope, and the process scope when the lifecycle made it, one time. Each error is an error of the lifecycle. */
+  const closeScopes = (): Promise<void> =>
+    (scopesClosed ??= (async () => {
+      for (const scope of ownsProcess ? [serviceScope, processScope] : [serviceScope]) {
+        try {
+          await scope.close();
+        } catch (error) {
+          fail(`the close of the ${scope.kind} scope threw: ${message(error)}`);
+        }
+      }
+    })());
 
   async function shutdown(cause = "the service asked for it", request: ShutdownOptions = {}): Promise<number> {
     if (request.code !== undefined && !isExitCode(request.code))
@@ -435,6 +541,7 @@ export const lifecycle = (
     if (exitState === "exited") {
       runtime.stop();
       components.stopPollers();
+      void closeScopes();
       return exitCode!;
     }
     state = "draining";
@@ -445,8 +552,8 @@ export const lifecycle = (
       drainState = to;
     };
     const abortService = (): void => {
-      if (service.signal.aborted) return;
-      service.abort(new Error("the service stopped"));
+      if (serviceScope.signal.aborted) return;
+      serviceScope.abort(new Error("the service stopped"));
       record("drain", drainState, drainState, "signal.abort");
     };
     const phases = description.shutdown.phases;
@@ -549,6 +656,8 @@ export const lifecycle = (
     runtime.stop();
     components.stopPollers();
     if (!intakeStopped) requests.stopIntake();
+    // the errors of the close of the scopes come before the exit code
+    await closeScopes();
     // a repeat signal can end the process during the sequence: then it ended already
     if (exitState === "exited") return exitCode!;
     const code = requested !== undefined && requested !== 0 ? requested : errors.length > 0 ? 1 : 0;
@@ -569,11 +678,13 @@ export const lifecycle = (
     },
     started: startup,
     done,
-    signal: service.signal,
+    scope: serviceScope,
+    signal: serviceScope.signal,
     shutdown,
     // the lifecycle owns each stream that it makes: its drain cuts the stream (SYS-29)
     request: (controller, route, work, request) => ownStream(requests.request(controller, route, work, request), life),
     inFlight: (controller) => requests.inFlight(controller),
+    routeOf: (controller, route) => requests.routeOf(controller, route),
     keepAlive: () => state === "running" && runtime.verdict().ready,
   };
 
@@ -586,6 +697,7 @@ export const lifecycle = (
   if (uncaught !== undefined && port.onUncaught !== undefined) offs.push(port.onUncaught(caught));
 
   void (async (): Promise<void> => {
+    const calls = components.callContext === undefined ? {} : { callContext: components.callContext };
     const started = (what: string): void => record("gate", "starting", "starting", "component.started", what);
     try {
       runtime.beginStartup();
@@ -597,13 +709,20 @@ export const lifecycle = (
       for (const dependency of description.dependencies) {
         const handle = components.dependencies.get(dependency.name);
         if (handle === undefined) continue;
-        await handle.connect(service.signal);
+        await handle.connect(serviceScope.signal, { name: dependency.name, ...calls });
         connected.push([dependency.name, handle]);
         started(`dependency ${dependency.name}`);
       }
       for (const transport of description.transports) {
         const impl = components.transports.get(transport.name)!;
-        await impl.start(service.signal, life);
+        const part: TransportPart = {
+          name: transport.name,
+          kind: transport.kind,
+          ...(components.loopMetrics === undefined ? {} : { loopMetrics: components.loopMetrics }),
+          ...calls,
+          ...(components.startTrace === undefined ? {} : { startTrace: components.startTrace }),
+        };
+        await impl.start(serviceScope.signal, life, part);
         startedTransports.push([transport.name, impl]);
         started(`${transport.kind} ${transport.name}`);
       }

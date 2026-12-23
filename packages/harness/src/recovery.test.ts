@@ -7,6 +7,7 @@ import {
   electionStateText,
   hashOf,
   highestHeld,
+  lastWriteVoidOf,
   memAvailableOf,
   readOplog,
   recoveryFindings,
@@ -73,7 +74,9 @@ describe("the pure parts of a drill", () => {
 
   it("starts a server with no set on its own port", () => {
     const set = { programs: { server: "mongod" }, args: ["--quiet"] } as unknown as ReplicaSet;
+    // test-ports: this text is data, and no program of the test binds the port
     expect(standaloneCommand(set, 27018)).toBe("mongod --bind_ip_all --port 27018 --quiet");
+    // test-ports: this text is data, and no program of the test binds the port
     expect(standaloneCommand({ programs: { server: "mongod" } } as unknown as ReplicaSet, 1)).toBe("mongod --bind_ip_all --port 1");
   });
 
@@ -180,6 +183,32 @@ describe("the measurement of a drill", () => {
 
   it("does not know the data of a set that did not converge", () => {
     expect(recoveryOf(DRILL, runOf([1], [1], { after: null }), SECOND).sameData).toBeNull();
+  });
+});
+
+describe("a drill whose last backup has no last write in its record", () => {
+  // the shape of a run of 2026-11-29: the line of the last write came approximately 50 ms after its slice
+  const DUMP = { kind: "dump", started: 0, ended: 1, last: { n: 2, t: 2 * SECOND }, size: { value: 1, unit: "B" } } as const;
+  const gap = runOf([1, 2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 5], { backups: [DUMP, { ...DUMP, kind: "slice", last: null }] });
+
+  it("counts no write after the backup, and gives the reason", () => {
+    expect(recoveryOf(DRILL, gap, 16 * SECOND).afterBackup).toBeNull();
+    expect(lastWriteVoidOf(DRILL, gap)).toBe("the record of the last backup (slice 1) has no last write, thus nothing tells which writes came after it");
+  });
+
+  it("makes the run void, with no finding of a loss", () => {
+    const run = { ...gap, events: [{ ev: "ready", t: 0 }, ...gap.events], kernel: [], lost: 0, fault: { t0: 16 * SECOND, t1: 16 * SECOND } } as unknown as Run;
+    const reading = measureGroup({ drill: DRILL, prediction: { group: undefined } } as unknown as Cell, run);
+    expect(reading.void).toContain("has no last write");
+    expect(reading.finding).toBeNull();
+  });
+
+  it("has a reason only for a restore with accepted writes and a gap in the last backup", () => {
+    expect(lastWriteVoidOf(DRILL, runOf([1, 2], [1, 2]))).toBeNull();
+    expect(lastWriteVoidOf(DRILL, runOf([], [], { backups: [{ ...DUMP, last: null }] }))).toBeNull();
+    expect(lastWriteVoidOf(DRILL, runOf([1, 2], [1, 2], { backups: [{ ...DUMP, last: null }, DUMP] }))).toBeNull();
+    expect(lastWriteVoidOf({ ...DRILL, recovery: "election" }, runOf([1], [1], { backups: [] }))).toBeNull();
+    expect(lastWriteVoidOf(DRILL, {} as unknown as Run)).toBeNull();
   });
 });
 

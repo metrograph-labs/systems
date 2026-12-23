@@ -88,13 +88,34 @@ export interface WhyOptions {
 /** This form is the finding of a run whose time is outside the band. */
 const OFF_BAND = /^-?[\d.]+ s is outside \[/;
 
+/**
+ * These texts are the findings that the harness gives for any cell (observe.ts and driver.ts), as the page tells them.
+ * A page can give its own text of a finding in WhyOptions.findings: the page's texts come first.
+ */
+export const COMMON_FINDINGS: ReadonlyArray<readonly [RegExp, (match: RegExpExecArray) => string]> = [
+  [/^nothing detected it: (.+) never fired$/, (match) => `nothing detected the fault: the timer ${match[1]} did not fire`],
+  [/^detected after ([\d.]+) s, where it should recover$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has a recovery`],
+  [/^detected after ([\d.]+) s, where the reply should come$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has a reply`],
+  [/^detected after ([\d.]+) s, where nothing should$/, (match) => `the fault was detected after ${match[1]} s, where the prediction has no detection`],
+  [/^it ended without its reference event \((.+)\)$/, (match) => `the run ended without its reference event (${match[1]})`],
+];
+
 /** This function gives the text of a finding for the page, or it stops at a finding with no text for the page. */
-const findingOf = (why: string, options: WhyOptions): string => {
-  for (const [form, text] of options.findings ?? []) {
+export const findingOf = (why: string, options: WhyOptions = {}): string => {
+  for (const [form, text] of [...(options.findings ?? []), ...COMMON_FINDINGS]) {
     const match = form.exec(why);
     if (match !== null) return text(match);
   }
   throw new Error(`the finding "${why}" has no text for the page`);
+};
+
+/**
+ * This function counts the runs whose time is in the band. A run that measured no time is not in the
+ * band: nothing detected its fault. A run with a time in the band and another finding stays in the count.
+ */
+export const inBand = (verdict: Verdict, counted: readonly Measured[]): number => {
+  const off = new Set(verdict.outside.filter((each) => OFF_BAND.test(each.why)).map((each) => each.run)).size;
+  return counted.filter((run) => run.elapsed !== null).length - off;
 };
 
 /** This function writes the verdict of a cell as the page shows it: what the counted runs measured, against the prediction. */
@@ -124,10 +145,9 @@ export const whyOf = (reading: Reading, options: WhyOptions = {}): string => {
   }
   const low = secondsOf(verdict.band.low)!;
   const high = secondsOf(verdict.band.high)!;
-  const off = new Set(verdict.outside.filter((each) => OFF_BAND.test(each.why)).map((each) => each.run)).size;
   const interval = verdict.medianInterval;
   const parts = [
-    `${counted.length - off} of the ${counted.length} counted runs are in the band of ${at(low)} to ${at(high)}.`,
+    `${inBand(verdict, counted)} of the ${counted.length} counted runs are in the band of ${at(low)} to ${at(high)}.`,
     `The median is ${at(median ?? 0)}, and its interval is ${at(secondsOf(interval?.low) ?? 0)} to ${at(secondsOf(interval?.high) ?? 0)}.`,
     ...(finding === null ? [] : [finding]),
   ];

@@ -84,6 +84,7 @@ describe("the cells of the accept queue", () => {
       expect(ALL.some((each) => each.name === cell.name)).toBe(true);
       expect(cell.name).toMatch(/^AQ[.]\d+ the count of service 0[.]7: /);
       expect(cell.target.subject).toMatchObject({ kind: "build", name: "service-backlog" });
+      // test-ports: this text is data, and no program of the test binds the port
       expect(cell.target.command).toEqual(["node", "/srv/server.ts", "--port", "6390"]);
       // the client, the sysctls and the backlog are those of the native cell. AQ.10 has a limit of 511, thus it makes 514 connects
       const command = (each: typeof cell): readonly string[] => (typeof each.client === "object" ? each.client.command : []);

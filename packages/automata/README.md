@@ -44,12 +44,35 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `pschedFactor` and `pschedLengthTime` give the time of a length at a rate of tbf. The kernel multiplies by a factor of 32 bits. Thus a time can be 1 ns short.
   - `tbfBuckets` gives the depths of the buckets of tbf. `tbfSchedule` gives the time that each packet leaves tbf, or its drop. The drop is at the size of the burst or at the bytes of the limit.
   - `fifoDefaultLimit` gives the limit of a pfifo or a bfifo from `txqueuelen`.
+- **The transmit ring of a network card.** These functions follow the byte queue limits and the driver `igb` of Linux 7.0. The units are the units of the egress queue.
+  - `ringSchedule` gives the time that each packet leaves a pfifo, starts and ends on the wire, and leaves the ring. It also gives each completion with its byte limit. At 1 Gbit/s, 40 full frames wait in the pfifo with the byte queue limits. With no limits, all 40 enter the ring at once.
+  - `dqlStart`, `dqlQueued`, `dqlFree` and `dqlCompleted` are the byte queue limits as a state machine. The limit starts at 0. It grows when the card has no more work, and it falls after one second of slack.
+  - `ethernetWireTime` gives the time of a frame on the wire, with its checksum, preamble and gap. `IGB_RING` has the defaults of the ring of `igb`.
+- **The wire of Ethernet.** These functions follow IEEE Std 802.3. A rate is in bytes per second, and a time is in nanoseconds.
+  - `LINE_CODES` has the line codes from 10BASE-T to 100GBASE-R4: the lanes, the symbol rate, the levels and the bits of each symbol. `frameSymbols` gives the symbols of one frame on each lane.
+  - `propagationTime` gives the time of a signal on a cable, from its length and its velocity. A cable of 100 m at 0.68 of the speed of light takes 491 ns.
+  - `frameErrorChance` gives the chance that the check of a frame fails, from the bit error rate.
+  - `negotiateLink` gives the speed and the duplex of two ends on a twisted pair. An end that negotiates with an end fixed at 100 Mbit/s and full duplex gives a duplex mismatch.
+- **The path between a program and a network card.** The costs of a machine are inputs, thus the package has no default for them. A time is in nanoseconds.
+  - `pcieRate` gives the rate of a PCIe link, and `pcieTime` gives the time of a DMA transfer with its headers.
+  - `hostSend` and `hostReceive` give the steps of one frame: the copies, the DMA, the interrupt and each move between two NUMA nodes.
+  - `receiveSchedule` gives the interrupts of a train of frames, the time that each frame is done, and the drops at a full ring. The settings are `rx-usecs` and `rx-frames` of `ethtool`.
+- **One packet through the rules of a host.** These functions follow netfilter of Linux 7.0 and `nft(8)`. The rules, the routes and the packet are data.
+  - `walkHook` gives each rule that a packet meets at one hook, with its verdict. The base chains operate in the sequence of their priorities.
+  - `netfilterPath` takes the packet through the hooks of the host. NAT can change the destination, and the route then gives a different hook.
+  - `storedChanges` gives the changes that conntrack keeps from the first packet of a connection for each later packet.
+  - `chooseRoute` gives the route with the longest prefix, and then with the smallest metric.
+  - A rule can have an expression that is not in the records. When the verdict needs it, the walk stops with `uncertain`.
+- **The paths that a card or a hypervisor gives to a guest.** The times of a driver are inputs.
+  - `flowTableSchedule` gives the path of each packet with a table of flows on the card. The first packet of a flow takes the slow path. A full table takes no new flow.
+  - `failoverSpans` gives the path of the traffic while a virtual function goes away and comes back. The traffic is lost until the side that selects the path knows of the change.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.
   - `memcgSleepBounds` gives the first usage that sleeps, and the first usage at the cap. For a high of 100 MiB at HZ 1000, these usages are 1.3% and 17.7% above the high.
   - `memcgThrottle` adds the sleeps of a task that charges one batch of 64 pages at a time. It also counts the events `high` of the cgroup. Each charge above the high reclaims one time, and each charge that sleeps reclaims 17 times.
   - `oomBadness` gives the points of a task for the OOM killer of a cgroup. `oomVictim` gives the task that it takes. The OOM killer does not take a task at an `oom_score_adj` of −1000.
+- **The convergence of routes.** `routeConvergence` gives the time from a failure until the routes of the neighbors move. A link that goes down has no detection time. A router that goes silent has the time of the first timer that expires: `bgpHold`, `bfdDetector` or `ospfDead`. The terms after it are the message, the computation and the write into the kernel. `flowOutage` gives the time without service of a flow of TCP from the same interval.
 - **The search for a local port.** `portSearchSpan` gives the size that the search of a connect reads: the size of `ip_local_port_range`, rounded down to an even number. `portSearchShares` gives the share of each count of connects to one destination before `EADDRNOTAVAIL`. An even range gives its size in each round. An odd range gives its size or one less, from the exact chain of `portSearchChain`, up to 16 ports. The sources are `__inet_hash_connect` of Linux v7.0.
 - **Detection.** `detection` gives the minimum over the timers that are live in the situation of the connection. With no live timer, the failure is silent at this level. `stackedDetection` adds the timers of the machine below.
 - **Manifestations.** A manifestation tells which incoming events a failure lets through. A black hole lets nothing through. The kernel of a frozen process continues to send ACKs, which stop keepalive before it fires. A manifestation can also tell:
@@ -69,13 +92,38 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
 - **Each instance on its own.** Each instance starts in the state that its first transition leaves. Each transition must leave the state where the replay of its instance is.
 - **The document permits each transition.** The document must have a transition from that state, on that event, to that state. The state `"*"` is each state that is not final.
 - **Open names.** Each program names its own machines, states and events. `options.machine` selects the transitions of one machine in a trace of many machines.
-- **A small entry.** `@mark1russell7/automata/replay` gives only the replay, in less than 0.5 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
+- **A small entry.** `@mark1russell7/automata/replay` gives only the replay and the record of a trace, in approximately 2 kB of gzip. It does not import zod, thus a client in a browser can replay its own transitions.
 
 ```ts
 import { replay } from "@mark1russell7/automata/replay";
 
 const problems = replay(CONNECTION_MACHINE, recorded, { machine: CONNECTION_MACHINE.id });
 // for example ["c1: app.machine.connection has no transition from OPEN on open to OPEN"]
+```
+
+### The record of a trace
+
+`recordTrace(options)` makes the trace of a running client that knows nothing of its document. The recorder gets two kinds of records:
+
+- **An event.** `recorder.event(on)` records an event of the client, or a call of the application.
+- **A change.** `recorder.change(value)` records a new runtime value. The view gives the state of each value. It is the `states` of one view of `observe` in the document.
+
+`watchFields(object, fields, changed)` sends each write of the fields of an object to `changed`. Thus a test sees each change of state of a client with no change to the client.
+
+The records of one task (the synchronous run until the next microtask) give the transitions of that task:
+
+- The last change before an event goes to that event, because a client usually sets its state and then emits the event.
+- Each other change goes to the event before it. A change before the first event of a task goes to the first event.
+- A task with a change and no event gives a transition on `NO_EVENT`. The replay refuses it.
+
+```ts
+import { recordTrace, replay, watchFields } from "@mark1russell7/automata/replay";
+
+const view = ENGINEIO_CLIENT.observe!.readyState!.states;
+const recorder = recordTrace({ instance: "s1", view, start: watchFields(socket, ["readyState", "upgrading"], (value) => recorder.change(value)) });
+socket.on("open", () => recorder.event("open"));
+// later
+replay(ENGINEIO_CLIENT, recorder.transitions()); // []
 ```
 
 ## The run
@@ -145,7 +193,7 @@ An app gives `realClock` of `@mark1russell7/automata/clock` in place of the fake
 | `realClock` | `platformClock()`: its timers keep a Node process alive, as `setTimeout` does. |
 | `unrefClock(clock)` | A clock with the time of `clock`, whose timers do not keep a Node process alive. A wall clock stays a wall clock. |
 | `wallClock({ unref, speed, start })` | A `WallClock`: `now()` gives the instant of `Date.now()`, and its timers are the timers of `platformClock`. With a speed or a start, the clock is scaled. |
-| `fakeClock(start)` | A clock that moves only on `advance(ms)`. `block(ms)` moves it and starts no timer, as a blocked event loop does. `pending` counts the live timers. |
+| `fakeClock(start)` | A clock that moves only on `advance(ms)`. `block(ms)` moves it and starts no timer, as a blocked event loop does. `tick(ms)` moves it and starts each timer that comes due in one synchronous step, for a model test. `pending` counts the live timers. |
 | `fakeWallClock(start, monotonic?)` | A fake `WallClock`. `set(instant)` steps its instant forward or back, and no timer moves. With a `fakeClock` as `monotonic`, the two clocks share one queue of timers. |
 | `frameClock(wall, monotonic, { driftLimit })` | A `FrameClock`: a wall clock in frames. In a frame, the time does not go back. `step()` gives the step of the wall clock since `mark()`. |
 | `delay(clock, ms, signal?)` | A promise that resolves after `ms` on a `Clock` or a `WallClock`. An abort of the signal stops the timer and rejects with the reason of the signal. |
@@ -200,6 +248,7 @@ The entry also gives civil time: the time on the wall of a time zone at an insta
 | `localTime(instant, zone)` | It gives the year, the month, the day, the hour, the minute, the second, the day of the week and the offset of the zone, or `undefined` for a bad zone. |
 | `instantsOf(wall, zone)` | The inverse of `localTime`: the instants at which the clock of the zone shows the wall-clock time `wall`, in order. A gap gives none, and an hour that occurs two times gives two. The caller chooses the rule for these two cases. |
 | `firstInstantOf(wall, zone)` | It gives the first instant at which the clock of the zone shows `wall` or a later time. A time in a gap gives the end of the gap, and an hour that occurs two times gives its first instant. |
+| `dayText(at, { zone, year, weekday, clock, date, locale })` | It gives the text of the day of the instant on the clock of the zone: `Dec 3`. The options add the year, the day of the week and the time: `Thu, Dec 3, 2026, 2:05 PM`. With `clock: true` and `date: false`, the text is only the time: `2:05 PM`. The en-US text comes from fixed names, so each host gives the same text. The option `locale` gives the text in another language from `Intl.DateTimeFormat`: `Do., 3. Dez., 20:05`. |
 | `monthOf(at, zone)` | It gives the calendar month of the instant on the clock of the zone, as `{ start, end }`. The start is the first instant of the 1st at 00:00, or the end of a gap at 00:00. The end is the start of the next month. |
 | `offsetChanges(from, to, zone)` | It gives the instants in `(from, to]` at which the offset of the zone changes, exact to the millisecond. |
 | `TimeWindow` | A window as data: `{ zone, start, end, days? }`. The start and the end are local times `HH:MM`. |
@@ -231,6 +280,117 @@ const night = { zone: "Europe/Berlin", start: "22:00", end: "07:00" };
 inWindow(Date.now(), night); // true from 22:00 to 06:59 in Berlin, in summer time and in winter time
 const next = nextBoundary(Date.now(), night); // { at, opens }: the next change of the window
 if (next !== undefined) realClock.after(next.at - Date.now(), () => console.log(next.opens ? "quiet" : "loud"));
+```
+
+### Calendar dates and recurrence rules
+
+A calendar date is a text `YYYY-MM-DD` with no time and no zone, for example a due date. The arithmetic counts whole days from 1970-01-01. Thus a change of the clock has no effect on it.
+
+| Name | What it does |
+| --- | --- |
+| `CivilDate` | A calendar date `YYYY-MM-DD`, from `0001-01-01` to `9999-12-31`. |
+| `dayNumber(date)`, `dateOfDay(day)` | The count of days from 1970-01-01, and its inverse. A text that is not a real date gives `undefined`. |
+| `addDays(date, days)`, `daysBetween(from, to)` | They add whole days to a date, and give the days from one date to another. |
+| `addMonths(date, months)` | It adds whole months. A day past the end of the new month goes to its last day: `2027-01-31` plus 1 month is `2027-02-28`. |
+| `weekdayOfDate(date)` | The day of the week, from 0 (Sunday) to 6. |
+| `dateOf(instant, zone)` | The calendar date of an instant on the clock of a zone. |
+| `utcText(instant, form)` | The UTC text of an instant: RFC 3339 to the second (the default) or to the millisecond, or the date of a mail header (RFC 5322). |
+| `wallText(instant, zone, precision)` | The text of an instant on the clock of a zone: `2026-12-03 10:04:05`. The precision is `minute`, `second` (the default) or `ms`. |
+| `wallInstant(text, zone)` | The instant of such a text, also with a `T`. It is the inverse of `wallText`, with the rule of `firstInstantOf` for a gap and for a time that occurs two times. |
+| `instantNanos(text)` | The instant of an RFC 3339 text, in nanoseconds from 1970 as a `bigint`. Two instants in different offsets compare exactly. |
+| `instantText(nanos, offsetMinutes)` | The RFC 3339 text of an instant in nanoseconds, on the clock of an offset in minutes. It is the inverse of `instantNanos`. |
+| `Recurrence` | A rule as data: `{ start, every, unit, until?, count? }`, with the unit `day`, `week`, `month` or `year`. |
+| `occurrence(rule, n)` | The date of occurrence `n`, from 0. Each date comes from `start`, thus a monthly rule from the 31st comes back to the 31st. |
+| `nextOccurrence(rule, date)` | The first date of the rule on or after the date. |
+| `occurrencesBetween(rule, from, to, limit?)` | The dates of the rule from `from` to `to`, with the two ends. |
+| `recurrenceProblems(rule)` | The problems of a rule. A bad rule gives no date. |
+
+A bad date, count or rule gives `undefined` or no date. No function throws.
+
+```ts
+import { addDays, dateOf, nextOccurrence } from "@mark1russell7/automata/clock";
+
+const today = dateOf(Date.now(), "America/New_York") ?? "2026-12-01";
+const check = { start: "2026-12-01", every: 6, unit: "month" } as const; // a check two times each year
+nextOccurrence(check, today); // "2026-12-01", then "2027-06-01" after that day
+addDays("2026-12-01", 15); // "2026-12-16"
+```
+
+### Schedules and opening hours
+
+A schedule is the opening hours of a shop, as data: `{ zone, rules }`. Each rule selects dates, and gives the open spans of local time on each date that it selects.
+
+| Name | What it does |
+| --- | --- |
+| `ScheduleRule` | A rule: `{ dates?, days?, holidays?, during?, times?, off?, add?, comment? }`. With no `times` and no `off`, it opens the full day. |
+| `inSchedule(instant, schedule, calendars?)` | It tells if the schedule is open at the instant. |
+| `nextScheduleBoundary(instant, schedule, calendars?, days?)` | It gives the next instant at which the schedule opens or closes, as `{ at, opens }`. It looks 366 days ahead when `days` is absent. |
+| `scheduleSpans(from, to, schedule, calendars?)` | It gives the open spans from `from` to `to`, as `{ from, to }` instants, with no overlap. |
+| `scheduleProblems(schedule)` | It gives the problems of a schedule. A bad schedule makes each function give `undefined`. |
+
+These rules apply to a schedule:
+
+- A rule selects a date when each selector that it has selects the date. `dates` are ranges of `MM-DD` for each year, or of `YYYY-MM-DD`.
+- The date is in `days` or in a calendar of `holidays`. `during` names calendars, and the date is in one of them.
+- A calendar is a list of dates that the caller gives, for example `{ PH: ["2026-12-25"] }` for the public holidays.
+- The rules apply in order. A rule replaces the spans of the earlier rules on its dates. A rule with `add` adds to them.
+- `off` closes the spans of the rule, or the full date when the rule has no `times`.
+- An end at or before the start is on the next day. That part stays open, also when a rule changes the next day.
+- The spans follow the time on the wall when the clock changes, as a `TimeWindow` does.
+
+The entry `@mark1russell7/automata/opening-hours` gives `parseOpeningHours(text, zone)`. It reads the `opening_hours` text of OpenStreetMap into a schedule. It does not throw. It skips each rule that it cannot read, and gives a problem for each one. It reads days, dates, months, `PH`, `SH`, spans across midnight, `24/7`, `off` and comments. It skips a fallback rule after `||`, an open end `18:00+`, `Mo[1]`, week numbers and `sunrise`.
+
+```ts
+import { nextScheduleBoundary } from "@mark1russell7/automata/clock";
+import { parseOpeningHours } from "@mark1russell7/automata/opening-hours";
+
+const { schedule, problems } = parseOpeningHours("Mo-Fr 09:00-18:00; PH off", "Europe/Berlin");
+const holidays = { PH: ["2026-12-25"] };
+nextScheduleBoundary(Date.parse("2026-12-24T17:00:00Z"), schedule, holidays); // opens on Monday 2026-12-28 at 08:00Z
+```
+
+### Cron schedules
+
+The entry `@mark1russell7/automata/cron` reads a cron expression, and gives the fire times of its schedule. It imports only the clock entry. No function throws.
+
+| Name | What it does |
+| --- | --- |
+| `parseCron(text)` | It reads an expression of 5 fields, or a macro. It gives `{ ok: true, cron }`, or `{ ok: false, why, at }` with the reason and the index of the bad part. |
+| `Cron` | A schedule as data: the lists `minutes`, `hours`, `days`, `months` and `weekdays`, and `stars`, the fields that start with `*`. |
+| `nextFire(cron, after, { zone }?)` | It gives the first fire time after the instant, in milliseconds from 1970. A schedule with no date gives `undefined`. |
+| `fireTimes(cron, from, until, { zone, limit }?)` | It gives the fire times from `from` to `until`, without `until`. It gives at most `limit` instants, 1,000 by default. |
+
+These rules apply to an expression:
+
+- An expression has 5 fields, as in POSIX and Vixie cron. They are the minute, the hour, the day of the month, the month and the day of the week.
+- A field is `*`, a value, a range `a-b`, or a list of them with `,`. A step `/n` goes after `*` or after a range.
+- A month is `1` to `12` or `JAN` to `DEC`. A day of the week is `0` to `7` or `SUN` to `SAT`. `0` and `7` are Sunday.
+- The macros are `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight` and `@hourly`.
+- The parser refuses a field of seconds or of years, and the Quartz forms `?`, `L`, `W` and `#`.
+
+These rules apply to the fire times:
+
+- The day follows the rule of Vixie cron. With no star in the two day fields, a day in one of them is sufficient.
+- Thus `0 0 1,15 * 5` fires on the 1st, on the 15th and on each Friday.
+- With a star in one of the two day fields, the day must be in the two. A star with a step, for example `*/2`, is also a star.
+- Without `zone`, the fields are in UTC. With an IANA zone, they are the time on the wall of that zone.
+- A schedule with a star in its minute field or its hour field follows the wall clock. It does not fire at a time that the clock skips.
+- Such a schedule fires two times at a time that the clock shows two times.
+- Each other schedule has fixed times. A time that the clock skips fires at the end of the gap, one time for the gap.
+- A fixed time that the clock shows two times fires only the first time.
+- The search steps from month to day to hour to minute. A schedule with no date, for example `0 0 31 2 *`, gives `undefined`.
+
+```ts
+import { fireTimes, nextFire, parseCron } from "@mark1russell7/automata/cron";
+
+const parsed = parseCron("30 9 * * MON-FRI");
+if (parsed.ok) {
+  // 15:00Z is 10:00 on a Friday in New York: the next fire time is Monday 2026-12-07 at 14:30Z
+  nextFire(parsed.cron, Date.parse("2026-12-04T15:00:00Z"), { zone: "America/New_York" });
+  // In UTC: 09:30Z on 2026-12-07 and on 2026-12-08
+  fireTimes(parsed.cron, Date.parse("2026-12-07T00:00:00Z"), Date.parse("2026-12-09T00:00:00Z"));
+}
+parseCron("0 0 L * *"); // { ok: false, why: 'The day of the month field has "L". The Quartz forms ...', at: 4 }
 ```
 
 ## The availability of copies
@@ -283,6 +443,8 @@ The root entry has the machine types, the consistency checks and the algebra. It
 | `@mark1russell7/automata` | The machine types, the consistency checks, the algebra, `replay` and `runMachine` | No |
 | `@mark1russell7/automata/availability` | The chance that copies with shared causes of failure send in time | No |
 | `@mark1russell7/automata/clock` | The clock of a runtime, a fake clock for tests, and civil time | No |
+| `@mark1russell7/automata/cron` | The parser of a cron expression, and the fire times of its schedule | No |
+| `@mark1russell7/automata/opening-hours` | The parser of the `opening_hours` text of OpenStreetMap | No |
 | `@mark1russell7/automata/replay` | The replay of a trace against a machine document | No |
 | `@mark1russell7/automata/run` | The run of a live instance of a machine document | No |
 | `@mark1russell7/automata/schema` | `machineSchema`, the schema of a machine document | Yes |

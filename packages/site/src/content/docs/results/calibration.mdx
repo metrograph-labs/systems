@@ -4,23 +4,29 @@ description: Stage 0. The noise of the harness itself, and how many environments
 ---
 
 import Calibration from "../../../components/Calibration.tsx";
+import { Day, Kernel, Origin, Outcome, Read } from "../../../components/Figures.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
+import { STAGE_0 } from "../../../lib/stage0.ts";
 
 <Summary of="calibration" />
+
+These are the results of the stage 0 cells, from <Day of="calibration" />. They operated on <Origin of="calibration" />. The kernel is <Kernel of="calibration" />.
 
 The harness must know its own noise before it can tell a finding from noise. Stage 0 measures that noise with two reference cells. Each cell has 30 runs at 1, 4 and 8 environments at the same time, and each environment has its own prober.
 
 - **A reset on the next send.** The target answers the next segment of the client with a reset. No timer is in the path. Thus the time from the send to the error is the noise of the pipeline.
 - **A scaled keepalive.** This cell is the same as Q1. Its spread at each level tells if more environments change the timing of a timer.
 
-<Calibration client:visible />
+<p><Outcome of="calibration" law="the catalog" /></p>
+
+<Calibration client:visible study={STAGE_0} />
 
 ## What the calibration sets
 
-- **δ_abs is 4 ms.** δ_abs is the 99.9th percentile of the latency of a reset, at the concurrency cap or less. Its minimum is one jiffy, which is 4 ms at HZ 250. Each reset was shorter than that minimum.
-- **The concurrency cap is 4.** In an earlier run at 8 environments, one reset waited 18.6 ms for the scheduler. Up to 4 environments, each reset took less than 2 ms.
-- **More environments do not change the spread of keepalive.** At 1, 4 and 8 environments, the runs stay in the same band.
+- **δ_abs is <Read of="calibration" at="floor/delta" />.** δ_abs is the 99.9th percentile of the latency of a reset, at the concurrency cap or less. Its minimum is one jiffy, which is <Read of="calibration" at="floor/jiffy" /> at this HZ. The slowest reset at the cap or less took <Read of="calibration" at="floor/worst" />, and the slowest at all levels took <Read of="calibration" cell={["reset on the next send ×1", "reset on the next send ×4", "reset on the next send ×8"]} stat="max" />.
+- **The concurrency cap is 4.** In an earlier run on the lab machine, one reset at 8 environments waited 18.6 ms for the scheduler. In that earlier run, each reset up to 4 environments took less than 2 ms.
+- **More environments do not change the spread of keepalive.** At 1, 4 and 8 environments, the runs took <Read of="calibration" cell={["scaled keepalive ×1", "scaled keepalive ×4", "scaled keepalive ×8"]} stat="min" /> to <Read of="calibration" cell={["scaled keepalive ×1", "scaled keepalive ×4", "scaled keepalive ×8"]} stat="max" />. The prediction is <Read of="calibration" cell="scaled keepalive ×1" stat="law-low" /> to <Read of="calibration" cell="scaled keepalive ×1" stat="law-high" /> at each level.
 
 The rule for the cap reads the 99th percentile of 30 runs, which is the worst run. Thus one slow wake can set the cap to 1. A better rule, with more runs for each level or a lower percentile, is an open question.
 
-Stage 0 occurs again after each change to the harness, the kernel or Docker.
+A round of the [refresh](../refresh/) does stage 0 again each 28 days, on the runner image of that day. Stage 0 also occurs again after each change to the harness, the kernel or Docker.

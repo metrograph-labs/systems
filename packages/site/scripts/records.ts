@@ -61,6 +61,22 @@ export const readFolders = <R extends { readonly cell: { readonly name: string }
   return found;
 };
 
+/**
+ * This function gives the earlier cell that a cell of a later folder replaces, as its name and its entry, or undefined.
+ * A cell replaces the cell of the same name. It replaces a cell of the same id only when the catalog no longer has the
+ * name of that cell: this is a re-run under a new name. The cells of each mode of kube-proxy share an id, and two
+ * cells of T18 share an id. Thus the cells of a full run on many shards stay, each with its own name.
+ */
+export const replacedBy = <E extends { readonly record: { readonly cell: { readonly id: string; readonly name: string } } }>(
+  found: ReadonlyMap<string, E>,
+  cell: { readonly id: string; readonly name: string },
+  known: (name: string) => boolean,
+): [string, E] | undefined => {
+  const same = found.get(cell.name);
+  if (same !== undefined) return [cell.name, same];
+  return [...found].find(([name, each]) => each.record.cell.id === cell.id && !known(name));
+};
+
 /** This function gives the one value that each folder gives, or it stops. */
 export const only = (what: string, values: readonly string[]): string => {
   const set = [...new Set(values)];

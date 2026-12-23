@@ -1,0 +1,129 @@
+{
+  "format": "rigor-rig-records/1",
+  "rigs": [
+    {
+      "id": "systems.harness", "title": "The labs of harness on one kernel (E1)", "path": "packages/harness", "runs": ["ci:cells.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["container"], "fault": ["blackhole", "partition", "mtu", "loss", "duplicate", "reorder", "corrupt", "delay", "stall"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["reset", "stall", "cut", "delay", "loss"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["stall", "cut", "split-frame"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["freeze"], "layer": ["process"], "load": ["idle", "constant"] },
+        { "env": ["container"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.harness-operations", "title": "The planned operations of harness on one kernel (E1): a planned failover, a step-down, a drain, a command to a proxy, and an ICMP unreachable", "path": "packages/harness", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells operate on a dispatch. The gate of a pull request does not start them.",
+      "cells": [
+        { "env": ["container"], "fault": ["unreachable"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["proxy-event"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["failover", "step-down", "drain"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"], "layer": ["disk"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": true, "note": "The gate of a pull request runs one short cell of each fault (kind-gate.ts of the cells package). A dispatch with only=. runs each cell.",
+      "cells": [
+        { "env": ["kind"], "fault": ["node-loss", "kill", "freeze", "cpu"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["blackhole", "delay"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["stall", "dns"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["cert-bad"], "layer": ["TLS"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.kind-operations", "title": "The planned operations of kind (E2): a stop and a drain of pods, a policy that refuses, a gap in the calls, and a service that answers with errors", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": false, "note": "The cells operate on a dispatch with only. The gate of a pull request (kind-gate.ts of the cells package) does not start them.",
+      "cells": [
+        { "env": ["kind"], "fault": ["stop", "drain"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["deny"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["call-gap", "error-reply"], "layer": ["L7"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells of SYS-77 operate on a dispatch. The gate of the order of the timers is the fabric tier.",
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.fabric-tier", "title": "The fabric tier of harness: a silent spine under the BGP hold timer and under BFD (SYS-154)", "path": "packages/harness/src/fabric-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole", "stall", "route-flap"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.lan", "title": "A switched site with VLANs: a host off the network and a cut cable", "path": "packages/harness/src/lan.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.path-tier", "title": "One failed path of an equal-cost set, and the share of the flows that it stops", "path": "packages/harness/src/path-tier.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["blackhole"], "layer": ["L3"], "load": ["constant"] }
+      ]
+    },
+    {
+      "id": "systems.sites", "title": "Three sites with a real delay: the writes of four stores when a route fails or moves (SYS-80)", "path": "packages/harness/src/sites-lab.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["constant"] }
+      ]
+    },
+    {
+      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. A router of FRRouting has a session with each node of a kind cluster. The workflow is in notes/workflow-bgp.patch, thus no run did a case yet.",
+      "cells": [
+        { "env": ["fabric"], "fault": ["route-flap"], "layer": ["L3"], "load": ["constant"] }
+      ]
+    },
+    {
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155), and the parts of a host: a virtual function, a store that stops and a failover (S4)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error", "disk-slow"], "layer": ["disk"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync, a step of the clock, a store that stops and the loss of a host. These faults are not in a gate at this time.",
+      "cells": [
+        { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.k3s", "title": "The k3s rung of harness: a power-off of a k3s agent in a guest of QEMU (SYS-85)", "path": "packages/harness/src/k3s-tier.ts", "runs": ["ci:k3s.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.vendor", "title": "Vendor routers in vrnetlab (SYS-90)", "state": "planned", "gated": true,
+      "cells": [
+        { "env": ["vendor"], "fault": ["route-flap"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.hardware", "title": "Real hardware and cloud zones (S4, HW-1)", "state": "planned", "gated": true, "note": "It waits on a decision about hardware.",
+      "cells": [
+        { "env": ["hardware"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["hardware"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.process", "title": "Real child processes on Linux and Windows", "path": ".github/workflows/process.yml", "runs": ["ci:process.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["process"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/automata", "runs": ["local", "ci:ci.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
+      ]
+    }
+  ]
+}

@@ -281,6 +281,17 @@ These cells start Q18 of S3 (`src/retries.ts`, SYS-67). The question: how many t
 - **The delays.** `T14.count.2` and `T14.count.3` are one chain at two delays, 500 ms and 1 ms. The second chain shows that the delays do not enter the count, thus the other cells use 1 ms.
 - **The late lines.** The lines of the target come on their own stream. Thus a run with counts waits for them after the end of its client, up to 5 s. A pause catches a line above a count.
 
+## The cells of the metastable failure
+
+These cells (`src/mongo/metastable.ts`, SYS-70) ask if a system stays down after its trigger stops. The system is one MongoDB server with a quota of 0.5 CPUs. Its clients try again after a time limit of 3 s.
+
+- **The load.** The client `mongodb-load` sends each request at its planned time. Each request is a scan that finds nothing, thus its cost is CPU time.
+- **The capacity.** Before the schedule, the client scales the scan until the server gives 5 scans each second. Thus the speed of the runner does not enter the law.
+- **The trigger.** From 60 s to 90 s, the load is 3 times the capacity.
+- **The law.** The failure holds itself if and only if the arrivals multiplied by the tries are more than the capacity. `model` is a server that divides its capacity between the tries, and it puts the border at the same place.
+- **The cells.** `MS.loop` is over the border and stays down. `MS.below` has a lower load, `MS.once` has one try, and `MS.quiet` has no trigger. Each of the three serves.
+- **The verdict.** A prediction gives windows of the schedule (`load.windows`). Each window has a limit on the share of the failed requests, and each run must keep it.
+
 ## The watch cells of etcd
 
 These cells answer one question of S3 (`src/etcd-watch.ts`, SYS-74): what does a watcher see after a stall or a compaction? The law: a stall alone loses nothing, and a compaction alone loses nothing. A watcher fails if it falls out of the synced group and a compaction then passes it.
@@ -304,6 +315,17 @@ The cells `EL.1` to `EL.11` (SYS-73) ask when a lock holder loses its etcd lease
 - **The queue.** A waiter that loses its lease gets the session error at the release, and no lock (`EL.11`). This is the fix of the bug in the Jepsen analysis of etcd 3.4.3.
 - **The verdict.** The store has no other writer, thus each cell counts exact revisions from the head at its start. A time is a boolean field of its line, and the raw times stay in the line.
 - **The runs.** The target stays up between the runs of an environment. Each scenario stops its clients and revokes each lease before its last line.
+
+## The read cells of etcd
+
+The cells `LR.1` to `LR.4` (SYS-75) ask if a read through a member cut from the other members gives a stale value. A checker of linearizability judges the history of each run.
+
+- **The cluster.** Three members of etcd v3.6.15 at its defaults, each the etcd image of the harness in its own network namespace (`Cell.etcd`).
+- **The client.** `clients/etcd-kv` is a program in Go on clientv3. Six workers talk to the three members, two to each one. Each worker puts a unique value or gets one of eight keys, each 20 ms. Each operation has a deadline of 1 s.
+- **The checker.** `checkers/linearizability` is a program in Go over Porcupine v1.3.1, with a register for each key. It reads the history as JSON lines and prints one verdict line. A failed operation has no effect, and an unknown put can take effect at each time after its call.
+- **The cut.** A partition cuts one member from the other members for 10 s, and its clients stay connected to it. `LR.1` and `LR.3` cut a follower, and `LR.2` and `LR.4` cut the leader.
+- **The law.** A linearizable get needs a quorum of heartbeat acks, thus each get through the cut member fails (`LR.1`, `LR.2`: `Ok`). A serializable get reads the local store of the member, and the other members accept puts. Thus a get after a put reads the old value (`LR.3`, `LR.4`: `Illegal`). Each term cites etcd v3.6.15 or Raft v3.6.0 by file and line, in the comment of `src/etcd-reads.ts`.
+- **The verdict.** Each run gives one verdict. A run with no operation of the cut member in the cut is void, and so is a run whose check reaches its timeout.
 
 ## The WS catalog
 
@@ -412,7 +434,7 @@ The CI dispatches 39070231927 and 39073727730 did each cell of WS and WST 11 tim
 
 The Socket.IO catalog has the client and the server of Socket.IO 4.8.4 on a direct pair, with the WebSocket transport only (`src/socketio.ts`, SYS-87). The names of its cells start with `SIO`, thus the nightly selection of the WS catalog does not take them.
 
-- **The subject.** The image of `targets/socketio` holds the two programs. One lockfile pins socket.io 4.8.4, socket.io-client 4.8.4, engine.io-client 6.6.7, engine.io 6.6.11 and ws 8.21.3. The lines of the programs are the lines of the procedures subject, thus the judge of the harness reads both.
+- **The subject.** The image of `targets/socketio` holds the two programs. One lockfile pins socket.io 4.8.4, socket.io-client 4.8.4, engine.io-client 6.6.7, engine.io 6.6.13 and ws 8.23.0. The lines of the programs are the lines of the procedures subject, thus the judge of the harness reads both.
 - **The documents** (`SOCKETIO_CLIENT` and `SOCKETIO_SERVER` of `@mark1russell7/machines`) cite the files of each tarball at its version.
 - **The heartbeat.** The server writes a ping each `pingInterval`, and it gives `pingInterval` and `pingTimeout` to the client in its handshake. Thus the settings of the server set the timers of both sides:
   - The client waits `pingInterval + pingTimeout` for each ping, from the last ping that it read. At the end of that wait, close() of ws writes a close frame.
@@ -438,7 +460,7 @@ The CAL catalog (`src/calibration.ts`) measures the own time of each proxy: HAPr
 
 ## The environments of stage 0
 
-Stage 0 measures δ_abs in each environment: the latency of the pipeline on a path that has no timer. `src/environments.ts` holds each runner image that it calibrated, by `$ImageOS $ImageVersion`.
+Stage 0 measures δ_abs in each environment: the latency of the pipeline on a path that has no timer. `src/stage0.ts` holds its cells: a reset on the next send, and the scaled keepalive of T01. Each one operates at 1, 4 and 8 environments at the same time. Round 0 of the refresh operates them each 28 days. `src/environments.ts` holds each runner image that it calibrated, by `$ImageOS $ImageVersion`.
 
 - The runner gives each cell the δ_abs of its image (`Cell.noise`), when the cell gives none. A band and the rule of a late timer read it.
 - The pairing of a program line with its kernel record reads the window of its run (SYS-25). That window is δ_abs, or the jitter bound that the run measured when it is longer. Each line of `summary.ndjson` gives that bound and window as `pairing`: `noise`, `bound`, `delta`, and `widened`, the count of runs with a longer window.
@@ -447,7 +469,7 @@ Stage 0 measures δ_abs in each environment: the latency of the pipeline on a pa
 
 ## The MongoDB catalogs
 
-The MongoDB catalogs (`src/mongo/`) put the Node driver `mongodb` 7.7.0 on Node 24.21.0 against replica sets of mongod 9.0.4 (`mongo:9.0.4`, pinned by digest). T01 and T03 use a set of one member, because the monitor of the driver needs a set. T11 uses a set of three members. Each cell has the identifier of the cell of the plan that it stands for.
+The MongoDB catalogs (`src/mongo/`) put the Node driver `mongodb` 7.9.0 on Node 24.21.0 against replica sets of mongod 9.0.4 (`mongo:9.0.4`, pinned by digest). T01 and T03 use a set of one member, because the monitor of the driver needs a set. T11 uses a set of three members. Each cell has the identifier of the cell of the plan that it stands for.
 
 The machine documents of `@mark1russell7/machines` come from the source at the pinned versions, and each fact names its file and line:
 

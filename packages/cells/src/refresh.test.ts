@@ -1,15 +1,24 @@
 import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { repositoryOfRemote, scheduleMinute } from "@mark1russell7/conventions";
 import { describe, expect, it } from "vitest";
 import { catalogs, SCHEDULED_CELLS, selectedOf } from "./all.ts";
+import { OWN_REFRESHES } from "./own-refresh.ts";
 import { REFRESH_CELLS, REFRESH_CRON, REFRESH_EPOCH, REFRESH_SHARDS, REFRESHES, ROUNDS, refreshOf, roundAt, UNSCHEDULED } from "./refresh.ts";
 
 const workflow = readFileSync(new URL("../../../.github/workflows/cells.yml", import.meta.url), "utf8");
 
-/** The seconds of each cell in the original runs of the studies (refresh-cost.json names the runs). */
+/**
+ * The seconds of each cell in the original runs of the studies (refresh-cost.json names the runs). The planned seconds are
+ * the estimate of a cell that no round has operated.
+ */
 const cost = JSON.parse(readFileSync(new URL("./refresh-cost.json", import.meta.url), "utf8")) as {
   readonly runs: readonly number[];
   readonly seconds: Readonly<Record<string, number>>;
+  readonly planned: { readonly rule: string; readonly seconds: Readonly<Record<string, number>> };
 };
+const costOf = (name: string): number | undefined => cost.seconds[name] ?? cost.planned.seconds[name];
 
 /** A job of the workflow Cells stops after 340 minutes. A shard keeps 40 minutes for its setup and its images. */
 const SHARD_BUDGET = 300 * 60;
@@ -39,6 +48,18 @@ describe("the studies of the refresh", () => {
     }
     const pages = [...REFRESHES, ...UNSCHEDULED].map((each) => each.page);
     expect(new Set(pages).size).toBe(pages.length);
+    // a page that shows the copy of another study has no study of its own, thus one copy gives its age
+    const also = REFRESHES.flatMap((each) => each.also ?? []);
+    expect(new Set(also).size).toBe(also.length);
+    expect(also.filter((page) => pages.includes(page))).toEqual([]);
+  });
+
+  it("take planned seconds only for a cell of a study with no measured seconds", () => {
+    const cells = new Set(REFRESHES.flatMap((each) => each.cells.map((cell) => cell.name)));
+    for (const name of Object.keys(cost.planned.seconds)) {
+      expect(cells.has(name), name).toBe(true);
+      expect(cost.seconds[name], name).toBeUndefined();
+    }
   });
 
   it("give each round a selection of exactly the cells of its studies", () => {
@@ -56,10 +77,10 @@ describe("the studies of the refresh", () => {
       // a cell with no measure gets the mean of the measured cells of its study
       const secondsOf = new Map<string, number>();
       for (const study of studies) {
-        const measured = study.cells.flatMap((cell) => (cost.seconds[cell.name] === undefined ? [] : [cost.seconds[cell.name]!]));
+        const measured = study.cells.flatMap((cell) => costOf(cell.name) ?? []);
         expect(measured.length / study.cells.length, `${study.page}: the share of its cells with a measure`).toBeGreaterThanOrEqual(0.9);
         const mean = measured.reduce((sum, each) => sum + each, 0) / measured.length;
-        for (const cell of study.cells) secondsOf.set(cell.name, cost.seconds[cell.name] ?? mean);
+        for (const cell of study.cells) secondsOf.set(cell.name, costOf(cell.name) ?? mean);
       }
       for (let shard = 0; shard < REFRESH_SHARDS; shard += 1) {
         const seconds = selectedOf(catalogs(), refreshOf(round), shard, REFRESH_SHARDS).reduce((sum, cell) => sum + secondsOf.get(cell.name)!, 0);
@@ -88,9 +109,27 @@ describe("the round of a day", () => {
 });
 
 describe("the workflow Cells", () => {
+  // The rule runner-budget of conventions gives the minute of each schedule from the repository and the file (scheduleMinute).
+  const root = new URL("../../../", import.meta.url);
+  const remote = spawnSync("git", ["-C", fileURLToPath(root), "remote", "get-url", "origin"], { encoding: "utf8" }).stdout.trim();
+  const repository = process.env["GITHUB_REPOSITORY"] ?? repositoryOfRemote(remote);
+  const minute = repository === undefined ? undefined : scheduleMinute(repository, ".github/workflows/cells.yml");
+  /** The cron of the plan, at the minute of the rule. */
+  const onMinute = (cron: string): string => [String(minute), ...cron.split(" ").slice(1)].join(" ");
+  const crons = [...workflow.matchAll(/- cron: "([^"]+)"/g)].map((m) => m[1]!);
+
+  it("has each schedule at the minute of the rule runner-budget, and a case of the plan for each schedule", () => {
+    expect(minute).toBeDefined();
+    expect(crons.length).toBeGreaterThan(0);
+    for (const cron of crons) {
+      expect(cron.split(" ")[0]).toBe(String(minute));
+      expect(workflow).toContain(`"${cron}")`);
+    }
+  });
+
   it("has the schedule, the first day, the shards and the count of the rounds of the plan", () => {
-    expect(workflow).toContain(`- cron: "${REFRESH_CRON}"`);
-    expect(workflow).toContain(`"${REFRESH_CRON}")`);
+    expect(workflow).toContain(`- cron: "${onMinute(REFRESH_CRON)}"`);
+    expect(workflow).toContain(`"${onMinute(REFRESH_CRON)}")`);
     expect(workflow).toContain(`REFRESH_EPOCH: ${REFRESH_EPOCH}`);
     expect(workflow).toContain(`REFRESH_SHARDS: ${REFRESH_SHARDS}`);
     expect(workflow).toContain(`SELECTION="refresh-$(( days / 7 % ${ROUNDS} ))"`);
@@ -99,13 +138,19 @@ describe("the workflow Cells", () => {
 
   it("refuses in its plan each selection that is not a scheduled selection", () => {
     const names = Object.keys(SCHEDULED_CELLS).filter((name) => !name.startsWith("refresh-"));
-    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]) ;;`);
+    const waits = new Set(UNSCHEDULED.map((each) => each.page));
+    const own = OWN_REFRESHES.filter((each) => each.workflow === "cells.yml" && !waits.has(each.page)).map((each) => each.selection);
+    expect(workflow).toContain(`''|${names.join("|")}|refresh-[0-${ROUNDS - 1}]${own.map((name) => `|${name}`).join("")}) ;;`);
   });
 
   it("checks a dispatch of the selection night or drills as it checks the schedule of that selection", () => {
     // a dispatch of a scheduled selection is that schedule by hand: a green run with no check proves nothing
-    expect(workflow).toContain("|| ((inputs.only == '^WS' || inputs.selection == 'night') && inputs.shards == '4') }}");
-    expect(workflow).toContain("|| ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1') }}");
+    expect(workflow).toContain(`"${onMinute("0 3 * * *")}") ONLY='.'; SHARDS=4; SELECTION=night ;;`);
+    expect(workflow).toContain(`- cron: "${onMinute("0 9 * * 0")}"`);
+    expect(workflow.split(`github.event.schedule == '${onMinute("0 9 * * 0")}'`).length - 1).toBe(2);
+    expect(workflow).toContain("if: ${{ needs.plan.outputs.selection == 'night' }}");
+    expect(workflow).toContain('--cells night --shard "$SHARD/$SHARDS"');
+    expect(workflow).toContain("|| ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1')) }}");
   });
 
   it("names the runs of the measured seconds", () => {

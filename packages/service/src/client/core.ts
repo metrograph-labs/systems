@@ -15,6 +15,7 @@ import type { Check, Dependency, Gate, ServiceDescription, Step } from "../descr
 import type { Recorder } from "../events.ts";
 import type { Outcome } from "../latch.ts";
 import type { DependencyHandle } from "../lifecycle.ts";
+import type { NextRound, ParkEnd } from "../loop.ts";
 import type { Operation } from "../operation.ts";
 import { mayReissue } from "../operation.ts";
 import type { CheckFn } from "../poller.ts";
@@ -415,9 +416,12 @@ export const retryBackoff = (knobs: RetryKnobs): Backoff => ({
 export interface RetrySchedule {
   /** This count is the number of tries since the last reset. */
   readonly tries: number;
-  /** This method counts one more try, and starts `due` after the delay of that try. It stops a try that waits. */
-  schedule(due: () => void): void;
-  /** This method stops the try that waits. The close uses it. */
+  /**
+   * This method counts one more try, and starts `due` after the delay of that try. It stops a try that waits. The answer
+   * moves only this try, as the `next` of a failed round of `loop()` does: a diagnosis starts it, holds it or parks it.
+   */
+  schedule(due: () => void): NextRound;
+  /** This method stops the try that waits, and ends its park. The close uses it. */
   cancel(): void;
   /** This method sets the count of tries to zero. The client uses it at each join. */
   reset(): void;
@@ -427,14 +431,68 @@ export interface RetrySchedule {
 export const retrySchedule = (clock: Clock, backoff: Backoff, random: () => number): RetrySchedule => {
   // the public retrier does the same work: the schedule only names its count `tries`
   const retry = retrierOn(clock, backoff, random);
+  let token = 0;
+  let parked: { readonly timer: Cancel; readonly ended: (by: ParkEnd) => void } | null = null;
+  const endPark = (by: ParkEnd): void => {
+    const park = parked;
+    if (park === null) return;
+    parked = null;
+    park.timer();
+    park.ended(by);
+  };
+  const cancel = (): void => {
+    retry.cancel();
+    endPark("stop");
+  };
   return {
     get tries() {
       return retry.attempts;
     },
     schedule(due) {
-      retry.schedule(due);
+      cancel();
+      // the answer of an older try moves nothing: the token tells the try that waits
+      const mine = (token += 1);
+      const run = (): void => {
+        token += 1;
+        due();
+      };
+      let at = clock.now() + (retry.schedule(run) ?? 0);
+      const pending = (): boolean => mine === token && retry.pending;
+      const move = (delay: number): boolean => {
+        if (!pending()) return false;
+        at = clock.now() + delay;
+        retry.again(run, delay);
+        return true;
+      };
+      return {
+        retry: () => move(0),
+        hold: (until) => pending() && Number.isFinite(until) && (until <= at || move(until - clock.now())),
+        park: (until, ended = () => {}) => {
+          const now = clock.now();
+          if (!pending() || !(Number.isFinite(until) && until > now)) return null;
+          retry.cancel();
+          const park = {
+            // a parked try is work of the client, thus its bound keeps the process alive, as the backoff does
+            timer: clock.after(until - now, () => {
+              endPark("bound");
+              retry.again(run);
+            }),
+            ended,
+          };
+          parked = park;
+          return {
+            until,
+            resume: (delay) => {
+              if (parked !== park) return false;
+              endPark("resume");
+              retry.again(run, delay);
+              return true;
+            },
+          };
+        },
+      };
     },
-    cancel: () => retry.cancel(),
+    cancel,
     reset: () => retry.reset(),
   };
 };
@@ -682,6 +740,15 @@ export interface ClientBounds {
   /** This time bounds a call on the connection of the application, in milliseconds. */
   readonly request: number;
 }
+
+/**
+ * This function throws when a check names a step that the platform of a client cannot do. Without it, the service has no
+ * check for that step, and no error tells it. `has` gives the steps of the platform.
+ */
+export const platformSteps = (name: string, options: CheckOptions, has: readonly ClientStep[], platform: string): void => {
+  const missing = (Object.keys(options.steps) as ClientStep[]).filter((step) => !has.includes(step));
+  if (missing.length > 0) throw new Error(`${name}: ${platform} has no check for ${missing.join(", ")} (it has ${has.join(", ")})`);
+};
 
 /** This function gives the bounds of a client that `clientProblems` examines, from its knobs. */
 export const clientBounds = (knobs: ClientKnobs): ClientBounds => ({ close: ms(knobs.close_bound), request: ms(knobs.request_timeout) });

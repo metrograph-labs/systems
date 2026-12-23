@@ -53,12 +53,13 @@ const nodeFiles: FilePort = {
       throw error;
     }
   },
-  async write(path, data) {
+  async write(path, data, options = {}) {
     await mkdir(dirname(path), { recursive: true });
     serial += 1;
     const temporary = `${path}.${process.pid}.${serial}.tmp`;
-    await writeFile(temporary, data);
     try {
+      // The mode is on the temporary file: a write with a mode does not change the mode of a file that exists.
+      await writeFile(temporary, data, options.private === true ? { mode: 0o600, flag: "wx" } : {});
       await rename(temporary, path);
     } catch (error) {
       await rm(temporary, { force: true });

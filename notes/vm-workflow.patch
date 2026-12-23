@@ -1,0 +1,195 @@
+diff --git a/.github/workflows/vm-run-test.yml b/.github/workflows/vm-run-test.yml
+index 9f2e417..6461a55 100644
+--- a/.github/workflows/vm-run-test.yml
++++ b/.github/workflows/vm-run-test.yml
+@@ -50,6 +50,21 @@ jobs:
+       # the build of the harness image in the guest takes minutes (SYS-146)
+       limit: 30
+ 
++  # The API of Proxmox VE takes one machine through its life in the guest. The folder has no lockfile, thus the guest installs nothing.
++  proxmox:
++    needs: changes
++    if: needs.changes.outputs.match == 'true'
++    permissions:
++      contents: read
++      id-token: write
++    uses: ./.github/workflows/vm-run.yml
++    with:
++      guest: proxmox
++      folder: packages/harness/vm
++      argv: '["node", "/lab/packages/harness/vm/proxmox-guest.ts"]'
++      artifact: vm-run-proxmox
++      limit: 10
++
+   # A failed job of a called workflow makes the run red. Thus this job starts the script of the step itself, with a wrong
+   # commit in the input harness. The script must stop, and its error must name the two commits.
+   wrong-commit:
+@@ -82,7 +97,7 @@ jobs:
+   vm-run-ok:
+     name: VM run OK
+     if: ${{ !cancelled() }}
+-    needs: [changes, test, wrong-commit]
++    needs: [changes, test, proxmox, wrong-commit]
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     permissions: {}
+@@ -90,4 +105,4 @@ jobs:
+       - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+         with:
+           needs: ${{ toJSON(needs) }}
+-          allow-skip: test wrong-commit
++          allow-skip: test proxmox wrong-commit
+diff --git a/.github/workflows/vm-run.yml b/.github/workflows/vm-run.yml
+index 90f7c0b..0229e13 100644
+--- a/.github/workflows/vm-run.yml
++++ b/.github/workflows/vm-run.yml
+@@ -18,7 +18,8 @@
+ #           gets no token: then the input harness gives the commit. An input that is not the claim stops the job.
+ #   kvm     A runner with no KVM ends here as void, as in vm.yml (rule 8).
+ #   kernel  The pin of packages/harness/vm/linux.json, at the HZ of the input. The cache keeps it.
+-#   root    Writes the guest's disk from packages/harness/vm/Dockerfile.
++#           The guest proxmox takes the kernel of its own disk, thus its run builds none.
++#   root    Writes the guest's disk from its Dockerfile in packages/harness/vm.
+ #   run     The guest copies the folder of the caller's checkout to /work, with no node_modules, and
+ #           installs it from its lockfile. When Docker is ready, the argv starts in /work. The argv
+ #           writes its output to /out, also in $VM_OUT. After the time limit, each process of the argv
+@@ -55,6 +56,10 @@ on:
+         description: The name of the artifact that holds /out.
+         type: string
+         default: vm-run
++      guest:
++        description: The name of a guest of GUESTS in packages/harness/src/vm.ts. proxmox operates Proxmox VE, on the kernel of its packages.
++        type: string
++        default: lab
+       harness:
+         description: The commit of the uses line, for a job with no OIDC token. The default is the commit of this workflow file.
+         type: string
+@@ -159,6 +164,7 @@ jobs:
+           FOLDER: ${{ inputs.folder || '.' }}
+           LIMIT: ${{ inputs.limit || 10 }}
+           HZ: ${{ inputs.hz || '1000' }}
++          GUEST: ${{ inputs.guest || 'lab' }}
+         run: |
+           if ! jq -e 'type == "array" and length > 0 and all(type == "string")' <<< "$ARGV" > /dev/null; then
+             echo "::error::the argv is a JSON list of strings, with one string or more"
+@@ -172,6 +178,10 @@ jobs:
+             echo "::error::the HZ is 100, 250 or 1000, not $HZ"
+             exit 1
+           fi
++          if ! [[ "$GUEST" =~ ^(lab|proxmox)$ ]]; then
++            echo "::error::the guest is lab or proxmox, not $GUEST"
++            exit 1
++          fi
+           # the values go into GITHUB_ENV, thus a value has no line break
+           case "$FOLDER" in /* | *..* | *$'\n'*)
+             echo "::error::the folder is a path in the caller's checkout, not $FOLDER"
+@@ -183,6 +193,7 @@ jobs:
+             echo "VM=$VM"
+             echo "LIMIT_SECONDS=$((LIMIT * 60))"
+             echo "HZ=$HZ"
++            echo "GUEST=$GUEST"
+             echo "LINUX_VERSION=$(jq -r .version harness/packages/harness/vm/linux.json)"
+             echo "LINUX_SHA256=$(jq -r .sha256 harness/packages/harness/vm/linux.json)"
+           } >> "$GITHUB_ENV"
+@@ -227,13 +238,13 @@ jobs:
+           node-version: 26
+       - name: The kernel from the cache
+         id: kernel
+-        if: steps.kvm.outputs.present == 'true'
++        if: steps.kvm.outputs.present == 'true' && env.GUEST == 'lab'
+         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ${{ runner.temp }}/vm/kernel
+-          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('harness/packages/harness/vm/kernel.config', 'harness/packages/harness/src/vm.ts') }}
++          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('harness/packages/harness/vm/kernel.config', 'harness/packages/harness/vm/linux.json', 'harness/packages/harness/src/vm.ts') }}
+       - name: The pinned kernel
+-        if: steps.kvm.outputs.present == 'true' && steps.kernel.outputs.cache-hit != 'true'
++        if: steps.kvm.outputs.present == 'true' && env.GUEST == 'lab' && steps.kernel.outputs.cache-hit != 'true'
+         run: |
+           started="$(date +%s)"
+           node harness/packages/harness/src/vm.ts kernel "$VM/kernel" "$LINUX_VERSION" "$LINUX_SHA256" "$HZ"
+@@ -241,9 +252,10 @@ jobs:
+       - name: The disk of the guest
+         if: steps.kvm.outputs.present == 'true'
+         run: |
+-          cp "$VM/kernel/bzImage" "$VM/kernel/config" "$VM/kernel/release" "$VM/"
++          # the command root takes the kernel of a guest with its own kernel from its disk
++          if [ "$GUEST" = lab ]; then cp "$VM/kernel/bzImage" "$VM/kernel/config" "$VM/kernel/release" "$VM/"; fi
+           started="$(date +%s)"
+-          node harness/packages/harness/src/vm.ts root "$VM"
++          node harness/packages/harness/src/vm.ts root "$VM" "$GUEST"
+           echo "disk build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
+       - name: The run
+         if: steps.kvm.outputs.present == 'true'
+diff --git a/.github/workflows/vm.yml b/.github/workflows/vm.yml
+index 9080a4f..7a0e76b 100644
+--- a/.github/workflows/vm.yml
++++ b/.github/workflows/vm.yml
+@@ -34,6 +34,10 @@ on:
+         type: choice
+         options: ["100", "250", "1000"]
+         default: "1000"
++      kernel:
++        description: The version of a kernel of packages/harness/vm/linux.json. Empty gives the kernel of the gate.
++        type: string
++        default: ""
+   # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
+   # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+   pull_request:
+@@ -43,7 +47,7 @@ on:
+       - ".github/workflows/vm.yml"
+       - "packages/harness/src/vm.ts"
+       - "packages/harness/src/vm-faults.ts"
+-      - "packages/harness/src/vm-faults.ts"
++      - "packages/harness/src/vm-group.ts"
+       - "packages/harness/src/vm-tier.ts"
+       - "packages/harness/src/vm-tier.test.ts"
+       - "packages/harness/vm/**"
+@@ -61,7 +65,8 @@ defaults:
+     shell: bash
+ 
+ concurrency:
+-  group: vm-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
++  # a dispatch at another HZ or on another kernel is another study: a third start of one group removes the second from its queue
++  group: vm-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}-{2}', github.sha, inputs.hz, inputs.kernel) }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ 
+ jobs:
+@@ -81,7 +86,7 @@ jobs:
+             .github/workflows/vm.yml
+             packages/harness/src/vm.ts
+             packages/harness/src/vm-faults.ts
+-            packages/harness/src/vm-faults.ts
++            packages/harness/src/vm-group.ts
+             packages/harness/src/vm-tier.ts
+             packages/harness/src/vm-tier.test.ts
+             packages/harness/vm/**
+@@ -103,9 +108,17 @@ jobs:
+           persist-credentials: false
+       # one file pins the kernel of the guest, for this workflow and for vm-run.yml
+       - name: The pin of the kernel
++        env:
++          KERNEL: ${{ inputs.kernel || '' }}
+         run: |
+-          echo "LINUX_VERSION=$(jq -r .version packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
+-          echo "LINUX_SHA256=$(jq -r .sha256 packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
++          pins=packages/harness/vm/linux.json
++          pin="$(jq -c --arg version "$KERNEL" '. as $pins | [., .others[]] | map(select(.version == (if $version == "" then $pins.version else $version end))) | first // empty' "$pins")"
++          if [ -z "$pin" ]; then
++            echo "::error::no kernel $KERNEL in $pins: the kernels are $(jq -r '[.version, .others[].version] | join(", ")' "$pins")"
++            exit 1
++          fi
++          echo "LINUX_VERSION=$(jq -r .version <<< "$pin")" >> "$GITHUB_ENV"
++          echo "LINUX_SHA256=$(jq -r .sha256 <<< "$pin")" >> "$GITHUB_ENV"
+       - name: The runner, beside the records
+         run: |
+           VM="$RUNNER_TEMP/vm"
+@@ -165,7 +178,7 @@ jobs:
+         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ${{ runner.temp }}/vm/kernel
+-          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/src/vm.ts') }}
++          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/vm/linux.json', 'packages/harness/src/vm.ts') }}
+       - name: The pinned kernel
+         if: steps.kvm.outputs.present == 'true' && steps.kernel.outputs.cache-hit != 'true'
+         run: |

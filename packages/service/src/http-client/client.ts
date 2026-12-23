@@ -1,4 +1,5 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
+import { utf8 } from "../bytes.ts";
 import type { CallContext } from "../call-context.ts";
 import type { Cancel } from "../clock.ts";
 import { realClock } from "../clock.ts";
@@ -18,6 +19,7 @@ import {
   ms,
   notSent,
   operationTable,
+  platformSteps,
   poolProblems,
   roundTripCheck,
   sendWithReissue,
@@ -32,11 +34,16 @@ import {
 } from "../client/core.ts";
 import type { Judge } from "../client/dial.ts";
 import { authority, helloDial, statusLineJudge } from "../client/dial.ts";
+import type { Resolve } from "../client/path.ts";
+import { addressPath, NO_PATH } from "../client/path.ts";
 import type { Dependency } from "../description.ts";
+import type { Recovery } from "../diagnosis.ts";
 import type { DependencyHandle } from "../lifecycle.ts";
 import type { Operation } from "../operation.ts";
 import type { AgentExchange, AgentFactory, HttpAgent, HttpAgentOptions, HttpResponse, HttpSocket } from "./connection.ts";
+import { timeoutHeaders } from "../scope.ts";
 import { nodeAgent } from "./connection.ts";
+import type { Meeting } from "../client/meets.ts";
 import { httpClientMeetings } from "./meets.ts";
 
 /**
@@ -99,12 +106,17 @@ export interface HttpClientSpec extends ClientSpec<HttpClientKnobs> {
 }
 
 /** These options make a client. Without them, it uses the agent of Node, the real clock, and a dial with `OPTIONS *`. */
-export interface HttpClientOptions extends ClientOptions<AgentFactory> {
+export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<AgentFactory<Bytes>> {
   /**
-   * With this call context, each request gets the headers of the active context of its caller, for
-   * example `traceparent`. A header of the call with the same name stays. `callContext` of the entry `/otel` gives one.
+   * With this call context, each request gets the trace headers of the active scope of its caller, for example
+   * `traceparent`. It also gets the remaining time of the scope in `timeout-ms`. A header of the call with the
+   * same name stays. The wait of each try ends at the earlier of `request_timeout` and the deadline of the scope:
+   * a scope does not make it longer. `callContext` of the entry `/otel` gives one. In a service of `run()`, the client gets
+   * one with no option, and it sends the headers only to the hosts of `telemetry.propagateTo`. The value `false` gives no context.
    */
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
+  /** This function gives the addresses of the host after a `change-path`. The default is the resolver of the platform. */
+  readonly resolve?: Resolve | undefined;
 }
 
 /** An HTTP call is one request. A string body goes as UTF-8, with its `content-length`. */
@@ -118,15 +130,20 @@ export interface HttpCall {
 }
 
 /** An HTTP client is a dependency of a service: its declaration, its handle, its checks and its requests. */
-export interface HttpClient extends Client<ClientStep, ClientJoin> {
+export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   /** This text is the state of the client, as `HTTP_CLIENT_MACHINE` names it. */
   readonly status: string;
+  /**
+   * This recovery takes the action `change-path` of a diagnosis. The next new connection dials the next address of the DNS
+   * answer. No request gets a free socket of the old path. Give it as the `transport` of a loop that uses the client.
+   */
+  readonly transport: Recovery;
   /**
    * This method sends a request, and gives its outcome in three values. A whole response of each
    * status is `ok`. The client sends again only an idempotent operation, one time at most, after an
    * outcome that is not certain. The second try stays in the bound of the request.
    */
-  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse>>;
+  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse<Bytes>>>;
 }
 
 /**
@@ -187,6 +204,19 @@ export const statusJudge: Judge = statusLineJudge(() => null);
 export const httpDial: DialFn = (host, port, signal) => helloDial(optionsRequest(host, port), statusJudge)(host, port, signal);
 
 /**
+ * A platform tells what the platform of a client does in its own way. The client of Node has no platform. The entry
+ * `/browser` gives one, because a browser holds its pool and tells no socket.
+ */
+export interface HttpPlatform {
+  /** This function gives the knobs of the declaration that the platform obeys. */
+  readonly knobs: (knobs: HttpClientKnobs) => Dependency["knobs"];
+  /** These are the manifestations that the client can meet on the platform. */
+  readonly meets: (name: string, knobs: HttpClientKnobs) => readonly Meeting[];
+  /** These are the checks that the client can do on the platform. A check of another step throws. */
+  readonly steps: readonly ClientStep[];
+}
+
+/**
  * This function makes an HTTP client, a dependency of a service over an `http.Agent` of Node.
  * - It sets each timer of the agent from the declaration. The agent sends no request again by itself,
  *   and the client sends again only an idempotent operation of its table.
@@ -200,19 +230,36 @@ export const httpDial: DialFn = (host, port, signal) => helloDial(optionsRequest
  * The core of the clients gives the outcomes, the second try, the calls in flight and the timer of a
  * call. It also gives the bounded close and the checks. This entry gives what the agent does in its own way.
  */
-export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClientOptions = {}): HttpClient => {
+export const httpClient = <Bytes extends Uint8Array = Buffer>(name: string, spec: HttpClientSpec, options: HttpClientOptions<Bytes> = {}): HttpClient<Bytes> => {
   const problems = specProblems(name, spec);
   if (problems.length > 0) throw new Error(problems.join("; "));
+  return httpClientOn(name, spec, options, null);
+};
+
+/**
+ * This function makes an HTTP client on a platform, or on Node with `null`. Its caller examined the spec. On a platform,
+ * the abort of the signal of the connect also ends each request in flight, in the same task. A page that closes gets no
+ * more time.
+ */
+export const httpClientOn = <Bytes extends Uint8Array = Buffer>(
+  name: string,
+  spec: HttpClientSpec,
+  options: HttpClientOptions<Bytes>,
+  platform: HttpPlatform | null,
+): HttpClient<Bytes> => {
   const { knobs } = spec;
   const clock = options.clock ?? realClock;
-  const create = options.create ?? nodeAgent;
+  // without a factory of the options, the bytes are the default of the type: a Buffer
+  const create = options.create ?? (nodeAgent as unknown as AgentFactory<Bytes>);
   const dial = options.dial ?? httpDial;
   const operations = operationTable(HTTP_OPERATIONS, spec.operations);
   const requestTimeout = ms(knobs.request_timeout);
   const connectBound = ms(knobs.connect_bound);
   const check = spec.check ?? OPTIONS_STAR;
 
-  let agent: HttpAgent | null = null;
+  const path = addressPath(spec.host, options.resolve);
+
+  let agent: HttpAgent<Bytes> | null = null;
   let status = "none";
   const joins: ClientJoin[] = [];
   // the calls that left the client: the close waits for them, in its bound
@@ -232,20 +279,27 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
   /**
    * This function makes one try of a call. The try waits for a socket of the agent: a free one, or a
    * new one in `connect_bound`. A failure before the socket is ready is certain: the request did not
-   * leave the client. After that, the try waits for the whole response in the rest of `request_timeout`.
+   * leave the client. After that, the try waits for the whole response in the rest of `request_timeout`. The
+   * deadline of the scope of the caller, `scopeEnd` on the clock of the client, ends the wait earlier.
    */
-  const attempt = async (call: HttpCall, signal: AbortSignal | undefined): Promise<Attempt<HttpResponse>> => {
+  const attempt = async (call: HttpCall, signal: AbortSignal | undefined, scopeEnd: number): Promise<Attempt<HttpResponse<Bytes>>> => {
     const a = agent;
     if (a === null) return notSent(`${name} has not connected`);
     if (closing()) return notSent(`${name} is ${status}: the request did not leave the client`);
     if (signal?.aborted) return notSent("the caller aborted the request before it left the client");
     const started = clock.now();
-    const body = typeof call.body === "string" ? Buffer.from(call.body, "utf8") : call.body;
+    // the wait of the try ends at request_timeout from its start, or earlier at the deadline of the scope
+    const end = Math.min(started + requestTimeout, scopeEnd);
+    const bounded = end < started + requestTimeout ? "the deadline of the scope" : "request_timeout";
+    if (!(end > started)) return notSent("no time is left in the bound of the request: request_timeout or the deadline of the scope");
+    const body = typeof call.body === "string" ? utf8(call.body) : call.body;
     const headers = { ...call.headers, ...(body === undefined ? {} : { "content-length": String(body.byteLength) }) };
 
     let socket: HttpSocket | undefined;
     let reused = false;
     let left = false;
+    // true when the agent tells no socket: the outcome of the request then gives the state of the client
+    let blind = false;
     // true when the wrapper ended the try itself: the error of the agent that follows is not a failed connect
     let ending = false;
     let connectTimer: Cancel = () => {};
@@ -259,15 +313,15 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
       };
     });
     // a result of the agent that arrives before the try records it
-    let deliver: ((value: Attempt<HttpResponse>, cause?: Error) => void) | null = null;
-    let early: { readonly value: Attempt<HttpResponse>; readonly cause: Error | undefined } | null = null;
+    let deliver: ((value: Attempt<HttpResponse<Bytes>>, cause?: Error) => void) | null = null;
+    let early: { readonly value: Attempt<HttpResponse<Bytes>>; readonly cause: Error | undefined } | null = null;
     let settled = false;
-    const settleWith = (value: Attempt<HttpResponse>, cause?: Error): void => {
+    const settleWith = (value: Attempt<HttpResponse<Bytes>>, cause?: Error): void => {
       if (deliver === null) early ??= { value, cause };
       else deliver(value, cause);
     };
 
-    let exchange: AgentExchange | null = null;
+    let exchange: AgentExchange<Bytes> | null = null;
     const stop = (text: string): void => {
       if (left) return;
       ending = true;
@@ -281,7 +335,7 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
       decide(true);
     };
     exchange = a.request(
-      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body },
+      { host: spec.host, port: spec.port, method: call.method, path: call.path, headers, body, dial: path.current() },
       {
         socket(given, isReused) {
           socket = given;
@@ -299,15 +353,29 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
         },
         connect() {
           const generation = joins.length + 1;
-          joins.push({ generation, at: clock.now(), ...socketEnds(socket) });
+          const ends = socketEnds(socket);
+          joins.push({ generation, at: clock.now(), ...ends });
+          path.used(ends.remoteAddress);
           record("join", closing() ? status : "ready", `socket ${generation}`);
+          ready();
+        },
+        left() {
+          blind = true;
           ready();
         },
       },
     );
     // the agent can fail a request in its queue or at its connect: it did not leave the client
     exchange.response.then(
-      (response) => settleWith({ outcome: "ok", value: response }),
+      (response) => {
+        // the first answer after a failure is the only sign of a connection that this agent gives
+        if (blind && !settled && status !== "ready" && !closing()) {
+          const generation = joins.length + 1;
+          joins.push({ generation, at: clock.now(), ...socketEnds(undefined) });
+          record("join", "ready", `answer ${generation}`);
+        }
+        settleWith({ outcome: "ok", value: response });
+      },
       (error: unknown) => {
         const cause = error instanceof Error ? error : new Error(message(error));
         if (!left) {
@@ -320,6 +388,7 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
         if (settled) return;
         // a reused socket that fails before the response: the server closed it, as in the keep-alive race
         if (reused) record("reuse.failed", status, message(error));
+        if (blind) record("connect.failed", closing() ? status : "failing", message(error));
         settleWith({ outcome: "indeterminate", error: message(error) }, cause);
       },
     );
@@ -327,7 +396,7 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
     const abandoned = (): void => stop("the caller abandoned the request before it left the client");
     signal?.addEventListener("abort", abandoned, { once: true });
     // the caller awaits the request, thus this bound keeps the process alive (SYS-126)
-    const queued = clock.after(requestTimeout, () => stop("no socket in request_timeout: the request did not leave the client"));
+    const queued = clock.after(end - started, () => stop(`no socket in ${bounded}: the request did not leave the client`));
     waiting.add(stop);
     const got = await leaving;
     signal?.removeEventListener("abort", abandoned);
@@ -336,13 +405,13 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
     if (got !== true) return got;
 
     const sent = exchange;
-    return trackWithTimer<HttpResponse>(
+    return trackWithTimer<HttpResponse<Bytes>>(
       flight,
       clock,
-      Math.max(0, requestTimeout - (clock.now() - started)),
+      Math.max(0, end - clock.now()),
       signal,
       "the caller abandoned the request after it left the client",
-      "no whole response in request_timeout: the server can have the request",
+      `no whole response in ${bounded}: the server can have the request`,
       (settle) => {
         deliver = settle;
         if (early !== null) settle(early.value, early.cause);
@@ -350,31 +419,66 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
       (value, cause) => {
         settled = true;
         // the socket of a call that is not ok can hold a part of a response: it goes, and no later request gets it
-        if (value.outcome !== "ok") sent.abort(cause ?? new Error(value.error));
+        // an abort at the bound has the name TimeoutError, as the signal of a scope at its deadline has
+        if (value.outcome !== "ok") sent.abort(cause ?? Object.assign(new Error(value.error), clock.now() >= end ? { name: "TimeoutError" } : {}));
       },
     );
   };
 
-  const request = (given: HttpCall, sendOptions: SendOptions = {}): Promise<Sent<HttpResponse>> => {
-    // the headers of the context of the caller, read now: each try of the call sends the same ones
-    const call = options.callContext === undefined ? given : { ...given, headers: { ...options.callContext.headers(), ...given.headers } };
-    const method = call.method.toUpperCase();
+  // without the option, the connect gives the call context of run()
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
+  const request = (given: HttpCall, sendOptions: SendOptions = {}): Promise<Sent<HttpResponse<Bytes>>> => {
+    // the headers of the active scope of the caller, read now: each try of the call sends the same ones
+    const context = callContext;
+    const scope = context?.current();
+    const method = given.method.toUpperCase();
+    // with `call` of the call context, the call has one span over each try, and the headers of that span
+    const facts = { method, path: given.path, host: spec.host, port: spec.port };
+    const span = context?.call?.(scope, facts);
+    const sends = context?.sendsTo?.(facts) ?? true;
+    const call =
+      context === undefined
+        ? given
+        : { ...given, headers: { ...(span !== undefined ? span.headers : sends ? context.headers(scope) : {}), ...(scope === undefined || !sends ? {} : timeoutHeaders(scope)), ...given.headers } };
     const named = call.operation ?? method;
-    return sendWithReissue({
+    // the deadline of the scope on the clock of the client, read now: it bounds each try, and the second try too
+    const scopeEnd = scope === undefined ? Number.POSITIVE_INFINITY : clock.now() + Math.max(0, scope.remaining());
+    const sent = sendWithReissue({
       clock,
-      bound: requestTimeout,
+      bound: Math.min(requestTimeout, scopeEnd - clock.now()),
       operation: operations[named],
       options: sendOptions,
-      attempt: (signal) => attempt({ ...call, method }, signal),
+      attempt: (signal) => attempt({ ...call, method }, signal, scopeEnd),
       onReissue: () => record("command.reissue", status, named),
     });
+    if (span === undefined) return sent;
+    return sent.then(
+      (value) => {
+        span.end(value.outcome === "ok" ? { status: value.value.status, attempts: value.attempts } : { errorType: value.outcome, error: value.error, attempts: value.attempts });
+        return value;
+      },
+      (error: unknown) => {
+        span.end({ errorType: "_OTHER", error: String(error), attempts: 1 });
+        throw error;
+      },
+    );
   };
 
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       record("status.connecting", "connecting");
       agent = await create(agentOptions(spec));
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
+      if (platform !== null)
+        signal.addEventListener(
+          "abort",
+          () => {
+            flight.settleAll("the page closed with the request in flight");
+            agent?.destroy();
+          },
+          { once: true },
+        );
       // the check request opens the first socket of the pool. A server that is down does not stop the
       // startup: the checks keep readiness tripped until a connect succeeds (readiness is earned)
       await request(check, { signal, reissue: false });
@@ -401,7 +505,7 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
 
   const declaration: Omit<Dependency, "name"> = {
     system: spec.system,
-    knobs: {
+    knobs: platform?.knobs(knobs) ?? {
       connect_bound: knobs.connect_bound,
       request_timeout: knobs.request_timeout,
       pool_idle_expiry: knobs.pool_idle_expiry,
@@ -416,8 +520,9 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
     operations,
   };
 
-  const checks = (checkOptions: CheckOptions) =>
-    stepChecks<ClientStep>(name, checkOptions, {
+  const checks = (checkOptions: CheckOptions) => {
+    if (platform !== null) platformSteps(name, checkOptions, platform.steps, "a browser");
+    return stepChecks<ClientStep>(name, checkOptions, {
       // the outcome of the last connect of a socket, without a round trip
       "local-state": localStateCheck(() => status === "ready"),
       // the check request through the pool of the application. A status of 500 or more fails it
@@ -427,25 +532,29 @@ export const httpClient = (name: string, spec: HttpClientSpec, options: HttpClie
           ? { outcome: "error", error: `the server answered ${sent.value.status}`, reply: true, attempts: sent.attempts }
           : sent;
       }),
-      // a new connection each time, with OPTIONS *
-      dial: dialCheck(dial, spec.host, spec.port),
+      // a new connection each time, with OPTIONS *. A platform that opens no socket has no dial
+      ...(platform === null ? { dial: dialCheck(dial, spec.host, spec.port) } : {}),
     });
+  };
 
   return {
     name,
     declaration,
     handle,
-    meets: httpClientMeetings(name, knobs),
+    meets: platform?.meets(name, knobs) ?? httpClientMeetings(name, knobs),
     get status() {
       return status;
     },
     joins,
+    // a browser holds its connections, thus the client cannot change their path
+    transport: platform === null ? path.transport : NO_PATH,
     request,
     checks,
     attach: (svc, checkOptions) => attachClient(svc, name, declaration, handle, checks(checkOptions)),
     problems(description) {
       // O01: the pool must close an idle socket before the server does
-      const idle = idleCloseProblem(name, knobs.pool_idle_expiry, knobs.server_idle_close);
+      // on a platform that holds its pool, the declaration does not know the idle close
+      const idle = platform !== null ? null : idleCloseProblem(name, knobs.pool_idle_expiry, knobs.server_idle_close);
       return [...clientProblems(name, description, clientBounds(knobs)), ...(idle === null ? [] : [idle])];
     },
   };

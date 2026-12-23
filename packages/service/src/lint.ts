@@ -199,7 +199,14 @@ const most = (values: readonly number[]): number | undefined =>
 export const serviceBindings = (
   svc: ServiceDescription,
   scenario: Scenario,
-): { readonly bind: Record<string, Bound>; readonly from: Record<string, string>; readonly epochs: Epochs } => {
+): {
+  /** This binding gives the bound of each symbol. */
+  readonly bind: Record<string, Bound>;
+  /** This record gives the source of each bound, as a text. */
+  readonly from: Record<string, string>;
+  /** This record gives the epoch of each value of the scenario. */
+  readonly epochs: Epochs;
+} => {
   const bind: Record<string, Bound> = {};
   const from: Record<string, string> = {};
   const epochs: Record<string, string | null> = {};
@@ -438,7 +445,7 @@ const WORKER_GAP_KNOBS = ["worker_sleep", "unit_processing_time", "retry_base", 
 /**
  * This function gives the longest gap between two marks of each loop with a name. The rule counts
  * a mark at the end of each turn of the loop, also a turn that fails.
- * - A check polls on a fixed delay from the start of each poll, and each poll ends at its timeout
+ * - A check polls on a fixed delay from the planned start of each poll, and each poll ends at its timeout
  *   at the latest. Thus the gap is `interval × (1 + jitter) + timeout`.
  * - After an iteration, a lane of a worker waits its sleep, or its backoff after a failure. The
  *   longest backoff is `retry_cap` plus its jitter of up to `retry_base`. The next iteration then
@@ -641,7 +648,12 @@ export const compressionOf = (
   rules: readonly Rule[],
   k: number,
   marks: TimerMarks,
-): { readonly changed: readonly ScopedChange[]; readonly unmarked: readonly string[] } => {
+): {
+  /** These are the rules whose verdict the compression changes, each with its scope. */
+  readonly changed: readonly ScopedChange[];
+  /** These are the symbols of the rules that have no mark. The compression proves nothing about them. */
+  readonly unmarked: readonly string[];
+} => {
   const service = serviceBindings(svc, scenario);
   const changed: ScopedChange[] = [];
   const unmarked = new Set<string>();

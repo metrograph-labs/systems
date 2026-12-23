@@ -8,16 +8,19 @@ import { drillOnce } from "./drill.ts";
 import { countOf, longestOf, settled as driverSettled } from "./driver.ts";
 import { laterMove } from "./fabric.ts";
 import { groupOnce, openGroupLab } from "./group.ts";
-import type { FaultOptions, Lab, Manifest, Probe } from "./lab.ts";
+import type { FaultOptions, Lab, Manifest, OpenLab, Probe } from "./lab.ts";
 import { openLab } from "./lab.ts";
-import { LOAD_PATH, SCHEDULE_PATH, loadPlanOf } from "./load.ts";
+import { LOAD_PATH, SCHEDULE_PATH, loadEnds, loadPlanOf } from "./load.ts";
 import type { Measured } from "./observe.ts";
 import { jitterOf, measure, socketOf } from "./observe.ts";
 import { openReplicaSetLab, replicaSetOnce } from "./replset.ts";
+import type { ResourceReader, ResourceReading } from "./resources.ts";
 import { clusterOnce, openClusterLab } from "./cluster.ts";
+import { etcdOnce, openEtcdLab } from "./etcd.ts";
 import { kafkaOnce, kafkaPauseOnce, openKafkaLab } from "./kafka.ts";
 import { openStandby, pairOnce } from "./standby.ts";
-import { readCpu, stealShare } from "./substrate.ts";
+import { readCpu, readCpus, runCpusOf, stealShare } from "./substrate.ts";
+import type { CpuLists, CpuStates } from "./substrate.ts";
 import type { Verdict } from "./verdict.ts";
 import { STEPS, noiseOf, verdictOf } from "./verdict.ts";
 
@@ -110,6 +113,7 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     args.push("--connection-timeout-ms", String(valueIn(ws.connectionTimeout, "ms")));
     if (ws.hold !== undefined) args.push("--hold-ms", String(valueIn(ws.hold, "ms")));
     if (ws.retries !== undefined) args.push("--retries", String(ws.retries));
+    if (ws.lull !== undefined) args.push("--lull-ms", String(valueIn(ws.lull, "ms")));
     // a stream of a WebSocket client sends `count` events, one each `interval`, from its sender
     const stream = probe.mode === "stream" ? streamLength(cell) : 0;
     if (probe.mode === "stream")
@@ -121,7 +125,8 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
         "--sender",
         probe.sender ?? "client",
       );
-    args.push("--max-s", String(Math.ceil((longest + waits + stream) * 2 + 10)));
+    const lull = ws.lull === undefined ? 0 : valueIn(ws.lull, "s");
+    args.push("--max-s", String(Math.ceil((longest + waits + stream + lull) * 2 + 10)));
     return args;
   }
   if (probe.http !== undefined) {
@@ -169,6 +174,14 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     if (cell.before === true) args.push("--before");
     if (cell.driverOptions !== undefined) args.push("--options", JSON.stringify(cell.driverOptions));
     args.push("--max-s", String(Math.ceil(longest * 2 + 10)));
+    return args;
+  }
+  if (probe.driver?.name === "mongodb-load") {
+    // the open-loop client of the MongoDB driver: its schedule, its tries and the capacity that it calibrates
+    const { set, attempts, timeout, capacity, documents } = probe.driver;
+    if (probe.plan === undefined) throw new RangeError(`${cell.name}: the client mongodb-load needs probe.plan`);
+    args.push("--set", set, "--schedule", SCHEDULE_PATH, "--attempts", String(attempts), "--attempt-timeout-ms", String(valueIn(timeout, "ms")));
+    args.push("--capacity", String(capacity), "--documents", String(documents), "--max-s", String(Math.ceil(longest + 60)));
     return args;
   }
   if (probe.driver !== undefined) {
@@ -409,7 +422,7 @@ const once = async (
     ...(plan === undefined ? [] : [{ content: JSON.stringify(plan), target: SCHEDULE_PATH }]),
     ...(load === undefined ? [] : [{ content: load.content, target: LOAD_PATH }]),
   ];
-  const probe = await lab.probe(probeArgs(cell, lab), files.length === 0 ? undefined : files, cell.cgroup);
+  const probe = await lab.probe(probeArgs(cell, lab), files.length === 0 ? undefined : files, cell.cgroup, cell.clientLimits);
   const server = cell.observer === "server";
   const peer = server
     ? { freeze: () => probe.freeze(), thaw: () => probe.thaw() }
@@ -446,8 +459,23 @@ const once = async (
   // a target with a named process freezes by SIGSTOP, with stamps, and a hold thaws it at its instant
   const signalled = !server && cell.target.program !== undefined;
   let thawing: Promise<{ t0: number; t1: number }> | null = null;
+  // the readings of the target bracket the work of the run: the client is ready, and it sent nothing
+  let reader: ResourceReader | undefined;
+  let start: ResourceReading | undefined;
+  let end: ResourceReading | undefined;
+  // the states of the CPUs at the two readings give the CPU shares in the window of the readings
+  const lists = cpuListsOf(cell);
+  let cpusAtStart: ReadonlyMap<number, CpuStates> | null = null;
+  let cpusAtEnd: ReadonlyMap<number, CpuStates> | null = null;
   try {
-    await probe.until(["ready"], 15_000);
+    // a client with a lull writes `ready` that quiet time after its start
+    const lull = cell.probe.ws?.lull === undefined ? 0 : valueIn(cell.probe.ws.lull, "ms");
+    await probe.until(["ready"], 15_000 + lull);
+    if (cell.resources !== undefined) {
+      reader = await lab.resources(cell.resources);
+      start = await reader.read();
+      cpusAtStart = readCpusFor(lists);
+    }
     if (dry) {
       if (cell.probe.mode !== "idle") await go();
       await sleep(500);
@@ -656,9 +684,9 @@ const once = async (
           const moved = laterMove(fabricOf().routes.slice(routesFrom), fault?.t0 ?? 0);
           heal = moved === null ? null : { t0: moved, t1: moved };
         } else if (prediction.detects === null) {
-          // a distribution: the stream ends by itself, or the connection does
+          // a distribution: the client ends by itself, or its one connection does when it has no streams
           const window = valueIn(prediction.window, "s") * 1_000;
-          await probe.until(["done", "error", "eof", "deadline"], window).catch(() => undefined);
+          await probe.until(loadEnds(cell.probe.streams), window).catch(() => undefined);
         } else if (prediction.detects) {
           // a band whose reference can come late ends later: the run waits for its latest end
           const within = latestEndOf(prediction) * 2_000 + 10_000;
@@ -704,12 +732,18 @@ const once = async (
         await sleep(TAIL_MS);
       }
     }
+    if (reader !== undefined) {
+      end = await reader.read();
+      cpusAtEnd = readCpusFor(lists);
+    }
   } finally {
     await probe.stop();
+    await reader?.stop();
   }
   // the prober drains its ring each 20 ms. Its next clock line closes the records of the run
   const settled = await lab.settle();
   const lost = settled === null ? null : settled - lostBefore;
+  const cpus = runCpusOf(lists, cpusAtStart, cpusAtEnd);
   return {
     environment,
     index,
@@ -726,6 +760,9 @@ const once = async (
     ...(lab.fabric === undefined || sessions === undefined
       ? {}
       : { fabric: { routes: lab.fabric.routes.slice(routesFrom), established: { before: sessions, after: await lab.fabric.sessions() } } }),
+    ...(reader === undefined || start === undefined || end === undefined
+      ? {}
+      : { resources: { start, end, series: [...reader.series], ...(cpus === null ? {} : { cpus }) } }),
   };
 };
 
@@ -757,13 +794,30 @@ const line = (cell: Cell, run: Run, read: Measured): string =>
   `${read.elapsed === null ? "" : ` ${read.elapsed.value} s`}` +
   `${read.void === null ? "" : ` (void: ${read.void})`}`;
 
-/** This function adds to a run the share of the CPU that the host took while the run operated. */
-const withSteal = async (work: () => Promise<Run>): Promise<Run> => {
+/** This function gives the `cpuset` lists of the target and of the client of a cell. */
+const cpuListsOf = (cell: Cell): CpuLists => ({
+  ...(cell.target.limits?.cpuset === undefined ? {} : { target: cell.target.limits.cpuset }),
+  ...(cell.clientLimits?.cpuset === undefined ? {} : { client: cell.clientLimits.cpuset }),
+});
+
+/** This function reads the states of each CPU, only for a cell with a `cpuset` list. */
+const readCpusFor = (lists: CpuLists): ReadonlyMap<number, CpuStates> | null =>
+  lists.target === undefined && lists.client === undefined ? null : readCpus();
+
+/**
+ * This function adds to a run the share of the CPU that the host took while the run operated. It also
+ * adds the CPU shares of the CPU sets of the target and of the client (`RunCpus`).
+ */
+const withCpu = async (cell: Cell, work: () => Promise<Run>): Promise<Run> => {
+  const lists = cpuListsOf(cell);
   const before = readCpu();
+  const first = readCpusFor(lists);
   const run = await work();
   const after = readCpu();
+  const last = readCpusFor(lists);
   const steal = before === null || after === null ? null : stealShare(before, after);
-  return steal === null ? run : { ...run, steal };
+  const cpus = runCpusOf(lists, first, last);
+  return { ...run, ...(steal === null ? {} : { steal }), ...(cpus === null ? {} : { cpus }) };
 };
 
 /**
@@ -777,14 +831,16 @@ const inEnvironment = async (
   environment: number,
   count: number,
   say: (line: string) => void,
+  open: OpenLab,
 ): Promise<{ manifest: Manifest; runs: Run[]; warmup: Run }> => {
   if (cell.group !== undefined) return inGroupEnvironment(cell, environment, count, say);
   if (cell.replicaSet !== undefined) return inReplicaSetEnvironment(cell, environment, count, say);
   if (cell.cluster !== undefined) return inClusterEnvironment(cell, environment, count, say);
+  if (cell.etcd !== undefined) return inEtcdEnvironment(cell, environment, count, say);
   if (cell.kafka !== undefined) return inKafkaEnvironment(cell, environment, count, say);
   if (cell.pair !== undefined) return inPairEnvironment(cell, environment, count, say);
   // the setup of the target comes before the hops: a hop can connect to the target at its start
-  const lab = await openLab(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup);
+  const lab = await open(cell.target, cell.client ?? cell.probe.driver?.name ?? "tcp", cell.topology, cell.targetSetup, cell.prober === false ? { prober: false } : {});
   try {
     // the settings of the target first: Redis applies tcp-keepalive to a client when it accepts it
     const settings = await lab.configure(cell.targetSettings ?? {});
@@ -812,12 +868,12 @@ const inEnvironment = async (
       );
     // each run records the jitter of its program, which sets the window of its pairings
     const timed = (run: Run): Run => ({ ...run, jitter: jitterOf(cell, run), ...(missing === undefined ? {} : { missing }) });
-    const warmed = timed(await withSteal(() => once(lab, cell, environment, -1, endsEnvironment(cell))));
+    const warmed = timed(await withCpu(cell, () => once(lab, cell, environment, -1, endsEnvironment(cell))));
     const warmup: Run = { ...warmed, warmup: true };
     say(line(cell, warmup, measure(cell, warmup)));
     const runs: Run[] = [];
     for (let index = 0; index < count; index += 1) {
-      const run = timed(await withSteal(() => once(lab, cell, environment, index)));
+      const run = timed(await withCpu(cell, () => once(lab, cell, environment, index)));
       runs.push(run);
       say(line(cell, run, measure(cell, run)));
     }
@@ -946,6 +1002,36 @@ const inClusterEnvironment = async (
 };
 
 /**
+ * This function does the part of the runs of an etcd cell in one environment. The warm-up is a whole
+ * run with its fault, as for a cluster of RabbitMQ. The cluster converges before each run. The
+ * client of the cell is an image (`Cell.client`): the image of `etcd-kv`, with the checker in it.
+ */
+const inEtcdEnvironment = async (
+  cell: Cell,
+  environment: number,
+  count: number,
+  say: (line: string) => void,
+): Promise<{ manifest: Manifest; runs: Run[]; warmup: Run }> => {
+  if (cell.client === undefined || typeof cell.client === "string") throw new Error(`the etcd cell ${cell.name} needs a client image`);
+  const lab = await openEtcdLab(cell.etcd!, cell.client);
+  try {
+    const manifest = await lab.manifest(await lab.sysctl(cell.sysctls));
+    const warmed = await etcdOnce(lab, cell, environment, -1);
+    const warmup: Run = { ...warmed, warmup: true };
+    say(line(cell, warmup, measure(cell, warmup)));
+    const runs: Run[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const run = await etcdOnce(lab, cell, environment, index);
+      runs.push(run);
+      say(line(cell, run, measure(cell, run)));
+    }
+    return { manifest, runs, warmup };
+  } finally {
+    await lab.close();
+  }
+};
+
+/**
  * This function does the part of the runs of a Kafka cell in one environment. The warm-up is a whole
  * run with its fault, as for a cluster. Each run makes its own topic.
  */
@@ -974,6 +1060,15 @@ const inKafkaEnvironment = async (
   }
 };
 
+/** These are the parts of a cell that open a lab of their own: a group, or a cluster of a subject. */
+const OWN_LABS = ["group", "replicaSet", "cluster", "etcd", "kafka", "pair"] as const;
+
+/** These are the options of the runs of a cell. */
+export interface RunCellOptions {
+  /** This function opens each environment. Without it, an environment is containers of Docker (`openLab`). */
+  readonly open?: OpenLab;
+}
+
 /**
  * This function does the runs of a cell. They go across new environments, and each environment records
  * its manifest. Then the verdict judges the runs. A median across the edge of the band extends
@@ -986,9 +1081,13 @@ const inKafkaEnvironment = async (
 export const runCell = async (
   cell: Cell,
   say: (line: string) => void = () => {},
+  options: RunCellOptions = {},
 ): Promise<CellResult> => {
   const problems = environmentProblems(cell);
   if (problems.length > 0) throw new Error(problems.join(", "));
+  const { open = openLab } = options;
+  const own = OWN_LABS.filter((part) => cell[part] !== undefined);
+  if (options.open !== undefined && own.length > 0) throw new Error(`${cell.name}: a cell with ${own.join(" and ")} opens a lab of its own, not the lab of the caller`);
   const started = new Date().toISOString();
   const manifests: Manifest[] = [];
   const runs: Run[] = [];
@@ -1001,7 +1100,7 @@ export const runCell = async (
     for (let at = 0; at < counts.length; at += concurrency) {
       const batch = counts.slice(at, at + concurrency).map((count) => ({ count, env: next++ }));
       const done = await Promise.all(
-        batch.map(({ count, env }) => inEnvironment(cell, env, count, say)),
+        batch.map(({ count, env }) => inEnvironment(cell, env, count, say, open)),
       );
       for (const each of done) {
         manifests.push(each.manifest);

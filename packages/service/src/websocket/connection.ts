@@ -1,16 +1,17 @@
 import type { ClientSocket, Factory } from "../client/core.ts";
+import type { PathLookup } from "../client/path.ts";
 
 /**
  * These are the listeners of one connection. The connection holds each event until the client
  * listens. Thus an event that comes between the creation and the listen does not go away.
  */
-export interface WsListeners {
+export interface WsListeners<Bytes extends Uint8Array = Buffer> {
   /** This event tells that the upgrade ended with 101, and the connection can send. */
   open(): void;
   /** This event gives one message of the server. A text message is UTF-8 in the buffer. */
-  message(data: Buffer, binary: boolean): void;
+  message(data: Bytes, binary: boolean): void;
   /** This event gives the payload of one pong frame. */
-  pong(data: Buffer): void;
+  pong(data: Bytes): void;
   /** This event tells that the connection closed, with the code and the reason of the close frame. Code 1006 tells that no close frame came. */
   close(code: number, reason: string): void;
   /** This event gives an error of the connection. A close follows it. */
@@ -21,13 +22,13 @@ export interface WsListeners {
  * A connection is the part of a `WebSocket` of ws 8 that the wrapper uses. A fake for tests has
  * each part too. Thus the package depends on no type of ws.
  */
-export interface WsConnection {
+export interface WsConnection<Bytes extends Uint8Array = Buffer> {
   /** This method gives the listeners of the connection. The connection then gives each event that it holds. */
-  listen(listeners: WsListeners): void;
+  listen(listeners: WsListeners<Bytes>): void;
   /** This method writes one message. The callback gets an error when the write fails. It throws while the connection is not open. */
-  send(data: string | Buffer, callback: (error?: Error) => void): void;
+  send(data: string | Uint8Array, callback: (error?: Error) => void): void;
   /** This method writes one ping frame with this payload. It throws while the connection is not open. */
-  ping(data: Buffer): void;
+  ping(data: Uint8Array): void;
   /** This method writes a close frame, and waits for the close frame of the server. It destroys nothing. */
   close(code: number, reason: string): void;
   /** This method destroys the socket at once. The cells measured 0.3 ms to 1 ms from the call to the close of the socket. */
@@ -55,6 +56,8 @@ export interface WsDriverOptions {
   readonly keepAliveInitialDelay?: number | undefined;
   /** These headers go with the upgrade request, for example `authorization`. */
   readonly headers?: Readonly<Record<string, string>> | undefined;
+  /** This function gives the addresses of the host after a `change-path`. Without it, `net.connect` uses its own lookup. */
+  readonly lookup?: PathLookup | undefined;
 }
 
 /** These are the arguments of `new WebSocket(url, protocols, options)`. */
@@ -65,13 +68,13 @@ export interface WsConnectOptions {
 }
 
 /** A connection factory makes one connection from its options. The connection opens later, and tells it with the event `open`. */
-export type WsFactory = Factory<WsConnectOptions, WsConnection>;
+export type WsFactory<Bytes extends Uint8Array = Buffer> = Factory<WsConnectOptions, WsConnection<Bytes>>;
 
 /** This type is the part of a `WebSocket` of ws 8 that the adapter uses. */
 interface WsDriver {
   on(event: string, listener: (...args: never[]) => void): unknown;
-  send(data: string | Buffer, callback: (error?: Error | null) => void): void;
-  ping(data: Buffer): void;
+  send(data: string | Uint8Array, callback: (error?: Error | null) => void): void;
+  ping(data: Uint8Array): void;
   close(code: number, reason: string): void;
   terminate(): void;
   readonly protocol: string;

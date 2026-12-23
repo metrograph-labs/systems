@@ -39,7 +39,7 @@ const JITTER = 2 * MS;
  * the timer of the qdisc and the path to the device. It has no source: it is a first value, and the first
  * records of CI give it its band (SYS-124 part 3).
  */
-const LATE = 2 * MS;
+export const LATE = 2 * MS;
 /** This share is the least part of the departures that a run reads. */
 const READ = 0.9;
 /** This time is the window of a run, in seconds: the pin of the neighbour, the settle, the bursts and the drain. */
@@ -95,7 +95,8 @@ export const qdiscWords = (queue: EgressQueue): string => {
   return `tbf rate ${rateWords(rate.rate)} burst ${burst} limit ${limit}`;
 };
 
-const scheduleOf = (queue: EgressQueue, packets: readonly EgressPacket[]): readonly EgressOutcome[] =>
+/** This function gives the outcome of each packet in the qdisc of a cell, from the law of the algebra. */
+export const scheduleOf = (queue: EgressQueue, packets: readonly EgressPacket[]): readonly EgressOutcome[] =>
   queue.kind === "netem" ? netemSchedule(packets, queue.netem) : tbfSchedule(packets, queue.tbf);
 
 /** This record is one corner of the arrivals: the earlier bursts early or late, and the burst of the law together or spread. */

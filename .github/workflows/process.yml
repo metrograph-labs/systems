@@ -10,7 +10,7 @@
 #
 # These tests start real processes, thus they run only here.
 # A pull request that changes the service package or this file runs them.
-# Start it with: gh workflow run process.yml -R mark1russell7/systems
+# Start it with: gh workflow run process.yml -R metrograph-labs/systems
 name: Process
 
 on:
@@ -36,7 +36,7 @@ concurrency:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -44,11 +44,12 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           paths: |
             .github/workflows/process.yml
             packages/service/**
+            pnpm-lock.yaml
 
   process:
     needs: changes
@@ -66,17 +67,22 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # Node strips the types of the source, thus the child runs with no build
       - name: A child under run() and the IPC message of its parent
         env:
           PROCESS_IT: "1"
         run: pnpm --filter @mark1russell7/service exec vitest run src/process-it.test.ts
+      # A holder forks HTTP workers under run() and swaps them during a keep-alive load: no request fails
+      - name: The handover of ports between real processes
+        env:
+          PROCESS_IT: "1"
+        run: pnpm --filter @mark1russell7/service exec vitest run src/handover/handover-it.test.ts
       # The install test of SYS-47 needs a systemd user manager. Linger starts it for the user of the runner.
       - name: A systemd user manager for the install test (Linux)
         if: runner.os == 'Linux'
@@ -101,9 +107,9 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, process]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@2030c7dec9485afebb504772f79f41f23bdb2df7 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}

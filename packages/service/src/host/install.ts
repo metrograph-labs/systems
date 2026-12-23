@@ -1,10 +1,13 @@
-import type { DiscoveryRead } from "./discovery.ts";
+import type { Quantity } from "@mark1russell7/quantity";
+import { valueIn } from "@mark1russell7/quantity";
+import { delay } from "@mark1russell7/automata/clock";
+import type { Discovery, DiscoveryRead } from "./discovery.ts";
 import { readDiscovery } from "./discovery.ts";
 import type { HostPorts } from "./ports.ts";
 import { joinPath } from "./ports.ts";
 import { stopTree } from "./processes.ts";
 import type { ServiceSpec } from "./render.ts";
-import { inBackground, renderSystemdTimer, renderSystemdUnit, renderTaskXml, runsUntilStop, serviceProblems, utf16le } from "./render.ts";
+import { inBackground, isTime, renderSystemdTimer, renderSystemdUnit, renderTaskXml, runsUntilStop, serviceProblems, utf16le } from "./render.ts";
 
 /** A command record is one command that a service operation started, and its result. */
 export interface CommandRecord {
@@ -48,11 +51,32 @@ export interface InstallOptions {
   readonly start?: boolean | undefined;
 }
 
+/**
+ * A clean stop asks an instance to stop, before the host stops it by force. Windows has no signal that a program can catch.
+ * Thus a program on Windows stops in its stages only when the host asks it, for example through its HTTP address.
+ */
+export interface CleanStop {
+  /** This function asks the instance of the record to stop. When it throws, the host stops the instance by force at once. */
+  readonly ask: (record: Discovery) => void | Promise<void>;
+  /** This time is the most that the instance can take to stop after the ask starts. The default is 10 seconds. */
+  readonly wait?: Quantity | undefined;
+}
+
 /** These options go with an operation that stops the instance: the discovery file that names it. */
 export interface InstanceOptions {
   /** This path is the discovery file of the instance. With it, the operation stops the process tree of a live instance. */
   readonly discovery?: string | undefined;
+  /**
+   * With this port and the discovery file, a stop or a removal first asks the instance to stop, and waits for its end. An
+   * instance that stays gets the stop by force. On Linux, systemd sends SIGTERM first, thus the host asks only an instance that stays.
+   */
+  readonly cleanStop?: CleanStop | undefined;
 }
+
+/** This wait is the default time that an instance has for a clean stop, in milliseconds. */
+const CLEAN_STOP_WAIT_MS = 10_000;
+/** This time is the pause between two examinations of an instance that stops, in milliseconds. */
+const CLEAN_STOP_POLL_MS = 100;
 
 /** These are the files of a service on this platform. */
 export interface ServicePaths {
@@ -133,8 +157,9 @@ const operate = async (
   spec: ServiceSpec,
   ports: HostPorts,
   steps: (run: Runner, files: string[]) => Promise<CommandRecord | null>,
+  options: InstanceOptions = {},
 ): Promise<ServiceOutcome> => {
-  const problems = serviceProblems(spec);
+  const problems = [...serviceProblems(spec), ...cleanStopProblems(options.cleanStop)];
   if (problems.length > 0) return { kind: "refused", problems };
   if (ports.platform !== "win32" && ports.platform !== "linux") return { kind: "unsupported", platform: ports.platform };
   const run = runner(ports);
@@ -187,6 +212,34 @@ export const installService = (spec: ServiceSpec, ports: HostPorts, options: Ins
     return firstFailure(await run.run("systemctl", ["--user", "enable", ...(start ? ["--now"] : []), enabledUnit(spec)]));
   });
 
+/** This function gives the problems of a clean stop. */
+const cleanStopProblems = (cleanStop: CleanStop | undefined): string[] =>
+  cleanStop?.wait === undefined || (isTime(cleanStop.wait) && valueIn(cleanStop.wait, "ms") > 0) ? [] : ["the wait of the clean stop is not a time above zero"];
+
+/**
+ * This function asks the live instance of a discovery file to stop, and waits for its end. It does not throw. An ask that
+ * fails ends the wait, because the instance did not get the request. An ask with no answer ends at the wait.
+ */
+const askInstance = async (ports: HostPorts, options: InstanceOptions): Promise<void> => {
+  const { cleanStop, discovery } = options;
+  if (cleanStop === undefined || discovery === undefined) return;
+  const found = await readDiscovery(discovery, ports);
+  if (found.kind !== "running" || found.record.pid === ports.self.pid) return;
+  const { pid } = found.record;
+  const started = ports.clock.now();
+  const wait = cleanStop.wait === undefined ? CLEAN_STOP_WAIT_MS : valueIn(cleanStop.wait, "ms");
+  let problem: string | null = null;
+  const asked = (async () => cleanStop.ask(found.record))().catch((error: unknown) => {
+    problem = problemOf(error);
+  });
+  // an ask that fails at once gives its problem before the first pause
+  await Promise.race([asked, delay(ports.clock, Math.min(CLEAN_STOP_POLL_MS, wait))]);
+  while (problem === null && ports.processes.alive(pid) && ports.clock.now() - started < wait) await delay(ports.clock, CLEAN_STOP_POLL_MS);
+  const took = ports.clock.now() - started;
+  if (!ports.processes.alive(pid)) ports.logger?.log("info", `the instance ${pid} stopped cleanly`, { pid, took });
+  else ports.logger?.log("warn", `the instance ${pid} did not stop cleanly: ${problem ?? `it runs after ${took} ms`}`, { pid, took, ...(problem === null ? {} : { problem }) });
+};
+
 /** This function stops the instance of a discovery file, when it is alive and is the same process. */
 const stopInstance = async (ports: HostPorts, options: InstanceOptions): Promise<void> => {
   if (options.discovery === undefined) return;
@@ -202,13 +255,18 @@ const stopInstance = async (ports: HostPorts, options: InstanceOptions): Promise
 /**
  * This function removes a service. It does not throw. On Windows, it ends the task and deletes it. On
  * Linux, it disables and stops the unit, removes its files and reloads systemd. With a discovery file,
- * it then stops the process tree of an instance that stays.
+ * it then stops the process tree of an instance that stays. With a clean stop on Windows, it first disables the task and asks the instance.
  */
 export const uninstallService = (spec: ServiceSpec, ports: HostPorts, options: InstanceOptions = {}): Promise<ServiceOutcome> =>
   operate(spec, ports, async (run, files) => {
     const paths = servicePaths(spec, ports);
     let failure: CommandRecord | null;
     if (ports.platform === "win32") {
+      if (options.cleanStop !== undefined) {
+        // without the disable, the time trigger of the task can start the program again after its clean stop
+        await run.run("schtasks", ["/Change", "/TN", spec.name, "/DISABLE"]);
+        await askInstance(ports, options);
+      }
       // the end of a task that does not run gives a code that is not 0: it is not a failure of the removal
       await run.run("schtasks", ["/End", "/TN", spec.name]);
       failure = firstFailure(await run.run("schtasks", ["/Delete", "/TN", spec.name, "/F"]));
@@ -221,9 +279,10 @@ export const uninstallService = (spec: ServiceSpec, ports: HostPorts, options: I
       await run.run("systemctl", ["--user", "daemon-reload"]);
     }
     files.push(paths.unit, ...(paths.timer === null ? [] : [paths.timer]));
+    if (ports.platform !== "win32") await askInstance(ports, options);
     await stopInstance(ports, options);
     return failure;
-  });
+  }, options);
 
 /** This function enables a service and starts it. It does not throw. On Windows, it enables the task and runs it. */
 export const startService = (spec: ServiceSpec, ports: HostPorts): Promise<ServiceOutcome> =>
@@ -241,6 +300,7 @@ export const startService = (spec: ServiceSpec, ports: HostPorts): Promise<Servi
  * This function stops a service, and keeps it stopped until `startService`. It does not throw.
  * - On Windows, it disables the task, thus its time trigger does not start it again, and ends the task.
  *   With a discovery file, it then stops the process tree of the instance. Windows has no signal that a child can catch.
+ *   Thus with a clean stop, it asks the instance before the end of the task.
  * - On Linux, it disables the unit of a service at logon or at boot, or the timer of a daily job, and stops it.
  *   Thus the next login, the next boot or the next calendar time does not start it again. The stop sends SIGTERM,
  *   thus `run()` stops in its stages. A daily job that operates stops too.
@@ -250,6 +310,8 @@ export const stopService = (spec: ServiceSpec, ports: HostPorts, options: Instan
     if (ports.platform === "win32") {
       const disabled = await run.run("schtasks", ["/Change", "/TN", spec.name, "/DISABLE"]);
       if (disabled.code !== 0) return disabled;
+      // the end of the task stops its program at once, thus the ask comes before it
+      await askInstance(ports, options);
       await run.run("schtasks", ["/End", "/TN", spec.name]);
       await stopInstance(ports, options);
       return null;
@@ -257,7 +319,7 @@ export const stopService = (spec: ServiceSpec, ports: HostPorts, options: Instan
     const disabled = await run.run("systemctl", ["--user", "disable", "--now", enabledUnit(spec)]);
     if (disabled.code !== 0 || runsUntilStop(spec.start)) return firstFailure(disabled);
     return firstFailure(await run.run("systemctl", ["--user", "stop", `${spec.name}.service`]));
-  });
+  }, options);
 
 /** This function gives the value of a line `Key: value` of the list of `schtasks /Query /FO LIST`. */
 const listValue = (out: string, key: string): string | null => {

@@ -1,0 +1,75 @@
+# @mark1russell7/kind
+
+## 0.15.5
+
+### Patch Changes
+
+- d82632a: The dependency `testcontainers` moves from 12.2.2 to 12.2.3. That version has no `archiver`, thus the faults of `minimatch` and `glob` in its tree go. PATCH: a dependency update with no change of the public API.
+- Updated dependencies [31f1760]
+- Updated dependencies [d82632a]
+- Updated dependencies [f2bc7aa]
+- Updated dependencies [d82632a]
+  - @mark1russell7/harness@0.16.41
+
+## 0.15.4
+
+### Patch Changes
+
+- Updated dependencies [5382d53]
+- Updated dependencies [5382d53]
+- Updated dependencies [5382d53]
+- Updated dependencies [5382d53]
+  - @mark1russell7/service@0.15.0
+  - @mark1russell7/harness@0.16.39
+
+## 0.15.3
+
+### Patch Changes
+
+- 6259c0b: The package uses `testcontainers` 12.2.2.
+- Updated dependencies [6259c0b]
+  - @mark1russell7/harness@0.16.37
+
+## 0.15.2
+
+### Patch Changes
+
+- 250ce04: A VIP that BGP announces. `openBgpLab` joins the workers of a kind cluster to a router of FRRouting, and MetalLB or kube-vip announces the VIP. `drainOf` gives the order of the route withdraw and the drain of a pod: which connections fail and which ones break. `installMetallb` takes other objects than those of L2 mode. The harness exports `EQUAL_COST_SYSCTLS`, `containerlabVersion`, `host` and `monitorRoutes`.
+- e28ef1d: Each cell has a bound in each environment (`cellBound`), and the record of a stop names its phase.
+- 250ce04: A cell operates on k3s as it does on kind: `runKindCells` has the option `distribution`, and `createK3sCluster` makes the cluster from the same scenario. The nodes are containers of the node image of kind with a pinned k3s binary. `distributionProblems` gives the reasons why a cell cannot operate on k3s. `distributionPairs` and `distributionReading` compare the results of one cell on the two.
+- 250ce04: `RunOptions.onPhase` receives each phase record of a cell, and the last record of a cell with no stop is `ended`.
+- 250ce04: `openKindTopology` opens the lab of the harness in a kind cluster, with the client, the routers and the target as pods.
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [1945091]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [5944a86]
+- Updated dependencies [5944a86]
+- Updated dependencies [5944a86]
+- Updated dependencies [250ce04]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [a7fa5fe]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [f789645]
+- Updated dependencies [250ce04]
+- Updated dependencies [f789645]
+- Updated dependencies [f789645]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [e28ef1d]
+- Updated dependencies [250ce04]
+- Updated dependencies [250ce04]
+  - @mark1russell7/harness@0.16.36
+  - @mark1russell7/quantity@0.6.0
+  - @mark1russell7/service@0.14.0

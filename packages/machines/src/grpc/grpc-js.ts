@@ -101,6 +101,8 @@ export const GRPC_JS: Machine = machineSchema.parse({
   },
   events: {
     "app.call": { kind: "app", note: "The application starts a unary call, for example grpc.health.v1.Health/Check" },
+    "app.cancel": { kind: "app", note: "The application cancels the last call in flight: call.cancel()" },
+    "app.close": { kind: "app", note: "The application closes the last client of the connection: client.close(). The close waits for the calls in flight" },
     "socket.connect": { kind: "local", note: "The TCP connect ends, and the session sends its preface and its SETTINGS" },
     "rx.settings": { kind: "rx", note: "The first SETTINGS of the server: the transport is ready, and the queued call goes out" },
     "rx.reply": { kind: "rx", note: "The status of the call, in the trailers of its stream" },
@@ -168,7 +170,7 @@ export const GRPC_JS: Machine = machineSchema.parse({
       duration: { knob: "deadline", unit: "ms" },
       lateness: { knob: "slack", unit: "s" },
       arms: ["app.call", "enter:waiting"],
-      cancels: ["rx.reply", "socket.error", "peer.rst", "peer.fin"],
+      cancels: ["rx.reply", "app.cancel", "socket.error", "peer.rst", "peer.fin"],
       fires: "timer.deadline",
       note: "resolving-call.ts:118-180: the deadline of the call, DEADLINE_EXCEEDED. No bound at the defaults. A server of grpc-go starts a timer of the same time from the header grpc-timeout, and its RST_STREAM CANCEL can reach the call first: then the call ends with CANCELLED",
     },
@@ -176,7 +178,7 @@ export const GRPC_JS: Machine = machineSchema.parse({
       duration: { knob: "client_idle_timeout", unit: "ms" },
       lateness: { knob: "slack", unit: "s" },
       arms: ["enter:idle"],
-      cancels: ["app.call"],
+      cancels: ["app.call", "app.close"],
       fires: "timer.idle",
       note: "internal-channel.ts:324-325, :655: the channel goes IDLE and closes its transport",
     },
@@ -209,6 +211,14 @@ export const GRPC_JS: Machine = machineSchema.parse({
     { id: "gj.connected", from: "connecting", to: "opening", on: "socket.connect", note: "TCP_NODELAY, then the preface of HTTP/2", source: "transport.ts:842-870" },
     { id: "gj.ready", from: "opening", to: "waiting", on: "rx.settings", note: "The transport is ready, and the queued call goes out", source: "transport.ts:792-810, subchannel.ts:264-275" },
     {
+      id: "gj.ready-idle",
+      from: "opening",
+      to: "idle",
+      on: "rx.settings",
+      note: "The queued call ended before the transport was ready: a cancel or its deadline. The connect goes on, and the transport is ready with no call",
+      source: "transport.ts:792-810, subchannel.ts:264-275",
+    },
+    {
       id: "gj.connect-failed",
       from: ["connecting", "opening"],
       to: "ended",
@@ -220,6 +230,7 @@ export const GRPC_JS: Machine = machineSchema.parse({
     { id: "gj.call-idle", from: "idle", to: "waiting", on: "app.call", source: "transport.ts:563-666" },
     { id: "gj.replied", from: "waiting", to: "idle", on: "rx.reply", source: "subchannel-call.ts:166-180" },
     { id: "gj.deadline", from: "waiting", to: "idle", on: "timer.deadline", timer: "deadline", errno: "DEADLINE_EXCEEDED", note: "The call ends, and the transport stays", source: "client.ts:72" },
+    { id: "gj.cancel", from: "waiting", to: "idle", on: "app.cancel", errno: "CANCELLED", note: "The call ends with a RST_STREAM CANCEL, and the transport stays", source: "subchannel-call.ts (cancelWithStatus)" },
     { id: "gj.ping", from: "waiting", to: "waiting", on: "timer.keepalive", timer: "keepalive", emits: ["tx.ping"], source: "transport.ts:455-507" },
     { id: "gj.ping-ack", from: "waiting", to: "waiting", on: "rx.ping-ack", source: "transport.ts:488-491" },
     {
@@ -261,6 +272,7 @@ export const GRPC_JS: Machine = machineSchema.parse({
       note: "The transport takes no new call, and the subchannel goes IDLE. A stream above the last stream id of the GOAWAY is refused and retried once. The server then ends the connection",
       source: "transport.ts:205-227, subchannel.ts:275-291",
     },
+    { id: "gj.close", from: "idle", to: "ended", on: "app.close", emits: ["tx.goaway", "tx.fin"], note: "The last reference of the subchannel goes, and shutdown closes the session", source: "subchannel.ts (unref), transport.ts:684-687" },
     { id: "gj.idle-timeout", from: "idle", to: "ended", on: "timer.idle", timer: "idle_timeout", emits: ["tx.goaway", "tx.fin"], source: "internal-channel.ts:655, transport.ts:684-687" },
   ],
   over: {

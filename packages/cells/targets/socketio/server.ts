@@ -1,7 +1,7 @@
 // server --port N --ping-interval-ms N --ping-timeout-ms N --recovery off|N
 //
 // The server program of the Socket.IO cells (SYS-87): the Server of socket.io 4.8.4 on engine.io
-// 6.6.11 and the http.Server of Node, with the WebSocket transport only. It serves these events with
+// 6.6.13 and the http.Server of Node, with the WebSocket transport only. It serves these events with
 // an acknowledgement.
 //   echo     answers at once.
 //   hold     answers after `ms` milliseconds.

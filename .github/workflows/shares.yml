@@ -1,0 +1,88 @@
+# The lab of the memory shares with a real broker: the modules of the rooms of mark1russell7/headroom, at a pinned commit. The
+# test src/shares-rooms.test.ts of the package cells loses, doubles and delays each message between the host and its boxes.
+# It passes the broker, and it must fail the same broker when a box does not follow one rule.
+#
+# A pull request that changes the lab, the adapter or this file starts it, when the pull request is not a draft. To test a
+# newer broker, change the commit of the second checkout.
+name: Shares
+
+on:
+  workflow_dispatch:
+  # Each pull request starts this workflow. Thus the summary check of the gate is always present
+  # on a pull request that is ready. The job changes skips the
+  # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+# A later run of the same ref cancels an earlier one.
+concurrency:
+  group: shares-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          paths: |
+            .github/workflows/shares.yml
+            packages/harness/src/shares.ts
+            packages/cells/src/shares.ts
+            packages/cells/src/shares-rooms.test.ts
+            packages/cells/targets/headroom-rooms/**
+            pnpm-lock.yaml
+
+  broker:
+    needs: changes
+    if: needs.changes.outputs.match == 'true' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: The source of the broker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mark1russell7/headroom
+          ref: 7b2951a58dc979599ecff77654b00c6417b4ba60
+          path: headroom
+          sparse-checkout: packages/core/src
+          persist-credentials: false
+      - name: The lab
+        env:
+          ROOMS_CORE: ${{ github.workspace }}/headroom/packages/core/src
+        run: pnpm --filter @systems/cells exec vitest run src/shares-rooms.test.ts
+
+  # The required check. On a draft it has another name and does not run, so a draft has no "Shares OK" that a merge can
+  # take for a pass of the gate. The event ready_for_review starts the gate and this check.
+  shares-ok:
+    name: ${{ github.event.pull_request.draft && 'The gate waits for ready' || 'Shares OK' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    needs: [changes, broker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        with:
+          needs: ${{ toJSON(needs) }}

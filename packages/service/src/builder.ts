@@ -14,7 +14,10 @@ import type {
   ServiceDescription,
   Transport,
 } from "./description.ts";
+import type { WorkOutcome } from "./call-context.ts";
 import { FORMAT } from "./description.ts";
+import type { ServiceGraph } from "./graph.ts";
+import { graphOf } from "./graph.ts";
 import { realClock, unrefClock } from "./clock.ts";
 import type { Health, Runtime, StartOptions } from "./health.ts";
 import type { Limiter, LimiterSpec } from "./limiter/policy.ts";
@@ -31,6 +34,8 @@ import type {
   TransportImpl,
 } from "./lifecycle.ts";
 import { STAGES, lifecycle, lifecycleProblems, stageRank, uncaughtProblems } from "./lifecycle.ts";
+import { useRunnerMetrics } from "./runner-metrics.ts";
+import { runnerCallContext, runnerLoopMetrics, runnerPoolMetrics, startTelemetry } from "./telemetry.ts";
 import type { Operation } from "./operation.ts";
 import { operationProblems } from "./operation.ts";
 import type { CheckFn } from "./poller.ts";
@@ -125,6 +130,11 @@ export interface ServiceBuilder {
   profile(profile: Profile): ServiceBuilder;
   /** This method gives the service as data, and it starts nothing. */
   describe(): ServiceDescription;
+  /**
+   * This method gives the service as a list of nodes with edges, and it starts nothing. It has the same
+   * parts as `describe()`, and it refuses the same declarations.
+   */
+  graph(): ServiceGraph;
   /**
    * This method closes the composition, starts the health runtime, and gives it after one warm-up
    * sweep of each check. A part that joins after it starts tripped, and it makes the export
@@ -651,6 +661,9 @@ export const service = (name: string): ServiceBuilder => {
         },
       };
     },
+    graph() {
+      return graphOf(builder.describe());
+    },
     start(options = {}) {
       // the start needs the whole graph: describe() is the check, and the runtime reads it
       if (runtime !== undefined) return runtime;
@@ -682,12 +695,56 @@ export const service = (name: string): ServiceBuilder => {
         const problems = [...lifecycleProblems(description, components), ...uncaughtProblems(options.uncaught)];
         if (problems.length > 0) throw new Error(`${name}: ${problems.join("; ")}`);
         const made = makeRuntime(options);
+        // the context of OpenTelemetry starts before the startup, thus the startup has its spans too
+        const startedTelemetry = startTelemetry(name, options.telemetry);
+        const telemetry = typeof startedTelemetry === "object" ? startedTelemetry : undefined;
+        // the meter of the provider that the start registered, or of the provider of the program: each loop records on it
+        const loopMetrics = runnerLoopMetrics(startedTelemetry);
+        const callContext = runnerCallContext(startedTelemetry, undefined, options.telemetry === false ? undefined : options.telemetry?.propagateTo);
+        // the span of the start: each round and each job gets a link to it. It is not active, thus no timer of the app is in it
+        let startTrace: unknown;
+        let endStart: (outcome: WorkOutcome) => void = () => {};
+        void callContext?.work?.(undefined, { kind: "start", name }, (trace, end) => {
+          startTrace = trace;
+          return new Promise<void>((resolve) => {
+            endStart = (outcome) => {
+              end(outcome);
+              resolve();
+            };
+          });
+        });
+        const poolMetrics = runnerPoolMetrics(startedTelemetry);
+        // the pools and the supervisors of the process read these metrics until the exit
+        const endMetrics = poolMetrics === undefined ? () => {} : useRunnerMetrics(poolMetrics);
+        const work =
+          telemetry === undefined
+            ? phaseWork
+            : new Map([...phaseWork, ["flush the output", [...(phaseWork.get("flush the output") ?? []), () => telemetry.shutdown()]]]);
         started = true;
         live = made.runtime;
-        // the builder holds the lifecycle before the first transport starts
-        const ran = lifecycle(made.description, made.runtime, { ...components, stopPollers: made.stopPollers }, made.options, (given) => {
-          life = given;
-        });
+        let ran: Lifecycle;
+        try {
+          // the builder holds the lifecycle before the first transport starts
+          ran = lifecycle(made.description, made.runtime, { ...components, phaseWork: work, stopPollers: made.stopPollers, loopMetrics, callContext, startTrace }, made.options, (given) => {
+            life = given;
+          });
+        } catch (error) {
+          endMetrics();
+          endStart({ kind: "failed", error });
+          void telemetry?.shutdown();
+          throw error;
+        }
+        // a service without the phase `flush the output` exits without a wait: the context then stops after the
+        // exit, for a process port that does not end the process (a test). A second shutdown does nothing
+        if (telemetry !== undefined) void ran.done.then(() => telemetry.shutdown()).catch(() => undefined);
+        void ran.done.then(endMetrics).catch(() => undefined);
+        ran.started.then(
+          // a failed startup ends `started` too, with its error as text
+          () => endStart(ran.errors.length === 0 ? { kind: "done" } : { kind: "failed", error: new Error(ran.errors[0]) }),
+          (error: unknown) => endStart({ kind: "failed", error }),
+        );
+        // a shutdown before the end of the startup
+        void ran.done.then(() => endStart({ kind: "cut" })).catch(() => undefined);
         running = ran.started.then(() => ran);
       } catch (error) {
         return Promise.reject(error);

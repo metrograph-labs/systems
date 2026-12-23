@@ -8,13 +8,13 @@
  * The scores of S6 for the S2 cells have their own copy too.
  */
 import type { ReactElement } from "react";
-import grpc from "../data/grpc-2026-10-20.json";
-import http from "../data/http-2026-10-17.json";
-import kind from "../data/kind-2026-10-18.json";
-import mongodb from "../data/mongodb-2026-10-18.json";
-import pg from "../data/pg-2026-10-19.json";
-import r3 from "../data/r3-2026-10-17.json";
-import rabbitmq from "../data/rabbitmq-2026-10-19.json";
+import grpc from "../data/grpc-2026-12-07.json";
+import http from "../data/http-2026-12-12.json";
+import kind from "../data/kind-2026-12-18.json";
+import mongodb from "../data/mongodb-2026-12-10.json";
+import pg from "../data/pg-2026-12-07.json";
+import r3 from "../data/r3-2026-12-18.json";
+import rabbitmq from "../data/rabbitmq-2026-12-12.json";
 import S2 from "../data/s2-2026-10-26.json";
 import s2Partition from "../data/s2-partition-2026-10-26.json";
 import s2PartitionChecked from "../data/s2-partition-session-check-2026-10-26.json";
@@ -27,7 +27,7 @@ import s2Zone from "../data/s2-zone-2026-10-27.json";
 import s2Slow from "../data/s2-slow-2026-10-27.json";
 import s2Gate from "../data/s2-gate-2026-10-27.json";
 import s2Metallb from "../data/s2-metallb-2026-11-03.json";
-import s2Pulsar from "../data/s2-pulsar-2026-11-04.json";
+import s2Pulsar from "../data/s2-pulsar-2026-12-18.json";
 import s2Checked from "../data/s2-session-check-2026-10-26.json";
 import s2Cilium from "../data/s2-cilium-2026-10-27.json";
 import s2PartitionCilium from "../data/s2-partition-cilium-2026-10-27.json";
@@ -37,8 +37,8 @@ import s2DependencyCilium from "../data/s2-dependency-cilium-2026-10-27.json";
 import s2FlappingCilium from "../data/s2-flapping-cilium-2026-10-27.json";
 import s2GateCilium from "../data/s2-gate-cilium-2026-10-27.json";
 import s6 from "../data/s6-2026-10-27.json";
-import t15 from "../data/t15-2026-10-25.json";
-import sentinel from "../data/sentinel-2026-10-17.json";
+import t15 from "../data/t15-2026-12-18.json";
+import sentinel from "../data/sentinel-2026-12-12.json";
 import { count as digits, duration, reading } from "../lib/format.ts";
 import { axisOf, code, joined, predictionText, runsText } from "./CellFrame.tsx";
 import Frame, { type ReadoutItem } from "./Frame.tsx";
@@ -462,7 +462,8 @@ export function RaceBorder(): ReactElement {
 // ---------------------------------------------------------------------------------------------
 
 /** The kind cells of each copy: T07 and T18, T15 over gRPC through Istio, and the S2 cells of each incident. The later run of D adds its cells, and the run of the shared gate (E) adds its cells. */
-const KIND_CELLS = [...kind.cells, ...t15.cells, ...S2.cells, ...s2Checked.cells, ...s2Partition.cells, ...s2PartitionChecked.cells, ...s2Stall.cells, ...s2Prober.cells, ...s2Dependency.cells, ...s2Flapping.cells, ...s2Zone.cells, ...s2Slow.cells, ...s2Gate.cells, ...s2Cilium.cells, ...s2PartitionCilium.cells, ...s2StallCilium.cells, ...s2ProberCilium.cells, ...s2DependencyCilium.cells, ...s2FlappingCilium.cells, ...s2GateCilium.cells];
+/** The kind cells of each copy that the pages show, in the sequence of the pages. */
+export const KIND_CELLS = [...kind.cells, ...t15.cells, ...S2.cells, ...s2Checked.cells, ...s2Partition.cells, ...s2PartitionChecked.cells, ...s2Stall.cells, ...s2Prober.cells, ...s2Dependency.cells, ...s2Flapping.cells, ...s2Zone.cells, ...s2Slow.cells, ...s2Gate.cells, ...s2Cilium.cells, ...s2PartitionCilium.cells, ...s2StallCilium.cells, ...s2ProberCilium.cells, ...s2DependencyCilium.cells, ...s2FlappingCilium.cells, ...s2GateCilium.cells];
 
 /**
  * A later copy of the kind page has cells that a page shows apart. SYS-48 judges the stall cells of C again

@@ -1,5 +1,8 @@
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { answerText } from "./node.ts";
+import { answerText, nodeHostPorts } from "./node.ts";
 
 const encoder = new TextEncoder();
 
@@ -11,6 +14,26 @@ const parts = (...chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
       controller.close();
     },
   });
+
+describe("the file port of Node", () => {
+  it.skipIf(process.platform === "win32")("writes a private file with the mode 0600, also over a file that all users can read", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "service-private-"));
+    try {
+      const { files } = nodeHostPorts();
+      const path = join(dir, "state", "demo.json");
+      const modeOf = async (): Promise<number> => (await stat(path)).mode & 0o777;
+      await files.write(path, "old");
+      expect((await modeOf()) & 0o400).toBe(0o400);
+      await writeFile(path, "old", { mode: 0o644 });
+      await files.write(path, "secret", { private: true });
+      expect(await modeOf()).toBe(0o600);
+      expect(await readFile(path, "utf8")).toBe("secret");
+      expect(await readdir(join(dir, "state"))).toEqual(["demo.json"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("the text of an answer, for the net port of Node", () => {
   it("gives the status and the whole text of a body in parts", async () => {

@@ -2,13 +2,14 @@
  * The lenses of the egress queue agree with the cells EQ.1 to EQ.7. Each preset of a cell gives the
  * qdisc and the bursts of the cell. The page sends each datagram that the cell sends. The page drops
  * each datagram that the cell drops, for the same reason. The cell adds the jitter of its sends and the
- * noise of the machine. Thus its band of each departure holds the departure of the page.
+ * noise of the machine. Thus its band of each departure holds the departure of the page. The ring of a
+ * network card has no cell: a veth has no ring. Its cases check the story of the page.
  */
 import { convert, quantity, valueIn } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import { EGRESS_SPECS, lawsOf, type EgressSpec } from "../../cells/src/egress.ts";
 import { controlsOf, lanesOf } from "../src/model/lens.ts";
-import { EGRESS_DEFAULTS, EGRESS_LENSES, EGRESS_PRESETS, egressModel, headlineOf, netemOf, tbfOf, type EgressSettings } from "../src/model/lenses/egress.ts";
+import { EGRESS_DEFAULTS, EGRESS_LENSES, EGRESS_PRESETS, egressModel, headlineOf, netemOf, ringOf, tbfOf, type EgressSettings } from "../src/model/lenses/egress.ts";
 
 const MS = 1_000_000;
 
@@ -106,5 +107,69 @@ describe("the lenses of the egress queue and the cells", () => {
     const shown = [...controls.values()].flat();
     expect(new Set(shown).size).toBe(shown.length);
     expect([...shown].sort()).toEqual(Object.keys(EGRESS_DEFAULTS).sort());
+  });
+});
+
+/** This function gives the settings of a preset by its id. */
+const byId = (id: string): EgressSettings => EGRESS_PRESETS.find((p) => p.id === id)!.settings;
+
+describe("the lens of the ring of a network card", () => {
+  const WIRE = 12_304;
+  const on = byId("ring");
+  const off = byId("ring-hidden");
+
+  it("gives a lane only for a pfifo: a qdisc with a rate keeps the ring empty", () => {
+    expect(lanes(EGRESS_DEFAULTS).map((lane) => lane.id)).not.toContain("ring");
+    expect(lanes(on).map((lane) => lane.id)).toEqual(["program", "qdisc", "ring", "device"]);
+    expect(egressModel(EGRESS_DEFAULTS).ring).toBeNull();
+    expect(egressModel(EGRESS_DEFAULTS).frames.every((frame) => frame.wire === null)).toBe(true);
+  });
+
+  it("differs only in the byte queue limits between its two presets", () => {
+    expect({ ...on, bql: false }).toEqual(off);
+    expect(ringOf(on)).toEqual({ limit: 20, rate: 125_000_000, descriptors: 256, interval: 162_000, bql: {} });
+    expect(ringOf(off).bql).toBeNull();
+  });
+
+  it("fills the pfifo and drops with the byte queue limits", () => {
+    const model = egressModel(on);
+    // one frame goes to the ring at once, and 20 frames fill the pfifo
+    expect([model.sent, model.limitDrops, model.firstDrop?.n]).toEqual([21, 19, 22]);
+    expect(model.peak.packets).toBe(20);
+    expect(verdictOf(on, "qdisc")).toBe("detects");
+    // Linux sets IP_RECVERR off, thus the program does not know
+    expect(verdictOf(on, "program")).toBe("silent");
+  });
+
+  it("hides the queue in the ring with no byte queue limits", () => {
+    const model = egressModel(off);
+    expect([model.sent, model.limitDrops, model.peak.packets]).toEqual([40, 0, 0]);
+    expect(model.ring?.peak.packets).toBe(40);
+    // the last frame waits for the 39 frames before it, and the qdisc counts none of that time
+    expect(model.ring?.longestWait).toBe(39 * WIRE);
+    expect([model.firstLeave, model.drain, model.ring?.idle]).toEqual([WIRE, 40 * WIRE, 0]);
+    expect(verdictOf(off, "qdisc")).toBe("silent");
+  });
+
+  it("leaves the wire idle while the byte limit is small", () => {
+    const ring = egressModel(on).ring!;
+    expect(ring.idle).toBeGreaterThan(0);
+    // with no gap between the interrupts, each frame follows the frame before it
+    expect(egressModel({ ...on, interruptGap: quantity(0, "us") }).ring?.idle).toBe(0);
+  });
+
+  it("ends the story at the last interrupt, after the last frame on the wire", () => {
+    for (const settings of [on, off]) {
+      const model = egressModel(settings);
+      expect(model.end).toBe(model.ring?.completions.at(-1)?.at);
+      expect(model.end).toBeGreaterThanOrEqual(model.drain!);
+      expect(model.backlog.at(-1)?.packets).toBe(0);
+      expect(model.ring?.backlog.at(-1)?.packets).toBe(0);
+    }
+  });
+
+  it("prints a time of the wire in microseconds", () => {
+    expect(lanes(off).find((lane) => lane.id === "qdisc")?.facts.find((fact) => fact.label === "One frame on the wire")?.value).toBe("1,514 B in 12.3 µs");
+    expect(headlineOf(off)).toBe("pfifo limit 20 sends each of the 40 datagrams. The last frame leaves at 492.2 µs.");
   });
 });

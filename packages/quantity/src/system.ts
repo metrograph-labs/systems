@@ -1,10 +1,11 @@
 import type { Rational } from "@mark1russell7/rational";
-import { ONE, ZERO, add, div, mul, pow, rational, sub } from "@mark1russell7/rational";
+import { ONE, ZERO, add, div, mul, pow, rational, sub, toNumber } from "@mark1russell7/rational";
 import type { Atom, Base, Kind, Vector } from "./dimensions.ts";
 import { BASES, KINDS } from "./dimensions.ts";
 
 /** A component is one factor of a unit: an atom, a count of a thing named in braces, or an atom with such a name. */
 export interface Component {
+  /** This record is the named unit of the factor. A plain count has none. */
   readonly atom?: Atom;
   /** The annotation `{rep}` counts reps, and `%{1RM}` is a percentage of a one-rep max. */
   readonly annotation?: string;
@@ -16,11 +17,15 @@ export interface Component {
 export interface Unit {
   /** The symbol is its canonical spelling: the symbols of the atoms, `·` between factors, and one `/`. */
   readonly symbol: string;
+  /** These records are the factors of the unit, in the order of the spelling. */
   readonly components: readonly Component[];
+  /** This record gives the exponent of each base dimension. It has no exponent of 0. */
   readonly vector: Vector;
+  /** One of the unit is this number of the base units, exactly. */
   readonly factor: Rational;
   /** Only a lone affine unit (°F, °C) has an offset. A compound of it is a difference. */
   readonly offset?: Rational;
+  /** This word is the named dimension of the unit, or `derived` when the unit has no named dimension. */
   readonly kind: Kind | "derived";
   /** The counts are what it counts, with exponents: bpm counts beats, and `{set}/wk` counts sets per week. */
   readonly counts: Readonly<Record<string, number>>;
@@ -29,6 +34,7 @@ export interface Unit {
    * weighted dose, and `nW/(cm^2·sr)` is per steradian. A unit without such a name does not have the field.
    */
   readonly apart?: Readonly<Record<string, number>>;
+  /** This flag tells that the unit is a logarithmic level, for example a decibel. */
   readonly log: boolean;
   /** The parameter is what its size changes with: a jiffy needs the HZ of the kernel. */
   readonly param?: "hz";
@@ -59,6 +65,7 @@ export interface UnitSystem {
    * This function resolves a unit from its spelling. The spelling has symbols or their aliases,
    * factors joined by `·` or `*`, and one `/` at most. All that follows the slash divides: "kcal/h·kg"
    * is per hour per kilogram. A factor can have a power (`m^2`) and say what it counts (`{rep}`).
+   * The exponents of a unit add to 99 at most, each without its sign. A larger sum is a `UnitError`.
    */
   readonly parseUnit: (spelling: string) => Unit;
   /** This function gives the unit of a spelling, or undefined when the spelling names no unit. */
@@ -68,17 +75,42 @@ export interface UnitSystem {
   /** This function gives the canonical spelling of a unit, for data from another system: "hr" is "h". */
   readonly canonicalUnit: (spelling: string) => string;
   readonly kindOf: (spelling: string) => Kind | "derived";
-  /** This function gives the reason that `from` cannot become `to`, or undefined when it can. */
+  /**
+   * This function gives the reason that `from` cannot become `to`, or undefined when it can. A spelling that names no unit
+   * gives a reason, not an error.
+   */
   readonly whyNotConvertible: (from: string, to: string) => string | undefined;
+  /** This function tells if `from` can become `to`. A spelling that names no unit gives false, not an error. */
   readonly convertible: (from: string, to: string) => boolean;
   /** This function converts a value in one unit, exactly, into another unit. */
   readonly convertExact: (value: Rational, from: string, to: string, on?: MeasuredOn) => Rational;
+  /**
+   * This function gives the number that one `from` is in `to`, as a double: `factorOf("MiB", "B")` is 1048576. The system
+   * keeps the factor of each pair, thus a loop over many amounts converts each pair one time. These give a `UnitError`: a
+   * pair that does not convert, an absolute temperature and a unit that depends on the HZ of the kernel.
+   */
+  readonly factorOf: (from: string, to: string) => number;
+  /**
+   * This function gives the canonical spelling of the product of two units. The exponents of one
+   * factor add, and a factor with the exponent 0 cancels: `{request}/s` times `{core}·ms/{request}`
+   * is `{core}·ms/s`. A factor does not cancel a different atom: `ms/s` stays.
+   */
+  readonly multiplyUnits: (a: string, b: string) => string;
+  /** This function gives the canonical spelling of the quotient of two units: `a` divided by `b`, as `multiplyUnits` does. */
+  readonly divideUnits: (a: string, b: string) => string;
 }
 
 export const sameVector = (a: Vector, b: Vector): boolean =>
   BASES.every((base) => (a[base] ?? 0) === (b[base] ?? 0));
 
 const isEmpty = (vector: Vector): boolean => BASES.every((base) => (vector[base] ?? 0) === 0);
+
+/**
+ * This number is the largest sum of the exponents of a unit, each without its sign. A unit of a quantity has a sum
+ * below 10. The exact factor of a unit has more digits for each step of an exponent. Without a limit, a short text,
+ * for example `km^1000000000`, stops the process for seconds.
+ */
+const MAX_EXPONENTS = 99;
 
 const ANNOTATION = /^[A-Za-z0-9%][A-Za-z0-9 _.%-]*$/;
 
@@ -107,6 +139,22 @@ const resolveKind = (
     return (counts["transfer"] ?? 0) > 0 ? "transfer-rate" : "frequency";
   }
   return NAMED.find(([, named]) => sameVector(named, vector))?.[0] ?? "derived";
+};
+
+/**
+ * This function makes a cache of the values of pairs of spellings. The cache gives the row of the first spelling, a
+ * map from the second spelling to the value. A row for each spelling costs no new string at each call, as a joined key does.
+ */
+const pairCache = <V>(): ((first: string) => Map<string, V>) => {
+  const rows = new Map<string, Map<string, V>>();
+  return (first) => {
+    let row = rows.get(first);
+    if (row === undefined) {
+      row = new Map();
+      rows.set(first, row);
+    }
+    return row;
+  };
 };
 
 const factorOn = (unit: Unit, on: MeasuredOn | undefined): Rational => {
@@ -225,7 +273,9 @@ export const unitSystem = (
   const parseUnit = (spelling: string): Unit => {
     const hit = cache.get(spelling);
     if (hit !== undefined) return hit;
-    const whole = spellings[spelling.trim()] ?? spelling.trim();
+    const trimmed = spelling.trim();
+    // an own key only: "toString" names no spelling, though a plain object has it
+    const whole = Object.hasOwn(spellings, trimmed) ? (spellings[trimmed] as string) : trimmed;
     if (whole === "") throw new UnitError("an empty unit");
     const parts = whole.split("/");
     if (parts.length > 2) throw new UnitError(`unit ${spelling}: at most one /`);
@@ -235,6 +285,11 @@ export const unitSystem = (
       ...(denominator === undefined ? [] : side(denominator, -1, spelling)),
     ];
     if (components.length === 0) throw new UnitError(`unit ${spelling}: nothing to measure in`);
+    // before the exact factor, because the work for the factor grows with the exponents
+    const exponents = components.reduce((sum, component) => sum + Math.abs(component.exponent), 0);
+    if (exponents > MAX_EXPONENTS) {
+      throw new UnitError(`unit ${spelling}: its exponents add to ${exponents}, and the limit is ${MAX_EXPONENTS}`);
+    }
 
     const vector: Partial<Record<Base, number>> = {};
     const counts: Record<string, number> = {};
@@ -310,9 +365,21 @@ export const unitSystem = (
     }
   };
 
+  // The reason of each pair of spellings. A pair can have no reason, thus the cache uses `has`.
+  const reasons = pairCache<string | undefined>();
   const whyNotConvertible = (from: string, to: string): string | undefined => {
-    const a = parseUnit(from);
-    const b = parseUnit(to);
+    const row = reasons(from);
+    if (row.has(to)) return row.get(to);
+    const why = reasonOf(from, to);
+    row.set(to, why);
+    return why;
+  };
+
+  const reasonOf = (from: string, to: string): string | undefined => {
+    const a = tryParseUnit(from);
+    if (a === undefined) return `${from} names no unit`;
+    const b = tryParseUnit(to);
+    if (b === undefined) return `${to} names no unit`;
     if (!sameVector(a.vector, b.vector)) {
       return `${a.symbol} is a ${a.kind} and ${b.symbol} is a ${b.kind}`;
     }
@@ -337,6 +404,80 @@ export const unitSystem = (
     return sub(div(base, factorOn(b, on)), b.offset ?? ZERO);
   };
 
+  /**
+   * This function joins the factors of `a` and of `b` to the power `sign`. The factors keep their
+   * order: the factors of `a`, then the new factors of `b`. Thus the product of two units is the same
+   * amount in each order, and its spelling can change with the order.
+   */
+  const productOf = (from: string, by: string, sign: 1 | -1): string => {
+    const what = `${sign === 1 ? "the product" : "the quotient"} of ${from} and ${by}`;
+    const a = parseUnit(from);
+    const b = parseUnit(by);
+    for (const unit of [a, b]) {
+      if (unit.offset !== undefined) {
+        throw new UnitError(`${what}: ${unit.symbol} alone is an absolute temperature, and it has no product`);
+      }
+    }
+    const order: string[] = [];
+    const factors = new Map<string, Component>();
+    const join = (component: Component, power: number): void => {
+      const key = JSON.stringify([component.atom?.symbol ?? null, component.annotation ?? null]);
+      const held = factors.get(key);
+      if (held === undefined) order.push(key);
+      factors.set(key, { ...component, exponent: (held?.exponent ?? 0) + power * component.exponent });
+    };
+    for (const component of a.components) join(component, 1);
+    for (const component of b.components) join(component, sign);
+    const kept = order.flatMap((key) => {
+      const component = factors.get(key);
+      return component === undefined || component.exponent === 0 ? [] : [component];
+    });
+    if (kept.length === 0) {
+      const count = lookupAtom("count");
+      if (count === undefined) throw new UnitError(`${what}: each factor cancels, and the table has no unit count`);
+      return count.symbol;
+    }
+    const [lone] = kept;
+    if (kept.length === 1 && lone?.atom?.offset !== undefined && lone.exponent === 1 && lone.annotation === undefined) {
+      // a compound of degC is a difference of temperatures, and degC alone is an absolute temperature
+      throw new UnitError(`${what}: it leaves ${lone.atom.symbol} alone, and ${lone.atom.symbol} alone is an absolute temperature`);
+    }
+    const top = kept.filter((component) => component.exponent > 0).map(spell);
+    const bottom = kept.filter((component) => component.exponent < 0).map(spell);
+    const spelling =
+      bottom.length === 0 ? top.join("·") : `${top.join("·")}/${bottom.length > 1 ? `(${bottom.join("·")})` : bottom.join("")}`;
+    return parseUnit(spelling).symbol;
+  };
+
+  const factors = pairCache<number>();
+  const factorOf = (from: string, to: string): number => {
+    const row = factors(from);
+    const known = row.get(to);
+    if (known !== undefined) return known;
+    const why = whyNotConvertible(from, to);
+    if (why !== undefined) throw new UnitError(`cannot convert ${from} to ${to}: ${why}`);
+    const a = parseUnit(from);
+    const b = parseUnit(to);
+    for (const unit of [a, b]) {
+      if (unit.offset !== undefined) throw new UnitError(`${unit.symbol} is an absolute temperature, and it has no factor: use convert`);
+      if (unit.param === "hz") throw new UnitError(`${unit.symbol} depends on the kernel's HZ, and it has no factor: use convert with { hz }`);
+    }
+    const factor = a.symbol === b.symbol ? 1 : toNumber(div(a.factor, b.factor));
+    row.set(to, factor);
+    return factor;
+  };
+
+  // The product and the quotient of each pair of spellings.
+  const products = { [1]: pairCache<string>(), [-1]: pairCache<string>() };
+  const productKept = (from: string, by: string, sign: 1 | -1): string => {
+    const row = products[sign](from);
+    const known = row.get(by);
+    if (known !== undefined) return known;
+    const made = productOf(from, by, sign);
+    row.set(by, made);
+    return made;
+  };
+
   return {
     atoms,
     atomBySymbol,
@@ -348,6 +489,9 @@ export const unitSystem = (
     kindOf: (spelling) => parseUnit(spelling).kind,
     whyNotConvertible,
     convertible: (from, to) => whyNotConvertible(from, to) === undefined,
+    multiplyUnits: (a, b) => productKept(a, b, 1),
+    divideUnits: (a, b) => productKept(a, b, -1),
     convertExact,
+    factorOf,
   };
 };

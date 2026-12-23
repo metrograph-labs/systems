@@ -5,7 +5,7 @@ import { rungVerdict } from "@mark1russell7/rigor-bench";
 import type { Completion, LoadMeasure, Schedule } from "@mark1russell7/rigor-chaos";
 import { closedLoopPlan, measureLoad, schedule, scheduleHeld } from "@mark1russell7/rigor-chaos";
 import { quantile } from "@mark1russell7/rigor-statistics";
-import type { LoadPrediction, LoadStream, ProbeEvent, RunStream } from "./cell.ts";
+import type { LoadConnections, LoadPrediction, LoadStream, LoadWindow, ProbeEvent, RunStream } from "./cell.ts";
 
 /**
  * The measure and the verdict of an open-loop cell (SYS-68). A client on a schedule sends each
@@ -23,12 +23,30 @@ const fromStart = (start: number, t: number): number => (t - start) / 1e6;
 /**
  * This function gives the measure of one run of a schedule from the lines of its client. It gives
  * null when the client did not start the schedule. The first `sent` line of a client is its request
- * before `ready`, and it names no arrival. The end of the run is its last line.
+ * before `ready`, and it names no arrival. The end of the run is its last line. With `windows`, the
+ * measure also counts the failed arrivals of each window.
  */
-export const loadOf = (events: readonly ProbeEvent[], plan: Schedule): RunLoad | null => {
+export const loadOf = (events: readonly ProbeEvent[], plan: Schedule, windows?: readonly LoadWindow[]): RunLoad | null => {
   const start = events.find((event) => event.ev === "scheduled")?.t;
   if (start === undefined) return null;
-  return measureOf(events, start, plan, undefined);
+  const measure = measureOf(events, start, plan, undefined);
+  return windows === undefined ? measure : { ...measure, windows: windowsOf(events, plan, windows) };
+};
+
+/** A window count is the planned arrivals of one window of a run, and how many of them failed. */
+export interface WindowCount {
+  readonly planned: number;
+  readonly failed: number;
+}
+
+/** This function counts the arrivals of each window by their planned times. An arrival with no reply failed, and so did a reply with the status of a failure. */
+const windowsOf = (events: readonly ProbeEvent[], plan: Schedule, windows: readonly LoadWindow[]): readonly WindowCount[] => {
+  const served = new Set(events.filter((event) => event.ev === "replied" && !failedStatus(event["status"])).map((event) => event["i"]));
+  return windows.map(({ from, to }) => {
+    const [low, high] = [valueIn(from, "ms"), valueIn(to, "ms")];
+    const arrivals = [...plan.times.keys()].filter((index) => plan.times[index]! >= low && plan.times[index]! < high);
+    return { planned: arrivals.length, failed: arrivals.filter((index) => !served.has(index)).length };
+  });
 };
 
 /**
@@ -36,20 +54,34 @@ export const loadOf = (events: readonly ProbeEvent[], plan: Schedule): RunLoad |
  * outside 200 to 299. Such a reply is a completion, thus its time is in `latency`. The client
  * `schedule` gives no status, and a record from before this field has none: both read as 0.
  */
-export type RunLoad = LoadMeasure & { readonly failed?: number };
+export type RunLoad = LoadMeasure & {
+  readonly failed?: number;
+  /** These are the counts of each window of the prediction, in its order. */
+  readonly windows?: readonly WindowCount[];
+};
 
 /** This function tells if a status of a reply is a failure: a number outside 200 to 299. */
 const failedStatus = (status: unknown): boolean => typeof status === "number" && (status < 200 || status > 299);
 
-/** This function gives the measure of the arrivals of one stream: the lines with the key `key`, or each line for no key. */
+/**
+ * This function gives the measure of the arrivals of one stream: the lines with the key `key`, or
+ * each line for no key. A `sent` line of a pool or of a fresh stream gives the time that its arrival
+ * waited for a connection, in ns (`wait`). The lag of such an arrival does not count that wait, but
+ * its latency still counts from its planned time.
+ */
 const measureOf = (events: readonly ProbeEvent[], start: number, plan: Schedule, key: string | undefined): RunLoad => {
   const sent = new Map<number, number>();
   const done = new Map<number, number>();
+  const waits = new Map<number, number>();
   let failed = 0;
   for (const event of events) {
     const index = event["i"];
     if (typeof index !== "number" || (key !== undefined && event["k"] !== key)) continue;
-    if (event.ev === "sent") sent.set(index, fromStart(start, event.t));
+    if (event.ev === "sent") {
+      sent.set(index, fromStart(start, event.t));
+      const wait = event["wait"];
+      if (typeof wait === "number" && wait > 0) waits.set(index, wait / 1e6);
+    }
     if (event.ev === "replied") {
       done.set(index, fromStart(start, event.t));
       if (failedStatus(event["status"])) failed += 1;
@@ -57,7 +89,14 @@ const measureOf = (events: readonly ProbeEvent[], start: number, plan: Schedule,
   }
   const completions: Completion[] = [...sent].map(([index, at]) => ({ index, sent: at, done: done.get(index) ?? null }));
   const end = events.reduce((latest, event) => Math.max(latest, fromStart(start, event.t)), 0);
-  return { ...measureLoad(plan, completions, end), failed };
+  const measure = measureLoad(plan, completions, end);
+  if (waits.size === 0) return { ...measure, failed };
+  // the lags in the order of the schedule, as measureLoad gives them, each without its wait
+  const lag = plan.times.flatMap((planned, index) => {
+    const at = sent.get(index);
+    return at === undefined ? [] : [at - (waits.get(index) ?? 0) - planned];
+  });
+  return { ...measure, lag, failed };
 };
 
 /** This path is where the client `load` finds its plan. */
@@ -66,9 +105,39 @@ export const LOAD_PATH = "/tmp/load.json";
 /** This text is the format of the plan of the client `load`. */
 export const LOAD_FORMAT = "systems-load/1";
 
+/** This count is the most connections of the pool of one stream of the client `load`. */
+export const LOAD_POOL_LIMIT = 1024;
+
+/**
+ * This function gives each problem of the connections of one load stream. An empty list means that
+ * the client `load` can use them. The size of a pool is a whole number from 1 to `LOAD_POOL_LIMIT`.
+ */
+export const connectionsProblems = (connections: LoadConnections): string[] => {
+  // a plan from JSON can hold any value, thus the check reads the fields as data
+  const fields: { readonly [field: string]: unknown } = connections;
+  const mode = fields["mode"];
+  if (mode === "pipeline" || mode === "fresh") return [];
+  if (mode !== "pool") return [`the connections have the mode ${String(mode)}: the mode is pipeline, pool or fresh`];
+  const size = fields["size"];
+  return typeof size === "number" && Number.isInteger(size) && size >= 1 && size <= LOAD_POOL_LIMIT
+    ? []
+    : [`the pool has the size ${String(size)}: a whole number from 1 to ${LOAD_POOL_LIMIT}`];
+};
+
+/**
+ * This function gives the lines that end the wait of a run for the client `load` or `schedule`.
+ * Without streams, the end of the one connection ends the run.
+ * With streams, the client `load` writes `done` when each stream can do no more, also after an error.
+ * The end of one connection does not end the other streams, thus only `done`, `deadline` and `fail` end the wait.
+ */
+export const loadEnds = (streams: readonly LoadStream[] | undefined): readonly string[] =>
+  streams === undefined || streams.length === 0 ? ["done", "error", "eof", "deadline"] : ["done", "deadline", "fail"];
+
 /**
  * This function gives the schedule of each stream of a cell, and the text of the plan of the client
  * `load`. It throws for no stream, for two streams with one key and for a stream with no request.
+ * It also throws for a bad value of the connections of a stream. A stream with no connections has
+ * no such field in the plan.
  */
 export const loadPlanOf = (streams: readonly LoadStream[]): { readonly streams: readonly RunStream[]; readonly content: string } => {
   if (streams.length === 0) throw new RangeError("a plan of the client load has no stream");
@@ -76,9 +145,16 @@ export const loadPlanOf = (streams: readonly LoadStream[]): { readonly streams: 
   for (const stream of streams) {
     if (keys.has(stream.key)) throw new RangeError(`two streams have the key ${stream.key}`);
     if (stream.requests.length === 0) throw new RangeError(`the stream ${stream.key} has no request`);
+    const problem = stream.connections === undefined ? undefined : connectionsProblems(stream.connections)[0];
+    if (problem !== undefined) throw new RangeError(`the stream ${stream.key}: ${problem}`);
     keys.add(stream.key);
   }
-  const scheduled = streams.map((stream) => ({ key: stream.key, schedule: schedule(stream.plan.profile, stream.plan.options), requests: stream.requests }));
+  const scheduled = streams.map((stream) => ({
+    key: stream.key,
+    schedule: schedule(stream.plan.profile, stream.plan.options),
+    requests: stream.requests,
+    ...(stream.connections === undefined ? {} : { connections: stream.connections }),
+  }));
   return {
     streams: scheduled.map(({ key, schedule: each }) => ({ key, schedule: each })),
     content: JSON.stringify({ format: LOAD_FORMAT, streams: scheduled }),
@@ -149,9 +225,13 @@ export const estimateOf = (
   return { ...measureLoad(run.plan, run.completions, stop), hidden: run.hidden, driverGaps: run.driverGaps, driverGapTotal: run.driverGapTotal };
 };
 
-/** A load spread is a part of the distribution of one measure of an open-loop cell, over its counted runs. */
+/**
+ * A load spread is a part of the distribution of one measure of an open-loop cell, over its counted runs.
+ * Each quantile is the nearest rank. The p95 and the p99 of the nights give the limits of a quantile budget.
+ */
 export interface LoadSpread {
   readonly p50: Quantity;
+  readonly p95: Quantity;
   readonly p99: Quantity;
   readonly max: Quantity;
 }
@@ -174,6 +254,8 @@ export interface LoadVerdict {
   readonly bands: readonly string[];
   /** This text is the verdict of the share of failed arrivals, when the prediction has a limit on it. */
   readonly failures?: string;
+  /** This text is the verdict of each window, in the order of the prediction. */
+  readonly windows?: readonly string[];
 }
 
 /** This function gives the spread of a list of times in ms, or null for no time. */
@@ -182,6 +264,7 @@ const spreadOf = (values: readonly number[]): LoadSpread | null =>
     ? null
     : {
         p50: quantity(quantile(values, 0.5, "nearest-rank"), "ms"),
+        p95: quantity(quantile(values, 0.95, "nearest-rank"), "ms"),
         p99: quantity(quantile(values, 0.99, "nearest-rank"), "ms"),
         max: quantity(values.reduce((most, value) => Math.max(most, value), 0), "ms"),
       };
@@ -252,6 +335,35 @@ const failuresVerdict = (limit: number, failures: number, trials: number): { rea
   };
 };
 
+/**
+ * This function judges one window over the counted runs. The rate budget reads the failed arrivals
+ * for `most`, and it reads the served arrivals for `least`. A run outside the limit is a finding of
+ * its own. A mean of a run that is up and a run that is down describes neither.
+ */
+const windowVerdict = (
+  window: LoadWindow,
+  counts: ReadonlyArray<{ readonly run: string; readonly count: WindowCount | undefined }>,
+): { readonly holds: boolean; readonly words: string; readonly outside: ReadonlyArray<{ readonly run: string; readonly why: string }> } => {
+  const { failures } = window;
+  const down = "least" in failures;
+  const limit = down ? 1 - failures.least : failures.most;
+  const place = `from ${valueIn(window.from, "s")} s to ${valueIn(window.to, "s")} s`;
+  const wanted = down ? `${failures.least * 100} % or more` : `${failures.most * 100} % or less`;
+  const outside = counts.flatMap(({ run, count }) => {
+    if (count === undefined || count.planned === 0) return [{ run, why: `the window ${place} has no arrival` }];
+    const against = down ? count.planned - count.failed : count.failed;
+    return against / count.planned <= limit ? [] : [{ run, why: `${count.failed} of ${count.planned} arrivals ${place} failed, wanted ${wanted}` }];
+  });
+  const sum = (part: (count: WindowCount) => number) => counts.reduce((total, { count }) => total + (count === undefined ? 0 : part(count)), 0);
+  const [planned, failed] = [sum((count) => count.planned), sum((count) => count.failed)];
+  const pooled = failuresVerdict(limit, down ? planned - failed : failed, planned);
+  return {
+    holds: pooled.holds && outside.length === 0,
+    words: `${failed} of ${planned} arrivals ${place} failed, wanted ${wanted}: ${pooled.holds && outside.length === 0 ? "within" : "outside"}.`,
+    outside,
+  };
+};
+
 /** This record is what the verdict of a cell takes from its load: the runs that broke the schedule, and the sum. */
 export interface LoadJudgement {
   readonly holds: boolean;
@@ -283,10 +395,13 @@ export const loadVerdict = (
   const unsent = total((measure) => measure.unsent);
   const unfinished = total((measure) => measure.unfinished);
   const failed = total((measure) => measure.failed ?? 0);
+  const windows = (prediction.windows ?? []).map((window, at) =>
+    windowVerdict(window, runs.map((run) => ({ run: run.name, count: run.load?.windows?.[at] }))),
+  );
   const failures = prediction.failures === undefined ? undefined : failuresVerdict(prediction.failures, unsent + unfinished + failed, planned);
   return {
-    holds: runs.length > 0 && outside.length === 0 && bands.every((band) => band.holds) && (failures?.holds ?? true),
-    outside,
+    holds: runs.length > 0 && outside.length === 0 && bands.every((band) => band.holds) && (failures?.holds ?? true) && windows.every((window) => window.holds),
+    outside: [...outside, ...windows.flatMap((window) => window.outside)],
     load: {
       planned,
       unsent,
@@ -297,6 +412,7 @@ export const loadVerdict = (
       lag: spreadOf(measures.flatMap((measure) => measure.lag.map((lag) => Math.abs(lag)))),
       bands: bands.map((band) => band.words),
       ...(failures === undefined ? {} : { failures: failures.words }),
+      ...(windows.length === 0 ? {} : { windows: windows.map((window) => window.words) }),
     },
   };
 };

@@ -18,9 +18,14 @@
  * current.
  */
 export const IDENTITY_TYPES = [
+  "BrowserWsClient",
   "Client",
+  "GraphHealthSlots",
   "GrpcClient",
+  "HostedRoute",
   "HttpClient",
+  "HttpHost",
+  "HttpRouteSlots",
   "HttpTransport",
   "IterationContext",
   "JobContext",
@@ -31,6 +36,7 @@ export const IDENTITY_TYPES = [
   "QueueDrain",
   "QueueDrainOptions",
   "RabbitClient",
+  "RabbitConsumerSlots",
   "RedisClient",
   "RedisSender",
   "RequestHandler",

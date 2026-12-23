@@ -7,6 +7,9 @@
 // or when a drill has no record. It gives the record of each rung from the measures of its drills
 // (recoveryRecord). The verdict of each rung comes from those records and nothing else.
 //
+// A drill of the size of a restore (SYS-97) is in no rung, and the Sunday run does not hold it. When
+// the folders have its record, the script judges and exports that drill too, after the drills of the rungs.
+//
 // With --check the script writes no file. It prints each rung, and it exits with 1 when a locked rung
 // is not within its budgets. This is the lock of the rungs: the workflow Cells does not fail on a
 // failing cell, thus this step fails for it. A record that does not pin the programs of its runs is
@@ -25,14 +28,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Quantity } from "@mark1russell7/quantity";
-import { measureGroup, recordProblems } from "../../harness/src/index.ts";
+import { measureGroup } from "../../harness/src/index.ts";
 import { FAULT_FACTOR } from "../../cells/src/held.ts";
-import { RECOVERY_CELLS, RECOVERY_LADDER, RECOVERY_RUNGS, recoveryFlip, recoveryRecord, recoveryVerdict } from "../../cells/src/recovery.ts";
+import { RECOVERY_LADDER, recoveryFlip, recoveryVerdict } from "../../cells/src/recovery.ts";
 import type { Read } from "./flip.ts";
 import { byTag, changed, dirty, readOf, rightFor, withoutOne } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read, resultOf } from "./judged.ts";
 import { dateOf, readFolders, runnerOf, stringify } from "./records.ts";
+import { drillEntries, drillRecords, lastOf, sizeEntries, unpinnedOf } from "./tenant-records.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string): string => {
@@ -57,32 +61,21 @@ const folders = args;
 if (folders.length === 0) throw new Error("the script needs the folder of each shard");
 
 const found = readFolders<CellRecord, Summary>(folders);
-const lost = RECOVERY_CELLS.filter((cell) => !found.has(cell.name)).map((cell) => cell.name);
-if (lost.length > 0) throw new Error(`the folders have no record of ${lost.join(", ")}`);
 
 // the verdict of each cell, from the raw record judged again. A drill keeps its findings as the harness gives them
-const entries = RECOVERY_CELLS.map((cell) => found.get(cell.name)!);
-const readings = entries.map((entry) => read(entry));
+const entries = drillEntries(found);
+const exported = [...entries, ...sizeEntries(found)];
+const readings = exported.map((entry) => read(entry));
 const cells = readings.map((reading) => ({ name: reading.cell.name, ...resultOf(reading, { findings: [[/^.*$/, (match) => match[0]]] }) }));
 
-/** This function gives the measures of the runs of a drill, by the prefix of its name. */
-const drillOf = (prefix: string) => {
-  const entry = entries.find((each) => each.record.cell.name.startsWith(`${prefix} `));
-  if (entry === undefined) throw new Error(`no record of the drill ${prefix}`);
-  return entry.record.runs.map((each) => measureGroup(entry.record.cell, each));
-};
-
 const date = dateOf(entries.map((entry) => entry.record.at.ended));
-const at = entries.map((entry) => entry.record.at.ended).sort().at(-1)!;
-const records = RECOVERY_RUNGS.map((rung) => recoveryRecord(rung, { [rung.drill]: drillOf(rung.drill), [rung.kept]: drillOf(rung.kept) }, commit, at));
+const at = lastOf(entries);
+const records = drillRecords(entries, commit);
 // the age of a record decides nothing at the time of its export
 const verdict = recoveryVerdict(records, at);
 
 // the problems of the pins of each record, from the raw record and not from summary.ndjson
-const unpinned = entries.flatMap((entry) => {
-  const problems = recordProblems(entry.record);
-  return problems.length === 0 ? [] : [`not a record: ${entry.record.cell.name}: ${problems.join("; ")}`];
-});
+const unpinned = unpinnedOf(exported);
 
 if (check || flip) {
   for (const rung of verdict.rungs) process.stdout.write(`rung ${rung.rung}: ${rung.outcome}${rung.reason === undefined ? "" : `, ${rung.reason}`}\n`);
@@ -113,7 +106,7 @@ if (flip) {
 }
 
 // the facts of each run of a drill for the page, from the records and from what the backups wrote
-const drills = entries.map((entry) => {
+const drills = exported.map((entry) => {
   const { cell } = entry.record;
   const runs = entry.record.runs.map((each, index) => {
     const measured = measureGroup(cell, each);

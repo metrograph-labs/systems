@@ -5,9 +5,10 @@ import { cloudOf, measure, noiseOf, pairingsOf, readHost, recordProblems, runCel
 import { subjectSchema } from "@mark1russell7/harness/schema";
 import { describe, expect, it } from "vitest";
 import type { Subjects } from "./all.ts";
-import { catalogs, selectedOf, selectionOf, withRuns } from "./all.ts";
+import { selectedOf, selectionOf, sourceOf, withRuns } from "./all.ts";
 import { codeHere } from "./commit.ts";
 import { environmentOf } from "./environments.ts";
+import { redDrill } from "./held.ts";
 import type { BenchTime, PairCell, PairSlot } from "./limiter.ts";
 import { benchTimes, LIMITER_SPECS, limiterBench, pairedLines, pairOf } from "./limiter.ts";
 
@@ -19,6 +20,8 @@ import { benchTimes, LIMITER_SPECS, limiterBench, pairedLines, pairOf } from "./
  * writes its raw record (the cell, the manifests and every run with its kernel records) to
  * CELLS_OUT, in the format that the private repository lands. It also writes one line of its verdict to
  * summary.ndjson there. A cell that fails is a finding to examine, not a failure of the runner.
+ * A selection of recovery drills only is the exception: a drill that does not hold fails the runner
+ * (`redDrill`), after its record and its summary line are on the disk.
  *
  * CELLS_FILE names a JSON file of cells that another repository compiles. Its cells then operate
  * in place of the catalogs, with the same selection and the same records. CELLS_SUBJECT is a
@@ -58,11 +61,11 @@ const bench = benchOf();
 const slots = new Map((bench ?? []).map((each) => [each.cell.name, each.slot]));
 
 /** These cells are the cells of the limiter pair, of the file, or of the catalogs on their subjects. */
-const sourceOf = (): readonly Cell[] => {
+const cellsHere = (): readonly Cell[] => {
   if (bench !== undefined) return bench.map((each) => each.cell);
-  return FILE === undefined ? catalogs(subjects(SUBJECT)) : (JSON.parse(readFileSync(FILE, "utf8")) as Cell[]);
+  return FILE === undefined ? sourceOf(process.env["CELLS_SELECTION"], subjects(SUBJECT)) : (JSON.parse(readFileSync(FILE, "utf8")) as Cell[]);
 };
-const source: readonly Cell[] = sourceOf();
+const source: readonly Cell[] = cellsHere();
 
 /** These are the times of the first arm of each pair in each round, until its second arm comes. */
 const waiting = new Map<string, { readonly slot: PairSlot; readonly times: readonly BenchTime[] }>();
@@ -89,6 +92,9 @@ const pairTimes = (slot: PairSlot, times: readonly BenchTime[]): void => {
   const lines = pairedLines(first, { slot, times });
   appendFileSync(`${OUT}/paired.ndjson`, lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
 };
+
+/** These are the cells of each shard of the run. One shard can hold drills only while the run has other cells. */
+const everyShard = selectedOf(source, ONLY, 0, 1);
 const selected = withRuns(selectedOf(source, ONLY, shard, of), process.env["CELLS_RUNS"]);
 
 /** This environment is the runner image, when stage 0 calibrated it. A cell without its own δ_abs gets the image's. */
@@ -161,6 +167,8 @@ describe.skipIf(!RUN)("the catalogs, on the harness", () => {
           ...(verdict.reordering === undefined ? {} : { reordering: verdict.reordering }),
           ...(verdict.proxy === undefined ? {} : { proxy: verdict.proxy }),
           ...(verdict.requests === undefined ? {} : { requests: verdict.requests }),
+          // the spread of an open-loop cell: each night keeps its p95 and p99, and 5 nights give the quantile budgets (SYS-93)
+          ...(verdict.load === undefined ? {} : { load: verdict.load }),
           ...(verdict.reconnect === undefined ? {} : { reconnect: verdict.reconnect }),
           ...(verdict.calls === undefined ? {} : { calls: verdict.calls }),
           ...(verdict.left === undefined ? {} : { left: verdict.left }),
@@ -180,6 +188,8 @@ describe.skipIf(!RUN)("the catalogs, on the harness", () => {
       expect(result.runs.length).toBeGreaterThan(0);
       // a record that does not pin its programs is not a record: the run exits with 1 (SYS-101)
       if (!DEBUG) expect(pins, `${cell.name}: the record does not pin its programs`).toEqual([]);
+      // a run of the drills alone claims that they hold: a drill that does not hold fails the run
+      expect(redDrill(everyShard, cell.name, verdict), "a recovery drill did not hold").toBeNull();
     });
   }
 });

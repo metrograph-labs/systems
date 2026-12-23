@@ -1,6 +1,7 @@
 import type { Detector, KnobValues, Manifestation } from "@mark1russell7/automata";
 import { detection, errnoOf, overValues, timerOf, timerUnder, transitionOn } from "@mark1russell7/automata";
 import type { Cell, Prediction, RouterHop, Target } from "@mark1russell7/harness";
+import { killOf } from "@mark1russell7/harness";
 import { AMQPLIB, LINUX_TCP, RABBITMQ_CONNECTION } from "@mark1russell7/machines";
 import type { Extent } from "@mark1russell7/quantity";
 import type { Spec } from "../catalog.ts";
@@ -39,7 +40,7 @@ export const RABBIT_TARGET: Target = {
   ready: "Server startup complete",
   program: "beam.smp",
   command: ["sh", "-c", "echo loopback_users.guest = false > /etc/rabbitmq/conf.d/90-harness.conf; docker-entrypoint.sh rabbitmq-server & echo $! > /tmp/server.pid; while :; do sleep 3600; done"],
-  kill: ["sh", "-c", 'for p in /proc/[0-9]*; do [ "$(cat "$p/comm" 2>/dev/null)" = beam.smp ] && kill -KILL "${p#/proc/}"; done; true'],
+  kill: killOf("beam.smp"),
 };
 
 /**

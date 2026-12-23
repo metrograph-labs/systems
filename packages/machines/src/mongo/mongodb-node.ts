@@ -1,13 +1,13 @@
 import type { Machine } from "@mark1russell7/automata";
 import { machineSchema } from "@mark1russell7/automata/schema";
 
-// The source of each fact below is the TypeScript source of the npm package mongodb at 7.7.0,
+// The source of each fact below is the TypeScript source of the npm package mongodb at 7.9.0,
 // under src/. Each line number is a line of that file in the package. Node's own facts are from
 // node v24.21.0, as the ioredis document of this repository cites them.
-const AT = "mongodb 7.7.0 src";
+const AT = "mongodb 7.9.0 src";
 
 /**
- * This document is the MongoDB Node driver 7.7.0, for one server of a replica set. It gives one
+ * This document is the MongoDB Node driver 7.9.0, for one server of a replica set. It gives one
  * connection of the driver by its role, and the timers that act on it. The roles are the monitor
  * of the server, the pool connection that an operation uses, and the wait of an operation for a
  * suitable server. The monitor streams `hello`: the server answers when its topology changes, or
@@ -21,19 +21,19 @@ const AT = "mongodb 7.7.0 src";
 export const MONGODB_NODE: Machine = machineSchema.parse({
   format: "mark1russell7.machine/1",
   id: "mongodb-node",
-  title: "MongoDB Node driver 7.7.0: one server of a replica set, its monitor, its pool and the retry of an operation",
+  title: "MongoDB Node driver 7.9.0: one server of a replica set, its monitor, its pool and the retry of an operation",
   layer: "driver",
-  version: "7.7.0",
+  version: "7.9.0",
   conditions: {
-    mongodb: "7.7.0",
+    mongodb: "7.9.0",
     node: "24.21.0",
     topology: "a replica set, with the streaming monitor (serverMonitoringMode auto, not in a FaaS environment)",
     timeouts: "no timeoutMS: the legacy timeout context",
   },
   sources: [
-    { ref: `${AT}/connection_string.ts:804-807 connectTimeoutMS 30000, :850-853 heartbeatFrequencyMS 10000, :934-937 minHeartbeatFrequencyMS 500`, rung: "implemented" },
-    { ref: `${AT}/connection_string.ts:1100-1103 serverSelectionTimeoutMS 30000, :1107-1111 socketTimeoutMS 0, :1178-1182 waitQueueTimeoutMS 0`, rung: "implemented" },
-    { ref: `${AT}/connection_string.ts:896-898 maxConnecting 2, :906-908 maxIdleTimeMS 0, :910-912 maxPoolSize 100, :930-933 minPoolSize 0, :1075-1082 retryReads and retryWrites true, :1089-1091 serverMonitoringMode auto`, rung: "implemented" },
+    { ref: `${AT}/connection_string.ts:889-892 connectTimeoutMS 30000, :935-938 heartbeatFrequencyMS 10000, :1019-1022 minHeartbeatFrequencyMS 500`, rung: "implemented" },
+    { ref: `${AT}/connection_string.ts:1185-1188 serverSelectionTimeoutMS 30000, :1192-1195 socketTimeoutMS 0, :1294-1297 waitQueueTimeoutMS 0`, rung: "implemented" },
+    { ref: `${AT}/connection_string.ts:981-983 maxConnecting 2, :991-993 maxIdleTimeMS 0, :995-997 maxPoolSize 100, :1015-1018 minPoolSize 0, :1160-1167 retryReads and retryWrites true, :1174-1176 serverMonitoringMode auto`, rung: "implemented" },
     { ref: `${AT}/cmap/connect.ts:291 DEFAULT_KEEP_ALIVE_INITIAL_DELAY_MS 120000, :336-338 keepAlive and noDelay, :378-417 makeSocket: setKeepAlive, setNoDelay, setTimeout(connectTimeoutMS), :432-438 the connect timeout`, rung: "implemented" },
     { ref: `${AT}/cmap/connect.ts:117-120 the handshake reads with socketTimeoutMS = connectTimeoutMS`, rung: "implemented" },
     { ref: `${AT}/sdam/monitor.ts:245-259 the streaming protocol, :338-371 the awaitable hello: maxAwaitTimeMS = heartbeatFrequencyMS, socketTimeoutMS = connectTimeoutMS + maxAwaitTimeMS`, rung: "implemented" },
@@ -42,13 +42,13 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
     { ref: `${AT}/sdam/monitor.ts:490-565 the RTT pinger: its own connection, a hello each heartbeatFrequencyMS, no socket timeout`, rung: "implemented" },
     { ref: `${AT}/cmap/connection.ts:328-334 a socket timeout, 1 ms later, is a MongoNetworkTimeoutError, :461-505 the socket timeout of a command, set again at each reply`, rung: "implemented" },
     { ref: `${AT}/sdam/server.ts:186 resetServer, :390-444 handleError, :450-515 decorateCommandError, :532-546 markServerUnknown: a network error that is not a timeout resets the monitor`, rung: "implemented" },
-    { ref: `${AT}/sdam/topology.ts:559 the selection timeout, :568-572 and :635-664 MongoServerSelectionError, :862-888 updateServers clears the pool, :1082-1089 a waiting selection wakes each monitor`, rung: "implemented" },
+    { ref: `${AT}/sdam/topology.ts:567 the selection timeout, :576-580 and :643-672 MongoServerSelectionError, :870-896 updateServers clears the pool, :1090-1097 a waiting selection wakes each monitor`, rung: "implemented" },
     { ref: `${AT}/sdam/topology_description.ts:458-467 a primary that another primary replaces is Unknown, and nothing clears its pool`, rung: "implemented" },
     { ref: `${AT}/cmap/connection_pool.ts:417-468 clear, :475-481 interruptInUseConnections: PoolClearedOnNetworkError, :584 a connection idle for maxIdleTimeMS is perished at the next check-out`, rung: "implemented" },
     { ref: `${AT}/cmap/errors.ts:37-84 PoolClearedError and PoolClearedOnNetworkError, with the label PoolRequestedRetry`, rung: "implemented" },
     { ref: `${AT}/operations/execute_operation.ts:252-279 two attempts for a retryable read or write, :375-380 the retry selects a server again, :442-445 canRetry`, rung: "implemented" },
-    { ref: `${AT}/error.ts:1377-1394 the retryable codes, :1431-1436 isRetryableWriteError: RetryableWriteError or PoolRequestedRetry`, rung: "implemented" },
-    { ref: `${AT}/timeout.ts:362-372 the legacy timeout context: the selection timeout, and no check-out timeout at waitQueueTimeoutMS 0`, rung: "implemented" },
+    { ref: `${AT}/error.ts:1387-1404 the retryable codes, :1441-1446 isRetryableWriteError: RetryableWriteError or PoolRequestedRetry`, rung: "implemented" },
+    { ref: `${AT}/timeout.ts:351-361 the legacy timeout context: the selection timeout, and no check-out timeout at waitQueueTimeoutMS 0`, rung: "implemented" },
     { ref: "node v24.21.0 lib/net.js:846-888 (setKeepAlive truncates the delay to whole seconds) and src/tcp_wrap.cc:204-221 (interval 1 s and count 10 when none is given)", rung: "implemented" },
   ],
   states: {
@@ -59,7 +59,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
     waiting: { note: "the monitor waits for its next check: heartbeatFrequencyMS, or minHeartbeatFrequencyMS on a request (monitor.ts:609-691)" },
     pooled: { note: "a pool connection that no operation uses" },
     "in-use": { note: "a pool connection with an operation in flight: its read has socketTimeoutMS, 0 at the defaults (connection.ts:461-465)" },
-    selecting: { note: "an operation waits for a suitable server, for serverSelectionTimeoutMS (topology.ts:559-572)" },
+    selecting: { note: "an operation waits for a suitable server, for serverSelectionTimeoutMS (topology.ts:567-580)" },
     retrying: { note: "the second attempt of a retryable operation, after a new selection (execute_operation.ts:375-380)" },
     closed: { final: true, note: "the connection ends, or the operation fails to the application" },
   },
@@ -81,21 +81,21 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
     "local.newer-primary": { kind: "local", note: "a hello from another member with a newer electionId" },
   },
   knobs: {
-    connectTimeoutMS: { key: "mongodb connectTimeoutMS", scope: "client", unit: "ms", default: 30000, off: 0, note: "connection_string.ts:804-807. 0 is no timeout, thus also no stream timeout (monitor.ts:353)" },
-    heartbeatFrequencyMS: { key: "mongodb heartbeatFrequencyMS", scope: "client", unit: "ms", default: 10000, note: "connection_string.ts:850-853: the period of the monitor, and the maxAwaitTimeMS of its hello" },
-    minHeartbeatFrequencyMS: { key: "mongodb minHeartbeatFrequencyMS", scope: "client", unit: "ms", default: 500, note: "connection_string.ts:934-937" },
-    serverSelectionTimeoutMS: { key: "mongodb serverSelectionTimeoutMS", scope: "client", unit: "ms", default: 30000, note: "connection_string.ts:1100-1103" },
-    socketTimeoutMS: { key: "mongodb socketTimeoutMS", scope: "client", unit: "ms", default: 0, off: 0, note: "connection_string.ts:1107-1111. 0 is no timeout" },
-    waitQueueTimeoutMS: { key: "mongodb waitQueueTimeoutMS", scope: "client", unit: "ms", default: 0, off: 0, note: "connection_string.ts:1178-1182 and timeout.ts:368-372. 0 is no timeout" },
-    maxIdleTimeMS: { key: "mongodb maxIdleTimeMS", scope: "client", unit: "ms", default: 0, note: "connection_string.ts:906-908 and connection_pool.ts:584. 0 is no limit" },
-    maxPoolSize: { key: "mongodb maxPoolSize", scope: "client", unit: "count", default: 100, note: "connection_string.ts:910-912" },
-    minPoolSize: { key: "mongodb minPoolSize", scope: "client", unit: "count", default: 0, note: "connection_string.ts:930-933" },
-    maxConnecting: { key: "mongodb maxConnecting", scope: "client", unit: "count", default: 2, note: "connection_string.ts:896-898" },
+    connectTimeoutMS: { key: "mongodb connectTimeoutMS", scope: "client", unit: "ms", default: 30000, off: 0, note: "connection_string.ts:889-892. 0 is no timeout, thus also no stream timeout (monitor.ts:353)" },
+    heartbeatFrequencyMS: { key: "mongodb heartbeatFrequencyMS", scope: "client", unit: "ms", default: 10000, note: "connection_string.ts:935-938: the period of the monitor, and the maxAwaitTimeMS of its hello" },
+    minHeartbeatFrequencyMS: { key: "mongodb minHeartbeatFrequencyMS", scope: "client", unit: "ms", default: 500, note: "connection_string.ts:1019-1022" },
+    serverSelectionTimeoutMS: { key: "mongodb serverSelectionTimeoutMS", scope: "client", unit: "ms", default: 30000, note: "connection_string.ts:1185-1188" },
+    socketTimeoutMS: { key: "mongodb socketTimeoutMS", scope: "client", unit: "ms", default: 0, off: 0, note: "connection_string.ts:1192-1195. 0 is no timeout" },
+    waitQueueTimeoutMS: { key: "mongodb waitQueueTimeoutMS", scope: "client", unit: "ms", default: 0, off: 0, note: "connection_string.ts:1294-1297 and timeout.ts:357-361. 0 is no timeout" },
+    maxIdleTimeMS: { key: "mongodb maxIdleTimeMS", scope: "client", unit: "ms", default: 0, note: "connection_string.ts:991-993 and connection_pool.ts:584. 0 is no limit" },
+    maxPoolSize: { key: "mongodb maxPoolSize", scope: "client", unit: "count", default: 100, note: "connection_string.ts:995-997" },
+    minPoolSize: { key: "mongodb minPoolSize", scope: "client", unit: "count", default: 0, note: "connection_string.ts:1015-1018" },
+    maxConnecting: { key: "mongodb maxConnecting", scope: "client", unit: "count", default: 2, note: "connection_string.ts:981-983" },
     keepAliveInitialDelay: { key: "mongodb keepAliveInitialDelay", scope: "client", unit: "ms", default: 120000, note: "connect.ts:291 and :415: setKeepAlive(true, delay) on each socket" },
     node_keepalive_interval: { key: "node net.Socket setKeepAlive interval", scope: "client", unit: "s", default: 1, note: "Node passes 1 s to libuv when setKeepAlive gets no interval, as the driver gives none" },
     node_keepalive_count: { key: "node net.Socket setKeepAlive count", scope: "client", unit: "count", default: 10, note: "Node passes 10 to libuv when setKeepAlive gets no count, as the driver gives none" },
-    retryWrites: { key: "mongodb retryWrites", scope: "client", unit: null, default: 1, note: "connection_string.ts:1079-1082: on" },
-    retryReads: { key: "mongodb retryReads", scope: "client", unit: null, default: 1, note: "connection_string.ts:1075-1078: on" },
+    retryWrites: { key: "mongodb retryWrites", scope: "client", unit: null, default: 1, note: "connection_string.ts:1164-1167: on" },
+    retryReads: { key: "mongodb retryReads", scope: "client", unit: null, default: 1, note: "connection_string.ts:1160-1163: on" },
     attempts: { key: "the attempts of a retryable operation", scope: "client", unit: "count", default: 2, note: "execute_operation.ts:272-279: one try and one retry, without timeoutMS" },
     slack: {
       key: "the lateness of the event loop of Node for one step",
@@ -162,7 +162,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
       arms: ["enter:selecting", "enter:retrying"],
       cancels: ["local.suitable"],
       fires: "timer.selection-timeout",
-      note: "topology.ts:559, :568-572: each selection, the retry's too, waits serverSelectionTimeoutMS",
+      note: "topology.ts:567, :576-580: each selection, the retry's too, waits serverSelectionTimeoutMS",
     },
     checkout_timeout: {
       duration: { knob: "waitQueueTimeoutMS", unit: "ms" },
@@ -170,7 +170,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
       arms: ["app.operation"],
       cancels: ["socket.connect"],
       fires: "timer.checkout-timeout",
-      note: "timeout.ts:368-372: no bound at the defaults",
+      note: "timeout.ts:357-361: no bound at the defaults",
     },
     interrupt: {
       duration: { const: 0, unit: "ms" },
@@ -230,7 +230,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
       errno: "MongoNetworkTimeoutError",
       emits: ["local.interrupt"],
       note: "ResetPool and InterruptInUseConnections: the pool interrupts each operation in flight on the server",
-      source: "monitor.ts:273-293, topology.ts:862-876",
+      source: "monitor.ts:273-293, topology.ts:870-884",
     },
     {
       id: "stream-ended",
@@ -247,7 +247,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
       to: "streaming",
       on: "local.newer-primary",
       note: "the description of the old primary is Unknown, its stream goes on, and nothing clears its pool",
-      source: "topology_description.ts:458-467, topology.ts:862-888",
+      source: "topology_description.ts:458-467, topology.ts:870-896",
     },
     { id: "check", from: "waiting", to: "connecting", on: "timer.check", timer: "check_period" },
     { id: "checkout", from: "pooled", to: "in-use", on: "app.operation" },
@@ -256,7 +256,7 @@ export const MONGODB_NODE: Machine = machineSchema.parse({
     { id: "interrupted", from: "in-use", to: "retrying", on: "local.interrupt", errno: "PoolClearedOnNetworkError", note: "a retryable error: the label PoolRequestedRetry", source: "connection_pool.ts:475-481, cmap/errors.ts:71-84" },
     { id: "op-socket-ended", from: "in-use", to: "retrying", on: "socket.error", errno: "MongoNetworkError", note: "the driver adds RetryableWriteError, and the server is Unknown", source: "server.ts:474-493" },
     { id: "selected", from: ["selecting", "retrying"], to: "in-use", on: "local.suitable" },
-    { id: "no-server", from: ["selecting", "retrying"], to: "closed", on: "timer.selection-timeout", timer: "selection_timeout", errno: "MongoServerSelectionError", source: "topology.ts:635-664" },
+    { id: "no-server", from: ["selecting", "retrying"], to: "closed", on: "timer.selection-timeout", timer: "selection_timeout", errno: "MongoServerSelectionError", source: "topology.ts:643-672" },
   ],
   over: {
     machine: "systems.machine.linux-tcp",

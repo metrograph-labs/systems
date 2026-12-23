@@ -49,6 +49,16 @@ export const RTT_MS = 1;
  * workflow gives the runner's own value in `CELLS_HZ`, from the kernel's config.
  */
 export const HZ = Number(process.env["CELLS_HZ"] ?? 250);
+/**
+ * These are the values of HZ that each stall of the catalogs is written for: the development VM and the hosted runner.
+ * At another HZ, the lateness of a timer changes, and a stall can then end in the bounds of a firing.
+ */
+export const DESIGN_HZ: readonly number[] = [250, 1000];
+
+/** This error tells that the end of a stall is in the bounds of a firing. The cell then has two outcomes, thus no prediction. */
+export class BorderError extends Error {
+  override readonly name = "BorderError";
+}
 
 /** These are the Linux 6.6 values of the knobs of Linux TCP. A cell gives each knob, thus nothing is left to a default. */
 export const LINUX_66: Readonly<Record<string, Extent>> = {
@@ -327,12 +337,12 @@ const nominalRtt = (spec: Spec): number => RTT_MS + (spec.latency ?? 0);
 
 /**
  * This function gives the values of a cell's knobs: Linux 6.6, then the knobs that the cell sets,
- * then the environment. The round trip is in ms, and its default is the nominal one.
+ * then the environment. The round trip is in ms, and its default is the nominal one. The default HZ is the HZ of the run.
  */
-const linuxValues = (spec: Spec, rtt = nominalRtt(spec)): Record<string, Extent> => ({
+const linuxValues = (spec: Spec, rtt = nominalRtt(spec), hz = HZ): Record<string, Extent> => ({
   ...LINUX_66,
   ...spec.linux,
-  hz: { value: HZ, unit: "Hz" },
+  hz: { value: hz, unit: "Hz" },
   rtt: ms(rtt),
 });
 export const given =
@@ -359,14 +369,14 @@ const referenceOf = (timer: string): Reference => {
 
 /**
  * This function gives the prediction of a cell from the algebra, with the range of first round
- * trips that its band assumes (`rtt.ts`).
+ * trips that its band assumes (`rtt.ts`). The default HZ is the HZ of the run.
  */
-export const predict = (spec: Spec): Prediction => assuming((rtt) => predictAt(spec, rtt), nominalRtt(spec));
+export const predict = (spec: Spec, hz: number = HZ): Prediction => assuming((rtt) => predictAt(spec, rtt, hz), nominalRtt(spec));
 
-/** This function gives the prediction of a cell from the algebra, at a round trip in ms. */
-export const predictAt = (spec: Spec, rttMs: number): Prediction => {
+/** This function gives the prediction of a cell from the algebra, at a round trip in ms and at one HZ. */
+export const predictAt = (spec: Spec, rttMs: number, hz: number = HZ): Prediction => {
   if (spec.why !== undefined) return { detects: null, window: q(30), why: spec.why };
-  const linux = linuxValues(spec, rttMs);
+  const linux = linuxValues(spec, rttMs, hz);
   const rtt = seconds(linux["rtt"], "rtt");
   const manifestation: Manifestation = MANIFESTATIONS[spec.manifestation];
 
@@ -378,7 +388,7 @@ export const predictAt = (spec: Spec, rttMs: number): Prediction => {
     const after = recovery(LINUX_TCP, "retransmit", given(linux), s(spec.stall));
     if ("unknown" in after) throw new Error(`${spec.name}: ${after.unknown}`);
     if (after.first.length !== 1)
-      throw new Error(`${spec.name}: the stall ends in the bounds of firing ${after.first[0]}`);
+      throw new BorderError(`${spec.name}: the stall ends in the bounds of firing ${after.first[0]}`);
     const firing = after.first[0]!;
     const heal = {
       low: after.firings.find((each) => each.fired === firing - 1)?.high ?? q(0),
@@ -392,7 +402,7 @@ export const predictAt = (spec: Spec, rttMs: number): Prediction => {
   }
 
   const situation = { inFlight: spec.mode !== "idle" };
-  const redis = { ...SERVER_KEEPALIVE, ...spec.redis, hz: { value: HZ, unit: "Hz" } };
+  const redis = { ...SERVER_KEEPALIVE, ...spec.redis, hz: { value: hz, unit: "Hz" } };
   const found: Detection =
     spec.observer === "server"
       ? stackedDetection(
@@ -513,5 +523,33 @@ export const cellOf = (spec: Spec): Cell => {
   };
 };
 
+/** The cells of a catalog at the HZ of the run, and the reason of each cell that has no prediction there. */
+export interface CellsAtHz {
+  readonly cells: readonly Cell[];
+  readonly refused: readonly string[];
+}
+
+/**
+ * This function makes the cells of a catalog at one HZ. A stall on a border is an error of the catalog at a value of
+ * `DESIGN_HZ`, thus the function throws. At another HZ, it leaves the cell out and gives the reason. Each other error
+ * throws at each HZ.
+ */
+export const cellsAt = <T>(specs: readonly T[], make: (spec: T) => Cell, hz: number = HZ): CellsAtHz => {
+  const cells: Cell[] = [];
+  const refused: string[] = [];
+  for (const spec of specs) {
+    try {
+      cells.push(make(spec));
+    } catch (error) {
+      if (!(error instanceof BorderError) || DESIGN_HZ.includes(hz)) throw error;
+      refused.push(error.message);
+    }
+  }
+  return { cells, refused };
+};
+
+const T01_AT_HZ = cellsAt(SPECS, cellOf);
 /** These are the cells of the T01 catalog, in the sequence of the specs. */
-export const CELLS: readonly Cell[] = SPECS.map(cellOf);
+export const CELLS: readonly Cell[] = T01_AT_HZ.cells;
+/** These are the reasons of the T01 cells that have no prediction at this HZ. The list is empty at each value of `DESIGN_HZ`. */
+export const REFUSED: readonly string[] = T01_AT_HZ.refused;

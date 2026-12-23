@@ -2,6 +2,9 @@ import type { KernelRecord } from "@mark1russell7/prober";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Profile, Schedule, ScheduleOptions } from "@mark1russell7/rigor-chaos";
+import { connectionsProblems } from "./load.ts";
+import type { ResourceOptions, ResourceReading } from "./resources.ts";
+import { limitsProblems } from "./resources.ts";
 
 export type { KernelRecord };
 
@@ -222,6 +225,11 @@ export interface Fabric {
   readonly hold: Quantity;
   /** These are the receive and transmit interval and the multiplier of BFD, or null for no BFD. */
   readonly bfd: { readonly interval: Quantity; readonly multiplier: number } | null;
+  /**
+   * With true, each leaf holds the two paths at the same cost, and a hash of the five numbers of a flow picks one. The five
+   * numbers are the two addresses, the protocol and the two ports. Without this value, each leaf prefers spine1.
+   */
+  readonly equalCost?: boolean;
 }
 
 /** A fabric manifest tells what a fabric ran on: its timers, its image and containerlab. */
@@ -443,6 +451,57 @@ export type ClusterStage = "monitor-down" | "elected" | "followed" | "old-leader
 
 /** This type is the node of the client in a cluster at the start of a run. It is the node of the leader of the queue, or of a follower. */
 export type ClusterClientAt = "leader" | "follower";
+
+/**
+ * An etcd cluster is a cluster of etcd whose members elect their leader by Raft (SYS-75). Each
+ * member is a container of the same image in its own network namespace. The members form the
+ * cluster from a fixed list of names. The client is a ClientImage of `etcd-kv`
+ * (`Cell.client`): its workers write a history of puts and gets, and the checker of
+ * linearizability reads it.
+ */
+export interface EtcdCluster {
+  /** This source is the image of each member: an image with a shell, thus a member holds its server as the child of a shell. */
+  readonly image: ImageSource;
+  /** These are the names of the members, and the host name of each one. */
+  readonly members: readonly string[];
+  readonly port: number;
+  readonly peerPort: number;
+  /** These are flags of etcd over its defaults. A cell at the defaults has none. */
+  readonly args?: readonly string[];
+  /** These are the programs of the image: the server, whose process a signal acts on. */
+  readonly programs: { readonly server: string };
+}
+
+/**
+ * A key-value probe is the workload of the client of an etcd cluster (`Cell.etcd`). Each worker
+ * has its own client with one endpoint. It puts a unique value or gets a key, then it waits
+ * `Cell.probe.interval`.
+ * - `reads` is the kind of each get: `linearizable` goes through the ReadIndex of etcd, and
+ *   `serializable` reads the local store of the member.
+ * - `timeout` is the deadline of each operation.
+ */
+export interface KvProbe {
+  readonly reads: "linearizable" | "serializable";
+  readonly workers: number;
+  readonly keys: number;
+  readonly timeout: Quantity;
+}
+
+/**
+ * A history verdict is the line of the checker of linearizability for the history of one run. The
+ * result is `Ok`, `Illegal`, or `Unknown` at the timeout of a key. `illegal` names each key with
+ * no linearization, and `undecided` each key at the timeout. `dropped` counts the failed operations
+ * and the unknown gets, which the check does not use, and `unknown` counts the open writes.
+ */
+export interface HistoryVerdict {
+  readonly result: "Ok" | "Illegal" | "Unknown";
+  readonly operations: number;
+  readonly keys: number;
+  readonly illegal: readonly string[];
+  readonly undecided: readonly string[];
+  readonly dropped: number;
+  readonly unknown: number;
+}
 
 /** A group role is a part of a group by its role at the start of a run: the primary, a replica, or a Sentinel. */
 export type GroupRole = "primary" | "replica" | "sentinel";
@@ -919,6 +978,12 @@ export type Prediction =
        */
       readonly counts?: readonly LineCount[];
       /**
+       * This result is the verdict of the checker of linearizability on the history of each run of
+       * an etcd cluster (`Cell.etcd`). A run with another result has a finding. A measurement-only
+       * cell with a reference and a history result gets a decision from them.
+       */
+      readonly history?: "Ok" | "Illegal";
+      /**
        * This record is the law of an accept queue: its limit, its count, its counters, and what each
        * connection sees. A value outside it is a finding of its run.
        */
@@ -1198,9 +1263,24 @@ export interface LoadPlan {
 }
 
 /**
- * A load stream is one connection of the client `load`: its key, its schedule and its requests.
- * Arrival i sends request i modulo the count of requests. Each stream has its own connection, thus
- * a slow stream does not delay the arrivals of another stream.
+ * Load connections tell how the client `load` sends the arrivals of one stream to the server.
+ * - `pipeline` is the default. The stream has one connection, and each arrival goes at its time,
+ *   also when the replies before it are not in. The server can read the requests of a connection
+ *   one at a time, and one read can hold several requests.
+ * - `pool` keeps `size` connections, each with one request in flight at most. A due arrival with no
+ *   idle connection waits for one. That wait is not a lag of the client.
+ * - `fresh` opens a new connection for each arrival at its time, and closes it after the reply.
+ *   The time of the connect is not a lag of the client.
+ */
+export type LoadConnections =
+  | { readonly mode: "pipeline" }
+  | { readonly mode: "pool"; readonly size: number }
+  | { readonly mode: "fresh" };
+
+/**
+ * A load stream is one stream of arrivals of the client `load`: its key, its schedule and its
+ * requests. Arrival i sends request i modulo the count of requests. Each stream has its own
+ * connections, thus a slow stream does not delay the arrivals of another stream.
  */
 export interface LoadStream {
   /** This text names the stream in each line of the client (`k`). Two streams of a cell do not have the same key. */
@@ -1208,6 +1288,8 @@ export interface LoadStream {
   readonly plan: LoadPlan;
   /** These texts are whole HTTP/1.1 requests, each with its head and its body. */
   readonly requests: readonly string[];
+  /** These connections carry the arrivals of the stream. With no value, the stream is a pipeline on one connection. */
+  readonly connections?: LoadConnections;
 }
 
 /** A run stream is the schedule that one stream of the client `load` had in a run. */
@@ -1224,6 +1306,18 @@ export interface LoadBand {
   readonly high: Quantity;
 }
 
+/**
+ * A load window is a limit on the share of the failed arrivals of one part of the schedule, by their
+ * planned times. A window after a trigger tells if the system came back. `most` is a system that
+ * serves, and `least` is a system that stays down. Each counted run must keep the limit by itself,
+ * and the Wilson interval at 0.95 of the pooled share must keep it too.
+ */
+export interface LoadWindow {
+  readonly from: Quantity;
+  readonly to: Quantity;
+  readonly failures: { readonly least: number } | { readonly most: number };
+}
+
 /** A load prediction tells how close to its schedule a client stays, and where the latency lands. */
 export interface LoadPrediction {
   /** This time is the largest lag of a send behind its planned time. A later send is a finding of its run. */
@@ -1235,6 +1329,8 @@ export interface LoadPrediction {
    * failure. The verdict reads the Wilson interval at 0.95, thus a limit of 0.01 needs 381 arrivals.
    */
   readonly failures?: number;
+  /** These windows are the limits on parts of the schedule, for example the time after a trigger. */
+  readonly windows?: readonly LoadWindow[];
 }
 
 /** A target is the server that a cell connects to: a stock image. */
@@ -1282,6 +1378,65 @@ export interface Target {
    * and the script of its server.
    */
   readonly subject?: ImageSource;
+  /**
+   * These are the limits of the container of the target: its CPU quota, its CPUs and its memory.
+   * Without them, the target has no limit.
+   */
+  readonly limits?: ContainerLimits;
+}
+
+/**
+ * The CPU shares of a set of CPUs are the shares of each state of its CPU time between two readings of
+ * `/proc/stat` (`cpuShares`). Each share goes from 0 to 1, and the sum of the eight states is 1.
+ */
+export interface CpuShares {
+  /** This list is the CPUs of the set, as `cpuset.cpus` takes it, for example `0` or `1-3`. */
+  readonly cpus: string;
+  /** This count is the number of CPUs in the set. */
+  readonly count: number;
+  /** This count is the busy cores of the set: the count times the share of the states that are not `idle` or `iowait`. */
+  readonly busy: number;
+  /** This share is the time of processes in user mode, with the time of guests. */
+  readonly user: number;
+  /** This share is the time of processes with a low priority in user mode. */
+  readonly nice: number;
+  /** This share is the time of processes in kernel mode. */
+  readonly system: number;
+  /** This share is the time with no work. */
+  readonly idle: number;
+  /** This share is the time with no work while a read or a write of a disk waited. */
+  readonly iowait: number;
+  /** This share is the time of hardware interrupts. */
+  readonly irq: number;
+  /** This share is the time of software interrupts, for example the packets of the network. */
+  readonly softirq: number;
+  /** This share is the time that the host gave to another guest while this one had work. */
+  readonly steal: number;
+}
+
+/**
+ * The run CPUs are the CPU shares of the CPU set of the target and of the client in one run. The time of
+ * a CPU outside the cgroup of its container is in them too, for example `softirq` and other processes.
+ */
+export interface RunCpus {
+  /** These are the shares of the CPUs of `Target.limits.cpuset`. */
+  readonly target?: CpuShares;
+  /** These are the shares of the CPUs of `Cell.clientLimits.cpuset`. */
+  readonly client?: CpuShares;
+}
+
+/**
+ * These are the limits of one container of a lab, as Docker writes them into the cgroup of the
+ * container. A measurement of the cost of a server gives the server a CPU limit and a memory
+ * limit. It keeps the client on other CPUs.
+ */
+export interface ContainerLimits {
+  /** This count is the CPUs that the container can use, for example 1 or 0.5. It becomes the quota of `cpu.max`. */
+  readonly cpus?: number;
+  /** This list is the CPUs that the kernel puts the container on, as `cpuset.cpus` takes it: `0`, `2-3` or `0,2`. */
+  readonly cpuset?: string;
+  /** This amount is the memory limit of the container (`memory.max`), for example 512 MiB. The container gets no swap. */
+  readonly memory?: Quantity;
 }
 
 /**
@@ -1340,6 +1495,22 @@ export interface BuildImage {
   readonly dockerfile?: string | undefined;
   /** These paths are the files and the folders that the Dockerfile reads, in the context. Without them, the context is all of its folder. */
   readonly files?: readonly string[] | undefined;
+  /**
+   * These are the packages of Node.js that the build takes from an install of the caller. The harness puts each one, with
+   * the packages that it needs, at `node_modules/<name>` of the context. Without them, the context has no `node_modules`.
+   */
+  readonly packages?: BuildPackages | undefined;
+}
+
+/**
+ * The packages of a build name the install that has them, for example the folder of a package in a pnpm workspace.
+ * The lockfile of the install goes into the context, and it pins each version.
+ */
+export interface BuildPackages {
+  /** This folder sees the packages, as Node.js finds them from it. A relative path starts at the working folder of the process. */
+  readonly from: string;
+  /** These names are the packages that the programs of the image import. */
+  readonly imports: readonly string[];
 }
 
 /** A shipped image source names an image that the harness ships (`Shipped`). */
@@ -1371,10 +1542,10 @@ export interface Subject {
 /**
  * A client is what the runs of a cell use: the TCP client of the harness, or a driver on its
  * socket. The HTTP clients are the `http.Transport` of Go (`go-http`), the `http.Agent` of Node
- * (`http-agent`) and an HTTP/1.1 `Client` of undici (`undici`). The MongoDB driver is `mongodb`, node-postgres is `pg`, and HikariCP over pgjdbc is `hikari`.
+ * (`http-agent`) and an HTTP/1.1 `Client` of undici (`undici`). The MongoDB driver is `mongodb`, and its open-loop client is `mongodb-load`. node-postgres is `pg`, and HikariCP over pgjdbc is `hikari`.
  * The client of amqplib is `amqp`, and the client of grpc-js is `grpc`. The WebSocket client of `@procedures/client` is a program of its subject (`ClientImage`).
  */
-export type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "pg" | "hikari" | "amqp" | "grpc" | "load";
+export type Client = "tcp" | "ioredis" | "go-http" | "http-agent" | "undici" | "mongodb" | "mongodb-load" | "pg" | "hikari" | "amqp" | "grpc" | "load";
 
 /**
  * A WebSocket probe is the workload and the settings of the WebSocket client of
@@ -1416,6 +1587,12 @@ export interface WsProbe {
    * with no acknowledgement.
    */
   readonly retries?: number;
+  /**
+   * This time is a quiet time of the client before it writes `ready`. The client asks for the
+   * stream, waits this time, then waits for its next pong. Thus the fault comes this time after the
+   * start of the stream. Without it, the client writes `ready` at its first pong.
+   */
+  readonly lull?: Quantity;
 }
 
 /**
@@ -1519,6 +1696,10 @@ export interface Cell {
      *   copy. `window` is the count of writers, each with one write in flight: 1 at the default.
      * - the MongoDB driver on Node, against the replica set `set`. Its operation is a write, or
      *   the read of a long document (`read-long`). `Cell.driverOptions` are its options.
+     * - the open-loop client of the MongoDB driver (`mongodb-load`), on the schedule of `plan`. Its
+     *   operation is a scan that costs CPU time of the server. Before the schedule, it scales the scan
+     *   until the server gives `capacity` operations each second. A request does up to `attempts`
+     *   tries of `timeout` each. `documents` is the count of the documents of the collection `scan`.
      * - node-postgres on Node, as a `pg.Pool` against one server. Its operation is `query`, or
      *   `SELECT 1`. `Cell.driverOptions` are the options of its pool.
      * - HikariCP over pgjdbc on Java, as a `HikariDataSource` against one server. Its operation is
@@ -1542,6 +1723,7 @@ export interface Cell {
     readonly driver?:
       | { readonly name: "ioredis"; readonly keepAlive: Quantity; readonly op?: "set" | "rpush"; readonly window?: number }
       | { readonly name: "mongodb"; readonly set: string; readonly op?: "write" | "read-long" }
+      | { readonly name: "mongodb-load"; readonly set: string; readonly attempts: number; readonly timeout: Quantity; readonly capacity: number; readonly documents: number }
       | { readonly name: "pg"; readonly query?: string; readonly inflight?: string }
       | { readonly name: "hikari"; readonly query?: string; readonly inflight?: string; readonly burst?: { readonly count: number; readonly gap: Quantity } }
       | { readonly name: "amqp" }
@@ -1550,6 +1732,8 @@ export interface Cell {
     readonly http?: HttpProbe;
     /** These are the settings of the WebSocket client (`Cell.client` is the client of a procedures subject). The client then ignores `keepalive` and `userTimeout`. */
     readonly ws?: WsProbe;
+    /** This workload is the workload of the client of an etcd cluster (`Cell.etcd`). */
+    readonly kv?: KvProbe;
   };
   readonly fault: Fault;
   /** This time is the length of a stall, from the send of the request. */
@@ -1586,6 +1770,18 @@ export interface Cell {
    * the container starts, and then it makes the file `/tmp/cgroup` in it.
    */
   readonly cgroup?: Readonly<Record<string, string>>;
+  /**
+   * These are the limits of the container of the client in each run: its CPU quota, its CPUs and its
+   * memory. A measurement of the cost of a target puts the client on other CPUs than the target.
+   * Without them, the client has no limit.
+   */
+  readonly clientLimits?: ContainerLimits;
+  /**
+   * These options start a reader of the resources of the target in each run (`Lab.resources`). The
+   * run then keeps a reading when its client is ready, a reading at its end, and the series of the
+   * reader (`Run.resources`). Without them, a run reads no resources.
+   */
+  readonly resources?: ResourceOptions;
   readonly prediction: Prediction;
   /** This side is the side whose detection the cell measures. Without it, the side is the client. */
   readonly observer?: Observer;
@@ -1632,6 +1828,12 @@ export interface Cell {
    * record, and the cluster does not read it.
    */
   readonly cluster?: Cluster;
+  /**
+   * This cluster replaces the target: a cluster of etcd. The client is then the image of `etcd-kv`
+   * (`Cell.client`) with the workload `probe.kv`, and the checker of linearizability judges its
+   * history. `target` stays for the record, and the cluster does not read it.
+   */
+  readonly etcd?: EtcdCluster;
   /**
    * This Kafka group replaces the target: brokers of Apache Kafka with one controller. The client is
    * then the producer of kafka-clients, with the settings of `driverOptions`. `target` stays for the
@@ -1682,6 +1884,17 @@ export interface Cell {
    */
   readonly concurrency?: number;
   /**
+   * With `false`, the environments of the cell start no prober, and each run keeps no record of the
+   * kernel (`Run.kernel` is empty). The records grow with each arrival, and they are most of the raw
+   * result of a load cell. The prober also uses CPU time of the host for each segment.
+   *
+   * - Only a load cell can have it: a schedule with no fault, no topology and no detection
+   *   (`environmentProblems`). The measure of such a cell reads the lines of its client.
+   * - A measure that comes from the kernel has no read: `rtt` is null, and `reordering` is absent. The
+   *   counts `probes`, `retransmissions` and `acks` are 0, because nothing counts them.
+   */
+  readonly prober?: false;
+  /**
    * This time is δ_abs of the environment of the cell: the noise of the pipeline. Each band includes
    * it, and a timer must be at least that late to make a run void. Stage 0 measures it in each
    * environment. Without it, the cell gets `NOISE`, the δ_abs of the first environment (4 ms).
@@ -1709,16 +1922,43 @@ export type FaultPlace = "target" | "client" | HopPlace | GroupPlace;
 export const isHopPlace = (place: FaultPlace | undefined): place is HopPlace =>
   typeof place === "object" && "hop" in place;
 
+/** This function gives each part of a cell that needs the records of the kernel. A load cell with no fault has none. */
+const kernelReads = (cell: Cell): string[] => {
+  const { prediction } = cell;
+  const reads: ReadonlyArray<readonly [string, boolean]> = [
+    [`the probe mode ${cell.probe.mode}`, cell.probe.mode !== "schedule"],
+    [`the fault ${cell.fault}`, cell.fault !== "none"],
+    ["a prediction of a detection", prediction.detects !== null],
+    ["a reference of a time (from)", prediction.detects === null && prediction.from !== undefined],
+    ["an end of the connection (ends)", prediction.detects === null && prediction.ends !== undefined],
+    ["a reconnect", prediction.detects === null && prediction.reconnects !== undefined],
+    ["an observer that is not the client", cell.observer !== undefined && cell.observer !== "client"],
+    ["a topology", cell.topology !== undefined],
+    ["a calibration", cell.calibrates !== undefined],
+    ["a group of members", [cell.group, cell.replicaSet, cell.cluster, cell.kafka, cell.pair].some((each) => each !== undefined)],
+  ];
+  return reads.flatMap(([read, needs]) => (needs ? [read] : []));
+};
+
 /**
  * This function gives each problem of the environments of a cell. An empty list means that the
  * environments of the cell can operate. A value of the host is the same for each environment of the
  * host. Thus a cell with sysctls of the host operates one environment at a time. Otherwise, a lab
  * reads the value of a different lab as its value before, and the restore does not give back the host.
+ * A bad value of the connections of a load stream is also a problem, before a lab opens. So is a cell with
+ * no prober (`Cell.prober`) whose measure reads the records of the kernel.
  */
-export const environmentProblems = (cell: Cell): string[] =>
-  (cell.hostSysctls?.length ?? 0) > 0 && (cell.concurrency ?? 1) > 1
+export const environmentProblems = (cell: Cell): string[] => [
+  ...((cell.hostSysctls?.length ?? 0) > 0 && (cell.concurrency ?? 1) > 1
     ? [`${cell.name}: a cell with sysctls of the host operates one environment at a time, not ${cell.concurrency}`]
-    : [];
+    : []),
+  ...(cell.target.limits === undefined ? [] : limitsProblems(cell.target.limits).map((problem) => `${cell.name}: the target: ${problem}`)),
+  ...(cell.clientLimits === undefined ? [] : limitsProblems(cell.clientLimits).map((problem) => `${cell.name}: the client: ${problem}`)),
+  ...(cell.probe.streams ?? []).flatMap((stream) =>
+    stream.connections === undefined ? [] : connectionsProblems(stream.connections).map((problem) => `${cell.name}: the stream ${stream.key}: ${problem}`),
+  ),
+  ...(cell.prober === false ? kernelReads(cell).map((read) => `${cell.name}: a cell with no prober cannot have ${read}: its measure reads the records of the kernel`) : []),
+];
 
 /**
  * This function tells if the request of a client goes before the fault of its cell. That is so for a
@@ -1803,12 +2043,25 @@ export interface Run {
    * writes it with its first cell on layer E4.
    */
   readonly steal?: number;
+  /**
+   * These are the CPU shares of the CPUs of the target and of the client in the run, from `/proc/stat`
+   * (`cpuShares`). A run of a plain cell writes the shares of each container with a `cpuset`.
+   *
+   * - The window starts before the client starts, and it ends after the client stops.
+   * - `RunResources.cpus` has the shares in the window of the readings of the resources.
+   */
+  readonly cpus?: RunCpus;
   /** These are the addresses and the namespaces of a topology, which the measurement of a run reads. */
   readonly topology?: RunTopology;
   /** These are the lines of the routers of a topology from the start to the end of the run. */
   readonly middlebox?: readonly MiddleboxEvent[];
   /** This record is the group of a group cell: its parts, and what it did in the run. */
   readonly group?: RunGroup;
+  /**
+   * This record is the verdict of the checker on the history of a run of an etcd cluster. It is null
+   * when the checker gave no verdict. Such a run has no prober: its `kernel` is empty and its `lost` is null.
+   */
+  readonly history?: HistoryVerdict | null;
   /** These are the lines of a target that writes them (`Target.lines`), from the start to the end of the run. */
   readonly server?: readonly ProbeEvent[];
   /** This text tells what the environment of the run could not do for its cell. The run is void. */
@@ -1821,6 +2074,25 @@ export interface Run {
   readonly schedule?: Schedule;
   /** These schedules are the ones that the streams of the client `load` had. */
   readonly streams?: readonly RunStream[];
+  /** These are the readings of the resources of the target in a run of a cell with `Cell.resources`. */
+  readonly resources?: RunResources;
+}
+
+/**
+ * These are the readings of the resources of the target in one run. The two readings bracket the
+ * work of the run. The reading `start` comes after the client is ready and before it sends. The
+ * reading `end` comes after the run ended. `resourceChange(start, end)` gives what the target used.
+ */
+export interface RunResources {
+  readonly start: ResourceReading;
+  readonly end: ResourceReading;
+  /** These are the readings of the series of the reader, from its start to its stop. A reader with no period has none. */
+  readonly series: readonly ResourceReading[];
+  /**
+   * These are the CPU shares of the CPUs of the target and of the client between the readings `start`
+   * and `end`. They come from `/proc/stat` (`runCpusOf`). A cell with a `cpuset` writes them.
+   */
+  readonly cpus?: RunCpus;
 }
 
 /** A run route is one change of a route at a leaf of a fabric, on the monotonic clock. */

@@ -40,9 +40,11 @@ type DelayBand: build/backoff.d.ts#DelayBand
 type Dependency: build/description.d.ts#Dependency
 type DependencyHandle: build/lifecycle.d.ts#DependencyHandle
 type DurationHistogram: build/metrics.d.ts#DurationHistogram
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
 EPISODES_KEPT: build/metrics.d.ts#EPISODES_KEPT
 EXIT_MACHINE: build/machines.d.ts#EXIT_MACHINE
 EXIT_SIGNALS: build/process.d.ts#EXIT_SIGNALS
+type EdgeKind: build/graph.d.ts#EdgeKind
 type EmbeddedProcess: build/process.d.ts#EmbeddedProcess
 type Episode: build/metrics.d.ts#Episode
 type Epochs: build/lint.d.ts#Epochs
@@ -54,6 +56,7 @@ FORMAT: build/description.d.ts#FORMAT
 type FailsBy: build/timing.d.ts#FailsBy
 type Finding: build/lint.d.ts#Finding
 GATE_MACHINE: build/machines.d.ts#GATE_MACHINE
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
 type Gate: build/description.d.ts#Gate
 type Health: build/health.d.ts#Health
 type HealthMetrics: build/metrics.d.ts#HealthMetrics
@@ -83,6 +86,7 @@ LATCH_MACHINE: build/machines.d.ts#LATCH_MACHINE
 LAW_STATISTIC: build/lint.d.ts#LAW_STATISTIC
 LIMITER_RULES: build/lint.d.ts#LIMITER_RULES
 LOG_LEVELS: build/logger.d.ts#LOG_LEVELS
+LOOP_MACHINE: build/machines.d.ts#LOOP_MACHINE
 type Lease: build/limiter/policy.d.ts#Lease
 type Lifecycle: build/lifecycle.d.ts#Lifecycle
 type LifecycleEvent: build/events.d.ts#LifecycleEvent
@@ -101,6 +105,7 @@ type LogFields: build/logger.d.ts#LogFields
 type LogFormat: build/logger.d.ts#LogFormat
 type LogLevel: build/logger.d.ts#LogLevel
 type Logger: build/logger.d.ts#Logger
+type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
 MACHINES: build/machines.d.ts#MACHINES
 type MachineName: build/events.d.ts#MachineName
 type MemoryQuotaStore: build/limiter/quota.d.ts#MemoryQuotaStore
@@ -108,6 +113,9 @@ type MemoryStore: build/limiter/store.d.ts#MemoryStore
 type MessageShape: build/process.d.ts#MessageShape
 type MessageTrigger: build/description.d.ts#MessageTrigger
 NAME_RULE: build/lint.d.ts#NAME_RULE
+type NodeDependencies: build/graph.d.ts#NodeDependencies
+type NodeEdge: build/graph.d.ts#NodeEdge
+type NodeReference: build/graph.d.ts#NodeReference
 O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
@@ -115,6 +123,7 @@ O16: build/rules.d.ts#O16
 type Operation: build/operation.d.ts#Operation
 type OperationOf: build/routes.d.ts#OperationOf
 type Outcome: build/latch.d.ts#Outcome
+PARENT_POLL_MS: build/process.d.ts#PARENT_POLL_MS
 PLATFORM_MARKS: build/lint.d.ts#PLATFORM_MARKS
 POLLER_MACHINE: build/machines.d.ts#POLLER_MACHINE
 PROCESS_TRIGGERS: build/process.d.ts#PROCESS_TRIGGERS
@@ -125,6 +134,7 @@ type PhaseWork: build/lifecycle.d.ts#PhaseWork
 type PlatformClockOptions: @mark1russell7/automata/clock#PlatformClockOptions (external)
 type PodTiming: build/profiles.d.ts#PodTiming
 type Poll: build/timing.d.ts#Poll
+type Principal: build/scope.d.ts#Principal
 type ProbeAnswer: build/health.d.ts#ProbeAnswer
 type ProbeKind: build/health.d.ts#ProbeKind
 type ProcessHost: build/process.d.ts#ProcessHost
@@ -154,6 +164,7 @@ type QuotaVerdict: build/limiter/quota.d.ts#QuotaVerdict
 type QuotaWaitRefused: build/limiter/quota.d.ts#QuotaWaitRefused
 type QuotaWindow: build/limiter/quota.d.ts#QuotaWindow
 type QuotasVerdict: build/limiter/quota.d.ts#QuotasVerdict
+RUNTIME_METRICS: build/telemetry.d.ts#RUNTIME_METRICS
 type Recorder: build/events.d.ts#Recorder
 type RedeliveryPolicy: build/queue.d.ts#RedeliveryPolicy
 type RefusalCause: build/limiter/policy.d.ts#RefusalCause
@@ -183,9 +194,13 @@ STOPS: build/stops.d.ts#STOPS
 STOP_RULE: build/stops.d.ts#STOP_RULE
 type Scenario: build/lint.d.ts#Scenario
 type ScenarioValue: build/lint.d.ts#ScenarioValue
+type Scope: build/scope.d.ts#Scope
+type ScopeKind: build/scope.d.ts#ScopeKind
 type ScopedChange: build/lint.d.ts#ScopedChange
 type ServiceBuilder: build/builder.d.ts#ServiceBuilder
 type ServiceDescription: build/description.d.ts#ServiceDescription
+type ServiceGraph: build/graph.d.ts#ServiceGraph
+type ServiceNode: build/graph.d.ts#ServiceNode
 type ShutdownOptions: build/lifecycle.d.ts#ShutdownOptions
 type Side: build/law.d.ts#Side
 type SlidingWindow: build/limiter/policy.d.ts#SlidingWindow
@@ -201,6 +216,7 @@ TOKEN_BUCKET_MACHINE: build/limiter/machine.d.ts#TOKEN_BUCKET_MACHINE
 type TakeQuotasOptions: build/limiter/quota.d.ts#TakeQuotasOptions
 type TakeRequest: build/limiter/store.d.ts#TakeRequest
 type TakeStep: build/limiter/policy.d.ts#TakeStep
+type TelemetryOptions: build/telemetry.d.ts#TelemetryOptions
 type Term: build/law.d.ts#Term
 type TimerMark: build/law.d.ts#TimerMark
 type TimerMarks: build/law.d.ts#TimerMarks
@@ -210,11 +226,14 @@ type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
 type Transport: build/description.d.ts#Transport
 type TransportImpl: build/lifecycle.d.ts#TransportImpl
+type TransportPart: build/lifecycle.d.ts#TransportPart
 UNCAUGHT_ORIGINS: build/process.d.ts#UNCAUGHT_ORIGINS
 UNIT_BOUND_RULE: build/lint.d.ts#UNIT_BOUND_RULE
 type UncaughtOptions: build/lifecycle.d.ts#UncaughtOptions
 type UncaughtOrigin: build/process.d.ts#UncaughtOrigin
 type UnitRequest: build/units.d.ts#UnitRequest
+type V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
 type Verdict: build/law.d.ts#Verdict
 WATCHDOG_MACHINE: build/machines.d.ts#WATCHDOG_MACHINE
 WINDOW_MACHINE: build/machines.d.ts#WINDOW_MACHINE
@@ -240,13 +259,17 @@ consoleLogger: build/logger.d.ts#consoleLogger
 cooperativeAbortAt: build/lifecycle.d.ts#cooperativeAbortAt
 daemon: build/profiles.d.ts#daemon
 decide: build/limiter/policy.d.ts#decide
+descriptionOf: build/graph.d.ts#descriptionOf
 detectionTime: build/heartbeat.d.ts#detectionTime
+doublingBackoff: build/backoff.d.ts#doublingBackoff
 drainMachine: build/machines.d.ts#drainMachine
+edgesOf: build/graph.d.ts#edgesOf
 embeddedProcess: build/process.d.ts#embeddedProcess
 ephemeral: build/profiles.d.ts#ephemeral
 evaluate: build/law.d.ts#evaluate
 failSpan: build/timing.d.ts#failSpan
 freeAt: build/limiter/policy.d.ts#freeAt
+graphOf: build/graph.d.ts#graphOf
 heartbeat: build/heartbeat.d.ts#heartbeat
 heartbeatDetection: build/timing.d.ts#heartbeatDetection
 idleSpan: build/limiter/policy.d.ts#idleSpan
@@ -270,6 +293,7 @@ matchesMessage: build/process.d.ts#matchesMessage
 mayReissue: build/operation.d.ts#mayReissue
 memoryQuotaStore: build/limiter/quota.d.ts#memoryQuotaStore
 memoryStore: build/limiter/store.d.ts#memoryStore
+nodeId: build/graph.d.ts#nodeId
 nodeProcess: build/process.d.ts#nodeProcess
 overCapacity: build/limiter/policy.d.ts#overCapacity
 platformClock: @mark1russell7/automata/clock#platformClock (external)
@@ -507,6 +531,10 @@ type RabbitClientSpec: build/rabbitmq/client.d.ts#RabbitClientSpec
 type RabbitConnectOptions: build/rabbitmq/connection.d.ts#RabbitConnectOptions
 type RabbitConnection: build/rabbitmq/connection.d.ts#RabbitConnection
 type RabbitConnectionEvent: build/rabbitmq/connection.d.ts#RabbitConnectionEvent
+type RabbitConsumeOptions: build/rabbitmq/consumer.d.ts#RabbitConsumeOptions
+type RabbitConsumer: build/rabbitmq/consumer.d.ts#RabbitConsumer
+type RabbitConsumerChannel: build/rabbitmq/connection.d.ts#RabbitConsumerChannel
+type RabbitConsumerState: build/rabbitmq/consumer.d.ts#RabbitConsumerState
 type RabbitDelivery: build/rabbitmq/client.d.ts#RabbitDelivery
 type RabbitFactory: build/rabbitmq/connection.d.ts#RabbitFactory
 type RabbitJobs: build/rabbitmq/client.d.ts#RabbitJobs
@@ -575,6 +603,8 @@ MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
 OPTIONS_STAR: build/http-client/client.d.ts#OPTIONS_STAR
+type PathAddress: build/client/path.d.ts#PathAddress
+type Resolve: build/client/path.d.ts#Resolve
 SESSION_CHECK_CLOSE: build/http-client/session.d.ts#SESSION_CHECK_CLOSE
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
 type SendOptions: build/client/core.d.ts#SendOptions
@@ -616,7 +646,9 @@ type Judge: build/client/dial.d.ts#Judge
 MANIFESTATIONS: build/client/meets.d.ts#MANIFESTATIONS
 type Manifestation: build/client/meets.d.ts#Manifestation
 type Meeting: build/client/meets.d.ts#Meeting
+type PathAddress: build/client/path.d.ts#PathAddress
 type ReadyWait: build/client/core.d.ts#ReadyWait
+type Resolve: build/client/path.d.ts#Resolve
 type RetryKnobs: build/client/core.d.ts#RetryKnobs
 type RetrySchedule: build/client/core.d.ts#RetrySchedule
 STARTING_POLL: build/client/core.d.ts#STARTING_POLL
@@ -728,6 +760,64 @@ settingsJudge: build/grpc/client.d.ts#settingsJudge
 specProblems: build/grpc/client.d.ts#specProblems
 unwatched: build/client/meets.d.ts#unwatched
 
+## ./browser (build/browser.d.ts): names
+
+type AgentFactory: build/http-client/connection.d.ts#AgentFactory
+type Attempt: build/client/core.d.ts#Attempt
+BEACON_LIMIT: build/browser/page.d.ts#BEACON_LIMIT
+type BeaconOptions: build/browser/page.d.ts#BeaconOptions
+type BodyReader: build/browser/fetch-agent.d.ts#BodyReader
+type BrowserHttpKnobs: build/browser/http.d.ts#BrowserHttpKnobs
+type BrowserHttpOptions: build/browser/http.d.ts#BrowserHttpOptions
+type BrowserHttpSpec: build/browser/http.d.ts#BrowserHttpSpec
+type BrowserWsClient: build/browser/ws.d.ts#BrowserWsClient
+type BrowserWsKnobs: build/browser/ws.d.ts#BrowserWsKnobs
+type BrowserWsOptions: build/browser/ws.d.ts#BrowserWsOptions
+type BrowserWsSpec: build/browser/ws.d.ts#BrowserWsSpec
+type CheckOptions: build/client/core.d.ts#CheckOptions
+type CheckRequest: build/http-client/client.d.ts#CheckRequest
+type ClientJoin: build/client/core.d.ts#ClientJoin
+type Detector: build/client/meets.d.ts#Detector
+type FetchAgentOptions: build/browser/fetch-agent.d.ts#FetchAgentOptions
+type FetchInit: build/browser/fetch-agent.d.ts#FetchInit
+type FetchLike: build/browser/fetch-agent.d.ts#FetchLike
+type FetchedResponse: build/browser/fetch-agent.d.ts#FetchedResponse
+type HttpAgent: build/http-client/connection.d.ts#HttpAgent
+type HttpCall: build/http-client/client.d.ts#HttpCall
+type HttpClient: build/http-client/client.d.ts#HttpClient
+type HttpResponse: build/http-client/connection.d.ts#HttpResponse
+type Manifestation: build/client/meets.d.ts#Manifestation
+type Meeting: build/client/meets.d.ts#Meeting
+type PageEvents: build/browser/page.d.ts#PageEvents
+type PageLifecycleSource: build/browser/page.d.ts#PageLifecycleSource
+type PageProcessOptions: build/browser/page.d.ts#PageProcessOptions
+type PageRuns: build/browser/page.d.ts#PageRuns
+type PageSocket: build/browser/ws.d.ts#PageSocket
+type PageSocketConstructor: build/browser/ws.d.ts#PageSocketConstructor
+type SendBeacon: build/browser/page.d.ts#SendBeacon
+type SendOptions: build/client/core.d.ts#SendOptions
+type Sent: build/client/core.d.ts#Sent
+type Situation: build/client/meets.d.ts#Situation
+type WsConnection: build/websocket/connection.d.ts#WsConnection
+type WsFactory: build/websocket/connection.d.ts#WsFactory
+type WsListeners: build/websocket/connection.d.ts#WsListeners
+type WsMessageListener: build/websocket/client.d.ts#WsMessageListener
+type WsReplies: build/websocket/client.d.ts#WsReplies
+type WsReply: build/websocket/client.d.ts#WsReply
+type WsRequest: build/websocket/client.d.ts#WsRequest
+type WsResponse: build/websocket/client.d.ts#WsResponse
+beacon: build/browser/page.d.ts#beacon
+browserHttpClient: build/browser/http.d.ts#browserHttpClient
+browserHttpMeetings: build/browser/http.d.ts#browserHttpMeetings
+browserHttpProblems: build/browser/http.d.ts#browserHttpProblems
+browserWs: build/browser/ws.d.ts#browserWs
+browserWsClient: build/browser/ws.d.ts#browserWsClient
+browserWsMeetings: build/browser/ws.d.ts#browserWsMeetings
+browserWsProblems: build/browser/ws.d.ts#browserWsProblems
+fetchAgent: build/browser/fetch-agent.d.ts#fetchAgent
+pageProcess: build/browser/page.d.ts#pageProcess
+pageRuns: build/browser/page.d.ts#pageRuns
+
 ## ./clock (build/clock.d.ts): names
 
 type Cancel: @mark1russell7/automata/clock#Cancel (external)
@@ -765,6 +855,21 @@ unbuffered: build/channel.d.ts#unbuffered
 within: build/channel.d.ts#within
 workerPool: build/channel.d.ts#workerPool
 
+## ./slices (build/slices.d.ts): names
+
+SLICE_MS: build/slices.d.ts#SLICE_MS
+SliceOptions: build/slices.d.ts#SliceOptions
+SliceReport: build/slices.d.ts#SliceReport
+Steps: build/slices.d.ts#Steps
+runSlices: build/slices.d.ts#runSlices
+
+## ./throttle (build/throttle.d.ts): names
+
+Throttle: build/throttle.d.ts#Throttle
+ThrottleOptions: build/throttle.d.ts#ThrottleOptions
+ThrottleOutcome: build/throttle.d.ts#ThrottleOutcome
+throttle: build/throttle.d.ts#throttle
+
 ## ./heartbeat (build/heartbeat.d.ts): names
 
 Heartbeat: build/heartbeat.d.ts#Heartbeat
@@ -780,6 +885,7 @@ Jitter: build/backoff.d.ts#Jitter
 backoffBand: build/backoff.d.ts#backoffBand
 backoffDelay: build/backoff.d.ts#backoffDelay
 backoffProblems: build/backoff.d.ts#backoffProblems
+doublingBackoff: build/backoff.d.ts#doublingBackoff
 
 ## ./http (build/http.d.ts): names
 
@@ -788,6 +894,7 @@ type HandleOptions: build/http/outcome.d.ts#HandleOptions
 type HandledRoute: build/http/outcome.d.ts#HandledRoute
 type HandledWork: build/http/outcome.d.ts#HandledWork
 type HealthSource: build/http/probes.d.ts#HealthSource
+type HttpAdmission: build/http/transport.d.ts#HttpAdmission
 type HttpKnobs: build/http/transport.d.ts#HttpKnobs
 type HttpTransport: build/http/transport.d.ts#HttpTransport
 type HttpTransportKnobs: build/http/transport.d.ts#HttpTransportKnobs
@@ -923,7 +1030,9 @@ type Rule: build/law.d.ts#Rule
 ## ./host (build/host.d.ts): names
 
 type AliveSpec: build/host/group.d.ts#AliveSpec
+type AliveStall: build/host/group.d.ts#AliveStall
 type ChildHandle: build/host/ports.d.ts#ChildHandle
+type CleanStop: build/host/install.d.ts#CleanStop
 type CommandOptions: build/host/ports.d.ts#CommandOptions
 type CommandPort: build/host/ports.d.ts#CommandPort
 type CommandRecord: build/host/install.d.ts#CommandRecord
@@ -955,16 +1064,22 @@ PROBE_BODY_LIMIT: build/host/probes.d.ts#PROBE_BODY_LIMIT
 type ProbeResult: build/host/probes.d.ts#ProbeResult
 type ProcessMark: build/host/ports.d.ts#ProcessMark
 type ProcessesPort: build/host/ports.d.ts#ProcessesPort
+type ProgramExit: build/host/group.d.ts#ProgramExit
 type ProgramPhase: build/host/group.d.ts#ProgramPhase
 type ProgramRestart: build/host/group.d.ts#ProgramRestart
 type ProgramSpec: build/host/group.d.ts#ProgramSpec
+type ProgramStart: build/host/group.d.ts#ProgramStart
 type ProgramState: build/host/group.d.ts#ProgramState
 type ReadDiscoveryOptions: build/host/discovery.d.ts#ReadDiscoveryOptions
+type ReadyGrowth: build/host/group.d.ts#ReadyGrowth
+type ReadyMeasure: build/host/group.d.ts#ReadyMeasure
 type ReadyProbe: build/host/probes.d.ts#ReadyProbe
 type ReadySpec: build/host/group.d.ts#ReadySpec
+type ReadyWindow: build/host/group.d.ts#ReadyWindow
 type RestartPolicy: build/host/render.d.ts#RestartPolicy
 type RotatingLog: build/host/logs.d.ts#RotatingLog
 START_MARGIN_MS: build/host/processes.d.ts#START_MARGIN_MS
+SUPERVISOR_NOTE: build/host/group.d.ts#SUPERVISOR_NOTE
 type ServiceOutcome: build/host/install.d.ts#ServiceOutcome
 type ServicePaths: build/host/install.d.ts#ServicePaths
 type ServiceSpec: build/host/render.d.ts#ServiceSpec
@@ -983,6 +1098,7 @@ type TreeStopOutcome: build/host/processes.d.ts#TreeStopOutcome
 type WatchOptions: build/host/watch.d.ts#WatchOptions
 type WatchSpec: build/host/watch.d.ts#WatchSpec
 type WatchTarget: build/host/watch.d.ts#WatchTarget
+type WriteOptions: build/host/ports.d.ts#WriteOptions
 acquireInstanceLock: build/host/lock.d.ts#acquireInstanceLock
 discoveryOf: build/host/discovery.d.ts#discoveryOf
 groupProblems: build/host/group.d.ts#groupProblems
@@ -990,6 +1106,7 @@ inspectInstanceLock: build/host/lock.d.ts#inspectInstanceLock
 installService: build/host/install.d.ts#installService
 joinPath: build/host/ports.d.ts#joinPath
 lockText: build/host/lock.d.ts#lockText
+nextReadyWindow: build/host/group.d.ts#nextReadyWindow
 nodeHostPorts: build/host/node.d.ts#nodeHostPorts
 parseDiscovery: build/host/discovery.d.ts#parseDiscovery
 parseEnvFile: build/host/env.d.ts#parseEnvFile
@@ -997,6 +1114,7 @@ parseLockOwner: build/host/lock.d.ts#parseLockOwner
 probeOnce: build/host/probes.d.ts#probeOnce
 probeProblems: build/host/probes.d.ts#probeProblems
 readDiscovery: build/host/discovery.d.ts#readDiscovery
+readyTimesPath: build/host/group.d.ts#readyTimesPath
 removeDiscovery: build/host/discovery.d.ts#removeDiscovery
 renderSystemdTimer: build/host/render.d.ts#renderSystemdTimer
 renderSystemdUnit: build/host/render.d.ts#renderSystemdUnit
@@ -1011,6 +1129,7 @@ startService: build/host/install.d.ts#startService
 stopService: build/host/install.d.ts#stopService
 stopTree: build/host/processes.d.ts#stopTree
 superviseGroup: build/host/group.d.ts#superviseGroup
+supervisorNote: build/host/group.d.ts#supervisorNote
 systemdArg: build/host/render.d.ts#systemdArg
 uninstallService: build/host/install.d.ts#uninstallService
 utf16le: build/host/render.d.ts#utf16le
@@ -1021,14 +1140,1044 @@ writeDiscovery: build/host/discovery.d.ts#writeDiscovery
 
 ## ./otel (build/otel.d.ts): names
 
+type AdmissionMetrics: build/admission-metrics.d.ts#AdmissionMetrics
+type AuthorityMetrics: build/authority-metrics.d.ts#AuthorityMetrics
 type CallContext: build/call-context.d.ts#CallContext
+type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
+type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
+type ClientRpcFacts: build/call-context.d.ts#ClientRpcFacts
+type ClientRpcOutcome: build/call-context.d.ts#ClientRpcOutcome
+type ClientRpcSpan: build/call-context.d.ts#ClientRpcSpan
+type ClientSpan: build/call-context.d.ts#ClientSpan
+DECISION_BOUNDS: build/elected-telemetry.d.ts#DECISION_BOUNDS
+DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+DIAGNOSIS_PARK_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
+type DiagnosisTelemetry: build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
+type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
+type ElectedMetrics: build/elected-telemetry.d.ts#ElectedMetrics
+FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
+type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
+type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
+type GraphRunnerTelemetryOptions: build/graph-runner/telemetry.d.ts#GraphRunnerTelemetryOptions
+type GraphTelemetry: build/graph-live-telemetry.d.ts#GraphTelemetry
+type GraphTelemetryOptions: build/graph-live-telemetry.d.ts#GraphTelemetryOptions
+HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
+LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
+type LoopMetrics: build/loop-metrics.d.ts#LoopMetrics
+NODE_STEP_BOUNDS: build/graph-runner/telemetry.d.ts#NODE_STEP_BOUNDS
+POOL_BOUNDS: build/runner-metrics.d.ts#POOL_BOUNDS
+type PartRestart: build/runner-metrics.d.ts#PartRestart
+type PoolJob: build/runner-metrics.d.ts#PoolJob
+type PoolReading: build/runner-metrics.d.ts#PoolReading
+type RunnerMetrics: build/runner-metrics.d.ts#RunnerMetrics
+SERVICE_METER: build/otel.d.ts#SERVICE_METER
+SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
+type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
+type ServerSpan: build/call-context.d.ts#ServerSpan
+THREAD_BOUNDS: build/thread-telemetry.d.ts#THREAD_BOUNDS
+type ThreadTelemetryOptions: build/thread-telemetry.d.ts#ThreadTelemetryOptions
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
+TracedCallContextOptions: build/otel.d.ts#TracedCallContextOptions
+type TracedLogOptions: build/authority-metrics.d.ts#TracedLogOptions
+TracedRoundOptions: build/otel.d.ts#TracedRoundOptions
+type VerdictTelemetry: build/verdict-telemetry.d.ts#VerdictTelemetry
+type VerdictTelemetryOptions: build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+type WorkFacts: build/call-context.d.ts#WorkFacts
+type WorkOutcome: build/call-context.d.ts#WorkOutcome
+admissionMetrics: build/admission-metrics.d.ts#admissionMetrics
+authorityMetrics: build/authority-metrics.d.ts#authorityMetrics
 callContext: build/otel.d.ts#callContext
+currentScope: build/otel.d.ts#currentScope
+diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
+electedMetrics: build/elected-telemetry.d.ts#electedMetrics
+errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
+fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
+graphRunnerTelemetry: build/graph-runner/telemetry.d.ts#graphRunnerTelemetry
+graphTelemetry: build/graph-live-telemetry.d.ts#graphTelemetry
+loopErrorType: build/loop-metrics.d.ts#loopErrorType
+loopMetrics: build/otel.d.ts#loopMetrics
+rolloutTelemetry: build/rollout-telemetry.d.ts#rolloutTelemetry
+runScope: build/otel.d.ts#runScope
+runnerInstruments: build/runner-metrics.d.ts#runnerInstruments
+scopeHeaders: build/otel.d.ts#scopeHeaders
+threadTelemetry: build/thread-telemetry.d.ts#threadTelemetry
 traceIds: build/otel.d.ts#traceIds
+traceOf: build/otel.d.ts#traceOf
+tracedAdmission: build/admission-metrics.d.ts#tracedAdmission
+tracedAuthorityLog: build/authority-metrics.d.ts#tracedAuthorityLog
+tracedCallContext: build/otel.d.ts#tracedCallContext
+tracedElected: build/elected-telemetry.d.ts#tracedElected
+tracedRound: build/otel.d.ts#tracedRound
+verdictTelemetry: build/verdict-telemetry.d.ts#verdictTelemetry
+
+## ./scope (build/scope.d.ts): names
+
+ChildOptions: build/scope.d.ts#ChildOptions
+DEADLINE: build/scope.d.ts#DEADLINE
+EntryKind: build/scope.d.ts#EntryKind
+EntryOptions: build/scope.d.ts#EntryOptions
+Principal: build/scope.d.ts#Principal
+RootOptions: build/scope.d.ts#RootOptions
+SCOPE_RANK: build/scope.d.ts#SCOPE_RANK
+Scope: build/scope.d.ts#Scope
+ScopeBinding: build/scope.d.ts#ScopeBinding
+ScopeCloseError: build/scope.d.ts#ScopeCloseError
+ScopeError: build/scope.d.ts#ScopeError
+ScopeKey: build/scope.d.ts#ScopeKey
+ScopeKind: build/scope.d.ts#ScopeKind
+TIMEOUT_HEADER: build/scope.d.ts#TIMEOUT_HEADER
+bind: build/scope.d.ts#bind
+readTimeout: build/scope.d.ts#readTimeout
+rootScope: build/scope.d.ts#rootScope
+scopeKey: build/scope.d.ts#scopeKey
+timeoutHeaders: build/scope.d.ts#timeoutHeaders
+
+## ./loop (build/loop.d.ts): names
+
+Budget: build/loop.d.ts#Budget
+Calendar: build/loop.d.ts#Calendar
+LOOP_MACHINE: build/machines.d.ts#LOOP_MACHINE
+Loop: build/loop.d.ts#Loop
+LoopEvent: build/loop.d.ts#LoopEvent
+LoopOptions: build/loop.d.ts#LoopOptions
+LoopRecord: build/loop.d.ts#LoopRecord
+LoopState: build/loop.d.ts#LoopState
+NextRound: build/loop.d.ts#NextRound
+ParkEnd: build/loop.d.ts#ParkEnd
+ParkedLane: build/loop.d.ts#ParkedLane
+Round: build/loop.d.ts#Round
+RoundContext: build/loop.d.ts#RoundContext
+RoundDefer: build/loop.d.ts#RoundDefer
+RoundEnd: build/loop.d.ts#RoundEnd
+RoundFailure: build/loop.d.ts#RoundFailure
+RoundRecovery: build/loop.d.ts#RoundRecovery
+RoundSkip: build/loop.d.ts#RoundSkip
+RoundStart: build/loop.d.ts#RoundStart
+Schedule: build/loop.d.ts#Schedule
+loop: build/loop.d.ts#loop
+pollSchedule: build/loop.d.ts#pollSchedule
+scheduleProblems: build/loop.d.ts#scheduleProblems
+streamSchedule: build/loop.d.ts#streamSchedule
+workerSchedule: build/loop.d.ts#workerSchedule
+
+## ./schedule (build/schedule.d.ts): names
+
+CronCalendarOptions: build/schedule.d.ts#CronCalendarOptions
+CronScheduleOptions: build/schedule.d.ts#CronScheduleOptions
+CronTime: build/schedule.d.ts#CronTime
+cronCalendar: build/schedule.d.ts#cronCalendar
+cronProblems: build/schedule.d.ts#cronProblems
+cronSchedule: build/schedule.d.ts#cronSchedule
+
+## ./diagnosis (build/diagnosis.d.ts): names
+
+Action: build/diagnosis.d.ts#Action
+ActionKind: build/diagnosis.d.ts#ActionKind
+DeclineReason: build/diagnosis.d.ts#DeclineReason
+Diagnosis: build/diagnosis.d.ts#Diagnosis
+DiagnosisEvent: build/diagnosis.d.ts#DiagnosisEvent
+DiagnosisOptions: build/diagnosis.d.ts#DiagnosisOptions
+DiagnosisPort: build/diagnosis.d.ts#DiagnosisPort
+DiagnosisRecord: build/diagnosis.d.ts#DiagnosisRecord
+Failure: build/diagnosis.d.ts#Failure
+LoopSource: build/diagnosis.d.ts#LoopSource
+ParkKind: build/diagnosis.d.ts#ParkKind
+PortCaseOptions: build/diagnosis.d.ts#PortCaseOptions
+PortOptions: build/diagnosis.d.ts#PortOptions
+ProbeBudget: build/diagnosis.d.ts#ProbeBudget
+Recovery: build/diagnosis.d.ts#Recovery
+SourceState: build/diagnosis.d.ts#SourceState
+Verdict: build/diagnosis.d.ts#Verdict
+diagnosed: build/diagnosis.d.ts#diagnosed
+diagnosis: build/diagnosis.d.ts#diagnosis
+nullPort: build/diagnosis.d.ts#nullPort
+portCases: build/diagnosis.d.ts#portCases
+portProblems: build/diagnosis.d.ts#portProblems
+verdictProblem: build/diagnosis.d.ts#verdictProblem
+
+## ./fallback (build/fallback.d.ts): names
+
+FALLBACK_MACHINE: build/fallback.d.ts#FALLBACK_MACHINE
+FallbackOptions: build/fallback.d.ts#FallbackOptions
+FallbackPath: build/fallback.d.ts#FallbackPath
+FallbackRecord: build/fallback.d.ts#FallbackRecord
+FallbackResult: build/fallback.d.ts#FallbackResult
+FallbackTry: build/fallback.d.ts#FallbackTry
+TryEnd: build/fallback.d.ts#TryEnd
+fallback: build/fallback.d.ts#fallback
+
+## ./handover (build/handover.d.ts): names
+
+type AloneMessage: build/handover/protocol.d.ts#AloneMessage
+type ConnectionTarget: build/handover/worker.d.ts#ConnectionTarget
+HANDOVER_KIND: build/handover/protocol.d.ts#HANDOVER_KIND
+HANDOVER_STOP: build/handover/protocol.d.ts#HANDOVER_STOP
+type HandoverMessage: build/handover/protocol.d.ts#HandoverMessage
+type HolderChannel: build/handover/worker.d.ts#HolderChannel
+type HolderEvent: build/handover/holder.d.ts#HolderEvent
+type PortHolder: build/handover/holder.d.ts#PortHolder
+type PortHolderOptions: build/handover/holder.d.ts#PortHolderOptions
+type ReadyMessage: build/handover/protocol.d.ts#ReadyMessage
+type SocketMessage: build/handover/protocol.d.ts#SocketMessage
+type StopMessage: build/handover/protocol.d.ts#StopMessage
+type SwapMessage: build/handover/protocol.d.ts#SwapMessage
+type SwapOutcome: build/handover/holder.d.ts#SwapOutcome
+type WorkerChannel: build/handover/holder.d.ts#WorkerChannel
+askSwap: build/handover/worker.d.ts#askSwap
+handoverReady: build/handover/worker.d.ts#handoverReady
+heldListen: build/handover/worker.d.ts#heldListen
+isHandoverMessage: build/handover/protocol.d.ts#isHandoverMessage
+portHolder: build/handover/holder.d.ts#portHolder
+whenAlone: build/handover/worker.d.ts#whenAlone
+
+## ./authority (build/authority.d.ts): names
+
+ARBITER_KINDS: build/authority.d.ts#ARBITER_KINDS
+AUTHORITY_BOX_MACHINE: build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+AUTHORITY_HOLDER_MACHINE: build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+AUTHORITY_MACHINES: build/authority-machines.d.ts#AUTHORITY_MACHINES
+AUTHORITY_VOTER_MACHINE: build/authority-machines.d.ts#AUTHORITY_VOTER_MACHINE
+AUTHORITY_WRITER_MACHINE: build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+Appended: build/authority.d.ts#Appended
+Arbiter: build/authority.d.ts#Arbiter
+ArbiterKind: build/authority.d.ts#ArbiterKind
+Authority: build/authority.d.ts#Authority
+AuthorityAction: build/authority.d.ts#AuthorityAction
+AuthorityEvent: build/authority.d.ts#AuthorityEvent
+AuthorityLog: build/authority.d.ts#AuthorityLog
+AuthorityOptions: build/authority.d.ts#AuthorityOptions
+AuthorityRecord: build/authority.d.ts#AuthorityRecord
+AuthorityResult: build/authority.d.ts#AuthorityResult
+AuthorityState: build/authority.d.ts#AuthorityState
+BOX_STATES: build/authority.d.ts#BOX_STATES
+BoxState: build/authority.d.ts#BoxState
+ClaimEvent: build/authority.d.ts#ClaimEvent
+EpochEvent: build/authority.d.ts#EpochEvent
+EpochReason: build/authority.d.ts#EpochReason
+GrantEvent: build/authority.d.ts#GrantEvent
+GrantFrame: build/authority.d.ts#GrantFrame
+GrantInbox: build/authority.d.ts#GrantInbox
+JobClaim: build/authority.d.ts#JobClaim
+Lease: build/authority.d.ts#Lease
+LeaseFinding: build/authority.d.ts#LeaseFinding
+LeaseRule: build/authority.d.ts#LeaseRule
+Offered: build/authority.d.ts#Offered
+Placed: build/authority.d.ts#Placed
+Refusal: build/authority.d.ts#Refusal
+RefusalKind: build/authority.d.ts#RefusalKind
+Resources: build/authority.d.ts#Resources
+SILENT_AFTER: build/authority.d.ts#SILENT_AFTER
+arbiterOf: build/authority.d.ts#arbiterOf
+defaultArbiter: build/authority.d.ts#defaultArbiter
+domainOf: build/authority.d.ts#domainOf
+grantInbox: build/authority.d.ts#grantInbox
+leaseProblems: build/authority.d.ts#leaseProblems
+memoryLog: build/authority.d.ts#memoryLog
+needsAgreement: build/authority.d.ts#needsAgreement
+openAuthority: build/authority.d.ts#openAuthority
+overflowOf: build/authority.d.ts#overflowOf
+processesOf: build/authority.d.ts#processesOf
+splitterOf: build/authority.d.ts#splitterOf
+totalOf: build/authority.d.ts#totalOf
+walkLeases: build/authority.d.ts#walkLeases
+writerInstance: build/authority.d.ts#writerInstance
+
+## ./elected (build/elected.d.ts): names
+
+type ClaimHolder: build/claim-holder.d.ts#ClaimHolder
+type ClaimHolderOptions: build/claim-holder.d.ts#ClaimHolderOptions
+ClaimLife: build/elected.d.ts#ClaimLife
+Elected: build/elected.d.ts#Elected
+ElectedOptions: build/elected.d.ts#ElectedOptions
+type HolderRecord: build/claim-holder.d.ts#HolderRecord
+type Settled: build/voter.d.ts#Settled
+type StopReason: build/claim-holder.d.ts#StopReason
+VOTER_ROLES: build/voter.d.ts#VOTER_ROLES
+type Voter: build/voter.d.ts#Voter
+type VoterDisk: build/voter.d.ts#VoterDisk
+type VoterEntry: build/voter.d.ts#VoterEntry
+type VoterFrame: build/voter.d.ts#VoterFrame
+type VoterOptions: build/voter.d.ts#VoterOptions
+type VoterPlace: build/voter.d.ts#VoterPlace
+type VoterRecord: build/voter.d.ts#VoterRecord
+type VoterRole: build/voter.d.ts#VoterRole
+claimHolder: build/claim-holder.d.ts#claimHolder
+memoryDisk: build/voter.d.ts#memoryDisk
+openElected: build/elected.d.ts#openElected
+openVoter: build/voter.d.ts#openVoter
+
+## ./admission (build/admission.d.ts): names
+
+Admission: build/admission.d.ts#Admission
+AdmissionReading: build/admission.d.ts#AdmissionReading
+AdmissionRecord: build/admission.d.ts#AdmissionRecord
+AdmissionSpec: build/admission.d.ts#AdmissionSpec
+Admitted: build/admission.d.ts#Admitted
+Ran: build/admission.d.ts#Ran
+type Resources: build/authority.d.ts#Resources
+Shed: build/admission.d.ts#Shed
+ShedReason: build/admission.d.ts#ShedReason
+openAdmission: build/admission.d.ts#openAdmission
+runAdmitted: build/admission.d.ts#runAdmitted
+wholeCost: build/admission.d.ts#wholeCost
+
+## ./graph (build/graph.d.ts): names
+
+EDGE_KINDS: build/graph.d.ts#EDGE_KINDS
+EdgeKind: build/graph.d.ts#EdgeKind
+GRAPH_FORMAT: build/graph.d.ts#GRAPH_FORMAT
+NodeDependencies: build/graph.d.ts#NodeDependencies
+NodeEdge: build/graph.d.ts#NodeEdge
+NodeReference: build/graph.d.ts#NodeReference
+ServiceGraph: build/graph.d.ts#ServiceGraph
+ServiceNode: build/graph.d.ts#ServiceNode
+V1NodeType: build/graph.d.ts#V1NodeType
+V1_NODE_TYPES: build/graph.d.ts#V1_NODE_TYPES
+descriptionOf: build/graph.d.ts#descriptionOf
+edgesOf: build/graph.d.ts#edgesOf
+graphOf: build/graph.d.ts#graphOf
+nodeId: build/graph.d.ts#nodeId
+
+## ./graph-runner (build/graph-runner.d.ts): names
+
+type Admission: build/graph-runner/types.d.ts#Admission
+type BuiltGraph: build/graph-runner/build.d.ts#BuiltGraph
+type BuiltGraphSettings: build/graph-runner/build.d.ts#BuiltGraphSettings
+type CheckGraphOptions: build/graph-runner/check.d.ts#CheckGraphOptions
+type DependenciesFor: build/graph-runner/build.d.ts#DependenciesFor
+type DepsGiven: build/graph-runner/build.d.ts#DepsGiven
+type DepsOf: build/graph-runner/types.d.ts#DepsOf
+EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
+type FreeDependency: build/graph-runner/build.d.ts#FreeDependency
+type GraphBuilder: build/graph-runner/build.d.ts#GraphBuilder
+type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
+GraphError: build/graph-runner/runner.d.ts#GraphError
+type GraphRecord: build/graph-runner/records.d.ts#GraphRecord
+type GraphRun: build/graph-runner/runner.d.ts#GraphRun
+type GraphState: build/graph-runner/records.d.ts#GraphState
+type GraphTelemetry: build/graph-runner/records.d.ts#GraphTelemetry
+HIDDEN: build/graph-runner/secret-fields.d.ts#HIDDEN
+type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
+NODE_RESTART: build/graph-runner/plan.d.ts#NODE_RESTART
+NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
+NODE_STEPS: build/graph-runner/types.d.ts#NODE_STEPS
+type NeededSlots: build/graph-runner/build.d.ts#NeededSlots
+type NodeCaps: build/graph-runner/types.d.ts#NodeCaps
+type NodeCheck: build/graph-runner/types.d.ts#NodeCheck
+type NodeCheckReport: build/graph-runner/types.d.ts#NodeCheckReport
+type NodeContext: build/graph-runner/types.d.ts#NodeContext
+NodeError: build/graph-runner/runner.d.ts#NodeError
+type NodeFacts: build/graph-runner/records.d.ts#NodeFacts
+type NodeHandler: build/graph-runner/types.d.ts#NodeHandler
+type NodeHealth: build/graph-runner/types.d.ts#NodeHealth
+type NodeParts: build/graph-runner/build.d.ts#NodeParts
+type NodePhase: build/graph-runner/types.d.ts#NodePhase
+type NodePlace: build/graph-runner/check.d.ts#NodePlace
+type NodeProblem: build/graph-runner/check.d.ts#NodeProblem
+type NodeProblemCode: build/graph-runner/check.d.ts#NodeProblemCode
+type NodeReadiness: build/graph-runner/readiness.d.ts#NodeReadiness
+type NodeReason: build/graph-runner/types.d.ts#NodeReason
+type NodeReport: build/graph-runner/types.d.ts#NodeReport
+type NodeRestart: build/graph-runner/check.d.ts#NodeRestart
+type NodeRole: build/graph-runner/types.d.ts#NodeRole
+type NodeRun: build/graph-runner/check.d.ts#NodeRun
+type NodeStep: build/graph-runner/types.d.ts#NodeStep
+type NodeType: build/graph-runner/types.d.ts#NodeType
+type NodeTypeSpec: build/graph-runner/types.d.ts#NodeTypeSpec
+type NodeValues: build/graph-runner/build.d.ts#NodeValues
+type NodesFor: build/graph-runner/build.d.ts#NodesFor
+type OwnReason: build/graph-runner/readiness.d.ts#OwnReason
+PLAN_FORMAT: build/graph-runner/plan.d.ts#PLAN_FORMAT
+type PlanResult: build/graph-runner/plan.d.ts#PlanResult
+type PlannedNode: build/graph-runner/plan.d.ts#PlannedNode
+QUANTITY_SCHEMA: build/graph-runner/types.d.ts#QUANTITY_SCHEMA
+RESTART_RULES: build/graph-runner/check.d.ts#RESTART_RULES
+ROLE_CAPS: build/graph-runner/types.d.ts#ROLE_CAPS
+type ResolvedEdge: build/graph-runner/check.d.ts#ResolvedEdge
+type RestartRule: build/graph-runner/check.d.ts#RestartRule
+type RunGraphOptions: build/graph-runner/runner.d.ts#RunGraphOptions
+type RunnableGraph: build/graph-runner/runner.d.ts#RunnableGraph
+SECRET_SCHEMA: build/graph-runner/types.d.ts#SECRET_SCHEMA
+type SecretReference: build/graph-runner/types.d.ts#SecretReference
+type ServicePlan: build/graph-runner/plan.d.ts#ServicePlan
+type Slot: build/graph-runner/types.d.ts#Slot
+type SlotMap: build/graph-runner/types.d.ts#SlotMap
+type SlotNames: build/graph-runner/build.d.ts#SlotNames
+type SlotSpec: build/graph-runner/types.d.ts#SlotSpec
+type SlotValue: build/graph-runner/types.d.ts#SlotValue
+type SoftDependency: build/graph-runner/types.d.ts#SoftDependency
+type StepContext: build/graph-runner/types.d.ts#StepContext
+type StepEnd: build/graph-runner/records.d.ts#StepEnd
+type StepOutcome: build/graph-runner/records.d.ts#StepOutcome
+type SweepName: build/graph-runner/records.d.ts#SweepName
+type TypeRecord: build/graph-runner/types.d.ts#TypeRecord
+type TypeRegistry: build/graph-runner/types.d.ts#TypeRegistry
+capsOf: build/graph-runner/types.d.ts#capsOf
+checkGraph: build/graph-runner/plan.d.ts#checkGraph
+checkRecords: build/graph-runner/check.d.ts#checkRecords
+configOf: build/graph-runner/check.d.ts#configOf
+defineType: build/graph-runner/types.d.ts#defineType
+planGraph: build/graph-runner/plan.d.ts#planGraph
+readinessOf: build/graph-runner/readiness.d.ts#readinessOf
+runGraph: build/graph-runner/runner.d.ts#runGraph
+serviceGraph: build/graph-runner/build.d.ts#serviceGraph
+shownConfig: build/graph-runner/secret-fields.d.ts#shownConfig
+slot: build/graph-runner/types.d.ts#slot
+touchedNodes: build/graph-runner/plan.d.ts#touchedNodes
+typeRecord: build/graph-runner/types.d.ts#typeRecord
+typeRegistry: build/graph-runner/types.d.ts#typeRegistry
+
+## ./node-types (build/node-types.d.ts): names
+
+type AuthorityLease: build/node-types/schedule.d.ts#AuthorityLease
+type AuthorityLeaseOptions: build/node-types/schedule.d.ts#AuthorityLeaseOptions
+type ClientChecks: build/node-types/clients.d.ts#ClientChecks
+type ClientConfig: build/node-types/clients.d.ts#ClientConfig
+type ClientNodeType: build/node-types/clients.d.ts#ClientNodeType
+type ClientTypeOptions: build/node-types/clients.d.ts#ClientTypeOptions
+type GraphHealthConfig: build/node-types/health.d.ts#GraphHealthConfig
+type GraphHealthSlots: build/node-types/health.d.ts#GraphHealthSlots
+type HostedRoute: build/node-types/http.d.ts#HostedRoute
+type HttpHost: build/node-types/http.d.ts#HttpHost
+type HttpRoute: build/node-types/http.d.ts#HttpRoute
+type HttpRouteConfig: build/node-types/http.d.ts#HttpRouteConfig
+type HttpRouteEvent: build/node-types/http.d.ts#HttpRouteEvent
+type HttpRouteReply: build/node-types/http.d.ts#HttpRouteReply
+type HttpRouteSlots: build/node-types/http.d.ts#HttpRouteSlots
+type HttpServerConfig: build/node-types/http.d.ts#HttpServerConfig
+type HttpServerTypeOptions: build/node-types/http.d.ts#HttpServerTypeOptions
+type NodeLease: build/node-types/schedule.d.ts#NodeLease
+type NodeProbe: build/node-types/health.d.ts#NodeProbe
+type RabbitConsumerConfig: build/node-types/consumer.d.ts#RabbitConsumerConfig
+type RabbitConsumerHandle: build/node-types/consumer.d.ts#RabbitConsumerHandle
+type RabbitConsumerSlots: build/node-types/consumer.d.ts#RabbitConsumerSlots
+type RabbitMessageEvent: build/node-types/consumer.d.ts#RabbitMessageEvent
+type ScheduleConfig: build/node-types/schedule.d.ts#ScheduleConfig
+type ScheduleEvent: build/node-types/schedule.d.ts#ScheduleEvent
+type ScheduleHandle: build/node-types/schedule.d.ts#ScheduleHandle
+type ScheduleSlots: build/node-types/schedule.d.ts#ScheduleSlots
+type ScheduleTypeOptions: build/node-types/schedule.d.ts#ScheduleTypeOptions
+type SecretText: build/node-types/clients.d.ts#SecretText
+authorityLeaseType: build/node-types/schedule.d.ts#authorityLeaseType
+builtInTypes: build/node-types.d.ts#builtInTypes
+graphHealthType: build/node-types/health.d.ts#graphHealthType
+grpcClientType: build/node-types/clients.d.ts#grpcClientType
+httpClientType: build/node-types/clients.d.ts#httpClientType
+httpRouteType: build/node-types/http.d.ts#httpRouteType
+httpServerType: build/node-types/http.d.ts#httpServerType
+mongoClientType: build/node-types/clients.d.ts#mongoClientType
+pgClientType: build/node-types/clients.d.ts#pgClientType
+rabbitClientType: build/node-types/clients.d.ts#rabbitClientType
+rabbitConsumerType: build/node-types/consumer.d.ts#rabbitConsumerType
+redisClientType: build/node-types/clients.d.ts#redisClientType
+scheduleType: build/node-types/schedule.d.ts#scheduleType
+wsClientType: build/node-types/clients.d.ts#wsClientType
+
+## ./graph-live (build/graph-live.d.ts): names
+
+GraphChange: build/graph-live.d.ts#GraphChange
+GraphChangeRecord: build/graph-live.d.ts#GraphChangeRecord
+GraphStep: build/graph-live.d.ts#GraphStep
+LiveGraph: build/graph-live.d.ts#LiveGraph
+LiveGraphOptions: build/graph-live.d.ts#LiveGraphOptions
+NodeStart: build/graph-live.d.ts#NodeStart
+NodeType: build/graph-live.d.ts#NodeType
+RunningNode: build/graph-live.d.ts#RunningNode
+StepResult: build/graph-live.d.ts#StepResult
+graphChange: build/graph-live.d.ts#graphChange
+graphLayers: build/graph-live.d.ts#graphLayers
+graphProblems: build/graph-live.d.ts#graphProblems
+liveGraph: build/graph-live.d.ts#liveGraph
+
+## ./removal (build/removal.d.ts): names
+
+REMOVAL_MACHINE: build/removal.d.ts#REMOVAL_MACHINE
+RemovalDecision: build/removal.d.ts#RemovalDecision
+RemovalGuard: build/removal.d.ts#RemovalGuard
+RemovalOptions: build/removal.d.ts#RemovalOptions
+RemovalReason: build/removal.d.ts#RemovalReason
+RemovalSpec: build/removal.d.ts#RemovalSpec
+Signal: build/removal.d.ts#Signal
+View: build/removal.d.ts#View
+removalGuard: build/removal.d.ts#removalGuard
+
+## ./canary (build/canary.d.ts): names
+
+Arm: build/canary.d.ts#Arm
+ArmTrials: build/canary.d.ts#ArmTrials
+CANARY_MACHINE: build/canary.d.ts#CANARY_MACHINE
+Canary: build/canary.d.ts#Canary
+CanaryOptions: build/canary.d.ts#CanaryOptions
+CanaryOutcome: build/canary.d.ts#CanaryOutcome
+CanaryReason: build/canary.d.ts#CanaryReason
+CanarySpec: build/canary.d.ts#CanarySpec
+CanaryVerdict: build/canary.d.ts#CanaryVerdict
+RunCanaryOptions: build/canary.d.ts#RunCanaryOptions
+Trial: build/canary.d.ts#Trial
+canary: build/canary.d.ts#canary
+canaryProblems: build/canary.d.ts#canaryProblems
+runCanary: build/canary.d.ts#runCanary
+
+## ./rollout (build/rollout.d.ts): names
+
+ROLLOUT_FORMAT: build/rollout.d.ts#ROLLOUT_FORMAT
+ROLLOUT_UNDOS: build/rollout.d.ts#ROLLOUT_UNDOS
+RolloutEnd: build/rollout.d.ts#RolloutEnd
+RolloutEvent: build/rollout.d.ts#RolloutEvent
+RolloutGate: build/rollout.d.ts#RolloutGate
+RolloutOptions: build/rollout.d.ts#RolloutOptions
+RolloutPlan: build/rollout.d.ts#RolloutPlan
+RolloutResult: build/rollout.d.ts#RolloutResult
+RolloutState: build/rollout.d.ts#RolloutState
+RolloutStep: build/rollout.d.ts#RolloutStep
+RolloutTelemetry: build/rollout.d.ts#RolloutTelemetry
+RolloutUndo: build/rollout.d.ts#RolloutUndo
+rolloutProblems: build/rollout.d.ts#rolloutProblems
+rolloutState: build/rollout.d.ts#rolloutState
+runRollout: build/rollout.d.ts#runRollout
+
+## ./thread (build/thread.d.ts): names
+
+ErrorRecord: build/thread.d.ts#ErrorRecord
+JOB_LIMIT_MS: build/thread.d.ts#JOB_LIMIT_MS
+JobThread: build/thread.d.ts#JobThread
+JobThreadOptions: build/thread.d.ts#JobThreadOptions
+MOST_FAILS: build/thread.d.ts#MOST_FAILS
+REST_MS: build/thread.d.ts#REST_MS
+ServeThreadOptions: build/thread.d.ts#ServeThreadOptions
+ThreadHeaders: build/thread.d.ts#ThreadHeaders
+ThreadJobFacts: build/thread.d.ts#ThreadJobFacts
+ThreadLog: build/thread.d.ts#ThreadLog
+ThreadLogLevel: build/thread.d.ts#ThreadLogLevel
+ThreadStopReason: build/thread.d.ts#ThreadStopReason
+ThreadTelemetry: build/thread.d.ts#ThreadTelemetry
+ThreadUnavailableError: build/thread.d.ts#ThreadUnavailableError
+ThreadWork: build/thread.d.ts#ThreadWork
+errorOfRecord: build/thread.d.ts#errorOfRecord
+errorRecord: build/thread.d.ts#errorRecord
+serveThread: build/thread.d.ts#serveThread
+threadLog: build/thread.d.ts#threadLog
+
+## ./liveness (build/liveness.d.ts): names
+
+HEARTBEAT_LINE_MS: build/liveness.d.ts#HEARTBEAT_LINE_MS
+type HeartbeatFacts: build/liveness/probe.d.ts#HeartbeatFacts
+LIVENESS_RULES: build/liveness/probe.d.ts#LIVENESS_RULES
+Liveness: build/liveness.d.ts#Liveness
+type LivenessEnd: build/liveness/probe.d.ts#LivenessEnd
+type LivenessEndReason: build/liveness/probe.d.ts#LivenessEndReason
+LivenessOptions: build/liveness.d.ts#LivenessOptions
+type LivenessRules: build/liveness/probe.d.ts#LivenessRules
+type LivenessWorkerData: build/liveness/probe.d.ts#LivenessWorkerData
+type Probe: build/liveness/probe.d.ts#Probe
+type ProbeParts: build/liveness/probe.d.ts#ProbeParts
+STATE_WRITE_MS: build/liveness.d.ts#STATE_WRITE_MS
+durationWords: build/liveness/probe.d.ts#durationWords
+endFileOf: build/liveness/probe.d.ts#endFileOf
+heartbeatLine: build/liveness/probe.d.ts#heartbeatLine
+livenessDetectionMs: build/liveness/probe.d.ts#livenessDetectionMs
+livenessUrl: build/liveness/probe.d.ts#livenessUrl
+pingLiveness: build/liveness/probe.d.ts#pingLiveness
+readLastEnd: build/liveness/probe.d.ts#readLastEnd
+startLine: build/liveness/probe.d.ts#startLine
+startLiveness: build/liveness.d.ts#startLiveness
+startProbe: build/liveness/probe.d.ts#startProbe
+writeLastEnd: build/liveness/probe.d.ts#writeLastEnd
 
 ## Declarations
+
+### build/admission-metrics.d.ts#AdmissionMetrics
+export interface AdmissionMetrics {
+  readonly record: (record: AdmissionRecord) => void;
+  readonly observe: (admission: Admission) => () => void;
+}
+
+### build/admission-metrics.d.ts#admissionMetrics
+export declare const admissionMetrics: (meter?: Meter) => AdmissionMetrics;
+
+### build/admission-metrics.d.ts#tracedAdmission
+export declare const tracedAdmission: (admission: Admission, options?: {
+  readonly tracer?: Tracer | undefined;
+}) => Admission;
+
+### build/admission.d.ts#Admission
+export interface Admission {
+  readonly name: string;
+  readonly tryTake: (cost: Resources) => Admitted | Shed;
+  readonly take: (cost: Resources, options?: {
+    readonly signal?: AbortSignal | undefined;
+  }) => Promise<Admitted | Shed>;
+  readonly resize: (size: Resources) => void;
+  readonly reading: () => AdmissionReading;
+  readonly close: () => void;
+}
+
+### build/admission.d.ts#AdmissionReading
+export interface AdmissionReading {
+  readonly size: Resources;
+  readonly used: Resources;
+  readonly leases: number;
+  readonly waiting: number;
+}
+
+### build/admission.d.ts#AdmissionRecord
+export type AdmissionRecord = {
+  readonly kind: "admitted";
+  readonly name: string;
+  readonly waited: number;
+} | {
+  readonly kind: "shed";
+  readonly name: string;
+  readonly reason: ShedReason;
+  readonly resource?: string | undefined;
+  readonly waited: number;
+} | {
+  readonly kind: "released";
+  readonly name: string;
+  readonly held: number;
+};
+
+### build/admission.d.ts#AdmissionSpec
+export interface AdmissionSpec {
+  readonly name: string;
+  readonly size: Resources;
+  readonly queue: {
+    readonly length: number;
+    readonly wait: number;
+  };
+  readonly clock?: Clock | undefined;
+  readonly record?: ((record: AdmissionRecord) => void) | undefined;
+}
+
+### build/admission.d.ts#Admitted
+export interface Admitted {
+  readonly ok: true;
+  readonly cost: Resources;
+  readonly waited: number;
+  readonly release: () => void;
+}
+
+### build/admission.d.ts#Ran
+export type Ran<T> = {
+  readonly ok: true;
+  readonly value: T;
+} | Shed;
+
+### build/admission.d.ts#Shed
+export interface Shed {
+  readonly ok: false;
+  readonly reason: ShedReason;
+  readonly resource?: string | undefined;
+  readonly waiting: number;
+  readonly waited: number;
+}
+
+### build/admission.d.ts#ShedReason
+export type ShedReason = "too-large" | "queue-full" | "timeout" | "aborted" | "closed";
+
+### build/admission.d.ts#openAdmission
+export declare const openAdmission: (spec: AdmissionSpec) => Admission;
+
+### build/admission.d.ts#runAdmitted
+export declare const runAdmitted: <T>(admission: Admission, cost: Resources, work: () => Promise<T> | T, options?: {
+  readonly signal?: AbortSignal | undefined;
+}) => Promise<Ran<T>>;
+
+### build/admission.d.ts#wholeCost
+export declare const wholeCost: (amounts: Resources) => Resources;
+
+### build/authority-machines.d.ts#AUTHORITY_BOX_MACHINE
+export declare const AUTHORITY_BOX_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_HOLDER_MACHINE
+export declare const AUTHORITY_HOLDER_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_MACHINES
+export declare const AUTHORITY_MACHINES: {
+  readonly writer: Machine;
+  readonly holder: Machine;
+  readonly box: Machine;
+  readonly voter: Machine;
+};
+
+### build/authority-machines.d.ts#AUTHORITY_VOTER_MACHINE
+export declare const AUTHORITY_VOTER_MACHINE: Machine;
+
+### build/authority-machines.d.ts#AUTHORITY_WRITER_MACHINE
+export declare const AUTHORITY_WRITER_MACHINE: Machine;
+
+### build/authority-metrics.d.ts#AuthorityMetrics
+export interface AuthorityMetrics {
+  readonly record: (record: AuthorityRecord) => void;
+}
+
+### build/authority-metrics.d.ts#TracedLogOptions
+export interface TracedLogOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly system?: string | undefined;
+  readonly collection?: string | undefined;
+}
+
+### build/authority-metrics.d.ts#authorityMetrics
+export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
+
+### build/authority-metrics.d.ts#tracedAuthorityLog
+export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
+
+### build/authority.d.ts#ARBITER_KINDS
+export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated", "elected"];
+
+### build/authority.d.ts#Appended
+export type Appended<E, P> = {
+  readonly kind: "added";
+  readonly seq: number;
+} | {
+  readonly kind: "duplicate";
+  readonly seq: number;
+} | {
+  readonly kind: "conflict";
+  readonly seq: number;
+  readonly stored: E;
+} | {
+  readonly kind: "refused";
+  readonly problem: P;
+};
+
+### build/authority.d.ts#Arbiter
+export type Arbiter = {
+  readonly kind: "inline";
+} | {
+  readonly kind: "local";
+  readonly at: string;
+} | {
+  readonly kind: "dedicated";
+  readonly primary: string;
+  readonly standby: readonly string[];
+  readonly promote: "by-hand";
+} | {
+  readonly kind: "elected";
+  readonly voters: readonly string[];
+};
+
+### build/authority.d.ts#ArbiterKind
+export type ArbiterKind = (typeof ARBITER_KINDS)[number];
+
+### build/authority.d.ts#Authority
+export interface Authority {
+  readonly lease: string;
+  readonly process: string;
+  readonly arbiter: Arbiter;
+  epoch(): number | undefined;
+  start(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  promote(): AuthorityResult<{
+    readonly reason: EpochReason;
+  }>;
+  grant(split: string, child: string, size: Resources): AuthorityResult<{
+    readonly frame: GrantFrame;
+  }>;
+  claim(job: string, owner: string): AuthorityResult<{
+    readonly claim: JobClaim;
+  }>;
+  release(job: string, owner: string, seq?: number): AuthorityResult<object>;
+  state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
+}
+
+### build/authority.d.ts#AuthorityAction
+export type AuthorityAction = "start" | "promote" | "grant" | "claim" | "release";
+
+### build/authority.d.ts#AuthorityEvent
+export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent;
+
+### build/authority.d.ts#AuthorityLog
+export interface AuthorityLog {
+  append<P = never>(event: AuthorityEvent, accept?: (event: AuthorityEvent) => P | undefined): Appended<AuthorityEvent, P>;
+  entries(options?: {
+    readonly after?: number | undefined;
+  }): Iterable<{
+    readonly seq: number;
+    readonly event: AuthorityEvent;
+  }>;
+  head(): number;
+}
+
+### build/authority.d.ts#AuthorityOptions
+export interface AuthorityOptions {
+  readonly tree: Lease;
+  readonly lease: string;
+  readonly process: string;
+  readonly log: AuthorityLog;
+  readonly instance?: string | undefined;
+  readonly granted?: (() => Resources | undefined) | undefined;
+  readonly interval?: number | undefined;
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+  readonly record?: ((record: AuthorityRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/authority.d.ts#AuthorityRecord
+export type AuthorityRecord = {
+  readonly kind: "epoch";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly reason: EpochReason;
+} | {
+  readonly kind: "grant";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "claim" | "release";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly epoch: number;
+  readonly job: string;
+  readonly owner: string;
+} | {
+  readonly kind: "refused";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly action: AuthorityAction;
+  readonly refusal: Refusal;
+} | {
+  readonly kind: "box";
+  readonly lease: string;
+  readonly arbiter: ArbiterKind;
+  readonly process: string;
+  readonly child: string;
+  readonly from: BoxState;
+  readonly to: BoxState;
+};
+
+### build/authority.d.ts#AuthorityResult
+export type AuthorityResult<T> = ({
+  readonly ok: true;
+  readonly epoch: number;
+  readonly seq: number;
+} & T) | {
+  readonly ok: false;
+  readonly refusal: Refusal;
+};
+
+### build/authority.d.ts#AuthorityState
+export interface AuthorityState {
+  readonly epoch: number;
+  readonly writer: string | undefined;
+  readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
+  readonly claims: ReadonlyMap<string, JobClaim>;
+  readonly head: number;
+}
+
+### build/authority.d.ts#BOX_STATES
+export declare const BOX_STATES: readonly ["live", "frozen", "silent"];
+
+### build/authority.d.ts#BoxState
+export type BoxState = (typeof BOX_STATES)[number];
+
+### build/authority.d.ts#ClaimEvent
+export interface ClaimEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "claim" | "release";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly job: string;
+  readonly owner: string;
+}
+
+### build/authority.d.ts#EpochEvent
+export interface EpochEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "epoch";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly reason: EpochReason;
+}
+
+### build/authority.d.ts#EpochReason
+export type EpochReason = "start" | "restart" | "promote" | "elected";
+
+### build/authority.d.ts#GrantEvent
+export interface GrantEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "grant";
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly split: string;
+  readonly child: string;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantFrame
+export interface GrantFrame {
+  readonly lease: string;
+  readonly split: string;
+  readonly child: string;
+  readonly epoch: number;
+  readonly seq: number;
+  readonly size: Resources;
+}
+
+### build/authority.d.ts#GrantInbox
+export interface GrantInbox {
+  offer(frame: GrantFrame): Offered;
+  current(): GrantFrame | undefined;
+}
+
+### build/authority.d.ts#JobClaim
+export interface JobClaim {
+  readonly job: string;
+  readonly owner: string;
+  readonly epoch: number;
+  readonly seq: number;
+}
+
+### build/authority.d.ts#Lease
+export interface Lease {
+  readonly id: string;
+  readonly size: Resources;
+  readonly holder: string;
+  readonly machine?: string | undefined;
+  readonly arbiter?: Arbiter | undefined;
+  readonly children: readonly Lease[];
+}
+
+### build/authority.d.ts#LeaseFinding
+export interface LeaseFinding {
+  readonly lease: string;
+  readonly rule: LeaseRule;
+  readonly text: string;
+}
+
+### build/authority.d.ts#LeaseRule
+export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby" | "voters";
+
+### build/authority.d.ts#Offered
+export type Offered = "kept" | "stale" | "copy" | "other";
+
+### build/authority.d.ts#Placed
+export interface Placed {
+  readonly lease: Lease;
+  readonly parent: Lease | undefined;
+  readonly depth: number;
+}
+
+### build/authority.d.ts#Refusal
+export type Refusal = {
+  readonly kind: "stale-epoch";
+  readonly epoch: number;
+  readonly writer: string | undefined;
+} | {
+  readonly kind: "no-epoch";
+} | {
+  readonly kind: "not-member";
+  readonly process: string;
+} | {
+  readonly kind: "not-writer";
+  readonly writer: string;
+} | {
+  readonly kind: "not-in-domain";
+  readonly split: string;
+} | {
+  readonly kind: "not-child";
+  readonly split: string;
+  readonly child: string;
+} | {
+  readonly kind: "not-whole";
+} | {
+  readonly kind: "no-fit";
+  readonly split: string;
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | {
+  readonly kind: "claimed";
+  readonly job: string;
+  readonly owner: string | undefined;
+} | {
+  readonly kind: "renewed";
+  readonly owner: string;
+} | {
+  readonly kind: "open";
+  readonly epoch: number;
+} | {
+  readonly kind: "conflict";
+  readonly id: string;
+};
+
+### build/authority.d.ts#RefusalKind
+export type RefusalKind = Refusal["kind"];
+
+### build/authority.d.ts#Resources
+export type Resources = Readonly<Record<string, number>>;
+
+### build/authority.d.ts#SILENT_AFTER
+export declare const SILENT_AFTER = 3;
+
+### build/authority.d.ts#arbiterOf
+export declare const arbiterOf: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#defaultArbiter
+export declare const defaultArbiter: (lease: Lease, parent: Lease | undefined) => Arbiter;
+
+### build/authority.d.ts#domainOf
+export declare const domainOf: (top: Lease, id: string) => Lease[];
+
+### build/authority.d.ts#grantInbox
+export declare const grantInbox: (child: string, onTransition?: (transition: Transition) => void) => GrantInbox;
+
+### build/authority.d.ts#leaseProblems
+export declare const leaseProblems: (top: Lease) => LeaseFinding[];
+
+### build/authority.d.ts#memoryLog
+export declare const memoryLog: () => AuthorityLog;
+
+### build/authority.d.ts#needsAgreement
+export declare const needsAgreement: (arbiter: Arbiter) => boolean;
+
+### build/authority.d.ts#openAuthority
+export declare const openAuthority: (options: AuthorityOptions) => Authority;
+
+### build/authority.d.ts#overflowOf
+export declare const overflowOf: (used: Resources, size: Resources) => {
+  readonly resource: string;
+  readonly used: number;
+  readonly size: number;
+} | undefined;
+
+### build/authority.d.ts#processesOf
+export declare const processesOf: (arbiter: Arbiter) => readonly string[];
+
+### build/authority.d.ts#splitterOf
+export declare const splitterOf: (top: Lease, id: string) => Placed | undefined;
+
+### build/authority.d.ts#totalOf
+export declare const totalOf: (amounts: Iterable<Resources>) => Resources;
+
+### build/authority.d.ts#walkLeases
+export declare const walkLeases: (top: Lease) => Placed[];
+
+### build/authority.d.ts#writerInstance
+export declare const writerInstance: (lease: string, process: string, open: string) => string;
 
 ### build/backoff.d.ts#Backoff
 export interface Backoff {
@@ -1064,6 +2213,178 @@ export declare const backoffDelay: (policy: Backoff, attempt: number, random?: (
 ### build/backoff.d.ts#backoffProblems
 export declare const backoffProblems: (policy: Backoff) => string[];
 
+### build/backoff.d.ts#doublingBackoff
+export declare const doublingBackoff: (base: number, cap: number) => Backoff;
+
+### build/browser/fetch-agent.d.ts#BodyReader
+export interface BodyReader {
+  read(): Promise<{
+    readonly done: boolean;
+    readonly value?: Uint8Array | undefined;
+  }>;
+  cancel(reason?: unknown): Promise<void>;
+}
+
+### build/browser/fetch-agent.d.ts#FetchAgentOptions
+export interface FetchAgentOptions {
+  readonly origin: string;
+  readonly init?: Readonly<Record<string, unknown>> | undefined;
+  readonly fetch?: FetchLike | undefined;
+}
+
+### build/browser/fetch-agent.d.ts#FetchInit
+export interface FetchInit {
+  readonly method: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body?: Uint8Array | undefined;
+  readonly signal: AbortSignal;
+}
+
+### build/browser/fetch-agent.d.ts#FetchLike
+export type FetchLike = (url: string, init: FetchInit) => Promise<FetchedResponse>;
+
+### build/browser/fetch-agent.d.ts#FetchedResponse
+export interface FetchedResponse {
+  readonly status: number;
+  readonly headers: {
+    forEach(each: (value: string, name: string) => void): void;
+  };
+  readonly body: {
+    getReader(): BodyReader;
+  } | null;
+}
+
+### build/browser/fetch-agent.d.ts#fetchAgent
+export declare const fetchAgent: (options: FetchAgentOptions) => AgentFactory<Uint8Array>;
+
+### build/browser/http.d.ts#BrowserHttpKnobs
+export interface BrowserHttpKnobs {
+  readonly request_timeout: Quantity;
+  readonly close_bound: Quantity;
+}
+
+### build/browser/http.d.ts#BrowserHttpOptions
+export interface BrowserHttpOptions extends Pick<HttpClientOptions<Uint8Array>, "clock" | "record" | "callContext"> {
+  readonly create?: AgentFactory<Uint8Array> | undefined;
+}
+
+### build/browser/http.d.ts#BrowserHttpSpec
+export interface BrowserHttpSpec {
+  readonly origin: string;
+  readonly system: string | null;
+  readonly knobs: BrowserHttpKnobs;
+  readonly check: CheckRequest;
+  readonly operations?: Readonly<Record<string, Operation>> | undefined;
+}
+
+### build/browser/http.d.ts#browserHttpClient
+export declare const browserHttpClient: (name: string, spec: BrowserHttpSpec, options?: BrowserHttpOptions) => HttpClient<Uint8Array>;
+
+### build/browser/http.d.ts#browserHttpMeetings
+export declare const browserHttpMeetings: (name: string, knobs: Pick<HttpClientKnobs, "request_timeout">) => Meeting[];
+
+### build/browser/http.d.ts#browserHttpProblems
+export declare const browserHttpProblems: (name: string, spec: BrowserHttpSpec) => string[];
+
+### build/browser/page.d.ts#BEACON_LIMIT
+export declare const BEACON_LIMIT: number;
+
+### build/browser/page.d.ts#BeaconOptions
+export interface BeaconOptions {
+  readonly send?: SendBeacon | undefined;
+}
+
+### build/browser/page.d.ts#PageEvents
+export interface PageEvents {
+  addEventListener(type: string, listener: (event: unknown) => void): void;
+  removeEventListener(type: string, listener: (event: unknown) => void): void;
+}
+
+### build/browser/page.d.ts#PageLifecycleSource
+export interface PageLifecycleSource {
+  getState(): string;
+  subscribe(listener: (transition: {
+    readonly to: string;
+  }) => void): () => void;
+}
+
+### build/browser/page.d.ts#PageProcessOptions
+export interface PageProcessOptions {
+  readonly window?: PageEvents | undefined;
+  readonly onExit?: ((code: number) => void) | undefined;
+}
+
+### build/browser/page.d.ts#PageRuns
+export interface PageRuns<T> {
+  readonly current: Promise<T> | null;
+  readonly count: number;
+  stop(): void;
+}
+
+### build/browser/page.d.ts#SendBeacon
+export type SendBeacon = (url: string, data: string | Uint8Array) => boolean;
+
+### build/browser/page.d.ts#beacon
+export declare const beacon: (url: string, data: string | Uint8Array, options?: BeaconOptions) => void;
+
+### build/browser/page.d.ts#pageProcess
+export declare const pageProcess: (lifecycle: PageLifecycleSource, options?: PageProcessOptions) => ProcessPort;
+
+### build/browser/page.d.ts#pageRuns
+export declare const pageRuns: <T>(lifecycle: PageLifecycleSource, start: () => T | Promise<T>) => PageRuns<T>;
+
+### build/browser/ws.d.ts#BrowserWsClient
+export type BrowserWsClient = Omit<WsClient<Uint8Array>, "ping">;
+
+### build/browser/ws.d.ts#BrowserWsKnobs
+export interface BrowserWsKnobs extends RetryKnobs {
+  readonly connect_bound: Quantity;
+  readonly request_timeout: Quantity;
+  readonly close_bound: Quantity;
+}
+
+### build/browser/ws.d.ts#BrowserWsOptions
+export type BrowserWsOptions = Pick<WsClientOptions<Uint8Array>, "clock" | "record" | "random" | "create">;
+
+### build/browser/ws.d.ts#BrowserWsSpec
+export interface BrowserWsSpec {
+  readonly url: string;
+  readonly system: string | null;
+  readonly knobs: BrowserWsKnobs;
+  readonly protocols?: readonly string[] | undefined;
+  readonly replies?: WsReplies<Uint8Array> | undefined;
+  readonly operations?: Readonly<Record<string, Operation>> | undefined;
+}
+
+### build/browser/ws.d.ts#PageSocket
+export interface PageSocket {
+  binaryType: string;
+  readonly protocol: string;
+  readonly readyState: number;
+  addEventListener(type: string, listener: (event: {
+    readonly data?: unknown;
+    readonly code?: number;
+    readonly reason?: string;
+  }) => void): void;
+  send(data: string | Uint8Array): void;
+  close(code?: number, reason?: string): void;
+}
+
+### build/browser/ws.d.ts#PageSocketConstructor
+export type PageSocketConstructor = new (url: string, protocols: string[]) => PageSocket;
+
+### build/browser/ws.d.ts#browserWs
+export declare const browserWs: (Socket?: PageSocketConstructor) => WsFactory<Uint8Array>;
+
+### build/browser/ws.d.ts#browserWsClient
+export declare const browserWsClient: (name: string, spec: BrowserWsSpec, options?: BrowserWsOptions) => BrowserWsClient;
+
+### build/browser/ws.d.ts#browserWsMeetings
+export declare const browserWsMeetings: (name: string, knobs: Pick<WsKnobs, "request_timeout">) => Meeting[];
+
+### build/browser/ws.d.ts#browserWsProblems
+export declare const browserWsProblems: (name: string, spec: BrowserWsSpec) => string[];
+
 ### build/builder.d.ts#ControllerBuilder
 export interface ControllerBuilder {
   requires(...dependencies: string[]): ControllerBuilder;
@@ -1097,6 +2418,7 @@ export interface ServiceBuilder {
   exitCode(trigger: ExitTrigger, code: number): ServiceBuilder;
   profile(profile: Profile): ServiceBuilder;
   describe(): ServiceDescription;
+  graph(): ServiceGraph;
   start(options?: StartOptions): Promise<Health>;
   run(options?: RunOptions): Promise<Lifecycle>;
   readonly health: Health | null;
@@ -1108,12 +2430,170 @@ export declare const service: (name: string) => ServiceBuilder;
 
 ### build/call-context.d.ts#CallContext
 export interface CallContext {
-  run<T>(headers: IncomingHeaders, trusted: boolean, fn: () => T): T;
-  headers(): Record<string, string>;
+  trace(headers: IncomingHeaders, trusted: boolean): unknown;
+  run<T>(scope: Scope, fn: () => T): T;
+  current(): Scope | undefined;
+  headers(scope?: Scope): Record<string, string>;
+  serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
+  call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+  rpc?(scope: Scope | undefined, facts: ClientRpcFacts): ClientRpcSpan;
+  sendsTo?(facts: ClientCallFacts): boolean;
+  work?<T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T>;
+}
+
+### build/call-context.d.ts#ClientCallFacts
+export interface ClientCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly host: string;
+  readonly port: number;
+}
+
+### build/call-context.d.ts#ClientCallOutcome
+export interface ClientCallOutcome {
+  readonly status?: number | undefined;
+  readonly errorType?: string | undefined;
+  readonly error?: string | undefined;
+  readonly attempts: number;
+}
+
+### build/call-context.d.ts#ClientRpcFacts
+export interface ClientRpcFacts extends ClientCallFacts {
+  readonly declared: boolean;
+}
+
+### build/call-context.d.ts#ClientRpcOutcome
+export interface ClientRpcOutcome {
+  readonly code?: string | undefined;
+  readonly errorType?: string | undefined;
+  readonly error?: string | undefined;
+}
+
+### build/call-context.d.ts#ClientRpcSpan
+export interface ClientRpcSpan {
+  readonly headers: Record<string, string>;
+  end(outcome: ClientRpcOutcome): void;
+}
+
+### build/call-context.d.ts#ClientSpan
+export interface ClientSpan {
+  readonly headers: Record<string, string>;
+  end(outcome: ClientCallOutcome): void;
 }
 
 ### build/call-context.d.ts#IncomingHeaders
 export type IncomingHeaders = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+### build/call-context.d.ts#ServerCallFacts
+export interface ServerCallFacts {
+  readonly method: string;
+  readonly path: string;
+  readonly protocol?: string | undefined;
+}
+
+### build/call-context.d.ts#ServerSpan
+export interface ServerSpan {
+  readonly trace: unknown;
+  end(status: number | undefined, route?: string): void;
+}
+
+### build/call-context.d.ts#WorkFacts
+export type WorkFacts = {
+  readonly kind: "start";
+  readonly name: string;
+} | {
+  readonly kind: "round";
+  readonly name: string;
+  readonly lane: number;
+  readonly round: number;
+} | {
+  readonly kind: "job";
+  readonly name: string;
+  readonly delivery: number;
+};
+
+### build/call-context.d.ts#WorkOutcome
+export interface WorkOutcome {
+  readonly kind: "done" | "failed" | "refused" | "cut";
+  readonly error?: unknown;
+}
+
+### build/canary.d.ts#Arm
+export type Arm = "canary" | "baseline";
+
+### build/canary.d.ts#ArmTrials
+export interface ArmTrials {
+  readonly passed: number;
+  readonly failed: number;
+  readonly indeterminate: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/canary.d.ts#CANARY_MACHINE
+export declare const CANARY_MACHINE: Machine;
+
+### build/canary.d.ts#Canary
+export interface Canary {
+  record(arm: Arm, outcome: Outcome): void;
+  readonly verdict: CanaryVerdict | null;
+  readonly settled: Promise<CanaryVerdict>;
+  stop(): void;
+}
+
+### build/canary.d.ts#CanaryOptions
+export interface CanaryOptions {
+  readonly clock?: Clock | undefined;
+  readonly onVerdict?: ((verdict: CanaryVerdict) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/canary.d.ts#CanaryOutcome
+export type CanaryOutcome = "ok" | "failed" | "indeterminate";
+
+### build/canary.d.ts#CanaryReason
+export type CanaryReason = "under-limit" | "over-limit" | "holds-limit" | "baseline-differs" | "deadline" | "stopped";
+
+### build/canary.d.ts#CanarySpec
+export interface CanarySpec {
+  readonly name: string;
+  readonly trials: number;
+  readonly limit: number;
+  readonly deadline: Quantity;
+  readonly baseline: "required" | "none";
+  readonly z?: number | undefined;
+}
+
+### build/canary.d.ts#CanaryVerdict
+export interface CanaryVerdict {
+  readonly name: string;
+  readonly outcome: CanaryOutcome;
+  readonly reason: CanaryReason;
+  readonly canary: ArmTrials;
+  readonly baseline: ArmTrials;
+  readonly took: number;
+}
+
+### build/canary.d.ts#RunCanaryOptions
+export interface RunCanaryOptions extends CanaryOptions {
+  readonly canary: Trial;
+  readonly baseline?: Trial | undefined;
+  readonly every: Quantity;
+  readonly timeout: Quantity;
+  readonly signal?: AbortSignal | undefined;
+}
+
+### build/canary.d.ts#Trial
+export type Trial = (signal: AbortSignal) => Outcome | void | Promise<Outcome | void>;
+
+### build/canary.d.ts#canary
+export declare const canary: (spec: CanarySpec, options?: CanaryOptions) => Canary;
+
+### build/canary.d.ts#canaryProblems
+export declare const canaryProblems: (spec: CanarySpec) => string[];
+
+### build/canary.d.ts#runCanary
+export declare const runCanary: (spec: CanarySpec, options: RunCanaryOptions) => Promise<CanaryVerdict>;
 
 ### build/channel.d.ts#Channel
 export declare class Channel<T> {
@@ -1126,6 +2606,12 @@ export declare class Channel<T> {
   close(): void;
   get isClosed(): boolean;
   get size(): number;
+  get waiting(): number;
+  time(clock?: Clock): void;
+  receiveTimed(): Promise<{
+    readonly value: T;
+    readonly waited: number | undefined;
+  }>;
   case<R>(handler: (value: T) => R): SelectCase<R>;
   [Symbol.asyncIterator](): AsyncIterator<T>;
 }
@@ -1191,6 +2677,9 @@ export interface WorkerPoolOptions<T> {
   readonly workers?: number | undefined;
   readonly bufferSize?: number | undefined;
   readonly onError?: ((error: unknown, job: T) => void) | undefined;
+  readonly name?: string | undefined;
+  readonly clock?: Clock | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
 }
 
 ### build/channel.d.ts#buffered
@@ -1231,6 +2720,44 @@ export declare const within: <T>(work: WithinWork<T>, ms: number, clock?: Clock)
 
 ### build/channel.d.ts#workerPool
 export declare const workerPool: <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R>, options?: WorkerPoolOptions<T>) => Channel<R>;
+
+### build/claim-holder.d.ts#ClaimHolder
+export interface ClaimHolder {
+  add(job: string, asked: number): boolean;
+  remove(job: string): void;
+  jobs(): readonly string[];
+  close(): void;
+}
+
+### build/claim-holder.d.ts#ClaimHolderOptions
+export interface ClaimHolderOptions {
+  readonly owner: string;
+  readonly ttl: number;
+  readonly every?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly renew: (signal: AbortSignal) => Promise<readonly string[] | undefined>;
+  readonly stop: (job: string, reason: StopReason) => void;
+  readonly record?: ((record: HolderRecord) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/claim-holder.d.ts#HolderRecord
+export type HolderRecord = {
+  readonly kind: "renewal";
+  readonly owner: string;
+  readonly ok: boolean;
+} | {
+  readonly kind: "stop";
+  readonly owner: string;
+  readonly job: string;
+  readonly reason: StopReason;
+};
+
+### build/claim-holder.d.ts#StopReason
+export type StopReason = "silence" | "lost";
+
+### build/claim-holder.d.ts#claimHolder
+export declare const claimHolder: (options: ClaimHolderOptions) => ClaimHolder;
 
 ### build/client/core.d.ts#Attempt
 export type Attempt<T = unknown> = {
@@ -1336,7 +2863,7 @@ export interface RetryKnobs {
 ### build/client/core.d.ts#RetrySchedule
 export interface RetrySchedule {
   readonly tries: number;
-  schedule(due: () => void): void;
+  schedule(due: () => void): NextRound;
   cancel(): void;
   reset(): void;
 }
@@ -1417,6 +2944,15 @@ export declare const unwatched: (meets: readonly Meeting[]) => Array<{
   readonly situation: Situation;
 }>;
 
+### build/client/path.d.ts#PathAddress
+export interface PathAddress {
+  readonly address: string;
+  readonly family: number;
+}
+
+### build/client/path.d.ts#Resolve
+export type Resolve = (host: string) => Promise<readonly PathAddress[]>;
+
 ### build/conformance.d.ts#CallerView
 export interface CallerView {
   readonly items: readonly unknown[];
@@ -1478,7 +3014,7 @@ export interface TransportSubject {
 }
 
 ### build/conformance.d.ts#detachedLifecycle
-export declare const detachedLifecycle: () => Lifecycle;
+export declare const detachedLifecycle: (clock?: Clock) => Lifecycle;
 
 ### build/conformance.d.ts#transportConformance
 export declare const transportConformance: (make: SubjectFactory, options?: ConformanceOptions) => ContractCase[];
@@ -1602,6 +3138,292 @@ export interface Transport {
   readonly knobs: Readonly<Record<string, Extent>>;
 }
 
+### build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
+export declare const DIAGNOSIS_BOUNDS: readonly number[];
+
+### build/diagnosis-telemetry.d.ts#DIAGNOSIS_PARK_BOUNDS
+export declare const DIAGNOSIS_PARK_BOUNDS: readonly number[];
+
+### build/diagnosis-telemetry.d.ts#DiagnosisTelemetry
+export interface DiagnosisTelemetry {
+  readonly record: (record: DiagnosisRecord) => void;
+  readonly event: (event: DiagnosisEvent) => void;
+}
+
+### build/diagnosis-telemetry.d.ts#DiagnosisTelemetryOptions
+export interface DiagnosisTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/diagnosis-telemetry.d.ts#diagnosisTelemetry
+export declare const diagnosisTelemetry: (options?: DiagnosisTelemetryOptions) => DiagnosisTelemetry;
+
+### build/diagnosis.d.ts#Action
+export type Action = {
+  readonly kind: "retry";
+} | {
+  readonly kind: "back-off";
+  readonly least: Quantity;
+} | {
+  readonly kind: "change-path";
+  readonly prefer?: string | undefined;
+} | {
+  readonly kind: "change-copy";
+} | {
+  readonly kind: "wait-network";
+  readonly key: string;
+} | {
+  readonly kind: "stop";
+  readonly until: Quantity | null;
+} | {
+  readonly kind: "none";
+};
+
+### build/diagnosis.d.ts#ActionKind
+export type ActionKind = Action["kind"];
+
+### build/diagnosis.d.ts#DeclineReason
+export type DeclineReason = "floor" | "cannot-take" | "retry-spent" | "late" | "fault";
+
+### build/diagnosis.d.ts#Diagnosis
+export interface Diagnosis {
+  readonly park: number;
+  recover(failure: Failure, recovery: Recovery): Promise<DiagnosisRecord>;
+  passed(source: Failure["source"]): void;
+  sources(): readonly SourceState[];
+  close(): void;
+}
+
+### build/diagnosis.d.ts#DiagnosisEvent
+export type DiagnosisEvent = {
+  readonly kind: "parked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+} | {
+  readonly kind: "unparked";
+  readonly action: ParkKind;
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly by: ParkEnd;
+  readonly took: number;
+} | {
+  readonly kind: "probed";
+  readonly key: string;
+  readonly at: number;
+  readonly back: boolean;
+  readonly probes: number;
+  readonly took: number;
+  readonly fault: string | null;
+} | {
+  readonly kind: "stopped";
+  readonly failure: Failure;
+  readonly verdict: Verdict;
+  readonly at: number;
+  readonly until: number;
+};
+
+### build/diagnosis.d.ts#DiagnosisOptions
+export interface DiagnosisOptions extends PortOptions {
+  readonly clock?: Clock | undefined;
+  readonly record?: ((record: DiagnosisRecord) => void) | undefined;
+  readonly event?: ((event: DiagnosisEvent) => void) | undefined;
+  readonly random?: (() => number) | undefined;
+}
+
+### build/diagnosis.d.ts#DiagnosisPort
+export interface DiagnosisPort {
+  key(failure: Failure): string;
+  diagnose(failure: Failure, budget: ProbeBudget): Promise<Verdict>;
+  recovered(key: string, budget: ProbeBudget): Promise<boolean>;
+}
+
+### build/diagnosis.d.ts#DiagnosisRecord
+export interface DiagnosisRecord {
+  readonly failure: Failure;
+  readonly key: string | null;
+  readonly verdict: Verdict;
+  readonly taken: ActionKind;
+  readonly reason: DeclineReason | null;
+  readonly droppedLabel: string | null;
+  readonly fault: string | null;
+  readonly shared: boolean;
+  readonly took: number;
+  readonly probes: number;
+}
+
+### build/diagnosis.d.ts#Failure
+export interface Failure {
+  readonly source: {
+    readonly kind: "check" | "call" | "connection";
+    readonly name: string;
+  };
+  readonly target: {
+    readonly scheme: string;
+    readonly host: string;
+    readonly port: number;
+  } | null;
+  readonly cause: string;
+  readonly code: string | null;
+  readonly timedOut: boolean;
+  readonly took: Quantity;
+  readonly sequence: number;
+  readonly scope: Scope;
+}
+
+### build/diagnosis.d.ts#LoopSource
+export interface LoopSource {
+  readonly kind: Failure["source"]["kind"];
+  readonly name: string;
+  readonly target?: Failure["target"] | undefined;
+  readonly transport?: Recovery | undefined;
+}
+
+### build/diagnosis.d.ts#ParkKind
+export type ParkKind = "wait-network" | "stop";
+
+### build/diagnosis.d.ts#PortCaseOptions
+export interface PortCaseOptions {
+  readonly clock?: Clock | undefined;
+  readonly within?: number | undefined;
+}
+
+### build/diagnosis.d.ts#PortOptions
+export interface PortOptions {
+  readonly floors: { readonly [K in Exclude<ActionKind, "none">]: number; };
+  readonly park: Quantity;
+  readonly probe: {
+    readonly every: Quantity;
+    readonly spread: Quantity;
+  };
+  readonly budget: {
+    readonly time: Quantity;
+    readonly probes: number;
+    readonly bytes: number;
+  };
+}
+
+### build/diagnosis.d.ts#ProbeBudget
+export interface ProbeBudget {
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+  spend(bytes: number): boolean;
+}
+
+### build/diagnosis.d.ts#Recovery
+export interface Recovery {
+  readonly actions: readonly ActionKind[];
+  readonly labels?: readonly string[] | undefined;
+  take(action: Action): boolean;
+  readonly park?: ((until: number, ended: (by: ParkEnd) => void) => ParkedLane | null) | undefined;
+}
+
+### build/diagnosis.d.ts#SourceState
+export interface SourceState {
+  readonly source: Failure["source"];
+  readonly cause: string;
+  readonly confidence: number;
+  readonly action: ActionKind;
+  readonly taken: ActionKind;
+  readonly facts: readonly string[];
+  readonly since: number;
+  readonly parkedUntil: number | null;
+}
+
+### build/diagnosis.d.ts#Verdict
+export interface Verdict {
+  readonly cause: string;
+  readonly confidence: number;
+  readonly action: Action;
+  readonly until: number;
+  readonly facts: readonly string[];
+}
+
+### build/diagnosis.d.ts#diagnosed
+export declare const diagnosed: (runner: Diagnosis, source: LoopSource) => Required<Pick<LoopOptions, "onFailure" | "onRecovery">>;
+
+### build/diagnosis.d.ts#diagnosis
+export declare const diagnosis: (port: DiagnosisPort, options: DiagnosisOptions) => Diagnosis;
+
+### build/diagnosis.d.ts#nullPort
+export declare const nullPort: DiagnosisPort;
+
+### build/diagnosis.d.ts#portCases
+export declare const portCases: (make: () => DiagnosisPort, failures: readonly Failure[], options?: PortCaseOptions) => ContractCase[];
+
+### build/diagnosis.d.ts#portProblems
+export declare const portProblems: (options: PortOptions) => string[];
+
+### build/diagnosis.d.ts#verdictProblem
+export declare const verdictProblem: (value: unknown) => string | null;
+
+### build/elected-telemetry.d.ts#DECISION_BOUNDS
+export declare const DECISION_BOUNDS: readonly number[];
+
+### build/elected-telemetry.d.ts#ElectedMetrics
+export interface ElectedMetrics {
+  readonly recordVoter: (record: VoterRecord) => void;
+  readonly recordHolder: (record: HolderRecord) => void;
+}
+
+### build/elected-telemetry.d.ts#electedMetrics
+export declare const electedMetrics: (meter?: Meter) => ElectedMetrics;
+
+### build/elected-telemetry.d.ts#tracedElected
+export declare const tracedElected: (elected: Elected, options?: {
+  readonly tracer?: Tracer | undefined;
+}) => Elected;
+
+### build/elected.d.ts#ClaimLife
+export interface ClaimLife {
+  readonly ttl: number;
+  readonly grace: number;
+}
+
+### build/elected.d.ts#Elected
+export interface Elected {
+  readonly lease: string;
+  readonly process: string;
+  readonly arbiter: Arbiter;
+  readonly voter: Voter<AuthorityEvent>;
+  start(): undefined;
+  stop(): void;
+  epoch(): number | undefined;
+  state(): AuthorityState;
+  read(child: string): BoxState | undefined;
+  boxes(): ReadonlyMap<string, BoxState>;
+  grant(split: string, child: string, size: Resources): Promise<AuthorityResult<{
+    readonly frame: GrantFrame;
+  }>>;
+  claim(job: string, owner: string): Promise<AuthorityResult<{
+    readonly claim: JobClaim;
+  }>>;
+  release(job: string, owner: string, seq?: number): Promise<AuthorityResult<object>>;
+  renew(owner: string): Promise<readonly JobClaim[] | undefined>;
+  expired(): readonly string[];
+  takeBack(owner: string): Promise<AuthorityResult<{
+    readonly jobs: readonly string[];
+  }>>;
+}
+
+### build/elected.d.ts#ElectedOptions
+export interface ElectedOptions extends Omit<AuthorityOptions, "log" | "instance" | "clock">, Pick<VoterOptions<AuthorityEvent>, "heartbeat" | "patience" | "random"> {
+  readonly disk: VoterDisk<AuthorityEvent>;
+  readonly send: (to: string, frame: VoterFrame<AuthorityEvent>) => void;
+  readonly claims: ClaimLife;
+  readonly wait?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly onEpoch?: ((epoch: number | undefined) => void) | undefined;
+  readonly recordVoter?: VoterOptions<AuthorityEvent>["record"];
+}
+
+### build/elected.d.ts#openElected
+export declare const openElected: (options: ElectedOptions) => Elected;
+
 ### build/events.d.ts#LifecycleEvent
 export interface LifecycleEvent {
   readonly at: number;
@@ -1637,7 +3459,7 @@ export interface FakeProcess extends ProcessPort {
 ### build/fakes.d.ts#FakeProcessOptions
 export interface FakeProcessOptions {
   readonly flush?: (() => Promise<void> | void) | undefined;
-  readonly clock?: Clock | undefined;
+  readonly clock?: Clock$1 | undefined;
 }
 
 ### build/fakes.d.ts#fakeProcess
@@ -1645,6 +3467,806 @@ export declare const fakeProcess: (options?: FakeProcessOptions) => FakeProcess;
 
 ### build/fakes.d.ts#seeded
 export declare const seeded: (seed: number) => (() => number);
+
+### build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
+export declare const FALLBACK_BOUNDS: readonly number[];
+
+### build/fallback-telemetry.d.ts#FallbackTelemetry
+export interface FallbackTelemetry {
+  readonly record: (record: FallbackRecord) => void;
+}
+
+### build/fallback-telemetry.d.ts#FallbackTelemetryOptions
+export interface FallbackTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/fallback-telemetry.d.ts#fallbackTelemetry
+export declare const fallbackTelemetry: (options?: FallbackTelemetryOptions) => FallbackTelemetry;
+
+### build/fallback.d.ts#FALLBACK_MACHINE
+export declare const FALLBACK_MACHINE: Machine;
+
+### build/fallback.d.ts#FallbackOptions
+export interface FallbackOptions {
+  readonly name: string;
+  readonly next: (tried: readonly string[]) => FallbackPath | null;
+  readonly clock?: Clock | undefined;
+  readonly signal?: AbortSignal | undefined;
+  readonly trace?: unknown;
+  readonly record?: ((record: FallbackRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/fallback.d.ts#FallbackPath
+export interface FallbackPath {
+  readonly name: string;
+  readonly timeout: Quantity;
+  readonly send: (signal: AbortSignal) => Promise<unknown>;
+}
+
+### build/fallback.d.ts#FallbackRecord
+export interface FallbackRecord extends FallbackResult {
+  readonly name: string;
+  readonly trace: unknown;
+}
+
+### build/fallback.d.ts#FallbackResult
+export interface FallbackResult {
+  readonly state: "delivered" | "exhausted" | "stopped";
+  readonly path: string | null;
+  readonly tries: readonly FallbackTry[];
+  readonly took: number;
+  readonly fault: string | null;
+}
+
+### build/fallback.d.ts#FallbackTry
+export interface FallbackTry {
+  readonly path: string;
+  readonly start: number;
+  readonly end: number;
+  readonly result: TryEnd;
+  readonly error: string | null;
+}
+
+### build/fallback.d.ts#TryEnd
+export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
+
+### build/fallback.d.ts#fallback
+export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
+
+### build/graph-live-telemetry.d.ts#GraphTelemetry
+export interface GraphTelemetry {
+  readonly record: (record: GraphChangeRecord) => void;
+}
+
+### build/graph-live-telemetry.d.ts#GraphTelemetryOptions
+export interface GraphTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/graph-live-telemetry.d.ts#graphTelemetry
+export declare const graphTelemetry: (options?: GraphTelemetryOptions) => GraphTelemetry;
+
+### build/graph-live.d.ts#GraphChange
+export interface GraphChange {
+  readonly left: readonly string[];
+  readonly came: readonly string[];
+  readonly changed: readonly string[];
+  readonly dependents: readonly string[];
+  readonly kept: readonly string[];
+  readonly stop: readonly (readonly string[])[];
+  readonly start: readonly (readonly string[])[];
+}
+
+### build/graph-live.d.ts#GraphChangeRecord
+export interface GraphChangeRecord {
+  readonly name: string;
+  readonly outcome: "done" | "partial" | "refused";
+  readonly problems: readonly string[];
+  readonly change: GraphChange | null;
+  readonly steps: readonly GraphStep[];
+  readonly took: number;
+}
+
+### build/graph-live.d.ts#GraphStep
+export interface GraphStep {
+  readonly id: string;
+  readonly type: string;
+  readonly step: "stop" | "start";
+  readonly result: StepResult;
+  readonly from: number;
+  readonly to: number;
+  readonly why?: string;
+}
+
+### build/graph-live.d.ts#LiveGraph
+export interface LiveGraph {
+  readonly name: string;
+  apply(graph: {
+    readonly nodes: readonly ServiceNode[];
+  }): Promise<GraphChangeRecord>;
+  nodes(): readonly ServiceNode[];
+  value(id: string): unknown;
+  stop(): Promise<GraphChangeRecord>;
+}
+
+### build/graph-live.d.ts#LiveGraphOptions
+export interface LiveGraphOptions {
+  readonly name: string;
+  readonly types: Readonly<Record<string, NodeType>>;
+  readonly clock?: Clock | undefined;
+  readonly startLimit?: number | undefined;
+  readonly stopLimit?: number | undefined;
+  readonly record?: ((record: GraphChangeRecord) => void) | undefined;
+}
+
+### build/graph-live.d.ts#NodeStart
+export interface NodeStart {
+  readonly node: ServiceNode;
+  readonly deps: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+}
+
+### build/graph-live.d.ts#NodeType
+export interface NodeType {
+  readonly start: (given: NodeStart) => RunningNode | Promise<RunningNode>;
+  readonly problems?: ((node: ServiceNode) => readonly string[]) | undefined;
+}
+
+### build/graph-live.d.ts#RunningNode
+export interface RunningNode {
+  readonly value?: unknown;
+  readonly stop?: ((signal: AbortSignal) => void | Promise<void>) | undefined;
+}
+
+### build/graph-live.d.ts#StepResult
+export type StepResult = "done" | "failed" | "timeout" | "blocked";
+
+### build/graph-live.d.ts#graphChange
+export declare const graphChange: (from: readonly ServiceNode[], to: readonly ServiceNode[]) => GraphChange;
+
+### build/graph-live.d.ts#graphLayers
+export declare const graphLayers: (nodes: readonly ServiceNode[]) => string[][];
+
+### build/graph-live.d.ts#graphProblems
+export declare const graphProblems: (nodes: readonly ServiceNode[]) => string[];
+
+### build/graph-live.d.ts#liveGraph
+export declare const liveGraph: (options: LiveGraphOptions) => LiveGraph;
+
+### build/graph-runner/build.d.ts#BuiltGraph
+export interface BuiltGraph {
+  readonly graph: RunnableGraph;
+  readonly types: readonly NodeType[];
+  readonly handlers: Readonly<Record<string, NodeHandler>>;
+}
+
+### build/graph-runner/build.d.ts#BuiltGraphSettings
+export type BuiltGraphSettings = Pick<RunnableGraph, "shutdown">;
+
+### build/graph-runner/build.d.ts#DependenciesFor
+export type DependenciesFor<Nodes extends NodeValues, Slots extends SlotMap> = { readonly [Name in NeededSlots<Slots>]: NodesFor<Nodes, TakenBy<Slots[Name]>>; } & { readonly [Name in Exclude<SlotNames<Slots>, NeededSlots<Slots>>]?: NodesFor<Nodes, TakenBy<Slots[Name]>>; } & (HasFree<Slots> extends true ? {
+  readonly [name: string]: FreeDependency<Nodes>;
+} : unknown);
+
+### build/graph-runner/build.d.ts#DepsGiven
+export type DepsGiven<Nodes extends NodeValues, Slots extends SlotMap, Dependencies> = { readonly [Name in keyof Dependencies]: RefOf<Dependencies[Name]> extends (infer Ref extends keyof Nodes) ? EdgeOf<Slots, Name, Dependencies[Name]> extends "soft" ? SoftDependency<Nodes[Ref]> : Nodes[Ref] : never; };
+
+### build/graph-runner/build.d.ts#FreeDependency
+export type FreeDependency<Nodes extends NodeValues> = (keyof Nodes & string) | {
+  readonly ref: keyof Nodes & string;
+  readonly edge: "hard" | "soft";
+};
+
+### build/graph-runner/build.d.ts#GraphBuilder
+export interface GraphBuilder<Nodes extends NodeValues> {
+  node<const Id extends string, Config, Value, Slots extends SlotMap, Event, const Dependencies extends DependenciesFor<Nodes, Slots> = DependenciesFor<Nodes, Slots>>(id: Id extends keyof Nodes ? never : Id, type: NodeType<Config, Value, Slots, Event>, config: NoInfer<Config>, ...parts: PartsArgument<Nodes, Slots, Event, Dependencies>): GraphBuilder<Nodes & Readonly<Record<Id, Value>>>;
+  build(): BuiltGraph;
+  run(options?: Omit<RunGraphOptions, "types" | "handlers">): GraphRun;
+}
+
+### build/graph-runner/build.d.ts#NeededSlots
+export type NeededSlots<Slots extends SlotMap> = { [Name in SlotNames<Slots>]: Slots[Name] extends {
+  readonly edge: "soft";
+} | {
+  readonly optional: true;
+} ? never : Name; }[SlotNames<Slots>];
+
+### build/graph-runner/build.d.ts#NodeParts
+export type NodeParts<Nodes extends NodeValues, Slots extends SlotMap, Event, Dependencies> = {
+  readonly after?: ReadonlyArray<keyof Nodes & string> | undefined;
+  readonly run?: NodeRun | undefined;
+} & ([NeededSlots<Slots>] extends [never] ? {
+  readonly deps?: Dependencies & OnlySlots<Slots, Dependencies>;
+} : {
+  readonly deps: Dependencies & OnlySlots<Slots, Dependencies>;
+}) & ([Event] extends [never] ? {
+  readonly handler?: undefined;
+} : {
+  readonly handler: (context: Event & HandlerContext<DepsGiven<Nodes, Slots, Dependencies>>) => unknown;
+});
+
+### build/graph-runner/build.d.ts#NodeValues
+export type NodeValues = Readonly<Record<string, unknown>>;
+
+### build/graph-runner/build.d.ts#NodesFor
+export type NodesFor<Nodes extends NodeValues, Value> = { [Id in keyof Nodes & string]: Nodes[Id] extends Value ? Id : never; }[keyof Nodes & string];
+
+### build/graph-runner/build.d.ts#SlotNames
+export type SlotNames<Slots extends SlotMap> = Exclude<keyof { [Name in keyof Slots as string extends Name ? never : number extends Name ? never : Name]: true; } & string, "*">;
+
+### build/graph-runner/build.d.ts#serviceGraph
+export declare const serviceGraph: (name: string, settings?: BuiltGraphSettings) => GraphBuilder<Readonly<Record<never, unknown>>>;
+
+### build/graph-runner/check.d.ts#CheckGraphOptions
+export interface CheckGraphOptions {
+  readonly types: TypeRegistry;
+  readonly handlers?: Iterable<string> | undefined;
+}
+
+### build/graph-runner/check.d.ts#GraphCheck
+export interface GraphCheck {
+  readonly name: string;
+  readonly problems: readonly NodeProblem[];
+  readonly places: readonly NodePlace[];
+  readonly edges: ReadonlyMap<string, readonly ResolvedEdge[]>;
+}
+
+### build/graph-runner/check.d.ts#NodePlace
+export interface NodePlace {
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly type: NodeType | undefined;
+  readonly path: string;
+}
+
+### build/graph-runner/check.d.ts#NodeProblem
+export interface NodeProblem {
+  readonly code: NodeProblemCode;
+  readonly path: string;
+  readonly node: string | null;
+  readonly problem: string;
+  readonly cycle?: readonly string[] | undefined;
+}
+
+### build/graph-runner/check.d.ts#NodeProblemCode
+export type NodeProblemCode = "format" | "record" | "duplicate-id" | "unknown-type" | "config" | "run" | "unknown-node" | "unknown-slot" | "wrong-kind" | "wrong-edge" | "empty-slot" | "no-handler" | "cycle";
+
+### build/graph-runner/check.d.ts#NodeRestart
+export interface NodeRestart {
+  readonly rule: RestartRule;
+  readonly backoff: Backoff;
+  readonly limit: {
+    readonly restarts: number;
+    readonly within: {
+      readonly value: number;
+      readonly unit: string;
+    };
+  };
+}
+
+### build/graph-runner/check.d.ts#NodeRun
+export interface NodeRun {
+  readonly caps?: Partial<NodeCaps> | undefined;
+  readonly restart?: Partial<NodeRestart> | undefined;
+}
+
+### build/graph-runner/check.d.ts#RESTART_RULES
+export declare const RESTART_RULES: readonly RestartRule[];
+
+### build/graph-runner/check.d.ts#ResolvedEdge
+export interface ResolvedEdge {
+  readonly slot: string | null;
+  readonly name: string | null;
+  readonly ref: string;
+  readonly edge: EdgeKind;
+}
+
+### build/graph-runner/check.d.ts#RestartRule
+export type RestartRule = "one" | "dependents" | "all";
+
+### build/graph-runner/check.d.ts#checkRecords
+export declare const checkRecords: (graph: unknown, { types, handlers }: CheckGraphOptions) => GraphCheck;
+
+### build/graph-runner/check.d.ts#configOf
+export declare const configOf: (node: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+
+### build/graph-runner/plan.d.ts#NODE_RESTART
+export declare const NODE_RESTART: NodeRestart;
+
+### build/graph-runner/plan.d.ts#PLAN_FORMAT
+export declare const PLAN_FORMAT = "mark1russell7.service-plan/1";
+
+### build/graph-runner/plan.d.ts#PlanResult
+export type PlanResult = {
+  readonly ok: true;
+  readonly plan: ServicePlan;
+} | {
+  readonly ok: false;
+  readonly problems: readonly NodeProblem[];
+};
+
+### build/graph-runner/plan.d.ts#PlannedNode
+export interface PlannedNode {
+  readonly id: string;
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly layer: number;
+  readonly edges: readonly ResolvedEdge[];
+  readonly caps: NodeCaps;
+  readonly restart: NodeRestart;
+}
+
+### build/graph-runner/plan.d.ts#ServicePlan
+export interface ServicePlan {
+  readonly format: typeof PLAN_FORMAT;
+  readonly name: string;
+  readonly layers: readonly (readonly string[])[];
+  readonly nodes: readonly PlannedNode[];
+  readonly budget: {
+    readonly start: Quantity;
+    readonly stop: Quantity;
+  };
+}
+
+### build/graph-runner/plan.d.ts#checkGraph
+export declare const checkGraph: (graph: unknown, options: CheckGraphOptions) => readonly NodeProblem[];
+
+### build/graph-runner/plan.d.ts#planGraph
+export declare const planGraph: (graph: unknown, options: CheckGraphOptions) => PlanResult;
+
+### build/graph-runner/plan.d.ts#touchedNodes
+export declare const touchedNodes: (nodes: readonly PlannedNode[], id: string, rule: RestartRule) => readonly string[];
+
+### build/graph-runner/readiness.d.ts#NodeReadiness
+export interface NodeReadiness {
+  readonly health: NodeHealth;
+  readonly because: readonly NodeReason[];
+}
+
+### build/graph-runner/readiness.d.ts#OwnReason
+export type OwnReason = Pick<NodeReason, "check" | "since">;
+
+### build/graph-runner/readiness.d.ts#readinessOf
+export declare const readinessOf: (nodes: ReadonlyArray<{
+  readonly id: string;
+  readonly edges: readonly ResolvedEdge[];
+}>, own: (id: string) => readonly OwnReason[]) => Map<string, NodeReadiness>;
+
+### build/graph-runner/records.d.ts#GraphRecord
+export type GraphRecord = {
+  readonly at: number;
+} & ({
+  readonly kind: "state";
+  readonly from: GraphState;
+  readonly to: GraphState;
+  readonly cause: string;
+} | {
+  readonly kind: "phase";
+  readonly node: string;
+  readonly from: NodePhase;
+  readonly to: NodePhase;
+} | {
+  readonly kind: "step";
+  readonly node: string;
+  readonly step: NodeStep;
+  readonly took: number;
+  readonly outcome: StepOutcome;
+  readonly error?: unknown;
+} | {
+  readonly kind: "restart";
+  readonly node: string;
+  readonly rule: RestartRule;
+  readonly touched: readonly string[];
+  readonly attempt: number;
+  readonly delay: number;
+  readonly error: unknown;
+} | {
+  readonly kind: "escalation";
+  readonly node: string;
+  readonly to: "process";
+  readonly restarts: number;
+  readonly within: number;
+  readonly error: unknown;
+} | {
+  readonly kind: "check";
+  readonly node: string;
+  readonly check: string;
+  readonly state: NodeCheckReport["state"];
+  readonly cause: string | null;
+} | {
+  readonly kind: "health";
+  readonly node: string;
+  readonly from: NodeHealth;
+  readonly to: NodeHealth;
+  readonly because: readonly NodeReason[];
+});
+
+### build/graph-runner/records.d.ts#GraphState
+export type GraphState = "starting" | "running" | "stopping" | "stopped";
+
+### build/graph-runner/records.d.ts#GraphTelemetry
+export interface GraphTelemetry {
+  sweep<T>(name: SweepName, graph: string, run: () => Promise<T>): Promise<T>;
+  step(node: NodeFacts, step: NodeStep, run: () => Promise<StepEnd>): Promise<StepEnd>;
+  record(record: GraphRecord): void;
+}
+
+### build/graph-runner/records.d.ts#NodeFacts
+export interface NodeFacts {
+  readonly id: string;
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly layer: number;
+}
+
+### build/graph-runner/records.d.ts#StepEnd
+export interface StepEnd {
+  readonly outcome: StepOutcome;
+  readonly error?: unknown;
+}
+
+### build/graph-runner/records.d.ts#StepOutcome
+export type StepOutcome = "done" | "failed" | "late";
+
+### build/graph-runner/records.d.ts#SweepName
+export type SweepName = "start" | "stop" | "restart" | "drain";
+
+### build/graph-runner/runner.d.ts#GraphError
+export declare class GraphError extends Error {
+  override readonly name = "GraphError";
+  readonly problems: readonly NodeProblem[];
+  constructor(name: string, problems: readonly NodeProblem[]);
+}
+
+### build/graph-runner/runner.d.ts#GraphRun
+export interface GraphRun {
+  readonly plan: ServicePlan;
+  readonly state: GraphState;
+  readonly started: Promise<void>;
+  readonly done: Promise<number>;
+  value(id: string): unknown;
+  health(id: string): NodeReport | null;
+  drain(id: string): Promise<void>;
+  restart(id: string): Promise<void>;
+  stop(cause?: string): Promise<number>;
+}
+
+### build/graph-runner/runner.d.ts#NodeError
+export declare class NodeError extends Error {
+  override readonly name = "NodeError";
+  readonly node: string;
+  readonly step: NodeStep;
+  constructor(node: string, step: NodeStep, cause: unknown);
+}
+
+### build/graph-runner/runner.d.ts#RunGraphOptions
+export interface RunGraphOptions {
+  readonly types: TypeRegistry | readonly NodeType[];
+  readonly handlers?: Readonly<Record<string, NodeHandler>> | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly clock?: Clock | undefined;
+  readonly random?: (() => number) | undefined;
+  readonly logger?: Logger | undefined;
+  readonly process?: ProcessPort | undefined;
+  readonly telemetry?: false | TelemetryOptions | undefined;
+  readonly graphTelemetry?: GraphTelemetry | undefined;
+  readonly onRecord?: ((record: GraphRecord) => void) | undefined;
+}
+
+### build/graph-runner/runner.d.ts#RunnableGraph
+export type RunnableGraph = Pick<ServiceGraph, "format" | "name" | "nodes"> & {
+  readonly shutdown?: Partial<ServiceDescription["shutdown"]> | undefined;
+};
+
+### build/graph-runner/runner.d.ts#runGraph
+export declare const runGraph: (graph: RunnableGraph, options: RunGraphOptions) => GraphRun;
+
+### build/graph-runner/secret-fields.d.ts#HIDDEN
+export declare const HIDDEN: {
+  readonly hidden: true;
+};
+
+### build/graph-runner/secret-fields.d.ts#shownConfig
+export declare const shownConfig: (schema: JsonSchema, config: unknown) => unknown;
+
+### build/graph-runner/telemetry.d.ts#GraphRunnerTelemetryOptions
+export interface GraphRunnerTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+}
+
+### build/graph-runner/telemetry.d.ts#NODE_STEP_BOUNDS
+export declare const NODE_STEP_BOUNDS: readonly number[];
+
+### build/graph-runner/telemetry.d.ts#graphRunnerTelemetry
+export declare const graphRunnerTelemetry: (options?: GraphRunnerTelemetryOptions) => GraphTelemetry;
+
+### build/graph-runner/types.d.ts#Admission
+export type Admission = {
+  readonly ok: true;
+  readonly state: NodeHealth;
+} | {
+  readonly ok: false;
+  readonly because: readonly NodeReason[];
+};
+
+### build/graph-runner/types.d.ts#DepsOf
+export type DepsOf<Slots extends SlotMap> = { readonly [Name in keyof Slots as Name extends "*" ? never : Name]: SlotValue<Slots[Name]>; };
+
+### build/graph-runner/types.d.ts#EXTENT_SCHEMA
+export declare const EXTENT_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#HandlerContext
+export interface HandlerContext<Deps = Readonly<Record<string, unknown>>> {
+  readonly node: string;
+  readonly deps: Deps;
+}
+
+### build/graph-runner/types.d.ts#NODE_ROLES
+export declare const NODE_ROLES: readonly NodeRole[];
+
+### build/graph-runner/types.d.ts#NODE_STEPS
+export declare const NODE_STEPS: readonly NodeStep[];
+
+### build/graph-runner/types.d.ts#NodeCaps
+export type NodeCaps = Readonly<Record<NodeStep, Quantity>>;
+
+### build/graph-runner/types.d.ts#NodeCheck
+export interface NodeCheck {
+  readonly name: string;
+  readonly gates: Gate | null;
+  readonly poll: Poll;
+  readonly failAfter?: number | undefined;
+  readonly recoverAfter?: number | undefined;
+  run(signal: AbortSignal): ReturnType<CheckFn>;
+}
+
+### build/graph-runner/types.d.ts#NodeCheckReport
+export interface NodeCheckReport {
+  readonly name: string;
+  readonly gates: Gate | null;
+  readonly state: "pending" | "passing" | "failing";
+  readonly since: number;
+  readonly cause: string | null;
+}
+
+### build/graph-runner/types.d.ts#NodeContext
+export interface NodeContext<Config = unknown, Slots extends SlotMap = SlotMap, Event = never> {
+  readonly id: string;
+  readonly type: string;
+  readonly config: Config;
+  readonly deps: DepsOf<Slots>;
+  readonly clock: Clock;
+  readonly random: () => number;
+  readonly logger: Logger;
+  readonly scope: Scope;
+  readonly loopMetrics: LoopMetrics | undefined;
+  readonly callContext: CallContext | undefined;
+  secrets<T>(value: T): T;
+  handle(event: Event): Promise<unknown>;
+  admit(): Admission;
+  onAdmission(listener: (admission: Admission) => void): () => void;
+  health(id: string): NodeReport | null;
+  readonly nodes: readonly string[];
+  fail(error: unknown): void;
+}
+
+### build/graph-runner/types.d.ts#NodeHandler
+export type NodeHandler = (context: never) => unknown;
+
+### build/graph-runner/types.d.ts#NodeHealth
+export type NodeHealth = "ready" | "degraded" | "down";
+
+### build/graph-runner/types.d.ts#NodePhase
+export type NodePhase = "idle" | "creating" | "created" | "starting" | "started" | "opening" | "running" | "closing" | "draining" | "stopping" | "stopped" | "waiting" | "backoff" | "held";
+
+### build/graph-runner/types.d.ts#NodeReason
+export interface NodeReason {
+  readonly node: string;
+  readonly check: string;
+  readonly since: number;
+  readonly path: readonly string[];
+}
+
+### build/graph-runner/types.d.ts#NodeReport
+export interface NodeReport {
+  readonly node: string;
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly phase: NodePhase;
+  readonly health: NodeHealth;
+  readonly ready: boolean;
+  readonly alive: boolean;
+  readonly because: readonly NodeReason[];
+  readonly restarts: number;
+  readonly checks: readonly NodeCheckReport[];
+}
+
+### build/graph-runner/types.d.ts#NodeRole
+export type NodeRole = "resource" | "host" | "source" | "view" | "policy";
+
+### build/graph-runner/types.d.ts#NodeStep
+export type NodeStep = "create" | "start" | "open" | "close" | "drain" | "stop";
+
+### build/graph-runner/types.d.ts#NodeType
+export interface NodeType<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> extends NodeTypeSpec<Config, Value, Slots, Event> {
+  readonly accepts: SchemaChecker<Config>;
+}
+
+### build/graph-runner/types.d.ts#NodeTypeSpec
+export interface NodeTypeSpec<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> {
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly description?: string | undefined;
+  readonly config: JsonSchema;
+  readonly slots?: Slots | undefined;
+  readonly provides?: readonly string[] | undefined;
+  readonly handler?: boolean | undefined;
+  readonly caps?: Partial<NodeCaps> | undefined;
+  problems?(config: Config, id: string): readonly string[];
+  create(context: NodeContext<Config, Slots, Event>): Value | Promise<Value>;
+  start?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  open?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  close?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  drain?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  stop?(context: StepContext<Config, Value, Slots, Event>): Promise<void> | void;
+  checks?(context: NodeContext<Config, Slots, Event> & {
+    readonly value: Value;
+  }): readonly NodeCheck[];
+}
+
+### build/graph-runner/types.d.ts#QUANTITY_SCHEMA
+export declare const QUANTITY_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#ROLE_CAPS
+export declare const ROLE_CAPS: Readonly<Record<NodeRole, NodeCaps>>;
+
+### build/graph-runner/types.d.ts#SECRET_SCHEMA
+export declare const SECRET_SCHEMA: JsonSchema;
+
+### build/graph-runner/types.d.ts#SecretReference
+export interface SecretReference {
+  readonly env: string;
+}
+
+### build/graph-runner/types.d.ts#Slot
+export type Slot<Value = unknown, Spec extends SlotSpec = SlotSpec> = Spec & {
+  readonly [VALUE]?: Value;
+};
+
+### build/graph-runner/types.d.ts#SlotMap
+export type SlotMap = Readonly<Record<string, SlotSpec>>;
+
+### build/graph-runner/types.d.ts#SlotSpec
+export interface SlotSpec {
+  readonly kind?: string | undefined;
+  readonly edge?: "hard" | "soft" | undefined;
+  readonly optional?: boolean | undefined;
+  readonly description?: string | undefined;
+}
+
+### build/graph-runner/types.d.ts#SlotValue
+export type SlotValue<Spec extends SlotSpec> = Spec extends {
+  readonly [VALUE]?: infer Value;
+} ? Spec extends {
+  readonly edge: "soft";
+} ? SoftDependency<Value> : Spec extends {
+  readonly optional: true;
+} ? Value | undefined : Value : unknown;
+
+### build/graph-runner/types.d.ts#SoftDependency
+export interface SoftDependency<Value> {
+  readonly state: NodeHealth;
+  readonly value: Value | null;
+}
+
+### build/graph-runner/types.d.ts#StepContext
+export interface StepContext<Config = unknown, Value = unknown, Slots extends SlotMap = SlotMap, Event = never> extends NodeContext<Config, Slots, Event> {
+  readonly value: Value;
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+}
+
+### build/graph-runner/types.d.ts#TypeRecord
+export interface TypeRecord {
+  readonly type: string;
+  readonly role: NodeRole;
+  readonly description: string | null;
+  readonly config: JsonSchema;
+  readonly slots: Readonly<Record<string, SlotSpec>>;
+  readonly provides: readonly string[];
+  readonly handler: boolean;
+  readonly steps: readonly NodeStep[];
+  readonly caps: NodeCaps;
+}
+
+### build/graph-runner/types.d.ts#TypeRegistry
+export interface TypeRegistry {
+  get(type: string): NodeType | undefined;
+  list(): readonly TypeRecord[];
+}
+
+### build/graph-runner/types.d.ts#capsOf
+export declare const capsOf: (type: Pick<NodeTypeSpec, "role" | "caps">) => NodeCaps;
+
+### build/graph-runner/types.d.ts#defineType
+export declare const defineType: <Config, Value, const Slots extends SlotMap = Readonly<Record<never, SlotSpec>>, Event = never>(spec: NodeTypeSpec<Config, Value, Slots, Event>) => NodeType<Config, Value, Slots, Event>;
+
+### build/graph-runner/types.d.ts#slot
+export declare const slot: <Value>() => <const Spec extends SlotSpec>(spec: Spec) => Slot<Value, Spec>;
+
+### build/graph-runner/types.d.ts#typeRecord
+export declare const typeRecord: (type: NodeType) => TypeRecord;
+
+### build/graph-runner/types.d.ts#typeRegistry
+export declare const typeRegistry: (types: readonly NodeType[]) => TypeRegistry;
+
+### build/graph.d.ts#EDGE_KINDS
+export declare const EDGE_KINDS: readonly EdgeKind[];
+
+### build/graph.d.ts#EdgeKind
+export type EdgeKind = "hard" | "soft" | "after";
+
+### build/graph.d.ts#GRAPH_FORMAT
+export declare const GRAPH_FORMAT = "mark1russell7.service/2";
+
+### build/graph.d.ts#NodeDependencies
+export type NodeDependencies = ReadonlyArray<string | NodeReference> | Readonly<Record<string, string | NodeReference>>;
+
+### build/graph.d.ts#NodeEdge
+export interface NodeEdge {
+  readonly slot: string | null;
+  readonly ref: string;
+  readonly edge: EdgeKind;
+}
+
+### build/graph.d.ts#NodeReference
+export interface NodeReference {
+  readonly ref: string;
+  readonly edge?: EdgeKind | undefined;
+}
+
+### build/graph.d.ts#ServiceGraph
+export interface ServiceGraph {
+  readonly format: typeof GRAPH_FORMAT;
+  readonly name: string;
+  readonly partial: boolean;
+  readonly nodes: readonly ServiceNode[];
+  readonly policies: ServiceDescription["policies"];
+  readonly couplings: ServiceDescription["couplings"];
+  readonly shutdown: ServiceDescription["shutdown"];
+}
+
+### build/graph.d.ts#ServiceNode
+export interface ServiceNode {
+  readonly id: string;
+  readonly type: string;
+  readonly dependencies?: NodeDependencies | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/graph.d.ts#V1NodeType
+export type V1NodeType = "dependency" | "limiter" | Transport["kind"] | "controller" | "check";
+
+### build/graph.d.ts#V1_NODE_TYPES
+export declare const V1_NODE_TYPES: readonly V1NodeType[];
+
+### build/graph.d.ts#descriptionOf
+export declare const descriptionOf: (graph: ServiceGraph) => ServiceDescription;
+
+### build/graph.d.ts#edgesOf
+export declare const edgesOf: (node: ServiceNode) => NodeEdge[];
+
+### build/graph.d.ts#graphOf
+export declare const graphOf: (description: ServiceDescription) => ServiceGraph;
+
+### build/graph.d.ts#nodeId
+export declare const nodeId: (type: V1NodeType, name: string) => string;
 
 ### build/grpc/client.d.ts#GRPC_CODES
 export declare const GRPC_CODES: readonly ["OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS", "UNAUTHENTICATED"];
@@ -1666,7 +4288,7 @@ export interface GrpcClient extends Client<ClientStep, GrpcJoin> {
 
 ### build/grpc/client.d.ts#GrpcClientOptions
 export interface GrpcClientOptions extends ClientOptions<GrpcFactory> {
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/grpc/client.d.ts#GrpcClientSpec
@@ -1810,6 +4432,164 @@ export declare const GRPC_CLIENT_STARTING_POLL: Poll;
 ### build/grpc/starting.d.ts#GRPC_CLIENT_STARTING_WITHOUT_CALLS
 export declare const GRPC_CLIENT_STARTING_WITHOUT_CALLS: boolean;
 
+### build/handover/holder.d.ts#HolderEvent
+export type HolderEvent = {
+  readonly type: "listening";
+  readonly addresses: Readonly<Record<string, AddressInfo>>;
+} | {
+  readonly type: "started";
+  readonly pid: number | undefined;
+} | {
+  readonly type: "ready";
+  readonly pid: number | undefined;
+  readonly ms: number;
+} | {
+  readonly type: "swapped";
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly reason: string;
+  readonly ms: number;
+} | {
+  readonly type: "swap-failed";
+  readonly reason: string;
+  readonly problem: string;
+} | {
+  readonly type: "exit";
+  readonly pid: number | undefined;
+  readonly code: number | null;
+  readonly signal: string | null;
+  readonly expected: boolean;
+} | {
+  readonly type: "restart";
+  readonly attempt: number;
+  readonly delay: number;
+} | {
+  readonly type: "ended";
+  readonly pid: number | undefined;
+  readonly why: "not ready" | "no exit after stop";
+} | {
+  readonly type: "queue-full";
+  readonly listener: string;
+};
+
+### build/handover/holder.d.ts#PortHolder
+export interface PortHolder {
+  start(): Promise<void>;
+  swap(reason?: string): Promise<SwapOutcome>;
+  stop(): Promise<void>;
+  readonly live: number | undefined;
+  readonly waiting: number;
+  addresses(): Readonly<Record<string, AddressInfo>>;
+}
+
+### build/handover/holder.d.ts#PortHolderOptions
+export interface PortHolderOptions {
+  readonly listeners: Readonly<Record<string, ListenOptions>>;
+  readonly spawn: () => WorkerChannel;
+  readonly readyWithin: number;
+  readonly stopWithin: number;
+  readonly queueLimit?: number | undefined;
+  readonly restart?: Backoff | undefined;
+  readonly clock?: Clock | undefined;
+  readonly onEvent?: ((event: HolderEvent) => void) | undefined;
+}
+
+### build/handover/holder.d.ts#SwapOutcome
+export type SwapOutcome = {
+  readonly swapped: true;
+  readonly from: number | undefined;
+  readonly to: number | undefined;
+  readonly ms: number;
+} | {
+  readonly swapped: false;
+  readonly problem: string;
+};
+
+### build/handover/holder.d.ts#WorkerChannel
+export interface WorkerChannel {
+  readonly pid?: number | undefined;
+  send(message: HandoverMessage, handle?: Socket, callback?: (error: Error | null) => void): boolean;
+  on(event: "message", listener: (message: unknown) => void): unknown;
+  on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
+  kill(): boolean;
+}
+
+### build/handover/holder.d.ts#portHolder
+export declare const portHolder: (options: PortHolderOptions) => PortHolder;
+
+### build/handover/protocol.d.ts#AloneMessage
+export interface AloneMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "alone";
+}
+
+### build/handover/protocol.d.ts#HANDOVER_KIND
+export declare const HANDOVER_KIND = "service-handover";
+
+### build/handover/protocol.d.ts#HANDOVER_STOP
+export declare const HANDOVER_STOP: {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+};
+
+### build/handover/protocol.d.ts#HandoverMessage
+export type HandoverMessage = SocketMessage | ReadyMessage | StopMessage | AloneMessage | SwapMessage;
+
+### build/handover/protocol.d.ts#ReadyMessage
+export interface ReadyMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "ready";
+}
+
+### build/handover/protocol.d.ts#SocketMessage
+export interface SocketMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "socket";
+  readonly listener: string;
+}
+
+### build/handover/protocol.d.ts#StopMessage
+export interface StopMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "stop";
+}
+
+### build/handover/protocol.d.ts#SwapMessage
+export interface SwapMessage {
+  readonly kind: typeof HANDOVER_KIND;
+  readonly type: "swap";
+  readonly reason?: string | undefined;
+}
+
+### build/handover/protocol.d.ts#isHandoverMessage
+export declare const isHandoverMessage: (value: unknown) => value is HandoverMessage;
+
+### build/handover/worker.d.ts#ConnectionTarget
+export interface ConnectionTarget {
+  emit(event: "connection", socket: Socket): boolean;
+  emit(event: "listening"): boolean;
+  once(event: "close", listener: () => void): unknown;
+}
+
+### build/handover/worker.d.ts#HolderChannel
+export interface HolderChannel {
+  send?: ((message: unknown) => boolean) | undefined;
+  on(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+  off(event: "message", listener: (message: unknown, handle?: unknown) => void): unknown;
+}
+
+### build/handover/worker.d.ts#askSwap
+export declare const askSwap: (reason: string, channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#handoverReady
+export declare const handoverReady: (channel?: HolderChannel) => boolean;
+
+### build/handover/worker.d.ts#heldListen
+export declare const heldListen: (name: string, channel?: HolderChannel) => ((server: ConnectionTarget) => void);
+
+### build/handover/worker.d.ts#whenAlone
+export declare const whenAlone: (channel?: HolderChannel) => Promise<void>;
+
 ### build/health.d.ts#CheckVerdict
 export interface CheckVerdict {
   readonly gates: Gate | null;
@@ -1845,6 +4625,7 @@ export interface HealthVerdict {
     readonly elapsed: number;
     readonly overBudget: boolean;
   };
+  readonly diagnoses?: readonly SourceState[] | undefined;
 }
 
 ### build/health.d.ts#ProbeAnswer
@@ -1871,6 +4652,7 @@ export interface StartOptions {
   readonly record?: Recorder | undefined;
   readonly logger?: Logger | undefined;
   readonly wrapCheck?: ((check: Check, run: CheckFn) => CheckFn) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
 }
 
 ### build/heartbeat.d.ts#Heartbeat
@@ -1952,7 +4734,7 @@ export declare const readDiscovery: (path: string, ports: HostPorts, options?: R
 export declare const removeDiscovery: (path: string, ports: HostPorts, pid?: number) => Promise<boolean>;
 
 ### build/host/discovery.d.ts#writeDiscovery
-export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts) => Promise<void>;
+export declare const writeDiscovery: (path: string, record: Discovery, ports: HostPorts, options?: WriteOptions) => Promise<void>;
 
 ### build/host/env.d.ts#EnvFile
 export interface EnvFile {
@@ -1977,6 +4759,7 @@ export interface FakeHost {
   readonly ports: HostPorts;
   readonly clock: FakeClock;
   readonly files: Map<string, string | Uint8Array>;
+  readonly privateFiles: Set<string>;
   readonly commands: RecordedCommand[];
   readonly signals: RecordedSignal[];
   readonly children: FakeChild[];
@@ -2027,6 +4810,13 @@ export interface AliveSpec {
   readonly interval: Quantity;
   readonly timeout: Quantity;
   readonly failures: number;
+  readonly stall?: AliveStall | undefined;
+}
+
+### build/host/group.d.ts#AliveStall
+export interface AliveStall {
+  readonly share: number;
+  readonly most: number;
 }
 
 ### build/host/group.d.ts#DEFAULT_RESTART
@@ -2035,6 +4825,10 @@ export declare const DEFAULT_RESTART: ProgramRestart;
 ### build/host/group.d.ts#GroupOptions
 export interface GroupOptions {
   readonly random?: (() => number) | undefined;
+  readonly notesInLog?: boolean | undefined;
+  readonly beforeStart?: ((start: ProgramStart) => void | Promise<void>) | undefined;
+  readonly beforeStartLimit?: Quantity | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "restart"> | undefined;
 }
 
 ### build/host/group.d.ts#GroupSpec
@@ -2049,6 +4843,12 @@ export interface GroupSupervisor {
   start(): void;
   stop(): Promise<void>;
   states(): readonly ProgramState[];
+}
+
+### build/host/group.d.ts#ProgramExit
+export interface ProgramExit {
+  readonly code: number | null;
+  readonly signal: string | null;
 }
 
 ### build/host/group.d.ts#ProgramPhase
@@ -2081,6 +4881,17 @@ export interface ProgramSpec {
   } | undefined;
 }
 
+### build/host/group.d.ts#ProgramStart
+export interface ProgramStart {
+  readonly group: string;
+  readonly program: string;
+  readonly restarts: number;
+  readonly attempt: number;
+  readonly exit: ProgramExit | null;
+  readonly detail: string | null;
+  readonly signal: AbortSignal;
+}
+
 ### build/host/group.d.ts#ProgramState
 export interface ProgramState {
   readonly name: string;
@@ -2090,13 +4901,40 @@ export interface ProgramState {
   readonly detail: string | null;
 }
 
+### build/host/group.d.ts#ReadyGrowth
+export interface ReadyGrowth {
+  readonly factor: number;
+  readonly cap: Quantity;
+}
+
+### build/host/group.d.ts#ReadyMeasure
+export interface ReadyMeasure {
+  readonly after: number;
+  readonly keep: number;
+  readonly floor: Quantity;
+  readonly cap: Quantity;
+}
+
 ### build/host/group.d.ts#ReadySpec
 export interface ReadySpec {
   readonly probe: ReadyProbe;
   readonly interval: Quantity;
   readonly timeout: Quantity;
   readonly within: Quantity;
+  readonly grow?: ReadyGrowth | undefined;
+  readonly measured?: ReadyMeasure | undefined;
 }
+
+### build/host/group.d.ts#ReadyWindow
+export interface ReadyWindow {
+  readonly ms: number;
+  readonly measured: number;
+  readonly missed: number;
+  readonly problem: string | null;
+}
+
+### build/host/group.d.ts#SUPERVISOR_NOTE
+export declare const SUPERVISOR_NOTE: string;
 
 ### build/host/group.d.ts#StopSpec
 export interface StopSpec {
@@ -2108,11 +4946,26 @@ export interface StopSpec {
 ### build/host/group.d.ts#groupProblems
 export declare const groupProblems: (spec: GroupSpec) => string[];
 
+### build/host/group.d.ts#nextReadyWindow
+export declare const nextReadyWindow: (ready: ReadySpec, text: string | null) => ReadyWindow;
+
+### build/host/group.d.ts#readyTimesPath
+export declare const readyTimesPath: (platform: string, stateDir: string, name: string) => string;
+
 ### build/host/group.d.ts#startOrder
 export declare const startOrder: (spec: GroupSpec) => string[][];
 
 ### build/host/group.d.ts#superviseGroup
 export declare const superviseGroup: (spec: GroupSpec, ports: HostPorts, options?: GroupOptions) => GroupSupervisor;
+
+### build/host/group.d.ts#supervisorNote
+export declare const supervisorNote: (at: number, level: LogLevel, message: string) => string;
+
+### build/host/install.d.ts#CleanStop
+export interface CleanStop {
+  readonly ask: (record: Discovery) => void | Promise<void>;
+  readonly wait?: Quantity | undefined;
+}
 
 ### build/host/install.d.ts#CommandRecord
 export interface CommandRecord {
@@ -2130,6 +4983,7 @@ export interface InstallOptions {
 ### build/host/install.d.ts#InstanceOptions
 export interface InstanceOptions {
   readonly discovery?: string | undefined;
+  readonly cleanStop?: CleanStop | undefined;
 }
 
 ### build/host/install.d.ts#ServiceOutcome
@@ -2296,7 +5150,7 @@ export interface CommandResult {
 ### build/host/ports.d.ts#FilePort
 export interface FilePort {
   read(path: string): Promise<string | null>;
-  write(path: string, data: string | Uint8Array): Promise<void>;
+  write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   create(path: string, data: string): Promise<boolean>;
   append(path: string, data: string | Uint8Array): Promise<void>;
   size(path: string): Promise<number | null>;
@@ -2360,6 +5214,11 @@ export interface SpawnRequest {
 
 ### build/host/ports.d.ts#StopSignal
 export type StopSignal = "SIGINT" | "SIGTERM" | "SIGKILL";
+
+### build/host/ports.d.ts#WriteOptions
+export interface WriteOptions {
+  readonly private?: boolean | undefined;
+}
 
 ### build/host/ports.d.ts#joinPath
 export declare const joinPath: (platform: string, ...parts: readonly string[]) => string;
@@ -2427,6 +5286,7 @@ export declare const stopTree: (pid: number, ports: HostPorts) => Promise<TreeSt
 ### build/host/render.d.ts#RestartPolicy
 export interface RestartPolicy {
   readonly after: Quantity;
+  readonly on?: "stop" | "failure" | undefined;
 }
 
 ### build/host/render.d.ts#ServiceSpec
@@ -2444,6 +5304,7 @@ export interface ServiceSpec {
   readonly timeLimit?: Quantity | undefined;
   readonly stopGrace?: Quantity | undefined;
   readonly stopsChildren?: boolean | undefined;
+  readonly keepsChildren?: boolean | undefined;
 }
 
 ### build/host/render.d.ts#ServiceStart
@@ -2568,9 +5429,10 @@ export interface HttpCall {
 }
 
 ### build/http-client/client.d.ts#HttpClient
-export interface HttpClient extends Client<ClientStep, ClientJoin> {
+export interface HttpClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, ClientJoin> {
   readonly status: string;
-  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse>>;
+  readonly transport: Recovery;
+  request(call: HttpCall, options?: SendOptions): Promise<Sent<HttpResponse<Bytes>>>;
 }
 
 ### build/http-client/client.d.ts#HttpClientKnobs
@@ -2586,8 +5448,9 @@ export interface HttpClientKnobs extends ClientKnobs {
 }
 
 ### build/http-client/client.d.ts#HttpClientOptions
-export interface HttpClientOptions extends ClientOptions<AgentFactory> {
-  readonly callContext?: CallContext | undefined;
+export interface HttpClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<AgentFactory<Bytes>> {
+  readonly callContext?: CallContext | false | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/http-client/client.d.ts#HttpClientSpec
@@ -2606,7 +5469,7 @@ export declare const OPTIONS_STAR: CheckRequest;
 export declare const agentOptions: (spec: HttpClientSpec) => HttpAgentOptions;
 
 ### build/http-client/client.d.ts#httpClient
-export declare const httpClient: (name: string, spec: HttpClientSpec, options?: HttpClientOptions) => HttpClient;
+export declare const httpClient: <Bytes extends Uint8Array = Buffer>(name: string, spec: HttpClientSpec, options?: HttpClientOptions<Bytes>) => HttpClient<Bytes>;
 
 ### build/http-client/client.d.ts#httpDial
 export declare const httpDial: DialFn;
@@ -2624,16 +5487,17 @@ export declare const statusJudge: Judge;
 export interface AgentEvents {
   socket(socket: HttpSocket, reused: boolean): void;
   connect(): void;
+  left(): void;
 }
 
 ### build/http-client/connection.d.ts#AgentExchange
-export interface AgentExchange {
-  readonly response: Promise<HttpResponse>;
+export interface AgentExchange<Bytes extends Uint8Array = Buffer> {
+  readonly response: Promise<HttpResponse<Bytes>>;
   abort(error: Error): void;
 }
 
 ### build/http-client/connection.d.ts#AgentFactory
-export type AgentFactory = Factory<HttpAgentOptions, HttpAgent>;
+export type AgentFactory<Bytes extends Uint8Array = Buffer> = Factory<HttpAgentOptions, HttpAgent<Bytes>>;
 
 ### build/http-client/connection.d.ts#AgentRequest
 export interface AgentRequest {
@@ -2643,11 +5507,12 @@ export interface AgentRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;
+  readonly dial?: DialPath | undefined;
 }
 
 ### build/http-client/connection.d.ts#HttpAgent
-export interface HttpAgent {
-  request(request: AgentRequest, events: AgentEvents): AgentExchange;
+export interface HttpAgent<Bytes extends Uint8Array = Buffer> {
+  request(request: AgentRequest, events: AgentEvents): AgentExchange<Bytes>;
   sockets(): readonly HttpSocket[];
   destroy(): void;
 }
@@ -2664,10 +5529,10 @@ export interface HttpAgentOptions {
 }
 
 ### build/http-client/connection.d.ts#HttpResponse
-export interface HttpResponse {
+export interface HttpResponse<Bytes extends Uint8Array = Buffer> {
   readonly status: number;
   readonly headers: Readonly<Record<string, string | readonly string[] | undefined>>;
-  readonly body: Buffer;
+  readonly body: Bytes;
 }
 
 ### build/http-client/connection.d.ts#HttpSocket
@@ -2776,7 +5641,7 @@ export interface HandleOptions<T> extends Omit<OutcomeOptions<T>, "keepAlive" | 
 export type HandledRoute = string | ((req: IncomingMessage) => string | null);
 
 ### build/http/outcome.d.ts#HandledWork
-export type HandledWork<T> = (req: IncomingMessage, signal: AbortSignal) => RequestWork<T>;
+export type HandledWork<T> = (req: IncomingMessage, signal: AbortSignal, scope: Scope) => RequestWork<T>;
 
 ### build/http/outcome.d.ts#OutcomeOptions
 export interface OutcomeOptions<T> {
@@ -2878,6 +5743,12 @@ export declare const probeServer: (options: ProbeServerOptions) => ProbeServer;
 ### build/http/transport.d.ts#EdgeServer
 export type EdgeServer = Server | Http2Server;
 
+### build/http/transport.d.ts#HttpAdmission
+export interface HttpAdmission {
+  readonly admission: Pick<Admission, "take">;
+  readonly cost: (req: IncomingMessage) => Resources | undefined;
+}
+
 ### build/http/transport.d.ts#HttpKnobs
 export interface HttpKnobs {
   readonly server_idle_close: Extent;
@@ -2909,17 +5780,19 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
   readonly clock?: Clock | undefined;
   readonly keepAlive?: (() => boolean) | undefined;
   readonly onError?: ((error: unknown, req: IncomingMessage) => void) | undefined;
-  readonly callContext?: CallContext | undefined;
+  readonly callContext?: CallContext | false | undefined;
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  readonly admission?: HttpAdmission | undefined;
+  readonly handover?: boolean | undefined;
 }
 
 ### build/http/transport.d.ts#MountContext
-export interface MountContext {
+export interface MountContext extends Scope {
   readonly intake: AbortSignal;
-  readonly signal: AbortSignal;
   readonly life: Lifecycle | null;
   readonly retryAfter: Quantity;
   readonly keepAlive?: (() => boolean) | undefined;
+  readonly routed?: ((template: string) => void) | undefined;
 }
 
 ### build/http/transport.d.ts#MountOptions
@@ -2955,7 +5828,7 @@ export declare const httpTransport: <S extends EdgeServer = Server>(edge: S, kno
 export declare const pathOf: (url: string | undefined) => string;
 
 ### build/identity.d.ts#IDENTITY_TYPES
-export declare const IDENTITY_TYPES: readonly ["Client", "GrpcClient", "HttpClient", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
+export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GraphHealthSlots", "GrpcClient", "HostedRoute", "HttpClient", "HttpHost", "HttpRouteSlots", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RabbitConsumerSlots", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
 
 ### build/identity.d.ts#IdentityType
 export type IdentityType = (typeof IDENTITY_TYPES)[number];
@@ -3080,7 +5953,7 @@ export declare const verdictOf: (rule: Rule, bind: Binding, evaluated: readonly 
 
 ### build/lifecycle.d.ts#DependencyHandle
 export interface DependencyHandle {
-  connect(signal: AbortSignal): Promise<void> | void;
+  connect(signal: AbortSignal, part?: DependencyPart): Promise<void> | void;
   close(): Promise<void> | void;
 }
 
@@ -3098,10 +5971,12 @@ export interface Lifecycle {
   readonly errors: readonly string[];
   readonly started: Promise<void>;
   readonly done: Promise<number>;
+  readonly scope: Scope;
   readonly signal: AbortSignal;
   shutdown(cause?: string, options?: ShutdownOptions): Promise<number>;
   request<T>(controller: string, route: string, work: RequestFn<T>, options?: RequestOptions): RequestStream<T>;
   inFlight(controller?: string): number;
+  routeOf?(controller: string, route: string): string | null;
   keepAlive(): boolean;
 }
 
@@ -3109,11 +5984,7 @@ export interface Lifecycle {
 export type LifecycleState = "starting" | "running" | "draining" | "exited";
 
 ### build/lifecycle.d.ts#PhaseContext
-export interface PhaseContext {
-  readonly deadline: number;
-  readonly signal: AbortSignal;
-  readonly clock: Clock;
-}
+export type PhaseContext = Scope;
 
 ### build/lifecycle.d.ts#PhaseWork
 export type PhaseWork = (context: PhaseContext) => Promise<void> | void;
@@ -3121,7 +5992,9 @@ export type PhaseWork = (context: PhaseContext) => Promise<void> | void;
 ### build/lifecycle.d.ts#RunOptions
 export interface RunOptions extends StartOptions {
   readonly process?: ProcessPort | undefined;
+  readonly scope?: Scope | undefined;
   readonly uncaught?: UncaughtOptions | undefined;
+  readonly telemetry?: false | TelemetryOptions | undefined;
 }
 
 ### build/lifecycle.d.ts#STAGES
@@ -3137,11 +6010,20 @@ export type Stage = (typeof STAGES)[number];
 
 ### build/lifecycle.d.ts#TransportImpl
 export interface TransportImpl {
-  start(signal: AbortSignal, life: Lifecycle): Promise<void> | void;
+  start(signal: AbortSignal, life: Lifecycle, part?: TransportPart): Promise<void> | void;
   stopIntake(): Promise<void> | void;
   drain(deadline: number, signal: AbortSignal): Promise<void> | void;
   inFlight(): number;
   close(): Promise<void> | void;
+}
+
+### build/lifecycle.d.ts#TransportPart
+export interface TransportPart {
+  readonly name: string;
+  readonly kind: Transport["kind"];
+  readonly loopMetrics?: LoopMetrics | undefined;
+  readonly callContext?: CallContext | undefined;
+  readonly startTrace?: unknown;
 }
 
 ### build/lifecycle.d.ts#UncaughtOptions
@@ -3684,12 +6566,140 @@ export declare const serviceBindings: (svc: ServiceDescription, scenario: Scenar
   readonly epochs: Epochs;
 };
 
+### build/liveness.d.ts#HEARTBEAT_LINE_MS
+export declare const HEARTBEAT_LINE_MS = 6e4;
+
+### build/liveness.d.ts#Liveness
+export interface Liveness {
+  readonly worker: Worker;
+  stop(): Promise<void>;
+}
+
+### build/liveness.d.ts#LivenessOptions
+export interface LivenessOptions {
+  readonly url: string;
+  readonly logFile: string | null;
+  readonly log: (line: string) => void;
+  readonly running: () => boolean;
+  readonly inFlight?: (() => number) | undefined;
+  readonly more?: (() => string) | undefined;
+  readonly rules?: LivenessRules | undefined;
+  readonly heartbeatMs?: number | undefined;
+  readonly stateMs?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly owner?: string | undefined;
+  readonly metrics?: Pick<LoopOptions, "record" | "onTransition"> | undefined;
+  readonly traced?: ((round: Round) => Round) | undefined;
+}
+
+### build/liveness.d.ts#STATE_WRITE_MS
+export declare const STATE_WRITE_MS = 1e3;
+
+### build/liveness.d.ts#startLiveness
+export declare const startLiveness: (options: LivenessOptions) => Liveness;
+
+### build/liveness/probe.d.ts#HeartbeatFacts
+export interface HeartbeatFacts {
+  readonly upS: number;
+  readonly rssBytes: number;
+  readonly heapBytes: number;
+  readonly inFlight: number;
+  readonly lateMs: number;
+  readonly more?: string | undefined;
+}
+
+### build/liveness/probe.d.ts#LIVENESS_RULES
+export declare const LIVENESS_RULES: LivenessRules;
+
+### build/liveness/probe.d.ts#LivenessEnd
+export interface LivenessEnd {
+  readonly pid: number;
+  readonly at: string;
+  readonly reason: LivenessEndReason;
+  readonly lastAnswer: string | null;
+  readonly freeBytes: number;
+}
+
+### build/liveness/probe.d.ts#LivenessEndReason
+export type LivenessEndReason = "start-stall" | "hang";
+
+### build/liveness/probe.d.ts#LivenessRules
+export interface LivenessRules {
+  readonly intervalMs: number;
+  readonly timeoutMs: number;
+  readonly misses: number;
+  readonly startGraceMs?: number | undefined;
+}
+
+### build/liveness/probe.d.ts#LivenessWorkerData
+export interface LivenessWorkerData {
+  readonly url: string;
+  readonly logFile: string | null;
+  readonly state: SharedArrayBuffer;
+  readonly rules: LivenessRules;
+  readonly owner: string;
+}
+
+### build/liveness/probe.d.ts#Probe
+export interface Probe {
+  readonly heartbeat: Heartbeat;
+  readonly lastAnswer: () => Date | null;
+  stop(): void;
+}
+
+### build/liveness/probe.d.ts#ProbeParts
+export interface ProbeParts {
+  readonly url: string;
+  readonly running: () => boolean;
+  readonly log: (line: string) => void;
+  readonly end: () => void;
+  readonly ping?: ((url: string, signal: AbortSignal) => Promise<boolean>) | undefined;
+  readonly rules?: LivenessRules | undefined;
+  readonly clock?: Clock | undefined;
+  readonly now?: (() => Date) | undefined;
+  readonly pid?: number | undefined;
+  readonly freeBytes?: (() => number) | undefined;
+  readonly record?: ((end: LivenessEnd) => void) | undefined;
+  readonly owner?: string | undefined;
+}
+
+### build/liveness/probe.d.ts#durationWords
+export declare const durationWords: (ms: number) => string;
+
+### build/liveness/probe.d.ts#endFileOf
+export declare const endFileOf: (logFile: string) => string;
+
+### build/liveness/probe.d.ts#heartbeatLine
+export declare const heartbeatLine: (facts: HeartbeatFacts) => string;
+
+### build/liveness/probe.d.ts#livenessDetectionMs
+export declare const livenessDetectionMs: (rules?: LivenessRules) => number;
+
+### build/liveness/probe.d.ts#livenessUrl
+export declare const livenessUrl: (probeBases: readonly string[], prefer?: string) => string | null;
+
+### build/liveness/probe.d.ts#pingLiveness
+export declare const pingLiveness: (url: string, signal: AbortSignal) => Promise<boolean>;
+
+### build/liveness/probe.d.ts#readLastEnd
+export declare const readLastEnd: (file: string) => LivenessEnd | null;
+
+### build/liveness/probe.d.ts#startLine
+export declare const startLine: (pid: number, startedAt: Date, lastEnd: LivenessEnd | null, owner?: string) => string;
+
+### build/liveness/probe.d.ts#startProbe
+export declare const startProbe: (parts: ProbeParts) => Probe;
+
+### build/liveness/probe.d.ts#writeLastEnd
+export declare const writeLastEnd: (file: string, end: LivenessEnd) => void;
+
 ### build/logger.d.ts#ConsoleLoggerOptions
 export interface ConsoleLoggerOptions {
   readonly level?: LogLevel | undefined;
   readonly console?: ConsoleTarget | undefined;
   readonly format?: LogFormat | undefined;
   readonly traceIds?: TraceIdsSource | undefined;
+  readonly wall?: Pick<WallClock, "time" | "now"> | undefined;
 }
 
 ### build/logger.d.ts#ConsoleTarget
@@ -3737,6 +6747,204 @@ export declare const consoleLogger: (options?: ConsoleLoggerOptions) => Logger;
 ### build/logger.d.ts#logEvents
 export declare const logEvents: (logger: Logger, description?: ServiceDescription) => Recorder;
 
+### build/loop-metrics.d.ts#LOOP_BOUNDS
+export declare const LOOP_BOUNDS: {
+  readonly lateness: readonly number[];
+  readonly duration: readonly number[];
+};
+
+### build/loop-metrics.d.ts#LoopMetrics
+export interface LoopMetrics {
+  readonly record: (record: LoopRecord) => void;
+  readonly onTransition: (transition: Transition) => void;
+}
+
+### build/loop-metrics.d.ts#errorTypeOf
+export declare const errorTypeOf: (error: unknown) => string;
+
+### build/loop-metrics.d.ts#loopErrorType
+export declare const loopErrorType: (end: RoundEnd) => string;
+
+### build/loop.d.ts#Budget
+export interface Budget {
+  readonly rounds: number;
+  readonly per: Quantity;
+}
+
+### build/loop.d.ts#Calendar
+export interface Calendar {
+  wall(): number;
+  next(instant: number): number | undefined;
+}
+
+### build/loop.d.ts#Loop
+export interface Loop {
+  readonly name: string;
+  readonly schedule: Schedule;
+  states(): LoopState[];
+  start(): void;
+  wake(): boolean;
+  inFlight(): number;
+  settle(): Promise<void>;
+  stop(): Promise<void>;
+}
+
+### build/loop.d.ts#LoopEvent
+export type LoopEvent = "start" | "tick" | "retry" | "window" | "wake" | "answer" | "more" | "fail" | "timeout" | "late-answer" | "park" | "unpark" | "resume" | "stop";
+
+### build/loop.d.ts#LoopOptions
+export interface LoopOptions {
+  readonly name: string;
+  readonly scope?: Scope | undefined;
+  readonly clock?: Clock | undefined;
+  readonly random?: (() => number) | undefined;
+  readonly gate?: (() => string | null) | undefined;
+  readonly record?: ((record: LoopRecord) => void) | undefined;
+  readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
+  readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/loop.d.ts#LoopRecord
+export type LoopRecord = RoundStart | RoundEnd | RoundSkip | RoundDefer;
+
+### build/loop.d.ts#LoopState
+export type LoopState = "idle" | "waiting" | "calling" | "hung" | "backoff" | "deferred" | "parked" | "stopped";
+
+### build/loop.d.ts#NextRound
+export interface NextRound {
+  retry(): boolean;
+  hold(until: number): boolean;
+  park(until: number, ended?: (by: ParkEnd) => void): ParkedLane | null;
+}
+
+### build/loop.d.ts#ParkEnd
+export type ParkEnd = "bound" | "resume" | "stop";
+
+### build/loop.d.ts#ParkedLane
+export interface ParkedLane {
+  readonly until: number;
+  resume(delay: number): boolean;
+}
+
+### build/loop.d.ts#Round
+export type Round = (context: RoundContext) => void | "more" | PromiseLike<void | "more">;
+
+### build/loop.d.ts#RoundContext
+export interface RoundContext {
+  readonly scope: Scope;
+  readonly signal: AbortSignal;
+  readonly lane: number;
+  readonly round: number;
+  readonly planned: number;
+  readonly failures: number;
+  reset(): void;
+}
+
+### build/loop.d.ts#RoundDefer
+export interface RoundDefer {
+  readonly kind: "defer";
+  readonly loop: string;
+  readonly lane: number;
+  readonly planned: number;
+  readonly at: number;
+  readonly until: number;
+}
+
+### build/loop.d.ts#RoundEnd
+export interface RoundEnd {
+  readonly kind: "end";
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  readonly planned: number;
+  readonly start: number;
+  readonly end: number;
+  readonly outcome: "pass" | "more" | "fail";
+  readonly timedOut: boolean;
+  readonly blocked: boolean;
+  readonly error: unknown;
+}
+
+### build/loop.d.ts#RoundFailure
+export interface RoundFailure {
+  readonly end: RoundEnd;
+  readonly scope: Scope;
+  readonly failures: number;
+  readonly next: NextRound | null;
+}
+
+### build/loop.d.ts#RoundRecovery
+export interface RoundRecovery {
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  readonly at: number;
+  readonly failures: number;
+}
+
+### build/loop.d.ts#RoundSkip
+export interface RoundSkip {
+  readonly kind: "skip";
+  readonly loop: string;
+  readonly lane: number;
+  readonly planned: number;
+  readonly at: number;
+  readonly count: number;
+  readonly because?: string | undefined;
+}
+
+### build/loop.d.ts#RoundStart
+export interface RoundStart {
+  readonly kind: "start";
+  readonly loop: string;
+  readonly lane: number;
+  readonly round: number;
+  readonly planned: number;
+  readonly start: number;
+}
+
+### build/loop.d.ts#Schedule
+export interface Schedule {
+  readonly from: "start" | "end";
+  readonly period: Extent;
+  readonly jitter: number;
+  readonly first: Extent;
+  readonly timeout: Extent;
+  readonly backoff: Backoff | null;
+  readonly overlap: "fail" | "skip" | "queue" | "allow";
+  readonly missed?: "one" | "all" | "none" | undefined;
+  readonly calendar?: Calendar | null | undefined;
+  readonly lanes: number;
+  readonly budget: Budget | null;
+  readonly hold: boolean;
+  readonly stable: Extent | null;
+}
+
+### build/loop.d.ts#loop
+export declare const loop: (schedule: Schedule, round: Round, options: LoopOptions) => Loop;
+
+### build/loop.d.ts#pollSchedule
+export declare const pollSchedule: (poll: Poll, options?: {
+  readonly first?: Extent;
+  readonly hold?: boolean;
+}) => Schedule;
+
+### build/loop.d.ts#scheduleProblems
+export declare const scheduleProblems: (schedule: Schedule) => string[];
+
+### build/loop.d.ts#streamSchedule
+export declare const streamSchedule: (backoff: Backoff, options?: {
+  readonly stable?: Extent;
+  readonly budget?: Budget | null;
+  readonly hold?: boolean;
+}) => Schedule;
+
+### build/loop.d.ts#workerSchedule
+export declare const workerSchedule: (knobs: WorkerKnobs, options?: {
+  readonly hold?: boolean;
+}) => Schedule;
+
 ### build/machines.d.ts#EXIT_MACHINE
 export declare const EXIT_MACHINE: Machine;
 
@@ -3745,6 +6953,9 @@ export declare const GATE_MACHINE: Machine;
 
 ### build/machines.d.ts#LATCH_MACHINE
 export declare const LATCH_MACHINE: Machine;
+
+### build/machines.d.ts#LOOP_MACHINE
+export declare const LOOP_MACHINE: Machine;
 
 ### build/machines.d.ts#MACHINES
 export declare const MACHINES: Readonly<Record<Exclude<MachineName, "drain" | "client">, Machine>>;
@@ -3982,6 +7193,256 @@ export declare const MONGO_STARTING_KNOBS: MongoKnobs;
 ### build/mongodb/starting.d.ts#MONGO_STARTING_POLL
 export declare const MONGO_STARTING_POLL: Poll;
 
+### build/node-types.d.ts#builtInTypes
+export declare const builtInTypes: () => readonly NodeType[];
+
+### build/node-types/clients.d.ts#ClientChecks
+export interface ClientChecks extends CheckOptions<Step> {
+  readonly failAfter?: number | undefined;
+  readonly recoverAfter?: number | undefined;
+}
+
+### build/node-types/clients.d.ts#ClientConfig
+export type ClientConfig<Spec extends ClientSpec> = Omit<Spec, "host" | "password" | "system" | "replies" | "username" | "user"> & {
+  readonly host: SecretText;
+  readonly password?: SecretText | undefined;
+  readonly username?: SecretText | undefined;
+  readonly user?: SecretText | undefined;
+  readonly system?: string | null | undefined;
+  readonly checks: ClientChecks;
+};
+
+### build/node-types/clients.d.ts#ClientNodeType
+export type ClientNodeType<Spec extends ClientSpec, Value> = NodeType<ClientConfig<Spec>, Value, Readonly<Record<never, SlotSpec>>>;
+
+### build/node-types/clients.d.ts#ClientTypeOptions
+export type ClientTypeOptions<Options extends {
+  readonly clock?: Clock | undefined;
+}> = Omit<Options, "clock" | "callContext"> & {
+  readonly callContext?: CallContext | false | undefined;
+};
+
+### build/node-types/clients.d.ts#SecretText
+export type SecretText = string | SecretReference;
+
+### build/node-types/clients.d.ts#grpcClientType
+export declare const grpcClientType: (options?: ClientTypeOptions<GrpcClientOptions>) => ClientNodeType<GrpcClientSpec, GrpcClient>;
+
+### build/node-types/clients.d.ts#httpClientType
+export declare const httpClientType: (options?: ClientTypeOptions<HttpClientOptions>) => ClientNodeType<HttpClientSpec, HttpClient>;
+
+### build/node-types/clients.d.ts#mongoClientType
+export declare const mongoClientType: (options?: ClientTypeOptions<MongoClientOptions>) => ClientNodeType<MongoClientSpec, MongoClient>;
+
+### build/node-types/clients.d.ts#pgClientType
+export declare const pgClientType: (options?: ClientTypeOptions<PgClientOptions>) => ClientNodeType<PgClientSpec, PgClient>;
+
+### build/node-types/clients.d.ts#rabbitClientType
+export declare const rabbitClientType: (options?: ClientTypeOptions<RabbitClientOptions>) => ClientNodeType<RabbitClientSpec, RabbitClient>;
+
+### build/node-types/clients.d.ts#redisClientType
+export declare const redisClientType: (options?: ClientTypeOptions<RedisClientOptions>) => ClientNodeType<RedisClientSpec, RedisClient>;
+
+### build/node-types/clients.d.ts#wsClientType
+export declare const wsClientType: (options?: ClientTypeOptions<WsClientOptions> & Pick<WsClientSpec, "replies">) => ClientNodeType<WsClientSpec, WsClient>;
+
+### build/node-types/consumer.d.ts#RabbitConsumerConfig
+export interface RabbitConsumerConfig {
+  readonly queue: string;
+  readonly prefetch: number;
+  readonly timeout: Extent;
+  readonly onFailure: JobAction;
+}
+
+### build/node-types/consumer.d.ts#RabbitConsumerHandle
+export interface RabbitConsumerHandle {
+  readonly state: RabbitConsumerState;
+  readonly inFlight: number;
+}
+
+### build/node-types/consumer.d.ts#RabbitConsumerSlots
+export interface RabbitConsumerSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly client: Slot<RabbitClient, {
+    readonly kind: "rabbitmq";
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/consumer.d.ts#RabbitMessageEvent
+export interface RabbitMessageEvent {
+  readonly message: RabbitMessage;
+  readonly delivery: number;
+  readonly scope: Scope;
+}
+
+### build/node-types/consumer.d.ts#rabbitConsumerType
+export declare const rabbitConsumerType: () => NodeType<RabbitConsumerConfig, RabbitConsumerHandle, RabbitConsumerSlots, RabbitMessageEvent>;
+
+### build/node-types/health.d.ts#GraphHealthConfig
+export interface GraphHealthConfig {
+  readonly readiness?: string | undefined;
+  readonly liveness?: string | undefined;
+  readonly sources?: "any" | "all" | undefined;
+}
+
+### build/node-types/health.d.ts#GraphHealthSlots
+export interface GraphHealthSlots {
+  readonly [name: string]: Slot;
+  readonly host: Slot<HttpHost, {
+    readonly kind: "http-host";
+  }>;
+}
+
+### build/node-types/health.d.ts#NodeProbe
+export interface NodeProbe {
+  readonly node: string;
+  readonly phase: NodeReport["phase"];
+  readonly health: NodeReport["health"];
+  readonly alive: boolean;
+  readonly because: ReadonlyArray<{
+    readonly node: string;
+    readonly check: string;
+    readonly path: readonly string[];
+    readonly age: number;
+  }>;
+}
+
+### build/node-types/health.d.ts#graphHealthType
+export declare const graphHealthType: () => NodeType<GraphHealthConfig, null, GraphHealthSlots>;
+
+### build/node-types/http.d.ts#HostedRoute
+export interface HostedRoute {
+  readonly methods: readonly string[];
+  readonly path: string;
+  answer(req: IncomingMessage, res: ServerResponse, params: Readonly<Record<string, string>>, context: MountContext): Promise<void> | void;
+}
+
+### build/node-types/http.d.ts#HttpHost
+export interface HttpHost {
+  readonly transport: HttpTransport;
+  readonly address: AddressInfo | string | null;
+  route(node: string, route: HostedRoute): () => void;
+  mount(handler: RequestHandler, options?: MountOptions): () => void;
+  upgrade(match: UpgradeMatch, handler: UpgradeHandler, options?: MountOptions): () => void;
+}
+
+### build/node-types/http.d.ts#HttpRoute
+export interface HttpRoute {
+  readonly inFlight: number;
+}
+
+### build/node-types/http.d.ts#HttpRouteConfig
+export interface HttpRouteConfig {
+  readonly method: string | readonly string[];
+  readonly path: string;
+}
+
+### build/node-types/http.d.ts#HttpRouteEvent
+export interface HttpRouteEvent {
+  readonly request: IncomingMessage;
+  readonly response: ServerResponse;
+  readonly params: Readonly<Record<string, string>>;
+  readonly url: URL;
+  readonly scope: Scope;
+}
+
+### build/node-types/http.d.ts#HttpRouteReply
+export interface HttpRouteReply {
+  readonly status?: number | undefined;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly body?: unknown;
+}
+
+### build/node-types/http.d.ts#HttpRouteSlots
+export interface HttpRouteSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly host: Slot<HttpHost, {
+    readonly kind: "http-host";
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/http.d.ts#HttpServerConfig
+export interface HttpServerConfig {
+  readonly host?: string | undefined;
+  readonly port: number;
+  readonly knobs: HttpKnobs;
+}
+
+### build/node-types/http.d.ts#HttpServerTypeOptions
+export interface HttpServerTypeOptions {
+  readonly server?: ((config: HttpServerConfig, clock: Clock) => Server) | undefined;
+}
+
+### build/node-types/http.d.ts#httpRouteType
+export declare const httpRouteType: () => NodeType<HttpRouteConfig, HttpRoute, HttpRouteSlots, HttpRouteEvent>;
+
+### build/node-types/http.d.ts#httpServerType
+export declare const httpServerType: (options?: HttpServerTypeOptions) => NodeType<HttpServerConfig, HttpHost, Readonly<Record<never, SlotSpec>>>;
+
+### build/node-types/schedule.d.ts#AuthorityLease
+export interface AuthorityLease<Arbiter extends LeaseArbiter = Authority> extends NodeLease {
+  readonly authority: Arbiter;
+}
+
+### build/node-types/schedule.d.ts#AuthorityLeaseOptions
+export interface AuthorityLeaseOptions<Config, Arbiter extends LeaseArbiter = Authority> {
+  readonly type?: string | undefined;
+  readonly config?: JsonSchema | undefined;
+  open(config: Config, context: NodeContext<Config>): Arbiter;
+}
+
+### build/node-types/schedule.d.ts#NodeLease
+export interface NodeLease {
+  held(): number | null;
+}
+
+### build/node-types/schedule.d.ts#ScheduleConfig
+export interface ScheduleConfig {
+  readonly from?: "start" | "end" | undefined;
+  readonly period?: Quantity | undefined;
+  readonly cron?: string | undefined;
+  readonly zone?: string | undefined;
+  readonly jitter?: number | undefined;
+  readonly first?: Quantity | undefined;
+  readonly timeout: Extent;
+  readonly backoff?: Backoff | undefined;
+  readonly overlap?: Schedule["overlap"] | undefined;
+  readonly lanes?: number | undefined;
+  readonly missed?: "one" | "all" | "none" | undefined;
+}
+
+### build/node-types/schedule.d.ts#ScheduleEvent
+export interface ScheduleEvent extends Omit<RoundContext, "planned"> {
+  readonly instant: number;
+  readonly epoch: number | null;
+}
+
+### build/node-types/schedule.d.ts#ScheduleHandle
+export interface ScheduleHandle {
+  readonly inFlight: number;
+  wake(): boolean;
+}
+
+### build/node-types/schedule.d.ts#ScheduleSlots
+export interface ScheduleSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly lease: Slot<NodeLease, {
+    readonly kind: "lease";
+    readonly optional: true;
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/schedule.d.ts#ScheduleTypeOptions
+export interface ScheduleTypeOptions {
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+}
+
+### build/node-types/schedule.d.ts#authorityLeaseType
+export declare const authorityLeaseType: <Config = Readonly<Record<string, never>>, Arbiter extends LeaseArbiter = Authority>(options: AuthorityLeaseOptions<Config, Arbiter>) => NodeType<Config, AuthorityLease<Arbiter>>;
+
+### build/node-types/schedule.d.ts#scheduleType
+export declare const scheduleType: (options?: ScheduleTypeOptions) => NodeType<ScheduleConfig, ScheduleHandle, ScheduleSlots, ScheduleEvent>;
+
 ### build/operation.d.ts#Idempotency
 export type Idempotency = boolean | {
   readonly key: string;
@@ -3996,11 +7457,55 @@ export interface Operation {
 ### build/operation.d.ts#mayReissue
 export declare const mayReissue: (operation: Operation, since: Quantity) => boolean;
 
+### build/otel.d.ts#HTTP_DURATION_BOUNDS
+export declare const HTTP_DURATION_BOUNDS: readonly number[];
+
+### build/otel.d.ts#SERVICE_METER
+export declare const SERVICE_METER = "@mark1russell7/service";
+
+### build/otel.d.ts#SERVICE_TRACER
+export declare const SERVICE_TRACER = "@mark1russell7/service";
+
+### build/otel.d.ts#TracedCallContextOptions
+export interface TracedCallContextOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+  readonly meter?: Meter | false | undefined;
+  readonly now?: (() => number) | undefined;
+}
+
+### build/otel.d.ts#TracedRoundOptions
+export interface TracedRoundOptions {
+  readonly tracer?: Tracer | undefined;
+  readonly causes?: readonly (LinkSource | undefined)[] | undefined;
+}
+
 ### build/otel.d.ts#callContext
 export declare const callContext: CallContext;
 
+### build/otel.d.ts#currentScope
+export declare const currentScope: () => Scope | undefined;
+
+### build/otel.d.ts#loopMetrics
+export declare const loopMetrics: (meter?: Meter) => LoopMetrics;
+
+### build/otel.d.ts#runScope
+export declare const runScope: <T>(scope: Scope, fn: () => T) => T;
+
+### build/otel.d.ts#scopeHeaders
+export declare const scopeHeaders: (scope: Scope) => Record<string, string>;
+
 ### build/otel.d.ts#traceIds
 export declare const traceIds: () => TraceIds | undefined;
+
+### build/otel.d.ts#traceOf
+export declare const traceOf: (headers: IncomingHeaders, trusted: boolean) => Context;
+
+### build/otel.d.ts#tracedCallContext
+export declare const tracedCallContext: (options?: TracedCallContextOptions) => CallContext;
+
+### build/otel.d.ts#tracedRound
+export declare const tracedRound: (name: string, round: Round, options?: TracedRoundOptions) => Round;
 
 ### build/pg/client.d.ts#PgClient
 export interface PgClient extends Client<PgStep, PgJoin> {
@@ -4158,6 +7663,9 @@ export type MessageShape = string | number | boolean | null | readonly MessageSh
   readonly [field: string]: MessageShape;
 };
 
+### build/process.d.ts#PARENT_POLL_MS
+export declare const PARENT_POLL_MS = 1e3;
+
 ### build/process.d.ts#PROCESS_TRIGGERS
 export declare const PROCESS_TRIGGERS: readonly ProcessTrigger[];
 
@@ -4166,6 +7674,8 @@ export interface ProcessHost {
   on(signal: string, handler: (message?: unknown) => void): unknown;
   off(signal: string, handler: (message?: unknown) => void): unknown;
   exit(code: number): unknown;
+  readonly ppid?: number | undefined;
+  kill?(pid: number, signal: 0): unknown;
   readonly stdin?: HostStream | undefined;
   readonly stdout?: HostStream | undefined;
   readonly stderr?: HostStream | undefined;
@@ -4178,10 +7688,11 @@ export interface ProcessPort {
   flush?(): Promise<void> | void;
   hold?(): () => void;
   exit(code: number): void;
+  readonly immediate?: boolean | undefined;
 }
 
 ### build/process.d.ts#ProcessTrigger
-export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message";
+export type ProcessTrigger = "stdin-close" | "ipc-close" | "ipc-message" | "parent-exit";
 
 ### build/process.d.ts#UNCAUGHT_ORIGINS
 export declare const UNCAUGHT_ORIGINS: readonly UncaughtOrigin[];
@@ -4247,8 +7758,7 @@ export declare const localDev: Profile;
 export type JobAction = "requeue" | "reject" | "ack";
 
 ### build/queue.d.ts#JobContext
-export interface JobContext {
-  readonly signal: AbortSignal;
+export interface JobContext extends Scope {
   readonly intake: AbortSignal;
   readonly delivery: number;
   readonly life: Lifecycle;
@@ -4289,7 +7799,15 @@ export interface QueueDrainOptions<J> {
   readonly clock?: Clock | undefined;
   readonly random?: (() => number) | undefined;
   readonly request?: UnitRequest<J> | undefined;
+  readonly entry?: ((job: J) => {
+    readonly trace: unknown;
+    readonly identity: Principal | undefined;
+  }) | undefined;
   readonly onError?: ((error: unknown, job: J | undefined) => void) | undefined;
+  readonly waiting?: (() => number) | undefined;
+  readonly waited?: ((job: J) => number | undefined) | undefined;
+  readonly metrics?: Pick<RunnerMetrics, "job"> | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/queue.d.ts#QueueKnobs
@@ -4324,11 +7842,13 @@ export interface RabbitClient extends Client<ClientStep, RabbitJoin> {
   publish(operation: string, message: RabbitPublish, options?: SendOptions): Promise<Sent<void>>;
   get(operation: string, queue: string, options?: SendOptions): Promise<Sent<RabbitDelivery | null>>;
   jobs(operation: string, queue: string): RabbitJobs;
+  consume(queue: string, options: RabbitConsumeOptions): RabbitConsumer;
 }
 
 ### build/rabbitmq/client.d.ts#RabbitClientOptions
 export interface RabbitClientOptions extends ClientOptions<RabbitFactory> {
   readonly random?: (() => number) | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/rabbitmq/client.d.ts#RabbitClientSpec
@@ -4442,6 +7962,17 @@ export interface RabbitConnection {
 ### build/rabbitmq/connection.d.ts#RabbitConnectionEvent
 export type RabbitConnectionEvent = "error" | "close" | "blocked" | "unblocked";
 
+### build/rabbitmq/connection.d.ts#RabbitConsumerChannel
+export interface RabbitConsumerChannel extends RabbitChannel {
+  prefetch(count: number): Promise<unknown>;
+  consume(queue: string, callback: (message: RabbitMessage | null) => void, options?: {
+    readonly noAck?: boolean | undefined;
+  }): Promise<{
+    readonly consumerTag: string;
+  }>;
+  cancel(consumerTag: string): Promise<unknown>;
+}
+
 ### build/rabbitmq/connection.d.ts#RabbitFactory
 export type RabbitFactory = Factory<RabbitConnectOptions, RabbitConnection>;
 
@@ -4477,6 +8008,27 @@ export interface RabbitSocketOptions {
 
 ### build/rabbitmq/connection.d.ts#nodeAmqp
 export declare const nodeAmqp: RabbitFactory;
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumeOptions
+export interface RabbitConsumeOptions {
+  readonly prefetch: number;
+  readonly paused?: boolean | undefined;
+  readonly onTransition?: ((from: RabbitConsumerState, to: RabbitConsumerState, cause: string) => void) | undefined;
+}
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumer
+export interface RabbitConsumer extends RabbitJobs {
+  readonly queue: string;
+  readonly state: RabbitConsumerState;
+  readonly unsettled: number;
+  lost(job: RabbitDelivery): AbortSignal;
+  pause(): Promise<void>;
+  resume(): void;
+  close(): Promise<void>;
+}
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumerState
+export type RabbitConsumerState = "paused" | "waiting" | "opening" | "consuming" | "pausing" | "closed";
 
 ### build/rabbitmq/machine.d.ts#RABBIT_CLIENT_MACHINE
 export declare const RABBIT_CLIENT_MACHINE: Machine;
@@ -4614,6 +8166,59 @@ export declare const REDIS_OPERATIONS: Readonly<Record<string, Operation>>;
 ### build/redis/operations.d.ts#commandName
 export declare const commandName: (command: string, args: readonly unknown[]) => string;
 
+### build/removal.d.ts#REMOVAL_MACHINE
+export declare const REMOVAL_MACHINE: Machine;
+
+### build/removal.d.ts#RemovalDecision
+export interface RemovalDecision {
+  readonly service: string;
+  readonly action: "keep" | "remove";
+  readonly reason: RemovalReason;
+  readonly inside: Outcome;
+  readonly outside: Outcome;
+  readonly failing: readonly string[];
+  readonly passing: number;
+  readonly at: number;
+}
+
+### build/removal.d.ts#RemovalGuard
+export interface RemovalGuard {
+  report(signal: Signal): RemovalDecision;
+  decision(): RemovalDecision;
+  check(run: CheckFn, within: Quantity): CheckFn;
+}
+
+### build/removal.d.ts#RemovalOptions
+export interface RemovalOptions {
+  readonly clock?: Clock | undefined;
+  readonly onDecision?: ((decision: RemovalDecision) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+}
+
+### build/removal.d.ts#RemovalReason
+export type RemovalReason = "agree" | "inside-only" | "outside-only" | "unconfirmed" | "healthy" | "no-signal";
+
+### build/removal.d.ts#RemovalSpec
+export interface RemovalSpec {
+  readonly name: string;
+  readonly places: number;
+  readonly fresh: Quantity;
+  readonly silence: "error" | "indeterminate";
+}
+
+### build/removal.d.ts#Signal
+export interface Signal {
+  readonly view: View;
+  readonly from: string;
+  readonly outcome: Outcome;
+}
+
+### build/removal.d.ts#View
+export type View = "inside" | "outside";
+
+### build/removal.d.ts#removalGuard
+export declare const removalGuard: (spec: RemovalSpec, options?: RemovalOptions) => RemovalGuard;
+
 ### build/requests.d.ts#RequestEnd
 export type RequestEnd = {
   readonly kind: "done";
@@ -4643,11 +8248,12 @@ export type RequestEvent<T> = {
 } | RequestEnd;
 
 ### build/requests.d.ts#RequestFn
-export type RequestFn<T> = (signal: AbortSignal) => RequestWork<T>;
+export type RequestFn<T> = (signal: AbortSignal, scope: Scope) => RequestWork<T>;
 
 ### build/requests.d.ts#RequestOptions
 export interface RequestOptions {
   readonly detail?: unknown;
+  readonly scope?: Scope | undefined;
 }
 
 ### build/requests.d.ts#RequestStream
@@ -4693,6 +8299,111 @@ export declare const retry: <T>(run: (attempt: number) => Promise<T>, options: R
 ### build/retrier.d.ts#retryAfterDelay
 export declare const retryAfterDelay: (header: string | null | undefined, now: number) => number | null;
 
+### build/rollout-telemetry.d.ts#rolloutTelemetry
+export declare const rolloutTelemetry: (options?: VerdictTelemetryOptions) => RolloutTelemetry;
+
+### build/rollout.d.ts#ROLLOUT_FORMAT
+export declare const ROLLOUT_FORMAT = "mark1russell7.rollout/1";
+
+### build/rollout.d.ts#ROLLOUT_UNDOS
+export declare const ROLLOUT_UNDOS: readonly RolloutUndo[];
+
+### build/rollout.d.ts#RolloutEnd
+export type RolloutEnd = "done" | "refused" | "stuck";
+
+### build/rollout.d.ts#RolloutEvent
+export type RolloutEvent = {
+  readonly ev: "deploy";
+  readonly cell: string;
+  readonly version: string;
+  readonly outcome: "ok" | "failed";
+  readonly error: string | null;
+} | {
+  readonly ev: "gate";
+  readonly cell: string;
+  readonly verdict: CanaryVerdict;
+};
+
+### build/rollout.d.ts#RolloutGate
+export interface RolloutGate extends Omit<CanarySpec, "name"> {
+  readonly every: Quantity;
+  readonly timeout: Quantity;
+}
+
+### build/rollout.d.ts#RolloutOptions
+export interface RolloutOptions {
+  readonly deploy: (cell: string, version: string, signal: AbortSignal) => Promise<void>;
+  readonly trial: (cell: string, signal: AbortSignal) => Outcome | void | Promise<Outcome | void>;
+  readonly record?: ((event: RolloutEvent) => void | Promise<void>) | undefined;
+  readonly history?: readonly RolloutEvent[] | undefined;
+  readonly clock?: Clock | undefined;
+  readonly signal?: AbortSignal | undefined;
+  readonly telemetry?: RolloutTelemetry | undefined;
+  readonly onVerdict?: CanaryOptions["onVerdict"];
+}
+
+### build/rollout.d.ts#RolloutPlan
+export interface RolloutPlan {
+  readonly format: typeof ROLLOUT_FORMAT;
+  readonly name: string;
+  readonly from: string;
+  readonly to: string;
+  readonly cells: readonly string[];
+  readonly deploy: Quantity;
+  readonly gate: RolloutGate;
+  readonly undo: RolloutUndo;
+}
+
+### build/rollout.d.ts#RolloutResult
+export interface RolloutResult extends Omit<RolloutState, "next"> {
+  readonly outcome: RolloutEnd | "stopped";
+  readonly cell: string | null;
+  readonly reason: string | null;
+  readonly events: readonly RolloutEvent[];
+}
+
+### build/rollout.d.ts#RolloutState
+export interface RolloutState {
+  readonly versions: Readonly<Record<string, string | null>>;
+  readonly next: RolloutStep;
+}
+
+### build/rollout.d.ts#RolloutStep
+export type RolloutStep = {
+  readonly do: "deploy";
+  readonly cell: string;
+  readonly version: string;
+} | {
+  readonly do: "gate";
+  readonly cell: string;
+  readonly baseline: string | null;
+} | {
+  readonly do: "end";
+  readonly outcome: RolloutEnd;
+  readonly cell: string | null;
+  readonly reason: string | null;
+};
+
+### build/rollout.d.ts#RolloutTelemetry
+export interface RolloutTelemetry {
+  rollout(plan: RolloutPlan, run: () => Promise<RolloutResult>): Promise<RolloutResult>;
+  step(plan: RolloutPlan, step: Exclude<RolloutStep, {
+    readonly do: "end";
+  }>, run: () => Promise<RolloutEvent | null>): Promise<RolloutEvent | null>;
+}
+
+### build/rollout.d.ts#RolloutUndo
+export type RolloutUndo = "none" | "cell" | "all";
+
+### build/rollout.d.ts#rolloutProblems
+export declare const rolloutProblems: (plan: RolloutPlan) => string[];
+
+### build/rollout.d.ts#rolloutState
+export declare const rolloutState: (plan: RolloutPlan, events: readonly RolloutEvent[]) => RolloutState;
+
+### build/rollout.d.ts#runRollout
+export declare const runRollout: (plan: RolloutPlan, options: RolloutOptions) => Promise<RolloutResult>;
+
 ### build/routes.d.ts#OperationOf
 export type OperationOf = (request: RouteRequest) => string;
 
@@ -4726,6 +8437,201 @@ export declare const O10: Rule;
 ### build/rules.d.ts#O16
 export declare const O16: Rule;
 
+### build/runner-metrics.d.ts#POOL_BOUNDS
+export declare const POOL_BOUNDS: readonly number[];
+
+### build/runner-metrics.d.ts#PartRestart
+export interface PartRestart {
+  readonly group: string;
+  readonly part: string;
+  readonly cause: string;
+}
+
+### build/runner-metrics.d.ts#PoolJob
+export interface PoolJob {
+  readonly waited?: number | undefined;
+  readonly took: number;
+  readonly outcome: string;
+  readonly errorType?: string | undefined;
+}
+
+### build/runner-metrics.d.ts#PoolReading
+export interface PoolReading {
+  readonly waiting?: number | undefined;
+  readonly active: number;
+  readonly size?: number | undefined;
+}
+
+### build/runner-metrics.d.ts#RunnerMetrics
+export interface RunnerMetrics {
+  readonly job: (pool: string, job: PoolJob) => void;
+  readonly restart: (restart: PartRestart) => void;
+  readonly stop: () => void;
+}
+
+### build/runner-metrics.d.ts#runnerInstruments
+export declare const runnerInstruments: (meter: Meter) => RunnerMetrics;
+
+### build/schedule.d.ts#CronCalendarOptions
+export interface CronCalendarOptions {
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+}
+
+### build/schedule.d.ts#CronScheduleOptions
+export interface CronScheduleOptions extends CronCalendarOptions {
+  readonly timeout?: Extent | undefined;
+  readonly overlap?: Schedule["overlap"] | undefined;
+  readonly missed?: Schedule["missed"];
+  readonly backoff?: Schedule["backoff"] | undefined;
+  readonly hold?: boolean | undefined;
+}
+
+### build/schedule.d.ts#CronTime
+export interface CronTime {
+  readonly cron: string;
+  readonly zone?: string | undefined;
+}
+
+### build/schedule.d.ts#cronCalendar
+export declare const cronCalendar: (time: CronTime, options?: CronCalendarOptions) => Calendar;
+
+### build/schedule.d.ts#cronProblems
+export declare const cronProblems: (time: CronTime) => string[];
+
+### build/schedule.d.ts#cronSchedule
+export declare const cronSchedule: (time: CronTime, options?: CronScheduleOptions) => Schedule;
+
+### build/scope.d.ts#ChildOptions
+export interface ChildOptions<F extends object = object> {
+  readonly timeout?: number | undefined;
+  readonly bind?: readonly ScopeBinding[] | undefined;
+  readonly facts?: F | undefined;
+}
+
+### build/scope.d.ts#DEADLINE
+export declare const DEADLINE: ScopeKey<number>;
+
+### build/scope.d.ts#EntryKind
+export type EntryKind = "request" | "job" | "round";
+
+### build/scope.d.ts#EntryOptions
+export interface EntryOptions<F extends object = object> extends ChildOptions<F> {
+  readonly trace: unknown;
+  readonly identity: Principal | undefined;
+  readonly headers?: IncomingHeaders | undefined;
+}
+
+### build/scope.d.ts#Principal
+export interface Principal {
+  readonly id: string;
+  readonly via: string;
+  readonly claims?: Readonly<Record<string, unknown>> | undefined;
+}
+
+### build/scope.d.ts#RootOptions
+export interface RootOptions<F extends object = object> extends ChildOptions<F> {
+  readonly name: string;
+  readonly kind?: "process" | "service" | undefined;
+  readonly clock?: Clock | undefined;
+  readonly trace?: unknown;
+  readonly identity?: Principal | undefined;
+}
+
+### build/scope.d.ts#SCOPE_RANK
+export declare const SCOPE_RANK: Readonly<Record<ScopeKind, number>>;
+
+### build/scope.d.ts#Scope
+export interface Scope {
+  readonly kind: ScopeKind;
+  readonly name: string;
+  readonly parent: Scope | null;
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+  readonly clock: Clock;
+  readonly trace: unknown;
+  readonly identity: Principal | undefined;
+  readonly closed: boolean;
+  get<T>(key: ScopeKey<T>): T | undefined;
+  remaining(): number;
+  children(): readonly Scope[];
+  child<F extends object = Record<never, never>>(kind: ScopeKind, name: string, options?: ChildOptions<F>): Scope & Readonly<F>;
+  entry<F extends object = Record<never, never>>(kind: EntryKind, name: string, options: EntryOptions<F>): Scope & Readonly<F>;
+  defer(close: () => void | PromiseLike<void>): void;
+  use<T>(open: () => T | PromiseLike<T>, close: (value: T) => void | PromiseLike<void>): Promise<T>;
+  abort(reason?: unknown): void;
+  close(): Promise<void>;
+}
+
+### build/scope.d.ts#ScopeBinding
+export interface ScopeBinding {
+  readonly key: ScopeKey<unknown>;
+  readonly value: unknown;
+}
+
+### build/scope.d.ts#ScopeCloseError
+export declare class ScopeCloseError extends AggregateError {
+  override readonly name = "ScopeCloseError";
+}
+
+### build/scope.d.ts#ScopeError
+export declare class ScopeError extends Error {
+  override readonly name = "ScopeError";
+  readonly code: "rank" | "closed" | "fact";
+  constructor(code: "rank" | "closed" | "fact", message: string);
+}
+
+### build/scope.d.ts#ScopeKey
+export interface ScopeKey<T> {
+  readonly name: string;
+  readonly meet?: ((a: T, b: T) => T) | undefined;
+}
+
+### build/scope.d.ts#ScopeKind
+export type ScopeKind = "process" | "service" | "phase" | "request" | "job" | "round" | "call";
+
+### build/scope.d.ts#TIMEOUT_HEADER
+export declare const TIMEOUT_HEADER = "timeout-ms";
+
+### build/scope.d.ts#bind
+export declare const bind: <T>(key: ScopeKey<T>, value: T) => ScopeBinding;
+
+### build/scope.d.ts#readTimeout
+export declare const readTimeout: (headers: IncomingHeaders | undefined) => number | undefined;
+
+### build/scope.d.ts#rootScope
+export declare const rootScope: <F extends object = Record<never, never>>(options: RootOptions<F>) => Scope & Readonly<F>;
+
+### build/scope.d.ts#scopeKey
+export declare const scopeKey: <T>(name: string, meet?: (a: T, b: T) => T) => ScopeKey<T>;
+
+### build/scope.d.ts#timeoutHeaders
+export declare const timeoutHeaders: (scope: Pick<Scope, "deadline" | "remaining">) => Record<string, string>;
+
+### build/slices.d.ts#SLICE_MS
+export declare const SLICE_MS = 8;
+
+### build/slices.d.ts#SliceOptions
+export interface SliceOptions {
+  readonly sliceMs?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly turn?: (() => Promise<void>) | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+
+### build/slices.d.ts#SliceReport
+export interface SliceReport<T> {
+  readonly value: T;
+  readonly steps: number;
+  readonly slices: number;
+  readonly longestMs: number;
+}
+
+### build/slices.d.ts#Steps
+export type Steps<T> = Iterator<unknown, T, undefined>;
+
+### build/slices.d.ts#runSlices
+export declare function runSlices<T>(steps: Steps<T>, options?: SliceOptions): Promise<SliceReport<T>>;
+
 ### build/stops.d.ts#DRAIN_RULE_IDS
 export declare const DRAIN_RULE_IDS: readonly string[];
 
@@ -4750,6 +8656,16 @@ export type StopWay = "deletion" | "liveness-restart" | "crash" | "oom";
 
 ### build/stops.d.ts#lintStop
 export declare const lintStop: (svc: ServiceDescription, scenario: Scenario, rules: readonly Rule[], way: StopWay) => Finding[];
+
+### build/telemetry.d.ts#RUNTIME_METRICS
+export declare const RUNTIME_METRICS = "@opentelemetry/instrumentation-runtime-node";
+
+### build/telemetry.d.ts#TelemetryOptions
+export interface TelemetryOptions {
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly version?: string | undefined;
+  readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
+}
 
 ### build/testing.d.ts#Behavior
 export type Behavior = Outcome | "throw" | "timeout" | "hang";
@@ -4788,6 +8704,142 @@ export declare const scriptedCheck: (behavior?: Behavior) => ScriptedCheck;
 ### build/testing.d.ts#testLogger
 export declare const testLogger: () => TestLogger;
 
+### build/thread-telemetry.d.ts#THREAD_BOUNDS
+export declare const THREAD_BOUNDS: readonly number[];
+
+### build/thread-telemetry.d.ts#ThreadTelemetryOptions
+export interface ThreadTelemetryOptions {
+  readonly scope?: string | undefined;
+  readonly prefix?: string | undefined;
+}
+
+### build/thread-telemetry.d.ts#threadTelemetry
+export declare const threadTelemetry: (options?: ThreadTelemetryOptions) => ThreadTelemetry;
+
+### build/thread.d.ts#ErrorRecord
+export interface ErrorRecord {
+  readonly name: string;
+  readonly message: string;
+  readonly fields: Readonly<Record<string, unknown>>;
+}
+
+### build/thread.d.ts#JOB_LIMIT_MS
+export declare const JOB_LIMIT_MS = 6e4;
+
+### build/thread.d.ts#JobThread
+export declare class JobThread {
+  constructor(options: JobThreadOptions);
+  get up(): boolean;
+  get pending(): number;
+  start(): void;
+  tell(note: unknown): void;
+  fellBack(job: string): void;
+  call(name: string, job: unknown, signal?: AbortSignal): Promise<unknown>;
+  stop(): Promise<void>;
+}
+
+### build/thread.d.ts#JobThreadOptions
+export interface JobThreadOptions {
+  readonly name: string;
+  readonly module: URL;
+  readonly data: () => unknown;
+  readonly log: ThreadLog;
+  readonly limitMs?: number | undefined;
+  readonly restMs?: number | undefined;
+  readonly owner?: string | undefined;
+  readonly workerName?: string | undefined;
+  readonly unavailable?: ((message: string) => Error) | undefined;
+  readonly errorOf?: ((record: ErrorRecord) => Error) | undefined;
+  readonly telemetry?: Pick<ThreadTelemetry, "call" | "stopped" | "fellBack"> | undefined;
+}
+
+### build/thread.d.ts#MOST_FAILS
+export declare const MOST_FAILS = 3;
+
+### build/thread.d.ts#REST_MS
+export declare const REST_MS = 6e4;
+
+### build/thread.d.ts#ServeThreadOptions
+export interface ServeThreadOptions {
+  readonly telemetry?: Pick<ThreadTelemetry, "serve"> | undefined;
+}
+
+### build/thread.d.ts#ThreadHeaders
+export type ThreadHeaders = Readonly<Record<string, string>>;
+
+### build/thread.d.ts#ThreadJobFacts
+export interface ThreadJobFacts {
+  readonly thread: string;
+  readonly job: string;
+}
+
+### build/thread.d.ts#ThreadLog
+export type ThreadLog = (line: string, level?: ThreadLogLevel) => void;
+
+### build/thread.d.ts#ThreadLogLevel
+export type ThreadLogLevel = "info" | "warn" | "error";
+
+### build/thread.d.ts#ThreadStopReason
+export type ThreadStopReason = "time limit" | "error" | "exit";
+
+### build/thread.d.ts#ThreadTelemetry
+export interface ThreadTelemetry {
+  readonly call: <T>(facts: ThreadJobFacts, send: (headers: ThreadHeaders) => Promise<T>) => Promise<T>;
+  readonly stopped: (facts: {
+    readonly thread: string;
+    readonly reason: ThreadStopReason;
+  }) => void;
+  readonly fellBack: (facts: ThreadJobFacts) => void;
+  readonly serve: <T>(job: string, headers: ThreadHeaders, work: () => T) => T;
+}
+
+### build/thread.d.ts#ThreadUnavailableError
+export declare class ThreadUnavailableError extends Error {
+  readonly code = "unavailable";
+  readonly retryable = true;
+  constructor(message: string);
+}
+
+### build/thread.d.ts#ThreadWork
+export interface ThreadWork {
+  readonly call: (job: unknown) => unknown;
+  readonly tell?: ((note: unknown) => void) | undefined;
+  readonly stop?: (() => Promise<void> | void) | undefined;
+}
+
+### build/thread.d.ts#errorOfRecord
+export declare const errorOfRecord: (record: ErrorRecord) => Error;
+
+### build/thread.d.ts#errorRecord
+export declare const errorRecord: (error: unknown) => ErrorRecord;
+
+### build/thread.d.ts#serveThread
+export declare const serveThread: (work: ThreadWork, options?: ServeThreadOptions) => void;
+
+### build/thread.d.ts#threadLog
+export declare const threadLog: ThreadLog;
+
+### build/throttle.d.ts#Throttle
+export interface Throttle<T, Lane extends string = string> {
+  give(value: T, lane?: Lane): void;
+  stop(): void;
+  readonly waiting: number;
+}
+
+### build/throttle.d.ts#ThrottleOptions
+export interface ThrottleOptions<T, Lane extends string = string> {
+  readonly gapMs: number;
+  readonly lanes?: readonly [Lane, ...Lane[]] | undefined;
+  readonly clock?: Pick<Clock, "now" | "after"> | undefined;
+  readonly onOutcome?: ((outcome: ThrottleOutcome, value: T, lane: Lane) => void) | undefined;
+}
+
+### build/throttle.d.ts#ThrottleOutcome
+export type ThrottleOutcome = "first" | "waited" | "replaced" | "dropped";
+
+### build/throttle.d.ts#throttle
+export declare function throttle<T, Lane extends string = string>(run: (value: T, lane: Lane) => void, options: ThrottleOptions<T, Lane>): Throttle<T, Lane>;
+
 ### build/timing.d.ts#FailsBy
 export type FailsBy = "error" | "timeout" | "hang";
 
@@ -4823,13 +8875,13 @@ export declare const asDebounce: (timing: Timing, poll: Poll) => Timing;
 export declare const asWindow: (timing: Timing) => Timing;
 
 ### build/timing.d.ts#failSpan
-export declare const failSpan: (timing: Timing, poll: Poll, by?: FailsBy) => Span;
+export declare const failSpan: (timing: Timing, given: Poll | Schedule, by?: FailsBy) => Span;
 
 ### build/timing.d.ts#heartbeatDetection
 export declare const heartbeatDetection: (interval: Extent, timeout: Quantity, misses: number) => Extent;
 
 ### build/timing.d.ts#recoverSpan
-export declare const recoverSpan: (timing: Timing, poll: Poll) => Span;
+export declare const recoverSpan: (timing: Timing, given: Poll | Schedule, by?: FailsBy) => Span;
 
 ### build/units.d.ts#UnitRequest
 export interface UnitRequest<U> {
@@ -4837,6 +8889,145 @@ export interface UnitRequest<U> {
   readonly route: string | ((unit: U) => string);
   readonly detail?: ((unit: U) => unknown) | undefined;
 }
+
+### build/verdict-telemetry.d.ts#VerdictTelemetry
+export interface VerdictTelemetry {
+  readonly onDecision: (decision: RemovalDecision) => void;
+  readonly onVerdict: (verdict: CanaryVerdict) => void;
+  readonly span: (name: string, run: () => Promise<CanaryVerdict>) => Promise<CanaryVerdict>;
+}
+
+### build/verdict-telemetry.d.ts#VerdictTelemetryOptions
+export interface VerdictTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/verdict-telemetry.d.ts#verdictTelemetry
+export declare const verdictTelemetry: (options?: VerdictTelemetryOptions) => VerdictTelemetry;
+
+### build/voter.d.ts#Settled
+export type Settled = "kept" | "lost" | "open";
+
+### build/voter.d.ts#VOTER_ROLES
+export declare const VOTER_ROLES: readonly ["follower", "asking", "candidate", "leader"];
+
+### build/voter.d.ts#Voter
+export interface Voter<E> {
+  readonly process: string;
+  start(): void;
+  stop(): void;
+  receive(frame: VoterFrame<E>): void;
+  role(): VoterRole;
+  term(): number;
+  leader(): string | undefined;
+  leads(): boolean;
+  head(): number;
+  commit(): number;
+  entries(after?: number, to?: number): readonly VoterEntry<E>[];
+  propose(event: E): VoterPlace | undefined;
+  settled(place: VoterPlace, ms: number): Promise<Settled>;
+  confirm(ms: number): Promise<boolean>;
+}
+
+### build/voter.d.ts#VoterDisk
+export interface VoterDisk<E> {
+  load(): {
+    readonly term: number;
+    readonly vote: string | undefined;
+    readonly entries: readonly VoterEntry<E>[];
+  };
+  vote(term: number, vote: string | undefined): void;
+  write(after: number, entries: readonly VoterEntry<E>[]): void;
+}
+
+### build/voter.d.ts#VoterEntry
+export interface VoterEntry<E> {
+  readonly term: number;
+  readonly event: E;
+}
+
+### build/voter.d.ts#VoterFrame
+export type VoterFrame<E> = (FrameBase & {
+  readonly kind: "ask";
+  readonly pre: boolean;
+  readonly index: number;
+  readonly last: number;
+}) | (FrameBase & {
+  readonly kind: "vote";
+  readonly pre: boolean;
+  readonly granted: boolean;
+}) | (FrameBase & {
+  readonly kind: "append";
+  readonly index: number;
+  readonly last: number;
+  readonly entries: readonly VoterEntry<E>[];
+  readonly commit: number;
+  readonly round: number;
+  readonly sent: number;
+}) | (FrameBase & {
+  readonly kind: "kept";
+  readonly ok: boolean;
+  readonly index: number;
+  readonly round: number;
+  readonly sent: number;
+});
+
+### build/voter.d.ts#VoterOptions
+export interface VoterOptions<E> {
+  readonly group: string;
+  readonly process: string;
+  readonly voters: readonly string[];
+  readonly disk: VoterDisk<E>;
+  readonly send: (to: string, frame: VoterFrame<E>) => void;
+  readonly heartbeat?: number | undefined;
+  readonly patience?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly random?: (() => number) | undefined;
+  readonly onRole?: ((role: VoterRole) => void) | undefined;
+  readonly onCommit?: ((commit: number) => void) | undefined;
+  readonly record?: ((record: VoterRecord) => void) | undefined;
+  readonly onTransition?: ((transition: Transition) => void) | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/voter.d.ts#VoterPlace
+export interface VoterPlace {
+  readonly index: number;
+  readonly term: number;
+}
+
+### build/voter.d.ts#VoterRecord
+export type VoterRecord = {
+  readonly kind: "role";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly from: VoterRole;
+  readonly to: VoterRole;
+} | {
+  readonly kind: "settled";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly outcome: Settled;
+  readonly ms: number;
+} | {
+  readonly kind: "dropped";
+  readonly group: string;
+  readonly process: string;
+  readonly why: "group" | "seed" | "stranger";
+};
+
+### build/voter.d.ts#VoterRole
+export type VoterRole = (typeof VOTER_ROLES)[number];
+
+### build/voter.d.ts#memoryDisk
+export declare const memoryDisk: <E>(seed?: readonly E[]) => VoterDisk<E>;
+
+### build/voter.d.ts#openVoter
+export declare const openVoter: <E>(options: VoterOptions<E>) => Voter<E>;
 
 ### build/watchdog.d.ts#Watchdog
 export interface Watchdog {
@@ -4862,27 +9053,30 @@ export declare const watchdog: (clock: Clock, spec: WatchdogSpec, trace?: Trace)
 export declare const WS_OPERATIONS: Readonly<Record<string, Operation>>;
 
 ### build/websocket/client.d.ts#WsClient
-export interface WsClient extends Client<ClientStep, WsJoin> {
+export interface WsClient<Bytes extends Uint8Array = Buffer> extends Client<ClientStep, WsJoin> {
   readonly status: string;
-  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse>>;
+  readonly transport: Recovery;
+  request(operation: string, call: WsRequest, options?: SendOptions): Promise<Sent<WsResponse<Bytes>>>;
   ping(options?: SendOptions): Promise<Sent<void>>;
-  send(data: string | Buffer): boolean;
-  onMessage(listener: WsMessageListener): () => void;
+  send(data: string | Uint8Array): boolean;
+  onMessage(listener: WsMessageListener<Bytes>): () => void;
 }
 
 ### build/websocket/client.d.ts#WsClientOptions
-export interface WsClientOptions extends ClientOptions<WsFactory> {
+export interface WsClientOptions<Bytes extends Uint8Array = Buffer> extends ClientOptions<WsFactory<Bytes>> {
   readonly random?: (() => number) | undefined;
   readonly turn?: (() => Promise<void>) | undefined;
+  readonly diagnosis?: Diagnosis | undefined;
+  readonly resolve?: Resolve | undefined;
 }
 
 ### build/websocket/client.d.ts#WsClientSpec
-export interface WsClientSpec extends ClientSpec<WsKnobs> {
+export interface WsClientSpec<Bytes extends Uint8Array = Buffer> extends ClientSpec<WsKnobs> {
   readonly path?: string | undefined;
   readonly protocols?: readonly string[] | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly heartbeatMisses: number;
-  readonly replies?: WsReplies | undefined;
+  readonly replies?: WsReplies<Bytes> | undefined;
   readonly operations?: ClientSpec<WsKnobs>["operations"];
 }
 
@@ -4906,11 +9100,11 @@ export interface WsKnobs extends ClientKnobs, RetryKnobs {
 }
 
 ### build/websocket/client.d.ts#WsMessageListener
-export type WsMessageListener = (data: Buffer, binary: boolean) => void;
+export type WsMessageListener<Bytes extends Uint8Array = Buffer> = (data: Bytes, binary: boolean) => void;
 
 ### build/websocket/client.d.ts#WsReplies
-export interface WsReplies {
-  reply(data: Buffer, binary: boolean): WsReply | null;
+export interface WsReplies<Bytes extends Uint8Array = Buffer> {
+  reply(data: Bytes, binary: boolean): WsReply | null;
 }
 
 ### build/websocket/client.d.ts#WsReply
@@ -4922,17 +9116,17 @@ export interface WsReply {
 ### build/websocket/client.d.ts#WsRequest
 export interface WsRequest {
   readonly id: string;
-  readonly data: string | Buffer;
+  readonly data: string | Uint8Array;
 }
 
 ### build/websocket/client.d.ts#WsResponse
-export interface WsResponse {
-  readonly data: Buffer;
+export interface WsResponse<Bytes extends Uint8Array = Buffer> {
+  readonly data: Bytes;
   readonly binary: boolean;
 }
 
 ### build/websocket/client.d.ts#specProblems
-export declare const specProblems: (name: string, spec: WsClientSpec) => string[];
+export declare const specProblems: (name: string, spec: Omit<WsClientSpec, "replies">) => string[];
 
 ### build/websocket/client.d.ts#upgradeJudge
 export declare const upgradeJudge: Judge;
@@ -4941,16 +9135,16 @@ export declare const upgradeJudge: Judge;
 export declare const upgradeRequest: (spec: Pick<WsClientSpec, "host" | "port" | "path" | "protocols" | "headers">) => string;
 
 ### build/websocket/client.d.ts#wsClient
-export declare const wsClient: (name: string, spec: WsClientSpec, options?: WsClientOptions) => WsClient;
+export declare const wsClient: <Bytes extends Uint8Array = Buffer>(name: string, spec: WsClientSpec<Bytes>, options?: WsClientOptions<Bytes>) => WsClient<Bytes>;
 
 ### build/websocket/client.d.ts#wsDial
 export declare const wsDial: (spec: Pick<WsClientSpec, "path" | "protocols" | "headers">) => DialFn;
 
 ### build/websocket/client.d.ts#wsOptions
-export declare const wsOptions: (spec: WsClientSpec) => WsConnectOptions;
+export declare const wsOptions: (spec: Omit<WsClientSpec, "replies">) => WsConnectOptions;
 
 ### build/websocket/client.d.ts#wsUrl
-export declare const wsUrl: (spec: WsClientSpec) => string;
+export declare const wsUrl: (spec: Pick<WsClientSpec, "host" | "port" | "path">) => string;
 
 ### build/websocket/connection.d.ts#WsConnectOptions
 export interface WsConnectOptions {
@@ -4960,10 +9154,10 @@ export interface WsConnectOptions {
 }
 
 ### build/websocket/connection.d.ts#WsConnection
-export interface WsConnection {
-  listen(listeners: WsListeners): void;
-  send(data: string | Buffer, callback: (error?: Error) => void): void;
-  ping(data: Buffer): void;
+export interface WsConnection<Bytes extends Uint8Array = Buffer> {
+  listen(listeners: WsListeners<Bytes>): void;
+  send(data: string | Uint8Array, callback: (error?: Error) => void): void;
+  ping(data: Uint8Array): void;
   close(code: number, reason: string): void;
   terminate(): void;
   readonly socket: ClientSocket | undefined;
@@ -4978,16 +9172,17 @@ export interface WsDriverOptions {
   readonly keepAlive: boolean;
   readonly keepAliveInitialDelay?: number | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly lookup?: PathLookup | undefined;
 }
 
 ### build/websocket/connection.d.ts#WsFactory
-export type WsFactory = Factory<WsConnectOptions, WsConnection>;
+export type WsFactory<Bytes extends Uint8Array = Buffer> = Factory<WsConnectOptions, WsConnection<Bytes>>;
 
 ### build/websocket/connection.d.ts#WsListeners
-export interface WsListeners {
+export interface WsListeners<Bytes extends Uint8Array = Buffer> {
   open(): void;
-  message(data: Buffer, binary: boolean): void;
-  pong(data: Buffer): void;
+  message(data: Bytes, binary: boolean): void;
+  pong(data: Bytes): void;
   close(code: number, reason: string): void;
   error(error: Error): void;
 }
@@ -5014,8 +9209,7 @@ export declare const WS_CLIENT_STARTING_MISSES = 1;
 export declare const WS_CLIENT_STARTING_POLL: Poll;
 
 ### build/worker.d.ts#IterationContext
-export interface IterationContext<S> {
-  readonly signal: AbortSignal;
+export interface IterationContext<S> extends Scope {
   readonly intake: AbortSignal;
   readonly state: S;
   readonly lane: number;
@@ -5050,6 +9244,7 @@ export interface WorkerLoopOptions<S> {
   readonly random?: (() => number) | undefined;
   readonly request?: UnitRequest<number> | undefined;
   readonly onError?: ((error: unknown, failures: number) => void) | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/worker.d.ts#workerLoop

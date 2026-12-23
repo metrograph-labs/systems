@@ -26,7 +26,7 @@ export const MONGO_TARGET: Target = {
 };
 
 /** This text is the version of the driver that the client of each cell loads, as its lockfile pins it. */
-export const DRIVER = "mongodb 7.7.0 on Node 24.21.0";
+export const DRIVER = "mongodb 7.9.0 on Node 24.21.0";
 
 /**
  * A reference is the event that a band counts from:

@@ -236,22 +236,42 @@ const lineAfter = (events: readonly ProbeEvent[], match: LineMatch, after: numbe
 const nameOf = (line: ProbeEvent, match: LineMatch): string => String(fieldOf(line, match.name ?? "name") ?? line.ev);
 
 /**
- * This function gives the report of the kernel on a socket after an instant: an error, or the end of
- * the file (CLOSE_WAIT). With neither, a close of the socket in SYN_SENT is the end. The program gave
- * up on its connect, and the kernel reports no error and sends no FIN. A refused connect also leaves
- * SYN_SENT, but it has its error.
+ * This function gives the arrival of the FIN of the peer after an instant. On an open socket, it is
+ * the change to CLOSE_WAIT. A peer can also send an error message before its FIN, as Pgpool-II does.
+ * A client that reads the message can close first, and its socket then does not go to CLOSE_WAIT.
+ * The FIN of the peer is then the change to CLOSING, or the start of TIME_WAIT (`tw_enter`).
+ * The kernel also writes `tw_enter` for a FIN that did not come, with the state FIN_WAIT2.
+ * A close of the client with no data from the peer before it is an act of the client, not an end.
+ * The run stops the client at its end (the `done` line), and a close after that line is not an end.
  */
-const reportOf = (place: KernelPlace, after: number): { at: number; outcome: Outcome } | undefined => {
-  const report = place.records.find(
-    (record) => record.mono > after && ((record.ev === "error" && (record.err ?? 0) !== 0) || (record.ev === "state" && newState(record) === 8)),
-  );
-  if (report === undefined) {
-    const given = place.records.find((record) => record.mono > after && record.ev === "state" && oldState(record) === 2 && newState(record) === 7);
-    return given === undefined ? undefined : { at: given.mono, outcome: { kind: "closed" } };
-  }
-  return report.ev === "error"
-    ? { at: report.mono, outcome: { kind: "error", errno: ERRNO[report.err!] ?? `E${report.err}` } }
-    : { at: report.mono, outcome: { kind: "eof" } };
+const finOf = (run: Run, records: readonly KernelRecord[], after: number): number | undefined => {
+  const later = records.filter((record) => record.mono > after);
+  const closeWait = later.find((record) => record.ev === "state" && newState(record) === 8)?.mono;
+  if (closeWait !== undefined) return closeWait;
+  const stop = run.events.find((event) => event.ev === "done")?.t ?? Infinity;
+  const own = later.find((record) => record.ev === "state" && oldState(record) === 1 && newState(record) === 4)?.mono;
+  if (own === undefined || own >= stop) return undefined;
+  const told = later.some((record) => record.ev === "rx" && record.mono < own && (record.seg?.len.value ?? 0) > 0);
+  if (!told) return undefined;
+  return later.find(
+    (record) => record.mono > own && ((record.ev === "state" && newState(record) === 11) || (record.ev === "tw_enter" && record["x"] === 6)),
+  )?.mono;
+};
+
+/**
+ * This function gives the report of the kernel on a socket after an instant. It is an error or the
+ * end of the file (`finOf`), the first of the two. With neither, a close of the socket in SYN_SENT
+ * is the end. The program gave up on its connect, and the kernel reports no error and sends no FIN.
+ * A refused connect also leaves SYN_SENT, but it has its error.
+ */
+const reportOf = (run: Run, place: KernelPlace, after: number): { at: number; outcome: Outcome } | undefined => {
+  const error = place.records.find((record) => record.mono > after && record.ev === "error" && (record.err ?? 0) !== 0);
+  const fin = finOf(run, place.records, after);
+  if (error !== undefined && (fin === undefined || error.mono < fin))
+    return { at: error.mono, outcome: { kind: "error", errno: ERRNO[error.err!] ?? `E${error.err}` } };
+  if (fin !== undefined) return { at: fin, outcome: { kind: "eof" } };
+  const given = place.records.find((record) => record.mono > after && record.ev === "state" && oldState(record) === 2 && newState(record) === 7);
+  return given === undefined ? undefined : { at: given.mono, outcome: { kind: "closed" } };
 };
 
 /**
@@ -283,7 +303,7 @@ export const settled = (cell: Cell, run: Run): boolean => {
     driver.ends === undefined
       ? (() => {
           const { place } = kernelOf(run, driver.socket, run.fault?.t1 ?? after);
-          return place !== undefined && reportOf(place, after) !== undefined;
+          return place !== undefined && reportOf(run, place, after) !== undefined;
         })()
       : lineAfter(run.events, driver.ends, after) !== undefined;
   return ended && (driver.then ?? []).every((step) => lineAfter(run.events, step.ends, after) !== undefined);
@@ -446,7 +466,7 @@ export const measureDriver = (cell: Cell, run: Run): Measured => {
 
   // the band of the cell: its line, or the report of the kernel on its socket
   const line = driver.ends === undefined ? undefined : lineAfter(events, driver.ends, after);
-  const report = driver.ends === undefined && place !== undefined ? reportOf(place, after) : undefined;
+  const report = driver.ends === undefined && place !== undefined ? reportOf(run, place, after) : undefined;
   if (driver.ends === undefined && place === undefined)
     return { ...base, ...nothing, ...stepped, void: voided ?? `the prober saw nothing of the ${driver.socket} socket`, finding: findings[0] ?? null };
   const ended = line?.t ?? report?.at;

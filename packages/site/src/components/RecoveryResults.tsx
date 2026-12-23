@@ -7,7 +7,7 @@
  * A pointer over a dot, a tap or the focus shows the run. The table view gives the same runs as rows.
  */
 import type { ReactElement } from "react";
-import recovery from "../data/recovery-2026-11-04.json";
+import recovery from "../data/recovery-2026-12-23.json";
 import { count } from "../lib/format.ts";
 import { RowsFigure, timeText, type ChartRow } from "./RowsChart.tsx";
 import Verdict from "./Verdict.tsx";
@@ -69,8 +69,11 @@ export interface DrillRow {
 const ROWS: readonly (readonly [string, string])[] = [
   ["RD.control", "1 MB, restore, no later write"],
   ["RD.1", "1 MB, restore"],
+  ["RD.10.control", "10 MB, restore, no later write"],
+  ["RD.10.restore", "10 MB, restore"],
   ["RD.100.restore", "100 MB, restore"],
   ["RD.1000.restore", "1 GB, restore"],
+  ["RD.8000.restore", "8 GB, restore"],
   ["RD.100.failover", "100 MB, election"],
   ["RD.1000.failover", "1 GB, election"],
 ];

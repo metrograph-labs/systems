@@ -1,0 +1,77 @@
+import { spawn } from "node:child_process";
+import { join } from "node:path";
+import { clientOf, execIn, harnessImage, routerImage, targetImageOf, withPid } from "@mark1russell7/harness";
+import type { StartedTestContainer } from "testcontainers";
+import type { Cluster } from "./cluster.ts";
+import { command } from "./cluster.ts";
+import { localPin } from "./lab.ts";
+import { KUBECTL, ensureTool } from "./tools.ts";
+import type { Follower, TopologyRig } from "./topology.ts";
+
+/** This function starts a program and gives its streams to the caller, until its end or its stop. */
+export const follow = (
+  program: string,
+  args: readonly string[],
+  consume: (stream: NodeJS.ReadableStream) => void,
+  said: (text: string) => void,
+): Follower => {
+  const child = spawn(program, [...args], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  consume(child.stdout);
+  child.stderr.on("data", (chunk: Buffer) => said(chunk.toString().trim()));
+  return {
+    ended: new Promise((resolve) => {
+      // a program that does not start gives an error and no close
+      child.on("error", (error) => {
+        said(error.message);
+        resolve();
+      });
+      child.on("close", () => resolve());
+    }),
+    stop: () => {
+      child.kill("SIGKILL");
+    },
+  };
+};
+
+/** This function gives the rig of a topology on the last node of a kind cluster. */
+export const clusterRig = async (cluster: Cluster): Promise<TopologyRig> => {
+  const node = cluster.nodes.at(-1)!;
+  const image = await harnessImage();
+  const kubectl = await ensureTool(KUBECTL);
+  const { GenericContainer } = await import("testcontainers");
+  const opened: StartedTestContainer[] = [];
+  // only the injector shares the PID namespace of the node: the commands of its network namespaces name a PID of the node
+  const injector = await withPid(new GenericContainer(image), `container:${node}`).withPrivilegedMode().withNetworkMode("none").start();
+  opened.push(injector);
+  return {
+    node,
+    images: { client: clientOf, target: targetImageOf, harness: harnessImage, router: routerImage },
+    async load(wanted) {
+      const local = wanted.includes("@sha256:") ? await localPin(wanted) : wanted;
+      await cluster.load(local);
+      return local;
+    },
+    imageId: async (local) => (await command("docker", ["image", "inspect", "--format", "{{.Id}}", local])).trim(),
+    async versions() {
+      const { docker, kind, server } = await cluster.manifest();
+      return `${docker} with ${kind} and Kubernetes ${server}`;
+    },
+    apply: (objects) => cluster.apply(objects),
+    kubectl: (args, input) => cluster.kubectl(args, input),
+    follow: (args, consume, said) => follow(kubectl, ["--kubeconfig", cluster.kubeconfig, "--cache-dir", join(cluster.dir, "kubectl-cache"), ...args], consume, said),
+    onNode: (argv) => cluster.exec(node, argv),
+    inject: execIn(injector),
+    async prober(netns, consume) {
+      const prober = await new GenericContainer(image)
+        .withPrivilegedMode()
+        .withNetworkMode("none")
+        .withCommand(["/opt/harness/prober", ...netns.map(String)])
+        .withLogConsumer(consume)
+        .start();
+      opened.push(prober);
+    },
+    async close() {
+      for (const container of opened.splice(0).reverse()) await container.stop({ timeout: 0 }).catch(() => undefined);
+    },
+  };
+};

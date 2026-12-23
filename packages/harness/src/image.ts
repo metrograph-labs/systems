@@ -8,6 +8,8 @@ import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import type { BuildImage, Client, ClientImage, ImageSource, Shipped, ShippedImage, Subject, Target } from "./cell.ts";
+import { packagesProblems, stagedPackages, type StagedPackages } from "./closure.ts";
+import { JARS_LIST, JARS_VARIABLE, jarsOf, stageJars } from "./jars.ts";
 import { LOCK_NAMES, locksOf, npmDrift, versionsOf, type ContextFile } from "./locks.ts";
 
 /** These are the manifests of packages that `versionsOf` reads beside the lockfiles. */
@@ -60,7 +62,7 @@ const SHIPPED: Readonly<Record<Shipped, ShippedContext>> = {
   "go-http": { name: "loom-harness-go-http", dockerfile: "harness/image/go-http/Dockerfile", from: ["harness/image/go-http"] },
   // the Node HTTP clients: the http.Agent of Node 24.21.0, and undici 8.12.2
   "node-http": { name: "loom-harness-node-http", dockerfile: "harness/image/node-http/Dockerfile", from: ["harness/image/node-http"] },
-  // the MongoDB client: the driver mongodb 7.7.0 on Node 24.21.0, and its step-down script
+  // the MongoDB client: the driver mongodb 7.9.0 on Node 24.21.0, and its step-down script
   mongo: { name: "loom-harness-mongo", dockerfile: "harness/image/mongo/Dockerfile", from: ["harness/image/mongo"] },
   // the PostgreSQL client: node-postgres (pg 8.23.1 with pg-pool 3.14.0) on Node 24.21.0
   pg: { name: "loom-harness-pg", dockerfile: "harness/image/pg/Dockerfile", from: ["harness/image/pg"] },
@@ -110,6 +112,7 @@ export const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>> = {
   "http-agent": { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-agent.mjs"] },
   undici: { image: shipped("node-http"), command: ["node", "/opt/harness/node-http/client-undici.mjs"] },
   mongodb: { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/client-mongo.mjs"] },
+  "mongodb-load": { image: shipped("mongo"), command: ["node", "/opt/harness/mongo/load-mongo.mts"] },
   pg: { image: shipped("pg"), command: ["node", "/opt/harness/pg/client-pg.mjs"] },
   hikari: {
     image: shipped("hikari"),
@@ -181,6 +184,7 @@ export const imageProblems = (source: ImageSource): string[] => {
     if (build.files !== undefined && (!Array.isArray(build.files) || build.files.length === 0)) problems.push("the build names no files");
     for (const path of [build.dockerfile ?? "Dockerfile", ...(Array.isArray(build.files) ? build.files : [])])
       if (!inContext(path)) problems.push(`${String(path)} is not a path in the context`);
+    if (build.packages !== undefined) problems.push(...packagesProblems(build.packages));
     return problems;
   }
   return [`${JSON.stringify(kind)} is not a kind of image source: pinned, build or shipped`];
@@ -298,7 +302,10 @@ export interface BuildRecord {
   readonly bases: readonly string[];
   /** These are the lockfiles of its context by their path, each with the sha256 of its content (`locksOf`). */
   readonly locks: Readonly<Record<string, string>>;
-  /** These are the versions of the packages that its manifests name directly, by their names (`versionsOf`). */
+  /**
+   * These are the versions of the packages that its manifests name directly, by their names (`versionsOf`). Each package
+   * that the build takes from an install (`BuildImage.packages`) is here too.
+   */
   readonly versions: Readonly<Record<string, string>>;
 }
 
@@ -338,6 +345,25 @@ const contextOf = (source: BuildImage | ShippedImage): { name: string; dockerfil
 const labelOf = (source: ImageSource): string =>
   source.kind === "pinned" ? source.image : `the ${source.kind === "build" ? "build" : "shipped image"} ${source.name}`;
 
+/** This pattern matches a line of a `.dockerignore` that keeps `node_modules` out of the build. */
+const IGNORES_PACKAGES = /^\s*(?:\*\*\/|\/)?node_modules(?:\/|\/\*\*?)?\s*$/m;
+
+/**
+ * This function gives the packages that a build takes from an install, or undefined for a source with none. It fails
+ * when a `.dockerignore` of the context keeps them out, because the build then has no package and gives no error.
+ */
+const packagesOf = (source: BuildImage | ShippedImage, own: ReadonlyArray<{ readonly file: string; readonly at: string }>): StagedPackages | undefined => {
+  if (source.kind !== "build" || source.packages === undefined) return undefined;
+  const ignore = own.find(({ at }) => at === ".dockerignore");
+  if (ignore !== undefined && IGNORES_PACKAGES.test(readFileSync(ignore.file, "utf8")))
+    throw new Error(`${labelOf(source)}: the .dockerignore keeps node_modules out, and the build takes packages`);
+  try {
+    return stagedPackages(source.packages);
+  } catch (error) {
+    throw new Error(`${labelOf(source)}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+};
+
 const shippedPlans = new Map<Shipped, ImagePlan>();
 
 /**
@@ -349,6 +375,9 @@ const shippedPlans = new Map<Shipped, ImagePlan>();
  * A build fails before it starts on a problem of its source. It also fails on a `FROM` that no
  * digest pins, and on a manifest of packages without a lockfile. A package.json that the npm
  * lockfile in its folder does not satisfy also stops it.
+ *
+ * The packages of a build (`BuildImage.packages`) are files of its context too, under `node_modules`. The tag reads
+ * them, and the lockfile of their install pins them. A context with no lockfile of that name gets it at its root.
  */
 export const planOf = (source: string | ImageSource): ImagePlan => {
   if (typeof source === "string") return { kind: "pull", image: source };
@@ -358,15 +387,18 @@ export const planOf = (source: string | ImageSource): ImagePlan => {
   const known = source.kind === "shipped" ? shippedPlans.get(source.name) : undefined;
   if (known !== undefined) return known;
   const { name, dockerfile, parts } = contextOf(source);
-  const files = parts.flatMap((part) =>
+  const listed = parts.flatMap((part) =>
     sources(part.path).map((file) => ({ file, at: join(part.at, relative(part.path, file)).replaceAll("\\", "/") })),
   );
+  const packages = packagesOf(source, listed);
+  const own = packages === undefined || listed.some(({ at }) => at === packages.lock.name) ? listed : [...listed, { file: packages.lock.file, at: packages.lock.name }];
+  const files = [...own, ...(packages?.files ?? [])];
   const docker = files.find((each) => each.at === dockerfile);
   if (docker === undefined) throw new Error(`${labelOf(source)}: the context has no ${dockerfile}`);
   const bases = basesOf(readFileSync(docker.file, "utf8"));
   const unpinned = bases.filter((image) => !PINNED.test(image));
-  const unlocked = unlockedManifests(files.map((each) => each.at));
-  const drifted = driftedManifests(files);
+  const unlocked = unlockedManifests(own.map((each) => each.at));
+  const drifted = driftedManifests(own);
   if (unpinned.length > 0 || unlocked.length > 0 || drifted.length > 0)
     throw new Error(
       `${labelOf(source)}: ${[
@@ -378,14 +410,17 @@ export const planOf = (source: string | ImageSource): ImagePlan => {
   const hash = createHash("sha256");
   hash.update(dockerfile);
   const read: ContextFile[] = [];
+  const ownPaths = new Set(own.map((each) => each.at));
   for (const { file, at } of files) {
     const content = readFileSync(file);
     hash.update(at);
     hash.update(content);
+    // a manifest or a lockfile that a package has in its own folder pins nothing of the image
+    if (!ownPaths.has(at)) continue;
     if (LOCK_NAMES.has(posix.basename(at)) || READ_FOR_VERSIONS.has(posix.basename(at))) read.push({ at, content });
   }
   const tag = `${name}:${hash.digest("hex").slice(0, 12)}`;
-  const record: BuildRecord = { tag, bases, locks: locksOf(read), versions: versionsOf(read) };
+  const record: BuildRecord = { tag, bases, locks: locksOf(read), versions: { ...versionsOf(read), ...packages?.versions } };
   const plan: ImagePlan = { kind: "build", tag, dockerfile, files, record };
   if (source.kind === "shipped") shippedPlans.set(source.name, plan);
   return plan;
@@ -393,25 +428,39 @@ export const planOf = (source: string | ImageSource): ImagePlan => {
 
 /** These counts are how many lines of the output of a failed build its error holds: its error lines, then its last lines. */
 const BUILD_ERRORS = 10;
+const BUILD_PANICS = 4;
 const BUILD_TAIL = 15;
+const ERROR_LINE = /\berror\b/i;
+/** A failed Rust test writes "thread '<test>' panicked at <file>:<line>:<column>:", and its message on the next line. */
+const PANIC_LINE = /\bpanicked at\b/;
 
 /**
- * This function gives the lines of the output of a failed build that its error holds. They are each
- * line that names an error, for example the diagnostic of a compiler, then the last lines.
+ * This function gives the lines of the output of a failed build that its error holds. It keeps each
+ * line that names an error, for example a compiler diagnostic, and each panic of a test with its
+ * message. Then it keeps the last lines. The tail of BuildKit holds the summary of a failed test, not its panic (SYS-146).
  */
 export const buildFailure = (output: string): string => {
   const lines = output.trim().split(/\r?\n/);
   const tail = lines.slice(-BUILD_TAIL);
-  const errors = lines.slice(0, -BUILD_TAIL).filter((line) => /\berror\b/i.test(line)).slice(0, BUILD_ERRORS);
-  return [...errors, ...(errors.length > 0 ? ["..."] : []), ...tail].join("\n");
+  const head = lines.slice(0, -BUILD_TAIL);
+  const indexesOf = (pattern: RegExp, limit: number): number[] =>
+    head.flatMap((line, index) => (pattern.test(line) ? [index] : [])).slice(0, limit);
+  const picked = new Set([...indexesOf(ERROR_LINE, BUILD_ERRORS), ...indexesOf(PANIC_LINE, BUILD_PANICS).flatMap((index) => [index, index + 1])]);
+  const kept = [...picked]
+    .filter((index) => index < head.length)
+    .sort((left, right) => left - right)
+    .map((index) => head[index]!);
+  return [...kept, ...(kept.length > 0 ? ["..."] : []), ...tail].join("\n");
 };
 
 /**
- * This function builds a staged context with the CLI of Docker, thus with BuildKit where the CLI has
- * it. Testcontainers reads nothing of the output of a build, and it fails with "Failed to build
- * image" only. The error of a failed build here holds its error lines and the end of its output.
+ * This function builds a folder with the CLI of Docker, thus with BuildKit where the CLI has it. A failed build
+ * rejects, and its error holds the tag, the error lines and the end of the output. The build of testcontainers
+ * (`GenericContainer.fromDockerfile`, 12.2.3) reads no error of a build. An old image with the same tag can then
+ * stand in for the new one. A test with a context of its own uses this function too. A subject of a lab uses
+ * `imageOf`, which also holds the pins.
  */
-const dockerBuild = (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>): Promise<void> =>
+export const dockerBuild = (context: string, plan: { readonly tag: string; readonly dockerfile: string }): Promise<void> =>
   new Promise((resolve, reject) => {
     const args = ["build", "--progress=plain", "--tag", plan.tag, "--file", join(context, plan.dockerfile), context];
     execFile("docker", args, { maxBuffer: 64 * 1024 * 1024 }, (error, _stdout, stderr) => {
@@ -437,11 +486,15 @@ export const BUILD_WAITS: readonly number[] = [5_000, 20_000];
  * copies the files into. Docker keeps its layers between runs. A build that fails tries again after
  * each wait (`waits`), and it writes each failure to stderr. A build that fails each try leaves the
  * cache. Thus a later cell builds again after a fault of Docker or of the network.
+ *
+ * A folder of jars (`HARNESS_JARS`) gives the build each jar that its list of SHA-256 pins. The build gets only the other
+ * jars from the network.
  */
 export const buildOnce = (
   plan: Extract<ImagePlan, { readonly kind: "build" }>,
   builder: (context: string, plan: Extract<ImagePlan, { readonly kind: "build" }>) => Promise<void> = dockerBuild,
   waits: readonly number[] = BUILD_WAITS,
+  jars: string | undefined = process.env[JARS_VARIABLE],
 ): Promise<string> => {
   let tag = built.get(plan.tag);
   if (tag === undefined) {
@@ -451,6 +504,12 @@ export const buildOnce = (
         for (const { file, at } of plan.files) {
           mkdirSync(dirname(join(context, at)), { recursive: true });
           copyFileSync(file, join(context, at));
+        }
+        if (jars !== undefined && jars !== "") {
+          const lists = plan.files.filter(({ at }) => posix.basename(at) === JARS_LIST).map(({ file, at }) => ({ at, content: readFileSync(file) }));
+          const { cached, missing } = stageJars(context, jarsOf(lists), jars);
+          if (missing.length > 0)
+            process.stderr.write(`the build of ${plan.tag} takes ${cached.length} jars from ${JARS_VARIABLE} and gets the others from the network: ${missing.join(", ")}\n`);
         }
         for (let attempt = 0; ; attempt += 1) {
           try {

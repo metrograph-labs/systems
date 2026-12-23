@@ -1,14 +1,18 @@
 import type { ClientSocket, Factory } from "../client/core.ts";
+import type { DialPath, PathLookup } from "../client/path.ts";
 
 /** An HTTP socket is the socket of a client in the core: the join of the prober and the bounded close read it. */
 export type HttpSocket = ClientSocket;
 
-/** An HTTP response is a whole response: its status, its headers, and its whole body. */
-export interface HttpResponse {
+/**
+ * An HTTP response is a whole response: its status, its headers, and its whole body. The body of the agent of Node
+ * is a `Buffer`. The agent of a browser gives a `Uint8Array`.
+ */
+export interface HttpResponse<Bytes extends Uint8Array = Buffer> {
   readonly status: number;
   /** These are the headers of the response, by their names in lower case, as Node gives them. */
   readonly headers: Readonly<Record<string, string | readonly string[] | undefined>>;
-  readonly body: Buffer;
+  readonly body: Bytes;
 }
 
 /** An agent request is one request that the wrapper gives the agent. */
@@ -19,6 +23,11 @@ export interface AgentRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;
+  /**
+   * This path is the path of the request after a `change-path`. The agent does not give the request a free socket of
+   * another path. Without it, the agent dials as Node does.
+   */
+  readonly dial?: DialPath | undefined;
 }
 
 /**
@@ -30,12 +39,17 @@ export interface AgentEvents {
   socket(socket: HttpSocket, reused: boolean): void;
   /** The new socket of the request connected. The request then leaves the client. */
   connect(): void;
+  /**
+   * The request left the client, and the platform tells no socket and no connect, for example `fetch` in a browser.
+   * An agent gives this event in place of `socket` and `connect`. The state of the client then follows the outcome of the request.
+   */
+  left(): void;
 }
 
 /** An agent exchange is one request in the agent: the promise of its whole response, and the abort that destroys its socket. */
-export interface AgentExchange {
+export interface AgentExchange<Bytes extends Uint8Array = Buffer> {
   /** This promise resolves with the whole response, or rejects with the error of the request, the socket or the body. */
-  readonly response: Promise<HttpResponse>;
+  readonly response: Promise<HttpResponse<Bytes>>;
   /** This method destroys the request and its socket. A request that waits for a socket leaves the queue of the agent. */
   abort(error: Error): void;
 }
@@ -44,9 +58,9 @@ export interface AgentExchange {
  * An agent is the part of an `http.Agent` of Node that the wrapper uses, with `http.request` on it.
  * A fake for tests has each part too. Thus the wrapper does not load node:http until it connects.
  */
-export interface HttpAgent {
+export interface HttpAgent<Bytes extends Uint8Array = Buffer> {
   /** This method sends one request on the agent. */
-  request(request: AgentRequest, events: AgentEvents): AgentExchange;
+  request(request: AgentRequest, events: AgentEvents): AgentExchange<Bytes>;
   /** This method gives each socket of the agent that is open: the busy ones and the free ones. */
   sockets(): readonly HttpSocket[];
   /** This method destroys each socket of the agent. A request on a socket then fails. */
@@ -77,7 +91,7 @@ export interface HttpAgentOptions {
 }
 
 /** An agent factory makes the agent of the client from its options. */
-export type AgentFactory = Factory<HttpAgentOptions, HttpAgent>;
+export type AgentFactory<Bytes extends Uint8Array = Buffer> = Factory<HttpAgentOptions, HttpAgent<Bytes>>;
 
 /** These are the parts of `node:http` that the factory uses. The specifier is a value, thus the entry loads node:http only at the connect. */
 interface NodeHttp {
@@ -88,6 +102,8 @@ interface NodeHttp {
 interface NodeAgent {
   readonly sockets: Readonly<Record<string, readonly HttpSocket[] | undefined>>;
   readonly freeSockets: Readonly<Record<string, readonly HttpSocket[] | undefined>>;
+  /** This method gives the name of the pool of a request. The agent gives a free socket only to a request with the same name. */
+  getName(options?: { readonly dialPath?: number | undefined }): string;
   destroy(): void;
 }
 
@@ -114,6 +130,9 @@ interface NodeRequest {
   destroy(error?: Error): void;
 }
 
+/** This function gives the options of `http.request` for a path. A request with no path has none of them. */
+const dialOptions = (dial: DialPath | undefined): { readonly lookup?: PathLookup; readonly dialPath?: number } => (dial === undefined ? {} : { lookup: dial.lookup, dialPath: dial.id });
+
 /**
  * This factory makes an `http.Agent` of Node. It loads node:http only when a client connects.
  * Each request goes through `http.request` with the agent. The response settles at the end of its body.
@@ -122,11 +141,17 @@ interface NodeRequest {
 export const nodeAgent: AgentFactory = async (options) => {
   const specifier = "node:http";
   const http = (await import(specifier)) as NodeHttp;
-  const agent = new http.Agent(options);
+  // the sockets of each path are one pool: after a change of the path, no request gets a free socket of the old path
+  class PathAgent extends http.Agent {
+    override getName(given?: { readonly dialPath?: number | undefined }): string {
+      return given?.dialPath === undefined ? super.getName(given) : `${super.getName(given)}:path-${given.dialPath}`;
+    }
+  }
+  const agent = new PathAgent(options);
   const all = (lists: Readonly<Record<string, readonly HttpSocket[] | undefined>>): HttpSocket[] => Object.values(lists).flatMap((list) => list ?? []);
   return {
     request(request, events) {
-      const req = http.request({ host: request.host, port: request.port, method: request.method, path: request.path, headers: request.headers, agent });
+      const req = http.request({ host: request.host, port: request.port, method: request.method, path: request.path, headers: request.headers, agent, ...dialOptions(request.dial) });
       const response = new Promise<HttpResponse>((resolve, reject) => {
         req.on("socket", (socket) => {
           events.socket(socket, req.reusedSocket);
