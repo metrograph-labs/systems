@@ -8,6 +8,7 @@ import type { Subjects } from "./all.ts";
 import { selectedOf, selectionOf, sourceOf, withRuns } from "./all.ts";
 import { codeHere } from "./commit.ts";
 import { environmentOf } from "./environments.ts";
+import { redDrill } from "./held.ts";
 import type { BenchTime, PairCell, PairSlot } from "./limiter.ts";
 import { benchTimes, LIMITER_SPECS, limiterBench, pairedLines, pairOf } from "./limiter.ts";
 
@@ -19,6 +20,8 @@ import { benchTimes, LIMITER_SPECS, limiterBench, pairedLines, pairOf } from "./
  * writes its raw record (the cell, the manifests and every run with its kernel records) to
  * CELLS_OUT, in the format that the private repository lands. It also writes one line of its verdict to
  * summary.ndjson there. A cell that fails is a finding to examine, not a failure of the runner.
+ * A selection of recovery drills only is the exception: a drill that does not hold fails the runner
+ * (`redDrill`), after its record and its summary line are on the disk.
  *
  * CELLS_FILE names a JSON file of cells that another repository compiles. Its cells then operate
  * in place of the catalogs, with the same selection and the same records. CELLS_SUBJECT is a
@@ -89,6 +92,9 @@ const pairTimes = (slot: PairSlot, times: readonly BenchTime[]): void => {
   const lines = pairedLines(first, { slot, times });
   appendFileSync(`${OUT}/paired.ndjson`, lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
 };
+
+/** These are the cells of each shard of the run. One shard can hold drills only while the run has other cells. */
+const everyShard = selectedOf(source, ONLY, 0, 1);
 const selected = withRuns(selectedOf(source, ONLY, shard, of), process.env["CELLS_RUNS"]);
 
 /** This environment is the runner image, when stage 0 calibrated it. A cell without its own δ_abs gets the image's. */
@@ -182,6 +188,8 @@ describe.skipIf(!RUN)("the catalogs, on the harness", () => {
       expect(result.runs.length).toBeGreaterThan(0);
       // a record that does not pin its programs is not a record: the run exits with 1 (SYS-101)
       if (!DEBUG) expect(pins, `${cell.name}: the record does not pin its programs`).toEqual([]);
+      // a run of the drills alone claims that they hold: a drill that does not hold fails the run
+      expect(redDrill(everyShard, cell.name, verdict), "a recovery drill did not hold").toBeNull();
     });
   }
 });
