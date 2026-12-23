@@ -598,6 +598,7 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
   - **The timeline.** A log line of a member marks each stage. The first stages are a member that marks the old primary DOWN, the start of an election and its win. The last stages are the end of the catch-up, the first write of the new primary, and the step-down of the old primary.
   - The lines of the client mark the discovery of the new primary, the write-off of the old one, and the first accepted write.
   - A stage that the prediction names as quiet (`GroupPrediction.quiet`) is a finding when a run shows it. An election that another member wins is a failover.
+  - **The primary of a restored set.** A restore of each disk starts a new set, and any member can win its first election (term 1). For such a drill, the expected primary is the member that won the last election before the write. A write to a different member is a finding.
 - **A cluster of etcd** (`measureEtcd`, `history.ts`). The outcome is the verdict of the checker on the history of the run. The run also counts each operation by its result, and the operations of the cut member in the hold by their kind.
   - A run is void with no `ready` or no `done` line of the client, thus the history can miss an operation. It is void with no operation of the cut member in the hold. It is also void with no verdict, or when the check reaches its timeout on a key.
   - A verdict other than the one of the prediction (`Prediction.history`) is a finding, with each key that has no linearization.

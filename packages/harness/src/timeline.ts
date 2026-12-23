@@ -148,8 +148,8 @@ const termOf = (line: SentinelEvent): unknown => (line["attr"] as Record<string,
 const hasMark = (line: SentinelEvent, mark: MemberMark): boolean => mark.ids.includes(Number(line["id"])) || mark.message.test(String(line["msg"] ?? ""));
 
 /**
- * This function gives the primary of a restored set at an instant: the member that won the last election
- * after the fault (`from`) and not after the instant (`until`). A restore of each disk starts a new set,
+ * This function gives the primary of a restored set at an instant (`until`). It is the member that won
+ * the last election between the fault (`from`) and that instant. A restore of each disk starts a new set,
  * and any member can win its first election. Thus the old primary is not always the primary of the new set.
  * The function gives null when the first election after the fault is not the first election of a new set.
  */

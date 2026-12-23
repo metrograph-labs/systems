@@ -11,7 +11,7 @@ A restore that nobody tested is not a backup. A drill stops a store during write
 
 The result: the four rungs of the ladder hold, and each rung is locked. The ladder says what a store of 1, 10, 100 and 1,000 tenants can lose, and how long it can stay down.
 
-Of the 9 drills, 8 hold in 4 of 4 counted runs. The restore of 100 MB holds in 3 of 4. In the other run, the client wrote to a different member after the restore, and [the law of that drill](#the-drill-that-does-not-hold) does not permit it. That run is within each budget of its rung.
+Of the 9 drills, 8 hold in 4 of 4 counted runs. The restore of 100 MB holds in 3 of 4. In the other run, a different member became the primary after the restore, and [the measure of that run](#the-drill-that-does-not-hold) did not permit it. That run is within each budget of its rung.
 
 <RecoveryRungs client:visible />
 
@@ -34,7 +34,7 @@ A drill does not do these things:
 
 ## The law of the loss
 
-Each restore loses real writes: 1,161 to 1,163 at the rungs of 1 and 10 tenants, and 177 to 191 in the restores of 100 MB, 1 GB and 8 GB. In each run the count of lost writes is equal to the count of writes after the last backup. No restore left a hole below a kept write. The hash of the data before the fault is equal to the hash after the restore.
+Each restore loses real writes. The rungs of 1 and 10 tenants lost 1,161 to 1,163. The restores of 100 MB, 1 GB and 8 GB lost 177 to 191. In each run the count of lost writes is equal to the count of writes after the last backup. No restore left a hole below a kept write. The hash of the data before the fault is equal to the hash after the restore.
 
 The drills with a copy of each write left lost nothing. An election lost no accepted write at 100 MB and at 1 GB. A restore with no write after the dump lost no write.
 
@@ -42,11 +42,15 @@ The excess of a run is the age of the newest kept write at the fault, past the i
 
 ## The drill that does not hold
 
-The law of a restore says that the client writes to the old primary again. In run 1 of the restore of 100 MB, the old primary was `m2`, and the client wrote to `m1`.
+The measure of this record says that the client writes to the old primary again. In run 1 of the restore of 100 MB, the old primary was `m2`, and the client wrote to `m1`.
 
 The cause is the first election of the new set. After the loss of each disk, the set starts again at term 0. The other two members copy the data, and then each member can win. In that run, `m1` won the election of term 1. In the other three runs, the old primary won.
 
-The run lost 191 writes, each one after the last backup. The data of the tenants did not change, and the time was 15.85 s. Thus the rung is within its budgets, and the drill keeps its verdict of a failure.
+The run lost 191 writes, each one after the last backup. The data of the tenants did not change, and the time was 15.85 s. Thus the rung is within its budgets.
+
+The client was correct. The log of `m1` shows its election at 15.22 s after the fault, and no other member won an election in that run. The client saw `m1` as the primary at 15.84 s. Its first write went to `m1` at 15.86 s, and each later write went there too.
+
+The measure was wrong. After this run, the harness takes the expected primary of a restored set from its elections. A write to a member that did not win is still a finding. With the new rule, the raw records of this run hold in 4 of 4 runs of each drill. This page keeps the verdict that the run itself gave.
 
 ## The time
 
@@ -64,7 +68,7 @@ An election takes 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79 s at 1 GB. 
 
 ## The lock
 
-A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
+A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A run that selects only the drills also fails when one drill does not hold. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
 
 The export of the records comes from this command:
 
