@@ -65,6 +65,7 @@ export interface UnitSystem {
    * This function resolves a unit from its spelling. The spelling has symbols or their aliases,
    * factors joined by `·` or `*`, and one `/` at most. All that follows the slash divides: "kcal/h·kg"
    * is per hour per kilogram. A factor can have a power (`m^2`) and say what it counts (`{rep}`).
+   * The exponents of a unit add to 99 at most, each without its sign. A larger sum is a `UnitError`.
    */
   readonly parseUnit: (spelling: string) => Unit;
   /** This function gives the unit of a spelling, or undefined when the spelling names no unit. */
@@ -103,6 +104,13 @@ export const sameVector = (a: Vector, b: Vector): boolean =>
   BASES.every((base) => (a[base] ?? 0) === (b[base] ?? 0));
 
 const isEmpty = (vector: Vector): boolean => BASES.every((base) => (vector[base] ?? 0) === 0);
+
+/**
+ * This number is the largest sum of the exponents of a unit, each without its sign. A unit of a quantity has a sum
+ * below 10. The exact factor of a unit has more digits for each step of an exponent. Without a limit, a short text,
+ * for example `km^1000000000`, stops the process for seconds.
+ */
+const MAX_EXPONENTS = 99;
 
 const ANNOTATION = /^[A-Za-z0-9%][A-Za-z0-9 _.%-]*$/;
 
@@ -277,6 +285,11 @@ export const unitSystem = (
       ...(denominator === undefined ? [] : side(denominator, -1, spelling)),
     ];
     if (components.length === 0) throw new UnitError(`unit ${spelling}: nothing to measure in`);
+    // before the exact factor, because the work for the factor grows with the exponents
+    const exponents = components.reduce((sum, component) => sum + Math.abs(component.exponent), 0);
+    if (exponents > MAX_EXPONENTS) {
+      throw new UnitError(`unit ${spelling}: its exponents add to ${exponents}, and the limit is ${MAX_EXPONENTS}`);
+    }
 
     const vector: Partial<Record<Base, number>> = {};
     const counts: Record<string, number> = {};
