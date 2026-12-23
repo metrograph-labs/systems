@@ -863,6 +863,13 @@ SliceReport: build/slices.d.ts#SliceReport
 Steps: build/slices.d.ts#Steps
 runSlices: build/slices.d.ts#runSlices
 
+## ./throttle (build/throttle.d.ts): names
+
+Throttle: build/throttle.d.ts#Throttle
+ThrottleOptions: build/throttle.d.ts#ThrottleOptions
+ThrottleOutcome: build/throttle.d.ts#ThrottleOutcome
+throttle: build/throttle.d.ts#throttle
+
 ## ./heartbeat (build/heartbeat.d.ts): names
 
 Heartbeat: build/heartbeat.d.ts#Heartbeat
@@ -8375,6 +8382,27 @@ export declare const scriptedCheck: (behavior?: Behavior) => ScriptedCheck;
 
 ### build/testing.d.ts#testLogger
 export declare const testLogger: () => TestLogger;
+
+### build/throttle.d.ts#Throttle
+export interface Throttle<T, Lane extends string = string> {
+  give(value: T, lane?: Lane): void;
+  stop(): void;
+  readonly waiting: number;
+}
+
+### build/throttle.d.ts#ThrottleOptions
+export interface ThrottleOptions<T, Lane extends string = string> {
+  readonly gapMs: number;
+  readonly lanes?: readonly [Lane, ...Lane[]] | undefined;
+  readonly clock?: Pick<Clock, "now" | "after"> | undefined;
+  readonly onOutcome?: ((outcome: ThrottleOutcome, value: T, lane: Lane) => void) | undefined;
+}
+
+### build/throttle.d.ts#ThrottleOutcome
+export type ThrottleOutcome = "first" | "waited" | "replaced" | "dropped";
+
+### build/throttle.d.ts#throttle
+export declare function throttle<T, Lane extends string = string>(run: (value: T, lane: Lane) => void, options: ThrottleOptions<T, Lane>): Throttle<T, Lane>;
 
 ### build/timing.d.ts#FailsBy
 export type FailsBy = "error" | "timeout" | "hang";

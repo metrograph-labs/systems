@@ -43,6 +43,7 @@
     "./clock": "./src/clock.ts",
     "./channel": "./src/channel.ts",
     "./slices": "./src/slices.ts",
+    "./throttle": "./src/throttle.ts",
     "./heartbeat": "./src/heartbeat.ts",
     "./backoff": "./src/backoff.ts",
     "./http": "./src/http.ts",
@@ -224,6 +225,10 @@
       "./slices": {
         "types": "./build/slices.d.ts",
         "default": "./build/slices.js"
+      },
+      "./throttle": {
+        "types": "./build/throttle.d.ts",
+        "default": "./build/throttle.js"
       },
       "./heartbeat": {
         "types": "./build/heartbeat.d.ts",
