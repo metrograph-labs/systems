@@ -1,4 +1,4 @@
-# The harness's MongoDB client: the driver mongodb 7.7.0 on Node 24.21.0. It runs as a container
+# The harness's MongoDB client: the driver mongodb 7.9.0 on Node 24.21.0. It runs as a container
 # in the client's network namespace, as the harness's own TCP client does, and prints the same JSON
 # lines, with the driver's own events beside them. The same image sends a planned step-down.
 # lab.ts stages the build context: this folder, under harness/image/mongo. The lockfile is

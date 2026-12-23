@@ -15,7 +15,7 @@ import { assuming } from "./rtt.ts";
  * This module is the Socket.IO catalog (SYS-87): the client and the server of Socket.IO 4.8.4 on
  * a direct pair (E1), with the WebSocket transport only. The subject is the image of the folder
  * `targets/socketio`: one lockfile pins socket.io 4.8.4, socket.io-client 4.8.4, engine.io-client
- * 6.6.7 and ws 8.21.3. The client is its `client` program, and the target starts its `server`
+ * 6.6.7 and ws 8.23.0. The client is its `client` program, and the target starts its `server`
  * program from the same image.
  *
  * The predictions compose the documents `SOCKETIO_CLIENT` and `SOCKETIO_SERVER` of

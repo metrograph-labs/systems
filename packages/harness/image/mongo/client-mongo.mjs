@@ -1,7 +1,7 @@
 // client-mongo HOST PORT --mode idle|inflight|stream [--hosts H:P,H:P] [--set NAME] [--op write|read-long]
 //              [--interval-ms N] [--max-s N] [--go PATH] [--w majority|1] [--before] [--from N] [--options JSON]
 //
-// The client of a MongoDB cell: the driver mongodb 7.7.0 on Node 24.21.0, against a replica set.
+// The client of a MongoDB cell: the driver mongodb 7.9.0 on Node 24.21.0, against a replica set.
 // Each event is a JSON line with `ev` and `t`, the time on CLOCK_MONOTONIC in nanoseconds
 // (process.hrtime, which libuv reads from it). The prober stamps the records of the kernel on the
 // same clock, and the injector stamps each fault on it.

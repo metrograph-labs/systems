@@ -11,7 +11,7 @@
         "@mark1russell7/service": "0.6.5",
         "@procedures/client": "0.49.1",
         "@procedures/peer": "0.49.1",
-        "mongodb": "7.8.0",
+        "mongodb": "7.9.0",
         "zod": "4.6.7"
       }
     },
@@ -233,9 +233,9 @@
       "license": "MIT"
     },
     "node_modules/mongodb": {
-      "version": "7.8.0",
-      "resolved": "https://registry.npmjs.org/mongodb/-/mongodb-7.8.0.tgz",
-      "integrity": "sha512-p2NKagbQ41+daACG/ZSvhTzeAo+DoEyWE9Cmpf/SyP3pTC43+X0mwKE/44PpKtCxp5wOxnXz+t2pXEZRSkt9Yg==",
+      "version": "7.9.0",
+      "resolved": "https://registry.npmjs.org/mongodb/-/mongodb-7.9.0.tgz",
+      "integrity": "sha512-HfpNb8qmfmNxno+Ml5JgHn/nyshK+8xF4ESLCXedRKuGLGRyAvkjcpjk19T2Q+rqC6/FlnZKll4if21R6xs/Tg==",
       "license": "Apache-2.0",
       "dependencies": {
         "@mongodb-js/saslprep": "^1.5.0",
@@ -350,9 +350,9 @@
       }
     },
     "node_modules/ws": {
-      "version": "8.22.1",
-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.22.1.tgz",
-      "integrity": "sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==",
+      "version": "8.23.4",
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz",
+      "integrity": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==",
       "license": "MIT",
       "engines": {
         "node": ">=10.0.0"

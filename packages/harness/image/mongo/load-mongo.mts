@@ -1,7 +1,7 @@
 // load-mongo HOST PORT --mode schedule --schedule PATH --set NAME --attempts N --attempt-timeout-ms N
 //            --capacity N --documents N [--max-s N] [--go PATH]
 //
-// The open-loop client of a MongoDB cell: the driver mongodb 7.7.0 on Node 24.21.0. It sends each
+// The open-loop client of a MongoDB cell: the driver mongodb 7.9.0 on Node 24.21.0. It sends each
 // request at its time in the schedule. A request does up to --attempts tries, and each try has
 // --attempt-timeout-ms. The driver itself does no retry, thus each try is a line of this program.
 //
@@ -116,7 +116,9 @@ try {
   const tried = { ok: 0, failed: {} as Record<string, number> };
   const attempt = async (): Promise<boolean> => {
     try {
-      await scan(found.size, { timeoutMS: timeout });
+      // the option timeoutMS has no effect since the driver 7.8.0. maxTimeMS stops the scan of the server at the
+      // same limit. The signal ends the try here when the reply is late, and the driver then closes the connection
+      await scan(found.size, { maxTimeMS: timeout, signal: AbortSignal.timeout(timeout) });
       tried.ok += 1;
       return true;
     } catch (error) {
