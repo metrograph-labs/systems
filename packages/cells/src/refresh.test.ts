@@ -150,7 +150,7 @@ describe("the workflow Cells", () => {
     expect(workflow.split(`github.event.schedule == '${onMinute("0 9 * * 0")}'`).length - 1).toBe(2);
     expect(workflow).toContain("if: ${{ needs.plan.outputs.selection == 'night' }}");
     expect(workflow).toContain('--cells night --shard "$SHARD/$SHARDS"');
-    expect(workflow).toContain("|| ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1') }}");
+    expect(workflow).toContain("|| ((inputs.only == '^RD[.]' || inputs.selection == 'drills') && inputs.shards == '1')) }}");
   });
 
   it("names the runs of the measured seconds", () => {
