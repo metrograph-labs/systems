@@ -200,9 +200,9 @@ const term = (fault: string, layer: string): RigTerm => ({ fault, layer });
 
 /**
  * These are the rig terms of each fault name of the labs: the faults of the harness and the kinds of the triggers of
- * `@mark1russell7/kind`. The two vocabularies share the names that they share. An empty list is a fault that the rig
- * map has no word for at this time. Examples are a stop with its grace, a planned failover, a drain and an ICMP
- * unreachable. The terms of `netem` and `toxic` come from the settings of the cell (`rigTermsOf`).
+ * `@mark1russell7/kind`. The two vocabularies share the names that they share. The terms of `netem`
+ * and `toxic` come from the settings of the cell (`rigTermsOf`), so their lists here are empty. `none` injects nothing.
+ * Each other fault has one term or more. The meaning of each word is in `docs/RIGS.md` of rigor.
  */
 export const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
   // The faults of the harness.
@@ -211,7 +211,7 @@ export const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
   rst: [term("reset", "L4")],
   stall: [term("stall", "L3")],
   fin: [term("kill", "process")],
-  unreachable: [],
+  unreachable: [term("unreachable", "L3")],
   simplex: [term("blackhole", "L3")],
   "mtu-blackhole": [term("mtu", "L3")],
   netem: [],
@@ -221,29 +221,30 @@ export const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
   toxic: [],
   "server-close": [term("cut", "L7")],
   partition: [term("partition", "L3")],
-  "planned-failover": [],
+  "planned-failover": [term("failover", "process")],
   "app-stall": [term("stall", "L7")],
-  "step-down": [],
-  drain: [],
-  "hop-event": [],
+  "step-down": [term("step-down", "process")],
+  drain: [term("drain", "process")],
+  "hop-event": [term("proxy-event", "L7")],
   silence: [term("blackhole", "L3")],
   // A calibration cell injects nothing.
   none: [],
   // The kinds of the triggers of kind that the harness does not name.
-  "pod-deletion": [],
-  "rolling-update": [],
-  "node-drain": [],
-  "scale-in": [],
+  // The deletion of a pod, a new version and a scale-in stop a pod with its grace.
+  "pod-deletion": [term("stop", "process")],
+  "rolling-update": [term("stop", "process")],
+  "node-drain": [term("drain", "process"), term("stop", "process")],
+  "scale-in": [term("stop", "process")],
   crash: [term("kill", "process")],
   "liveness-restart": [term("kill", "process")],
   "peer-gone-without-close": [term("blackhole", "L3")],
-  rollout: [],
+  rollout: [term("stop", "process")],
   "cpu-throttle": [term("cpu", "process")],
-  "authorization-policy": [],
-  idle: [],
-  "ztunnel-restart": [],
+  "authorization-policy": [term("deny", "L4")],
+  idle: [term("call-gap", "L7")],
+  "ztunnel-restart": [term("stop", "process")],
   "certificate-expiry": [term("cert-bad", "TLS")],
-  "cannot-serve": [],
+  "cannot-serve": [term("error-reply", "L7")],
   "zone-loss": [term("node-loss", "process")],
   latency: [term("delay", "L3")],
   "dns-blackhole": [term("dns", "L7")],
