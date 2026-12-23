@@ -7,7 +7,8 @@ name: Shadow
 
 on:
   workflow_dispatch:
-  # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
+  # Each pull request starts this workflow. Thus the summary check of the gate is always present
+  # on a pull request that is ready. The job changes skips the
   # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths"). The build of
   # Shadow is long, thus the work waits for the end of the draft.
   pull_request:
@@ -23,6 +24,7 @@ concurrency:
 
 jobs:
   changes:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -77,9 +79,11 @@ jobs:
           name: shadow
           path: ${{ runner.temp }}/shadow
 
+  # The required check. On a draft it has another name and does not run, so a draft has no "Shadow OK" that a merge can
+  # take for a pass of the gate. The event ready_for_review starts the gate and this check.
   shadow-ok:
-    name: Shadow OK
-    if: ${{ !cancelled() }}
+    name: ${{ github.event.pull_request.draft && 'The gate waits for ready' || 'Shadow OK' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     needs: [changes, agreement]
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -121,6 +121,13 @@ describe("the workflow Shadow", () => {
     // the default types do not have the end of the draft, thus the work would never start
     expect(workflow).toContain("types: [opened, synchronize, reopened, ready_for_review]");
   });
+
+  it("gives a draft no check with the name of the gate, and no red one", () => {
+    const summary = workflow.slice(workflow.indexOf("\n  shadow-ok:\n"));
+    // a skipped job with the name "Shadow OK" is a pass for a merge, thus the job of a draft has another name
+    expect(summary).toContain("name: ${{ github.event.pull_request.draft && 'The gate waits for ready' || 'Shadow OK' }}\n");
+    expect(summary).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}\n");
+  });
 });
 
 // The workflow gives the folder of the records of arms.ts. The first run in CI decides the claims.

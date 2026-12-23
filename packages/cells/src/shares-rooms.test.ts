@@ -56,4 +56,11 @@ describe("the workflow Shares", () => {
     for (const path of [".github/workflows/shares.yml", "packages/harness/src/shares.ts", "packages/cells/src/shares.ts", "packages/cells/src/shares-rooms.test.ts", "packages/cells/targets/headroom-rooms/**"]) expect(workflow).toContain(`            ${path}\n`);
     expect(workflow).toContain("if: needs.changes.outputs.match == 'true' && !github.event.pull_request.draft\n");
   });
+
+  it("gives a draft no check with the name of the gate, and no red one", () => {
+    const summary = workflow.slice(workflow.indexOf("\n  shares-ok:\n"));
+    // a skipped job with the name "Shares OK" is a pass for a merge, thus the job of a draft has another name
+    expect(summary).toContain("name: ${{ github.event.pull_request.draft && 'The gate waits for ready' || 'Shares OK' }}\n");
+    expect(summary).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}\n");
+  });
 });
