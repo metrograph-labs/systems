@@ -1940,6 +1940,7 @@ The next system of the S1 order, with its clients and PgBouncer. At its defaults
   - The document comes from its C source at its tag (machines 0.3.8): one session of a child of Pgpool-II. An idle session waits in one select() on the client and the server. A query waits on the server only, in steps of 30 s, and after each step Pgpool-II writes a dummy ParameterStatus to the client. No timer of Pgpool-II ends a query.
   - The FIN of the server gives FATAL XX000 to the client, with no failover. A read error of the server, or a failed connect to it, gives a failover at the defaults.
   - The hop builds Pgpool-II from the source tarball of its tag, by its SHA-256 (harness 0.11.11). Its lab test passes: the FIN of the server reaches a client of node-postgres as an end of file.
+  - Pgpool-II sends its FATAL message and then its FIN, and node-postgres closes its socket on that message. When the client closes first, its socket does not go to CLOSE_WAIT, and the judge gave "never fired". The judge takes the arrival of that FIN as the end (`finOf`). The records of 2026-12-07 then hold with 11 runs of 11.
   - Behind a pooler, the run reuses a connection of the pooler to the server, which the run did not open. The judge then times the FIN of the server from the first socket toward the pooler that leaves ESTABLISHED after the outset (harness 0.11.11).
 - Five T10 cells hold through Pgpool-II, with 11 runs each (#90):
   - The FIN of the server ends the session of Pgpool-II, and the idle client of node-postgres gets an end of file 0.7 ms later.

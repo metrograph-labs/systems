@@ -105,7 +105,7 @@ The noise of this run is <Read of="pg" at="noise" />, and each band includes it 
 ### Through Pgpool-II (T10)
 
 - **The FIN of the server ends the session of Pgpool-II (T10.defaults.29).** Pgpool-II closes the idle client of node-postgres. The client gets its end of file a median of <Read of="pg" cell="T10.defaults.29" /> after the FIN.
-  - In the run of 2026-12-07, the client of 1 run of 11 got no end of file, thus the cell failed. The verdict gave the finding "nothing detected the fault". The copy does not give the cause of that run.
+  - In the run of 2026-12-07, the harness found no end of file for 1 run of 11, thus the cell failed. The verdict gave the finding "nothing detected the fault". The cause is in the kernel records of that run. Pgpool-II sent its error message, and the client closed its socket 0.4 ms before the FIN of Pgpool-II came. The harness read only a FIN on an open socket, thus it missed that end. The repair of the harness reads the two orders.
   - In the first run of the cells, each of the 11 runs got its end of file, with a median of 0.7 ms.
 - **A reload keeps the session.** The parent of Pgpool-II sends SIGHUP to each child, and a child in a session reads the configuration again in the loop of its query. The reply of a query of 5 s comes at <Read of="pg" cell="T10.defaults.8" />.
 - **Pgpool-II waits on a frozen server with no bound.** Nothing ends the query of HikariCP in 60 s.
