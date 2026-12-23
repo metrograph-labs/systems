@@ -43,6 +43,9 @@ export const LIMIT_START = "2026-12-07T00:00:00Z";
 /** The workflow with the schedule of the lab. Its schedule meets the limit of 30 days. */
 export const LIMIT_WORKFLOW = ".github/workflows/cells.yml";
 
+/** The workflow with the schedule of the studies that do not fit in a round (own-refresh.ts of the cells). */
+export const OWN_WORKFLOW = ".github/workflows/studies.yml";
+
 const limit = (reason: string): DataLimit => ({ days: 30, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
 
 /** The reasons of the limits, from the first read of the 17 pages in SYS-101. */
@@ -85,18 +88,33 @@ const FAULTS = "faults-2026-12-10.json";
 /** The file of the lab machine with the runs of stage 0 and of the timers. */
 const LAB_RUNS = lab("harness-2026-10-13.json", LAB_TARGET);
 
+/** This function gives the newest copy of a series in the folder, or null before its first copy. */
+const newestOf = (folder: string, series: string): string | null => {
+  const copies = readdirSync(folder).filter((name) => name.startsWith(`${series}-`) && /^-\d{4}-\d{2}-\d{2}\.json$/.test(name.slice(series.length)));
+  return newestCopy(Object.fromEntries(copies.map((name) => [name, name])));
+};
+
 /** This function gives the study of the calibration: the newest copy of stage 0 in the folder, else the runs of the lab machine. */
 const calibrationOf = (folder: string): Study => {
-  const copies = readdirSync(folder).filter((name) => /^calibration-\d{4}-\d{2}-\d{2}\.json$/.test(name));
-  const newest = newestCopy(Object.fromEntries(copies.map((name) => [name, name])));
+  const newest = newestOf(folder, "calibration");
   return newest === null ? study(CALIBRATION, LAB_RUNS) : study(OWN_CODE, file(newest));
 };
 
 /** This function gives the study of the timers. It is the copy of the network failures when that copy has the firings, else the runs of the lab machine. */
 const timersOf = (folder: string): Study => (hasTiming(read(folder, FAULTS)) ? study(OWN_CODE, file(FAULTS)) : study(TIMERS, LAB_RUNS));
 
+/**
+ * This function gives the study of the memory: the newest copy of its cells. Before the first copy, the page shows no
+ * measured value and has no study. The first copy gives the page its limit, with no change of this file.
+ */
+const memoryOf = (folder: string): Readonly<Record<string, Study>> => {
+  const newest = newestOf(folder, "memory");
+  return newest === null ? {} : { "lab/memory": study(KERNEL, file(newest)) };
+};
+
 /** This function gives the data files of each page with a fixed study, by the id of the page. */
 const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
+  ...memoryOf(folder),
   "lab/detection": study(OWN_CODE, file(FAULTS)),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
   "results/calibration": calibrationOf(folder),
@@ -106,18 +124,24 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
   "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
   "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
   "results/http": study(PINNED, file("http-2026-12-12.json")),
-  "results/r3": study(OWN_CODE, file("r3-2026-12-18.json")),
+  "results/r3": study({ ...OWN_CODE, workflow: OWN_WORKFLOW }, file("r3-2026-12-18.json")),
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
   "results/pg": study(PINNED, file("pg-2026-12-07.json")),
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-12.json")),
   "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
-  "results/mesh": study(PINNED, file("t15-2026-12-18.json")),
+  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
   "results/port-range": study(KERNEL, file("port-range-2026-12-12.json")),
 });
 
-/** This function gives the pages that show the runs of the lab machine until the first copy of their study from a runner. */
-export const waitingPages = (folder: string): readonly string[] =>
-  Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) }).flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
+/**
+ * This function gives the pages that wait for the first copy of their study from a runner. A page of results shows the
+ * runs of the lab machine until then, and the page of the memory shows no measured value.
+ */
+export const waitingPages = (folder: string): readonly string[] => {
+  const ages = Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) });
+  const lab = ages.flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
+  return "lab/memory" in memoryOf(folder) ? lab : [...lab, "lab/memory/index.html"];
+};
 
 /**
  * The lab of the home page shows the runs of this file. The findings of the home page link to their pages of results,
@@ -222,7 +246,7 @@ export function siteDataStamps(folder: string): DataStamps {
   ];
   return {
     schema: DATA_STAMP_SCHEMA,
-    pages: [homeStamp(folder), ...Object.entries(studiesOf(folder)).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: OWN_CODE })],
+    pages: [homeStamp(folder), ...Object.entries(studiesOf(folder)).map(([id, { sources, age }]) => stamp(id, sources.map((source) => runOf(folder, source)), age)), stamp(KIND_PAGE, kind, { limit: { ...OWN_CODE, workflow: OWN_WORKFLOW } })],
   };
 }
 

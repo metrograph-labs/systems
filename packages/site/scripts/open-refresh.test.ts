@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Move } from "./moves.ts";
 import { bodyOf, branchOf, MOVED, openRefresh, titleOf, type OpenInputs } from "./open-refresh.ts";
@@ -80,5 +81,24 @@ describe("the pull request of a refresh", () => {
     const body = bodyOf(INPUTS, MOVES);
     expect(body).toContain("https://github.com/owner/name/actions/runs/77");
     expect(body).toContain("- pg: `T10.defaults.29`: fails → holds");
+  });
+});
+
+describe("the jobs that open the pull request", () => {
+  const jobOf = (workflow: string): string => {
+    const text = readFileSync(new URL(`../../../.github/workflows/${workflow}`, import.meta.url), "utf8");
+    return /\n  export:\n[\s\S]*?(?=\n  [a-z-]+:\n)/.exec(text)?.[0] ?? "";
+  };
+
+  it.each(["cells.yml", "kind.yml"])("write the copies, and then open the pull request on main with the token of the version App: %s", (workflow) => {
+    const job = jobOf(workflow);
+    const at = (text: string): number => job.indexOf(text);
+    expect(at("packages/site/scripts/refresh.ts")).toBeGreaterThan(0);
+    expect(at("name: refresh\n")).toBeGreaterThan(at("packages/site/scripts/refresh.ts"));
+    expect(at('packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"')).toBeGreaterThan(at("name: refresh\n"));
+    // a pull request of the token of the workflow starts no checks, and a run of a branch moves no page of main
+    expect(job).toContain("github.ref == 'refs/heads/main' && vars.VERSION_PR_APP_ID != ''");
+    expect(job).toContain("GH_TOKEN: ${{ steps.app.outputs.token }}");
+    expect(job).toContain("steps.app.outcome == 'success'");
   });
 });

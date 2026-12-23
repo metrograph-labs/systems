@@ -11,6 +11,6 @@ const FILES = import.meta.glob<QueueCopy>("../data/memory-*.json", { eager: true
 
 export default function MemoryResults(props: { readonly copy?: QueueCopy | null }): ReactElement {
   const copy = props.copy === undefined ? newestCopy(FILES) : props.copy;
-  if (copy === null) return <p className="sy-muted">The cells MEM.1 to MEM.5 have no record yet. The page shows the median of each term here after the first record.</p>;
+  if (copy === null) return <p className="sy-muted">The cells MEM.1 to MEM.5 have no record yet. Round 3 of the weekly schedule operates them, and then this page shows the median of each term.</p>;
   return <QueueResults copy={copy} />;
 }

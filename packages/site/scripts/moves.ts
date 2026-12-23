@@ -2,7 +2,7 @@
 // The old file stays in src/data, because each study stays fixed and a retired file stays readable. A test keeps its
 // old file too: it examines the numbers of that file, not the numbers of the page.
 
-import { copyFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fullNameOf, judgedOf, type StudyCell } from "../src/lib/study.ts";
 
@@ -116,6 +116,15 @@ export function namedFiles(texts: readonly string[], series: string): string[] {
 const FIRST_SENTENCE = /^These are the (?:results|cells)\b.*, from (\d{4}-\d{2}-\d{2}(?:(?:, | and )\d{4}-\d{2}-\d{2})*|<Day of="[\w-]+" \/>)\./;
 
 /**
+ * This function tells if a page shows a series through a component of its results, for example `<MemoryResults />`. The
+ * component finds the newest copy by a glob, and it shows the day of the copy. Thus the page needs no first sentence.
+ */
+export const showsNewest = (site: string, page: string, series: string): boolean => {
+  const components = [...readFileSync(join(site, page), "utf8").matchAll(/^<([A-Z]\w*Results) \/>$/gm)].map((match) => join(site, "src/components", `${match[1]}.tsx`));
+  return components.some((path) => existsSync(path) && isGlobbed([readFileSync(path, "utf8")], series));
+};
+
+/**
  * This function moves each copy of the folder `copies` into the site. Each copy goes into `src/data`. Then each source
  * that names the newest older file of its series names the copy. `pages` gives the page of each series, relative to
  * the site, for example `src/content/docs/results/http.mdx`. Its first sentence gets the day of the copy, and each other
@@ -164,6 +173,7 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
             page = at;
           } else if (line.includes(old)) review.push(`${at}:${index + 1}: ${line.trim()}`);
         });
+        if (page === undefined && showsNewest(site, at, copy.series)) page = at;
         if (page !== undefined) writeFileSync(join(site, at), lines.join("\n"));
         else review.unshift(`${at}: no first sentence names ${old ?? "a day"}, thus the page keeps its text`);
       }

@@ -21,6 +21,9 @@
 # The queue starts this dispatch on each pull request that is behind main (SYS-118).
 # To run each cell of the catalogs, give -f only=. by name.
 #
+# The workflow Studies starts a study of the site by its name, for example only=refresh-mesh (own-refresh.ts).
+# Then each record must pin its programs, and the job export writes the new copy of the study.
+#
 # The step The cells stops after `minutes` (36 by default), approximately 3 times the 12 min of a
 # shard of the backlog cells. The gate has 45 minutes. Thus a shard that does not end fails fast, and the job
 # still uploads its records. A dispatch of a long catalog sets a larger bound, for example -f minutes=300.
@@ -105,6 +108,7 @@ jobs:
             packages/cells/src/grpc/t07.ts
             packages/cells/src/grpc/t15.ts
             packages/cells/src/metallb.ts
+            packages/cells/src/own-refresh.ts
             packages/cells/src/pulsar.ts
             packages/cells/src/t07.ts
             packages/cells/src/t18.ts
@@ -403,10 +407,60 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # A study with a schedule of its own writes its new copy with the exporter of the site, as a round of the workflow
+  # Cells does. The workflow Studies starts it, for example with only=refresh-mesh. A failing cell is a finding, and
+  # not a failure of this job. An exporter stops only when it cannot read a record again.
+  export:
+    needs: [plan, kind]
+    if: ${{ !cancelled() && startsWith(inputs.only, 'refresh-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kind-*
+          path: ${{ runner.temp }}/records
+      - name: The copy of the study
+        env:
+          SELECTION: ${{ inputs.only }}
+        run: pnpm exec tsx packages/site/scripts/refresh.ts "$SELECTION" "$RUNNER_TEMP/copies" "$RUNNER_TEMP"/records/kind-*
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/copies/
+          if-no-files-found: warn
+          retention-days: 30
+      # The token of a workflow opens a pull request that starts no checks. Thus the version App opens it, as in release.yml
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.VERSION_PR_APP_ID != '' }}
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.VERSION_PR_APP_ID }}
+          private-key: ${{ secrets.VERSION_PR_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: The pull request of the copies
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          SELECTION: ${{ inputs.only }}
+        run: pnpm exec tsx packages/site/scripts/open-refresh.ts "$SELECTION" "$RUNNER_TEMP/copies"
+
   kind-ok:
     name: Kind OK
     if: ${{ !cancelled() }}
-    needs: [changes, plan, kind, capture]
+    needs: [changes, plan, kind, capture, export]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}
@@ -414,4 +468,4 @@ jobs:
       - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
-          allow-skip: capture
+          allow-skip: capture export
