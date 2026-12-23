@@ -30,6 +30,27 @@ export type VmHostGuest = "nic" | VmMember;
 /** The MAC addresses of the NICs of the guest `nic`. The virtual function takes the address of its standby. */
 export const VM_NIC_MACS = { failover: "52:54:00:00:03:01", peer: "52:54:00:00:03:02", card: "52:54:00:00:03:03" } as const;
 
+/** One NIC of the guest, as sysfs shows it. A NIC with no device has no driver, and `master` is the device that uses it. */
+export interface VmNicFacts {
+  readonly name: string;
+  readonly address: string;
+  readonly driver: string | null;
+  readonly master: string | null;
+}
+
+/**
+ * This function finds the card, the standby and their failover device. The failover device has the driver and the address
+ * of its standby, because the kernel gives the two the same parent. Only the standby has a master.
+ */
+export const vmNicsOf = (nics: readonly VmNicFacts[]): { readonly card: string; readonly standby: string; readonly failover: string } => {
+  const card = nics.find((nic) => nic.driver === "igb");
+  const standby = nics.find((nic) => nic.driver === "virtio_net" && nic.address === VM_NIC_MACS.failover && nic.master !== null);
+  if (card === undefined || standby === undefined) {
+    throw new Error(`the guest does not have the card, the standby and their failover device: ${nics.map((nic) => `${nic.name} ${nic.address} ${String(nic.driver)} ${String(nic.master)}`).join("; ")}`);
+  }
+  return { card: card.name, standby: standby.name, failover: standby.master! };
+};
+
 /** The servers whose files are on the volume of the service. Each ID is an ID of `VM_SUBJECTS`. */
 export const VM_SERVICE_SUBJECTS = ["redis-always", "redis-no", "etcd-fsync"] as const;
 export type VmServiceSubject = (typeof VM_SERVICE_SUBJECTS)[number];
@@ -90,7 +111,10 @@ export interface VmNicRun {
 /** One failover of the service from the guest `fault` to the guest `base`. */
 export interface VmTakeover {
   readonly index: number;
-  /** This number is the time from the power-off to the first acknowledged write of each server in `base`, in ms. */
+  /**
+   * This number is the time from the power-off to the first acknowledged write of each server in `base`, in ms. It
+   * includes the repair of a log that Redis refused.
+   */
   readonly outageMs: number;
   readonly losses: readonly VmLoss[];
 }
@@ -152,16 +176,16 @@ const nicRun = async (rig: VmHostRig, index: number): Promise<VmNicRun> => ({ in
 
 const takeover = async (rig: VmHostRig, plan: VmHostPlan, index: number): Promise<VmTakeover> => {
   await ask(rig, "fault", "serve");
-  const [written, { cutAt, outageMs }] = await whileWriting(rig, "fault", "service", VM_SERVICE_SUBJECTS, async () => {
+  const [written, { cutAt, outageMs, repaired }] = await whileWriting(rig, "fault", "service", VM_SERVICE_SUBJECTS, async () => {
     await sleep(plan.writeMs);
     const at = Date.now();
     await rig.cut("fault");
     // the power of `fault` is off, thus the volume has one writer at each time
-    await ask(rig, "base", "take");
-    return { cutAt: at, outageMs: Date.now() - at };
+    const repaired = (await ask(rig, "base", "take")) as readonly string[];
+    return { cutAt: at, outageMs: Date.now() - at, repaired };
   });
   const reads = (await ask(rig, "base", "read-service")) as readonly VmPresent[];
-  const losses = VM_SERVICE_SUBJECTS.map((id) => lossOf(id, written.get(id) ?? [], reads.find((each) => each.subject === id), cutAt));
+  const losses = VM_SERVICE_SUBJECTS.map((id) => ({ ...lossOf(id, written.get(id) ?? [], reads.find((each) => each.subject === id), cutAt), repaired: repaired.includes(id) }));
   await ask(rig, "base", "release");
   await rig.boot("fault");
   await ask(rig, "fault", "net");

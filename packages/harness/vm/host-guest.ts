@@ -8,8 +8,8 @@ import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { VM_SUBJECTS, type VmAck, type VmPresent, type VmSubject } from "../src/vm-faults.ts";
 import { VM_GROUP_ADDRESS, stallOf, type VmMember } from "../src/vm-group.ts";
-import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume } from "../src/vm-host.ts";
-import { HOST, IMAGES, READY_MS, etcdKeys, etcdPut, line, mapperNode, must, pull, readAgain, redisClient, removeBoxes, reply, retry, run, start } from "./guest-kit.ts";
+import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume, vmNicsOf } from "../src/vm-host.ts";
+import { HOST, IMAGES, READY_MS, etcdKeys, etcdPut, line, mapperNode, must, pull, readAgain, redisClient, removeBoxes, reply, retry, run, start, startAgain } from "./guest-kit.ts";
 
 /**
  * This program is the side of `src/vm-host.ts` in the guests. Its first word is the guest that it operates in: `nic`,
@@ -23,7 +23,7 @@ import { HOST, IMAGES, READY_MS, etcdKeys, etcdPut, line, mapperNode, must, pull
  * | `echo` | It returns each packet and each line, until the end of the guest |
  * | `net` | It gives the second NIC its address, after each boot |
  * | `serve` | It makes the volume of the service, and starts the servers on it |
- * | `take` | It mounts that volume with its files, starts the servers, and waits for one acknowledged write of each |
+ * | `take` | It mounts that volume with its files, starts the servers, and gives the servers whose log it repaired. Each one has an acknowledged write |
  * | `read-service`, `release` | They read what the servers have, and give the volume back |
  * | `members <token>`, `members-again` | They start the members of etcd on a new volume, or on the volume that they had |
  * | `write service`, `write members` | They write until their output closes |
@@ -65,12 +65,8 @@ interface Nics {
 }
 
 const nicsOf = (): Nics => {
-  const all = readdirSync(NET);
-  const facts = (): string => all.map((name) => `${name} ${existsSync(`${NET}/${name}/address`) ? sysfs(`${NET}/${name}/address`) : "-"} ${String(targetOf(`${NET}/${name}/device/driver`))} ${String(targetOf(`${NET}/${name}/master`))}`).join("; ");
-  const card = all.find((name) => targetOf(`${NET}/${name}/device/driver`) === "igb");
-  const standby = all.find((name) => targetOf(`${NET}/${name}/device/driver`) === "virtio_net" && sysfs(`${NET}/${name}/address`) === VM_NIC_MACS.failover);
-  const failover = standby === undefined ? null : targetOf(`${NET}/${standby}/master`);
-  if (card === undefined || standby === undefined || failover === null) throw new Error(`the guest does not have the card, the standby and their failover device: ${facts()}`);
+  const all = readdirSync(NET).filter((name) => existsSync(`${NET}/${name}/address`));
+  const { card, standby, failover } = vmNicsOf(all.map((name) => ({ name, address: sysfs(`${NET}/${name}/address`), driver: targetOf(`${NET}/${name}/device/driver`), master: targetOf(`${NET}/${name}/master`) })));
   const bus = targetOf(`${NET}/${card}/device/virtfn0`);
   const folder = `/sys/bus/pci/devices/${String(bus)}/net`;
   const name = bus !== null && existsSync(folder) ? readdirSync(folder)[0] : undefined;
@@ -85,16 +81,22 @@ const attach = async (card: string): Promise<void> => {
   await writeFile(`${device}/sriov_numvfs`, "1");
   await retry(LINK_LIMIT_MS, () => must("ip", "link", "set", card, "vf", "0", "mac", VM_NIC_MACS.failover));
   await writeFile(`${device}/sriov_drivers_autoprobe`, "1");
-  // the drivers of a card with its link down give no reply to a function, thus the first bind can fail
+  // The driver of a card with its link down gives no reply to a function. Then the first bind fails, or the function gets
+  // an address of its own and no master. In the two cases the function binds again.
   await retry(LINK_LIMIT_MS, async () => {
-    const bus = targetOf(`${device}/virtfn0`);
-    if (nicsOf().primary === null) await writeFile("/sys/bus/pci/drivers/igbvf/bind", String(bus));
-  });
-  await retry(LINK_LIMIT_MS, () => {
+    const bus = String(targetOf(`${device}/virtfn0`));
+    if (nicsOf().primary === null) await writeFile("/sys/bus/pci/drivers/igbvf/bind", bus);
     const { primary, failover } = nicsOf();
     if (primary === null) throw new Error("the virtual function has no NIC");
     const master = targetOf(`${NET}/${primary.name}/master`);
-    if (master !== failover) throw new Error(`the virtual function ${primary.name} has the master ${String(master)}, not ${failover}`);
+    if (master === failover) return;
+    const address = sysfs(`${NET}/${primary.name}/address`);
+    await writeFile("/sys/bus/pci/drivers/igbvf/unbind", bus);
+    throw new Error(`the virtual function ${primary.name} with the address ${address} has the master ${String(master)}, not ${failover}`);
+  });
+  await retry(LINK_LIMIT_MS, () => {
+    const { primary } = nicsOf();
+    if (primary === null) throw new Error("the virtual function lost its NIC");
     if (sysfs(`${NET}/${primary.name}/carrier`) !== "1") throw new Error(`the virtual function ${primary.name} has no link`);
   });
 };
@@ -276,12 +278,18 @@ const keysOf = async ({ server, port }: VmSubject): Promise<readonly number[]> =
   return keys.map((key) => Number(key.slice("write:".length)));
 };
 
-const startService = async (fresh: boolean): Promise<void> => {
+/** This function starts the servers on their files, and waits for one write of each. It gives the IDs of the servers whose log it repaired. */
+const startService = async (fresh: boolean): Promise<readonly string[]> => {
   await pull([IMAGES.redis, IMAGES.etcd]);
   removeBoxes([...SERVICE.map(serviceBox), ...ETCD.map(({ name }) => memberBox(name))]);
   await openVolume("service", fresh);
   for (const subject of SERVICE) start(serviceBox(subject), IMAGES[subject.server], ["-v", `${filesOf("service", subject.id)}:/data`], subject.args);
-  await Promise.all(SERVICE.map((subject) => retry(READY_MS, async () => (await writerOf(subject))(fresh ? "first" : "after"))));
+  const started = await Promise.all(
+    SERVICE.map(async (subject) => ({ id: subject.id, ...(await startAgain({ id: subject.id, server: subject.server, box: serviceBox(subject) }, async () => (await writerOf(subject))(fresh ? "first" : "after"))) })),
+  );
+  const failed = started.filter((each) => each.error !== null);
+  if (failed.length > 0) throw new Error(failed.map((each) => `${each.id} did not start: ${String(each.error)}`).join("; "));
+  return started.filter((each) => each.repaired).map((each) => each.id);
 };
 
 const release = async (): Promise<void> => {

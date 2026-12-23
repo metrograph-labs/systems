@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GROUP_NODES, HOST_NODES, STORE_SOCKET, VM_BOOT_FORMAT, qemuArgs, storeArgs } from "./vm.ts";
-import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, runVmHost, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
+import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, runVmHost, vmNicsOf, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
 
 const after = (args: readonly string[], word: string): readonly string[] => args.filter((_, index) => args[index - 1] === word);
 
@@ -48,6 +48,29 @@ describe("the guests of the parts of a host", () => {
   });
 });
 
+describe("the NICs of the guest with the card", () => {
+  // these are the facts of sysfs in a guest on the kernel of the tier
+  const FACTS = [
+    ["docker0", "32:ab:81:29:f5:ba", null, null],
+    ["eth0", "52:54:00:12:34:56", "virtio_net", null],
+    ["eth1", VM_NIC_MACS.failover, "virtio_net", null],
+    ["eth2", VM_NIC_MACS.failover, "virtio_net", "eth1"],
+    ["eth4", VM_NIC_MACS.card, "igb", null],
+  ].map(([name, address, driver, master]) => ({ name: name!, address: address!, driver: driver!, master: master! }));
+
+  it("are the card, the standby and their failover device, which has the driver and the address of the standby", () => {
+    expect(vmNicsOf(FACTS)).toEqual({ card: "eth4", standby: "eth2", failover: "eth1" });
+    // the function has the same address and the same master, and its driver is not the driver of the standby
+    const primary = { name: "eth5", address: VM_NIC_MACS.failover, driver: "igbvf", master: "eth1" };
+    expect(vmNicsOf([primary, ...FACTS])).toEqual({ card: "eth4", standby: "eth2", failover: "eth1" });
+  });
+
+  it("name each NIC when one of them is absent", () => {
+    expect(() => vmNicsOf(FACTS.filter((nic) => nic.name !== "eth2"))).toThrow(/eth1 52:54:00:00:03:01 virtio_net null; eth4/);
+    expect(() => vmNicsOf(FACTS.filter((nic) => nic.name !== "eth4"))).toThrow("the guest does not have the card");
+  });
+});
+
 /** Three guests of the test: one program of Node for each command. `base` reads eight of the ten writes of the service. */
 const GUEST = `
 const [guest, command, ...more] = process.argv.slice(1);
@@ -63,6 +86,7 @@ if (command === "write") {
 } else if (command === "read-service") console.log(JSON.stringify(presents(service, 8)));
 else if (command === "read-members") console.log(JSON.stringify(presents(members, 10)));
 else if (command === "nic-round") console.log(JSON.stringify({ phases: ${JSON.stringify(VM_NIC_PHASES)}.map((name) => ({ name, sent: 5, primaryTx: 5, standbyTx: 0 })), gapsMs: { control: 1, gone: 2, back: 3 }, stream: { sent: 4, echoed: 4, error: null } }));
+else if (command === "take") console.log(JSON.stringify(["redis-no"]));
 else console.log("null");
 `;
 const PLAN: VmHostPlan = { nicRounds: 2, takeovers: 1, storeStops: 1, majorityCuts: 1, writeMs: 200, groupMs: 200, stopMs: 200 };
@@ -107,6 +131,8 @@ describe("the order of the parts of a host", () => {
     const [take] = host.takeovers;
     // the base reads the writes that the fault acknowledged, and two are not there
     expect(take!.losses.map((loss) => [loss.subject, loss.acked, loss.lost, loss.tail])).toEqual(VM_SERVICE_SUBJECTS.map((id) => [id, 10, 2, true]));
+    // the start of the servers in the base repaired one log, and the read after it has no such mark
+    expect(take!.losses.filter((loss) => loss.repaired).map((loss) => loss.subject)).toEqual(["redis-no"]);
     expect(host.shared.map((run) => [run.kind, run.loss.subject, run.loss.acked, run.loss.lost])).toEqual([["store", VM_SHARED_SUBJECT, 10, 0], ["majority", VM_SHARED_SUBJECT, 10, 0]]);
     for (const run of host.shared) {
       expect(run.faultMs).toBeGreaterThanOrEqual(PLAN.stopMs - 5);
