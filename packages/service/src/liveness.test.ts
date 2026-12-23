@@ -132,6 +132,12 @@ describe("the rules and the lines", () => {
     expect(livenessUrl([])).toBeNull();
   });
 
+  it("reads an address with very many slashes in linear time", { timeout: 2000 }, () => {
+    const many = "/".repeat(200_000);
+    expect(livenessUrl([`http://127.0.0.1:9${many}x`])).toBe(`http://127.0.0.1:9${many}x/liveness`);
+    expect(livenessUrl([`http://127.0.0.1:9/_probes${many}`])).toBe("http://127.0.0.1:9/_probes/liveness");
+  });
+
   it("writes the heartbeat line and the durations in words", () => {
     expect(heartbeatLine({ upS: 3600.4, rssBytes: 412 * 1024 * 1024, heapBytes: 180.6 * 1024 * 1024, inFlight: 2, lateMs: -3 })).toBe(
       "heartbeat: up 3600 s, rss 412 MB, heap 181 MB, 2 requests in flight, the line came 0 ms late.",

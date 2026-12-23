@@ -46,7 +46,11 @@ const mib = (bytes: number): number => Math.round(bytes / (1024 * 1024));
 export const livenessUrl = (probeBases: readonly string[], prefer?: string): string | null => {
   const origin = prefer !== undefined && URL.canParse(prefer) ? new URL(prefer).origin : null;
   const base = probeBases.find((candidate) => origin !== null && candidate.startsWith(`${origin}/`)) ?? probeBases[0];
-  return base === undefined ? null : `${base.replace(/\/+$/, "")}/liveness`;
+  if (base === undefined) return null;
+  // a loop, and not the expression /\/+$/: that expression takes quadratic time on an address with many slashes
+  let end = base.length;
+  while (base[end - 1] === "/") end -= 1;
+  return `${base.slice(0, end)}/liveness`;
 };
 
 /** This function sends one probe. It gives true only for the answer 200. A time limit or an error gives false. */
