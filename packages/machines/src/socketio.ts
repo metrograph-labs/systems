@@ -5,8 +5,8 @@ import { NODE_EARLY_MS as EARLY, NODE_TIMER_EARLY, nodeLateMs as late, nodeTimer
 /**
  * This module holds the machine documents of Socket.IO 4.8.4 on Node, with the WebSocket transport
  * only. The client is socket.io-client 4.8.4 on engine.io-client 6.6.7. The server is socket.io
- * 4.8.4 on engine.io 6.6.11. Both use ws 8.21.3. The store of a recovery of the connection state
- * is the adapter of the server, socket.io-adapter 2.5.8. The Socket.IO cells (SYS-87) operate
+ * 4.8.4 on engine.io 6.6.13. Both use ws 8.23.0. The store of a recovery of the connection state
+ * is the adapter of the server, socket.io-adapter 2.5.9. The Socket.IO cells (SYS-87) operate
  * them from the lockfile of `packages/cells/targets/socketio`. Each fact comes from the published
  * tarball of each version, or from Node v24.21.0. The comments and the sources give the file and
  * the line. Node loads the build `build/esm-debug` of each client package (the condition `node` of
@@ -24,13 +24,13 @@ const EC = "engine.io-client 6.6.7 build/esm-debug";
 /** This text is the client package of Socket.IO at its version. */
 const SC = "socket.io-client 4.8.4 build/esm-debug";
 /** This text is the server package of the engine at its version. */
-const ES = "engine.io 6.6.11 build";
+const ES = "engine.io 6.6.13 build";
 /** This text is the ws package at its version. */
-const WS = "ws 8.21.3 lib";
+const WS = "ws 8.23.0 lib";
 /** This text is the server package of Socket.IO at its version. */
 const SS = "socket.io 4.8.4 dist";
 /** This text is the adapter package of Socket.IO at its version: the store of the sessions. */
-const AD = "socket.io-adapter 2.5.8 dist";
+const AD = "socket.io-adapter 2.5.9 dist";
 
 /** This text is the wait of the client for the next ping, in ms: the sum that the handshake gives. */
 const PING_WAIT = "ping_interval + ping_timeout";
@@ -63,10 +63,10 @@ const RECONNECT_WAIT = `min(${BACKOFF}, reconnection_delay_max)`;
 export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
   format: "mark1russell7.machine/1",
   id: "socketio-client",
-  title: "The connection of the Manager of socket.io-client 4.8.4 (engine.io-client 6.6.7, ws 8.21.3)",
+  title: "The connection of the Manager of socket.io-client 4.8.4 (engine.io-client 6.6.7, ws 8.23.0)",
   layer: "driver",
   version: "4.8.4",
-  conditions: { "socket.io-client": "4.8.4", "engine.io-client": "6.6.7", ws: "8.21.3", node: "24.21.0", kernel: "Linux 6.6" },
+  conditions: { "socket.io-client": "4.8.4", "engine.io-client": "6.6.7", ws: "8.23.0", node: "24.21.0", kernel: "Linux 6.6" },
   sources: [
     {
       ref: `${EC}/socket.js:401-414 onHandshake: pingInterval and pingTimeout come from the server (:406-407), and the timer starts (:413); :373-378 each ping writes a pong and starts the timer again (:377); :420-430 _resetPingTimeout: the delay is pingInterval + pingTimeout (:422), and at its end the reason "ping timeout" (:425)`,
@@ -77,7 +77,7 @@ export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
       rung: "implemented",
     },
     {
-      ref: `${WS}/websocket.js:302-340 close(): a handshake is aborted (:304-307); an open socket writes a close frame, then setCloseTimer (:1309-1314) destroys it after CLOSE_TIMEOUT, 30000 ms (lib/constants.js:10)`,
+      ref: `${WS}/websocket.js:323-361 close(): a handshake is aborted (:325-328); an open socket writes a close frame, then setCloseTimer (:1373-1378) destroys it after CLOSE_TIMEOUT, 30000 ms (lib/constants.js:10)`,
       rung: "implemented",
     },
     {
@@ -241,8 +241,8 @@ export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
 } satisfies Machine);
 
 /**
- * This document is one connection as the Server of socket.io 4.8.4 on engine.io 6.6.11 holds it.
- * The transport is WebSocket (ws 8.21.3), over its Linux TCP socket.
+ * This document is one connection as the Server of socket.io 4.8.4 on engine.io 6.6.13 holds it.
+ * The transport is WebSocket (ws 8.23.0), over its Linux TCP socket.
  *
  * - pingInterval after the handshake, or after the last pong, the server writes a ping. Then it
  *   waits pingTimeout for the pong, and at its end it closes the connection: close() of ws, a close
@@ -253,10 +253,10 @@ export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
 export const SOCKETIO_SERVER: Machine = machineSchema.parse({
   format: "mark1russell7.machine/1",
   id: "socketio-server",
-  title: "One connection as the Server of socket.io 4.8.4 (engine.io 6.6.11, ws 8.21.3) holds it",
+  title: "One connection as the Server of socket.io 4.8.4 (engine.io 6.6.13, ws 8.23.0) holds it",
   layer: "server",
   version: "4.8.4",
-  conditions: { "socket.io": "4.8.4", "engine.io": "6.6.11", ws: "8.21.3", node: "24.21.0", kernel: "Linux 6.6" },
+  conditions: { "socket.io": "4.8.4", "engine.io": "6.6.13", ws: "8.23.0", node: "24.21.0", kernel: "Linux 6.6" },
   sources: [
     {
       ref: `${ES}/server.js:48-49 the defaults: pingTimeout 20000 and pingInterval 25000`,
@@ -271,7 +271,7 @@ export const SOCKETIO_SERVER: Machine = machineSchema.parse({
       rung: "implemented",
     },
     {
-      ref: `${ES}/socket.js:336-352 onClose clears the timers and calls clearTransport (:315-327), which calls close() of the transport (:327); ${ES}/transports/websocket.js:90-94 doClose calls close() of its WebSocket: a close frame (${WS}/websocket.js:302-340)`,
+      ref: `${ES}/socket.js:336-352 onClose clears the timers and calls clearTransport (:315-327), which calls close() of the transport (:327); ${ES}/transports/websocket.js:90-94 doClose calls close() of its WebSocket: a close frame (${WS}/websocket.js:323-361)`,
       rung: "implemented",
     },
     {
@@ -357,7 +357,7 @@ export const SOCKETIO_SERVER: Machine = machineSchema.parse({
 
 /**
  * This document is the session of one client in the store of a recovery of the connection state.
- * The store is the `SessionAwareAdapter` of socket.io-adapter 2.5.8, under the `Server` of socket.io 4.8.4 with
+ * The store is the `SessionAwareAdapter` of socket.io-adapter 2.5.9, under the `Server` of socket.io 4.8.4 with
  * `connectionStateRecovery`.
  *
  * - The server keeps the session when it closes the socket for a reason that a recovery can mend,
@@ -378,10 +378,10 @@ export const SOCKETIO_SERVER: Machine = machineSchema.parse({
 export const SOCKETIO_SESSION: Machine = machineSchema.parse({
   format: "mark1russell7.machine/1",
   id: "socketio-session",
-  title: "The session of one client in the SessionAwareAdapter of socket.io-adapter 2.5.8, under socket.io 4.8.4",
+  title: "The session of one client in the SessionAwareAdapter of socket.io-adapter 2.5.9, under socket.io 4.8.4",
   layer: "server",
-  version: "2.5.8",
-  conditions: { "socket.io": "4.8.4", "socket.io-adapter": "2.5.8", node: "24.21.0", kernel: "Linux 6.6" },
+  version: "2.5.9",
+  conditions: { "socket.io": "4.8.4", "socket.io-adapter": "2.5.9", node: "24.21.0", kernel: "Linux 6.6" },
   sources: [
     {
       ref: `${SS}/index.js:125-130 connectionStateRecovery: maxDisconnectionDuration 2 min at the default (:127), and the SessionAwareAdapter (:130)`,
@@ -392,16 +392,16 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       rung: "implemented",
     },
     {
-      ref: `${AD}/in-memory-adapter.js:312-338 the constructor: a setInterval of 60 s (:320-335) removes each session (:322-327) and each event (:328-334) older than maxDisconnectionDuration, and the timer does not hold the process (:337)`,
+      ref: `${AD}/in-memory-adapter.js:345-371 the constructor: a setInterval of 60 s (:353-368) removes each session (:355-360) and each event (:361-367) older than maxDisconnectionDuration, and the timer does not hold the process (:370)`,
       rung: "implemented",
     },
-    { ref: `${AD}/in-memory-adapter.js:339-342 persistSession stamps disconnectedAt with Date.now()`, rung: "implemented" },
+    { ref: `${AD}/in-memory-adapter.js:372-375 persistSession stamps disconnectedAt with Date.now()`, rung: "implemented" },
     {
-      ref: `${AD}/in-memory-adapter.js:343-368 restoreSession gives null for no session (:345-347), an expired session (:349-353) or an offset that the adapter does not hold (:355-358); else the session with each later event of its rooms`,
+      ref: `${AD}/in-memory-adapter.js:376-401 restoreSession gives null for no session (:378-380), an expired session (:382-386) or an offset that the adapter does not hold (:388-391); else the session with each later event of its rooms`,
       rung: "implemented",
     },
     {
-      ref: `${AD}/in-memory-adapter.js:369-389 broadcast keeps each event with no ack and no volatile flag, with an offset at the end of its data and emittedAt`,
+      ref: `${AD}/in-memory-adapter.js:402-422 broadcast keeps each event with no ack and no volatile flag, with an offset at the end of its data and emittedAt`,
       rung: "implemented",
     },
     {
@@ -451,7 +451,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
     },
   },
   transitions: [
-    { id: "sn.persist", from: "ABSENT", on: "persist", to: "KEPT", source: `${AD}/in-memory-adapter.js:339-342` },
+    { id: "sn.persist", from: "ABSENT", on: "persist", to: "KEPT", source: `${AD}/in-memory-adapter.js:372-375` },
     {
       id: "sn.purge-offset",
       from: "KEPT",
@@ -459,7 +459,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       to: "ORPHANED",
       timer: "purge",
       guard: "the event of the offset is older than max_disconnection_duration, and the session is not",
-      source: `${AD}/in-memory-adapter.js:328-334`,
+      source: `${AD}/in-memory-adapter.js:361-367`,
     },
     {
       id: "sn.purge-session",
@@ -469,7 +469,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       timer: "purge",
       guard: "the session is older than max_disconnection_duration",
       note: "the store removes the session: a later CONNECT finds none",
-      source: `${AD}/in-memory-adapter.js:322-327`,
+      source: `${AD}/in-memory-adapter.js:355-360`,
     },
     {
       id: "sn.restore",
@@ -478,7 +478,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       to: "RESTORED",
       guard: "the session is not older than max_disconnection_duration",
       emits: ["tx.missed"],
-      source: `${AD}/in-memory-adapter.js:343-368`,
+      source: `${AD}/in-memory-adapter.js:376-401`,
     },
     {
       id: "sn.expired",
@@ -486,7 +486,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       on: "rx.connect",
       to: "REFUSED",
       guard: "the session is older than max_disconnection_duration",
-      source: `${AD}/in-memory-adapter.js:349-353`,
+      source: `${AD}/in-memory-adapter.js:382-386`,
     },
     {
       id: "sn.no-offset",
@@ -494,7 +494,7 @@ export const SOCKETIO_SESSION: Machine = machineSchema.parse({
       on: "rx.connect",
       to: "REFUSED",
       note: "findIndex finds no event of the offset",
-      source: `${AD}/in-memory-adapter.js:355-358`,
+      source: `${AD}/in-memory-adapter.js:388-391`,
     },
   ],
 } satisfies Machine);
