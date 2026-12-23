@@ -64,11 +64,12 @@ export const LINK_FAULTS = ["loss", "delay", "blackhole", "mtu", "link-down", "r
 export type LinkFaultKind = (typeof LINK_FAULTS)[number];
 
 /**
- * A fault of a network. It goes on the egress of the end `at` of the link `link`:
+ * A fault of a network. It goes on the egress of the end `at` of the link `link`, and `mtu` goes on the two ends:
  * - `loss` drops `percent` of the packets, by the generator of the kernel.
  * - `delay` holds each packet for `ms`, with a jitter of `jitterMs` or less.
  * - `blackhole` drops each packet with no answer.
- * - `mtu` makes the longest packet of the device `bytes` long. A router answers a longer packet with an ICMP error.
+ * - `mtu` makes the longest packet of the link `bytes` long. A router answers a longer packet with an ICMP error. A device
+ *   drops a longer packet from the link with no answer. Thus the two ends get the MTU, and no path has a silent drop.
  * - `link-down` takes the device down, thus the link fails in the two directions.
  * - `reject` answers each packet with an ICMP error, and `rst` answers each segment of TCP with a reset.
  */
@@ -406,8 +407,17 @@ const answers = (network: Network, at: string, kind: "reject" | "rst", device: s
 };
 
 /**
+ * This function gives the nodes that get the commands of a fault, with `fault.at` as the first one. The MTU is a value of
+ * the full link, thus its fault goes to the two ends. Each other fault goes to one end.
+ */
+export const linkFaultNodes = (network: Network, fault: LinkFault): string[] => {
+  const ends = network.links.find((link) => link.name === fault.link)!.ends.map((end) => end.node);
+  return fault.kind === "mtu" ? [fault.at, ...ends.filter((node) => node !== fault.at)] : [fault.at];
+};
+
+/**
  * This function gives the commands that apply a fault (`on`) or that clear it (`off`), for the network namespace of the
- * node `fault.at`. A device that goes down loses its routes. Thus the clear of a `link-down` sets the routes of a host again.
+ * node `fault.at`. `linkFaultNodes` gives each node that needs its commands. A device that goes down loses its routes. Thus the clear of a `link-down` sets the routes of a host again.
  */
 export const linkFaultCommands = (network: Network, fault: LinkFault | NetworkControl, state: "on" | "off"): string[][] => {
   if (fault.kind === "none") return [];

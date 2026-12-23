@@ -641,18 +641,28 @@ describe.skipIf(!RUN)("the LAN lab on containerlab (HARNESS_FABRIC=1)", () => {
   }
 });
 
-/** This client asks each URL for a response, and prints for each one whether it came, its time in ms and the code of its error. */
-const ASK = `const ask = async (url) => {
+/**
+ * This client asks each URL for a response, and prints for each one whether it came, its time in ms and the code of its
+ * error. It asks again after an error until the time `PATIENCE_MS`, thus a client with a patience of 0 asks one time.
+ */
+const ASK = `const patience = Number(process.env.PATIENCE_MS);
+const once = (url) => fetch(url, { signal: AbortSignal.timeout(20000) }).then(async (r) => ({ ok: (await r.text()).length > 0 }), (e) => ({ ok: false, error: e.cause?.code ?? e.name }));
+const ask = async (url) => {
   const start = performance.now();
-  const answer = await fetch(url, { signal: AbortSignal.timeout(20000) }).then(async (r) => ({ ok: (await r.text()).length > 0 }), (e) => ({ ok: false, error: e.cause?.code ?? e.name }));
-  return { ...answer, ms: Math.round(performance.now() - start) };
+  for (let asks = 1; ; asks++) {
+    const answer = await once(url);
+    const ms = Math.round(performance.now() - start);
+    if (answer.ok || ms >= patience) return { ...answer, ms, asks };
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
 };
 console.log(JSON.stringify(await Promise.all(process.argv.slice(1).map(ask))));`;
-const askArgv = (...urls: string[]): string[] => ["env", `NODE_EXTRA_CA_CERTS=${NETWORK_CA}`, "node", "--input-type=module", "-e", ASK, ...urls];
+const askArgv = (patienceMs: number, ...urls: string[]): string[] => ["env", `NODE_EXTRA_CA_CERTS=${NETWORK_CA}`, `PATIENCE_MS=${patienceMs}`, "node", "--input-type=module", "-e", ASK, ...urls];
 interface Answer {
   readonly ok: boolean;
   readonly ms: number;
   readonly error?: string;
+  readonly asks: number;
 }
 
 /** The cases of a network of a diagnosis: each fault, and whether the target and the reference answer the client. */
@@ -690,7 +700,7 @@ describe.skipIf(!RUN)("the network lab on containerlab (HARNESS_FABRIC=1)", () =
     const last = index === DIAGNOSIS_CASES.length - 1 ? " (last)" : "";
     it(`${fault.kind}${fault.kind === "none" ? "" : ` of ${fault.link} at ${fault.at}`}: a client gets the answers of the law${last}`, async () => {
       lab ??= await openNetworkLab({ network: DIAGNOSIS_NETWORK, services: DIAGNOSIS_SERVICES, code });
-      const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv("https://target.test/bytes/200000", "https://reference.test/bytes/200000") } });
+      const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv(0, "https://target.test/bytes/200000", "https://reference.test/bytes/200000") } });
       write(`network-${index}`, record);
       expect(networkCaseProblems(record)).toEqual([]);
       const answers = JSON.parse(record.command.stdout) as Answer[];
@@ -705,7 +715,10 @@ describe.skipIf(!RUN)("the network lab on containerlab (HARNESS_FABRIC=1)", () =
     const address = (name: string): string => addressOf(endAt(network.links.find((link) => endAt(link, name) !== undefined)!, name)!);
     lab = await openNetworkLab({ network, services: { target: "https", reference: "https" }, code });
     const fault: LinkFault = { kind: "blackhole", link: "leaf1-spine1", at: "leaf1" };
-    const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv(`https://${address("target")}/`, `https://${address("reference")}/`) } });
+    // Only spine1 stops to hear its neighbor, and its last messages to leaf1 wait for an acknowledgement that does not come.
+    // Thus leaf1 moves after its own hold timer: up to one keepalive after the hold time. A new connection has 10 s in
+    // the client, and its next SYN after the move can be later. Thus the client asks again.
+    const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv(30_000, `https://${address("target")}/`, `https://${address("reference")}/`) } });
     write("network-fabric", record);
     console.log(`fabric: ${record.command.stdout.trim()}`);
     expect(networkCaseProblems(record)).toEqual([]);

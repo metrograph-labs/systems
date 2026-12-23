@@ -374,6 +374,7 @@ export {
   idleFault,
   linkCounters,
   linkFaultCommands,
+  linkFaultNodes,
   linkFaultProblems,
   networkFrrConf,
   networkOfTopology,

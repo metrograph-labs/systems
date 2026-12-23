@@ -17,6 +17,7 @@ import {
   idleFault,
   linkCounters,
   linkFaultCommands,
+  linkFaultNodes,
   linkFaultProblems,
   networkFrrConf,
   networkProblems,
@@ -378,7 +379,7 @@ export const runNetworkCase = async (lab: NetworkLab, { fault, command }: Networ
   const before = fault.kind === "none" ? null : await countersOf(lab, fault);
   const apply = async (state: "on" | "off"): Promise<[string, string]> => {
     const start = now();
-    if (fault.kind !== "none") for (const argv of linkFaultCommands(network, fault, state)) await lab.tool(fault.at, argv);
+    if (fault.kind !== "none") for (const node of linkFaultNodes(network, fault)) for (const argv of linkFaultCommands(network, { ...fault, at: node }, state)) await lab.tool(node, argv);
     return [start, now()];
   };
   const faulted = async () => {

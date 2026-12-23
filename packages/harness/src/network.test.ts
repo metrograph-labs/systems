@@ -10,6 +10,7 @@ import {
   idleFault,
   linkCounters,
   linkFaultCommands,
+  linkFaultNodes,
   linkFaultProblems,
   networkFrrConf,
   networkOfTopology,
@@ -203,6 +204,12 @@ describe("the commands of a lab", () => {
       expect(linkFaultCommands(DIAGNOSIS_NETWORK, fault, "on")).toHaveLength(1);
       expect(linkFaultCommands(DIAGNOSIS_NETWORK, fault, "off")).toHaveLength(1);
     }
+  });
+  it("gives an MTU to the two ends of its link, because a device drops a longer packet with no answer", () => {
+    const nodes = (kind: LinkFault["kind"], at: string): string[] => linkFaultNodes(DIAGNOSIS_NETWORK, { kind, link: "transit", at, percent: 1, ms: 1, jitterMs: 0, bytes: 1300 } as LinkFault);
+    expect(nodes("mtu", "r3")).toEqual(["r3", "r2"]);
+    expect(nodes("mtu", "r2")).toEqual(["r2", "r3"]);
+    for (const kind of LINK_FAULTS.filter((each) => each !== "mtu")) expect(nodes(kind, "r3")).toEqual(["r3"]);
   });
   it("sets the routes of a host again after its device was down", () => {
     const off = linkFaultCommands(DIAGNOSIS_NETWORK, { kind: "link-down", link: "access", at: "client" }, "off");

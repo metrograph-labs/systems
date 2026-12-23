@@ -52,7 +52,7 @@ const PHASE_MS = 3_000;
 const LINK_LIMIT_MS = 30_000;
 const NET = "/sys/class/net";
 
-const textOf = (path: string): string => readFileSync(path, "utf8").trim();
+const sysfs = (path: string): string => readFileSync(path, "utf8").trim();
 const targetOf = (path: string): string | null => (existsSync(path) ? basename(readlinkSync(path)) : null);
 
 /** The NICs of the guest, as sysfs shows them at this time. */
@@ -66,9 +66,9 @@ interface Nics {
 
 const nicsOf = (): Nics => {
   const all = readdirSync(NET);
-  const facts = (): string => all.map((name) => `${name} ${existsSync(`${NET}/${name}/address`) ? textOf(`${NET}/${name}/address`) : "-"} ${String(targetOf(`${NET}/${name}/device/driver`))} ${String(targetOf(`${NET}/${name}/master`))}`).join("; ");
+  const facts = (): string => all.map((name) => `${name} ${existsSync(`${NET}/${name}/address`) ? sysfs(`${NET}/${name}/address`) : "-"} ${String(targetOf(`${NET}/${name}/device/driver`))} ${String(targetOf(`${NET}/${name}/master`))}`).join("; ");
   const card = all.find((name) => targetOf(`${NET}/${name}/device/driver`) === "igb");
-  const standby = all.find((name) => targetOf(`${NET}/${name}/device/driver`) === "virtio_net" && textOf(`${NET}/${name}/address`) === VM_NIC_MACS.failover);
+  const standby = all.find((name) => targetOf(`${NET}/${name}/device/driver`) === "virtio_net" && sysfs(`${NET}/${name}/address`) === VM_NIC_MACS.failover);
   const failover = standby === undefined ? null : targetOf(`${NET}/${standby}/master`);
   if (card === undefined || standby === undefined || failover === null) throw new Error(`the guest does not have the card, the standby and their failover device: ${facts()}`);
   const bus = targetOf(`${NET}/${card}/device/virtfn0`);
@@ -95,7 +95,7 @@ const attach = async (card: string): Promise<void> => {
     if (primary === null) throw new Error("the virtual function has no NIC");
     const master = targetOf(`${NET}/${primary.name}/master`);
     if (master !== failover) throw new Error(`the virtual function ${primary.name} has the master ${String(master)}, not ${failover}`);
-    if (textOf(`${NET}/${primary.name}/carrier`) !== "1") throw new Error(`the virtual function ${primary.name} has no link`);
+    if (sysfs(`${NET}/${primary.name}/carrier`) !== "1") throw new Error(`the virtual function ${primary.name} has no link`);
   });
 };
 
@@ -112,7 +112,7 @@ const reach = (): Promise<void> =>
   });
 
 const nicUp = async (): Promise<void> => {
-  const peer = readdirSync(NET).find((name) => existsSync(`${NET}/${name}/address`) && textOf(`${NET}/${name}/address`) === VM_NIC_MACS.peer);
+  const peer = readdirSync(NET).find((name) => existsSync(`${NET}/${name}/address`) && sysfs(`${NET}/${name}/address`) === VM_NIC_MACS.peer);
   if (peer === undefined) throw new Error("the guest has no NIC of the peer");
   must("ip", "netns", "add", "peer");
   must("ip", "link", "set", peer, "netns", "peer");
@@ -199,7 +199,7 @@ const startTraffic = async (): Promise<Traffic> => {
   };
 };
 
-const packetsOf = (name: string | undefined): number => (name === undefined ? 0 : Number(textOf(`${NET}/${name}/statistics/tx_packets`)));
+const packetsOf = (name: string | undefined): number => (name === undefined ? 0 : Number(sysfs(`${NET}/${name}/statistics/tx_packets`)));
 
 const nicRound = async (): Promise<Omit<VmNicRun, "index">> => {
   const { card, standby } = nicsOf();

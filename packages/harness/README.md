@@ -846,7 +846,7 @@ await lab.close();
   - `networkPaths` gives each path between two nodes, the shortest first.
   - `networkRoute` gives the path of the static routes.
   - `networkReach` gives the pairs of hosts that reach each other under a fault. With `moved`, it gives the reach after BGP left the faulted link.
-- **The faults** are in `LINK_FAULTS`: `loss`, `delay`, `blackhole`, `mtu`, `link-down`, `reject` and `rst`. A fault goes on the egress of one end of one named link.
+- **The faults** are in `LINK_FAULTS`: `loss`, `delay`, `blackhole`, `mtu`, `link-down`, `reject` and `rst`. A fault goes on the egress of one end of one named link. The fault `mtu` goes on the two ends, because a device drops a longer packet with no answer.
 - **The record** (`harness-network-case/1`) holds the output and the exit code of the command. It also holds the routes of each router and the instants of the fault on the monotonic clock.
   - The counters of the faulted device come from before and after the command. A fault that did not act on a packet of the command gives no read (`idle`).
 - **A sibling** is a host behind a leaf: `withHost(network, "leaf2", host, subnet)`. The leaf advertises the subnet of each of its hosts.

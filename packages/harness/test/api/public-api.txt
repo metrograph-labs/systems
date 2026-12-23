@@ -629,6 +629,7 @@ limitsProblems: build/cell.chunk.d.ts#limitsProblems
 lines: build/index.d.ts#lines
 linkCounters: build/index.d.ts#linkCounters
 linkFaultCommands: build/index.d.ts#linkFaultCommands
+linkFaultNodes: build/index.d.ts#linkFaultNodes
 linkFaultProblems: build/index.d.ts#linkFaultProblems
 loadOf: build/index.d.ts#loadOf
 loadPlanOf: build/index.d.ts#loadPlanOf
@@ -5250,6 +5251,9 @@ export declare const linkCounters: (texts: LinkCounterTexts) => LinkCounters;
 
 ### build/index.d.ts#linkFaultCommands
 export declare const linkFaultCommands: (network: Network, fault: LinkFault | NetworkControl, state: "on" | "off") => string[][];
+
+### build/index.d.ts#linkFaultNodes
+export declare const linkFaultNodes: (network: Network, fault: LinkFault) => string[];
 
 ### build/index.d.ts#linkFaultProblems
 export declare const linkFaultProblems: (network: Network, fault: LinkFault | NetworkControl) => string[];
