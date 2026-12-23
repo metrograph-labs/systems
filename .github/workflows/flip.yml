@@ -60,6 +60,7 @@ jobs:
             packages/algebra/test/clock/wait.ts
             packages/service/src/process-it.test.ts
             packages/service/test/ipc/wait.ts
+            pnpm-lock.yaml
 
   redis:
     needs: changes

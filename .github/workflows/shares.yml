@@ -42,6 +42,7 @@ jobs:
             packages/cells/src/shares.ts
             packages/cells/src/shares-rooms.test.ts
             packages/cells/targets/headroom-rooms/**
+            pnpm-lock.yaml
 
   broker:
     needs: changes

@@ -1,12 +1,12 @@
-import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { type AddressInfo, connect, createServer } from "node:net";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { templated } from "@mark1russell7/harness";
 import { schedule } from "@mark1russell7/rigor-chaos";
+import { type ChildServer, startChildServer } from "@mark1russell7/rigor-testkit/child";
 import { RUNS } from "./catalog.ts";
 import {
   LADDER_CELLS,
@@ -102,16 +102,12 @@ describe("the hop of the reference service", () => {
   });
 });
 
-/** This function gives a port that no process listens on. */
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as AddressInfo;
-      server.close(() => resolve(port));
-    });
-  });
+/**
+ * A module that Node loads before the reference service. The service does not write its port, so this module writes a line
+ * with the port of each server that listens. Node tells each listen on a diagnostics channel.
+ */
+const PORT_REPORT = `import { tracingChannel } from "node:diagnostics_channel";
+tracingChannel("net.server.listen").asyncEnd.subscribe(({ server }) => console.log("test port " + server.address().port));`;
 
 /** This function reads the responses of one socket: the status and the body of each, in order, after it writes the requests. */
 const exchange = (port: number, requests: readonly string[]): Promise<Array<{ status: number; body: unknown }>> =>
@@ -143,41 +139,28 @@ const exchange = (port: number, requests: readonly string[]): Promise<Array<{ st
 
 describe("the requests of a tenant against the reference service", () => {
   const folder = mkdtempSync(join(tmpdir(), "ladder-"));
-  let server: ChildProcess | undefined;
+  let server: ChildServer | undefined;
   let port = 0;
 
   beforeAll(async () => {
-    port = await freePort();
     const tenants = join(folder, "tenants.json");
     writeFileSync(tenants, JSON.stringify({ [tokenOf("t0001")]: "t0001" }));
     // the image starts the same file in the same way: Node strips the types, and no build step occurs
     const main = fileURLToPath(new URL("../../reference/src/main.ts", import.meta.url));
-    server = spawn(process.execPath, [main], { env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", TENANTS: tenants }, stdio: ["ignore", "pipe", "pipe"] });
-    let output = "";
-    await new Promise<void>((resolve, reject) => {
-      const seen = (chunk: Buffer) => {
-        output += chunk.toString();
-        if (output.includes(referenceHop(RUNGS[0]!).ready!)) resolve();
-      };
-      server!.stdout!.on("data", seen);
-      server!.stderr!.on("data", seen);
-      server!.once("exit", (code) => reject(new Error(`the service stopped with ${String(code)}: ${output}`)));
+    // the service listens on port 0. The line with its port comes after the listener accepts
+    server = await startChildServer({
+      command: process.execPath,
+      args: ["--import", `data:text/javascript,${encodeURIComponent(PORT_REPORT)}`, main],
+      env: { ...process.env, PORT: "0", HOST: "127.0.0.1", TENANTS: tenants },
+      report: { from: "stdout", pattern: /^test port (\d+)$/ },
+      ready: new RegExp(referenceHop(RUNGS[0]!).ready!),
+      timeoutMs: 25_000,
     });
-    // the line of the WebSocket server comes before the listener accepts, thus the test waits for a connection
-    for (let attempt = 0; ; attempt += 1) {
-      const open = await new Promise<boolean>((resolve) => {
-        const socket = connect(port, "127.0.0.1");
-        socket.once("connect", () => resolve(socket.end() !== undefined));
-        socket.once("error", () => resolve(false));
-      });
-      if (open) break;
-      if (attempt === 100) throw new Error(`the service did not accept in 10 s: ${output}`);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    port = server.port;
   }, 30_000);
 
-  afterAll(() => {
-    server?.kill();
+  afterAll(async () => {
+    await server?.stop();
     rmSync(folder, { recursive: true, force: true });
   });
 

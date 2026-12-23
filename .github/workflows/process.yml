@@ -49,6 +49,7 @@ jobs:
           paths: |
             .github/workflows/process.yml
             packages/service/**
+            pnpm-lock.yaml
 
   process:
     needs: changes

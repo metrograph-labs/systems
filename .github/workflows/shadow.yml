@@ -42,6 +42,7 @@ jobs:
             packages/cells/src/shadow.test.ts
             packages/cells/src/etcd-lease.ts
             packages/cells/targets/etcd-shadow/**
+            pnpm-lock.yaml
 
   agreement:
     needs: changes

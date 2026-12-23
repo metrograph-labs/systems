@@ -37,6 +37,7 @@ jobs:
             packages/harness/src/image.guest.test.ts
             packages/harness/image/Dockerfile
             packages/harness/image/native/**
+            pnpm-lock.yaml
 
   # In this repository, the commit of vm-run.yml is the commit of the run, thus the test examines the code of the pull request.
   test:

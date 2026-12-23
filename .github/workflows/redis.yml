@@ -44,6 +44,7 @@ jobs:
             packages/service/src/heartbeat.ts
             packages/service/src/backoff.ts
             packages/service/test/f6/**
+            pnpm-lock.yaml
 
   it:
     needs: changes

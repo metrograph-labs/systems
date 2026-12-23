@@ -614,7 +614,11 @@ const doStep = async (ctx: Context, step: Step, replicas: readonly Replica[], ba
   const target = replicas[0]!;
   const fill = (args: readonly string[]): string[] =>
     args.map((arg) =>
-      arg.replaceAll("{namespace}", namespace).replaceAll(POD, target.pod).replaceAll(NODE, target.node).replaceAll(VERSION, String(ctx.version)),
+      arg
+        .replaceAll("{namespace}", () => namespace)
+        .replaceAll(POD, () => target.pod)
+        .replaceAll(NODE, () => target.node)
+        .replaceAll(VERSION, () => String(ctx.version)),
     );
   const where = async (which: Target): Promise<{ node: string; pid: number; pod: PodLine | null }> => {
     if (which === "servers") throw new Error("the target servers is a target of the injector only");

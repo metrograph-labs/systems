@@ -43,6 +43,7 @@ jobs:
             packages/service/src/units.ts
             packages/service/src/scope.ts
             packages/service/src/backoff.ts
+            pnpm-lock.yaml
 
   it:
     needs: changes

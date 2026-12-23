@@ -5,6 +5,7 @@ import { containerOn, netnsOn, pidOn } from "./pod-process.ts";
 import type { TopologyRig } from "./topology.ts";
 import { endObjects, kindTopologyProblems, linkCommands, openRigTopology, routerObject } from "./topology.ts";
 
+// test-ports: the port is data of the target, and no server starts
 const TARGET: Target = { image: "redis:7", port: 6379, ready: "Ready to accept", program: "redis-server", command: ["--port", "6379"], files: { "/etc/a.conf": "a", "/etc/b.conf": "b" } };
 const GW: RouterHop = { kind: "router", name: "gw", form: "none", idle: { value: 60, unit: "s" }, sysctls: { "net.ipv4.icmp_ratelimit": "0" } };
 const ONE: Topology = { name: "one", hops: [GW] };
@@ -115,6 +116,7 @@ describe("the world of a topology in a cluster", () => {
     expect(files.data).toEqual({ "file-0": "a", "file-1": "b" });
     expect(client.spec.nodeName).toBe("worker");
     expect(client.spec.containers[0]).toMatchObject({ command: ["sleep", "infinity"], securityContext: { capabilities: { add: ["NET_RAW"] } } });
+    // test-ports: the port is data of the target, and no server starts
     expect(target.spec.containers[0]).toMatchObject({ image: "t", args: ["--port", "6379"], imagePullPolicy: "Never" });
     expect(target.spec.containers[0].command).toBeUndefined();
     expect(target.spec.containers[0].volumeMounts.map((each: any) => [each.mountPath, each.subPath])).toEqual([

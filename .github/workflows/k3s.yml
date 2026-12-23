@@ -61,6 +61,7 @@ jobs:
             packages/harness/src/k3s*.ts
             packages/harness/src/vm.ts
             packages/harness/vm/**
+            pnpm-lock.yaml
 
   k3s:
     name: k3s

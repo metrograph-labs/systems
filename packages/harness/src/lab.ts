@@ -592,9 +592,9 @@ const shared = (Base: typeof Testcontainers.GenericContainer) =>
 export const templated = (content: string, next: string): string => {
   const at = next.lastIndexOf(":");
   return content
-    .replaceAll("{{next.host}}", next.slice(0, at))
-    .replaceAll("{{next.port}}", next.slice(at + 1))
-    .replaceAll("{{next}}", next);
+    .replaceAll("{{next.host}}", () => next.slice(0, at))
+    .replaceAll("{{next.port}}", () => next.slice(at + 1))
+    .replaceAll("{{next}}", () => next);
 };
 
 /** This function gives the JSON body of a toxic for the API of Toxiproxy. Each toxic of a cell has the name `fault`. */

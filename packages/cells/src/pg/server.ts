@@ -42,7 +42,7 @@ export const pgTargetWith = (target: Target, settings: Readonly<Record<string, n
     .filter(([name]) => settings[name] !== undefined)
     .map(([name, value]) => `-c ${name}=${value.value}`)
     .join(" ");
-  return { ...target, command: target.command!.map((part) => part.replace("docker-entrypoint.sh postgres &", `docker-entrypoint.sh postgres ${flags} &`)) };
+  return { ...target, command: target.command!.map((part) => part.replace("docker-entrypoint.sh postgres &", () => `docker-entrypoint.sh postgres ${flags} &`)) };
 };
 
 /** A deadline is the statement timer of the server as the client sees it: its band from the send of the query, and its SQLState. */

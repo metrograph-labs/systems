@@ -117,6 +117,7 @@ jobs:
             .github/workflows/cells.yml
             .github/actions/jar-cache/**
             packages/harness/**
+            pnpm-lock.yaml
 
   probe:
     needs: changes

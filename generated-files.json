@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "kind": "record",
+      "path": "packages/prober/fixtures/records.bin",
+      "writer": "pnpm --filter @mark1russell7/prober fixture",
+      "scope": "package",
+      "reason": "The tests of two languages read the same bytes. A test compares the file with the output of the generator."
+    },
+    {
+      "kind": "record",
+      "path": "coverage-floors.json",
+      "writer": "pnpm exec tsx packages/site/scripts/coverage-floors.ts <run id>...",
+      "scope": "repository",
+      "reason": "The coverage gate reads the floors, and a person reviews each new floor in the diff.",
+      "end": "The coverage gate reads one file of floors in the folder of each package."
+    }
+  ]
+}

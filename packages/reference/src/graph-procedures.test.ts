@@ -9,11 +9,11 @@ import type { Principal } from "@procedures/client";
 import { Client, HttpTransport, ProcedureRegistry, hostPolicy, invokePath, outputValue } from "@procedures/client";
 import { WebSocketTransport } from "@procedures/client/node";
 import { createPeer } from "@procedures/peer";
-import { createServer } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CALL_DURATION, callTelemetry } from "./call-telemetry.ts";
 import type { GraphProcedureOptions, RunningGraph } from "./graph-procedures.ts";
 import { graphProcedures } from "./graph-procedures.ts";
+import { portOf } from "./peer-port.ts";
 
 const KEY = "request.id";
 const capture = captureTelemetry({ sdk: "external" });
@@ -71,22 +71,11 @@ const caller =
 const OPERATOR: Principal = { id: "operator", via: "test" };
 const mayOperate = (principal: Principal | undefined): boolean => principal?.id === "operator";
 
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
-
 /** This function hosts a registry over HTTP and WebSocket, and gives a client for each. */
 const hosted = async (registry: ProcedureRegistry) => {
-  const port = await freePort();
   // the caller is the test itself, so each call can set the baggage
   const policy = hostPolicy({ principalOf: () => ({ principal: OPERATOR }), trustBaggage: () => true, interceptors: [callTelemetry()] });
-  const peer = await createPeer({ id: "graph-test", registry, policy, transports: [{ type: "http", port }, { type: "websocket", port }] });
+  const peer = await createPeer({ id: "graph-test", registry, policy, transports: [{ type: "http", port: 0 }, { type: "websocket", port: 0 }] });
   await peer.start();
   ends.push(() => peer.stop());
   const clientOf = (transport: HttpTransport | WebSocketTransport) => {
@@ -98,8 +87,8 @@ const hosted = async (registry: ProcedureRegistry) => {
     };
   };
   return {
-    http: clientOf(new HttpTransport({ baseUrl: `http://127.0.0.1:${port}/api` })),
-    websocket: clientOf(new WebSocketTransport({ url: `ws://127.0.0.1:${port}/ws` })),
+    http: clientOf(new HttpTransport({ baseUrl: `http://127.0.0.1:${portOf(peer, "http")}/api` })),
+    websocket: clientOf(new WebSocketTransport({ url: `ws://127.0.0.1:${portOf(peer, "websocket")}/ws` })),
   };
 };
 
