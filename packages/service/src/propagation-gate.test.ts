@@ -217,31 +217,45 @@ const withHandler = async (run: () => Promise<void>, send: () => Promise<void>):
 /** The transport `service-<protocol>`: one call of a client with the call context, to `back` */
 const oneHop = (on: Protocol): PropagationTransport => ({ name: `service-${on}`, call: (run) => withHandler(run, () => caller.send[on](BACK[on])) });
 
-/** The HTTP spans of a call through `front`. The gRPC client of this package makes no span, and the gRPC server is not a part of it. */
+/** The spans of a call through `front`, in the sequence of the call. The gRPC server of the test is not a part of this package, and it makes no span. */
 const spansOf = (on: Protocol, next: Protocol): (readonly [SpanKind, string])[] => [
-  ...(on === "http" ? ([[SpanKind.CLIENT, FRONT.http[next]], [SpanKind.SERVER, FRONT.http[next]]] as const) : []),
-  ...(next === "http" ? ([[SpanKind.CLIENT, BACK.http], [SpanKind.SERVER, BACK.http]] as const) : []),
+  [SpanKind.CLIENT, FRONT[on][next]],
+  ...(on === "http" ? ([[SpanKind.SERVER, FRONT.http[next]]] as const) : []),
+  [SpanKind.CLIENT, BACK[next]],
+  ...(next === "http" ? ([[SpanKind.SERVER, BACK.http]] as const) : []),
 ];
 
-/** This function gives the path of an HTTP span: the client has it in `url.full`, and the server in `url.path`. */
-const pathOfSpan = (attributes: Readonly<Record<string, unknown>>): string =>
-  String(attributes["url.path"] ?? (attributes["url.full"] === undefined ? "" : new URL(String(attributes["url.full"])).pathname));
+/** This function gives the path of a span: an HTTP client has it in `url.full`, an HTTP server in `url.path`, and a gRPC client in `rpc.method`. */
+const pathOfSpan = (attributes: Readonly<Record<string, unknown>>): string => {
+  if (attributes["rpc.method"] !== undefined) return `/${String(attributes["rpc.method"])}`;
+  return String(attributes["url.path"] ?? (attributes["url.full"] === undefined ? "" : new URL(String(attributes["url.full"])).pathname));
+};
 
-/** This function gives the faults of the records of the two services: each span and each log line must have `key=value`. */
+/**
+ * This function gives the faults of the records of the two services: each span and each log line must have `key=value`.
+ * Each span after the first must be a child of the span before it. Thus the trace names each hop, and no hop is missing.
+ */
 const hopFaults = async (on: Protocol, next: Protocol, key: string, value: string | undefined): Promise<string[]> => {
   const expected = spansOf(on, next);
-  const httpSpans = async () => (await capture.spans()).filter((span) => "http.request.method" in span.attributes);
+  const callSpans = async () => (await capture.spans()).filter((span) => "http.request.method" in span.attributes || "rpc.system.name" in span.attributes);
   // The server ends its span when the response closes, thus the span can come after the answer
   const spans = await vi.waitFor(async () => {
-    const found = await httpSpans();
-    if (found.length < expected.length) throw new Error(`${found.length} HTTP spans, not ${expected.length}`);
+    const found = await callSpans();
+    if (found.length < expected.length) throw new Error(`${found.length} spans of the calls, not ${expected.length}`);
     return found;
   });
-  const faults = expected.flatMap(([kind, path]) => {
+  let parent: string | undefined;
+  const faults = expected.flatMap(([kind, path], index) => {
     const found = spans.filter((span) => span.kind === kind && pathOfSpan(span.attributes) === path);
     if (found.length !== 1) return [`${found.length} ${SpanKind[kind]} spans of ${path}, not 1`];
-    const seen = found[0]!.attributes[key];
-    return seen === value ? [] : [`the ${SpanKind[kind]} span of ${path} has ${key}=${String(seen)}`];
+    const span = found[0]!;
+    const seen = span.attributes[key];
+    const joined = index === 0 || (parent !== undefined && span.parentSpanContext?.spanId === parent);
+    parent = span.spanContext().spanId;
+    return [
+      ...(seen === value ? [] : [`the ${SpanKind[kind]} span of ${path} has ${key}=${String(seen)}`]),
+      ...(joined ? [] : [`the ${SpanKind[kind]} span of ${path} is not a child of the span before it`]),
+    ];
   });
   const lines = (await capture.logRecords()).filter((line) => line.body === LINE);
   if (lines.length !== 2) faults.push(`${lines.length} log lines of the services, not 2`);
@@ -338,9 +352,10 @@ describe("the propagation gate over two services", () => {
           for (const key of KEYS) expect(await hopFaults(on, next, key, ids[key])).toEqual([]);
         });
         const points = await capture.metricPoints();
-        // The two services counted, and the HTTP clients and servers recorded their durations, thus the check is not empty
+        // The two services counted, and the clients and the HTTP servers recorded their durations, thus the check is not empty
         expect(points.filter((point) => point.name === COUNTER).map((point) => point.attributes["service"]).sort()).toEqual(["gate-back", "gate-front"]);
         expect(points.some((point) => point.name === "http.server.request.duration")).toBe(on === "http" || next === "http");
+        expect(points.some((point) => point.name === "rpc.client.call.duration")).toBe(on === "grpc" || next === "grpc");
         expect(points.filter((point) => KEYS.some((key) => key in point.attributes))).toEqual([]);
       }
     }
@@ -357,10 +372,10 @@ describe("the propagation gate over two services", () => {
       expect(faults).toContain(`the log line of gate-back has ${key}=undefined`);
       expect(faults).not.toContain("gate-front");
       expect(faults).not.toContain("/front/");
-      if (line.transport.includes("to http")) {
-        expect(faults).toContain(`the CLIENT span of ${BACK.http} has ${key}=undefined`);
-        expect(faults).toContain(`the SERVER span of ${BACK.http} has ${key}=undefined`);
-      }
+      const next = line.transport.includes("to http") ? "http" : "grpc";
+      expect(faults).toContain(`the CLIENT span of ${BACK[next]} has ${key}=undefined`);
+      expect(faults).toContain(`the CLIENT span of ${BACK[next]} is not a child of the span before it`);
+      if (next === "http") expect(faults).toContain(`the SERVER span of ${BACK.http} has ${key}=undefined`);
     }
   });
 });

@@ -1,5 +1,5 @@
 // The spans of the entry `/otel`: a SERVER span for each request of the HTTP transport, a CLIENT span for each call
-// of the HTTP client, and a span in a new trace for each round of a loop. Each test is a probe of one class of bug: a
+// of the HTTP and gRPC clients, and a span in a new trace for each round of a loop. Each test is a probe of one class of bug: a
 // span that does not join its parent, a call that does not send the trace of its span, a failure that is not an
 // error, or a round that is a child of its cause.
 
@@ -9,6 +9,8 @@ import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-ho
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { GRPC_CLIENT_STARTING_KNOBS, grpcClient, type GrpcClientOptions, grpcOperations } from "./grpc.ts";
+import { type FakeGrpcAnswer, fakeGrpcServer } from "./grpc/fake.ts";
 import { HTTP_CLIENT_STARTING_KNOBS, httpClient } from "./http-client.ts";
 import { fakeServer } from "./http-client/fake.ts";
 import { httpTransport } from "./http.ts";
@@ -135,6 +137,138 @@ describe("the CLIENT span of the HTTP client", () => {
     expect(spans).toHaveLength(1);
     expect(spans[0]?.status).toEqual({ code: SpanStatusCode.ERROR, message: "the socket closed" });
     expect(spans[0]?.attributes).toMatchObject({ "error.type": "indeterminate", "http.request.resend_count": 1 });
+  });
+});
+
+describe("the CLIENT span of the gRPC client", () => {
+  const METHOD = "/kv.KV/Get";
+  const clientOf = async (callContext: GrpcClientOptions["callContext"] = calls) => {
+    const clock = fakeClock(1000);
+    const server = fakeGrpcServer(clock);
+    const client = grpcClient(
+      "rpc",
+      {
+        host: "rpc",
+        port: 50051,
+        system: "systems.component.grpc",
+        knobs: GRPC_CLIENT_STARTING_KNOBS,
+        keepaliveWithoutCalls: false,
+        operations: grpcOperations({ [METHOD]: "NO_SIDE_EFFECTS" }),
+      },
+      { clock, dial: async () => {}, create: server.create, callContext },
+    );
+    await client.handle.connect(new AbortController().signal);
+    await capture.reset();
+    return { client, server, clock };
+  };
+  const clientSpans = async (): Promise<ReadableSpan[]> => (await capture.spans()).filter((span) => span.kind === SpanKind.CLIENT);
+
+  it("is a child of the active span, has the names of the conventions, and sends a traceparent that names it", async () => {
+    const { client, server } = await clientOf();
+    await tracer.startActiveSpan("caller", async (caller) => {
+      expect(await client.call(METHOD, Buffer.from("k"))).toMatchObject({ outcome: "ok" });
+      caller.end();
+    });
+    const [span, ...more] = await clientSpans();
+    const [caller] = await named("caller");
+    expect(more).toEqual([]);
+    expect(span?.name).toBe("kv.KV/Get");
+    expect(parentOf(span)).toBe(caller?.spanContext().spanId);
+    expect(server.latest().calls.at(-1)?.metadata["traceparent"]).toBe(traceparentOf(span!));
+    expect(span?.attributes).toEqual({ "rpc.system.name": "grpc", "rpc.method": "kv.KV/Get", "server.address": "rpc", "server.port": 50051, "rpc.status_code": "OK" });
+    expect(span?.status.code).toBe(SpanStatusCode.UNSET);
+    await client.handle.close();
+  });
+
+  it("is a child of the span of the active scope, and the metadata of a call wins over its headers", async () => {
+    const { client, server } = await clientOf();
+    const scope = rootScope({ name: "svc", kind: "service", clock: fakeClock() }).entry("request", "GET /a", {
+      trace: calls.trace({ traceparent: TRACEPARENT }, false),
+      identity: undefined,
+      timeout: undefined,
+    });
+    await calls.run(scope, () => client.call(METHOD, Buffer.from("k"), { metadata: { traceparent: "mine", tenant: "acme" } }));
+    const [span] = await clientSpans();
+    expect(span?.spanContext().traceId).toBe(TRACE);
+    expect(parentOf(span)).toBe(CALLER);
+    expect(server.latest().calls.at(-1)?.metadata).toEqual({ traceparent: "mine", tenant: "acme" });
+    await client.handle.close();
+  });
+
+  it("sends no trace to a host that propagateTo refuses, and still has its span", async () => {
+    const asked: unknown[] = [];
+    const { client, server } = await clientOf(tracedCallContext({ tracer, propagateTo: (call) => asked.push([call.method, call.path, call.host, call.port]) < 0 }));
+    await client.call(METHOD, Buffer.from("k"));
+    expect(server.latest().calls.at(-1)?.metadata).toEqual({});
+    expect(new Set(asked.map(String))).toEqual(new Set([`POST,${METHOD},rpc,50051`]));
+    expect(await clientSpans()).toHaveLength(1);
+    await client.handle.close();
+  });
+
+  it("sets ERROR with the name of the status code for each status other than OK", async () => {
+    const { client, server } = await clientOf();
+    server.answer = (): FakeGrpcAnswer => ({ code: 5, details: "no such key" });
+    expect(await client.call(METHOD, Buffer.from("k"))).toMatchObject({ outcome: "error" });
+    const [span] = await clientSpans();
+    expect(span?.status).toEqual({ code: SpanStatusCode.ERROR, message: "NOT_FOUND: no such key" });
+    expect(span?.attributes).toMatchObject({ "rpc.status_code": "NOT_FOUND", "error.type": "NOT_FOUND" });
+    await client.handle.close();
+  });
+
+  it("has one span over the two tries of a call, with the status of the last one", async () => {
+    const { client, server } = await clientOf();
+    const answers: FakeGrpcAnswer[] = [{ code: 13, details: "the stream broke" }, Buffer.from("v")];
+    server.answer = () => answers.shift() ?? null;
+    expect(await client.call(METHOD, Buffer.from("k"))).toMatchObject({ outcome: "ok", attempts: 2 });
+    const spans = await clientSpans();
+    expect(spans.map((span) => [span.attributes["rpc.status_code"], span.attributes["error.type"], span.status.code])).toEqual([["OK", undefined, SpanStatusCode.UNSET]]);
+    expect(server.latest().calls.map((call) => call.metadata["traceparent"])).toEqual([traceparentOf(spans[0]!), traceparentOf(spans[0]!)]);
+    await client.handle.close();
+  });
+
+  it("has no status code for a call that did not leave the client, and its outcome is the type of the error", async () => {
+    const { client } = await clientOf();
+    await client.handle.close();
+    expect(await client.call(METHOD, Buffer.from("k"), { reissue: false })).toMatchObject({ outcome: "error" });
+    const [span] = await clientSpans();
+    expect(span?.attributes).not.toHaveProperty(["rpc.status_code"]);
+    expect(span?.attributes["error.type"]).toBe("error");
+    expect(span?.status.code).toBe(SpanStatusCode.ERROR);
+  });
+
+  it("gives _OTHER for a method that the operations do not name, with the name of the call in rpc.method_original", async () => {
+    const { client } = await clientOf();
+    await client.call("/kv.KV/Unknown", Buffer.from("k"));
+    // a name of Object.prototype is not a declared method
+    await client.call("toString", Buffer.from("k"));
+    const spans = await clientSpans();
+    expect(spans.map((span) => [span.name, span.attributes["rpc.method"], span.attributes["rpc.method_original"]])).toEqual([
+      ["grpc", "_OTHER", "kv.KV/Unknown"],
+      ["grpc", "_OTHER", "toString"],
+    ]);
+    await client.handle.close();
+  });
+
+  it("ends one time", async () => {
+    const span = calls.rpc!(undefined, { method: "POST", path: METHOD, host: "rpc", port: 50051, declared: true });
+    span.end({ errorType: "indeterminate", error: "the caller abandoned the call" });
+    span.end({ code: "OK" });
+    const spans = await clientSpans();
+    expect(spans).toHaveLength(1);
+    expect(spans[0]?.status).toEqual({ code: SpanStatusCode.ERROR, message: "the caller abandoned the call" });
+    expect(spans[0]?.attributes["error.type"]).toBe("indeterminate");
+  });
+
+  it("makes no span with a call context that has no rpc, and sends the headers of that context", async () => {
+    const { rpc: _rpc, ...older } = calls;
+    const { client, server } = await clientOf(older);
+    await tracer.startActiveSpan("caller", async (caller) => {
+      await client.call(METHOD, Buffer.from("k"));
+      expect(server.latest().calls.at(-1)?.metadata["traceparent"]).toBe(`00-${caller.spanContext().traceId}-${caller.spanContext().spanId}-01`);
+      caller.end();
+    });
+    expect(await clientSpans()).toEqual([]);
+    await client.handle.close();
   });
 });
 

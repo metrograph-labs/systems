@@ -693,12 +693,12 @@ describe("the host entry: Node only, and its effects go through ports (SYS-36)",
 });
 
 describe("the otel entry: the only entry that loads the API of OpenTelemetry, an optional peer (C11)", () => {
-  it("loads only @opentelemetry/api, the context and span entries of otel-ts, the scope entry, and the metrics of the loops and the runner, and no node: module", () => {
+  it("loads only @opentelemetry/api, the context, name and span entries of otel-ts, the scope entry, and the metrics of the loops and the runner, and no node: module", () => {
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
       files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "elected-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
-      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
+      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/semconv", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
