@@ -13,7 +13,8 @@ export default defineConfig({
   // the edge of a service in Node (node:http and node:net only), the files of a folder for that edge (node:fs, node:path and files), the keyed limiter, which loads only quantity,
   // the drain rules as data, which load no module, the host of a program in Node, which uses only node: built-ins, the trace ids, which load only @opentelemetry/api and the context entry of otel-ts, the scopes, which load only the clock, the loop core, which loads only quantity and the clock, the calendar of a cron expression, which loads only algebra, the diagnosis port and the fallback runner, which load the same two, the handover of ports, which loads only node:net and the clock,
   // the arbiter of a lease and the lease of a request, which load only the clock, the service as a graph, which loads no other package, the live graph, which adds collections and rigor-generators, the runner of a graph, which loads no node: module, the node types of the package, which load node:http,
-  // the guard against a false removal, which loads only quantity and the clock, and the canary, which adds rigor-statistics
+  // the guard against a false removal, which loads only quantity and the clock, and the canary, which adds rigor-statistics,
+  // the worker thread with typed jobs (node:worker_threads and the text of an error), and the liveness check (three node: modules, the heartbeat and the loop core)
   entry: [
     "src/index.ts",
     "src/testing.ts",
@@ -53,6 +54,10 @@ export default defineConfig({
     "src/removal.ts",
     "src/canary.ts",
     "src/rollout.ts",
+    "src/thread.ts",
+    "src/liveness.ts",
+    // the liveness check starts this file as a worker thread, thus no import names it
+    "src/liveness/worker.ts",
   ],
   // Each module of src/ is a file of build/. A bundle of a caller then drops each module that it
   // does not import. A shared chunk joins modules into one file, and the bundle keeps all of it.
