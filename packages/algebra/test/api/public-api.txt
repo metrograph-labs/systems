@@ -21,6 +21,11 @@ type EventKind: build/replay.chunk.d.ts#EventKind
 type Expr: build/machine.chunk.d.ts#Expr
 FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
+type FlowOutcome: build/index.d.ts#FlowOutcome
+type FlowPacket: build/index.d.ts#FlowPacket
+type FlowReason: build/index.d.ts#FlowReason
+type FlowTableSchedule: build/index.d.ts#FlowTableSchedule
+type FlowTableSettings: build/index.d.ts#FlowTableSettings
 type HostCosts: build/index.d.ts#HostCosts
 type HostPath: build/index.d.ts#HostPath
 type HostPlaces: build/index.d.ts#HostPlaces
@@ -62,6 +67,8 @@ type Node: build/run.chunk.d.ts#Node
 type OomTask: build/index.d.ts#OomTask
 type Over: build/machine.chunk.d.ts#Over
 PORT_SEARCH_CHAIN_LARGEST: build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
+type PathChange: build/index.d.ts#PathChange
+type PathSpan: build/index.d.ts#PathSpan
 type PcieLink: build/index.d.ts#PcieLink
 type PschedFactor: build/index.d.ts#PschedFactor
 type PschedRate: build/index.d.ts#PschedRate
@@ -109,8 +116,10 @@ errnoOf: build/run.chunk.d.ts#errnoOf
 ethernetWireTime: build/index.d.ts#ethernetWireTime
 evaluate: build/run.chunk.d.ts#evaluate
 exprKnobs: build/machine.chunk.d.ts#exprKnobs
+failoverSpans: build/index.d.ts#failoverSpans
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
 firings: build/run.chunk.d.ts#firings
+flowTableSchedule: build/index.d.ts#flowTableSchedule
 frameErrorChance: build/index.d.ts#frameErrorChance
 frameSymbols: build/index.d.ts#frameSymbols
 fromStates: build/index.d.ts#fromStates
@@ -722,6 +731,35 @@ interface EgressPacket {
   readonly length: number;
 }
 
+### build/index.d.ts#FlowOutcome
+interface FlowOutcome extends FlowPacket {
+  readonly path: "card" | "slow";
+  readonly reason: FlowReason;
+}
+
+### build/index.d.ts#FlowPacket
+interface FlowPacket {
+  readonly at: number;
+  readonly flow: string;
+}
+
+### build/index.d.ts#FlowReason
+type FlowReason = "hit" | "first" | "installing" | "full";
+
+### build/index.d.ts#FlowTableSchedule
+interface FlowTableSchedule {
+  readonly outcomes: readonly FlowOutcome[];
+  readonly most: number;
+  readonly installs: number;
+}
+
+### build/index.d.ts#FlowTableSettings
+interface FlowTableSettings {
+  readonly capacity: number;
+  readonly install: number;
+  readonly idle: number;
+}
+
 ### build/index.d.ts#HostCosts
 interface HostCosts {
   readonly call: number;
@@ -1018,6 +1056,19 @@ interface OomTask {
 ### build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
 export declare const PORT_SEARCH_CHAIN_LARGEST = 16;
 
+### build/index.d.ts#PathChange
+interface PathChange {
+  readonly at: number;
+  readonly up: boolean;
+}
+
+### build/index.d.ts#PathSpan
+interface PathSpan {
+  readonly from: number;
+  readonly to: number;
+  readonly path: "primary" | "standby" | "lost";
+}
+
 ### build/index.d.ts#PcieLink
 interface PcieLink {
   readonly generation: 1 | 2 | 3 | 4 | 5;
@@ -1164,8 +1215,14 @@ export declare const dqlStart: (settings: DqlSettings, tick?: number) => DqlStat
 ### build/index.d.ts#ethernetWireTime
 export declare const ethernetWireTime: (length: number, rate: number) => number;
 
+### build/index.d.ts#failoverSpans
+export declare const failoverSpans: (changes: readonly PathChange[], delay: number, until: number) => PathSpan[];
+
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
+
+### build/index.d.ts#flowTableSchedule
+export declare const flowTableSchedule: (packets: readonly FlowPacket[], settings: FlowTableSettings) => FlowTableSchedule;
 
 ### build/index.d.ts#frameErrorChance
 export declare const frameErrorChance: (length: number, bitErrorRate: number) => number;

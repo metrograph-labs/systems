@@ -318,3 +318,34 @@
 .at-rules th[scope="rowgroup"] {
   text-align: left;
 }
+
+/* the chart of a failover: one bar for each span of time */
+.at-span {
+  fill: var(--color-accent);
+}
+
+.at-span[data-path="standby"] {
+  fill: var(--color-accent-wash);
+  stroke: var(--color-accent);
+}
+
+.at-span[data-path="lost"] {
+  fill: var(--color-mark);
+}
+
+/* the chart of the flows: a full mark is a packet that the card does alone */
+.at-flow {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.at-flow[data-path="slow"] {
+  fill: none;
+  stroke: var(--color-mark);
+}
+
+.at-flow[data-now="true"] {
+  r: 6px;
+  stroke-width: 3;
+}

@@ -2948,11 +2948,11 @@ This level shows the path of a packet through the kernel, with each decision of 
 
 ### SYS-160 · The virtual and offloaded paths: SR-IOV, smart NICs on FPGA and the fallback of the hypervisor
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-158, SYS-159
-- **Started:**
-- **Shipped:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
 - **Links:**
 
 This level shows the paths of a guest and of a container, and the work that a NIC does in place of the host.
@@ -2962,6 +2962,15 @@ This level shows the paths of a guest and of a container, and the work that a NI
 - **The fallback.** A guest has a virtual function and a virtio-net device in one failover device. When the virtual function goes away, the traffic goes through the hypervisor. A live migration and a reset of the NIC are two examples. When the virtual function comes back, the traffic goes back to it.
 - **Smart NICs on FPGA and DPUs.** The parts are the pipeline of match and action, the offloaded flow tables of Open vSwitch or tc, and the cores of the card. The card can also do the work of eBPF programs in place of the host. A flow that the card does not hold goes to the host on the slow path.
 - **The dataplanes of Kubernetes.** The path of one request gets these levels under its NIC layer.
+
+**What is here.** The page `atlas/virtual` of the docs site has four stages. The page of the path of one request has the stage of the dataplanes too.
+
+- **The paths of a guest.** The paths are QEMU, vhost-net, vhost-user and a virtual function. A table compares the copies, the stops of the guest and the filters of the host.
+- **The fallback.** `failoverSpans` of `@mark1russell7/algebra` gives the path of each direction, and the page gives the packets that the guest loses.
+- **The flow table of a card.** `flowTableSchedule` gives the path of each packet. The slow path operates on the host, or on the cores of a DPU.
+- **The dataplanes of Kubernetes.** The dataplanes are the three modes of kube-proxy, and Cilium.
+
+**What is not here.** The delays and the size of the table are settings, and no run measured them. The steps of a frame have no time.
 
 ### SYS-161 · The cells, the faults and the ideas as visuals
 

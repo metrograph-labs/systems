@@ -77,6 +77,8 @@ export type {
   NetfilterWalk,
 } from "./netfilter.ts";
 export { CONNTRACK_PRIORITY, chainsAt, netfilterPath, storedChanges, walkHook } from "./netfilter.ts";
+export type { FlowOutcome, FlowPacket, FlowReason, FlowTableSchedule, FlowTableSettings, PathChange, PathSpan } from "./offload.ts";
+export { failoverSpans, flowTableSchedule } from "./offload.ts";
 export type { MemcgLevel, MemcgSleepBounds, MemcgThrottle, OomTask } from "./memcg.ts";
 export {
   memcgHighDelay,

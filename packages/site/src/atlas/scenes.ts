@@ -1,5 +1,9 @@
 /** The sample scenes of the atlas, and their stories. Each page of the atlas adds its own scene. */
 import { CONNECT_DEFAULTS, connectOf } from "./connect.ts";
+import { DATAPLANES, dataplaneOf } from "./dataplane.ts";
+import { FAILOVER_DEFAULTS, failoverOf } from "./failover.ts";
+import { FLOW_DEFAULTS, flowOf } from "./flows.ts";
+import { GUEST_PATHS, guestScene } from "./guest.ts";
 import { HOST_SCENES } from "./host.ts";
 import { KERNEL_DEFAULTS, kernelOf } from "./kernel.ts";
 import { KINDS_SCENE } from "./kinds.ts";
@@ -41,4 +45,16 @@ export const REQUEST_STORY: Story = {
 };
 
 /** Each scene of the atlas. The gauge reads this list. */
-export const SCENES: readonly Scene[] = [REQUEST_SCENE, ...WIRE_SCENES, KINDS_SCENE, ...HOST_SCENES, kernelOf(KERNEL_DEFAULTS).scene, connectOf(CONNECT_DEFAULTS).scene];
+export const SCENES: readonly Scene[] = [
+  REQUEST_SCENE,
+  ...WIRE_SCENES,
+  KINDS_SCENE,
+  ...HOST_SCENES,
+  kernelOf(KERNEL_DEFAULTS).scene,
+  connectOf(CONNECT_DEFAULTS).scene,
+  ...GUEST_PATHS.map(({ id }) => guestScene(id)),
+  failoverOf(FAILOVER_DEFAULTS).scene,
+  flowOf(FLOW_DEFAULTS).scene,
+  flowOf({ ...FLOW_DEFAULTS, slow: "card" }).scene,
+  ...DATAPLANES.map((dataplane) => dataplaneOf({ dataplane, event: "packet" }).scene),
+];

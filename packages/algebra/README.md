@@ -63,6 +63,9 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `storedChanges` gives the changes that conntrack keeps from the first packet of a connection for each later packet.
   - `chooseRoute` gives the route with the longest prefix, and then with the smallest metric.
   - A rule can have an expression that is not in the records. When the verdict needs it, the walk stops with `uncertain`.
+- **The paths that a card or a hypervisor gives to a guest.** The times of a driver are inputs.
+  - `flowTableSchedule` gives the path of each packet with a table of flows on the card. The first packet of a flow takes the slow path. A full table takes no new flow.
+  - `failoverSpans` gives the path of the traffic while a virtual function goes away and comes back. The traffic is lost until the side that selects the path knows of the change.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.

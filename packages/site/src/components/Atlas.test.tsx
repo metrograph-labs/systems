@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
 import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
+import { FAILOVER_DEFAULTS, failoverTimes } from "../atlas/failover.ts";
+import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
 import { withFault } from "../atlas/scene.ts";
@@ -12,6 +14,7 @@ import AtlasIndex from "./AtlasIndex.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasStage, { HopTable, PartCard, SceneDrawing } from "./AtlasStage.tsx";
+import { AtlasDataplane, AtlasFailover, AtlasFlows, AtlasGuest, FlowChart, GuestTable, SpanChart } from "./AtlasVirtual.tsx";
 import AtlasWire from "./AtlasWire.tsx";
 
 const count = (html: string, text: string): number => html.split(text).length - 1;
@@ -130,6 +133,34 @@ describe("the pages of the atlas", () => {
   it("show where a connect stops", () => {
     expect(renderToStaticMarkup(<AtlasConnect />)).toContain("Where can a connect stop?");
     expect(renderToStaticMarkup(<AtlasConnect start={{ waiting: 128, joined: 1, abort: true }} />)).toContain("sends a reset");
+  });
+
+  it("compare the paths of a guest", () => {
+    expect(renderToStaticMarkup(<AtlasGuest />)).toContain("Who moves the frame of a guest?");
+    expect(renderToStaticMarkup(<AtlasGuest start={{ path: "vf" }} />)).toContain("its filters do not operate on it");
+    const table = renderToStaticMarkup(<GuestTable path="vf" />);
+    expect(count(table, "<tr")).toBe(5);
+    expect(count(table, 'data-met="true"')).toBe(1);
+  });
+
+  it("show the lost traffic of a failover", () => {
+    expect(renderToStaticMarkup(<AtlasFailover start={{ away: 2000 }} />)).toContain("The function is away for 2 s");
+    const chart = renderToStaticMarkup(<SpanChart times={failoverTimes(FAILOVER_DEFAULTS)} moment={1020} width={600} />);
+    // the orderly send loses nothing, and the receive loses the time of the network
+    expect(["primary", "standby", "lost"].map((path) => count(chart, `data-path="${path}"`))).toEqual([4, 2, 1]);
+    expect(chart).toContain("The guest receives: lost, for 50 ms");
+  });
+
+  it("show each packet of the flows of a card", () => {
+    expect(renderToStaticMarkup(<AtlasFlows start={{ slow: "card" }} />)).toContain("Card cores");
+    const schedule = flowsOf(FLOW_DEFAULTS);
+    const chart = renderToStaticMarkup(<FlowChart schedule={schedule} packet={chosenPacket(FLOW_DEFAULTS, schedule)} width={600} />);
+    expect([count(chart, "<circle"), count(chart, 'data-path="slow"'), count(chart, 'data-now="true"')]).toEqual([96, 24, 1]);
+  });
+
+  it("show the dataplane of a node", () => {
+    expect(renderToStaticMarkup(<AtlasDataplane />)).toContain("nftables");
+    expect(renderToStaticMarkup(<AtlasDataplane start={{ dataplane: "cilium", event: "probe" }} />)).toContain("An open connection stays on the pod.");
   });
 
   it("move a token along each link of a hop with nodes between its ends", () => {

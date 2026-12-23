@@ -124,7 +124,7 @@ const DEPTH = 16;
 const isV6 = (packet: NetfilterPacket): boolean => readAddress(packet.destination)?.bits === 128;
 
 /** This function reads one field of a packet. An absent device has an empty name, as in the kernel. */
-const fieldOf = (packet: NetfilterPacket, field: NetfilterField, buckets: number): string | number | undefined => {
+const packetField = (packet: NetfilterPacket, field: NetfilterField, buckets: number): string | number | undefined => {
   switch (field) {
     case "protocol":
       return packet.protocol;
@@ -184,7 +184,7 @@ const bitsIn = (pattern: NetfilterPattern): number[] => {
 
 const compare = (packet: NetfilterPacket, statement: NetfilterStatement & { readonly kind: "match" }): boolean => {
   const { mask } = statement;
-  const values = statement.fields.map((field) => fieldOf(packet, field, 1)).map((value) => (mask !== undefined && typeof value === "number" ? (value & mask) >>> 0 : value));
+  const values = statement.fields.map((field) => packetField(packet, field, 1)).map((value) => (mask !== undefined && typeof value === "number" ? (value & mask) >>> 0 : value));
   // the kernel stops the rule when the packet does not have the field, for example a port of ICMP
   if (values.some((value) => value === undefined)) return false;
   const known = values as Array<string | number>;
@@ -247,7 +247,7 @@ export const walkHook = (chains: readonly NetfilterChain[], hook: NetfilterHook,
         else if (statement.kind === "mark" || statement.kind === "notrack") verdict = { kind: "unknown", text: "a change of the packet after a condition that is not known" };
         else if (statement.kind === "verdict") verdict = statement.verdict;
         else if (statement.kind === "map") {
-          const values = statement.fields.map((field) => fieldOf(seen(), field, statement.buckets ?? 1));
+          const values = statement.fields.map((field) => packetField(seen(), field, statement.buckets ?? 1));
           const entry = values.some((value) => value === undefined) ? undefined : statement.entries.find(([pattern]) => matches(values as Array<string | number>, pattern));
           if (entry === undefined) matched = false;
           else verdict = entry[1];

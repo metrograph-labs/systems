@@ -46,13 +46,8 @@ export const gaugeTotals = (rows: readonly GaugeRow[]): Array<{ readonly group: 
     return own.length === 0 ? [] : [{ group, shown: own.filter((row) => row.shownBy.length > 0).length, all: own.length }];
   });
 
-/** This function gives one reason to many gaps of one group. */
-const because = (group: GaugeGroup, reason: string, ids: readonly string[]): Record<string, string> => Object.fromEntries(ids.map((id) => [`${group} ${id}`, reason]));
-
 /** The gaps that are known, each with its reason, by `group id`. */
-export const KNOWN_GAPS: Readonly<Record<string, string>> = {
-  ...because("concept", "The dataplanes of Kubernetes come with the virtual paths.", ["Cilium", "readiness probe", "kubelet", "EndpointSlice"]),
-};
+export const KNOWN_GAPS: Readonly<Record<string, string>> = {};
 
 /** This function compares the gaps of the rows with a list of known gaps. */
 export const gaugeProblems = (rows: readonly GaugeRow[], known: Readonly<Record<string, string>>): string[] => {
