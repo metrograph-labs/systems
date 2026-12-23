@@ -74,10 +74,11 @@ The algebra reads these documents. It gives the closed form of each timer, the f
 | `ISTIO_SIDECAR_INBOUND` | `istio-sidecar-inbound` | The server sidecar of Istio 1.31.3: Envoy 1.39.4 between the mesh and the app, the policy, an update of LDS and the SIGKILL | proxy | 31 implemented |
 | `PILOT_AGENT` | `pilot-agent` | pilot-agent of Istio 1.31.3: the drain and the SIGKILL of the Envoy of a sidecar at the stop of its pod | proxy | 12 implemented |
 | `DEADLINE_CALL` | `deadline-call` | One call of a program, with a deadline and retries after a capped exponential backoff | self | 1 derived |
+| `DHCP_CLIENT` | `dhcp-client` | One DHCPv4 client of RFC 2131 and its lease: T1, T2, the end of the lease and each retransmission | driver | 4 normative |
 | `KUBELET_READINESS` | `kubelet-readiness` | The readiness probe of the kubelet of Kubernetes 1.37.0, for one container | canary | 9 implemented, 1 documented |
 | `ZTUNNEL_HBONE` | `ztunnel-hbone` | ztunnel 1.31.3 in in-pod mode: one HBONE connection from a client pod to a server pod, its PING, its drain and the close of each flow of the app | proxy | 15 implemented, 3 derived |
 
-Thirty-four documents operate on Linux TCP (`over`). Ten documents operate on no other document. They are Linux TCP, conntrack, the Sentinel, the replication of mongod and aten. The others are the member of Ra, the `RetryAgent` of undici, pilot-agent, the kubelet probe and the session store of Socket.IO.
+Thirty-eight documents operate on Linux TCP (`over`), and 19 documents operate on no other document. Those 19 are Linux TCP, conntrack, the Sentinel, the replication of mongod, aten, the member of Ra and the two documents of Kafka. The others are the `RetryAgent` of undici, pilot-agent, the kubelet probe, the DHCP client and the session store of Socket.IO. The last six are the session manager of connect-node and the clients of Engine.IO, SockJS, ws, faye and WebSocket-Node.
 
 The call with a deadline is a generic client that the program configures, thus its knobs have no defaults. The readiness probe of the kubelet probes in sequence, thus its probes come at intervals of the longer of the period and the timeout.
 

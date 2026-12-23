@@ -26,6 +26,9 @@
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
 //
+// `electedMetrics` gives the records of the voters and the owners of `@mark1russell7/service/elected` as metrics, and
+// `tracedElected` makes a span for each action.
+//
 // `diagnosisTelemetry` gives the records of the runners of `@mark1russell7/service/diagnosis` as metrics and spans.
 //
 // `fallbackTelemetry` gives the messages of `@mark1russell7/service/fallback` as metrics and spans.
@@ -33,6 +36,8 @@
 // `graphTelemetry` gives the changes of a live graph of `@mark1russell7/service/graph-live` as metrics, log entries and spans.
 //
 // `verdictTelemetry` gives the decisions of the removal guard and the answers of a canary as metrics, log entries and spans.
+//
+// `graphRunnerTelemetry` gives the sweeps and the steps of `@mark1russell7/service/graph-runner` as spans and metrics.
 //
 // `threadTelemetry` gives the jobs of a worker thread of `@mark1russell7/service/thread` as metrics and spans.
 
@@ -75,14 +80,19 @@ export type { AuthorityMetrics, TracedLogOptions } from "./authority-metrics.ts"
 export { authorityMetrics, tracedAuthorityLog } from "./authority-metrics.ts";
 export type { DiagnosisTelemetry, DiagnosisTelemetryOptions } from "./diagnosis-telemetry.ts";
 export { DIAGNOSIS_BOUNDS, DIAGNOSIS_PARK_BOUNDS, diagnosisTelemetry } from "./diagnosis-telemetry.ts";
+export type { ElectedMetrics } from "./elected-telemetry.ts";
+export { DECISION_BOUNDS, electedMetrics, tracedElected } from "./elected-telemetry.ts";
 export type { FallbackTelemetry, FallbackTelemetryOptions } from "./fallback-telemetry.ts";
 export { FALLBACK_BOUNDS, fallbackTelemetry } from "./fallback-telemetry.ts";
 export type { GraphTelemetry, GraphTelemetryOptions } from "./graph-live-telemetry.ts";
 export { graphTelemetry } from "./graph-live-telemetry.ts";
+export type { GraphRunnerTelemetryOptions } from "./graph-runner/telemetry.ts";
+export { graphRunnerTelemetry, NODE_STEP_BOUNDS } from "./graph-runner/telemetry.ts";
 export type { ThreadTelemetryOptions } from "./thread-telemetry.ts";
 export { THREAD_BOUNDS, threadTelemetry } from "./thread-telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
 export { verdictTelemetry } from "./verdict-telemetry.ts";
+export { rolloutTelemetry } from "./rollout-telemetry.ts";
 
 /** This function gives the trace id and the span id of the active span, or nothing when no valid span is active. */
 export const traceIds = (): TraceIds | undefined => {

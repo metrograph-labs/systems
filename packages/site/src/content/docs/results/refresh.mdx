@@ -9,32 +9,38 @@ Each limit starts at the first green read of its study, or on 2026-12-07, at the
 
 ## The rounds
 
-The workflow `cells.yml` operates one round each Wednesday at 12:30 UTC. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. Each round operates on 8 shards, and each shard is one job.
+The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. Each round operates on 8 shards, and each shard is one job.
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
 | 0 | [mongodb](../mongodb/), [faults](../faults/), [calibration](../calibration/) | 16 |
 | 1 | [rabbitmq](../rabbitmq/), [sentinel](../sentinel/), [topologies](../topologies/), [http](../http/), [port-range](../port-range/) | 13 |
 | 2 | [pg](../pg/) | 17 |
-| 3 | [grpc](../grpc/) | 19 |
+| 3 | [grpc](../grpc/), [memory](../../lab/memory/) | 19 |
 
-The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate.
+The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate. For the cells of the [memory](../../lab/memory/), it has an estimate from the window of each run.
 
 The study of the network failures shows on more pages than its own. The [detection lab](../../lab/detection/) and the home page show the runs of four of its cells. The page of the [timers](../timers/) counts the firings of the timers in all its cells. Thus one round refreshes these pages together.
 
-The job `export` of the round writes the new copy of each of its studies, with the exporter of the site. A pull request then moves each page to its new copy. A page reads its numbers from its copy, thus no person types them. The text of the pull request lists each cell whose decision changed, because a sentence about that cell can be false. A failing cell at a refresh is a finding. No band gets wider to hide it.
+The job `export` of the round writes the new copy of each of its studies, with the exporter of the site. On main, the job then opens a pull request that moves each page to its new copy. A page reads its numbers from its copy, thus no person types them. The text of the pull request lists each cell whose decision changed, because a sentence about that cell can be false. A failing cell at a refresh is a finding. No band gets wider to hide it.
 
-## The studies with no round
+## The studies with a schedule of their own
 
-These studies have a limit, but no round operates them yet. Until a round operates them, the build of the site on a schedule fails for each one that is older than its limit.
+Some studies do not fit in a round. The cells of `r3` take approximately 41 runner hours, and the cells of `kind` and `mesh` operate in the workflow `kind.yml`. The workflow `studies.yml` starts each Thursday, and it starts the study of the week. The weeks are the weeks of the rounds, thus each study operates again each 28 days.
 
-- [r3](../r3/): its cells take approximately 41 runner hours, thus they do not fit in a round.
-- [kind](../kind/) and [mesh](../mesh/): their cells operate in the workflow `kind.yml`, not in `cells.yml`.
+| Selection | Study | Week | Shards |
+| --- | --- | --- | --- |
+| `refresh-r3` | [r3](../r3/) | 0 | 20 |
+| `refresh-kind` | [kind](../kind/) | 0 | 4 |
+| `refresh-pulsar` | [kind](../kind/) | 1 | 1 |
+| `refresh-mesh` | [mesh](../mesh/) | 3 | 4 |
 
-Each one has a plan of its own in `packages/cells/src/own-refresh.ts`: its cells, its shards and its week. The workflow that starts these plans is not on yet.
+The file `packages/cells/src/own-refresh.ts` gives the cells of each study.
 
 ## The pages with no limit
 
 The pages [harness](../harness/) and [cells](../cells/) are records of history from one lab machine. No current run can reproduce them, and they claim nothing about the current code.
 
 The pages [calibration](../calibration/) and [timers](../timers/) show runs of the same lab machine until their first copy from a runner of GitHub. Round 0 writes these copies. Until then, the stamp of each page gives the age of its runs, and it says what the page claims nothing about. The first copy gives its page the limit of 30 days, with no change of the site.
+
+The page of the [memory](../../lab/memory/) shows no measured value until the first copy of its cells. Round 3 writes that copy, and then the page has the same limit.

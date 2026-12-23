@@ -6,10 +6,11 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Cell, KernelRecord, ProbeEvent, Run } from "./cell.ts";
 import { measure } from "./observe.ts";
 import type { Substrate } from "./substrate.ts";
-import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, groupFileOf, type VmBoot } from "./vm.ts";
+import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, groupFileOf, hostFileOf, type VmBoot } from "./vm.ts";
 import { VM_CLOCK_STEPS, VM_FAULTS_FORMAT, VM_FAULT_PLAN, VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmFaults, type VmLeaseSystem, type VmLoss } from "./vm-faults.ts";
 import { VM_GROUP_FORMAT, VM_GROUP_LEASE_SYSTEMS, VM_GROUP_PLAN, VM_GROUP_SUBJECTS, type VmGroup, type VmGroupLeaseSystem, type VmGroupSubject } from "./vm-group.ts";
-import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmGroupLeaseCase, type VmGroupLossCase, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
+import { VM_HOST_FORMAT, VM_HOST_PLAN, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, type VmHost, type VmServiceSubject } from "./vm-host.ts";
+import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_HOST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmGroupLeaseCase, type VmGroupLossCase, type VmHostCase, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
 
 /**
  * The gate of the VM tier, opt-in: `HARNESS_VM=1`. It needs KVM and QEMU, thus only the workflow `vm.yml` starts it,
@@ -134,6 +135,40 @@ const GROUP_CASES: readonly VmCase[] = [
   ...VM_CLOCK_STEPS.flatMap((stepMs) => VM_GROUP_LEASE_SYSTEMS.map((system) => groupLeaseCase(system, stepMs))),
 ];
 
+const NIC_ROUNDS = { runsMin: VM_HOST_PLAN.nicRounds } as const;
+const hostLossCase = (subject: VmServiceSubject, says: string, lostMs: VmLossCase["lostMs"]): VmHostCase => ({
+  kind: "host-loss",
+  name: `a failover of a host: ${says}`,
+  subject,
+  runsMin: VM_HOST_PLAN.takeovers,
+  ackedMin: 100,
+  lostMs,
+});
+
+/** The parts of a host. No earlier run measured them: each bound comes from the mechanism, and its reason says which. */
+const HOST_CASES: readonly VmHostCase[] = [
+  { kind: "host-path", name: "a NIC with a virtual function: the function sends the packets", ...NIC_ROUNDS, phase: "primary", by: "primary" },
+  { kind: "host-path", name: "a lost virtual function: the standby sends the packets", ...NIC_ROUNDS, phase: "standby", by: "standby" },
+  { kind: "host-path", name: "a new virtual function: the function sends the packets again", ...NIC_ROUNDS, phase: "back", by: "primary" },
+  // The probe sends each 5 ms. The control tells that the probe itself has no pause that a case can take for a failover.
+  { kind: "host-gap", name: "the control of the NIC: no pause of 0.2 s or more", ...NIC_ROUNDS, at: "control", gapMaxMs: 200 },
+  // The kernel moves the traffic when the device leaves its list. Each wait of the driver in its removal is some ms.
+  { kind: "host-gap", name: "a lost virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "gone", gapMaxMs: 1_000 },
+  // The standby carries the traffic until the link of the function is up.
+  { kind: "host-gap", name: "a new virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "back", gapMaxMs: 1_000 },
+  { kind: "host-stream", name: "a failover of the NIC: one TCP connection stays open and loses no line", ...NIC_ROUNDS },
+  hostLossCase("redis-always", "Redis with appendfsync always has each acknowledged write on the other host", "none"),
+  hostLossCase("etcd-fsync", "etcd has each acknowledged write on the other host", "none"),
+  // The store keeps what the host sent to it. The page cache of the lost host is gone, as with a local disk.
+  hostLossCase("redis-no", "Redis with appendfsync no loses 5 s of writes or more, also with a store that did not fail", [5_000, 14_000]),
+  // The time has the replay of the journal, the start of three containers and the election of etcd. A slow runner gives the rest.
+  { kind: "host-outage", name: "a failover of a host: each server acknowledges a write again in 30 s or less", runsMin: VM_HOST_PLAN.takeovers, outageMs: [500, 30_000] },
+  // An election of etcd takes 1 s to 2 s, and a split vote gives one more. A member with no store gives no vote.
+  { kind: "host-shared", name: "a store that stops: three members on two hosts give no acknowledgement until it goes on", fault: "store", runsMin: VM_HOST_PLAN.storeStops, ackedMin: 100, afterMaxMs: 10_000 },
+  // After its boot, the host mounts its volume and starts its two members. Then the group elects a leader.
+  { kind: "host-shared", name: "a power-off of the host of the majority: no acknowledgement until its return", fault: "majority", runsMin: VM_HOST_PLAN.majorityCuts, ackedMin: 100, afterMaxMs: 30_000 },
+];
+
 /**
  * The self-test as data. The cells of T01 operate in the guest with their own sysctls. Eight runs of `vm.yml` on hosted
  * runners measured the values in each reason. Each bound keeps a margin on the two sides of the measured range.
@@ -188,6 +223,7 @@ const SELF_TEST: readonly VmCase[] = [
   },
   ...GUEST_CASES,
   ...GROUP_CASES,
+  ...HOST_CASES,
 ];
 
 const s = (value: number) => ({ value, unit: "s" });
@@ -379,10 +415,34 @@ const NO_OP_GROUP: VmGroup = {
   }),
   clockSteps: GROUP.clockSteps.map((run) => ({ ...run, measuredMs: 0.1, leases: run.leases.map(({ system }) => ({ system, heldMs: groupHeld(system, 0) })) })),
 };
+const hostLoss = (subject: string, lostMs: number): VmLoss => ({ subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: Math.ceil(lostMs / 10), lostMs: lostMs === 0 ? null : lostMs, tail: true, repaired: false, error: null });
+const HOST_RECORD: VmHost = {
+  format: VM_HOST_FORMAT,
+  error: null,
+  nics: times(VM_HOST_PLAN.nicRounds, (index) => ({
+    index,
+    phases: VM_NIC_PHASES.map((name) => ({ name, sent: 590, primaryTx: name === "standby" ? 0 : 735, standbyTx: name === "standby" ? 736 : 1 })),
+    gapsMs: { control: 11, gone: 60, back: 24 },
+    stream: { sent: 640, echoed: 640, error: null },
+  })),
+  takeovers: times(VM_HOST_PLAN.takeovers, (index) => ({ index, outageMs: 5_200, losses: VM_SERVICE_SUBJECTS.map((subject) => hostLoss(subject, subject === "redis-no" ? 11_990 : 0)) })),
+  shared: [
+    ...times(VM_HOST_PLAN.storeStops, (index) => ({ index, kind: "store" as const, faultMs: 10_001, stallMs: 11_600, ackedAfter: 300, loss: hostLoss(VM_SHARED_SUBJECT, 0) })),
+    ...times(VM_HOST_PLAN.majorityCuts, (index) => ({ index, kind: "majority" as const, faultMs: 18_000, stallMs: 23_400, ackedAfter: 410, loss: hostLoss(VM_SHARED_SUBJECT, 0) })),
+  ],
+};
+/** The faults of a host that did nothing: the function stayed, the host kept its power, and the store went on. */
+const NO_OP_HOST: VmHost = {
+  ...HOST_RECORD,
+  nics: HOST_RECORD.nics.map((run) => ({ ...run, phases: run.phases.map((phase) => ({ ...phase, primaryTx: 735, standbyTx: 1 })), gapsMs: { control: 11, gone: 11, back: 11 } })),
+  takeovers: HOST_RECORD.takeovers.map((run) => ({ ...run, outageMs: 40, losses: run.losses.map((loss) => ({ ...loss, lost: 0, lostMs: null })) })),
+  shared: HOST_RECORD.shared.map((run) => ({ ...run, stallMs: 30 })),
+};
 const armOf = (noOp: string | null = null): VmArm => ({
   boot: BOOT,
   faults: FAULTS,
   group: GROUP,
+  host: HOST_RECORD,
   records: Object.entries(RUNS).map(([name, runs]) => cellRecordFixture(name, name === noOp ? runs.noOp : runs.real)),
 });
 const caseOf = (name: string): VmCase => SELF_TEST.find((each) => each.kind === "fault" && each.cell === name)!;
@@ -403,7 +463,7 @@ describe("the gate of the VM tier", () => {
   it("refuses a void arm: no boot record, or no record of a cell", () => {
     expect(vmArmProblems({ boot: null, records: [] }, SELF_TEST)).toEqual([
       `${CONTROL.name}: the arm has no boot record: the guest did not boot`,
-      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of ${each.kind === "fault" ? `the cell ${each.cell}` : each.kind.startsWith("group-") ? "the faults of a group" : "the faults of the guest"}`),
+      ...SELF_TEST.slice(1).map((each) => `${each.name}: the arm has no record of ${each.kind === "fault" ? `the cell ${each.cell}` : each.kind.startsWith("group-") ? "the faults of a group" : each.kind.startsWith("host-") ? "the parts of a host" : "the faults of the guest"}`),
     ]);
   });
 
@@ -503,8 +563,39 @@ describe("the gate of the VM tier", () => {
     expect(vmArmProblems({ ...armOf(), group: { ...GROUP, powerOffs: gone } }, GROUP_CASES).filter((problem) => problem.endsWith("has no writes of etcd-group"))).toHaveLength(powerOffs.length);
   });
 
+  it("refuses the faults of a host that did nothing", () => {
+    const problems = vmArmProblems({ ...armOf(), host: NO_OP_HOST }, HOST_CASES);
+    const failed = HOST_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
+    // each fault has a case that only a real fault passes: the path of the standby, the lost page cache and the two stalls
+    expect(failed.map((each) => (each.kind === "host-path" ? each.phase : each.kind === "host-loss" ? each.subject : each.kind === "host-shared" ? each.fault : each.kind))).toEqual(["standby", "redis-no", "host-outage", "store", "majority"]);
+  });
+
+  it("refuses each part of a host that did not go on", () => {
+    const [nic, ...nics] = HOST_RECORD.nics;
+    const [run, ...shared] = HOST_RECORD.shared;
+    const [take, ...takeovers] = HOST_RECORD.takeovers;
+    const problemsWith = (more: Partial<VmHost>): readonly string[] => vmArmProblems({ ...armOf(), host: { ...HOST_RECORD, ...more } }, HOST_CASES).map((problem) => problem.slice(problem.lastIndexOf(": the ") + 2));
+    // the standby did not take the traffic, and the connection ended
+    const dead = { ...nic!, phases: nic!.phases.map((phase) => ({ ...phase, standbyTx: 0 })), gapsMs: { ...nic!.gapsMs, gone: 3_000 }, stream: { sent: 640, echoed: 120, error: "ECONNRESET" } };
+    expect(problemsWith({ nics: [dead, ...nics] })).toEqual([
+      "the standby device sent 0 of 590 packets of the round 0, and the other device sent 0",
+      "the round 0 had no echo for 3000 ms, not 1000 ms or less",
+      "the connection of the round 0 gave 120 echoes of 640 lines: ECONNRESET",
+    ]);
+    expect(problemsWith({ nics: [{ ...nic!, phases: [] }, ...nics] })).toHaveLength(3);
+    // each packet on the two devices is no failover: the peer gets each one two times
+    const twice = { ...nic!, phases: nic!.phases.map((phase) => ({ ...phase, primaryTx: 735, standbyTx: 735 })) };
+    expect(problemsWith({ nics: [twice, ...nics] })).toHaveLength(3);
+    // a group that goes on while its store stops did not share the store, and a group that stays down did not return
+    expect(problemsWith({ shared: [{ ...run!, stallMs: 1_800 }, ...shared] })).toEqual(["the run 0 had no acknowledgement for 1800 ms, not 9901 ms to 20001 ms"]);
+    expect(problemsWith({ shared: [{ ...run!, ackedAfter: 0 }, ...shared] })).toEqual(["the run 0 has no acknowledged write after the fault"]);
+    expect(problemsWith({ shared: [{ ...run!, loss: hostLoss(VM_SHARED_SUBJECT, 20) }, ...shared] })).toEqual(["the run 0 lost 2 of 1200 acknowledged writes"]);
+    expect(problemsWith({ takeovers: [{ ...take!, losses: [] }, ...takeovers] })).toEqual(VM_SERVICE_SUBJECTS.map((subject) => `the run 0 has no writes of ${subject}`).sort((a, b) => Number(a.endsWith("redis-no")) - Number(b.endsWith("redis-no"))));
+    expect(problemsWith({ nics: [], takeovers: [], shared: [] })).toHaveLength(HOST_CASES.length);
+  });
+
   // The rig map of rigor names a fault of the VM tier with the words of its dimensions: `blackhole` and `stall` on the
-  // layer `L3`, and the faults of the guest on the layers `disk` and `clock`, in the environment `vm`. The rig `systems.vm` of `docs/rigs.json` thus names each kind of the gate.
+  // layer `L3`, the faults of the guest on the layers `disk` and `clock`, and the faults of a host on `disk` and `process`, in the environment `vm`. The rig `systems.vm` of `docs/rigs.json` thus names each kind of the gate.
   it("the rig systems.vm of docs/rigs.json names each kind of the gate, and the planned rig names none of them", () => {
     const text = readFileSync(fileURLToPath(new URL("../../../docs/rigs.json", import.meta.url)), "utf8");
     type Rig = { readonly id: string; readonly runs?: readonly string[]; readonly gated: boolean; readonly state: string; readonly cells: readonly Readonly<Record<string, readonly string[]>>[] };
@@ -513,7 +604,7 @@ describe("the gate of the VM tier", () => {
       [...new Set((rig?.cells ?? []).flatMap((cell) => (cell["fault"] ?? []).flatMap((fault) => (cell["layer"] ?? []).map((layer) => `${fault}@${layer}`))))].sort();
     const rig = rigs.find((each) => each.id === "systems.vm");
     expect(rig).toMatchObject({ state: "built", gated: true, runs: ["ci:vm.yml"] });
-    expect(pairsOf(rig)).toEqual([...VM_TIER_FAULTS.map((kind) => `${kind}@L3`), ...Object.entries(VM_GUEST_FAULTS).map(([kind, layer]) => `${kind}@${layer}`)].sort());
+    expect(pairsOf(rig)).toEqual([...VM_TIER_FAULTS.map((kind) => `${kind}@L3`), ...Object.entries({ ...VM_GUEST_FAULTS, ...VM_HOST_FAULTS }).map(([kind, layer]) => `${kind}@${layer}`)].sort());
     expect([...new Set((rig?.cells ?? []).flatMap((cell) => cell["env"] ?? []))]).toEqual(["vm"]);
     const planned = pairsOf(rigs.find((each) => each.id === "systems.vm-next"));
     for (const pair of pairsOf(rig)) expect(planned).not.toContain(pair);
@@ -534,6 +625,7 @@ const armAt = (records: string, name: string): VmArm => {
   const file = bootFileOf(records, name);
   const faults = faultsFileOf(records, name);
   const group = groupFileOf(records, name);
+  const host = hostFileOf(records, name);
   const folder = join(records, name);
   const cells = existsSync(folder)
     ? readdirSync(folder)
@@ -546,6 +638,7 @@ const armAt = (records: string, name: string): VmArm => {
     records: cells,
     faults: existsSync(faults) ? (JSON.parse(readFileSync(faults, "utf8")) as VmFaults) : null,
     group: existsSync(group) ? (JSON.parse(readFileSync(group, "utf8")) as VmGroup) : null,
+    host: existsSync(host) ? (JSON.parse(readFileSync(host, "utf8")) as VmHost) : null,
   };
 };
 
@@ -575,6 +668,14 @@ describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNES
       } else if (each.kind === "group-lease") {
         const runs = (arm.group?.clockSteps ?? []).filter((run) => run.stepMs === each.stepMs);
         console.log(`${each.name}: ${runs.map((run) => `${String(run.leases.find((lease) => lease.system === each.system)?.heldMs)} ms, terms ${run.terms.join(" and ")}`).join(", ")}`);
+      } else if (each.kind === "host-loss") {
+        console.log(`${each.name}: ${JSON.stringify((arm.host?.takeovers ?? []).map((run) => run.losses.find((loss) => loss.subject === each.subject)))}`);
+      } else if (each.kind === "host-outage") {
+        console.log(`${each.name}: ${(arm.host?.takeovers ?? []).map((run) => `${run.outageMs} ms`).join(", ")}`);
+      } else if (each.kind === "host-shared") {
+        console.log(`${each.name}: ${JSON.stringify((arm.host?.shared ?? []).filter((run) => run.kind === each.fault))}`);
+      } else if (each.kind === "host-path" || each.kind === "host-gap" || each.kind === "host-stream") {
+        console.log(`${each.name}: ${JSON.stringify(arm.host?.nics ?? [])}`);
       } else {
         const record = arm.records.find((candidate) => candidate.cell.name === each.cell);
         const times = (record?.runs ?? []).map((run) => measure(record!.cell, run)).map((read) => (read.void !== null ? "void" : read.elapsed === null ? read.outcome.kind : `${valueIn(read.elapsed, "s")}`));

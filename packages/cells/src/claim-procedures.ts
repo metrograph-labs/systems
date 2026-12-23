@@ -17,7 +17,7 @@ const asked = { at: time, call: time, host, epoch: count, job: count, want: host
 const eventSchema = z.discriminatedUnion("ev", [
   z.object({ ev: z.literal("act"), at: time, act: z.enum(["cut", "stop", "promote", "heal", "wake"]) }),
   z.object({ ev: z.literal("vm"), at: time, host, job: count }),
-  z.object({ ev: z.literal("epoch"), at: time, host, epoch: count, reason: z.enum(["start", "restart", "promote"]) }),
+  z.object({ ev: z.literal("epoch"), at: time, host, epoch: count, reason: z.enum(["start", "restart", "promote", "elected"]) }),
   z.object({ ev: z.literal("refused"), at: time, host, epoch: count, why: z.string().max(64) }),
   z.object({ ev: z.literal("claim"), ...asked, owner: host }),
   z.object({ ev: z.literal("open"), ...asked }),

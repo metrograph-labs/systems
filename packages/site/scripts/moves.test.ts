@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
-import { copyOf, isGlobbed, moveCopies, namedFiles, pagesOf, reportOf, sourcesOf, turnsOf } from "./moves.ts";
+import { copyOf, isGlobbed, moveCopies, namedFiles, pagesOf, reportOf, showsNewest, sourcesOf, turnsOf } from "./moves.ts";
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
 
@@ -170,6 +170,22 @@ describe("the move of the pages of a refresh", () => {
     expect(isGlobbed(['glob("../data/white-noise-*.json")'], "noise")).toBe(false);
   });
 
+  it("moves a page that shows the newest copy through its component, with no first sentence and no edit", () => {
+    const page = "src/content/docs/lab/memory.mdx";
+    put("src/components/MemoryResults.tsx", 'const FILES = import.meta.glob("../data/memory-*.json", { eager: true });\n');
+    put(page, "---\ntitle: Memory\n---\n\n<MemoryResults />\n");
+    const before = text(page);
+    for (const day of ["2026-12-30", "2027-01-27"]) {
+      rmSync(copies, { recursive: true });
+      mkdirSync(copies);
+      writeFileSync(join(copies, `memory-${day}.json`), "{}\n");
+      expect(moveCopies(site, copies, { memory: page }), day).toMatchObject([{ page, files: [], review: [] }]);
+      expect(text(page)).toBe(before);
+    }
+    // a component of a different series does not show the copy
+    expect(showsNewest(site, page, "egress")).toBe(false);
+  });
+
   it("refuses a copy that no page shows, before it writes a file", () => {
     writeFileSync(join(copies, "pg-2026-11-11.json"), "{}\n");
     expect(() => moveCopies(site, copies, PAGES)).toThrow(/No page shows the series pg/);
@@ -189,6 +205,8 @@ describe("the pages of the refresh in the site", () => {
       expect(namedFiles(texts, each.series).length > 0 || isGlobbed(texts, each.series), each.series).toBe(true);
       const page = pages[each.series];
       if (page === undefined) continue;
+      // a component of the page shows the day of the newest copy
+      if (showsNewest(SITE, page, each.series)) continue;
       const first = readFileSync(join(SITE, page), "utf8")
         .split("\n")
         .find((line) => /^These are the (?:results|cells)\b/.test(line));

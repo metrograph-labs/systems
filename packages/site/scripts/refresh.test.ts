@@ -20,6 +20,11 @@ const cost = JSON.parse(readFileSync(new URL("../../cells/src/refresh-cost.json"
   readonly seconds: Readonly<Record<string, number>>;
   readonly planned: { readonly seconds: Readonly<Record<string, number>> };
 };
+/** The link from the page of the refresh to the page of a study. A page outside the results needs its whole folder. */
+const linkOf = (page: string): string => {
+  const [area = "", name = ""] = page.split("/");
+  return area === "results" ? `[${name}](../${name}/)` : `[${name}](../../${area}/${name}/)`;
+};
 const costOf = (name: string): number | undefined => cost.seconds[name] ?? cost.planned.seconds[name];
 
 describe("the refresh of the studies", () => {
@@ -47,7 +52,7 @@ describe("the refresh of the studies", () => {
         const mean = measured.reduce((all, each) => all + each, 0) / measured.length;
         return sum + study.cells.reduce((all, cell) => all + (costOf(cell.name) ?? mean), 0);
       }, 0);
-      const names = studies.map((each) => each.page.split("/")[1] ?? "").map((name) => `[${name}](../${name}/)`);
+      const names = studies.map((each) => linkOf(each.page));
       expect(text).toContain(`| ${round} | ${names.join(", ")} | ${Math.round(seconds / 3600)} |`);
     }
     for (const each of own) expect(text, each.selection).toContain(`| \`${each.selection}\` | [${each.page.split("/")[1]}](../${each.page.split("/")[1]}/) | ${each.round} | ${each.shards} |`);

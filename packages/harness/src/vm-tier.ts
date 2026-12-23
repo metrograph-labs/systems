@@ -5,6 +5,7 @@ import type { Manifest } from "./lab.ts";
 import { measure, type Outcome } from "./observe.ts";
 import type { VmFaults, VmLeaseSystem, VmLoss } from "./vm-faults.ts";
 import type { VmGroup, VmGroupLeaseSystem, VmGroupSubject } from "./vm-group.ts";
+import type { VmHost, VmNicPhaseName, VmServiceSubject, VmSharedFault } from "./vm-host.ts";
 import type { VmBoot } from "./vm.ts";
 
 /**
@@ -21,6 +22,9 @@ import type { VmBoot } from "./vm.ts";
  * Then the arm applies a power-off and a step of the clock to one member of a group in a second guest (`vm-group.ts`).
  * A group-loss case examines one side of the group. A group-stall case examines the time with no acknowledgement. A
  * group-lease case examines a lease while the clock of the other guest steps.
+ *
+ * At the end, the arm tests the parts of a host (`vm-host.ts`). These are a NIC with a virtual function and a standby, a
+ * service on a volume of the network, and a group with one store. The kind of each of these cases starts with `host-`.
  */
 
 /** The kinds of fault that the cells of the arm apply in the guest. */
@@ -34,6 +38,15 @@ export type VmGuestFaultKind = "disk-lose-unsynced" | "disk-fsync-error" | "cloc
 
 /** The kinds of fault of the guest that the gate examines, each with its layer in the rig map. */
 export const VM_GUEST_FAULTS: Readonly<Record<VmGuestFaultKind, "disk" | "clock">> = { "disk-lose-unsynced": "disk", "disk-fsync-error": "disk", "clock-step": "clock" };
+
+/** The kinds of fault that the arm applies to a host or to its store. */
+export type VmHostFaultKind = "disk-slow" | "node-loss";
+
+/**
+ * The kinds of fault of a host that the gate examines, each with its layer in the rig map. A store that stops is the
+ * slowest disk. The map has no word for the loss of a NIC.
+ */
+export const VM_HOST_FAULTS: Readonly<Record<VmHostFaultKind, "disk" | "process">> = { "disk-slow": "disk", "node-loss": "process" };
 
 /** The format of the boot record. The type holds it equal to the format that `vm.ts` writes, with no import of `vm.ts`. */
 const BOOT_FORMAT: VmBoot["format"] = "harness-vm-boot/1";
@@ -57,6 +70,8 @@ export interface VmArm {
   readonly faults?: VmFaults | null;
   /** This value is the record of the faults of a group in two guests, or null when the arm has none. */
   readonly group?: VmGroup | null;
+  /** This value is the record of the parts of a host, or null when the arm has none. */
+  readonly host?: VmHost | null;
 }
 
 /** The control case: the guest operates the pinned kernel, boots in its time, and the host takes little of its CPU. */
@@ -144,8 +159,62 @@ export interface VmGroupLeaseCase {
   readonly sameTerm?: true;
 }
 
+/** A path case: the device that sends the packets in one phase of the failover of the NIC. */
+export interface VmHostPathCase {
+  readonly kind: "host-path";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly phase: VmNicPhaseName;
+  /** This device must send each packet of the phase, but for a share of 0.05. The other device must send that share or less. */
+  readonly by: "primary" | "standby";
+}
+
+/** A gap case: the longest time with no echo at one change of the NIC, and the one TCP connection of the round. */
+export interface VmHostGapCase {
+  readonly kind: "host-gap";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly at: "control" | "gone" | "back";
+  readonly gapMaxMs: number;
+}
+
+/** A stream case: one TCP connection stays open in the full round, and it gives an echo of each line. */
+export interface VmHostStreamCase {
+  readonly kind: "host-stream";
+  readonly name: string;
+  readonly runsMin: number;
+}
+
+/** A host-loss case: the acknowledged writes that a server does not have after its host failed and another host has its volume. */
+export interface VmHostLossCase extends Pick<VmLossCase, "name" | "runsMin" | "ackedMin" | "lostMs"> {
+  readonly kind: "host-loss";
+  readonly subject: VmServiceSubject;
+}
+
+/** An outage case: the time from the power-off of a host to the first acknowledged write of each server on the other host. */
+export interface VmHostOutageCase {
+  readonly kind: "host-outage";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly outageMs: readonly [number, number];
+}
+
+/** A shared case: one fault that takes the majority of a group. The group has no acknowledgement until the fault ends. */
+export interface VmHostSharedCase {
+  readonly kind: "host-shared";
+  readonly name: string;
+  readonly fault: VmSharedFault["kind"];
+  readonly runsMin: number;
+  readonly ackedMin: number;
+  /** The time with no acknowledgement can be longer than the fault by this time in ms or less. It cannot be shorter. */
+  readonly afterMaxMs: number;
+}
+
+/** The cases of the parts of a host. */
+export type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+
 /** One case of the self-test of the VM tier. */
-export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase;
+export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase | VmHostCase;
 
 /** The measured step of the clock can differ from the step of the case by this time, in ms. */
 const STEP_TOLERANCE_MS = 100;
@@ -289,6 +358,67 @@ const groupProblems = (group: VmGroup, expected: VmGroupLossCase | VmGroupStallC
   }
 };
 
+/** One device sends the packets of a phase, and the other device can send this share of them, for example its neighbor messages. */
+const PATH_SHARE = 0.05;
+/** The last acknowledgement before a fault and the start of the fault differ by the time of one write and one line of ssh. */
+const FAULT_EDGE_MS = 100;
+
+const hostProblems = (host: VmHost, expected: VmHostCase): string[] => {
+  switch (expected.kind) {
+    case "host-path":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap((run) => {
+          const phase = run.phases.find((each) => each.name === expected.phase);
+          if (phase === undefined || phase.sent === 0) return [`the round ${run.index} has no packets of the phase ${expected.phase}`];
+          const [own, other] = expected.by === "primary" ? [phase.primaryTx, phase.standbyTx] : [phase.standbyTx, phase.primaryTx];
+          const good = own >= phase.sent * (1 - PATH_SHARE) && other <= phase.sent * PATH_SHARE;
+          return good ? [] : [`the ${expected.by} device sent ${own} of ${phase.sent} packets of the round ${run.index}, and the other device sent ${other}`];
+        }),
+      ];
+    case "host-gap":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap((run) => (run.gapsMs[expected.at] <= expected.gapMaxMs ? [] : [`the round ${run.index} had no echo for ${run.gapsMs[expected.at]} ms, not ${expected.gapMaxMs} ms or less`])),
+      ];
+    case "host-stream":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap(({ index, stream }) =>
+          stream.error === null && stream.sent > 0 && stream.echoed === stream.sent ? [] : [`the connection of the round ${index} gave ${stream.echoed} echoes of ${stream.sent} lines${stream.error === null ? "" : `: ${stream.error}`}`],
+        ),
+      ];
+    case "host-loss":
+      return [
+        ...fewProblems(host.takeovers.length, expected.runsMin, "failovers of the host"),
+        ...host.takeovers.flatMap((run) => {
+          const loss = run.losses.find((each) => each.subject === expected.subject);
+          const found = loss === undefined ? [`has no writes of ${expected.subject}`] : oneLossProblems(loss, expected);
+          return found.map((problem) => `the run ${run.index} ${problem}`);
+        }),
+      ];
+    case "host-outage":
+      return [
+        ...fewProblems(host.takeovers.length, expected.runsMin, "failovers of the host"),
+        ...host.takeovers.flatMap((run) => (inRange(run.outageMs, expected.outageMs) ? [] : [`the outage of the run ${run.index} was ${run.outageMs} ms, not ${ms(expected.outageMs)}`])),
+      ];
+    case "host-shared": {
+      const runs = host.shared.filter((run) => run.kind === expected.fault);
+      return [
+        ...fewProblems(runs.length, expected.runsMin, `faults of the ${expected.fault}`),
+        ...runs.flatMap((run) => {
+          const stall = [run.faultMs - FAULT_EDGE_MS, run.faultMs + expected.afterMaxMs] as const;
+          return [
+            ...(inRange(run.stallMs, stall) ? [] : [`the run ${run.index} had no acknowledgement for ${run.stallMs} ms, not ${ms(stall)}`]),
+            ...(run.ackedAfter > 0 ? [] : [`the run ${run.index} has no acknowledged write after the fault`]),
+            ...oneLossProblems(run.loss, { ackedMin: expected.ackedMin, lostMs: "none" }).map((problem) => `the run ${run.index} ${problem}`),
+          ];
+        }),
+      ];
+    }
+  }
+};
+
 const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
   switch (expected.kind) {
     case "control":
@@ -303,6 +433,13 @@ const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
     case "group-stall":
     case "group-lease":
       return arm.group == null ? ["the arm has no record of the faults of a group"] : groupProblems(arm.group, expected);
+    case "host-path":
+    case "host-gap":
+    case "host-stream":
+    case "host-loss":
+    case "host-outage":
+    case "host-shared":
+      return arm.host == null ? ["the arm has no record of the parts of a host"] : hostProblems(arm.host, expected);
   }
 };
 

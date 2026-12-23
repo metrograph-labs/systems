@@ -8,7 +8,7 @@ import type { Backoff } from "./backoff.ts";
 import { backoffDelay, backoffProblems } from "./backoff.ts";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
-import type { Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, NextRound, ParkEnd, Round, RoundContext, RoundEnd } from "./loop.ts";
+import type { Calendar, Loop, LoopEvent, LoopOptions, LoopRecord, LoopState, NextRound, ParkEnd, Round, RoundContext, RoundEnd } from "./loop.ts";
 import type { Scope } from "./scope.ts";
 import { SCOPE_RANK, rootScope } from "./scope.ts";
 
@@ -23,7 +23,11 @@ export interface Timing {
   readonly first: number;
   readonly timeout: number;
   readonly backoff: Backoff | null;
-  readonly overlap: "fail" | "skip" | "allow";
+  readonly overlap: "fail" | "skip" | "queue" | "allow";
+  /** The rule of the starts that a late loop missed. The default is `one`. */
+  readonly missed?: "one" | "all" | "none" | undefined;
+  /** The calendar gives the planned starts in place of the period. */
+  readonly calendar?: Calendar | null | undefined;
   readonly lanes: number;
   /** The budget: at most `rounds` starts in each window of `per` milliseconds. */
   readonly budget: { readonly rounds: number; readonly per: number } | null;
@@ -47,8 +51,13 @@ export const timingProblems = (timing: Timing, notTime: Partial<Record<TimeField
     return undefined;
   };
   if (timing.from !== "start" && timing.from !== "end") problems.push(`the from ${String(timing.from)} is not start or end`);
-  if (timing.overlap !== "fail" && timing.overlap !== "skip" && timing.overlap !== "allow")
-    problems.push(`the overlap ${String(timing.overlap)} is not fail, skip or allow`);
+  if (!["fail", "skip", "queue", "allow"].includes(timing.overlap)) problems.push(`the overlap ${String(timing.overlap)} is not fail, skip, queue or allow`);
+  if (timing.missed !== undefined && !["one", "all", "none"].includes(timing.missed)) problems.push(`the missed ${String(timing.missed)} is not one, all or none`);
+  if (timing.calendar != null) {
+    if (timing.from !== "start") problems.push("a calendar gives planned starts: use it with from start");
+    if (timing.period !== Number.POSITIVE_INFINITY) problems.push("a calendar takes the place of the period: give a period without a bound");
+    if (timing.jitter !== 0) problems.push("a jitter is a fraction of the period, and a calendar has no period: give the jitter 0");
+  }
   const period = time("period", "period", timing.period);
   if (period !== undefined && !(period >= 0)) problems.push(`the period of ${period} ms is less than zero`);
   if (period === 0 && timing.from === "start") problems.push("a schedule from start needs a period above zero: each next round of a zero period is already late");
@@ -78,6 +87,18 @@ export const timingProblems = (timing: Timing, notTime: Partial<Record<TimeField
 
 /** A late loop skips its rounds one period at a time, up to this count of periods. Past it, one step skips whole periods. */
 const STEPS = 64;
+
+/** A late loop on a calendar counts its missed starts one at a time, up to this count. Past it, the count of the record is a lower bound. */
+const COUNTED = 1000;
+
+/** With `missed: "all"`, at most this count of starts waits in a lane. The later starts go to the skip record. */
+const MOST_WAITING = 100;
+
+/** A timer of a calendar reads the wall clock again after this time at most. Thus a step of the wall clock moves the start. */
+const RECHECK = 60_000;
+
+/** From end: a lane asks a closed gate again after this time at least. Thus a period of zero does not turn into a busy loop. */
+const REFUSED = 100;
 
 /** A round in flight, from its start until its scope closes. */
 interface Flight {
@@ -114,6 +135,20 @@ interface Lane {
   failures: number;
   /** From end: a wake came while the round was in flight. */
   woken: boolean;
+  /** From start: the planned starts that wait for the end of the round in flight. */
+  readonly waiting: number[];
+  /**
+   * The next planned start, when the lane holds it apart from its timer. On a calendar, it is an instant of the wall clock, and
+   * infinity after the last one. On a period, it is a time of the clock, and it is null while the timer holds the start.
+   */
+  tick: number | null;
+}
+
+/** Planned starts that do not occur: the first one, their count, and the cause when the gate is closed. */
+interface Skipped {
+  readonly first: number;
+  readonly count: number;
+  readonly because?: string | undefined;
 }
 
 const isTimeout = (reason: unknown): boolean =>
@@ -149,7 +184,9 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
   const parent = options.scope ?? rootScope({ name, kind: "service", clock: options.clock ?? realClock });
   const clock = parent.clock;
   const random = options.random ?? Math.random;
-  const { period, first, timeout, stable, backoff, budget } = timing;
+  const { period, first, timeout, stable, backoff, budget, overlap } = timing;
+  const missed = timing.missed ?? "one";
+  const calendar = timing.calendar ?? null;
 
   let started = false;
   let stopped = false;
@@ -168,6 +205,8 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     next: null,
     failures: 0,
     woken: false,
+    waiting: [],
+    tick: null,
   }));
 
   // The reports leave in order, after the change of state that they report. A change operates no code of the caller.
@@ -234,18 +273,34 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     lane.next = null;
   };
 
+  /** On a calendar: the next instant after `instant`, or infinity after the last one. */
+  const instantAfter = (instant: number): number => calendar!.next(instant) ?? Number.POSITIVE_INFINITY;
+
+  /** On a calendar: the next planned start of a lane on the clock of the loop. */
+  const tickTime = (lane: Lane): number => clock.now() + lane.tick! - calendar!.wall();
+
   const arm = (lane: Lane, kind: Next["kind"], delay: number, planned: number): void => {
     cancel(lane);
     if (!Number.isFinite(delay)) return;
     const next: Next = { kind, at: clock.now() + Math.max(0, delay), cancel: undefined };
     lane.next = next;
-    const timer = clock.after(Math.max(0, delay), () => {
+    const dated = calendar !== null && (kind === "first" || kind === "period");
+    const set = (wait: number): void => {
+      const timer = clock.after(Math.max(0, dated ? Math.min(wait, RECHECK) : wait), fire);
+      if (!timing.hold) timer.unref?.();
+      next.cancel = timer;
+    };
+    const fire = (): void => {
       if (lane.next !== next || stopped) return;
       if (kind === "park") return unpark(lane, next);
-      due(lane, kind === "backoff" ? "retry" : kind === "window" ? "window" : "tick", planned, true);
-    });
-    if (!timing.hold) timer.unref?.();
-    next.cancel = timer;
+      if (!dated) return due(lane, kind === "backoff" ? "retry" : kind === "window" ? "window" : "tick", planned, true);
+      // the wall clock decides, because it can step or stop while the timer runs
+      const time = tickTime(lane);
+      if (time > clock.now()) return set(time - clock.now());
+      lane.tick = instantAfter(lane.tick!);
+      due(lane, "tick", time, true);
+    };
+    set(delay);
   };
 
   const armBackoff = (lane: Lane, now: number): void => {
@@ -328,26 +383,44 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     });
   };
 
-  /** From start: the next planned start after `planned` and after `now`. The planned starts that passed are one skip record. */
-  const planNext = (lane: Lane, planned: number, now: number, skipped: { readonly first: number; readonly count: number } | null): void => {
-    let next = planned + jittered();
+  /** This function records starts that do not occur, with the cause that the gate gives. */
+  const skip = (lane: Lane, { first, count: skips, because }: Skipped, now: number): void =>
+    report({ kind: "skip", loop: name, lane: lane.index, planned: first, at: now, count: skips, ...(because === undefined ? {} : { because }) });
+
+  /**
+   * From start: the next planned start after `planned` and after `now`. The planned starts that passed are one skip record. With
+   * `missed: "all"`, they wait in the lane, but not when the gate is closed.
+   */
+  const planNext = (lane: Lane, planned: number, now: number, skipped: Skipped | null): void => {
+    let next = calendar !== null ? tickTime(lane) : (lane.tick ?? planned + jittered());
+    if (calendar === null) lane.tick = null;
     let firstSkipped = skipped?.first ?? next;
     let skips = skipped?.count ?? 0;
+    const keeps = missed === "all" && skipped?.because === undefined;
     while (next <= now) {
-      if (skips === 0) firstSkipped = next;
+      const kept = keeps && lane.waiting.length < MOST_WAITING;
+      if (kept) lane.waiting.push(next);
+      else if (skips === 0) firstSkipped = next;
       const gap = now - next;
-      if (gap > period * STEPS) {
+      if (calendar !== null) {
+        if (!kept) skips += 1;
+        lane.tick = instantAfter(skips < COUNTED ? lane.tick! : calendar.wall());
+        next = tickTime(lane);
+      } else if (!kept && gap > period * STEPS) {
         const whole = Math.floor(gap / period);
         next += whole * period;
         skips += whole;
       } else {
         next += jittered();
-        skips += 1;
+        if (!kept) skips += 1;
       }
     }
-    if (skips > 0) report({ kind: "skip", loop: name, lane: lane.index, planned: firstSkipped, at: now, count: skips });
+    if (skips > 0) skip(lane, { first: firstSkipped, count: skips, because: skipped?.because }, now);
     arm(lane, "period", next - now, next);
   };
+
+  /** From start: this function gives true when the planned start after `planned` passed too, thus the loop missed `planned`. */
+  const passed = (lane: Lane, planned: number, now: number): boolean => (calendar !== null ? tickTime(lane) : planned + period) <= now;
 
   /**
    * From end: the timer of a lane after its round, at the settle. It gives true for a wake during the round. Then the
@@ -373,7 +446,8 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       // a timer that fired is done. A wake keeps the timer of a busy lane
       if (fired) lane.next = null;
       const now = clock.now();
-      if (lane.flights.size > 0) overlapping(lane, planned, now);
+      if (missed === "none" && fired && on === "tick" && timing.from === "start" && passed(lane, planned, now)) planNext(lane, planned, now, { first: planned, count: 1 });
+      else if (lane.flights.size > 0) overlapping(lane, planned, now);
       else {
         cancel(lane);
         begin(lane, planned, now);
@@ -382,10 +456,15 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
 
   /** From start: a round is due, and its lane has a round in flight. */
   const overlapping = (lane: Lane, planned: number, now: number): void => {
-    if (timing.overlap === "allow") return begin(lane, planned, now);
-    if (timing.overlap === "skip") {
+    if (overlap === "allow") return begin(lane, planned, now);
+    if ((overlap === "queue" && lane.waiting.length === 0) || (missed === "all" && lane.waiting.length < MOST_WAITING && passed(lane, planned, now))) {
+      lane.waiting.push(planned);
+      if (lane.next === null) planNext(lane, planned, now, null);
+      return;
+    }
+    if (overlap !== "fail") {
       if (lane.next === null) planNext(lane, planned, now, { first: planned, count: 1 });
-      else report({ kind: "skip", loop: name, lane: lane.index, planned, at: now, count: 1 });
+      else skip(lane, { first: planned, count: 1 }, now);
       return;
     }
     count += 1;
@@ -395,21 +474,57 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
     else if (lane.next === null) planNext(lane, planned, now, null);
   };
 
-  /** A round is due on a lane: it starts, or it waits for the window of the budget. */
-  const begin = (lane: Lane, planned: number, now: number): void => {
-    if (budget !== null) {
-      if (starts.length >= budget.rounds && now < starts[0]! + budget.per) {
-        const until = starts[0]! + budget.per;
-        report({ kind: "defer", loop: name, lane: lane.index, planned, at: now, until });
-        arm(lane, "window", until - now, planned);
-        return;
-      }
-      starts.push(now);
-      if (starts.length > budget.rounds) starts.shift();
+  /** The budget has a start for the lane at `now`, or the lane waits for the window. */
+  const spend = (lane: Lane, planned: number, now: number): boolean => {
+    if (budget === null) return true;
+    if (starts.length >= budget.rounds && now < starts[0]! + budget.per) {
+      const until = starts[0]! + budget.per;
+      report({ kind: "defer", loop: name, lane: lane.index, planned, at: now, until });
+      arm(lane, "window", until - now, planned);
+      return false;
     }
+    starts.push(now);
+    if (starts.length > budget.rounds) starts.shift();
+    return true;
+  };
+
+  /** A round is due on a lane. It starts, or it waits for the window of the budget. With a closed gate, it does not occur. */
+  const begin = (lane: Lane, planned: number, now: number): void => {
+    const because = options.gate?.() ?? undefined;
+    if (because !== undefined) {
+      const skipped: Skipped = { first: lane.waiting[0] ?? planned, count: Math.max(1, lane.waiting.length), because };
+      lane.waiting.length = 0;
+      if (timing.from === "start") return planNext(lane, planned, now, skipped);
+      skip(lane, skipped, now);
+      const delay = Math.max(jittered(), REFUSED);
+      return arm(lane, "period", delay, now + delay);
+    }
+    if (!spend(lane, planned, now)) return;
+    // a start that waits comes before a start of the backoff, of a "more" or of the window
+    const own = lane.waiting.shift() ?? planned;
     if (timing.from === "start") planNext(lane, planned, now, null);
     else cancel(lane);
-    launch(lane, planned, now);
+    launch(lane, own, now);
+    if (overlap === "allow") drain(lane, now);
+  };
+
+  /** From start: the planned starts that wait in a lane start, one after the other, or all at once with the overlap `allow`. */
+  const drain = (lane: Lane, now: number): void => {
+    while (lane.waiting.length > 0 && (overlap === "allow" || lane.flights.size === 0)) {
+      // the timer of a backoff, a park, a "more" or a window starts the next one
+      if (lane.next !== null && lane.next.kind !== "period") return;
+      const because = options.gate?.() ?? undefined;
+      if (because !== undefined) {
+        skip(lane, { first: lane.waiting[0]!, count: lane.waiting.length, because }, now);
+        lane.waiting.length = 0;
+        return;
+      }
+      // the window takes the timer of the period, thus the lane holds its next planned start
+      if (calendar === null) lane.tick = lane.next?.at ?? null;
+      if (!spend(lane, lane.waiting[0]!, now)) return;
+      if (calendar === null) lane.tick = null;
+      launch(lane, lane.waiting.shift()!, now);
+    }
   };
 
   const launch = (lane: Lane, planned: number, now: number): void => {
@@ -491,6 +606,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
         act(lane, "late-answer", () => {
           lane.flights.delete(flight);
           if (timing.from === "end") wakeNow = rest(lane, "fail", clock.now());
+          else drain(lane, clock.now());
           if (flight.expired !== null) failed(lane, flight, flight.expired);
         });
       } else {
@@ -512,6 +628,7 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
           if (timing.from === "end") wakeNow = rest(lane, outcome, now);
           else if (outcome === "more") arm(lane, "now", 0, now);
           else if (outcome === "fail" && backoff !== null) armBackoff(lane, now);
+          else drain(lane, now);
           if (outcome === "fail") failed(lane, flight, end);
         });
       }
@@ -573,7 +690,9 @@ export const runLoop = (timing: Timing, round: Round, options: LoopOptions): Omi
       for (const lane of lanes)
         act(lane, "start", () => {
           lane.started = true;
-          arm(lane, "first", first, clock.now() + first);
+          if (calendar === null) return arm(lane, "first", first, clock.now() + first);
+          lane.tick = instantAfter(calendar.wall() + first);
+          arm(lane, "first", tickTime(lane) - clock.now(), tickTime(lane));
         });
     },
     wake: () => {

@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as admissionEntry from "./admission.ts";
 import * as authorityEntry from "./authority.ts";
+import * as electedEntry from "./elected.ts";
 import * as backoffEntry from "./backoff.ts";
 import { retrySchedule } from "./client/core.ts";
 import { statusLineJudge } from "./client/dial.ts";
 import * as channelEntry from "./channel.ts";
 import * as clockEntry from "./clock.ts";
 import * as graphEntry from "./graph.ts";
+import * as graphRunnerEntry from "./graph-runner.ts";
 import * as graphLiveEntry from "./graph-live.ts";
 import * as grpcEntry from "./grpc.ts";
 import * as heartbeatEntry from "./heartbeat.ts";
@@ -22,6 +24,7 @@ import * as root from "./index.ts";
 import * as limiterEntry from "./limiter.ts";
 import * as browserEntry from "./browser.ts";
 import * as canaryEntry from "./canary.ts";
+import * as rolloutEntry from "./rollout.ts";
 import * as diagnosisEntry from "./diagnosis.ts";
 import * as fallbackEntry from "./fallback.ts";
 import * as loopEntry from "./loop.ts";
@@ -30,6 +33,7 @@ import * as otelEntry from "./otel.ts";
 import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
 import * as rulesEntry from "./rules.ts";
+import * as scheduleEntry from "./schedule.ts";
 import * as scopeEntry from "./scope.ts";
 import * as throttleEntry from "./throttle.ts";
 import * as wsEntry from "./websocket.ts";
@@ -117,7 +121,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "elected.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -561,6 +565,20 @@ describe("the graph entry: a page in a browser can import it", () => {
   });
 });
 
+describe("the graph runner entry and the node types entry (SYS-173)", () => {
+  it("loads no node: module at run time, and names no type: a page can check a graph", () => {
+    const { files, packages } = reach("graph-runner.ts");
+    expect(packages.filter((name) => !name.startsWith(SCOPE))).toEqual([]);
+    expect(files.filter((file) => file.startsWith("node-types") || file.includes("client") || file.startsWith("http"))).toEqual([]);
+    expect(reachAll("graph-runner.ts")).toEqual([]);
+    expect(Object.keys(graphRunnerEntry)).toEqual(expect.arrayContaining(["checkGraph", "checkRecords", "defineType", "planGraph", "runGraph", "slot", "typeRegistry"]));
+  });
+
+  it("loads no driver of a client: each driver loads when its client connects", () => {
+    expect(reachAll("node-types.ts").filter((name) => !name.startsWith("node:"))).toEqual([]);
+  });
+});
+
 describe("the live graph entry: the change of a graph that operates", () => {
   it("loads no node: module and no other package outside the scope, and the root gives none of its functions", () => {
     expect(reachAll("graph-live.ts")).toEqual([]);
@@ -573,6 +591,10 @@ describe("the live graph entry: the change of a graph that operates", () => {
       exports: Record<string, string>;
       publishConfig: { exports: Record<string, { types: string; default: string }> };
     };
+    for (const name of ["graph-runner", "node-types"]) {
+      expect(manifest.exports[`./${name}`]).toBe(`./src/${name}.ts`);
+      expect(manifest.publishConfig.exports[`./${name}`]).toEqual({ types: `./build/${name}.d.ts`, default: `./build/${name}.js` });
+    }
     expect(manifest.exports["./graph-live"]).toBe("./src/graph-live.ts");
     expect(manifest.publishConfig.exports["./graph-live"]).toEqual({ types: "./build/graph-live.d.ts", default: "./build/graph-live.js" });
   });
@@ -603,9 +625,9 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
 });
 
 describe("the host entry: Node only, and its effects go through ports (SYS-36)", () => {
-  it("loads only node: built-ins, quantity, the clock and the escape of text, and no fakes of its tests", () => {
+  it("loads only node: built-ins, quantity, the clock, the layers of collections and the escape of text, and no fakes of its tests", () => {
     const { files, packages } = reach("host.ts");
-    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
+    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
     expect(files.filter((file) => file.includes("fake"))).toEqual([]);
   });
 
@@ -673,7 +695,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "elected-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -682,11 +704,13 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
 
   it("gives the source of the trace ids, the call context, the scope functions, the loop metrics, the spans and the telemetry of an arbiter, and the root gives none of them", () => {
     expect(Object.keys(otelEntry).sort()).toEqual([
+      "DECISION_BOUNDS",
       "DIAGNOSIS_BOUNDS",
       "DIAGNOSIS_PARK_BOUNDS",
       "FALLBACK_BOUNDS",
       "HTTP_DURATION_BOUNDS",
       "LOOP_BOUNDS",
+      "NODE_STEP_BOUNDS",
       "POOL_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
@@ -696,11 +720,14 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "callContext",
       "currentScope",
       "diagnosisTelemetry",
+      "electedMetrics",
       "errorTypeOf",
       "fallbackTelemetry",
+      "graphRunnerTelemetry",
       "graphTelemetry",
       "loopErrorType",
       "loopMetrics",
+      "rolloutTelemetry",
       "runScope",
       "runnerInstruments",
       "scopeHeaders",
@@ -710,6 +737,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "tracedAdmission",
       "tracedAuthorityLog",
       "tracedCallContext",
+      "tracedElected",
       "tracedRound",
       "verdictTelemetry",
     ]);
@@ -780,6 +808,21 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
   });
 });
 
+describe("the schedule entry: the cron schedules are apart from the loop entry (SYS-177)", () => {
+  it("loads only the clock and the cron parser of the algebra: a loop with a period does not load the parser", () => {
+    expect(reach("schedule.ts")).toEqual({ files: ["schedule.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/algebra/cron"] });
+    expect(reachAll("schedule.ts")).toEqual([]);
+  });
+
+  it("gives the calendar, the schedule and the checks of a cron time, and it is in the manifest", () => {
+    expect(Object.keys(scheduleEntry).sort()).toEqual(["cronCalendar", "cronProblems", "cronSchedule"]);
+    for (const name of Object.keys(scheduleEntry)) expect(root, name).not.toHaveProperty(name);
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./schedule"]).toBe("./src/schedule.ts");
+    expect(manifest.publishConfig.exports["./schedule"]).toEqual({ types: "./build/schedule.d.ts", default: "./build/schedule.js" });
+  });
+});
+
 describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
   it("loads only quantity, the clock of the algebra and the kernel of the loop core", () => {
     expect(reach("diagnosis.ts")).toEqual({ files: ["backoff.ts", "clock.ts", "diagnosis.ts", "error-code.ts", "loop-kernel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
@@ -827,6 +870,7 @@ describe("the authority entry: a client in a browser can import it", () => {
       "AUTHORITY_BOX_MACHINE",
       "AUTHORITY_HOLDER_MACHINE",
       "AUTHORITY_MACHINES",
+      "AUTHORITY_VOTER_MACHINE",
       "AUTHORITY_WRITER_MACHINE",
       "BOX_STATES",
       "SILENT_AFTER",
@@ -858,6 +902,24 @@ describe("the authority entry: a client in a browser can import it", () => {
   });
 });
 
+describe("the elected entry: an arbiter that three or more voters keep", () => {
+  it("loads only the authority entry and the clock of the algebra", () => {
+    expect(reach("elected.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts", "claim-holder.ts", "elected.ts", "voter.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("elected.ts")).toEqual([]);
+  });
+
+  it("gives the arbiter, the voter and the owner of claims, and the root gives none of them", () => {
+    expect(Object.keys(electedEntry).sort()).toEqual(["VOTER_ROLES", "claimHolder", "memoryDisk", "openElected", "openVoter"]);
+    for (const name of Object.keys(electedEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./elected"]).toBe("./src/elected.ts");
+    expect(manifest.publishConfig.exports["./elected"]).toEqual({ types: "./build/elected.d.ts", default: "./build/elected.js" });
+  });
+});
+
 describe("the admission entry: a client in a browser can import it", () => {
   it("loads only the clock of the algebra: no node: module, no zod, no part of the arbiter and no API of OpenTelemetry", () => {
     expect(reach("admission.ts")).toEqual({ files: ["admission.ts", "clock.ts"], packages: ["@mark1russell7/algebra/clock"] });
@@ -884,12 +946,14 @@ describe("the removal entry and the canary entry: a client in a browser can impo
     expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
     expect(reach("canary.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
     expect(reachAll("removal.ts")).toEqual([]);
+    expect(reachAll("rollout.ts")).toEqual([]);
   });
 
   it("give the guard and the canary, and the root gives none of them", () => {
     expect(Object.keys(removalEntry).sort()).toEqual(["REMOVAL_MACHINE", "removalGuard"]);
     expect(Object.keys(canaryEntry).sort()).toEqual(["CANARY_MACHINE", "canary", "canaryProblems", "runCanary"]);
-    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry)]) expect(root, name).not.toHaveProperty(name);
+    expect(Object.keys(rolloutEntry).sort()).toEqual(["ROLLOUT_FORMAT", "ROLLOUT_UNDOS", "rolloutProblems", "rolloutState", "runRollout"]);
+    for (const name of [...Object.keys(removalEntry), ...Object.keys(canaryEntry), ...Object.keys(rolloutEntry)]) expect(root, name).not.toHaveProperty(name);
   });
 
   it("are in the manifest, for the source and for npm", () => {
@@ -897,7 +961,7 @@ describe("the removal entry and the canary entry: a client in a browser can impo
       exports: Record<string, string>;
       publishConfig: { exports: Record<string, { types: string; default: string }> };
     };
-    for (const entry of ["removal", "canary"]) {
+    for (const entry of ["removal", "canary", "rollout"]) {
       expect(manifest.exports[`./${entry}`]).toBe(`./src/${entry}.ts`);
       expect(manifest.publishConfig.exports[`./${entry}`]).toEqual({ types: `./build/${entry}.d.ts`, default: `./build/${entry}.js` });
     }

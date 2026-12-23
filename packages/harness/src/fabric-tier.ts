@@ -45,8 +45,8 @@ export type FabricFaultKind = "stall" | "blackhole" | "route-flap";
 export const FABRIC_TIER_FAULTS: readonly FabricFaultKind[] = ["stall", "blackhole", "route-flap"];
 
 /**
- * A fault of the fabric tier, as data. This type is local to the harness at this time. SYS-92 moves the faults of a
- * topology to `@mark1russell7/rigor-chaos`.
+ * A fault of the fabric tier, as data. This type is local to the harness at this time. A fault of
+ * one end of a link is a `LinkFault` of `network.ts`.
  */
 export type FabricFault =
   | { readonly kind: "stall"; readonly ms: number }

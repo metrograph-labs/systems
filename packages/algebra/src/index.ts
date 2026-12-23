@@ -89,6 +89,8 @@ export {
   oomVictim,
 } from "./memcg.ts";
 export { PORT_SEARCH_CHAIN_LARGEST, portSearchChain, portSearchShares, portSearchSpan } from "./port-search.ts";
+export type { RouteConvergence, RouteDetector, RouteFailure, RouteInterval, RouteTerms } from "./route-convergence.ts";
+export { bfdDetector, bgpHold, flowOutage, ospfDead, routeConvergence, silenceDetection } from "./route-convergence.ts";
 export type { EventKind, Replayable, ReplayOptions, TraceOptions, TraceRecorder, Transition } from "./replay.ts";
 export { NO_EVENT, recordTrace, replay, watchFields } from "./replay.ts";
 export type { MachineRun, RunMachineOptions } from "./run.ts";

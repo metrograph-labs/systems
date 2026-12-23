@@ -1,0 +1,66 @@
+# Starts the studies of the site that have a schedule of their own (packages/cells/src/own-refresh.ts).
+#
+# The Wednesday rounds of cells.yml operate the other studies. Each week, this workflow asks the plan for the
+# studies of the week, and it starts the workflow of each one: Kind for refresh-kind, refresh-mesh and
+# refresh-pulsar, and Cells for refresh-r3. Each study operates again each 28 days, inside its age limit of 30
+# days. The job export of the started run writes the new copy, and it uploads the copy as the artifact refresh.
+# The same job then opens the pull request of the copy.
+#
+# Start one study by hand with this command.
+#   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh
+name: Studies
+
+on:
+  schedule:
+    - cron: "12 12 * * 4"
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: One study by its selection, for example refresh-mesh (empty for the studies of this week)
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # a dispatch of another workflow of this repository
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main: it installs pnpm with no Node on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: The studies of the week
+        env:
+          SELECTION: ${{ inputs.selection }}
+        run: pnpm exec tsx packages/cells/src/own-refresh-cli.ts "$SELECTION" | tee "$RUNNER_TEMP/starts.ndjson"
+      - name: Start each one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+        run: |
+          while IFS= read -r start; do
+            workflow="$(jq -r .workflow <<< "$start")"
+            jq --arg ref "$REF" '{ref: $ref, inputs}' <<< "$start" |
+              gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" --input -
+            echo "started $workflow: $(jq -c .inputs <<< "$start")"
+          done < "$RUNNER_TEMP/starts.ndjson"

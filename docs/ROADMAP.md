@@ -20,7 +20,7 @@ SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. The first CI read of the five cells `MEM` waits for free CI slots, and the measured values of the page come from it.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
 - **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
@@ -134,18 +134,26 @@ The schedules of faults, of latency and of load come from `@mark1russell7/rigor-
 
 ### S4 · The host, the NIC and the cloud
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** program
 - **Depends on:** S1, HW-1
-- **Started:**
+- **Started:** 2026-12-23
 - **Shipped:**
-- **Links:**
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 VMs with a kernel for each node, the failover of a host, block storage and shared fate. The cloud adds managed load balancers and real zones.
 
 Mark's decision of 2026-10-19: the VM tier runs on the hosted Linux runners of GitHub. Their KVM lets QEMU start one VM for each node. systems is public, thus its CI is free. The tier needs no hardware from Mark. The SR-IOV NIC and a cloud account wait until S4 starts. HW-1 holds that choice.
 
 The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-its-bridge). The block storage and the shared fate of S4 build on it. A hosted runner of GitHub gives `/dev/kvm`: 8 runs of `vm.yml` logged `kvm: yes`, for example run 43821694330. A dispatch treats a runner with no KVM as a void run. The gate of SYS-155 fails on it.
+
+**What the VM tier has (2026-12-23).** The gate of `vm.yml` tests the parts of a host in three more guests (`packages/harness/src/vm-host.ts`). It uses option 0 of [HW-1](#hw-1--the-lab-for-the-nic-and-the-cloud-parts-of-s4), the emulated card.
+
+- **The NIC.** Linux makes a virtual function of the card `igb`. `net_failover` moves the traffic to the virtio NIC when the function goes, and back when it returns.
+- **The block storage and the failover of a host.** Two guests share one store. The power of one host goes off, and the other host mounts its volume and starts its servers.
+- **The shared fate.** Three members of etcd are on two hosts and one store. One fault stops the store, and one fault stops the host of two members.
+
+**What is left.** HW-1 holds the parts that cost money: a real card with its times, faults and firmware, the managed load balancers and the real zones. A switch that learns the new port of a MAC address is also left: the hub of QEMU sends each frame to each port.
 
 ### HW-1 · The lab for the NIC and the cloud parts of S4
 
@@ -2777,7 +2785,7 @@ The page shipped on 2026-11-16 in #569. The measured values of part 3 of SYS-120
 
 ### SYS-123 · The memory of a process: a lens, its law and its cells
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119
 - **Started:** 2026-11-16
@@ -2789,6 +2797,8 @@ A process grows until the limit of its cgroup stops it. The page shows the memor
 Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle` gives the sleeps of a task above `memory.high`, from `mm/memcontrol.c` of Linux 7.0. The function `oomBadness` gives the points of a task for the OOM killer, and `oomVictim` gives the task that it takes. Part 2 is the memory tier of `@mark1russell7/harness` 0.16.6 and five cells, in CI only. `MEM.1` and `MEM.2` grow a client above `memory.high` of 100 MiB and of 50 MiB. The judge compares the time of each step with the law. `MEM.3` to `MEM.5` start three tasks under `memory.max` of 200 MiB, and the law names the task that the OOM killer takes. The first records of CI give the band of the slack of a step, from a first value of 20 ms.
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
+
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -3950,6 +3960,8 @@ The time of a grant has no claim. A grant writes to a disk, and Shadow has no co
 
 **The limits of the arms.** Shadow puts a library into a program, thus etcd is a dynamic build with cgo. The build removes the keep-alive period from etcd, because Shadow does not have that socket option. The Linux arm uses the same binary. The Linux arm has no container: it is the kernel of E1 with no network of Docker.
 
+**The workflow.** `shadow.yml` builds the programs, operates the three arms and gives their lines to the test. A pull request that changes the test or its arms starts it after its draft.
+
 **What is left.** The first run in CI. The claims have no result yet.
 
 ### SYS-90 · A vendor router on E5
@@ -4039,10 +4051,10 @@ The intended send time comes from the record. The form `first + n × interval` i
 
 ### SYS-92 · A topology as a graph
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** harness
 - **Depends on:** SYS-77
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -4059,6 +4071,8 @@ The format has two test values from the start. The first is the leaf and spine f
 The next world of that consumer gives a home router with NAT and DHCP, and two providers with eBGP to it. Thus it has two paths and a fault on one path only. An Open vSwitch node with VLANs comes later. Each image is free: FRR, Open vSwitch and Debian.
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
+
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos` with the next release of that package.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
@@ -5313,7 +5327,7 @@ These assertions have no flip:
 
 ### SYS-101 · A 30-day limit for the studies of the site that depend on current code
 
-- **Status:** todo
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-99
 - **Started:** 2026-11-05
@@ -5348,7 +5362,7 @@ The order of the work:
 2. The age shows on each page from its first stamp. Each limit starts at the first green read of its study or on 2026-12-07, at the earlier of these. The study of 2026-10-08 reaches 30 days on 2026-11-07, and the study of 2026-10-13 on 2026-11-12. Thus a limit at the first stamp fails the gate of the Pages workflow at once.
 3. On 2026-12-07, each limit is on. A page with no green read fails the gate, or gets an exception with a date in the public issue of the limit.
 
-**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:30 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
+**The schedule (step 1).** The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC, on 8 shards. There are 4 rounds, thus each study operates again each 28 days. Round 0 operates first on 2026-11-11. The file `packages/cells/src/refresh.ts` gives the studies of each round. The selection `refresh-<round>` takes the cells of those studies by their whole names.
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
@@ -5365,9 +5379,9 @@ The order of the work:
   - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
-  - The step that starts `open-refresh.ts` is a change of `cells.yml` and `kind.yml`. Until these changes are on main, a session starts `adopt.ts`.
+  - The job `export` of `cells.yml` and of `kind.yml` starts `open-refresh.ts` only on main. When the repository has no version App, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
-- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. Their copies of 2026-12-18 reach 30 days on 2027-01-17. A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
+- Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
   - The home page and `lab/detection` show the runs of four T01 cells, from the copy of `results/faults`. Thus they have the limit of 30 days.
   - The exporter `faults.ts` counts the firings of the timers of each cell. The page `results/timers` shows these counts from the first copy that has them.
@@ -5387,8 +5401,8 @@ The order of the work:
 - The stamp of the page of Kubernetes names two files, and each file has an age. Thus the cell of Pulsar gets a run too.
 - The runner of the kind catalogs fails for these selections when a record does not pin its programs. The runner of the cells did this before.
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
-- `UNSCHEDULED` holds the three pages until `studies.yml` is on main. A test fails when the two disagree.
-- `notes/workflow-studies.patch` has `studies.yml`, the export job of `kind.yml` and the pull request step of `cells.yml`. Apply it with `git apply` before 2027-01-17, the day when the first three copies reach their limit.
+- `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
+- By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
@@ -5597,6 +5611,24 @@ The runner `kind.test.ts` gives its phases to the same receiver. It has no expor
 
 The new option is a feature, thus the release of kind is a PATCH before 1.0.
 
+### SYS-165 · A DHCP server and a DNS server from records
+
+- **Status:** in progress
+- **Area:** server stack
+- **Depends on:** none
+- **Started:** 2026-12-22
+- **Shipped:**
+- **Links:**
+
+A DHCP server and a DNS server of our own take their leases, their reservations and their names from records. Thus a record and a server cannot differ. The parts:
+
+- **The lease, done:** `DHCP_CLIENT` of `@mark1russell7/machines` is the client of RFC 2131 and its lease, as a machine document. It gives T1, T2, the end of the lease and the wait before each retransmission.
+- **The home:** the code of the wire formats and of the servers has no home yet. No code of them starts before the home has a name.
+- **The wire format of DHCP:** a parser and a writer of RFC 2131 and RFC 2132, as plain functions with property tests.
+- **The wire format of DNS:** the same for RFC 1035, with the compression of names and a limit on its pointers.
+- **The servers:** each one is a service of `@mark1russell7/service`, with procedures, traces, metrics, logs and fault tests. The server keeps the state of each address: free, offered, bound or refused.
+- **The start of use:** first beside the old server on a test network, then in its place.
+
 ## Headroom at each level
 
 A lease is a share of memory, of processors or of a slot. A lease can hold child leases, at any depth. The items of this section give each level an arbiter of its leases. The arbiter of a level is data, and the code above it gets the same two things from each kind of arbiter.
@@ -5626,9 +5658,8 @@ The test:
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
 
-The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. What is left:
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)). What is left:
 
-- The kind `elected`.
 - The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
 - The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
@@ -5647,23 +5678,25 @@ The test: one check from one place fails, and the service stays.
 
 ### SYS-168 · A new version of a daemon goes to one cell first, with the canary as its gate
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-167
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A new version goes to one cell first. The canary of SYS-167 is its gate. Then the version goes to the next cell. The rollout plan is data.
 
 The test: a fixture with a failed canary. The second cell keeps the old version.
 
+The code is `packages/service/src/rollout.ts`, the entry `/rollout`. The deploy of each daemon is a function of its program.
+
 ### SYS-169 · Lab: the memory sum under lost, doubled and late messages
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-81
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
 - **Links:**
 
@@ -5674,6 +5707,16 @@ The lab runs on the VM tier of SYS-81: a host daemon, two VM daemons and a pool.
 - No VM starts in a slot that was given back.
 
 The test: the lab fails on a broker with no rule for silence, and it passes on a broker with that rule.
+
+The entry `@mark1russell7/harness/shares` is the lab on a virtual clock, with the three checks. The procedures `lab.shares.sweep`, `lab.shares.trace` and `lab.shares.check` operate it.
+
+The real broker is the pair of modules of the rooms in `mark1russell7/headroom`. The adapter `packages/cells/targets/headroom-rooms/rooms.ts` puts them in the lab. The workflow Shares reads their source at a pinned commit, and it operates 3,085 runs:
+
+- The broker breaks no check, and each job starts.
+- The same broker breaks the three checks when a box does not follow the rule of silence.
+- A box that applies an answer after the limit of its call breaks the check of silence.
+
+The policy that divides the memory is that of the lab, because the broker has no policy. The rest is a run with real daemons on the VM tier. It needs a policy in the host daemon, and a daemon that writes the trace `harness-shares/1`.
 
 ### SYS-170 · Lab: a link cut and a promote, one owner for each job id
 
@@ -5706,18 +5749,33 @@ The procedures `lab.claims.sweep`, `lab.claims.trace` and `lab.claims.check` ope
 
 ### SYS-171 · The kind `elected` (Raft) of `/authority` and its labs
 
-- **Status:** blocked
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-166, SYS-170, SYS-84
-- **Started:**
+- **Started:** 2026-12-23
 - **Shipped:**
-- **Links:**
-
-An election needs three voters on three hosts. The third host is not ready, thus this item is blocked.
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A majority picks the leader, and an event counts only when a majority has it. The record of the group changes its kind, and the log and the events stay. A host that cannot renew the claim of a job stops that job itself. This rule depends on clocks (SYS-84).
 
 The test: the labs remove the leader, cut the link and step the clocks. No epoch has two leaders, and no decision is lost.
+
+The code is the entry `/elected` of the service package: `voter.ts` (the voters), `elected.ts` (the arbiter) and `claim-holder.ts` (the owner of the jobs). `packages/cells/src/elections.ts` is the lab. It operates three hosts on a virtual clock with that code, and a test breaks one rule at a time:
+
+- **`disk`:** a voter keeps its log and its vote on its disk.
+- **`majority`:** an event counts only when a majority has it.
+- **`newest`:** a voter gives no vote to a host with an older log.
+- **`stop`:** a host that cannot renew the claim of a job stops that job.
+- **`clock`:** a host counts the life of a claim on its monotonic clock.
+- **`release`:** a release names its claim, and the host does not claim the job again before the answer.
+
+The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
+
+The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
+
+- The group on three real hosts. The third host is not ready.
+- A disk of a voter on `@mark1russell7/sqlite`, and snapshots of a long log.
+- A change of the voters while they operate.
 
 ## The service as a graph
 
@@ -5753,12 +5811,12 @@ The test: each v1 description of the tests converts to v2 and back with no chang
 
 ### SYS-173 · The type registry, with a type for each client that exists
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-172
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 `defineType` gives a type: its role, the JSON Schema of its config, its slots, what it gives to its dependents, its steps and its checks. The roles are `resource`, `host`, `source`, `view` and `policy`. The steps are `create`, `start`, `open`, `drain` and `stop`. The runner names no type.
 
@@ -5768,25 +5826,27 @@ The test: a record with an unknown type, a wrong slot or a config that fails its
 
 ### SYS-174 · The graph check and the plan, on the entry `./dag` of collections
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-172, SYS-173
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The check refuses a cycle with its path, an unknown id and an empty hard slot. The plan gives the layers as data, from `buildLeveledDAG` of `@mark1russell7/collections` (entry `./dag`). The range of collections goes from `^0.11` to `^0.12`.
 
 The test: property tests on random graphs. Each edge goes from a lower layer to a higher layer, and each cycle is refused with its members.
 
+The check is `checkGraph` and the plan is `planGraph`, in the entry `/graph-runner` of the package `service`. The range of collections stays on one version. From 0.12.6, its root entry loads the telemetry package, and the entries of a page load no such package.
+
 ### SYS-175 · The lifecycle from the edges
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The steps of a service:
 
@@ -5801,12 +5861,12 @@ The test is on the test clock. The start keeps each edge, and the stop is the ex
 
 ### SYS-176 · Each handler gets its dependencies
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 Each source context (a route, a job, a round) gets `ctx.deps`, by slot. The slots of the type give the types of `ctx.deps`. A soft dependency comes with its state. The typed builder checks the slots in TypeScript.
 
@@ -5814,12 +5874,12 @@ The test: a type test fails when a handler reads a slot that its node does not h
 
 ### SYS-177 · One schedule source: loop, fixed rate and cron
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175, SYS-166
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 One source type, `schedule`, on the loop kernel of today. A loop and a scheduler are two settings of it:
 
@@ -5835,12 +5895,12 @@ The test: a matrix on the test clock gives the exact starts for each `from`, `ov
 
 ### SYS-178 · Readiness and liveness for each node
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 A node is ready when its own checks pass and each hard dependency is ready. A soft dependency that is not ready makes the node degraded, not down. Each source admits work by the readiness of its subgraph:
 
@@ -5852,14 +5912,16 @@ The probe route `/readiness/<node>` gives the path of the reason. Liveness is fo
 
 The test: a model test over random graphs and random sets of failed nodes. The readiness of each node equals the rule. In the example graph, a failed database client stops only its dependents.
 
+The consumer came with SYS-182, and the schedule came with SYS-177.
+
 ### SYS-179 · Drain and restart for each subgraph
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-178
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 Each node has a restart rule: `one`, `dependents` or `all`. Each rule has backoff and a limit of K restarts in T. The rule `dependents` restarts the node first. Then it restarts each node that depends on it, in layer order. Past the limit, the failure goes up one level. The levels are the node, the process, the host group and the stack.
 
@@ -5867,27 +5929,31 @@ Drain runs for the subgraph that stops, not for the whole service.
 
 The test: a property test shows that a restart touches only the failed node and its dependents, in layer order. Past the limit, the process stops with a record.
 
+The rule `dependents` touches the nodes that need the node through hard edges. A node with a soft dependency goes on, and it reads the new value. The limit of the host group is the restart of its program.
+
 ### SYS-180 · The procedures of a service graph
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174, SYS-178
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart`, `service.node.drain` and `service.graph.change`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
 
 The test: the propagation gate passes on each transport, and `captureTelemetry` shows one span for each call.
 
+The code is in `packages/reference/src/graph-procedures.ts`. A generated wrapper of the service package takes it after the release of the entry `/graph-runner`. The gate has no read for MCP: the MCP server is not a dependency of the package.
+
 ### SYS-181 · Host groups on the same graph core
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-174
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 `startOrder` of `host/group.ts` gives layers by the method of Kahn over the `after` edges. It moves to the entry `./dag` of collections. Thus the parts of a process and the programs of a host use one graph core. The reports of a cycle keep their words.
 
@@ -5895,16 +5961,18 @@ The test: the tests of host groups pass with no change to their expected layers.
 
 ### SYS-182 · A push consumer for RabbitMQ
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-173
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The RabbitMQ source polls with `basic.get`. A push consumer uses `basic.consume` with a prefetch. It acks after the handler, and it pauses when its subgraph is not ready.
 
 The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no message, and no message gets two acks.
+
+The consumer is `consume` of the client, and the node type `rabbitmq-consumer` puts it into a service graph. The fault tests are in `rabbitmq-it.test.ts`, and the workflow `rabbitmq.yml` runs them against a real broker. A property test does the same faults on a fake broker.
 
 ### SYS-183 · A live change of the graph
 

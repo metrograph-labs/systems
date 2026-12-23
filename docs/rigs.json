@@ -80,15 +80,16 @@
       ]
     },
     {
-      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155), and the parts of a host: a virtual function, a store that stops and a failover (S4)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error"], "layer": ["disk"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
+        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error", "disk-slow"], "layer": ["disk"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
       ]
     },
     {
-      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync and a step of the clock. These faults are not in a gate at this time.",
+      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync, a step of the clock, a store that stops and the loss of a host. These faults are not in a gate at this time.",
       "cells": [
         { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] }
       ]

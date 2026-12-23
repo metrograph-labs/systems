@@ -528,14 +528,19 @@
   }
  },
  "planned": {
-  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup",
+  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup. For a cell of the memory: the window of each run with HZ 1000, 2 runs in sequence in each environment, plus 60 s for the setup",
   "seconds": {
    "CAL stage 0, reset on the next send ×1": 130,
    "CAL stage 0, reset on the next send ×4": 60,
    "CAL stage 0, reset on the next send ×8": 60,
    "CAL stage 0, scaled keepalive ×1": 750,
    "CAL stage 0, scaled keepalive ×4": 300,
-   "CAL stage 0, scaled keepalive ×8": 200
+   "CAL stage 0, scaled keepalive ×8": 200,
+   "MEM.1 a growth above memory.high of 100 MiB sleeps for the square of its overage, up to 2 s for each batch": 270,
+   "MEM.2 a growth above memory.high of 50 MiB keeps the same law at half the pages": 210,
+   "MEM.3 the OOM killer of a cgroup at memory.max takes the task with the most resident pages": 180,
+   "MEM.4 an oom_score_adj of -500 moves the choice of the OOM killer from the largest task to the next one": 180,
+   "MEM.5 the OOM killer does not take a task at oom_score_adj -1000, even the largest": 180
   }
  }
 }
