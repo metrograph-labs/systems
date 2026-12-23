@@ -21,8 +21,9 @@ const STATES = ["closed", "connecting", ...READY, "error"] as const;
  * This document is one `Http2SessionManager` of `@connectrpc/connect-node` 2.3.2.
  *
  * - A request in `closed` or `error` opens a connection. Each request during the connect waits for the same connection.
- * - At the defaults the manager sends no PING, because `pingIntervalMs` has no limit. With a value, a PING goes out
- *   while a stream is open, and a request after a longer pause first makes a check of the session with one PING.
+ * - At the defaults the manager sends no PING, because `pingIntervalMs` has no limit.
+ * - With a value of `pingIntervalMs`, a PING goes out while a stream is open. After a longer pause, a request first makes
+ *   a check of the session with one PING.
  * - A GOAWAY does not change the state while a stream is open. The next request opens a new connection, and the
  *   streams of the old session end on that session.
  * - An error with the code `canceled` gives `closed`. Each other error gives `error`.
