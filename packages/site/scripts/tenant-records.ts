@@ -4,7 +4,7 @@
 import type { RungRecord } from "@mark1russell7/rigor-bench";
 import { measureGroup, recordProblems } from "../../harness/src/index.ts";
 import { ladderCell, RUNGS } from "../../cells/src/ladder.ts";
-import { RECOVERY_CELLS, RECOVERY_RUNGS, recoveryRecord } from "../../cells/src/recovery.ts";
+import { RECOVERY_CELLS, RECOVERY_RUNGS, RECOVERY_SIZE_CELLS, recoveryRecord } from "../../cells/src/recovery.ts";
 import type { LoadRuns } from "../../cells/src/tenant-ladder.ts";
 import type { CellRecord, Reading, Summary } from "./judged.ts";
 import { read } from "./judged.ts";
@@ -65,6 +65,16 @@ export const drillEntries = (found: FoundCells): ReadonlyArray<Found<CellRecord,
   if (lost.length > 0) throw new Error(`the folders have no record of ${lost.join(", ")}`);
   return RECOVERY_CELLS.map((cell) => found.get(cell.name)!);
 };
+
+/**
+ * This function gives the entry of each drill of the size of a restore that the folders hold. The Sunday run does not
+ * hold these drills, and no rung reads them. Thus a drill with no record is not an error here.
+ */
+export const sizeEntries = (found: FoundCells): ReadonlyArray<Found<CellRecord, Summary>> =>
+  RECOVERY_SIZE_CELLS.flatMap((cell) => {
+    const entry = found.get(cell.name);
+    return entry === undefined ? [] : [entry];
+  });
 
 /** This function gives the record of each rung of the ladder of recovery from the measures of its drills. */
 export const drillRecords = (entries: ReadonlyArray<Found<CellRecord, Summary>>, commit: string): readonly RungRecord[] => {
