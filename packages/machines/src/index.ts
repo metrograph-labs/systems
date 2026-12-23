@@ -6,6 +6,7 @@
 
 import type { Machine } from "@mark1russell7/algebra";
 import { DEADLINE_CALL } from "./call.ts";
+import { CONNECT_NODE_SESSION } from "./connect-node.ts";
 import { DHCP_CLIENT } from "./dhcp.ts";
 import { ETCD_SERVER, GRPC_GO_SERVER } from "./grpc/grpc-go-server.ts";
 import { GRPC_JS } from "./grpc/grpc-js.ts";
@@ -56,6 +57,7 @@ export {
   AMQPLIB,
   ATEN_DETECTOR,
   CADDY_HTTP2,
+  CONNECT_NODE_SESSION,
   DEADLINE_CALL,
   DHCP_CLIENT,
   DOCKER_PROXY_LINK,
@@ -180,6 +182,7 @@ export const MACHINES: Readonly<Record<string, Machine>> = byId([
   KAFKA_CONSUMER_GROUP,
   KAFKA_PARTITION,
   GRPC_JS,
+  CONNECT_NODE_SESSION,
   GRPC_GO_SERVER,
   ETCD_SERVER,
   TOXIPROXY_LINK,

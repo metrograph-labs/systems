@@ -9,6 +9,7 @@
 AMQPLIB: build/index.d.ts#AMQPLIB
 ATEN_DETECTOR: build/index.d.ts#ATEN_DETECTOR
 CADDY_HTTP2: build/index.d.ts#CADDY_HTTP2
+CONNECT_NODE_SESSION: build/index.d.ts#CONNECT_NODE_SESSION
 DEADLINE_CALL: build/index.d.ts#DEADLINE_CALL
 DHCP_CLIENT: build/index.d.ts#DHCP_CLIENT
 DOCKER_PROXY_LINK: build/index.d.ts#DOCKER_PROXY_LINK
@@ -86,6 +87,9 @@ export declare const ATEN_DETECTOR: Machine;
 
 ### build/index.d.ts#CADDY_HTTP2
 export declare const CADDY_HTTP2: Machine;
+
+### build/index.d.ts#CONNECT_NODE_SESSION
+export declare const CONNECT_NODE_SESSION: Machine;
 
 ### build/index.d.ts#DEADLINE_CALL
 export declare const DEADLINE_CALL: Machine;

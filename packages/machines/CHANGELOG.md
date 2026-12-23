@@ -1,5 +1,17 @@
 # @mark1russell7/machines
 
+## 0.4.13
+
+### Patch Changes
+
+- 00a015e: The new document `connect-node-session` describes the HTTP/2 session manager of `@connectrpc/connect-node` 2.3.2. It has the connect, the open streams, the check of a session, the three timers and the abort. It also has the steps of two faults of the abort.
+- 00a015e: The document `grpc-js` has three more steps of the client: a cancel of the call in flight, a close of the client, and a transport that is ready with no call. The replay of real connections of grpc-js 1.14.7 found them.
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+  - @mark1russell7/algebra@0.9.20
+
 ## 0.4.12
 
 ### Patch Changes

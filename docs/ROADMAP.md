@@ -2581,7 +2581,7 @@ Each week, one round makes the site and the tracker easier to read, with a visua
 
 ### VIZ · Interactive visuals and docs: from processes and the kernel to the NIC
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119, SYS-120, SYS-121, SYS-122, SYS-123, SYS-124, SYS-156, SYS-157, SYS-158, SYS-159, SYS-160, SYS-161, SYS-162
 - **Waiting on:**
@@ -2645,6 +2645,11 @@ Each step is an item, in this order:
 5. SYS-160: the virtual and offloaded paths.
 6. SYS-161: the cells, the faults and the ideas as visuals.
 7. SYS-162: real configurations.
+
+The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
+
+- The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The egress cells of SYS-124 have no CI record.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2844,12 +2849,12 @@ The work that is left:
 
 ### SYS-156 · The atlas: one visual for each part of a network, composed from records
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119, SYS-122
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts.
 
@@ -2862,14 +2867,23 @@ The atlas is one catalog of the parts of a network, with one visual for each kin
 
 The general parts go to `@mark1russell7/visuals`: the marks of a part, the tokens on a path and the zoom between levels. This repository keeps the part records of the network, and their laws stay in `@mark1russell7/algebra` and `@mark1russell7/machines`.
 
+**What is here.** The page `atlas/parts` of the docs site has the catalog, the stage and the gauge.
+
+- A part has one record in `packages/site/src/atlas/`. A scene is a composition of parts, and a story moves the tokens on its links with the player of SYS-119.
+- The flat view and the stacked view read the same records. A card opens the parts inside a part.
+- Each level names its words of the network diagnosis and of the rig map. A test shows that each word of the rig map is on one level only.
+- The gauge counts the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
+
+**What is left.** The marks, the tokens and the zoom move to `@mark1russell7/visuals` when this repository can use its version with the shared marks. The stacked view then moves to the 3D stage of that package.
+
 ### SYS-157 · The physical layer and the kinds of NIC
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The bottom level of the atlas shows how a frame goes on a wire, and how each kind of NIC holds it.
 
@@ -2879,14 +2893,22 @@ The bottom level of the atlas shows how a frame goes on a wire, and how each kin
 - **The animation.** A frame becomes symbols on the wire, and the far end makes the frame again. The link negotiation sets the speed and the duplex.
 - **The faults.** The faults are a cut, errors on the line, a flap of the link and two ends with different speeds.
 
+**What is here.** The page `atlas/wire` of the docs site shows one frame between two hosts, and one host with each kind of NIC.
+
+- The laws are in `@mark1russell7/algebra`: `LINE_CODES`, `frameSymbols`, `propagationTime`, `frameErrorChance` and `negotiateLink`.
+- The knobs are the medium, the two ends, the length of the cable, the length of the frame, the wrong bits and the fault.
+- Each kind of NIC has one part record and one record of features. The reader of a real host gives the same record of features.
+
+**What is not here.** The time in a PHY and in a module has no law, because each chip has its own value. The radio is a sketch, because no law gives the time of its channel.
+
 ### SYS-158 · The path in the host: the ALU, the caches, MMIO, DMA and the bus master
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-157
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows how the data of a program goes from the memory to the NIC, and back.
 
@@ -2896,14 +2918,23 @@ This level shows how the data of a program goes from the memory to the NIC, and 
 - **The knobs.** The knobs are the size of the ring, the coalescing of the interrupts, the affinity of each IRQ and the NUMA node of the NIC.
 - **The lanes.** A lane shows the time of each step, each copy of the data and each cross between two NUMA nodes.
 
+**What is here.** The page `atlas/host` of the docs site shows one send or one receive on a machine with two NUMA nodes. It also shows a train of frames in the receive ring.
+
+- The laws are in `@mark1russell7/algebra`: `pcieRate`, `pcieTime`, `hostSend`, `hostReceive` and `receiveSchedule`.
+- The knobs are the ring, the coalescing, the PCIe link and the node of the program, of the interrupt and of the card.
+- The chart shows each copy and each move between two nodes. A move through many parts goes along each link of the scene.
+- The page has the cgroup and the page cache too, thus the gauge has the concepts of the memory.
+
+**What is an assumption.** The costs of the machine are inputs. The page gives sample costs with that name, and no run measured them. A cell on a machine with a real card can give them later, as the cell of SYS-124 needs one.
+
 ### SYS-159 · The network stack of Linux: from the driver to the socket
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-158, SYS-120, SYS-121, SYS-124
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows the path of a packet through the kernel, with each decision of each subsystem.
 
@@ -2913,14 +2944,23 @@ This level shows the path of a packet through the kernel, with each decision of 
 - **The path out.** The parts are GSO, the queue disciplines (SYS-124), the egress hook of tc and the driver.
 - **A real rule set.** The output of `nft -j list ruleset` becomes the chain records. Then the token follows the rules of a real host (SYS-162).
 
+**What is here.** The page `atlas/kernel` of the docs site shows one packet in the kernel of a sample host. Its token stops at each rule that it meets, with the verdict.
+
+- The hosts are a server, a router, a Kubernetes node with the nftables mode of kube-proxy, and a host with no rules.
+- The walk is `walkHook` and `netfilterPath` of `@mark1russell7/algebra`. It has the priorities, the jumps, the verdict maps, NAT, the marks and the state of conntrack.
+- The reader of `nft -j list ruleset` makes the records. A walk that needs an unknown expression stops, and it tells that the end is not known.
+- A second stage shows one connect: the local port, the SYN queue, the accept queue and epoll.
+
+**What is not here.** The steps have no time. The hooks of XDP and tc have no programs. The prefix functions move to the package of network addresses when it exists.
+
 ### SYS-160 · The virtual and offloaded paths: SR-IOV, smart NICs on FPGA and the fallback of the hypervisor
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-158, SYS-159
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows the paths of a guest and of a container, and the work that a NIC does in place of the host.
 
@@ -2930,14 +2970,23 @@ This level shows the paths of a guest and of a container, and the work that a NI
 - **Smart NICs on FPGA and DPUs.** The parts are the pipeline of match and action, the offloaded flow tables of Open vSwitch or tc, and the cores of the card. The card can also do the work of eBPF programs in place of the host. A flow that the card does not hold goes to the host on the slow path.
 - **The dataplanes of Kubernetes.** The path of one request gets these levels under its NIC layer.
 
+**What is here.** The page `atlas/virtual` of the docs site has four stages. The page of the path of one request has the stage of the dataplanes too.
+
+- **The paths of a guest.** The paths are QEMU, vhost-net, vhost-user and a virtual function. A table compares the copies, the stops of the guest and the filters of the host.
+- **The fallback.** `failoverSpans` of `@mark1russell7/algebra` gives the path of each direction, and the page gives the packets that the guest loses.
+- **The flow table of a card.** `flowTableSchedule` gives the path of each packet. The slow path operates on the host, or on the cores of a DPU.
+- **The dataplanes of Kubernetes.** The dataplanes are the three modes of kube-proxy, and Cilium.
+
+**What is not here.** The delays and the size of the table are settings, and no run measured them. The steps of a frame have no time.
+
 ### SYS-161 · The cells, the faults and the ideas as visuals
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 Each test and each idea of this repository gets a place in the atlas.
 
@@ -2945,14 +2994,23 @@ Each test and each idea of this repository gets a place in the atlas.
 - **The faults.** Each fault plan of the harness plays on the parts that it touches: a netem queue, an iptables rule or a cut link.
 - **The ideas.** An idea of the roadmap can start as a sketch: a composition of part records with no law. The page marks it as a sketch.
 
+**What is here.** The page `atlas/cells` of the docs site has two stages.
+
+- **The faults.** Each fault of the labs plays on the parts that it touches: a rule, a queue, a cut link or an act of a part.
+- **The cells.** `scripts/atlas-cells.ts` makes one record for each cell of the labs. The record has its bench, its fault, the band of its law and the runs of its CI record. A test compares the file with the labs.
+- **The gauge.** Each fault and each cell has a visual, and the test of the gauge fails when one has no visual.
+- **The ideas.** Two ideas are sketches: a firmware update of a card, and a router of a vendor.
+
+**What is not here.** A bench shows the parts that the fault acts on, not each container of the lab. The steps of a story have no time. Two cells of MongoDB show no record, because their record has other settings than the cell.
+
 ### SYS-162 · Real configurations in the atlas
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-159
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The atlas shows a real host or a real cluster from its records, with the same visuals as the samples.
 
@@ -2961,6 +3019,15 @@ The atlas shows a real host or a real cluster from its records, with the same vi
 - **The demo.** A recorded sample of a host and of a kind cluster gives the demo. The page operates in the browser with no server.
 - **Privacy.** The records hold no secret. The user gives the records of a host as input data, and the repository holds only samples.
 - **The test.** The composition of the sample host shows each NIC, each queue and each chain of the sample.
+
+**What is here.** The page `atlas/real` of the docs site draws a host or a cluster from the output of its commands. It starts with an invented sample, and a reader can paste other records.
+
+- **The readers.** `src/atlas/read/` has a pure reader for `ip -d -j address`, `ip -j route`, `nft -j`, `lspci -vmmk`, `ethtool --json`, `/sys/class/net` and `kubectl get -o json`.
+- **The drawings.** The views are the devices, the chains of the rules, each card with its queues, and each namespace of a cluster.
+- **The packet.** The stage of the kernel takes the host too, thus a packet meets the rules of that host.
+- **The test.** The test shows each NIC, each queue and each chain of the sample. An output with a fault gives a problem, and the other outputs stay.
+
+**What is not here.** No probe runs the commands: a reader pastes the output. The readers move to `@mark1russell7/netdiag` and `@procedures/kube` when these packages have the records. The records have no timestamps of a card, no policy routing and no second next hop of a route.
 
 ## The items of S3
 
@@ -5840,7 +5907,7 @@ The test: a property test shows that a restart touches only the failed node and 
 - **Shipped:**
 - **Links:**
 
-The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart` and `service.node.drain`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
+The procedures `service.graph.check`, `service.graph.plan`, `service.graph.describe`, `service.types.list`, `service.nodes.list`, `service.nodes.health`, `service.node.restart`, `service.node.drain` and `service.graph.change`. They are procedures of `@procedures/client`, hosted by `@procedures/peer`. A builder page can list the types and check a graph before it runs.
 
 The test: the propagation gate passes on each transport, and `captureTelemetry` shows one span for each call.
 
@@ -5872,16 +5939,20 @@ The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no me
 
 ### SYS-183 · A live change of the graph
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** server stack
 - **Depends on:** SYS-179
-- **Started:**
+- **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
 
 The test: a property test on random pairs of graphs. After the change, the running graph equals the new graph, and no node outside the difference restarted.
+
+**What is here.** The entry `/graph-live` of `@mark1russell7/service` operates a list of nodes with the types that the caller gives. `graphChange` gives the difference as data, and `liveGraph` applies it. Each step has a limit, and a refused graph touches no node. The property test holds the rule above. A second one holds the way back after a start that failed. `graphTelemetry` gives the metrics, the log entry and the spans of each change.
+
+**What is left.** `run()` still operates a description. The runner takes a live graph when it has the type registry (SYS-173), the lifecycle from the edges (SYS-175) and the restart rules (SYS-179). The change as a procedure comes with SYS-180.
 
 ### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
 
@@ -5896,11 +5967,16 @@ A request takes a lease of its cost before it operates. The resources are whole 
 
 The test: on a fake clock, the 99th percentile of the admitted requests stays under one limit at 1.5, 2 and 4 times the capacity. The same service with no leases fails that limit.
 
+The HTTP edge takes the admission as an option. A request with no lease gets a 503 with `Retry-After`, and its body gives the reason.
+
+Two gates are in the workflow `http.yml`:
+
+- The timed run has a real server in its own process, past its knee. It fits the law of the cost first. The 99th percentile and the goodput hold at 1.5, 2 and 4 times the capacity. With no leases, the server fails the limit.
+- The speed gate uses `@mark1russell7/rigor-bench`. One lease with its release takes 5 microseconds or less, and so does one refusal.
+
 Not built yet:
 
-- A timed run in CI on a real server past its knee, with the costs from the laws of `@mark1russell7/capacity`.
-- A speed gate on the time of one lease, in `@mark1russell7/rigor-bench`. The limit is a small number of microseconds.
-- The admission as an option of the HTTP edge of the service, with the status 503.
+- The costs of the timed run from the laws of `@mark1russell7/capacity`.
 
 ## Decisions for Mark
 

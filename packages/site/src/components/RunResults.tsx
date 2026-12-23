@@ -462,7 +462,8 @@ export function RaceBorder(): ReactElement {
 // ---------------------------------------------------------------------------------------------
 
 /** The kind cells of each copy: T07 and T18, T15 over gRPC through Istio, and the S2 cells of each incident. The later run of D adds its cells, and the run of the shared gate (E) adds its cells. */
-const KIND_CELLS = [...kind.cells, ...t15.cells, ...S2.cells, ...s2Checked.cells, ...s2Partition.cells, ...s2PartitionChecked.cells, ...s2Stall.cells, ...s2Prober.cells, ...s2Dependency.cells, ...s2Flapping.cells, ...s2Zone.cells, ...s2Slow.cells, ...s2Gate.cells, ...s2Cilium.cells, ...s2PartitionCilium.cells, ...s2StallCilium.cells, ...s2ProberCilium.cells, ...s2DependencyCilium.cells, ...s2FlappingCilium.cells, ...s2GateCilium.cells];
+/** The kind cells of each copy that the pages show, in the sequence of the pages. */
+export const KIND_CELLS = [...kind.cells, ...t15.cells, ...S2.cells, ...s2Checked.cells, ...s2Partition.cells, ...s2PartitionChecked.cells, ...s2Stall.cells, ...s2Prober.cells, ...s2Dependency.cells, ...s2Flapping.cells, ...s2Zone.cells, ...s2Slow.cells, ...s2Gate.cells, ...s2Cilium.cells, ...s2PartitionCilium.cells, ...s2StallCilium.cells, ...s2ProberCilium.cells, ...s2DependencyCilium.cells, ...s2FlappingCilium.cells, ...s2GateCilium.cells];
 
 /**
  * A later copy of the kind page has cells that a page shows apart. SYS-48 judges the stall cells of C again

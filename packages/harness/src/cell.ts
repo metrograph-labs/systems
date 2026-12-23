@@ -1495,6 +1495,22 @@ export interface BuildImage {
   readonly dockerfile?: string | undefined;
   /** These paths are the files and the folders that the Dockerfile reads, in the context. Without them, the context is all of its folder. */
   readonly files?: readonly string[] | undefined;
+  /**
+   * These are the packages of Node.js that the build takes from an install of the caller. The harness puts each one, with
+   * the packages that it needs, at `node_modules/<name>` of the context. Without them, the context has no `node_modules`.
+   */
+  readonly packages?: BuildPackages | undefined;
+}
+
+/**
+ * The packages of a build name the install that has them, for example the folder of a package in a pnpm workspace.
+ * The lockfile of the install goes into the context, and it pins each version.
+ */
+export interface BuildPackages {
+  /** This folder sees the packages, as Node.js finds them from it. A relative path starts at the working folder of the process. */
+  readonly from: string;
+  /** These names are the packages that the programs of the image import. */
+  readonly imports: readonly string[];
 }
 
 /** A shipped image source names an image that the harness ships (`Shipped`). */

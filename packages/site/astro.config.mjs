@@ -44,11 +44,13 @@ export default defineConfig({
         "@fontsource/ibm-plex-mono/400.css",
         "@fontsource/ibm-plex-mono/500.css",
         "@fontsource/ibm-plex-mono/600.css",
+        "@mark1russell7/site-pages/scroll-cue.css",
         "./src/styles/tokens.css",
         "./src/styles/theme.css",
         "./src/styles/kit.css",
         "./src/styles/home.css",
         "./src/styles/path.css",
+        "./src/styles/atlas.css",
       ],
       components: {
         Hero: "./src/components/Hero.astro",
@@ -57,6 +59,7 @@ export default defineConfig({
       sidebar: [
         { label: "Thesis", items: ["thesis"] },
         { label: "Lab", items: ["lab/request", "lab/detection", "lab/ports", "lab/queue", "lab/egress", "lab/memory", "lab/path", "lab/quota"] },
+        { label: "Atlas", items: ["atlas/parts", "atlas/wire", "atlas/host", "atlas/kernel", "atlas/virtual", "atlas/cells", "atlas/real"] },
         {
           label: "Results",
           items: [

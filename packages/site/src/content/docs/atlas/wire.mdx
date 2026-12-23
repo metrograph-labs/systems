@@ -1,0 +1,27 @@
+---
+title: The wire and the kinds of NIC
+description: One frame becomes symbols on a cable, and the far end makes the frame again. Change the medium, the two ends and the fault, and compare the kinds of NIC.
+tableOfContents: false
+---
+
+import AtlasNics from "../../../components/AtlasNics.tsx";
+import AtlasWire from "../../../components/AtlasWire.tsx";
+
+A card puts a frame on the wire as symbols. The line code gives the count of the symbols, and the two ends agree on the speed first.
+
+<AtlasWire client:visible />
+
+## What the laws give
+
+- **The time on the wire** is the length of the frame over the rate of the link. The wire adds 24 bytes to each frame.
+- **The time in the cable** is the length of the cable over the speed of the signal. The page uses typical values of that speed. The data sheet of a cable has the true value.
+- **The speed and the duplex** come from the rules of IEEE Std 802.3, clause 28. An end that negotiates cannot sense the duplex of a fixed end. That is the cause of a duplex mismatch.
+- **The errors** are independent bits with one rate. A real line has bursts, thus it drops fewer frames at the same rate.
+
+The laws do not have the time inside a PHY or a module. Each chip has its own value.
+
+## The kinds of NIC
+
+A virtual device has no wire. It uses the queues and the offloads of the device below it, or the kernel does the work.
+
+<AtlasNics client:visible />

@@ -1,5 +1,34 @@
 # @mark1russell7/service
 
+## 0.14.4
+
+### Patch Changes
+
+- 2af89b8: The new entry `/thread` gives `JobThread` and `serveThread`: one worker thread with typed jobs, a time limit, a new start after a stop and a rest after three stops. `threadTelemetry()` of `/otel` gives its span, its duration, its stops and its fallbacks. The new entry `/liveness` gives `startLiveness`: a worker thread that ends a process whose event loop hangs, so its service manager starts it again.
+
+## 0.14.3
+
+### Patch Changes
+
+- bce9c87: The new entry `@mark1russell7/service/graph-live` operates a graph of nodes and goes to another graph while the nodes operate. `liveGraph` stops the nodes that left, starts the nodes that came, and starts the changed nodes again with each node that holds them. `graphChange` gives the difference as data, and `graphProblems` refuses an unknown id and a cycle with its path. `graphTelemetry` of the entry `/otel` gives each change as metrics, a log entry and spans.
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+- Updated dependencies [bce9c87]
+  - @mark1russell7/algebra@0.9.20
+
+## 0.14.2
+
+### Patch Changes
+
+- eed169b: The new entry `/throttle` has `throttle(run, { gapMs, lanes, clock, onOutcome })`, a trailing throttle on a clock. It starts the function one time in each gap at most, and the newest value of each lane gets its turn. The entry imports only the clock, so a page can use it.
+
+## 0.14.1
+
+### Patch Changes
+
+- c5cedb1: `httpTransport` has the option `admission`. Each request takes a lease of its cost before a handler gets it, and a request with no lease gets a 503 with `Retry-After`. Its body gives the reason. The new type `HttpAdmission` is in the entry `/http`.
+
 ## 0.14.0
 
 ### Minor Changes

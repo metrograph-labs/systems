@@ -1,0 +1,30 @@
+---
+title: The parts of a network
+description: One visual for each kind of part of a network, from the program to the wire. Select a part to read its record, and play the path of one request.
+tableOfContents: false
+---
+
+import AtlasCatalog from "../../../components/AtlasCatalog.tsx";
+import AtlasGauge from "../../../components/AtlasGauge.tsx";
+import AtlasIndex from "../../../components/AtlasIndex.tsx";
+
+The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts. This page shows the parts of one request.
+
+<AtlasIndex client:visible />
+
+## How to read the page
+
+- **The scene** has one row for each level, from the program at the top to the network at the bottom. A mark is a part, and its dot has the color of its state.
+- **The token** is the thing that moves: a call, a packet, a descriptor, an interrupt or a run of symbols. Press **Play** to move it.
+- **The stacked view** shows the same marks on plates, one above the other.
+- **The card** under the scene gives the record of the part that you select, with the source of each fact. A part can hold other parts. Select one to go inside.
+
+## The catalog
+
+<AtlasCatalog />
+
+## The coverage
+
+Each concept of the glossary, each fault of the labs, each cell and each part needs a visual. The gauge counts them, and a test holds the list of the gaps.
+
+<AtlasGauge />
