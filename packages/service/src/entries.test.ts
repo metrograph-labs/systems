@@ -140,6 +140,8 @@ describe("zod is an optional peer: no entry of the service loads it (SYS-12)", (
       peerDependenciesMeta: Record<string, { optional?: boolean }>;
     };
     expect(Object.keys(manifest.peerDependencies).sort()).toEqual(["@grpc/grpc-js", "@mark1russell7/otel-ts", "@opentelemetry/api", "@opentelemetry/instrumentation-runtime-node", "amqplib", "ioredis", "mongodb", "pg", "ws", "zod"]);
+    // An update of the versions can narrow this range to one minor version. Then a program with another one gets an unmet peer.
+    expect(manifest.peerDependencies["@mark1russell7/otel-ts"]).toBe(">=0.16.9 <0.22.0");
     expect(manifest.peerDependenciesMeta).toEqual({
       "@grpc/grpc-js": { optional: true },
       "@mark1russell7/otel-ts": { optional: true },
