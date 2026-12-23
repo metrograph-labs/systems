@@ -854,6 +854,35 @@ The work is a generator, and each `yield` ends one step. `runSlices(steps, optio
 
 The function gives the result with the counts of the steps and the slices, and the longest slice. A step is synchronous, thus a long step makes a long slice. Keep each step short.
 
+## The throttle
+
+`@mark1russell7/service/throttle` starts a function one time in each gap at most. The newest value of a gap always gets its turn, so the last state is not lost. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.
+
+```ts
+import { throttle } from "@mark1russell7/service/throttle";
+
+const live = throttle<string, "error" | "routine">((words) => region.replaceChildren(words), {
+  gapMs: 2000,
+  lanes: ["error", "routine"], // the most urgent lane first
+  onOutcome: (outcome) => announcements.add(1, { outcome }),
+});
+live.give("12 jobs"); // at once
+live.give("13 jobs"); // it waits, and newer words replace it
+live.give("The read failed.", "error"); // it goes first at the end of the gap
+live.stop(); // the words that wait are dropped
+```
+
+| Option | What it does |
+| --- | --- |
+| `gapMs` | The least time between two starts of the function, in milliseconds. With 0, no value waits. |
+| `lanes` | The lanes, the most urgent lane first. Each lane keeps its own newest value. The default is one lane. |
+| `clock` | The clock of the gap. The default is the real clock. A test gives `fakeClock()` of `./testing`. |
+| `onOutcome` | It gets the end of each value: `first`, `waited`, `replaced` or `dropped`. Count these in a metric. |
+
+- **A value with no lane** goes to the last lane, which is the least urgent one.
+- **An error of the function** goes to the caller of `give`, or to the timer. The throttle continues, and the other values keep their turns.
+- **The limiter is different.** The keyed limiter refuses a call over its rate. The throttle refuses nothing: it joins the values of a gap into the newest one.
+
 ## The scopes
 
 `@mark1russell7/service/scope` gives one scope for each part of the work. The parts are the process, the service, a phase, a request, a job, a loop round and a procedure. A scope holds the signal, the deadline, the clock, the trace, the identity and the values of keys of its work. It also holds the resources that close at its end.
