@@ -87,6 +87,16 @@ const FUNCTIONS = { min: 2, max: 2, floor: 1, ceil: 1, pow: 2 } as const;
 const POW_LIMIT = 4096n;
 
 /**
+ * This count is the largest size of a result of `pow`, in bits. A double to the power `POW_LIMIT` has 4.7 million bits
+ * at most, so only a `pow` in a `pow` can get above this count. The exponents of such a document multiply, and without
+ * this limit 34 characters stop the process for seconds.
+ */
+const POW_BITS = 2 ** 23;
+
+/** This function gives the size of a whole number in bits, at most 3 bits too large. */
+const bitsOf = (n: bigint): number => (n < 0n ? -n : n).toString(16).length * 4;
+
+/**
  * This function gives a value to a whole power: `pow(a, n)`. The exponent must be an exact whole
  * number, for example the `fired` of a backoff. A negative exponent gives the reciprocal. No bound
  * to the power 0 is 1, and to a positive power it keeps its sign when the power is odd.
@@ -102,6 +112,8 @@ const power = (a: Value, b: Value): Value => {
   }
   if (a.kind !== "exact") return unknown("not an amount");
   if (k < 0n && a.n.n === 0n) return unknown("a division by zero");
+  const times = Math.abs(Number(k));
+  if (Math.max(bitsOf(a.n.n), bitsOf(a.n.d)) * times > POW_BITS) return unknown("pow gives a number that is too large");
   return exact(r.pow(a.n, Number(k)));
 };
 

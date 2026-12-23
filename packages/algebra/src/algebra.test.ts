@@ -537,6 +537,16 @@ describe("the arithmetic of a duration", () => {
     expect(() => parseExpr("pow(2)")).toThrow("pow takes 2, not 1");
   });
 
+  it("limits the size of a power of a power, and a short text does not stop the process", () => {
+    const at = (expr: string) => evaluate(SOCKET, { expr, unit: "ms" }, given(LINUX_66));
+    const tooLarge = { unknown: "pow gives a number that is too large", unit: "ms" };
+    expect(at("pow(pow(pow(2, 4096), 4096), 4096)")).toEqual(tooLarge);
+    expect(at("min(pow(pow(pow(0.5, -4096), 4096), 4096), 10)")).toEqual(tooLarge);
+    // a power of a power in the limit is exact, and so is a double with many bits to the largest exponent
+    expect(at("pow(pow(2, 10), 10) / pow(2, 100)")).toEqual({ value: 1, unit: "ms" });
+    expect(at(`min(pow(${Number.MAX_VALUE.toLocaleString("en", { useGrouping: false })}, 4096), 7)`)).toEqual({ value: 7, unit: "ms" });
+  });
+
   it("refuses arithmetic it cannot parse, and a model that it does not have", () => {
     expect(() => parseExpr("keepidle + * keepcnt")).toThrow(/\* is not a term/);
     expect(() => parseExpr("max(1)")).toThrow(/max takes 2, not 1/);
