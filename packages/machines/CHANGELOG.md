@@ -1,5 +1,12 @@
 # @mark1russell7/machines
 
+## 0.4.15
+
+### Patch Changes
+
+- d82632a: The MongoDB client image has the driver 7.9.0 in place of 7.7.0, which has a critical advisory. The load program gives its limit to the server with `maxTimeMS` and ends its own try with a signal, because the option `timeoutMS` has no effect since the driver 7.8.0. The document `mongodb-node` cites 7.9.0, and its timers and defaults do not change. PATCH: a dependency update with no change of the public API.
+- d82632a: The Socket.IO documents cite engine.io 6.6.13, socket.io-adapter 2.5.9 and ws 8.23.0, the versions of the image that the cells measure. The machines, their timers and their defaults do not change. PATCH: only the cited versions and lines move.
+
 ## 0.4.14
 
 ### Patch Changes
