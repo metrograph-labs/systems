@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   FABRIC_RECORD_FORMAT,
   FABRIC_SINK_SCRIPT,
@@ -30,6 +30,8 @@ import {
   type FabricTierLab,
 } from "./fabric-tier.ts";
 import { FRR_IMAGE } from "./fabric.ts";
+import { DIAGNOSIS_SERVICES, NETWORK_CA, networkCaseProblems, openNetworkLab, runNetworkCase, type NetworkLab } from "./network-lab.ts";
+import { DIAGNOSIS_NETWORK, addressOf, endAt, networkOfTopology, withHost, type LinkFault, type NetworkControl } from "./network.ts";
 import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
 import { FLOWS, openPathLab, pathRecordProblems, pathShareOf, runPathFault, type PathLab, type PathRecord } from "./path-tier.ts";
 import { openSitesLab, type SitesLab } from "./sites-lab.ts";
@@ -637,4 +639,93 @@ describe.skipIf(!RUN)("the LAN lab on containerlab (HARNESS_FABRIC=1)", () => {
       expect(lanRecordProblems(record)).toEqual([]);
     }, 180_000);
   }
+});
+
+/**
+ * This client asks each URL for a response, and prints for each one whether it came, its time in ms and the code of its
+ * error. It asks again after an error until the time `PATIENCE_MS`, thus a client with a patience of 0 asks one time.
+ */
+const ASK = `const patience = Number(process.env.PATIENCE_MS);
+const once = (url) => fetch(url, { signal: AbortSignal.timeout(20000) }).then(async (r) => ({ ok: (await r.text()).length > 0 }), (e) => ({ ok: false, error: e.cause?.code ?? e.name }));
+const ask = async (url) => {
+  const start = performance.now();
+  for (let asks = 1; ; asks++) {
+    const answer = await once(url);
+    const ms = Math.round(performance.now() - start);
+    if (answer.ok || ms >= patience) return { ...answer, ms, asks };
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+};
+console.log(JSON.stringify(await Promise.all(process.argv.slice(1).map(ask))));`;
+const askArgv = (patienceMs: number, ...urls: string[]): string[] => ["env", `NODE_EXTRA_CA_CERTS=${NETWORK_CA}`, `PATIENCE_MS=${patienceMs}`, "node", "--input-type=module", "-e", ASK, ...urls];
+interface Answer {
+  readonly ok: boolean;
+  readonly ms: number;
+  readonly error?: string;
+  readonly asks: number;
+}
+
+/** The cases of a network of a diagnosis: each fault, and whether the target and the reference answer the client. */
+const DIAGNOSIS_CASES: readonly { readonly fault: LinkFault | NetworkControl; readonly target: boolean; readonly reference: boolean; readonly least?: number }[] = [
+  { fault: { kind: "none" }, target: true, reference: true },
+  { fault: { kind: "blackhole", link: "to-target", at: "r3" }, target: false, reference: true },
+  { fault: { kind: "rst", link: "to-target", at: "r3" }, target: false, reference: true },
+  { fault: { kind: "reject", link: "to-target", at: "r3" }, target: false, reference: true },
+  { fault: { kind: "link-down", link: "transit", at: "r2" }, target: false, reference: false },
+  { fault: { kind: "mtu", bytes: 1300, link: "transit", at: "r3" }, target: true, reference: true },
+  { fault: { kind: "loss", percent: 10, link: "transit", at: "r3" }, target: true, reference: true },
+  { fault: { kind: "delay", ms: 200, jitterMs: 20, link: "transit", at: "r3" }, target: true, reference: true, least: 360 },
+];
+
+describe.skipIf(!RUN)("the network lab on containerlab (HARNESS_FABRIC=1)", () => {
+  const code = RUN ? { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" } : { commit: "", dirty: false };
+  let lab: NetworkLab | undefined;
+  afterEach(async (context) => {
+    // the lab stays open for the next case of the same network, and the last case of a network closes it
+    if (context.task.name.endsWith("(last)")) {
+      await lab?.close();
+      lab = undefined;
+    }
+  }, 120_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+  const write = (name: string, record: unknown): void => {
+    if (OUT === undefined) return;
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, `${name}.json`), `${JSON.stringify(record, null, 2)}\n`);
+  };
+
+  for (const [index, { fault, target, reference, least = 0 }] of DIAGNOSIS_CASES.entries()) {
+    const last = index === DIAGNOSIS_CASES.length - 1 ? " (last)" : "";
+    it(`${fault.kind}${fault.kind === "none" ? "" : ` of ${fault.link} at ${fault.at}`}: a client gets the answers of the law${last}`, async () => {
+      lab ??= await openNetworkLab({ network: DIAGNOSIS_NETWORK, services: DIAGNOSIS_SERVICES, code });
+      const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv(0, "https://target.test/bytes/200000", "https://reference.test/bytes/200000") } });
+      write(`network-${index}`, record);
+      expect(networkCaseProblems(record)).toEqual([]);
+      const answers = JSON.parse(record.command.stdout) as Answer[];
+      console.log(`${fault.kind}: ${record.command.stdout.trim()}, the network was whole again after ${record.restoredMs} ms`);
+      expect(answers.map((answer) => answer.ok)).toEqual([target, reference]);
+      if (least > 0) for (const answer of answers) expect(answer.ms).toBeGreaterThan(least);
+    }, 600_000);
+  }
+
+  it("a fabric with a sibling behind a leaf: the client reaches the target again through the other spine (last)", async () => {
+    const network = withHost(networkOfTopology({ name: "fabric", hops: [], fabric: FABRIC_TIER_TIMERS }), "leaf2", { name: "reference", kind: "host" }, "10.3.0.0/24");
+    const address = (name: string): string => addressOf(endAt(network.links.find((link) => endAt(link, name) !== undefined)!, name)!);
+    lab = await openNetworkLab({ network, services: { target: "https", reference: "https" }, code });
+    const fault: LinkFault = { kind: "blackhole", link: "leaf1-spine1", at: "leaf1" };
+    // Only spine1 stops to hear its neighbor, and its last messages to leaf1 wait for an acknowledgement that does not come.
+    // Thus leaf1 moves after its own hold timer: up to one keepalive after the hold time. A new connection has 10 s in
+    // the client, and its next SYN after the move can be later. Thus the client asks again.
+    const record = await runNetworkCase(lab, { fault, command: { node: "client", argv: askArgv(30_000, `https://${address("target")}/`, `https://${address("reference")}/`) } });
+    write("network-fabric", record);
+    console.log(`fabric: ${record.command.stdout.trim()}`);
+    expect(networkCaseProblems(record)).toEqual([]);
+    for (const answer of JSON.parse(record.command.stdout) as Answer[]) {
+      expect(answer.ok).toBe(true);
+      // the routes move no earlier than the hold time less one keepalive
+      expect(answer.ms).toBeGreaterThan(4_000);
+    }
+  }, 600_000);
 });

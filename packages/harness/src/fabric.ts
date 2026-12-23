@@ -51,6 +51,8 @@ export interface Router {
   readonly neighbors: ReadonlyArray<{ readonly address: string; readonly as: number; readonly weight?: number }>;
   /** This prefix is the network behind a leaf, which its BGP advertises. */
   readonly network?: string;
+  /** These prefixes are the other networks behind a leaf, which its BGP advertises too. */
+  readonly networks?: readonly string[];
   /** This prefix is the network behind the other leaf. A move is a change of its route. */
   readonly remote?: string;
 }
@@ -174,7 +176,7 @@ export const frrConf = (router: Router, fabric: Fabric): string => {
     if (fabric.bfd !== null) out.push(` neighbor ${neighbor.address} bfd profile fast`);
   }
   out.push(" !", " address-family ipv4 unicast");
-  if (router.network !== undefined) out.push(`  network ${router.network}`);
+  for (const network of [...(router.network === undefined ? [] : [router.network]), ...(router.networks ?? [])]) out.push(`  network ${network}`);
   out.push(`  maximum-paths ${fabric.equalCost === true ? 2 : 1}`);
   for (const neighbor of router.neighbors)
     if (neighbor.weight !== undefined && fabric.equalCost !== true) out.push(`  neighbor ${neighbor.address} weight ${neighbor.weight}`);

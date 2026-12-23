@@ -18,6 +18,7 @@
     "@mark1russell7/quantity": "workspace:^",
     "@mark1russell7/rigor-bench": "^0.2.10",
     "@mark1russell7/rigor-chaos": "^0.5.0",
+    "@mark1russell7/rigor-generators": "^0.1.19",
     "@mark1russell7/rigor-statistics": "^0.2.1",
     "@mark1russell7/service": "workspace:^",
     "@opentelemetry/api": "^1.10.0",

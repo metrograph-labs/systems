@@ -84,6 +84,11 @@ type RingCompletion: build/index.d.ts#RingCompletion
 type RingOutcome: build/index.d.ts#RingOutcome
 type RingSchedule: build/index.d.ts#RingSchedule
 type Route: build/index.d.ts#Route
+type RouteConvergence: build/index.d.ts#RouteConvergence
+type RouteDetector: build/index.d.ts#RouteDetector
+type RouteFailure: build/index.d.ts#RouteFailure
+type RouteInterval: build/index.d.ts#RouteInterval
+type RouteTerms: build/index.d.ts#RouteTerms
 type RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
 type ScheduleOptions: build/run.chunk.d.ts#ScheduleOptions
 type Scheduled: build/run.chunk.d.ts#Scheduled
@@ -104,6 +109,8 @@ acceptQueueHeld: build/index.d.ts#acceptQueueHeld
 acceptQueueLimit: build/index.d.ts#acceptQueueLimit
 algebraProblems: build/run.chunk.d.ts#algebraProblems
 arr: build/index.d.ts#arr
+bfdDetector: build/index.d.ts#bfdDetector
+bgpHold: build/index.d.ts#bgpHold
 chainsAt: build/index.d.ts#chainsAt
 chooseRoute: build/index.d.ts#chooseRoute
 conntrackFloor: build/index.d.ts#conntrackFloor
@@ -119,6 +126,7 @@ exprKnobs: build/machine.chunk.d.ts#exprKnobs
 failoverSpans: build/index.d.ts#failoverSpans
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
 firings: build/run.chunk.d.ts#firings
+flowOutage: build/index.d.ts#flowOutage
 flowTableSchedule: build/index.d.ts#flowTableSchedule
 frameErrorChance: build/index.d.ts#frameErrorChance
 frameSymbols: build/index.d.ts#frameSymbols
@@ -138,6 +146,7 @@ netemSchedule: build/index.d.ts#netemSchedule
 netfilterPath: build/index.d.ts#netfilterPath
 oomBadness: build/index.d.ts#oomBadness
 oomVictim: build/index.d.ts#oomVictim
+ospfDead: build/index.d.ts#ospfDead
 overValues: build/run.chunk.d.ts#overValues
 parseExpr: build/run.chunk.d.ts#parseExpr
 pcieRate: build/index.d.ts#pcieRate
@@ -157,7 +166,9 @@ recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
 ringSchedule: build/index.d.ts#ringSchedule
+routeConvergence: build/index.d.ts#routeConvergence
 runMachine: build/run.chunk.d.ts#runMachine
+silenceDetection: build/index.d.ts#silenceDetection
 stackedDetection: build/run.chunk.d.ts#stackedDetection
 storedChanges: build/index.d.ts#storedChanges
 synGiveUpSends: build/run.chunk.d.ts#synGiveUpSends
@@ -1159,6 +1170,35 @@ interface Route {
   readonly metric?: number;
 }
 
+### build/index.d.ts#RouteConvergence
+interface RouteConvergence extends RouteInterval {
+  readonly by: string;
+}
+
+### build/index.d.ts#RouteDetector
+interface RouteDetector {
+  readonly name: string;
+  readonly interval: number;
+  readonly length: number;
+}
+
+### build/index.d.ts#RouteFailure
+type RouteFailure = "link-down" | "silence";
+
+### build/index.d.ts#RouteInterval
+interface RouteInterval {
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/index.d.ts#RouteTerms
+interface RouteTerms {
+  readonly message?: number | undefined;
+  readonly routers?: number | undefined;
+  readonly compute?: number | undefined;
+  readonly install?: number | undefined;
+}
+
 ### build/index.d.ts#SendStepId
 type SendStepId = "call" | "copy" | "stack" | "descriptor" | "doorbell" | "read-descriptor" | "read-data" | "completion" | "held" | "interrupt" | "free";
 
@@ -1191,6 +1231,12 @@ export declare const acceptQueueLimit: (backlog: number, somaxconn: number) => n
 ### build/index.d.ts#arr
 export declare const arr: <T>(value: T | readonly T[]) => readonly T[];
 
+### build/index.d.ts#bfdDetector
+export declare const bfdDetector: (interval: number, multiplier: number) => RouteDetector;
+
+### build/index.d.ts#bgpHold
+export declare const bgpHold: (keepalive: number, hold: number) => RouteDetector;
+
 ### build/index.d.ts#chainsAt
 export declare const chainsAt: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket) => NetfilterChain[];
 
@@ -1220,6 +1266,9 @@ export declare const failoverSpans: (changes: readonly PathChange[], delay: numb
 
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
+
+### build/index.d.ts#flowOutage
+export declare const flowOutage: (convergence: RouteInterval, rto: number, cap?: number) => RouteInterval;
 
 ### build/index.d.ts#flowTableSchedule
 export declare const flowTableSchedule: (packets: readonly FlowPacket[], settings: FlowTableSettings) => FlowTableSchedule;
@@ -1272,6 +1321,9 @@ export declare const oomBadness: (task: OomTask, totalPages: number, pageSize?: 
 ### build/index.d.ts#oomVictim
 export declare const oomVictim: (tasks: readonly OomTask[], totalPages: number, pageSize?: number) => number | undefined;
 
+### build/index.d.ts#ospfDead
+export declare const ospfDead: (hello: number, dead: number) => RouteDetector;
+
 ### build/index.d.ts#pcieRate
 export declare const pcieRate: (link: PcieLink) => number;
 
@@ -1301,6 +1353,12 @@ export declare const receiveSchedule: (arrivals: readonly number[], ring: Receiv
 
 ### build/index.d.ts#ringSchedule
 export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
+
+### build/index.d.ts#routeConvergence
+export declare const routeConvergence: (failure: RouteFailure, detectors: readonly RouteDetector[], terms?: RouteTerms) => RouteConvergence | null;
+
+### build/index.d.ts#silenceDetection
+export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
 
 ### build/index.d.ts#storedChanges
 export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => Partial<Record<NetfilterHook, NetfilterChange>>;

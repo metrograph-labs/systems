@@ -6,19 +6,21 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runVmFaults } from "./vm-faults.ts";
 import { runVmGroup, type VmMember } from "./vm-group.ts";
+import { VM_NIC_MACS, VM_STORE_MIB, runVmHost, type VmHostGuest } from "./vm-host.ts";
 
 /**
  * This file operates the VM tier of layer E4 (SYS-81, docs/S7.md). QEMU boots a pinned kernel with no
  * boot loader, thus the kernel of a guest is independent of the runner.
  *
  * The workflow `vm.yml` starts this file with Node, and Node removes the types. Two commands operate
- * before the install, thus this file imports only the modules of Node and `vm-faults.ts` and `vm-group.ts`, which do the same.
+ * before the install, thus this file imports only the modules of Node and `vm-faults.ts`, `vm-group.ts` and `vm-host.ts`, which do the same.
  *
  * The command `kernel` builds bzImage and its configuration. The command `root` builds the disk from
  * the Dockerfile of the folder `vm`. The command `arm` operates the cells on the runner or in the
  * guest, and keeps their records. The command `guest-cells` is the side of `arm` in the guest. After the cells,
  * the first arm `e4` applies the faults of `vm-faults.ts`: a step of the clock, a failed fsync and a power-off.
- * Then it stops that guest and applies the faults of `vm-group.ts` to one member of a group in two new guests.
+ * Then it stops that guest and applies the faults of `vm-group.ts` to one member of a group in two new guests. At the
+ * end, it tests the NIC, the store and the shared fate of a host in three new guests (`vm-host.ts`).
  *
  * The command `run` operates one command of another repository in the guest (SYS-136). It copies a
  * folder of the runner into the guest, and the output of the command comes back. The command
@@ -48,6 +50,10 @@ const CUT_LIMIT_MS = 10_000;
 const FAULTS_GUEST = "/lab/packages/harness/vm/faults-guest.ts";
 /** This file is the side of the two guests of the faults of a group. */
 const GROUP_GUEST = "/lab/packages/harness/vm/group-guest.ts";
+/** This file is the side of the three guests of the parts of a host. */
+const HOST_GUEST = "/lab/packages/harness/vm/host-guest.ts";
+/** The process of the store makes its socket in this time after its start. */
+const STORE_LIMIT_MS = 10_000;
 /** The install of the folder of a run gets this time, before the time limit of its argv starts. */
 const INSTALL_LIMIT_MS = 900_000;
 /** The guest copies the folder of a run to this folder, and the argv starts in it. */
@@ -151,6 +157,9 @@ export const faultsFileOf = (records: string, name: string): string => join(reco
 /** The same arm writes the record of the faults of a group to this file. */
 export const groupFileOf = (records: string, name: string): string => join(records, `${name}.group.json`);
 
+/** The same arm writes the record of the parts of a host to this file. */
+export const hostFileOf = (records: string, name: string): string => join(records, `${name}.host.json`);
+
 /** This function gives the address of the source of a kernel. */
 export const kernelUrl = (version: string): string => `https://cdn.kernel.org/pub/linux/kernel/v${version.split(".")[0]}.x/linux-${version}.tar.xz`;
 
@@ -222,6 +231,14 @@ export interface GuestNode {
   /** Each pair is a port of the runner and the port of the guest that it goes to. */
   readonly forwards?: readonly (readonly [number, number])[];
   readonly link?: GuestLink;
+  /** This text is the machine of QEMU. With no value, QEMU gives its default, which has no PCI Express. */
+  readonly machine?: string;
+  /** This text goes to the end of the line of the kernel. */
+  readonly kernelLine?: string;
+  /** This text is the socket of a store in the folder of the tier. The guest has the store as `/dev/vdb`. */
+  readonly store?: string;
+  /** These words are more arguments of QEMU, after the networks. */
+  readonly devices?: readonly string[];
 }
 
 /** The one guest of the VM tier. Its argv is the argv of the tier before a guest had a second network. */
@@ -254,6 +271,43 @@ export const GROUP_NODES: Readonly<Record<VmMember, GuestNode>> = {
   fault: linkedNode("fault", 2226, { mode: "connect", port: GROUP_PORT, mac: "52:54:00:00:02:02" }),
 };
 
+/** The socket of the store of the parts of a host, in the folder of the tier. */
+export const STORE_SOCKET = "store.sock";
+
+const HOST_PORT = 47_003;
+
+/**
+ * The guest with the card. One hub of QEMU joins the card with SR-IOV, the standby and the peer. The standby and the
+ * virtual function have one MAC address. A hub sends each frame to each port, thus no switch must learn the new port.
+ */
+const nicNode: GuestNode = {
+  name: "nic",
+  drive: "nic.qcow2",
+  console: "nic.console.log",
+  pid: "nic.pid",
+  memory: LINKED_MEMORY,
+  sshPort: 2227,
+  machine: "q35",
+  // the firmware reserves no memory for the functions that Linux makes later
+  kernelLine: "pci=realloc",
+  devices: [
+    ...["card", "standby", "peer"].flatMap((name) => ["-netdev", `hubport,hubid=1,id=hub-${name}`]),
+    ...["-device", "pcie-root-port,id=slot1,chassis=1,slot=1", "-device", `igb,bus=slot1,netdev=hub-card,mac=${VM_NIC_MACS.card}`],
+    ...["-device", `virtio-net-pci,id=standby,netdev=hub-standby,mac=${VM_NIC_MACS.failover},failover=on`],
+    ...["-device", `virtio-net-pci,netdev=hub-peer,mac=${VM_NIC_MACS.peer}`],
+  ],
+};
+
+/** The three guests of the parts of a host. The guests `base` and `fault` have the store as their second disk. */
+export const HOST_NODES: Readonly<Record<VmHostGuest, GuestNode>> = {
+  nic: nicNode,
+  base: { ...linkedNode("host-base", 2228, { mode: "listen", port: HOST_PORT, mac: "52:54:00:00:04:01" }), store: STORE_SOCKET },
+  fault: { ...linkedNode("host-fault", 2229, { mode: "connect", port: HOST_PORT, mac: "52:54:00:00:04:02" }), store: STORE_SOCKET },
+};
+
+/** This function gives the argv of the store: one process that gives one file to two guests, with no cache of its own. */
+export const storeArgs = (out: string): readonly string[] => ["-t", "-e", "2", "-f", "raw", "--cache=none", "-k", join(out, STORE_SOCKET), join(out, "store.img")];
+
 const linkArgs = (link: GuestLink | undefined): readonly string[] =>
   link === undefined ? [] : ["-netdev", `socket,id=net1,${link.mode}=127.0.0.1:${link.port}`, "-device", `virtio-net-pci,netdev=net1,mac=${link.mac}`];
 
@@ -261,6 +315,7 @@ const linkArgs = (link: GuestLink | undefined): readonly string[] =>
 export const qemuArgs = (out: string, cpus: number, node: GuestNode = NODE0): readonly string[] => [
   "-name",
   node.name,
+  ...(node.machine === undefined ? [] : ["-machine", node.machine]),
   "-enable-kvm",
   "-cpu",
   "host",
@@ -274,14 +329,16 @@ export const qemuArgs = (out: string, cpus: number, node: GuestNode = NODE0): re
   join(out, "bzImage"),
   ...(node.initrd === undefined ? [] : ["-initrd", join(out, node.initrd)]),
   "-append",
-  KERNEL_LINE,
+  node.kernelLine === undefined ? KERNEL_LINE : `${KERNEL_LINE} ${node.kernelLine}`,
   "-drive",
   `file=${join(out, node.drive)},if=virtio,format=qcow2,cache=none`,
+  ...(node.store === undefined ? [] : ["-drive", `file=nbd+unix:///?socket=${join(out, node.store)},if=virtio,format=raw,cache=none`]),
   "-netdev",
   `user,id=net0,${[[node.sshPort, 22] as const, ...(node.forwards ?? [])].map(([from, to]) => `hostfwd=tcp:127.0.0.1:${from}-:${to}`).join(",")}`,
   "-device",
   "virtio-net-pci,netdev=net0",
   ...linkArgs(node.link),
+  ...(node.devices ?? []),
   "-serial",
   `file:${join(out, node.console)}`,
   "-pidfile",
@@ -736,10 +793,13 @@ const runFaults = async (out: string, file: string): Promise<number> => {
   return faults.error === null ? 0 : 1;
 };
 
+/** This function makes a new disk for a guest, as an overlay of the disk of the tier. */
+const newDisk = (out: string, node: GuestNode): void => mustRun("qemu-img", ["create", "-q", "-f", "qcow2", "-b", join(out, "root.img"), "-F", "raw", join(out, node.drive)]);
+
 /** This function applies the faults of a group in two guests on new disks, and gives 1 when a fault did not end. */
 const runGroup = async (out: string, file: string): Promise<number> => {
   const nodes = Object.values(GROUP_NODES);
-  for (const node of nodes) mustRun("qemu-img", ["create", "-q", "-f", "qcow2", "-b", join(out, "root.img"), "-F", "raw", join(out, node.drive)]);
+  for (const node of nodes) newDisk(out, node);
   try {
     const group = await runVmGroup({
       command: (member, words) => ["ssh", ...sshArgs(out, ["node", GROUP_GUEST, member, ...words], GROUP_NODES[member].sshPort)],
@@ -751,6 +811,46 @@ const runGroup = async (out: string, file: string): Promise<number> => {
   } finally {
     // no file of these disks is a record, thus a cut is the fast end
     for (const node of nodes) await cutPower(out, node);
+  }
+};
+
+/** This function starts the process of the store on a new file, and returns when its socket is there. */
+const openStore = async (out: string): Promise<ChildProcess> => {
+  const socket = join(out, STORE_SOCKET);
+  rmSync(socket, { force: true });
+  mustRun("truncate", ["--size", `${VM_STORE_MIB}M`, join(out, "store.img")]);
+  const store = spawn("qemu-nbd", storeArgs(out), { stdio: ["ignore", "inherit", "inherit"] });
+  let failure: string | null = null;
+  store.once("error", (error) => (failure = error.message));
+  store.once("exit", (code, signal) => (failure ??= `status ${String(code ?? signal)}`));
+  const end = Date.now() + STORE_LIMIT_MS;
+  while (!existsSync(socket)) {
+    if (failure !== null || Date.now() >= end) throw new Error(`the store did not start: ${failure ?? "it made no socket"}`);
+    await sleep(100);
+  }
+  return store;
+};
+
+/** This function tests the parts of a host in three guests on new disks, and gives 1 when a part did not end. */
+const runHost = async (out: string, file: string): Promise<number> => {
+  const nodes = Object.values(HOST_NODES);
+  for (const node of nodes) newDisk(out, node);
+  let store: ChildProcess | undefined;
+  try {
+    const host = await runVmHost({
+      command: (guest, words) => ["ssh", ...sshArgs(out, ["node", HOST_GUEST, guest, ...words], HOST_NODES[guest].sshPort)],
+      boot: (guest) => startGuest(out, HOST_NODES[guest], LINKED_CPUS),
+      cut: (guest) => cutPower(out, HOST_NODES[guest]),
+      openStore: async () => void (store = await openStore(out)),
+      holdStore: (held) => {
+        if (store?.kill(held ? "SIGSTOP" : "SIGCONT") !== true) throw new Error("the store has no process");
+      },
+    });
+    writeFileSync(file, `${JSON.stringify(host, null, 2)}\n`);
+    return host.error === null ? 0 : 1;
+  } finally {
+    for (const node of nodes) await cutPower(out, node);
+    store?.kill("SIGKILL");
   }
 };
 
@@ -773,7 +873,8 @@ const runArm = async (out: string, layer: string, name: string, only: string): P
     // the two guests of the group need the CPUs and the memory of the first guest
     await stopGuest(out);
     const group = await runGroup(out, groupFileOf(records, name));
-    return status || faults || group;
+    const host = await runHost(out, hostFileOf(records, name));
+    return status || faults || group || host;
   } finally {
     await stopGuest(out);
   }

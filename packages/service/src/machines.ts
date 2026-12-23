@@ -297,30 +297,33 @@ export const LOOP_MACHINE: Machine = {
     // a round that is due starts, or it waits for the window of the budget
     t("due", "waiting", ["tick", "wake"], "calling", { guard: "the budget has a start in its window" }),
     t("due-deferred", "waiting", ["tick", "wake"], "deferred", { guard: "the budget has no start in its window" }),
+    t("due-skipped", "waiting", ["tick", "wake"], "waiting", { guard: "the gate is closed, or the loop missed the start and the schedule starts none" }),
+    t("retry-skipped", "backoff", "retry", "waiting", { guard: "the gate is closed" }),
+    t("window-skipped", "deferred", "window", "waiting", { guard: "the gate is closed" }),
     t("retry", "backoff", "retry", "calling", { guard: "the budget has a start in its window" }),
     t("retry-deferred", "backoff", "retry", "deferred", { guard: "the budget has no start in its window" }),
     t("window", "deferred", "window", "calling", { guard: "the budget has a start in its window" }),
     t("window-again", "deferred", "window", "deferred", { guard: "another lane took the start" }),
-    // a round that is due while a round of the lane is in flight: skip, fail or allow (from start only)
+    // a round that is due while a round of the lane is in flight: skip, queue, fail or allow (from start only)
     t("due-busy", "calling", ["tick", "wake", "retry", "window"], "calling", { note: "the overlap of the schedule" }),
     t("due-hung", "hung", ["tick", "wake", "retry", "window"], "hung", { note: "the overlap of the schedule" }),
     // the end of a round in its timeout: the lane goes to its next timer, or it keeps its other rounds
     t("answer", "calling", ["answer", "more"], "waiting"),
     t("answer-backoff", "calling", "answer", "backoff", { guard: "a round that failed at once armed a backoff" }),
     t("answer-deferred", "calling", "answer", "deferred", { guard: "a round of the lane waits for the window" }),
-    t("answer-busy", "calling", ["answer", "more"], "calling", { guard: "another round of the lane is in flight" }),
+    t("answer-busy", "calling", ["answer", "more"], "calling", { guard: "another round of the lane is in flight, or a start that waited begins" }),
     t("answer-hung", "hung", ["answer", "more"], "hung", { guard: "another round of the lane is past its timeout" }),
     t("fail", "calling", "fail", "waiting", { guard: "the schedule has no backoff" }),
     t("fail-backoff", "calling", "fail", "backoff", { guard: "the schedule has a backoff" }),
     t("fail-deferred", "calling", "fail", "deferred", { guard: "a round of the lane waits for the window" }),
-    t("fail-busy", "calling", "fail", "calling", { guard: "another round of the lane is in flight" }),
+    t("fail-busy", "calling", "fail", "calling", { guard: "another round of the lane is in flight, or a start that waited begins" }),
     t("fail-hung", "hung", "fail", "hung", { guard: "another round of the lane is past its timeout" }),
     // the deadline of a round: its failure is in the record, and the lane stays hung until the round settles
     t("timeout", ["calling", "hung"], "timeout", "hung"),
     t("late-answer", "hung", "late-answer", "waiting", { guard: "no other round is in flight, and no backoff" }),
     t("late-answer-backoff", "hung", "late-answer", "backoff", { guard: "no other round is in flight, and a backoff" }),
     t("late-answer-deferred", "hung", "late-answer", "deferred", { guard: "a round of the lane waits for the window" }),
-    t("late-answer-busy", "hung", "late-answer", "calling", { guard: "another round of the lane is in flight" }),
+    t("late-answer-busy", "hung", "late-answer", "calling", { guard: "another round of the lane is in flight, or a start that waited begins" }),
     t("late-answer-hung", "hung", "late-answer", "hung", { guard: "another round of the lane is past its timeout" }),
     // a park takes the place of the backoff. A round past its timeout can be in flight: the lane then stays hung
     t("park", "backoff", "park", "parked"),

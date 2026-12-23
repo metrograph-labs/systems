@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@mark1russell7/service": "workspace:^",
+    "@opentelemetry/api": "^1.10.0",
     "@procedures/client": "^0.55.0",
     "@procedures/peer": "^0.55.0",
     "mongodb": "^7.7.0",
@@ -18,6 +19,8 @@
   },
   "devDependencies": {
     "@mark1russell7/cue": "^2.1.5",
+    "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/rigor-testkit": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "page-lifecycle-tracker": "^0.1.3",

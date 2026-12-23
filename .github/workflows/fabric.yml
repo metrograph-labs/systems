@@ -23,6 +23,8 @@ on:
       - "packages/harness/src/fabric.ts"
       - "packages/harness/src/fabric-tier.ts"
       - "packages/harness/src/lan.ts"
+      - "packages/harness/src/network.ts"
+      - "packages/harness/src/network-lab.ts"
       - "packages/harness/src/path-tier.ts"
       - "packages/harness/src/sites.ts"
       - "packages/harness/src/sites-lab.ts"
@@ -61,6 +63,8 @@ jobs:
             packages/harness/src/fabric.ts
             packages/harness/src/fabric-tier.ts
             packages/harness/src/lan.ts
+            packages/harness/src/network.ts
+            packages/harness/src/network-lab.ts
             packages/harness/src/path-tier.ts
             packages/harness/src/sites.ts
             packages/harness/src/sites-lab.ts

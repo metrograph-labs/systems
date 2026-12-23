@@ -15,7 +15,7 @@
 # A pull request that changes the VM tier starts the gate. A push to main on the same files keeps the
 # kernel in the cache. Start the study of four arms by hand with:
 #   gh workflow run vm.yml -R metrograph-labs/systems --ref <branch>
-# It uploads each record, runner.txt with the boot times and the serial console of the guest.
+# It uploads each record, runner.txt with the boot times and the serial console of each guest.
 name: VM
 
 on:
@@ -43,7 +43,8 @@ on:
       - ".github/workflows/vm.yml"
       - "packages/harness/src/vm.ts"
       - "packages/harness/src/vm-faults.ts"
-      - "packages/harness/src/vm-faults.ts"
+      - "packages/harness/src/vm-group.ts"
+      - "packages/harness/src/vm-host.ts"
       - "packages/harness/src/vm-tier.ts"
       - "packages/harness/src/vm-tier.test.ts"
       - "packages/harness/vm/**"
@@ -81,7 +82,8 @@ jobs:
             .github/workflows/vm.yml
             packages/harness/src/vm.ts
             packages/harness/src/vm-faults.ts
-            packages/harness/src/vm-faults.ts
+            packages/harness/src/vm-group.ts
+            packages/harness/src/vm-host.ts
             packages/harness/src/vm-tier.ts
             packages/harness/src/vm-tier.test.ts
             packages/harness/vm/**
@@ -92,7 +94,8 @@ jobs:
     if: needs.changes.outputs.match == 'true'
     runs-on: ubuntu-24.04
     # A dispatch operates four arms. The gate operates one arm, and a miss of the kernel cache adds 11 to 13 minutes.
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 150 || 45 }}
+    # After the cells, that arm also starts two guests for a group and three guests for the parts of a host.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 150 || 60 }}
     env:
       ONLY: ${{ inputs.only || '' }}
       ARMS: ${{ github.event_name == 'workflow_dispatch' && inputs.arms || 'e4' }}
@@ -223,7 +226,7 @@ jobs:
             ${{ runner.temp }}/vm/records/
             ${{ runner.temp }}/vm/runner.txt
             ${{ runner.temp }}/vm/runner.json
-            ${{ runner.temp }}/vm/console.log
+            ${{ runner.temp }}/vm/*console.log
             ${{ runner.temp }}/vm/config
           if-no-files-found: warn
           retention-days: 30
