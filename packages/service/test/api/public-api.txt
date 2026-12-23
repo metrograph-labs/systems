@@ -1149,6 +1149,8 @@ type DiagnosisTelemetryOptions: build/diagnosis-telemetry.d.ts#DiagnosisTelemetr
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
 type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
 type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
+type GraphTelemetry: build/graph-live-telemetry.d.ts#GraphTelemetry
+type GraphTelemetryOptions: build/graph-live-telemetry.d.ts#GraphTelemetryOptions
 HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
@@ -1162,6 +1164,8 @@ SERVICE_METER: build/otel.d.ts#SERVICE_METER
 SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
 type ServerCallFacts: build/call-context.d.ts#ServerCallFacts
 type ServerSpan: build/call-context.d.ts#ServerSpan
+THREAD_BOUNDS: build/thread-telemetry.d.ts#THREAD_BOUNDS
+type ThreadTelemetryOptions: build/thread-telemetry.d.ts#ThreadTelemetryOptions
 type TraceIds: build/logger.d.ts#TraceIds
 type TraceIdsSource: build/logger.d.ts#TraceIdsSource
 TracedCallContextOptions: build/otel.d.ts#TracedCallContextOptions
@@ -1178,11 +1182,13 @@ currentScope: build/otel.d.ts#currentScope
 diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
+graphTelemetry: build/graph-live-telemetry.d.ts#graphTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
 runScope: build/otel.d.ts#runScope
 runnerInstruments: build/runner-metrics.d.ts#runnerInstruments
 scopeHeaders: build/otel.d.ts#scopeHeaders
+threadTelemetry: build/thread-telemetry.d.ts#threadTelemetry
 traceIds: build/otel.d.ts#traceIds
 traceOf: build/otel.d.ts#traceOf
 tracedAdmission: build/admission-metrics.d.ts#tracedAdmission
@@ -1382,6 +1388,22 @@ edgesOf: build/graph.d.ts#edgesOf
 graphOf: build/graph.d.ts#graphOf
 nodeId: build/graph.d.ts#nodeId
 
+## ./graph-live (build/graph-live.d.ts): names
+
+GraphChange: build/graph-live.d.ts#GraphChange
+GraphChangeRecord: build/graph-live.d.ts#GraphChangeRecord
+GraphStep: build/graph-live.d.ts#GraphStep
+LiveGraph: build/graph-live.d.ts#LiveGraph
+LiveGraphOptions: build/graph-live.d.ts#LiveGraphOptions
+NodeStart: build/graph-live.d.ts#NodeStart
+NodeType: build/graph-live.d.ts#NodeType
+RunningNode: build/graph-live.d.ts#RunningNode
+StepResult: build/graph-live.d.ts#StepResult
+graphChange: build/graph-live.d.ts#graphChange
+graphLayers: build/graph-live.d.ts#graphLayers
+graphProblems: build/graph-live.d.ts#graphProblems
+liveGraph: build/graph-live.d.ts#liveGraph
+
 ## ./removal (build/removal.d.ts): names
 
 REMOVAL_MACHINE: build/removal.d.ts#REMOVAL_MACHINE
@@ -1410,6 +1432,54 @@ Trial: build/canary.d.ts#Trial
 canary: build/canary.d.ts#canary
 canaryProblems: build/canary.d.ts#canaryProblems
 runCanary: build/canary.d.ts#runCanary
+
+## ./thread (build/thread.d.ts): names
+
+ErrorRecord: build/thread.d.ts#ErrorRecord
+JOB_LIMIT_MS: build/thread.d.ts#JOB_LIMIT_MS
+JobThread: build/thread.d.ts#JobThread
+JobThreadOptions: build/thread.d.ts#JobThreadOptions
+MOST_FAILS: build/thread.d.ts#MOST_FAILS
+REST_MS: build/thread.d.ts#REST_MS
+ServeThreadOptions: build/thread.d.ts#ServeThreadOptions
+ThreadHeaders: build/thread.d.ts#ThreadHeaders
+ThreadJobFacts: build/thread.d.ts#ThreadJobFacts
+ThreadLog: build/thread.d.ts#ThreadLog
+ThreadLogLevel: build/thread.d.ts#ThreadLogLevel
+ThreadStopReason: build/thread.d.ts#ThreadStopReason
+ThreadTelemetry: build/thread.d.ts#ThreadTelemetry
+ThreadUnavailableError: build/thread.d.ts#ThreadUnavailableError
+ThreadWork: build/thread.d.ts#ThreadWork
+errorOfRecord: build/thread.d.ts#errorOfRecord
+errorRecord: build/thread.d.ts#errorRecord
+serveThread: build/thread.d.ts#serveThread
+threadLog: build/thread.d.ts#threadLog
+
+## ./liveness (build/liveness.d.ts): names
+
+HEARTBEAT_LINE_MS: build/liveness.d.ts#HEARTBEAT_LINE_MS
+type HeartbeatFacts: build/liveness/probe.d.ts#HeartbeatFacts
+LIVENESS_RULES: build/liveness/probe.d.ts#LIVENESS_RULES
+Liveness: build/liveness.d.ts#Liveness
+type LivenessEnd: build/liveness/probe.d.ts#LivenessEnd
+type LivenessEndReason: build/liveness/probe.d.ts#LivenessEndReason
+LivenessOptions: build/liveness.d.ts#LivenessOptions
+type LivenessRules: build/liveness/probe.d.ts#LivenessRules
+type LivenessWorkerData: build/liveness/probe.d.ts#LivenessWorkerData
+type Probe: build/liveness/probe.d.ts#Probe
+type ProbeParts: build/liveness/probe.d.ts#ProbeParts
+STATE_WRITE_MS: build/liveness.d.ts#STATE_WRITE_MS
+durationWords: build/liveness/probe.d.ts#durationWords
+endFileOf: build/liveness/probe.d.ts#endFileOf
+heartbeatLine: build/liveness/probe.d.ts#heartbeatLine
+livenessDetectionMs: build/liveness/probe.d.ts#livenessDetectionMs
+livenessUrl: build/liveness/probe.d.ts#livenessUrl
+pingLiveness: build/liveness/probe.d.ts#pingLiveness
+readLastEnd: build/liveness/probe.d.ts#readLastEnd
+startLine: build/liveness/probe.d.ts#startLine
+startLiveness: build/liveness.d.ts#startLiveness
+startProbe: build/liveness/probe.d.ts#startProbe
+writeLastEnd: build/liveness/probe.d.ts#writeLastEnd
 
 ## Declarations
 
@@ -3090,6 +3160,108 @@ export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
 
 ### build/fallback.d.ts#fallback
 export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
+
+### build/graph-live-telemetry.d.ts#GraphTelemetry
+export interface GraphTelemetry {
+  readonly record: (record: GraphChangeRecord) => void;
+}
+
+### build/graph-live-telemetry.d.ts#GraphTelemetryOptions
+export interface GraphTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/graph-live-telemetry.d.ts#graphTelemetry
+export declare const graphTelemetry: (options?: GraphTelemetryOptions) => GraphTelemetry;
+
+### build/graph-live.d.ts#GraphChange
+export interface GraphChange {
+  readonly left: readonly string[];
+  readonly came: readonly string[];
+  readonly changed: readonly string[];
+  readonly dependents: readonly string[];
+  readonly kept: readonly string[];
+  readonly stop: readonly (readonly string[])[];
+  readonly start: readonly (readonly string[])[];
+}
+
+### build/graph-live.d.ts#GraphChangeRecord
+export interface GraphChangeRecord {
+  readonly name: string;
+  readonly outcome: "done" | "partial" | "refused";
+  readonly problems: readonly string[];
+  readonly change: GraphChange | null;
+  readonly steps: readonly GraphStep[];
+  readonly took: number;
+}
+
+### build/graph-live.d.ts#GraphStep
+export interface GraphStep {
+  readonly id: string;
+  readonly type: string;
+  readonly step: "stop" | "start";
+  readonly result: StepResult;
+  readonly from: number;
+  readonly to: number;
+  readonly why?: string;
+}
+
+### build/graph-live.d.ts#LiveGraph
+export interface LiveGraph {
+  readonly name: string;
+  apply(graph: {
+    readonly nodes: readonly ServiceNode[];
+  }): Promise<GraphChangeRecord>;
+  nodes(): readonly ServiceNode[];
+  value(id: string): unknown;
+  stop(): Promise<GraphChangeRecord>;
+}
+
+### build/graph-live.d.ts#LiveGraphOptions
+export interface LiveGraphOptions {
+  readonly name: string;
+  readonly types: Readonly<Record<string, NodeType>>;
+  readonly clock?: Clock | undefined;
+  readonly startLimit?: number | undefined;
+  readonly stopLimit?: number | undefined;
+  readonly record?: ((record: GraphChangeRecord) => void) | undefined;
+}
+
+### build/graph-live.d.ts#NodeStart
+export interface NodeStart {
+  readonly node: ServiceNode;
+  readonly deps: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+}
+
+### build/graph-live.d.ts#NodeType
+export interface NodeType {
+  readonly start: (given: NodeStart) => RunningNode | Promise<RunningNode>;
+  readonly problems?: ((node: ServiceNode) => readonly string[]) | undefined;
+}
+
+### build/graph-live.d.ts#RunningNode
+export interface RunningNode {
+  readonly value?: unknown;
+  readonly stop?: ((signal: AbortSignal) => void | Promise<void>) | undefined;
+}
+
+### build/graph-live.d.ts#StepResult
+export type StepResult = "done" | "failed" | "timeout" | "blocked";
+
+### build/graph-live.d.ts#graphChange
+export declare const graphChange: (from: readonly ServiceNode[], to: readonly ServiceNode[]) => GraphChange;
+
+### build/graph-live.d.ts#graphLayers
+export declare const graphLayers: (nodes: readonly ServiceNode[]) => string[][];
+
+### build/graph-live.d.ts#graphProblems
+export declare const graphProblems: (nodes: readonly ServiceNode[]) => string[];
+
+### build/graph-live.d.ts#liveGraph
+export declare const liveGraph: (options: LiveGraphOptions) => LiveGraph;
 
 ### build/graph.d.ts#EDGE_KINDS
 export declare const EDGE_KINDS: readonly EdgeKind[];
@@ -5451,6 +5623,133 @@ export declare const serviceBindings: (svc: ServiceDescription, scenario: Scenar
   readonly epochs: Epochs;
 };
 
+### build/liveness.d.ts#HEARTBEAT_LINE_MS
+export declare const HEARTBEAT_LINE_MS = 6e4;
+
+### build/liveness.d.ts#Liveness
+export interface Liveness {
+  readonly worker: Worker;
+  stop(): Promise<void>;
+}
+
+### build/liveness.d.ts#LivenessOptions
+export interface LivenessOptions {
+  readonly url: string;
+  readonly logFile: string | null;
+  readonly log: (line: string) => void;
+  readonly running: () => boolean;
+  readonly inFlight?: (() => number) | undefined;
+  readonly more?: (() => string) | undefined;
+  readonly rules?: LivenessRules | undefined;
+  readonly heartbeatMs?: number | undefined;
+  readonly stateMs?: number | undefined;
+  readonly clock?: Clock | undefined;
+  readonly owner?: string | undefined;
+  readonly metrics?: Pick<LoopOptions, "record" | "onTransition"> | undefined;
+  readonly traced?: ((round: Round) => Round) | undefined;
+}
+
+### build/liveness.d.ts#STATE_WRITE_MS
+export declare const STATE_WRITE_MS = 1e3;
+
+### build/liveness.d.ts#startLiveness
+export declare const startLiveness: (options: LivenessOptions) => Liveness;
+
+### build/liveness/probe.d.ts#HeartbeatFacts
+export interface HeartbeatFacts {
+  readonly upS: number;
+  readonly rssBytes: number;
+  readonly heapBytes: number;
+  readonly inFlight: number;
+  readonly lateMs: number;
+  readonly more?: string | undefined;
+}
+
+### build/liveness/probe.d.ts#LIVENESS_RULES
+export declare const LIVENESS_RULES: LivenessRules;
+
+### build/liveness/probe.d.ts#LivenessEnd
+export interface LivenessEnd {
+  readonly pid: number;
+  readonly at: string;
+  readonly reason: LivenessEndReason;
+  readonly lastAnswer: string | null;
+  readonly freeBytes: number;
+}
+
+### build/liveness/probe.d.ts#LivenessEndReason
+export type LivenessEndReason = "start-stall" | "hang";
+
+### build/liveness/probe.d.ts#LivenessRules
+export interface LivenessRules {
+  readonly intervalMs: number;
+  readonly timeoutMs: number;
+  readonly misses: number;
+  readonly startGraceMs?: number | undefined;
+}
+
+### build/liveness/probe.d.ts#LivenessWorkerData
+export interface LivenessWorkerData {
+  readonly url: string;
+  readonly logFile: string | null;
+  readonly state: SharedArrayBuffer;
+  readonly rules: LivenessRules;
+  readonly owner: string;
+}
+
+### build/liveness/probe.d.ts#Probe
+export interface Probe {
+  readonly heartbeat: Heartbeat;
+  readonly lastAnswer: () => Date | null;
+  stop(): void;
+}
+
+### build/liveness/probe.d.ts#ProbeParts
+export interface ProbeParts {
+  readonly url: string;
+  readonly running: () => boolean;
+  readonly log: (line: string) => void;
+  readonly end: () => void;
+  readonly ping?: ((url: string, signal: AbortSignal) => Promise<boolean>) | undefined;
+  readonly rules?: LivenessRules | undefined;
+  readonly clock?: Clock | undefined;
+  readonly now?: (() => Date) | undefined;
+  readonly pid?: number | undefined;
+  readonly freeBytes?: (() => number) | undefined;
+  readonly record?: ((end: LivenessEnd) => void) | undefined;
+  readonly owner?: string | undefined;
+}
+
+### build/liveness/probe.d.ts#durationWords
+export declare const durationWords: (ms: number) => string;
+
+### build/liveness/probe.d.ts#endFileOf
+export declare const endFileOf: (logFile: string) => string;
+
+### build/liveness/probe.d.ts#heartbeatLine
+export declare const heartbeatLine: (facts: HeartbeatFacts) => string;
+
+### build/liveness/probe.d.ts#livenessDetectionMs
+export declare const livenessDetectionMs: (rules?: LivenessRules) => number;
+
+### build/liveness/probe.d.ts#livenessUrl
+export declare const livenessUrl: (probeBases: readonly string[], prefer?: string) => string | null;
+
+### build/liveness/probe.d.ts#pingLiveness
+export declare const pingLiveness: (url: string, signal: AbortSignal) => Promise<boolean>;
+
+### build/liveness/probe.d.ts#readLastEnd
+export declare const readLastEnd: (file: string) => LivenessEnd | null;
+
+### build/liveness/probe.d.ts#startLine
+export declare const startLine: (pid: number, startedAt: Date, lastEnd: LivenessEnd | null, owner?: string) => string;
+
+### build/liveness/probe.d.ts#startProbe
+export declare const startProbe: (parts: ProbeParts) => Probe;
+
+### build/liveness/probe.d.ts#writeLastEnd
+export declare const writeLastEnd: (file: string, end: LivenessEnd) => void;
+
 ### build/logger.d.ts#ConsoleLoggerOptions
 export interface ConsoleLoggerOptions {
   readonly level?: LogLevel | undefined;
@@ -7033,6 +7332,121 @@ export declare const scriptedCheck: (behavior?: Behavior) => ScriptedCheck;
 
 ### build/testing.d.ts#testLogger
 export declare const testLogger: () => TestLogger;
+
+### build/thread-telemetry.d.ts#THREAD_BOUNDS
+export declare const THREAD_BOUNDS: readonly number[];
+
+### build/thread-telemetry.d.ts#ThreadTelemetryOptions
+export interface ThreadTelemetryOptions {
+  readonly scope?: string | undefined;
+  readonly prefix?: string | undefined;
+}
+
+### build/thread-telemetry.d.ts#threadTelemetry
+export declare const threadTelemetry: (options?: ThreadTelemetryOptions) => ThreadTelemetry;
+
+### build/thread.d.ts#ErrorRecord
+export interface ErrorRecord {
+  readonly name: string;
+  readonly message: string;
+  readonly fields: Readonly<Record<string, unknown>>;
+}
+
+### build/thread.d.ts#JOB_LIMIT_MS
+export declare const JOB_LIMIT_MS = 6e4;
+
+### build/thread.d.ts#JobThread
+export declare class JobThread {
+  constructor(options: JobThreadOptions);
+  get up(): boolean;
+  get pending(): number;
+  start(): void;
+  tell(note: unknown): void;
+  fellBack(job: string): void;
+  call(name: string, job: unknown, signal?: AbortSignal): Promise<unknown>;
+  stop(): Promise<void>;
+}
+
+### build/thread.d.ts#JobThreadOptions
+export interface JobThreadOptions {
+  readonly name: string;
+  readonly module: URL;
+  readonly data: () => unknown;
+  readonly log: ThreadLog;
+  readonly limitMs?: number | undefined;
+  readonly restMs?: number | undefined;
+  readonly owner?: string | undefined;
+  readonly workerName?: string | undefined;
+  readonly unavailable?: ((message: string) => Error) | undefined;
+  readonly errorOf?: ((record: ErrorRecord) => Error) | undefined;
+  readonly telemetry?: Pick<ThreadTelemetry, "call" | "stopped" | "fellBack"> | undefined;
+}
+
+### build/thread.d.ts#MOST_FAILS
+export declare const MOST_FAILS = 3;
+
+### build/thread.d.ts#REST_MS
+export declare const REST_MS = 6e4;
+
+### build/thread.d.ts#ServeThreadOptions
+export interface ServeThreadOptions {
+  readonly telemetry?: Pick<ThreadTelemetry, "serve"> | undefined;
+}
+
+### build/thread.d.ts#ThreadHeaders
+export type ThreadHeaders = Readonly<Record<string, string>>;
+
+### build/thread.d.ts#ThreadJobFacts
+export interface ThreadJobFacts {
+  readonly thread: string;
+  readonly job: string;
+}
+
+### build/thread.d.ts#ThreadLog
+export type ThreadLog = (line: string, level?: ThreadLogLevel) => void;
+
+### build/thread.d.ts#ThreadLogLevel
+export type ThreadLogLevel = "info" | "warn" | "error";
+
+### build/thread.d.ts#ThreadStopReason
+export type ThreadStopReason = "time limit" | "error" | "exit";
+
+### build/thread.d.ts#ThreadTelemetry
+export interface ThreadTelemetry {
+  readonly call: <T>(facts: ThreadJobFacts, send: (headers: ThreadHeaders) => Promise<T>) => Promise<T>;
+  readonly stopped: (facts: {
+    readonly thread: string;
+    readonly reason: ThreadStopReason;
+  }) => void;
+  readonly fellBack: (facts: ThreadJobFacts) => void;
+  readonly serve: <T>(job: string, headers: ThreadHeaders, work: () => T) => T;
+}
+
+### build/thread.d.ts#ThreadUnavailableError
+export declare class ThreadUnavailableError extends Error {
+  readonly code = "unavailable";
+  readonly retryable = true;
+  constructor(message: string);
+}
+
+### build/thread.d.ts#ThreadWork
+export interface ThreadWork {
+  readonly call: (job: unknown) => unknown;
+  readonly tell?: ((note: unknown) => void) | undefined;
+  readonly stop?: (() => Promise<void> | void) | undefined;
+}
+
+### build/thread.d.ts#errorOfRecord
+export declare const errorOfRecord: (record: ErrorRecord) => Error;
+
+### build/thread.d.ts#errorRecord
+export declare const errorRecord: (error: unknown) => ErrorRecord;
+
+### build/thread.d.ts#serveThread
+export declare const serveThread: (work: ThreadWork, options?: ServeThreadOptions) => void;
+
+### build/thread.d.ts#threadLog
+export declare const threadLog: ThreadLog;
 
 ### build/throttle.d.ts#Throttle
 export interface Throttle<T, Lane extends string = string> {

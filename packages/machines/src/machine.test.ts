@@ -5,6 +5,7 @@ import { replay } from "@mark1russell7/algebra/replay";
 import { describe, expect, it } from "vitest";
 import * as root from "./index.ts";
 import {
+  CONNECT_NODE_SESSION,
   DEADLINE_CALL,
   FAYE_CLIENT,
   HAPROXY_TCP,
@@ -36,7 +37,7 @@ describe("the machine documents", () => {
     const documents = Object.values(root).filter(
       (value): value is Machine => typeof value === "object" && value !== null && "format" in value,
     );
-    expect(documents.length).toBe(55);
+    expect(documents.length).toBe(56);
     expect(Object.keys(MACHINES).sort()).toEqual(documents.map((doc) => doc.id).sort());
     for (const [id, doc] of Object.entries(MACHINES)) {
       expect(doc.id, id).toBe(id);
@@ -317,6 +318,46 @@ describe("the machine documents", () => {
     ]);
     // the close of the socket, not its end, sets CLOSED
     expect(problems(["OPEN socket-end CLOSED"])).toEqual(["websocket 1: websocket-node-client has no transition from OPEN on socket-end to CLOSED"]);
+  });
+
+  it("gives the session manager of connect-node no PING at its defaults, and a state for each value of state()", () => {
+    const doc = CONNECT_NODE_SESSION;
+    expect(timerOf(doc, "connect", defaults(doc)).duration).toEqual({ value: 20_000, unit: "ms" });
+    expect(timerOf(doc, "ping-timeout", defaults(doc)).duration).toEqual({ value: 15_000, unit: "ms" });
+    expect(timerOf(doc, "idle", defaults(doc)).duration).toEqual({ value: 900_000, unit: "ms" });
+    expect(defaults(doc)("ping_interval")).toEqual({ value: "infinite", unit: "ms" });
+    const view = doc.observe?.["state"]?.states ?? {};
+    expect(new Set(Object.values(view))).toEqual(new Set(Object.keys(doc.states)));
+  });
+
+  it("replays the traces of the session manager of connect-node, with the two faults of its abort", () => {
+    /** This function replays the steps of one trace, each `from on to`, against the document. */
+    const problems = (steps: readonly string[]) =>
+      replay(
+        CONNECT_NODE_SESSION,
+        steps.map((step) => {
+          const [from = "", on = "", to = ""] = step.split(" ");
+          return { instance: "manager 1", from, on, to };
+        }),
+      );
+    const call = ["closed app.request connecting", "connecting socket.connect idle", "idle stream.open open", "open stream.close idle"];
+    const cases: Record<string, readonly string[]> = {
+      "a call, then the idle timer": [...call, "idle timer.idle closed"],
+      "a refused connect, then a new one": ["closed app.request connecting", "connecting connect.error error", "error app.request connecting", "connecting timer.connect error"],
+      "a GOAWAY with no stream": [...call, "idle rx.goaway closed"],
+      "a GOAWAY with a stream, then a request": [...call.slice(0, 3), "open rx.goaway open", "open app.request connecting", "connecting socket.connect idle"],
+      "a check of the session": [...call, "idle app.request verifying", "verifying rx.ping-ack idle", "idle stream.open open"],
+      "a check with no answer": [...call, "idle app.request verifying", "verifying timer.ping-timeout error", "error verify.failed connecting"],
+      "an abort with a reason": [...call, "idle app.abort error"],
+      "an abort of the connect, then a request in a later task": ["closed app.request connecting", "connecting app.abort closed", "closed connect.aborted closed", "closed app.request connecting"],
+      // the first fault: the end of the first connect clears the second connect
+      "an abort of the connect, then a request in the same task": ["closed app.request connecting", "connecting app.abort closed", "closed app.request connecting", "connecting connect.aborted closed"],
+      // the second fault: the check that the abort ended opens a new connection
+      "an abort in a check": [...call, "idle app.request verifying", "verifying app.abort closed", "closed verify.failed connecting"],
+    };
+    for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
+    // the idle timer does not end a session with a stream
+    expect(problems(["open timer.idle closed"])).toEqual(["manager 1: connect-node-session has no transition from open on timer.idle to closed"]);
   });
 
   it("gives HAProxy in TCP mode a timer on each side that bytes reset, and a FIN at each timeout", () => {

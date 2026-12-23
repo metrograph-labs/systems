@@ -1,0 +1,27 @@
+---
+title: The path in the host
+description: The data of a program goes from the memory to the network card and back. Change the place of each part, the PCIe link and the coalescing, and count the copies.
+tableOfContents: false
+---
+
+import AtlasHost, { AtlasMemory } from "../../../components/AtlasHost.tsx";
+
+A core copies the data one time. Then the card is the bus master: it reads and writes the memory with no work of a core.
+
+<AtlasHost client:visible />
+
+## How to read the page
+
+- **The left half** is NUMA node 0, and **the right half** is NUMA node 1. Move the program, the interrupt or the card to the other node.
+- **The chart** has one bar for each step. A bar of a copy and a bar of a move between two nodes have their own marks.
+- **The ring** shows a train of frames that arrives at the rate of the wire. A long hold gives fewer interrupts and more time in the ring.
+
+## What is an assumption
+
+The times of PCIe and of the wire come from their rates. The costs of the machine are assumptions of this page, for example 90 ns for one access to the memory. No run of this repository measured them. Use the page to compare two settings, not to know the time of your machine.
+
+## The memory of a process
+
+The buffers use the same memory as the programs. The page [the memory of a process](../../lab/memory/) has the laws of this limit.
+
+<AtlasMemory client:visible />

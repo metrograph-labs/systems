@@ -229,6 +229,34 @@ descriptionOf(graph); // the description again, with no change
 
 The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
 
+### A live change of a graph
+
+`@mark1russell7/service/graph-live` operates a graph of nodes, and it goes to another graph while the nodes operate. The root of the package does not give its functions.
+
+```ts
+import { liveGraph } from "@mark1russell7/service/graph-live";
+import { graphTelemetry } from "@mark1russell7/service/otel";
+
+const live = liveGraph({
+  name: "shop",
+  types: {
+    pool: { start: async ({ node, signal }) => { const pool = await open(node.url, signal); return { value: pool, stop: () => pool.end() }; } },
+    route: { start: ({ node, deps }) => ({ value: mount(node.path, deps.db) }) },
+  },
+  record: graphTelemetry({ logger }).record,
+});
+await live.apply({ nodes: [{ id: "db", type: "pool", url }, { id: "orders", type: "route", path: "/orders", dependencies: { db: "db" } }] });
+const record = await live.apply(next); // the difference only
+```
+
+- **The difference.** `graphChange(from, to)` gives it as data. Each node is in one of five lists: `left`, `came`, `changed`, `dependents` or `kept`. A node of `dependents` did not change, but it holds a node that starts.
+- **The dependents.** A node with a hard or a soft edge holds the value of its dependency. Thus it starts again when that dependency starts again. An `after` edge gives no value, thus it starts nothing again.
+- **The sequence.** The stops come first, from the dependents to the dependencies. Then the starts go from the dependencies to the dependents. The nodes of one layer go together, and each step has its own limit (`startLimit` and `stopLimit`).
+- **A refusal.** `graphProblems` gives an unknown id, two equal ids, a config that is not JSON, and each cycle with its path. An unknown type is a problem too. A refused graph touches no node.
+- **A step that fails.** The change goes on. A node that failed to start blocks each node with a hard edge to it, and the outcome is `partial`. The next `apply` tries these nodes again, also with the same graph. A node with a soft edge to a node that starts again also starts again.
+- **The telemetry.** `graphTelemetry` gives the metrics `service.graph.*`, one log entry for each change, and the span `service.graph.change` with a child for each step.
+- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller, because the package has no types of its own at this time.
+
 ## Workers and queues
 
 `workerLoop(knobs, options)` makes a worker from a loop, and `queueDrain(knobs, options)` makes a consumer from a queue. Each one is a `TransportImpl`, with no defaults. Give `loop.knobs` to `svc.worker(name, knobs, impl)`, and `drain.knobs` to `svc.consumer(…)`. Thus the declaration and the law read the same knobs.
@@ -853,6 +881,63 @@ The work is a generator, and each `yield` ends one step. `runSlices(steps, optio
 | `signal` | An abort stops the work between two slices. The function closes the steps and rejects with the reason. |
 
 The function gives the result with the counts of the steps and the slices, and the longest slice. A step is synchronous, thus a long step makes a long slice. Keep each step short.
+
+## The worker thread
+
+`@mark1russell7/service/thread` moves long work off the event loop of a service. A job in the thread stops only the other jobs of that thread. The entry imports `node:worker_threads`, thus only Node can use it.
+
+```ts
+// the service
+import { threadTelemetry } from "@mark1russell7/service/otel";
+import { JobThread } from "@mark1russell7/service/thread";
+
+const reads = new JobThread({
+  name: "reads",
+  module: new URL("./read-thread.ts", import.meta.url),
+  data: () => ({ root }),
+  log: (line, level = "info") => logger[level](line),
+  telemetry: threadTelemetry(),
+});
+const answer = reads.up ? await reads.call("search", { words }) : search(words);
+```
+
+```ts
+// read-thread.ts, the worker
+import { threadTelemetry } from "@mark1russell7/service/otel";
+import { serveThread } from "@mark1russell7/service/thread";
+
+serveThread({ call: (job) => search((job as { words: string }).words) }, { telemetry: threadTelemetry() });
+```
+
+- **The order.** The thread gets the jobs of `call` and the notes of `tell` in the order of the sends.
+- **The time limit.** A job has 60 s, or `limitMs`. At the limit the thread stops, and each job that waits gets the error `unavailable`. A new try can pass.
+- **The rest.** A thread that stops starts again with the next job. After three stops in sequence it rests for 60 s, or `restMs`. In that time `up` is false. Do the job on the main thread then, and count it with `fellBack(name)`.
+- **The errors.** A clone of an error loses its code. Thus an error goes as a record with its name, its message and its plain fields. Give `errorOf` to get the classes of your program again.
+- **The telemetry.** The metrics are `job_thread.call.duration` (s), `job_thread.stops` and `job_thread.fallbacks`. The span `job_thread.call` is in the trace of the caller, and the job of the worker is its child. The option `prefix` changes the names.
+
+## The liveness check
+
+`@mark1russell7/service/liveness` ends a process whose event loop hangs. Such a process keeps its process ID, so a service manager does not start it again. Start the check only under a service manager.
+
+```ts
+import { livenessUrl, startLiveness } from "@mark1russell7/service/liveness";
+import { loopMetrics, tracedRound } from "@mark1russell7/service/otel";
+
+const liveness = startLiveness({
+  url: livenessUrl(["http://127.0.0.1:8080/_probes"])!,
+  logFile: "/var/log/shop.log",
+  log: (line) => logger.info(line),
+  running: () => started.life.state === "running",
+  metrics: loopMetrics(),
+  traced: (round) => tracedRound("heartbeat", round),
+});
+```
+
+- **The probe.** A worker thread sends a request to the liveness address each 30 s, with a time limit of 10 s. After two misses in sequence it ends the process with SIGKILL. The most time to find a hang is 70 s. Change the times with `rules`.
+- **The stop.** A miss counts only while `running` gives true. Thus the probe does not end a service in its drain.
+- **The start.** Before the first answer, a miss counts only after 5 min (`startGraceMs`).
+- **The record.** The worker writes the reason into `<log>.liveness-end.json`. The next process names it in its start line.
+- **The heartbeat line.** The main thread writes a line each minute with its memory, its requests in flight and its delay. A hang shows as a gap.
 
 ## The throttle
 
@@ -1598,10 +1683,13 @@ for await (const event of stream) {
 - **The gRPC client.** These tests use a fake channel and a fake clock. They cover the declaration, the outcome of each status code, the methods that the client sends again or not, the keepalive and the IDLE channel. They also cover a GOAWAY, the close, the checks and the manifestations. Seven scenarios replay against the document of the client. One test sends calls through grpc-js to a server of the loopback.
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
+- **The live change of a graph.** A property test on fast-check gives random sequences of graphs to a live graph. After each change the nodes that operate are the nodes of the new graph, and each one holds the values of today. No node outside the difference starts again. A second property makes random starts fail, and the next change gets to the new graph.
 - **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.
 - **The guard and the canary.** On random signals, a service leaves only when the two views fail. A readiness check behind the guard keeps its service while one view fails, and the same check with no guard removes it. The canary gives the same answer in each order of its trials.
+- **The worker thread.** These tests start a real thread. They cover the order of the jobs and the notes, the errors, the time limit, the rest, an abort and the stop. They also hold the trace of a job in the worker, and each metric.
+- **The liveness check.** The probe has tests on a fake clock: the count of misses, the start grace, the stop and the record. Three tests start a real process. A process whose event loop blocks ends before its block ends. A process in its stop and a process that answers do not end.
 - **The loops on the core (SYS-138).** Law 8 compared the heartbeat, the watchdog, the ticker, the poller and the worker loop on the core with their old code. The old code and law 8 went in one pull request for each loop. Three tests hold the grid of the heartbeat, the watchdog and the poller after a block. Law 9 holds the spans on the schedule of a loop. A latch trips and recovers inside them for each seed, and a second test reaches each end of each span.
 - **The scopes (SYS-134).** A model test on fast-check builds random trees of scopes, with aborts and steps of a test clock. It holds laws 1, 2, 4 and 5 against a plain model. It checks the reach and the reason of each abort, each deadline, the trace, the identity, and the count of the children and the timers.
 - **The resources and the keys of a scope.** A property test holds the close order and each error of each close (law 3). Another one holds the meet of each key (law 6). One more test holds the deadline across a hop, for each skew of the two clocks. After 100,000 requests, the service scope keeps no child, no timer and no listener.
