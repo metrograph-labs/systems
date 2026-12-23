@@ -59,6 +59,7 @@ type NetfilterPattern: build/index.d.ts#NetfilterPattern
 type NetfilterResult: build/index.d.ts#NetfilterResult
 type NetfilterRule: build/index.d.ts#NetfilterRule
 type NetfilterStatement: build/index.d.ts#NetfilterStatement
+type NetfilterStoredChanges: build/index.d.ts#NetfilterStoredChanges
 type NetfilterVerdict: build/index.d.ts#NetfilterVerdict
 type NetfilterVisit: build/index.d.ts#NetfilterVisit
 type NetfilterWalk: build/index.d.ts#NetfilterWalk
@@ -1009,6 +1010,15 @@ type NetfilterStatement = {
   readonly text: string;
 };
 
+### build/index.d.ts#NetfilterStoredChanges
+interface NetfilterStoredChanges {
+  prerouting?: NetfilterChange;
+  input?: NetfilterChange;
+  forward?: NetfilterChange;
+  output?: NetfilterChange;
+  postrouting?: NetfilterChange;
+}
+
 ### build/index.d.ts#NetfilterVerdict
 type NetfilterVerdict = {
   readonly kind: "accept" | "drop" | "reject" | "return" | "continue" | "masquerade";
@@ -1361,7 +1371,7 @@ export declare const routeConvergence: (failure: RouteFailure, detectors: readon
 export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
 
 ### build/index.d.ts#storedChanges
-export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => Partial<Record<NetfilterHook, NetfilterChange>>;
+export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => NetfilterStoredChanges;
 
 ### build/index.d.ts#tbfBuckets
 export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;
