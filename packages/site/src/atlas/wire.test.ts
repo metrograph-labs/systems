@@ -4,7 +4,7 @@ import { LINE_CODES, ethernetWireTime, propagationTime } from "@mark1russell7/al
 import { valueIn } from "@mark1russell7/quantity";
 import { CATALOG } from "./catalog.ts";
 import { KINDS_SCENE, KINDS_STORY } from "./kinds.ts";
-import { NIC_FEATURES, NIC_PARTS } from "./parts/nics.ts";
+import { NIC_FEATURES, NIC_PARTS } from "./records/nics.ts";
 import { sceneProblems, stateOf } from "./scene.ts";
 import { storyProblems, totalsOf } from "./story.ts";
 import { ENDS, LINES, VELOCITY, WIRE_DEFAULTS, WIRE_PRESETS, linkOf, sayBaud, wireOf, type EndName, type WireSettings } from "./wire.ts";

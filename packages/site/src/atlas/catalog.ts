@@ -1,10 +1,10 @@
 /** The catalog of the atlas: each part record, by its id. */
-import { HOST_PARTS } from "./parts/host.ts";
-import { NIC_PARTS } from "./parts/nics.ts";
-import { REQUEST_PARTS } from "./parts/request.ts";
-import { STACK_PARTS } from "./parts/stack.ts";
-import { VIRTUAL_PARTS } from "./parts/virtual.ts";
-import { WIRE_PARTS } from "./parts/wire.ts";
+import { HOST_PARTS } from "./records/host.ts";
+import { NIC_PARTS } from "./records/nics.ts";
+import { REQUEST_PARTS } from "./records/request.ts";
+import { STACK_PARTS } from "./records/stack.ts";
+import { VIRTUAL_PARTS } from "./records/virtual.ts";
+import { WIRE_PARTS } from "./records/wire.ts";
 import type { Part } from "./part.ts";
 import type { Catalog } from "./scene.ts";
 

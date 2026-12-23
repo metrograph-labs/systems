@@ -2,7 +2,7 @@
 import type { ReactElement } from "react";
 import { CATALOG } from "../atlas/catalog.ts";
 import { KINDS_SCENE, KINDS_STORY } from "../atlas/kinds.ts";
-import { NIC_FEATURES, type Support } from "../atlas/parts/nics.ts";
+import { NIC_FEATURES, type Support } from "../atlas/records/nics.ts";
 import AtlasStage from "./AtlasStage.tsx";
 
 const WORDS: Readonly<Record<Support, string>> = { yes: "Yes", no: "No", software: "In software", below: "Device below" };
