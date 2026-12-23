@@ -2,7 +2,7 @@ import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { GRAPH_FORMAT } from "../graph.ts";
-import { graphTelemetry } from "../otel.ts";
+import { graphRunnerTelemetry } from "../otel.ts";
 import { fakeClock, fakeProcess, seeded, testLogger } from "../testing.ts";
 import type { GraphRecord, GraphTelemetry } from "./records.ts";
 import type { RunnableGraph } from "./runner.ts";
@@ -117,7 +117,7 @@ describe("the readiness of each node (SYS-178)", () => {
   it("gives the state of each check and the readiness of each node as gauges", async () => {
     const capture = captureTelemetry();
     try {
-      const telemetry = graphTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") });
+      const telemetry = graphRunnerTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") });
       const failed = new Set<string>();
       const { run, clock } = rig([{ id: "n0", deps: [] }, { id: "n1", deps: [["n0", "hard"]] }], failed, telemetry);
       await run.started;

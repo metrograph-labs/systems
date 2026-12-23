@@ -1,0 +1,28 @@
+---
+title: The network stack of Linux
+description: One packet goes through the kernel of a host. Change the host, the packet and the connection, and see each rule that the packet meets, with its verdict.
+tableOfContents: false
+---
+
+import AtlasKernel, { AtlasConnect } from "../../../components/AtlasKernel.tsx";
+
+A packet meets hooks, tables and queues between the card and the program. At each hook, it meets the rules one after the other, up to the first verdict.
+
+<AtlasKernel client:visible />
+
+## How to read the page
+
+- **A step at a hook** is one rule. The step shows the words of the rule and its verdict for this packet.
+- **The table of the rules** has all the chains of the host. A strong row gave a result for the packet, and a pale row did not see it.
+- **A new connection** goes through the rules of NAT. For a later packet, conntrack does the same change with no rule.
+- **The steps have equal lengths.** No law of this site gives the time of a rule.
+
+## The rules are samples
+
+The rules of the hosts are in the format of `nft -j list ruleset`, and the page reads them with the same reader as real rules. The rules of the Kubernetes node have the form of the nftables mode of kube-proxy, with shorter names. When a verdict needs an expression that the reader does not know, the page tells you that the end is not known.
+
+## The handshake and its queues
+
+A connect needs a local port. The server needs room in the accept queue. The pages [the port range](../../lab/ports/) and [the accept queue](../../lab/queue/) have the laws and the measured values.
+
+<AtlasConnect client:visible />

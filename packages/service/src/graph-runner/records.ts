@@ -43,7 +43,7 @@ export interface StepEnd {
   readonly error?: unknown;
 }
 
-/** The graph telemetry gives a span to each sweep and to each step, and takes each record. `graphTelemetry` of the entry `/otel` makes it. */
+/** The graph telemetry gives a span to each sweep and to each step, and takes each record. `graphRunnerTelemetry` of the entry `/otel` makes it. */
 export interface GraphTelemetry {
   sweep<T>(name: SweepName, graph: string, run: () => Promise<T>): Promise<T>;
   step(node: NodeFacts, step: NodeStep, run: () => Promise<StepEnd>): Promise<StepEnd>;

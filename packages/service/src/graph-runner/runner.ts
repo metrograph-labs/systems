@@ -52,7 +52,7 @@ export interface RunGraphOptions {
   readonly process?: ProcessPort | undefined;
   /** These options are the options of the telemetry of `run()`. The value `false` turns the telemetry off. */
   readonly telemetry?: false | TelemetryOptions | undefined;
-  /** This telemetry takes the spans, the metrics and the records of the graph. The default is `graphTelemetry()` of the entry `/otel`, when the program has telemetry. */
+  /** This telemetry takes the spans, the metrics and the records of the graph. The default is `graphRunnerTelemetry()` of the entry `/otel`, when the program has telemetry. */
   readonly graphTelemetry?: GraphTelemetry | undefined;
   /** This function gets each record of the runner. */
   readonly onRecord?: ((record: GraphRecord) => void) | undefined;
@@ -158,10 +158,10 @@ interface Unit {
 
 const environment = (): Readonly<Record<string, string | undefined>> => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 
-/** This function loads `graphTelemetry` of the entry `/otel` by its name, because this entry imports no package of OpenTelemetry. */
+/** This function loads `graphRunnerTelemetry` of the entry `/otel` by its name, because this entry imports no package of OpenTelemetry. */
 const loadedTelemetry = (): GraphTelemetry | undefined => {
   try {
-    return (nodeLoad()?.("@mark1russell7/service/otel") as { readonly graphTelemetry?: () => GraphTelemetry } | undefined)?.graphTelemetry?.();
+    return (nodeLoad()?.("@mark1russell7/service/otel") as { readonly graphRunnerTelemetry?: () => GraphTelemetry } | undefined)?.graphRunnerTelemetry?.();
   } catch {
     // telemetry is not a cause to stop the start of a service
     return undefined;

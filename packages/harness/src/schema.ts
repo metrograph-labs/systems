@@ -25,6 +25,7 @@ const sourceShape = z.discriminatedUnion("kind", [
     context: z.string(),
     dockerfile: z.string().optional(),
     files: z.array(z.string()).optional(),
+    packages: z.strictObject({ from: z.string(), imports: z.array(z.string()) }).optional(),
   }),
   z.strictObject({ kind: z.literal("shipped"), name: z.enum(SHIPPED_NAMES) }),
 ]);

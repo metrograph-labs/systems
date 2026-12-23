@@ -5,11 +5,18 @@ tableOfContents: false
 ---
 
 import RequestPath from "../../../components/RequestPath.tsx";
+import { AtlasDataplane } from "../../../components/AtlasVirtual.tsx";
 import Term from "../../../components/Term.tsx";
 
 A program sends one request to a pod behind a Service. Then a fault starts on the path: a <Term name="black hole" />, a <Term name="stall">stalled peer</Term> or a <Term name="partition" />. Five layers can find the fault, and each one has its own timers. This page computes, in your browser, when each layer knows.
 
 <RequestPath client:visible />
+
+## Below the NIC layer
+
+The layers of this page stop at the node. The next stage shows the parts of the node that send a packet of a Service to a pod, for each dataplane. The atlas has [the paths of a guest and of a smart NIC](../../atlas/virtual/).
+
+<AtlasDataplane client:visible />
 
 ## How to read the page
 

@@ -349,6 +349,11 @@ A subject (`Subject`, `image.ts`) is the program under test, as data. The harnes
   - `pinned`: an image of a registry with its digest, `name@sha256:<64 hex digits>`. The lab pulls it.
   - `build`: a build context that the caller gives. `context` is its folder, `dockerfile` is its Dockerfile, and `files` are the files and folders that the Dockerfile reads.
   - `shipped`: an image that the harness ships, by its name (`SHIPPED_NAMES`).
+- **The packages of a build** (`packages`) come from an install that the caller has, for example a pnpm workspace. `from` is a folder that sees them, and `imports` are the packages that the programs of the image import. The harness puts each package, with the packages that it needs, at `node_modules/<name>` of the context. Thus `COPY . ./` gives an image that needs no install and no copy of a package in the repository.
+  - The lockfile of the install goes into the context, and `BuildRecord.versions` has the version of each package.
+  - An optional dependency stays out, because it is often a program for the platform of the machine.
+  - The plan refuses two versions of one name, because the folder `node_modules` is flat. It refuses a package that the lockfile does not hold at its installed version.
+  - The plan refuses a package that starts at a TypeScript file, because Node.js strips no types under `node_modules`. It also refuses a package that bundles packages, and a `.dockerignore` that keeps `node_modules` out.
 - **A relative folder** of a build starts at the working folder of the process. A record holds the source of each image as the cell gives it. Thus give a relative folder, and the record names no path of the machine.
 - **A subject** gives the source of its image and its stock base, pinned by digest. It also gives the command of each of its programs by their roles, for example `client` and `server`.
 - **A subject in a cell.** `subjectClient(subject)` gives the client of a cell, and `programOf(subject, role)` gives the command of a program. A target operates the image of the subject (`Target.subject`), and its stock image is the base of the subject.

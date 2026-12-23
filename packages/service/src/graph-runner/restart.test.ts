@@ -2,7 +2,7 @@ import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { GRAPH_FORMAT } from "../graph.ts";
-import { graphTelemetry } from "../otel.ts";
+import { graphRunnerTelemetry } from "../otel.ts";
 import type { FakeClock } from "../testing.ts";
 import { fakeClock, fakeProcess, testLogger } from "../testing.ts";
 import type { RestartRule } from "./check.ts";
@@ -237,7 +237,7 @@ describe("the restart of a subgraph (SYS-179)", () => {
   it("gives a span to the drain and to the restart, and counts each failure", async () => {
     const capture = captureTelemetry();
     try {
-      const { run, clock } = rig([{ id: "a", deps: [], run: rule("one", 1) }], { graphTelemetry: graphTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") }) });
+      const { run, clock } = rig([{ id: "a", deps: [], run: rule("one", 1) }], { graphTelemetry: graphRunnerTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") }) });
       await run.started;
       crash(run, "a");
       await pass(clock, 2000);

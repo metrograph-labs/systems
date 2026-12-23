@@ -2,7 +2,7 @@ import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/ri
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { GRAPH_FORMAT } from "../graph.ts";
-import { graphTelemetry } from "../otel.ts";
+import { graphRunnerTelemetry } from "../otel.ts";
 import { fakeClock, fakeProcess, testLogger } from "../testing.ts";
 import type { FakeClock } from "../testing.ts";
 import type { GraphRecord } from "./records.ts";
@@ -200,7 +200,7 @@ describe("the lifecycle from the edges (SYS-175)", () => {
   it("gives a span to each sweep and to each step under it, and the time and the readiness of each node", async () => {
     const capture = captureTelemetry();
     captures.push(capture);
-    const telemetry = graphTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") });
+    const telemetry = graphRunnerTelemetry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") });
     const { run, clock } = rig(graph(node("a"), node("b", { a: "a" })), { graphTelemetry: telemetry, throws: new Map([["b", "drain"]]) });
     await run.started;
     void run.stop();

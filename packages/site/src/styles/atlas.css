@@ -1,0 +1,394 @@
+/* The pages of the atlas: the marks of the parts, the links and the tokens. Each color is a token of tokens.css, thus light and dark come from there. */
+
+.at-scene,
+.at-hops {
+  display: block;
+  max-width: 100%;
+  font-family: var(--font-sans);
+}
+
+.at-band {
+  fill: transparent;
+}
+
+.at-band[data-odd] {
+  fill: var(--color-surface-sunken);
+  opacity: 0.5;
+}
+
+.at-plate {
+  fill: var(--color-surface-sunken);
+  stroke: var(--color-rule);
+  opacity: 0.8;
+}
+
+.at-level {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--color-ink-muted);
+}
+
+.at-link {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-width: 1.5;
+}
+
+.at-link[data-kind="wire"] {
+  stroke-width: 3;
+}
+
+.at-link[data-kind="bus"] {
+  stroke-dasharray: 8 3;
+}
+
+.at-link[data-kind="lookup"] {
+  stroke-dasharray: 2 4;
+}
+
+.at-link[data-cut] {
+  stroke: var(--color-mark);
+  stroke-dasharray: 4 6;
+}
+
+.at-cut {
+  fill: none;
+  stroke: var(--color-mark);
+  stroke-width: 3;
+}
+
+.at-mark {
+  cursor: pointer;
+}
+
+.at-mark:focus {
+  outline: none;
+}
+
+.at-face {
+  fill: var(--color-surface);
+  stroke: var(--color-rule-strong);
+  stroke-width: 1;
+}
+
+.at-side {
+  fill: var(--color-rule);
+  stroke: var(--color-rule-strong);
+  stroke-width: 0.5;
+}
+
+.at-glyph {
+  fill: none;
+  stroke: var(--color-ink-secondary);
+  stroke-width: 1.4;
+}
+
+.at-name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--color-ink);
+}
+
+.at-tone {
+  fill: var(--status-neutral);
+}
+
+.at-mark[data-tone="good"] .at-tone {
+  fill: var(--status-good);
+}
+
+.at-mark[data-tone="warning"] .at-tone {
+  fill: var(--status-warning);
+}
+
+.at-mark[data-tone="critical"] .at-tone {
+  fill: var(--status-critical);
+}
+
+.at-mark[data-tone="warning"] .at-face {
+  fill: var(--status-warning-wash);
+  stroke: var(--status-warning);
+}
+
+.at-mark[data-tone="critical"] .at-face {
+  fill: var(--status-critical-wash);
+  stroke: var(--status-critical);
+  stroke-dasharray: 5 3;
+}
+
+.at-mark[data-lit] .at-face {
+  stroke: var(--series-1);
+  stroke-width: 1.5;
+}
+
+.at-mark[data-selected] .at-face,
+.at-mark:focus-visible .at-face {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.at-token {
+  fill: var(--series-1);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.at-token[data-token="descriptor"] {
+  fill: var(--series-3);
+}
+
+.at-token[data-token="interrupt"] {
+  fill: var(--series-2);
+}
+
+.at-token[data-token="symbols"] {
+  fill: var(--series-7);
+}
+
+.at-token[data-token="call"] {
+  fill: var(--color-ink-secondary);
+}
+
+.at-hop {
+  opacity: 0.45;
+}
+
+.at-hop[data-seen] {
+  opacity: 1;
+}
+
+.at-hop text {
+  font-size: 11.5px;
+  fill: var(--color-ink-body);
+}
+
+.at-hop-bar {
+  fill: var(--series-1);
+}
+
+.at-hop-bar[data-token="descriptor"] {
+  fill: var(--series-3);
+}
+
+.at-hop-bar[data-token="interrupt"] {
+  fill: var(--series-2);
+}
+
+.at-hop-bar[data-token="symbols"] {
+  fill: var(--series-7);
+}
+
+.at-hop-bar[data-token="call"] {
+  fill: var(--color-ink-secondary);
+}
+
+.at-hop[data-copy] .at-hop-bar {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.at-hop[data-cross] .at-hop-bar {
+  stroke: var(--color-mark);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.at-cursor {
+  stroke: var(--color-ink-muted);
+  stroke-width: 1;
+}
+
+.at-card {
+  padding-bottom: var(--space-4);
+}
+
+.at-card > p,
+.at-trail,
+.at-inside {
+  margin: var(--space-2) 0 0;
+  padding-inline: var(--space-4);
+}
+
+.at-trail,
+.at-inside,
+.at-terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.at-source {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.at-chip[data-tone="good"] {
+  background: var(--status-good-wash);
+  color: var(--status-good-ink);
+}
+
+.at-chip[data-tone="warning"] {
+  background: var(--status-warning-wash);
+  color: var(--status-warning-ink);
+}
+
+.at-chip[data-tone="critical"] {
+  background: var(--status-critical-wash);
+  color: var(--status-critical-ink);
+}
+
+.at-gauge {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.at-gauge meter {
+  width: 100%;
+  height: 0.6rem;
+}
+
+.at-select {
+  min-height: 2rem;
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.at-support[data-support="no"],
+.at-support[data-support="off"],
+.at-support[data-support="unknown"],
+.at-support[data-support="below"] {
+  color: var(--color-ink-muted);
+}
+
+.at-ring {
+  display: block;
+}
+
+.at-ring-frame {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.at-ring-irq {
+  stroke: var(--color-ink-muted);
+  stroke-dasharray: 3 3;
+}
+
+.at-ring-drop {
+  fill: none;
+  stroke: var(--color-mark);
+  stroke-width: 2;
+}
+
+.at-ring-tick {
+  fill: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* the rules of a host: a rule that the packet met is strong, and a rule that it did not meet is pale */
+.at-rules tr {
+  color: var(--color-ink-muted);
+}
+
+.at-rules tr:has(th),
+.at-rules tr[data-met="true"] {
+  color: var(--color-ink);
+}
+
+.at-rules tr[data-met="true"] td {
+  background: var(--color-accent-wash);
+  font-weight: 600;
+}
+
+.at-rules tr[data-met="passed"] {
+  color: var(--color-ink-body);
+}
+
+.at-rules th[scope="rowgroup"] {
+  text-align: left;
+}
+
+/* the chart of a failover: one bar for each span of time */
+.at-span {
+  fill: var(--color-accent);
+}
+
+.at-span[data-path="standby"] {
+  fill: var(--color-accent-wash);
+  stroke: var(--color-accent);
+}
+
+.at-span[data-path="lost"] {
+  fill: var(--color-mark);
+}
+
+/* the chart of the flows: a full mark is a packet that the card does alone */
+.at-flow {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.at-flow[data-path="slow"] {
+  fill: none;
+  stroke: var(--color-mark);
+}
+
+.at-flow[data-now="true"] {
+  r: 6px;
+  stroke-width: 3;
+}
+
+/* the fields for the output of a command */
+.at-pastes {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.at-paste {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.at-paste code {
+  overflow-wrap: anywhere;
+}
+
+.at-paste textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.at-problems {
+  margin-block: var(--space-3);
+  padding: 0.6rem 0.8rem 0.6rem 1.8rem;
+  border-radius: var(--radius);
+  background: var(--status-warning-wash);
+  color: var(--status-warning-ink);
+}
+
+/* the fade of a table that is wider than its box */
+.at-table.scroll-cue {
+  --scroll-cue-bg: var(--color-page);
+}

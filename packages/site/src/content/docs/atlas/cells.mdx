@@ -1,0 +1,25 @@
+---
+title: The faults and the cells on the parts
+description: Select a fault of the labs or one of its cells. See the parts that it touches, and the measured runs beside the band of the law.
+tableOfContents: false
+---
+
+import AtlasCellsStage, { AtlasIdeas } from "../../../components/AtlasCells.tsx";
+
+A cell is one test of the labs: a bench, a fault and a prediction. This page shows each cell on the parts of the atlas.
+
+<AtlasCellsStage client:visible />
+
+## How to read the page
+
+- **The injector** is the tool that puts the fault in. A fault with no injector is an act of a part itself, for example the idle timeout of a proxy.
+- **A part with a problem** has the color of its state. A cut link is a dashed line.
+- **The record** is under the stage when you select a cell. The band is the prediction of the law, and each dot is one measured run.
+
+The steps of a story have equal lengths, because the times of a cell are in its band and in its runs. A bench shows the parts that the fault acts on, not each container of the lab.
+
+## The ideas
+
+An idea of the [roadmap](../../status/) can start as a sketch: the parts of a new test, with no law and no record. When the test has a law, it becomes a cell.
+
+<AtlasIdeas client:visible />

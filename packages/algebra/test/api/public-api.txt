@@ -7,19 +7,38 @@
 ## . (build/index.d.ts): names
 
 type Band: build/run.chunk.d.ts#Band
+CONNTRACK_PRIORITY: build/index.d.ts#CONNTRACK_PRIORITY
+type ConntrackState: build/index.d.ts#ConntrackState
 DQL_MAX_LIMIT: build/index.d.ts#DQL_MAX_LIMIT
 type Detection: build/run.chunk.d.ts#Detection
 type Detector: build/run.chunk.d.ts#Detector
 type DqlSettings: build/index.d.ts#DqlSettings
 type DqlState: build/index.d.ts#DqlState
+type Duplex: build/index.d.ts#Duplex
 type EgressOutcome: build/index.d.ts#EgressOutcome
 type EgressPacket: build/index.d.ts#EgressPacket
 type EventKind: build/replay.chunk.d.ts#EventKind
 type Expr: build/machine.chunk.d.ts#Expr
 FIRED: build/machine.chunk.d.ts#FIRED
 type Firing: build/run.chunk.d.ts#Firing
+type FlowOutcome: build/index.d.ts#FlowOutcome
+type FlowPacket: build/index.d.ts#FlowPacket
+type FlowReason: build/index.d.ts#FlowReason
+type FlowTableSchedule: build/index.d.ts#FlowTableSchedule
+type FlowTableSettings: build/index.d.ts#FlowTableSettings
+type HostCosts: build/index.d.ts#HostCosts
+type HostPath: build/index.d.ts#HostPath
+type HostPlaces: build/index.d.ts#HostPlaces
+type HostStep: build/index.d.ts#HostStep
 IGB_RING: build/index.d.ts#IGB_RING
 type KnobValues: build/run.chunk.d.ts#KnobValues
+LIGHT: build/index.d.ts#LIGHT
+LINE_CODES: build/index.d.ts#LINE_CODES
+type LineCode: build/index.d.ts#LineCode
+type LineCodeName: build/index.d.ts#LineCodeName
+type LinkEnd: build/index.d.ts#LinkEnd
+type LinkMode: build/index.d.ts#LinkMode
+type LinkResult: build/index.d.ts#LinkResult
 type Machine: build/machine.chunk.d.ts#Machine
 type MachineRun: build/run.chunk.d.ts#MachineRun
 type Manifestation: build/run.chunk.d.ts#Manifestation
@@ -29,20 +48,42 @@ type MemcgThrottle: build/index.d.ts#MemcgThrottle
 NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
 type NetemQueue: build/index.d.ts#NetemQueue
 type NetemRate: build/index.d.ts#NetemRate
+type NetfilterChain: build/index.d.ts#NetfilterChain
+type NetfilterChange: build/index.d.ts#NetfilterChange
+type NetfilterField: build/index.d.ts#NetfilterField
+type NetfilterHook: build/index.d.ts#NetfilterHook
+type NetfilterHost: build/index.d.ts#NetfilterHost
+type NetfilterPacket: build/index.d.ts#NetfilterPacket
+type NetfilterPath: build/index.d.ts#NetfilterPath
+type NetfilterPattern: build/index.d.ts#NetfilterPattern
+type NetfilterResult: build/index.d.ts#NetfilterResult
+type NetfilterRule: build/index.d.ts#NetfilterRule
+type NetfilterStatement: build/index.d.ts#NetfilterStatement
+type NetfilterVerdict: build/index.d.ts#NetfilterVerdict
+type NetfilterVisit: build/index.d.ts#NetfilterVisit
+type NetfilterWalk: build/index.d.ts#NetfilterWalk
 type NicQueue: build/index.d.ts#NicQueue
 type Node: build/run.chunk.d.ts#Node
 type OomTask: build/index.d.ts#OomTask
 type Over: build/machine.chunk.d.ts#Over
 PORT_SEARCH_CHAIN_LARGEST: build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
+type PathChange: build/index.d.ts#PathChange
+type PathSpan: build/index.d.ts#PathSpan
+type PcieLink: build/index.d.ts#PcieLink
 type PschedFactor: build/index.d.ts#PschedFactor
 type PschedRate: build/index.d.ts#PschedRate
 type Realization: build/machine.chunk.d.ts#Realization
+type ReceiveOutcome: build/index.d.ts#ReceiveOutcome
+type ReceiveRing: build/index.d.ts#ReceiveRing
+type ReceiveSchedule: build/index.d.ts#ReceiveSchedule
+type ReceiveStepId: build/index.d.ts#ReceiveStepId
 type Recovery: build/run.chunk.d.ts#Recovery
 type ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
 type Replayable: build/replay.chunk.d.ts#Replayable
 type RingCompletion: build/index.d.ts#RingCompletion
 type RingOutcome: build/index.d.ts#RingOutcome
 type RingSchedule: build/index.d.ts#RingSchedule
+type Route: build/index.d.ts#Route
 type RouteConvergence: build/index.d.ts#RouteConvergence
 type RouteDetector: build/index.d.ts#RouteDetector
 type RouteFailure: build/index.d.ts#RouteFailure
@@ -51,6 +92,7 @@ type RouteTerms: build/index.d.ts#RouteTerms
 type RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
 type ScheduleOptions: build/run.chunk.d.ts#ScheduleOptions
 type Scheduled: build/run.chunk.d.ts#Scheduled
+type SendStepId: build/index.d.ts#SendStepId
 type Situation: build/run.chunk.d.ts#Situation
 type TbfBuckets: build/index.d.ts#TbfBuckets
 type TbfPeak: build/index.d.ts#TbfPeak
@@ -69,6 +111,8 @@ algebraProblems: build/run.chunk.d.ts#algebraProblems
 arr: build/index.d.ts#arr
 bfdDetector: build/index.d.ts#bfdDetector
 bgpHold: build/index.d.ts#bgpHold
+chainsAt: build/index.d.ts#chainsAt
+chooseRoute: build/index.d.ts#chooseRoute
 conntrackFloor: build/index.d.ts#conntrackFloor
 detection: build/run.chunk.d.ts#detection
 dqlCompleted: build/index.d.ts#dqlCompleted
@@ -79,33 +123,45 @@ errnoOf: build/run.chunk.d.ts#errnoOf
 ethernetWireTime: build/index.d.ts#ethernetWireTime
 evaluate: build/run.chunk.d.ts#evaluate
 exprKnobs: build/machine.chunk.d.ts#exprKnobs
+failoverSpans: build/index.d.ts#failoverSpans
 fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
 firings: build/run.chunk.d.ts#firings
 flowOutage: build/index.d.ts#flowOutage
+flowTableSchedule: build/index.d.ts#flowTableSchedule
+frameErrorChance: build/index.d.ts#frameErrorChance
+frameSymbols: build/index.d.ts#frameSymbols
 fromStates: build/index.d.ts#fromStates
 gsoQdiscLength: build/index.d.ts#gsoQdiscLength
+hostReceive: build/index.d.ts#hostReceive
+hostSend: build/index.d.ts#hostSend
 machineProblems: build/machine.chunk.d.ts#machineProblems
 memcgHighDelay: build/index.d.ts#memcgHighDelay
 memcgHighSleep: build/index.d.ts#memcgHighSleep
 memcgSleepBounds: build/index.d.ts#memcgSleepBounds
 memcgThrottle: build/index.d.ts#memcgThrottle
 modelSource: build/run.chunk.d.ts#modelSource
+negotiateLink: build/index.d.ts#negotiateLink
 netemPacketTime: build/index.d.ts#netemPacketTime
 netemSchedule: build/index.d.ts#netemSchedule
+netfilterPath: build/index.d.ts#netfilterPath
 oomBadness: build/index.d.ts#oomBadness
 oomVictim: build/index.d.ts#oomVictim
 ospfDead: build/index.d.ts#ospfDead
 overValues: build/run.chunk.d.ts#overValues
 parseExpr: build/run.chunk.d.ts#parseExpr
+pcieRate: build/index.d.ts#pcieRate
+pcieTime: build/index.d.ts#pcieTime
 portSearchChain: build/index.d.ts#portSearchChain
 portSearchShares: build/index.d.ts#portSearchShares
 portSearchSpan: build/index.d.ts#portSearchSpan
 probeTrain: build/run.chunk.d.ts#probeTrain
+propagationTime: build/index.d.ts#propagationTime
 pschedFactor: build/index.d.ts#pschedFactor
 pschedLengthTime: build/index.d.ts#pschedLengthTime
 readsFired: build/machine.chunk.d.ts#readsFired
 realizationKnobs: build/run.chunk.d.ts#realizationKnobs
 realizationOf: build/run.chunk.d.ts#realizationOf
+receiveSchedule: build/index.d.ts#receiveSchedule
 recordTrace: build/replay.chunk.d.ts#recordTrace
 recovery: build/run.chunk.d.ts#recovery
 replay: build/replay.chunk.d.ts#replay
@@ -114,6 +170,7 @@ routeConvergence: build/index.d.ts#routeConvergence
 runMachine: build/run.chunk.d.ts#runMachine
 silenceDetection: build/index.d.ts#silenceDetection
 stackedDetection: build/run.chunk.d.ts#stackedDetection
+storedChanges: build/index.d.ts#storedChanges
 synGiveUpSends: build/run.chunk.d.ts#synGiveUpSends
 tbfBuckets: build/index.d.ts#tbfBuckets
 tbfSchedule: build/index.d.ts#tbfSchedule
@@ -122,6 +179,7 @@ timerOf: build/run.chunk.d.ts#timerOf
 timerUnder: build/run.chunk.d.ts#timerUnder
 transitionOn: build/run.chunk.d.ts#transitionOn
 udpFrameLength: build/index.d.ts#udpFrameLength
+walkHook: build/index.d.ts#walkHook
 watchFields: build/replay.chunk.d.ts#watchFields
 
 ## ./availability (build/availability.d.ts): names
@@ -632,6 +690,12 @@ export declare function nextFire(cron: Cron, after: number, options?: CronOption
 ### build/cron.d.ts#parseCron
 export declare function parseCron(text: string): CronResult;
 
+### build/index.d.ts#CONNTRACK_PRIORITY
+export declare const CONNTRACK_PRIORITY = -200;
+
+### build/index.d.ts#ConntrackState
+type ConntrackState = "new" | "established" | "related" | "invalid" | "untracked";
+
 ### build/index.d.ts#DQL_MAX_LIMIT
 export declare const DQL_MAX_LIMIT = 1879048192;
 
@@ -656,6 +720,9 @@ interface DqlState {
   readonly slackSince: number;
 }
 
+### build/index.d.ts#Duplex
+type Duplex = "full" | "half";
+
 ### build/index.d.ts#EgressOutcome
 type EgressOutcome = {
   readonly kind: "sent";
@@ -675,6 +742,74 @@ interface EgressPacket {
   readonly length: number;
 }
 
+### build/index.d.ts#FlowOutcome
+interface FlowOutcome extends FlowPacket {
+  readonly path: "card" | "slow";
+  readonly reason: FlowReason;
+}
+
+### build/index.d.ts#FlowPacket
+interface FlowPacket {
+  readonly at: number;
+  readonly flow: string;
+}
+
+### build/index.d.ts#FlowReason
+type FlowReason = "hit" | "first" | "installing" | "full";
+
+### build/index.d.ts#FlowTableSchedule
+interface FlowTableSchedule {
+  readonly outcomes: readonly FlowOutcome[];
+  readonly most: number;
+  readonly installs: number;
+}
+
+### build/index.d.ts#FlowTableSettings
+interface FlowTableSettings {
+  readonly capacity: number;
+  readonly install: number;
+  readonly idle: number;
+}
+
+### build/index.d.ts#HostCosts
+interface HostCosts {
+  readonly call: number;
+  readonly stack: number;
+  readonly cache: number;
+  readonly memory: number;
+  readonly cross: number;
+  readonly mmio: number;
+  readonly dmaRead: number;
+  readonly dmaWrite: number;
+  readonly interrupt: number;
+  readonly wake: number;
+  readonly copyRate: number;
+}
+
+### build/index.d.ts#HostPath
+interface HostPath {
+  readonly bytes: number;
+  readonly costs: HostCosts;
+  readonly places: HostPlaces;
+  readonly link: PcieLink;
+  readonly held: number;
+}
+
+### build/index.d.ts#HostPlaces
+interface HostPlaces {
+  readonly program: number;
+  readonly interrupt: number;
+  readonly card: number;
+}
+
+### build/index.d.ts#HostStep
+interface HostStep<Id extends string> {
+  readonly id: Id;
+  readonly takes: number;
+  readonly copies: number;
+  readonly cross: boolean;
+}
+
 ### build/index.d.ts#IGB_RING
 export declare const IGB_RING: {
   readonly descriptors: 256;
@@ -682,6 +817,55 @@ export declare const IGB_RING: {
   readonly most: 4096;
   readonly descriptorsPerFrame: 2;
   readonly poll: 128;
+};
+
+### build/index.d.ts#LIGHT
+export declare const LIGHT = 299792458;
+
+### build/index.d.ts#LINE_CODES
+export declare const LINE_CODES: Readonly<Record<LineCodeName, LineCode>>;
+
+### build/index.d.ts#LineCode
+interface LineCode {
+  readonly rate: number;
+  readonly lanes: number;
+  readonly symbolRate: number;
+  readonly levels: number;
+  readonly bits: number;
+  readonly symbols: number;
+  readonly code: string;
+  readonly clause: string;
+  readonly shared: boolean;
+}
+
+### build/index.d.ts#LineCodeName
+type LineCodeName = "10BASE-T" | "100BASE-TX" | "1000BASE-T" | "1000BASE-X" | "10GBASE-T" | "10GBASE-R" | "25GBASE-R" | "40GBASE-R4" | "100GBASE-R4" | "50GBASE-R";
+
+### build/index.d.ts#LinkEnd
+type LinkEnd = {
+  readonly auto: true;
+  readonly modes: readonly LinkMode[];
+} | ({
+  readonly auto: false;
+} & LinkMode);
+
+### build/index.d.ts#LinkMode
+interface LinkMode {
+  readonly speed: number;
+  readonly duplex: Duplex;
+}
+
+### build/index.d.ts#LinkResult
+type LinkResult = {
+  readonly up: true;
+  readonly speed: number;
+  readonly a: Duplex;
+  readonly b: Duplex;
+  readonly mismatch: boolean;
+  readonly why: "negotiated" | "sensed" | "fixed";
+} | {
+  readonly up: false;
+  readonly why: "no common mode" | "two speeds" | "the speed needs a negotiation";
 };
 
 ### build/index.d.ts#MemcgLevel
@@ -719,6 +903,145 @@ interface NetemRate {
   readonly cellOverhead?: number;
 }
 
+### build/index.d.ts#NetfilterChain
+interface NetfilterChain {
+  readonly family: "ip" | "ip6" | "inet" | "arp" | "bridge" | "netdev";
+  readonly table: string;
+  readonly name: string;
+  readonly base?: {
+    readonly type: "filter" | "nat" | "route";
+    readonly hook: NetfilterHook | (string & {});
+    readonly priority: number;
+    readonly policy: "accept" | "drop";
+  };
+  readonly rules: readonly NetfilterRule[];
+}
+
+### build/index.d.ts#NetfilterChange
+type NetfilterChange = Partial<Pick<NetfilterPacket, "source" | "destination" | "sourcePort" | "destinationPort">>;
+
+### build/index.d.ts#NetfilterField
+type NetfilterField = "protocol" | "family" | "source" | "destination" | "source-port" | "destination-port" | "state" | "in" | "out" | "mark" | "draw";
+
+### build/index.d.ts#NetfilterHook
+type NetfilterHook = "prerouting" | "input" | "forward" | "output" | "postrouting";
+
+### build/index.d.ts#NetfilterHost
+interface NetfilterHost {
+  readonly from: "wire" | "program";
+  readonly routes: readonly Route[];
+  readonly addresses: readonly string[];
+  readonly stored?: Partial<Readonly<Record<NetfilterHook, NetfilterChange>>>;
+}
+
+### build/index.d.ts#NetfilterPacket
+interface NetfilterPacket {
+  readonly protocol: string;
+  readonly source: string;
+  readonly destination: string;
+  readonly sourcePort?: number;
+  readonly destinationPort?: number;
+  readonly state: ConntrackState;
+  readonly in?: string;
+  readonly out?: string;
+  readonly mark?: number;
+  readonly draw?: number;
+}
+
+### build/index.d.ts#NetfilterPath
+interface NetfilterPath {
+  readonly hooks: ReadonlyArray<NetfilterWalk & {
+    readonly hook: NetfilterHook;
+  }>;
+  readonly end: "program" | "wire" | "drop" | "uncertain" | "no route";
+  readonly packet: NetfilterPacket;
+}
+
+### build/index.d.ts#NetfilterPattern
+type NetfilterPattern = string | number | {
+  readonly prefix: string;
+  readonly length: number;
+} | {
+  readonly from: string | number;
+  readonly to: string | number;
+} | {
+  readonly any: readonly NetfilterPattern[];
+} | {
+  readonly all: readonly NetfilterPattern[];
+};
+
+### build/index.d.ts#NetfilterResult
+type NetfilterResult = "accept" | "drop" | "uncertain";
+
+### build/index.d.ts#NetfilterRule
+interface NetfilterRule {
+  readonly statements: readonly NetfilterStatement[];
+  readonly handle?: number;
+  readonly comment?: string;
+}
+
+### build/index.d.ts#NetfilterStatement
+type NetfilterStatement = {
+  readonly kind: "match";
+  readonly mask?: number;
+  readonly fields: readonly NetfilterField[];
+  readonly op: "==" | "!=" | "<" | ">" | "<=" | ">=";
+  readonly pattern: NetfilterPattern;
+} | {
+  readonly kind: "verdict";
+  readonly verdict: NetfilterVerdict;
+} | {
+  readonly kind: "map";
+  readonly fields: readonly NetfilterField[];
+  readonly buckets?: number;
+  readonly entries: ReadonlyArray<readonly [NetfilterPattern, NetfilterVerdict]>;
+} | {
+  readonly kind: "mark";
+  readonly value: number;
+  readonly keep?: number;
+} | {
+  readonly kind: "notrack";
+} | {
+  readonly kind: "note";
+  readonly text: string;
+} | {
+  readonly kind: "unknown";
+  readonly text: string;
+};
+
+### build/index.d.ts#NetfilterVerdict
+type NetfilterVerdict = {
+  readonly kind: "accept" | "drop" | "reject" | "return" | "continue" | "masquerade";
+} | {
+  readonly kind: "jump" | "goto";
+  readonly chain: string;
+} | {
+  readonly kind: "dnat" | "snat" | "redirect";
+  readonly address?: string;
+  readonly port?: number;
+} | {
+  readonly kind: "unknown";
+  readonly text: string;
+};
+
+### build/index.d.ts#NetfilterVisit
+interface NetfilterVisit {
+  readonly hook: NetfilterHook;
+  readonly priority: number;
+  readonly chain: NetfilterChain;
+  readonly rule: number | null;
+  readonly verdict: NetfilterVerdict | null;
+  readonly matched: boolean | "unknown";
+  readonly packet: NetfilterPacket;
+}
+
+### build/index.d.ts#NetfilterWalk
+interface NetfilterWalk {
+  readonly result: NetfilterResult;
+  readonly visits: readonly NetfilterVisit[];
+  readonly packet: NetfilterPacket;
+}
+
 ### build/index.d.ts#NicQueue
 interface NicQueue {
   readonly limit: number;
@@ -744,6 +1067,26 @@ interface OomTask {
 ### build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
 export declare const PORT_SEARCH_CHAIN_LARGEST = 16;
 
+### build/index.d.ts#PathChange
+interface PathChange {
+  readonly at: number;
+  readonly up: boolean;
+}
+
+### build/index.d.ts#PathSpan
+interface PathSpan {
+  readonly from: number;
+  readonly to: number;
+  readonly path: "primary" | "standby" | "lost";
+}
+
+### build/index.d.ts#PcieLink
+interface PcieLink {
+  readonly generation: 1 | 2 | 3 | 4 | 5;
+  readonly lanes: number;
+  readonly payload: number;
+}
+
 ### build/index.d.ts#PschedFactor
 interface PschedFactor {
   readonly mult: number;
@@ -757,6 +1100,36 @@ interface PschedRate {
   readonly mpu?: number;
   readonly linklayer?: "ethernet" | "atm";
 }
+
+### build/index.d.ts#ReceiveOutcome
+type ReceiveOutcome = {
+  readonly kind: "received";
+  readonly at: number;
+  readonly done: number;
+  readonly interrupt: number;
+} | {
+  readonly kind: "dropped";
+  readonly at: number;
+};
+
+### build/index.d.ts#ReceiveRing
+interface ReceiveRing {
+  readonly descriptors: number;
+  readonly delay: number;
+  readonly frames: number;
+  readonly interrupt: number;
+  readonly perFrame: number;
+}
+
+### build/index.d.ts#ReceiveSchedule
+interface ReceiveSchedule {
+  readonly outcomes: readonly ReceiveOutcome[];
+  readonly interrupts: readonly number[];
+  readonly most: number;
+}
+
+### build/index.d.ts#ReceiveStepId
+type ReceiveStepId = "write-data" | "write-descriptor" | "held" | "interrupt" | "poll" | "stack" | "wake" | "copy" | "call";
 
 ### build/index.d.ts#RingCompletion
 interface RingCompletion {
@@ -788,6 +1161,15 @@ interface RingSchedule {
   readonly completions: readonly RingCompletion[];
 }
 
+### build/index.d.ts#Route
+interface Route {
+  readonly prefix: string;
+  readonly length: number;
+  readonly device: string;
+  readonly via?: string;
+  readonly metric?: number;
+}
+
 ### build/index.d.ts#RouteConvergence
 interface RouteConvergence extends RouteInterval {
   readonly by: string;
@@ -816,6 +1198,9 @@ interface RouteTerms {
   readonly compute?: number | undefined;
   readonly install?: number | undefined;
 }
+
+### build/index.d.ts#SendStepId
+type SendStepId = "call" | "copy" | "stack" | "descriptor" | "doorbell" | "read-descriptor" | "read-data" | "completion" | "held" | "interrupt" | "free";
 
 ### build/index.d.ts#TbfBuckets
 interface TbfBuckets {
@@ -852,6 +1237,12 @@ export declare const bfdDetector: (interval: number, multiplier: number) => Rout
 ### build/index.d.ts#bgpHold
 export declare const bgpHold: (keepalive: number, hold: number) => RouteDetector;
 
+### build/index.d.ts#chainsAt
+export declare const chainsAt: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket) => NetfilterChain[];
+
+### build/index.d.ts#chooseRoute
+export declare const chooseRoute: <R extends Route>(routes: readonly R[], destination: string) => R | null;
+
 ### build/index.d.ts#conntrackFloor
 export declare const conntrackFloor: (max: number, hz: number, expired?: number) => number;
 
@@ -870,17 +1261,35 @@ export declare const dqlStart: (settings: DqlSettings, tick?: number) => DqlStat
 ### build/index.d.ts#ethernetWireTime
 export declare const ethernetWireTime: (length: number, rate: number) => number;
 
+### build/index.d.ts#failoverSpans
+export declare const failoverSpans: (changes: readonly PathChange[], delay: number, until: number) => PathSpan[];
+
 ### build/index.d.ts#fifoDefaultLimit
 export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
 
 ### build/index.d.ts#flowOutage
 export declare const flowOutage: (convergence: RouteInterval, rto: number, cap?: number) => RouteInterval;
 
+### build/index.d.ts#flowTableSchedule
+export declare const flowTableSchedule: (packets: readonly FlowPacket[], settings: FlowTableSettings) => FlowTableSchedule;
+
+### build/index.d.ts#frameErrorChance
+export declare const frameErrorChance: (length: number, bitErrorRate: number) => number;
+
+### build/index.d.ts#frameSymbols
+export declare const frameSymbols: (length: number, line: LineCode) => number;
+
 ### build/index.d.ts#fromStates
 export declare const fromStates: (m: Pick<Machine, "states">, from: string | readonly string[]) => string[];
 
 ### build/index.d.ts#gsoQdiscLength
 export declare const gsoQdiscLength: (length: number, segments: number, headers: number) => number;
+
+### build/index.d.ts#hostReceive
+export declare const hostReceive: (path: HostPath) => ReadonlyArray<HostStep<ReceiveStepId>>;
+
+### build/index.d.ts#hostSend
+export declare const hostSend: (path: HostPath) => ReadonlyArray<HostStep<SendStepId>>;
 
 ### build/index.d.ts#memcgHighDelay
 export declare const memcgHighDelay: (memory: readonly MemcgLevel[], debt: number, hz: number, swap?: readonly MemcgLevel[]) => number;
@@ -894,11 +1303,17 @@ export declare const memcgSleepBounds: (high: number, debt: number, hz: number) 
 ### build/index.d.ts#memcgThrottle
 export declare const memcgThrottle: (levels: readonly MemcgLevel[], charges: number, hz: number, batch?: number) => MemcgThrottle;
 
+### build/index.d.ts#negotiateLink
+export declare const negotiateLink: (a: LinkEnd, b: LinkEnd) => LinkResult;
+
 ### build/index.d.ts#netemPacketTime
 export declare const netemPacketTime: (length: number, rate: NetemRate) => number;
 
 ### build/index.d.ts#netemSchedule
 export declare const netemSchedule: (packets: readonly EgressPacket[], queue: NetemQueue) => readonly EgressOutcome[];
+
+### build/index.d.ts#netfilterPath
+export declare const netfilterPath: (chains: readonly NetfilterChain[], packet: NetfilterPacket, host: NetfilterHost) => NetfilterPath;
 
 ### build/index.d.ts#oomBadness
 export declare const oomBadness: (task: OomTask, totalPages: number, pageSize?: number) => number | undefined;
@@ -909,6 +1324,12 @@ export declare const oomVictim: (tasks: readonly OomTask[], totalPages: number, 
 ### build/index.d.ts#ospfDead
 export declare const ospfDead: (hello: number, dead: number) => RouteDetector;
 
+### build/index.d.ts#pcieRate
+export declare const pcieRate: (link: PcieLink) => number;
+
+### build/index.d.ts#pcieTime
+export declare const pcieTime: (bytes: number, link: PcieLink, kind: "read" | "write") => number;
+
 ### build/index.d.ts#portSearchChain
 export declare const portSearchChain: (size: number, rounds?: number) => ReadonlyMap<number, number>;
 
@@ -918,11 +1339,17 @@ export declare const portSearchShares: (size: number, rounds?: number) => Readon
 ### build/index.d.ts#portSearchSpan
 export declare const portSearchSpan: (size: number) => number;
 
+### build/index.d.ts#propagationTime
+export declare const propagationTime: (metres: number, velocity: number) => number;
+
 ### build/index.d.ts#pschedFactor
 export declare const pschedFactor: (rate: number) => PschedFactor;
 
 ### build/index.d.ts#pschedLengthTime
 export declare const pschedLengthTime: (length: number, rate: PschedRate) => number;
+
+### build/index.d.ts#receiveSchedule
+export declare const receiveSchedule: (arrivals: readonly number[], ring: ReceiveRing) => ReceiveSchedule;
 
 ### build/index.d.ts#ringSchedule
 export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
@@ -933,6 +1360,9 @@ export declare const routeConvergence: (failure: RouteFailure, detectors: readon
 ### build/index.d.ts#silenceDetection
 export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
 
+### build/index.d.ts#storedChanges
+export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => Partial<Record<NetfilterHook, NetfilterChange>>;
+
 ### build/index.d.ts#tbfBuckets
 export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;
 
@@ -941,6 +1371,9 @@ export declare const tbfSchedule: (packets: readonly EgressPacket[], queue: TbfQ
 
 ### build/index.d.ts#udpFrameLength
 export declare const udpFrameLength: (payload: number, family?: 4 | 6) => number;
+
+### build/index.d.ts#walkHook
+export declare const walkHook: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket, own: string, stored?: NetfilterChange) => NetfilterWalk;
 
 ### build/machine.chunk.d.ts#Expr
 type Expr = {

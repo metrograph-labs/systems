@@ -1155,7 +1155,9 @@ type ElectedMetrics: build/elected-telemetry.d.ts#ElectedMetrics
 FALLBACK_BOUNDS: build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
 type FallbackTelemetry: build/fallback-telemetry.d.ts#FallbackTelemetry
 type FallbackTelemetryOptions: build/fallback-telemetry.d.ts#FallbackTelemetryOptions
-type GraphTelemetryOptions: build/graph-runner/telemetry.d.ts#GraphTelemetryOptions
+type GraphRunnerTelemetryOptions: build/graph-runner/telemetry.d.ts#GraphRunnerTelemetryOptions
+type GraphTelemetry: build/graph-live-telemetry.d.ts#GraphTelemetry
+type GraphTelemetryOptions: build/graph-live-telemetry.d.ts#GraphTelemetryOptions
 HTTP_DURATION_BOUNDS: build/otel.d.ts#HTTP_DURATION_BOUNDS
 type IncomingHeaders: build/call-context.d.ts#IncomingHeaders
 LOOP_BOUNDS: build/loop-metrics.d.ts#LOOP_BOUNDS
@@ -1187,7 +1189,8 @@ diagnosisTelemetry: build/diagnosis-telemetry.d.ts#diagnosisTelemetry
 electedMetrics: build/elected-telemetry.d.ts#electedMetrics
 errorTypeOf: build/loop-metrics.d.ts#errorTypeOf
 fallbackTelemetry: build/fallback-telemetry.d.ts#fallbackTelemetry
-graphTelemetry: build/graph-runner/telemetry.d.ts#graphTelemetry
+graphRunnerTelemetry: build/graph-runner/telemetry.d.ts#graphRunnerTelemetry
+graphTelemetry: build/graph-live-telemetry.d.ts#graphTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
 rolloutTelemetry: build/rollout-telemetry.d.ts#rolloutTelemetry
@@ -1565,6 +1568,22 @@ rabbitConsumerType: build/node-types/consumer.d.ts#rabbitConsumerType
 redisClientType: build/node-types/clients.d.ts#redisClientType
 scheduleType: build/node-types/schedule.d.ts#scheduleType
 wsClientType: build/node-types/clients.d.ts#wsClientType
+
+## ./graph-live (build/graph-live.d.ts): names
+
+GraphChange: build/graph-live.d.ts#GraphChange
+GraphChangeRecord: build/graph-live.d.ts#GraphChangeRecord
+GraphStep: build/graph-live.d.ts#GraphStep
+LiveGraph: build/graph-live.d.ts#LiveGraph
+LiveGraphOptions: build/graph-live.d.ts#LiveGraphOptions
+NodeStart: build/graph-live.d.ts#NodeStart
+NodeType: build/graph-live.d.ts#NodeType
+RunningNode: build/graph-live.d.ts#RunningNode
+StepResult: build/graph-live.d.ts#StepResult
+graphChange: build/graph-live.d.ts#graphChange
+graphLayers: build/graph-live.d.ts#graphLayers
+graphProblems: build/graph-live.d.ts#graphProblems
+liveGraph: build/graph-live.d.ts#liveGraph
 
 ## ./removal (build/removal.d.ts): names
 
@@ -3444,6 +3463,108 @@ export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
 ### build/fallback.d.ts#fallback
 export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
 
+### build/graph-live-telemetry.d.ts#GraphTelemetry
+export interface GraphTelemetry {
+  readonly record: (record: GraphChangeRecord) => void;
+}
+
+### build/graph-live-telemetry.d.ts#GraphTelemetryOptions
+export interface GraphTelemetryOptions {
+  readonly meter?: Meter | undefined;
+  readonly tracer?: Tracer | undefined;
+  readonly logger?: Logger | undefined;
+}
+
+### build/graph-live-telemetry.d.ts#graphTelemetry
+export declare const graphTelemetry: (options?: GraphTelemetryOptions) => GraphTelemetry;
+
+### build/graph-live.d.ts#GraphChange
+export interface GraphChange {
+  readonly left: readonly string[];
+  readonly came: readonly string[];
+  readonly changed: readonly string[];
+  readonly dependents: readonly string[];
+  readonly kept: readonly string[];
+  readonly stop: readonly (readonly string[])[];
+  readonly start: readonly (readonly string[])[];
+}
+
+### build/graph-live.d.ts#GraphChangeRecord
+export interface GraphChangeRecord {
+  readonly name: string;
+  readonly outcome: "done" | "partial" | "refused";
+  readonly problems: readonly string[];
+  readonly change: GraphChange | null;
+  readonly steps: readonly GraphStep[];
+  readonly took: number;
+}
+
+### build/graph-live.d.ts#GraphStep
+export interface GraphStep {
+  readonly id: string;
+  readonly type: string;
+  readonly step: "stop" | "start";
+  readonly result: StepResult;
+  readonly from: number;
+  readonly to: number;
+  readonly why?: string;
+}
+
+### build/graph-live.d.ts#LiveGraph
+export interface LiveGraph {
+  readonly name: string;
+  apply(graph: {
+    readonly nodes: readonly ServiceNode[];
+  }): Promise<GraphChangeRecord>;
+  nodes(): readonly ServiceNode[];
+  value(id: string): unknown;
+  stop(): Promise<GraphChangeRecord>;
+}
+
+### build/graph-live.d.ts#LiveGraphOptions
+export interface LiveGraphOptions {
+  readonly name: string;
+  readonly types: Readonly<Record<string, NodeType>>;
+  readonly clock?: Clock | undefined;
+  readonly startLimit?: number | undefined;
+  readonly stopLimit?: number | undefined;
+  readonly record?: ((record: GraphChangeRecord) => void) | undefined;
+}
+
+### build/graph-live.d.ts#NodeStart
+export interface NodeStart {
+  readonly node: ServiceNode;
+  readonly deps: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+}
+
+### build/graph-live.d.ts#NodeType
+export interface NodeType {
+  readonly start: (given: NodeStart) => RunningNode | Promise<RunningNode>;
+  readonly problems?: ((node: ServiceNode) => readonly string[]) | undefined;
+}
+
+### build/graph-live.d.ts#RunningNode
+export interface RunningNode {
+  readonly value?: unknown;
+  readonly stop?: ((signal: AbortSignal) => void | Promise<void>) | undefined;
+}
+
+### build/graph-live.d.ts#StepResult
+export type StepResult = "done" | "failed" | "timeout" | "blocked";
+
+### build/graph-live.d.ts#graphChange
+export declare const graphChange: (from: readonly ServiceNode[], to: readonly ServiceNode[]) => GraphChange;
+
+### build/graph-live.d.ts#graphLayers
+export declare const graphLayers: (nodes: readonly ServiceNode[]) => string[][];
+
+### build/graph-live.d.ts#graphProblems
+export declare const graphProblems: (nodes: readonly ServiceNode[]) => string[];
+
+### build/graph-live.d.ts#liveGraph
+export declare const liveGraph: (options: LiveGraphOptions) => LiveGraph;
+
 ### build/graph-runner/build.d.ts#BuiltGraph
 export interface BuiltGraph {
   readonly graph: RunnableGraph;
@@ -3780,8 +3901,8 @@ export declare const HIDDEN: {
 ### build/graph-runner/secret-fields.d.ts#shownConfig
 export declare const shownConfig: (schema: JsonSchema, config: unknown) => unknown;
 
-### build/graph-runner/telemetry.d.ts#GraphTelemetryOptions
-export interface GraphTelemetryOptions {
+### build/graph-runner/telemetry.d.ts#GraphRunnerTelemetryOptions
+export interface GraphRunnerTelemetryOptions {
   readonly meter?: Meter | undefined;
   readonly tracer?: Tracer | undefined;
 }
@@ -3789,8 +3910,8 @@ export interface GraphTelemetryOptions {
 ### build/graph-runner/telemetry.d.ts#NODE_STEP_BOUNDS
 export declare const NODE_STEP_BOUNDS: readonly number[];
 
-### build/graph-runner/telemetry.d.ts#graphTelemetry
-export declare const graphTelemetry: (options?: GraphTelemetryOptions) => GraphTelemetry;
+### build/graph-runner/telemetry.d.ts#graphRunnerTelemetry
+export declare const graphRunnerTelemetry: (options?: GraphRunnerTelemetryOptions) => GraphTelemetry;
 
 ### build/graph-runner/types.d.ts#Admission
 export type Admission = {

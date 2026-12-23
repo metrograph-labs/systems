@@ -732,6 +732,9 @@ importers:
       '@mark1russell7/machines':
         specifier: workspace:^
         version: link:../machines
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.9.0
       '@mark1russell7/quantity':
         specifier: workspace:^
         version: link:../quantity

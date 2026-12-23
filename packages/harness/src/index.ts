@@ -47,6 +47,7 @@ export { openMergePeer } from "./merge-peer.ts";
 
 export type {
   BuildImage,
+  BuildPackages,
   Cell,
   Client,
   ClientCapability,

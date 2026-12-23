@@ -280,8 +280,36 @@ const run = serviceGraph("shop")
   .run();
 ```
 
-- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The telemetry.** `graphRunnerTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
+
+### A live change of a graph
+
+`@mark1russell7/service/graph-live` operates a graph of nodes, and it goes to another graph while the nodes operate. The root of the package does not give its functions.
+
+```ts
+import { liveGraph } from "@mark1russell7/service/graph-live";
+import { graphTelemetry } from "@mark1russell7/service/otel";
+
+const live = liveGraph({
+  name: "shop",
+  types: {
+    pool: { start: async ({ node, signal }) => { const pool = await open(node.url, signal); return { value: pool, stop: () => pool.end() }; } },
+    route: { start: ({ node, deps }) => ({ value: mount(node.path, deps.db) }) },
+  },
+  record: graphTelemetry({ logger }).record,
+});
+await live.apply({ nodes: [{ id: "db", type: "pool", url }, { id: "orders", type: "route", path: "/orders", dependencies: { db: "db" } }] });
+const record = await live.apply(next); // the difference only
+```
+
+- **The difference.** `graphChange(from, to)` gives it as data. Each node is in one of five lists: `left`, `came`, `changed`, `dependents` or `kept`. A node of `dependents` did not change, but it holds a node that starts.
+- **The dependents.** A node with a hard or a soft edge holds the value of its dependency. Thus it starts again when that dependency starts again. An `after` edge gives no value, thus it starts nothing again.
+- **The sequence.** The stops come first, from the dependents to the dependencies. Then the starts go from the dependencies to the dependents. The nodes of one layer go together, and each step has its own limit (`startLimit` and `stopLimit`).
+- **A refusal.** `graphProblems` gives an unknown id, two equal ids, a config that is not JSON, and each cycle with its path. An unknown type is a problem too. A refused graph touches no node.
+- **A step that fails.** The change goes on. A node that failed to start blocks each node with a hard edge to it, and the outcome is `partial`. The next `apply` tries these nodes again, also with the same graph. A node with a soft edge to a node that starts again also starts again.
+- **The telemetry.** `graphTelemetry` gives the metrics `service.graph.*`, one log entry for each change, and the span `service.graph.change` with a child for each step.
+- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller. The runner of a service graph and its node types have no live change at this time.
 
 ## Workers and queues
 
@@ -1729,6 +1757,7 @@ for await (const event of stream) {
 - **The gRPC client.** These tests use a fake channel and a fake clock. They cover the declaration, the outcome of each status code, the methods that the client sends again or not, the keepalive and the IDLE channel. They also cover a GOAWAY, the close, the checks and the manifestations. Seven scenarios replay against the document of the client. One test sends calls through grpc-js to a server of the loopback.
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
+- **The live change of a graph.** A property test on fast-check gives random sequences of graphs to a live graph. After each change the nodes that operate are the nodes of the new graph, and each one holds the values of today. No node outside the difference starts again. A second property makes random starts fail, and the next change gets to the new graph.
 - **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.

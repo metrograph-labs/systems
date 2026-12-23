@@ -6,7 +6,7 @@ import { errorTypeOf } from "../loop-metrics.ts";
 import type { GraphTelemetry } from "./records.ts";
 
 /** These options tell where the telemetry of a graph goes. The default is the provider that the program registers. */
-export interface GraphTelemetryOptions {
+export interface GraphRunnerTelemetryOptions {
   readonly meter?: Meter | undefined;
   readonly tracer?: Tracer | undefined;
 }
@@ -26,7 +26,7 @@ export const NODE_STEP_BOUNDS: readonly number[] = [0.001, 0.005, 0.01, 0.05, 0.
  * The spans of the steps are not active, as the span of the start of `run()`. A loop that a step starts operates for days, and
  * its calls are not children of the start.
  */
-export const graphTelemetry = (options: GraphTelemetryOptions = {}): GraphTelemetry => {
+export const graphRunnerTelemetry = (options: GraphRunnerTelemetryOptions = {}): GraphTelemetry => {
   const meter = options.meter ?? metrics.getMeter("@mark1russell7/service");
   const tracer = options.tracer ?? trace.getTracer("@mark1russell7/service");
   const duration = meter.createHistogram("service.node.step.duration", {
