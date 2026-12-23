@@ -5166,9 +5166,11 @@ A hash of the data comes before the service starts, because a service writes. Th
 | Rung | RPO budget | Worst RPO | RTO budget | Worst RTO | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | Rung 1 | 24 h | 23 h | 4 h | 2.65 s | holds |
+| Rung 10 | 1 h | 55 min | 1 h | 2.76 s | holds |
 | Rung 100 | 5 min | 4 min | 30 min | 16.42 s | holds |
 | Rung 1000 | 60 s | 44.8 s | 15 min | 22.95 s | holds |
 
+- **Rung 10.** Its row comes from a later run, the run 51321103240 of [SYS-98](#sys-98--recovery-rung-10). That run repeated the other drills too.
 - **The law.** Each restore lost real writes: 1,155 to 1,157 in `RD.1`, and 173 to 191 in the two restores of slices. In each run, the lost writes are equal to the writes after the last backup, and no restore left a hole. Each hash of the data after a restore is equal to the hash before the fault.
 - **The copies.** Each election lost no accepted write, at 100 MB and at 1 GB. `RD.control` lost no write.
 - **The miss.** The prediction of the large size gave a ratio of 3 to 12 between the restores of 1 GB and 100 MB. The ratio is 1.44. The naive claim of a ratio under 1.5 was right. A fixed part is large at these sizes: three members start, the set starts again, and an election follows. The records do not split that part. Two sizes give no law for a far larger store.
@@ -5217,6 +5219,19 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 
 - A drill case of rung 10 in the catalog of the recovery drills, with its budgets.
 - One cells dispatch of the case, and the read of its verdict. A rung counts only when it holds.
+
+**The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23, at commit 48f92fb, holds the two drills of rung 10 in 4 of 4 counted runs. No run is void. The same run repeated the other drills, thus its record holds each of the 4 locked rungs:
+
+| Rung | RPO budget | Worst RPO | RTO budget | Worst RTO | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 24 h | 23 h | 4 h | 2.7 s | within |
+| 10 | 1 h | 55 min | 1 h | 2.76 s | within |
+| 100 | 5 min | 4 min | 30 min | 15.95 s | within |
+| 1000 | 60 s | 44.95 s | 15 min | 22.46 s | within |
+
+- **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
+- **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too.
+- **What is left.** The harness has no rule for the member that the client writes to after a first election. Until it has one, a Sunday run can fail on this finding.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 

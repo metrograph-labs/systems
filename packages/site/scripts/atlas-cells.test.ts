@@ -16,7 +16,7 @@ import { COPIES, KIND_CELLS, cellId, kindCellId, type Copy } from "../src/compon
 import acceptQueue from "../src/data/accept-queue-2026-11-16.json";
 import faults from "../src/data/faults-2026-12-10.json";
 import portRange from "../src/data/port-range-2026-12-12.json";
-import recovery from "../src/data/recovery-2026-11-04.json";
+import recovery from "../src/data/recovery-2026-12-23.json";
 import topologies from "../src/data/topologies-2026-12-12.json";
 import { atlasCells, detectorOf, shapeOf, type Measured } from "./atlas-cells.ts";
 

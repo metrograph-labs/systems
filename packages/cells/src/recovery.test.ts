@@ -123,9 +123,9 @@ describe("the ladder of recovery", () => {
   });
 
   it("holds each locked rung with the last record of the drills, thus a tighter budget fails each pull request", () => {
-    const copy = JSON.parse(readFileSync(new URL("../../site/src/data/recovery-2026-11-04.json", import.meta.url), "utf8")) as { readonly records: RungRecord[] };
+    const copy = JSON.parse(readFileSync(new URL("../../site/src/data/recovery-2026-12-23.json", import.meta.url), "utf8")) as { readonly records: RungRecord[] };
     const verdict = recoveryVerdict(copy.records, copy.records[0]!.at);
-    expect(verdict.reason).toBe("Each of the 3 locked rungs is within.");
+    expect(verdict.reason).toBe("Each of the 4 locked rungs is within.");
     expect(verdict.failed).toBe(false);
   });
 

@@ -2,14 +2,16 @@
 title: Recovery drills
 sidebar:
   label: Recovery
-description: Six drills stop a MongoDB store, remove its disk and recover it from a real backup. They hold the three rungs of the ladder of recovery.
+description: Eight drills stop a MongoDB store, remove its disk and recover it from a real backup. The four rungs of the ladder of recovery are within their budgets.
 ---
 
 import { RecoveryRungs, RecoveryTimes } from "../../../components/RecoveryResults.tsx";
 
 A restore that nobody tested is not a backup. A drill stops a store during writes, removes its disk and recovers it. A set difference over each accepted write counts what the recovery lost. A timer runs from the fault to the first accepted write.
 
-The result: each of the 6 drills holds, in 4 of 4 counted runs. The three rungs of the ladder hold, and each rung is locked. The ladder says what a store of 1, 100 and 1,000 tenants can lose, and how long it can stay down.
+The result: the four rungs of the ladder hold, and each rung is locked. The ladder says what a store of 1, 10, 100 and 1,000 tenants can lose, and how long it can stay down.
+
+Of the 8 drills, 7 hold in 4 of 4 counted runs. The restore of 100 MB holds in 3 of 4. In the other run, the client wrote to a different member after the restore, and [the law of that drill](#the-drill-that-does-not-hold) does not permit it. That run is within each budget of its rung.
 
 <RecoveryRungs client:visible />
 
@@ -32,25 +34,35 @@ A drill does not do these things:
 
 ## The law of the loss
 
-Each restore loses real writes: 1,155 to 1,157 at the rung of one tenant, and 173 to 191 at the other two. In each run the count of lost writes is equal to the count of writes after the last backup. No restore left a hole below a kept write. The hash of the data before the fault is equal to the hash after the restore.
+Each restore loses real writes: 1,161 to 1,163 at the rungs of 1 and 10 tenants, and 181 to 191 at the other two. In each run the count of lost writes is equal to the count of writes after the last backup. No restore left a hole below a kept write. The hash of the data before the fault is equal to the hash after the restore.
 
 The drills with a copy of each write left lost nothing. An election lost no accepted write at 100 MB and at 1 GB. A restore with no write after the dump lost no write.
 
-The excess of a run is the age of the newest kept write at the fault, past the interval. It is a little under zero. The clock of the age starts at the mark of the last backup, and the backup reads writes up to its end. At 1 GB the excess is approximately −0.5 s.
+The excess of a run is the age of the newest kept write at the fault, past the interval. It is a little under zero. The clock of the age starts at the mark of the last backup, and the backup reads writes up to its end. At 1 GB the excess is −0.05 s to −0.46 s.
+
+## The drill that does not hold
+
+The law of a restore says that the client writes to the old primary again. In run 1 of the restore of 100 MB, the old primary was `m2`, and the client wrote to `m1`.
+
+The cause is the first election of the new set. After the loss of each disk, the set starts again at term 0. The other two members copy the data, and then each member can win. In that run, `m1` won the election of term 1. In the other three runs, the old primary won.
+
+The run lost 191 writes, each one after the last backup. The data of the tenants did not change, and the time was 15.85 s. Thus the rung is within its budgets, and the drill keeps its verdict of a failure.
 
 ## The time
 
 <RecoveryTimes client:visible />
 
-The prediction gave the restore of 1 GB 3 to 12 times the time of the restore of 100 MB. The ratio is 1.44: a median of 21.97 s against 15.27 s. That claim is a miss, and the naive claim of a ratio under 1.5 was right.
+The prediction gave the restore of 1 GB 3 to 12 times the time of the restore of 100 MB. The ratio is 1.37: a median of 21.67 s against 15.86 s. That claim is a miss, and the naive claim of a ratio under 1.5 was right.
 
-The time has a large fixed part at these sizes. At each size, three members start, the set starts again and an election follows. The records do not split that part. The data adds 6.7 s for 945 MB more. These are two points, thus they give no law for a store of 100 GB. Only a larger drill can measure that.
+The time has a large fixed part at these sizes. At each size, three members start, the set starts again and an election follows. The records do not split that part. The data adds 5.8 s for 944 MB more. These are two points, thus they give no law for a store of 100 GB. Only a larger drill can measure that.
 
-An election at 1 GB takes the same time as an election at 100 MB, approximately 10 s. The size of the data does not move it.
+A store of one node has no election. Its restore takes 2.68 s at 1 MB and 2.75 s at 10 MB.
+
+An election takes 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79 s at 1 GB. The two ranges overlap, thus these runs show no effect of the size of the data.
 
 ## The lock
 
-A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 6 drills. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
+A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
 
 The export of the records comes from this command:
 
