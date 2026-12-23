@@ -33,6 +33,8 @@
 // `graphTelemetry` gives the changes of a live graph of `@mark1russell7/service/graph-live` as metrics, log entries and spans.
 //
 // `verdictTelemetry` gives the decisions of the removal guard and the answers of a canary as metrics, log entries and spans.
+//
+// `threadTelemetry` gives the jobs of a worker thread of `@mark1russell7/service/thread` as metrics and spans.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
@@ -77,6 +79,8 @@ export type { FallbackTelemetry, FallbackTelemetryOptions } from "./fallback-tel
 export { FALLBACK_BOUNDS, fallbackTelemetry } from "./fallback-telemetry.ts";
 export type { GraphTelemetry, GraphTelemetryOptions } from "./graph-live-telemetry.ts";
 export { graphTelemetry } from "./graph-live-telemetry.ts";
+export type { ThreadTelemetryOptions } from "./thread-telemetry.ts";
+export { THREAD_BOUNDS, threadTelemetry } from "./thread-telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
 export { verdictTelemetry } from "./verdict-telemetry.ts";
 

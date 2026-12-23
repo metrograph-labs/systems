@@ -63,6 +63,8 @@
     "./graph-live": "./src/graph-live.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
+    "./thread": "./src/thread.ts",
+    "./liveness": "./src/liveness.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -299,6 +301,14 @@
       "./canary": {
         "types": "./build/canary.d.ts",
         "default": "./build/canary.js"
+      },
+      "./thread": {
+        "types": "./build/thread.d.ts",
+        "default": "./build/thread.js"
+      },
+      "./liveness": {
+        "types": "./build/liveness.d.ts",
+        "default": "./build/liveness.js"
       },
       "./package.json": "./package.json"
     }
