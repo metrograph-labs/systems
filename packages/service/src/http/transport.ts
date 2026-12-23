@@ -4,6 +4,7 @@ import type { CallContext, ServerSpan } from "../call-context.ts";
 import type { IncomingMessage, Server, ServerEventMap, ServerResponse } from "node:http";
 import type { Http2Server, Http2ServerResponse, Http2Session } from "node:http2";
 import type { ListenOptions, Socket } from "node:net";
+import type { Admission, Admitted, Resources } from "../admission.ts";
 import type { Cancel, Clock } from "../clock.ts";
 import { realClock } from "../clock.ts";
 import type { LateHold } from "../drains.ts";
@@ -124,6 +125,25 @@ export interface MountOptions {
  */
 export type EdgeServer = Server | Http2Server;
 
+/**
+ * An HTTP admission gives each request a lease of its cost before a handler gets the request (SYS-185).
+ *
+ * A request that gets no lease gets a 503 with `Retry-After`. Its body is the record of a refusal in JSON: `cause` is the
+ * reason of the admission, and `resource` is the resource with no room. A cost that is more than the full size cannot
+ * fit: its answer is a 500 with no `Retry-After`, and `retryable` is false. The transport does not close the admission: other
+ * work of the service can take leases from it.
+ */
+export interface HttpAdmission {
+  /** This admission gives the leases. `openAdmission` of the entry `/admission` makes it, and `tracedAdmission` adds a span. */
+  readonly admission: Pick<Admission, "take">;
+  /**
+   * This function gives the cost of a request, in whole amounts. The value undefined asks for no lease. Give undefined for a
+   * probe. A readiness check that waits behind other work makes a full service look dead. A cost that is not
+   * whole and a function that throws give a 500, and the error goes to `onError`.
+   */
+  readonly cost: (req: IncomingMessage) => Resources | undefined;
+}
+
 /** These options make an HTTP transport. */
 export interface HttpTransportOptions<S extends EdgeServer = Server> {
   /**
@@ -154,6 +174,18 @@ export interface HttpTransportOptions<S extends EdgeServer = Server> {
    * default trusts no request: each request joins the trace of its caller, and its baggage is dropped.
    */
   readonly trustBaggage?: ((req: IncomingMessage) => boolean) | undefined;
+  /**
+   * With this admission, each request takes a lease before a handler gets it. The lease goes back when the response closed
+   * and the handler ended. Thus a handler that operates after its client left keeps its cost.
+   *
+   * A request that waits leaves the queue when its client closes the connection. It also leaves at its deadline, and at the
+   * cooperative abort of the drain. An upgraded connection takes no lease: its time has no bound, and its handler owns the socket.
+   *
+   * The admission holds a request at its arrival. Thus it holds back the work of handlers that give the event loop back,
+   * for example at each `await` of a read. A handler that does all its work in one turn of the loop is not
+   * held back. It ends before the transport reads the next request, and the requests wait in the kernel.
+   */
+  readonly admission?: HttpAdmission | undefined;
   /**
    * True tells that a holder gives the connections through `heldListen` of the entry `/handover`. At the stop
    * of the intake, a successor takes the new connections.
@@ -504,20 +536,56 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       return writeHead.apply(res, retryRule(res, args, retryAfterHeader));
     }) as ServerResponse["writeHead"];
   };
-  const answer = (res: ServerResponse, status: number, headers: Readonly<Record<string, string>> = {}): void => {
+  const answer = (res: ServerResponse, status: number, headers: Readonly<Record<string, string>> = {}, body: string = STATUS_TEXT[status] ?? ""): void => {
     if (res.headersSent) {
       res.destroy();
       return;
     }
-    const body = STATUS_TEXT[status] ?? "";
     res.writeHead(status, { "content-type": "text/plain; charset=utf-8", "content-length": String(Buffer.byteLength(body)), ...headers });
     res.end(body);
   };
   const refuse = (res: ServerResponse): void => answer(res, 503, { "retry-after": retryAfterHeader, connection: "close" });
 
+  /**
+   * This function takes the lease of a request. It gives true for a request that a handler can get, and it answers each
+   * other request. The lease goes back at the close of the response, or at the end of the handler when that is later.
+   */
+  const admitted = async (given: HttpAdmission, req: IncomingMessage, res: ServerResponse, context: MountContext): Promise<{ readonly release: () => void } | null> => {
+    const cost = given.cost(req);
+    if (cost === undefined) return { release: () => {} };
+    const lease = await given.admission.take(cost, { signal: context.signal });
+    if (lease.ok) return { release: releaseAtClose(lease, res) };
+    const { reason, resource } = lease;
+    // the client left during the wait: nobody reads an answer
+    if (destroyed(res)) return null;
+    // the record of a refusal, as `endRecord` of a tracked request gives it, with the resource that has no room
+    const retryable = reason !== "too-large";
+    const body = JSON.stringify({ end: "refused", delivered: 0, retryable, cause: reason, resource });
+    answer(res, retryable ? 503 : 500, { "content-type": "application/json; charset=utf-8" }, body);
+    return null;
+  };
+  /** This function gives the end of the handler. The lease goes back after that end and after the close of the response. */
+  const releaseAtClose = (lease: Admitted, res: ServerResponse): (() => void) => {
+    const open = (): boolean => responses.has(res);
+    let ended = false;
+    if (open()) res.once("close", () => { if (ended) lease.release(); });
+    return () => {
+      ended = true;
+      if (!open()) lease.release();
+    };
+  };
+
   const route = async (req: IncomingMessage, res: ServerResponse, context: MountContext): Promise<void> => {
-    const mounts = live(requestMounts);
+    let mounts = live(requestMounts);
+    let release: (() => void) | undefined;
     try {
+      if (options.admission !== undefined && mounts.length > 0) {
+        const lease = await admitted(options.admission, req, res, context);
+        if (lease === null) return;
+        release = lease.release;
+        // the intake can stop during the wait: the request then has only the mounts that are left
+        mounts = live(requestMounts);
+      }
       for (const mount of mounts) {
         const given = mount.handler(req, res, context);
         const taken = typeof given === "boolean" ? given : await given;
@@ -528,6 +596,8 @@ export const httpTransport = <S extends EdgeServer = Server>(edge: S, knobs: Htt
       report(error, req);
       if (!res.writableEnded) answer(res, 500);
       return;
+    } finally {
+      release?.();
     }
     if (intakeOpen || handover) answer(res, 404);
     else refuse(res);

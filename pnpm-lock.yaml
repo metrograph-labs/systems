@@ -636,6 +636,9 @@ importers:
       '@mark1russell7/otel-ts':
         specifier: ^0.16.9
         version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
+      '@mark1russell7/rigor-bench':
+        specifier: ^0.2.10
+        version: 0.2.39(esbuild@0.28.2)
       '@mark1russell7/rigor-chaos':
         specifier: ^0.5.0
         version: 0.5.0

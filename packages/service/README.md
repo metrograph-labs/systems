@@ -811,6 +811,27 @@ if (!answer.ok) reply(503, { reason: answer.reason, resource: answer.resource })
 - **The drain.** `close` refuses each request that waits and each new request.
 - **Your function gives the cost back.** `runAdmitted` does this for you. With `take`, call `release` in a `finally` block.
 
+The HTTP edge can do these steps for each request. Give the admission to `httpTransport`:
+
+```ts
+import { httpTransport } from "@mark1russell7/service/http";
+
+const edge = httpTransport(server, knobs, {
+  listen: { port: 8080 },
+  admission: {
+    admission,
+    cost: (req) => (req.url === "/readyz" ? undefined : wholeCost(costOf(req))),
+  },
+});
+```
+
+- **The refusal is an answer.** A request with no lease gets a 503 with `Retry-After`. Its body is JSON with the reason in `cause` and the resource in `resource`.
+- **A cost that cannot fit.** A cost above the full size gets a 500 with no `Retry-After`, because a retry does not help.
+- **A probe takes no lease.** The cost `undefined` gives the request to its handler at once. Without this, a full service looks dead.
+- **The lease goes back at the end.** The end is the close of the response or the end of the handler, and the later one counts.
+- **A client that leaves** gives its place in the queue back. An upgraded connection takes no lease.
+- **The handler must give the event loop back.** A handler that does all its work in one turn of the loop blocks the next request before its admission. The kernel then holds the queue, and the bound of the admission does not apply.
+
 ## The guard against a false removal
 
 `@mark1russell7/service/removal` removes a service only when two views agree: the report from its inside, and the checks of its callers from the outside. One check from one place can be wrong. For example, a readiness check that reads a shared dependency fails on each replica at the same time. The root of the package does not give its functions.
