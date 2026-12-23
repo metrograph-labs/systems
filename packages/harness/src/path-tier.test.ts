@@ -275,8 +275,9 @@ describe("the program of the flows", () => {
   });
 
   it("gives a reading of each flow and of each new connection, each from its own port", async () => {
-    const port = 20_000 + Math.floor(Math.random() * 10_000);
-    const first = 40_000 + Math.floor(Math.random() * 10_000);
+    // The ports are below 32768. Linux gives the ports from there up to other programs, and a taken port fails a connection.
+    const port = 20_000 + Math.floor(Math.random() * 5_000);
+    const first = 25_000 + Math.floor(Math.random() * 7_000);
     const target = spawn(process.execPath, [sink, String(port)], { stdio: ["ignore", "pipe", "inherit"] });
     try {
       await new Promise<void>((resolve) => target.stdout.once("data", () => resolve()));
@@ -285,8 +286,10 @@ describe("the program of the flows", () => {
       );
       const reading = JSON.parse(text) as FlowsReading;
       const paths = [0, 1, 2].map((index): FlowPath => ({ port: first + index, request: "spine1", reply: "spine1" }));
+      expect(reading.flows.map((flow) => flow.error)).toEqual([null, null, null]);
       const seen = pathFlowsOf(paths, reading);
       expect(seen.every((flow) => flow.error === null && flow.echoes >= 5 && flow.longestMs < 700)).toBe(true);
+      expect(reading.redials.map((redial) => redial.error)).toEqual([null, null, null]);
       const redials = pathRedialsOf(paths.map((path) => ({ ...path, port: path.port + 10 })), reading);
       expect(redials.every((redial) => redial.connectedMs !== null && redial.start >= 190)).toBe(true);
     } finally {

@@ -5529,7 +5529,8 @@ The rig records of this repository (`docs/rigs.json`) feed the rig map of rigor.
 
 - `RIG_TERMS` of the entry `layers` gives each fault of the labs its pairs of the rig map. A pair is a fault and its layer. The terms of `netem` and of `toxic` come from the settings of the cell.
 - A test of the cells holds the rigs of E1, E2 and E3 equal to the pairs of their cells. A test of the disk tier holds `systems.disk` equal to `DISK_TIER_KINDS`.
-- Some faults have no word in the rig map at this time. Examples are a stop with its grace, a failover, a drain and an ICMP unreachable. Their terms are empty until the map has the words.
+- The rig map has a word for each planned operation: `stop`, `drain`, `failover` and `step-down`. It also has `unreachable`, `deny`, `call-gap`, `error-reply` and `proxy-event`. Each fault of the labs that injects something has its terms.
+- The gates of E1 and E2 do not start the cells of these words. Thus the rigs `systems.harness-operations` and `systems.kind-operations` hold them with no gate.
 
 ### SYS-154 · A gate on the fabric tier
 
