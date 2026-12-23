@@ -56,11 +56,23 @@ export function RuleTable(props: { readonly host: KernelHost; readonly path: Net
   );
 }
 
-export default function AtlasKernel(props: { readonly start?: Partial<KernelSettings> }): ReactElement {
-  const [settings, setSettings] = useState<KernelSettings>({ ...KERNEL_DEFAULTS, ...props.start });
-  const [preset, setPreset] = useState<string | null>(props.start === undefined ? "accept" : null);
-  const host = hostById(settings.host);
-  const { scene, story, path } = useMemo(() => kernelOf(settings), [settings]);
+/** A rule of the host makes a random choice, as the rules of a Service do. */
+const choosesPod = (host: KernelHost): boolean => host.rules.chains.some((chain) => chain.rules.some((rule) => rule.statements.some((each) => each.kind === "map" && each.buckets !== undefined)));
+
+/** The ports of the samples, and the ports that the rules of the host name. */
+const portsOf = (host: KernelHost, now: number): number[] => {
+  const named = host.rules.chains.flatMap((chain) => chain.rules).flatMap((rule) => rule.statements).flatMap((each) => (each.kind === "match" && each.fields.length === 1 && each.fields[0] === "destination-port" ? (typeof each.pattern === "object" && "any" in each.pattern ? each.pattern.any : [each.pattern]) : []));
+  return [...new Set([22, 53, 80, 443, 5432, 8443, now, ...named.filter((port) => typeof port === "number").slice(0, 8)])];
+};
+
+/** The stage of one packet. Without `host`, a reader selects a sample host. With it, the packet meets the rules of that host. */
+export default function AtlasKernel(props: { readonly start?: Partial<KernelSettings>; readonly host?: KernelHost }): ReactElement {
+  const own = props.host;
+  const find = (id: string): KernelHost => (own?.id === id ? own : hostById(id));
+  const [settings, setSettings] = useState<KernelSettings>({ ...KERNEL_DEFAULTS, ...(own === undefined ? {} : { host: own.id, destination: own.peers[0]!.address, source: own.peers[1]!.address }), ...props.start });
+  const [preset, setPreset] = useState<string | null>(props.start === undefined && own === undefined ? "accept" : null);
+  const host = find(settings.host);
+  const { scene, story, path } = useMemo(() => kernelOf(settings, host), [settings, host]);
   const change = (next: Partial<KernelSettings>): void => {
     setSettings({ ...settings, ...next });
     setPreset(null);
@@ -71,7 +83,7 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
   };
   /** This function changes the host. The addresses of the other host have no meaning there, thus the first peers replace them. */
   const move = (id: string): void => {
-    const next = hostById(id);
+    const next = find(id);
     change({ host: id, destination: next.peers[0]!.address, source: settings.from === "program" ? next.addresses[0]! : next.peers[1]!.address });
   };
   return (
@@ -81,19 +93,23 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
         scene={scene}
         story={story}
         first="ruleset"
-        presets={
-          <Presets
-            presets={KERNEL_PRESETS}
-            now={preset}
-            choose={(id) => {
-              setSettings({ ...KERNEL_DEFAULTS, ...KERNEL_PRESETS.find((each) => each.id === id)!.settings });
-              setPreset(id);
-            }}
-          />
-        }
+        {...(own !== undefined
+          ? {}
+          : {
+              presets: (
+                <Presets
+                  presets={KERNEL_PRESETS}
+                  now={preset}
+                  choose={(id) => {
+                    setSettings({ ...KERNEL_DEFAULTS, ...KERNEL_PRESETS.find((each) => each.id === id)!.settings });
+                    setPreset(id);
+                  }}
+                />
+              ),
+            })}
         controls={
           <div className="sy-knobs">
-            <Choice label="The host" name="The host" options={HOSTS.map(({ id, label }) => ({ id, label }))} value={settings.host} onChange={move} />
+            {own === undefined ? <Choice label="The host" name="The host" options={HOSTS.map(({ id, label }) => ({ id, label }))} value={settings.host} onChange={move} /> : null}
             <Choice
               label="The packet comes from"
               name="The packet comes from"
@@ -102,12 +118,12 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
                 { id: "program", label: "A program" },
               ]}
               value={settings.from}
-              onChange={(from) => change({ from: from as KernelSettings["from"], source: from === "program" ? host.addresses[0]! : host.peers[1]!.address })}
+              onChange={(from) => change({ from: from as KernelSettings["from"], source: from === "program" ? (host.addresses[0] ?? settings.source) : host.peers[1]!.address })}
             />
             <SelectKnob label="Source" options={peers(settings.source)} value={settings.source} onChange={(source) => change({ source })} />
             <SelectKnob label="Destination" options={peers(settings.destination)} value={settings.destination} onChange={(destination) => change({ destination })} />
             <Choice label="Protocol" name="Protocol" options={(["tcp", "udp", "icmp"] as const).map((id) => ({ id, label: id.toUpperCase() }))} value={settings.protocol} onChange={(protocol) => change({ protocol: protocol as KernelSettings["protocol"] })} />
-            {settings.protocol === "icmp" ? null : <Choice label="Destination port" name="Destination port" options={[...new Set([22, 53, 80, 443, 5432, 8443, settings.port])].map((id) => ({ id, label: String(id) }))} value={settings.port} onChange={(port) => change({ port })} />}
+            {settings.protocol === "icmp" ? null : <Choice label="Destination port" name="Destination port" options={portsOf(host, settings.port).map((id) => ({ id, label: String(id) }))} value={settings.port} onChange={(port) => change({ port })} />}
             <Choice
               label="The connection"
               name="The connection"
@@ -118,7 +134,7 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
               value={settings.state}
               onChange={(state) => change({ state: state as KernelSettings["state"] })}
             />
-            {settings.host === "node" ? (
+            {choosesPod(host) ? (
               <Choice
                 label="The random choice of a pod"
                 name="The random choice of a pod"

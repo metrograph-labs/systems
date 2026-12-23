@@ -103,6 +103,13 @@ describe("the places of the marks", () => {
     expect(boxes.get("b")!.x).toBeGreaterThanOrEqual(300);
   });
 
+  it("start a new line for each row of a level", () => {
+    const scene: Scene = { id: "rows", title: "", kind: "sample", nodes: [{ id: "low", part: "nic", row: 1 }, { id: "top", part: "nic" }, { id: "next", part: "nic", row: 1 }], links: [] };
+    const { boxes } = layoutOf(scene, CATALOG, 900);
+    expect(boxes.get("low")!.y).toBeGreaterThanOrEqual(boxes.get("top")!.y + boxes.get("top")!.h);
+    expect(boxes.get("next")!.y).toBe(boxes.get("low")!.y);
+  });
+
   it("are on the plates of the stacked view, and no plate meets the next one", () => {
     fc.assert(
       fc.property(scenes, fc.integer({ min: 260, max: 1200 }), (scene, width) => {

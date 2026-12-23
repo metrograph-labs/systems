@@ -2581,7 +2581,7 @@ Each week, one round makes the site and the tracker easier to read, with a visua
 
 ### VIZ · Interactive visuals and docs: from processes and the kernel to the NIC
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** site
 - **Depends on:** SYS-119, SYS-120, SYS-121, SYS-122, SYS-123, SYS-124, SYS-156, SYS-157, SYS-158, SYS-159, SYS-160, SYS-161, SYS-162
 - **Waiting on:**
@@ -2645,6 +2645,11 @@ Each step is an item, in this order:
 5. SYS-160: the virtual and offloaded paths.
 6. SYS-161: the cells, the faults and the ideas as visuals.
 7. SYS-162: real configurations.
+
+The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
+
+- The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The egress cells of SYS-124 have no CI record.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2847,7 +2852,7 @@ The work that is left:
 - **Depends on:** SYS-119, SYS-122
 - **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts.
 
@@ -2876,7 +2881,7 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - **Depends on:** SYS-156
 - **Started:** 2026-12-22
 - **Shipped:** 2026-12-22
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The bottom level of the atlas shows how a frame goes on a wire, and how each kind of NIC holds it.
 
@@ -2901,7 +2906,7 @@ The bottom level of the atlas shows how a frame goes on a wire, and how each kin
 - **Depends on:** SYS-156, SYS-157
 - **Started:** 2026-12-22
 - **Shipped:** 2026-12-22
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows how the data of a program goes from the memory to the NIC, and back.
 
@@ -2927,7 +2932,7 @@ This level shows how the data of a program goes from the memory to the NIC, and 
 - **Depends on:** SYS-156, SYS-158, SYS-120, SYS-121, SYS-124
 - **Started:** 2026-12-22
 - **Shipped:** 2026-12-22
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows the path of a packet through the kernel, with each decision of each subsystem.
 
@@ -2953,7 +2958,7 @@ This level shows the path of a packet through the kernel, with each decision of 
 - **Depends on:** SYS-156, SYS-158, SYS-159
 - **Started:** 2026-12-23
 - **Shipped:** 2026-12-23
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 This level shows the paths of a guest and of a container, and the work that a NIC does in place of the host.
 
@@ -2979,7 +2984,7 @@ This level shows the paths of a guest and of a container, and the work that a NI
 - **Depends on:** SYS-156
 - **Started:** 2026-12-23
 - **Shipped:** 2026-12-23
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 Each test and each idea of this repository gets a place in the atlas.
 
@@ -2998,12 +3003,12 @@ Each test and each idea of this repository gets a place in the atlas.
 
 ### SYS-162 · Real configurations in the atlas
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-159
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The atlas shows a real host or a real cluster from its records, with the same visuals as the samples.
 
@@ -3012,6 +3017,15 @@ The atlas shows a real host or a real cluster from its records, with the same vi
 - **The demo.** A recorded sample of a host and of a kind cluster gives the demo. The page operates in the browser with no server.
 - **Privacy.** The records hold no secret. The user gives the records of a host as input data, and the repository holds only samples.
 - **The test.** The composition of the sample host shows each NIC, each queue and each chain of the sample.
+
+**What is here.** The page `atlas/real` of the docs site draws a host or a cluster from the output of its commands. It starts with an invented sample, and a reader can paste other records.
+
+- **The readers.** `src/atlas/read/` has a pure reader for `ip -d -j address`, `ip -j route`, `nft -j`, `lspci -vmmk`, `ethtool --json`, `/sys/class/net` and `kubectl get -o json`.
+- **The drawings.** The views are the devices, the chains of the rules, each card with its queues, and each namespace of a cluster.
+- **The packet.** The stage of the kernel takes the host too, thus a packet meets the rules of that host.
+- **The test.** The test shows each NIC, each queue and each chain of the sample. An output with a fault gives a problem, and the other outputs stay.
+
+**What is not here.** No probe runs the commands: a reader pastes the output. The readers move to `@mark1russell7/netdiag` and `@procedures/kube` when these packages have the records. The records have no timestamps of a card, no policy routing and no second next hop of a route.
 
 ## The items of S3
 
@@ -5898,7 +5912,7 @@ The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no me
 - **Depends on:** SYS-179
 - **Started:** 2026-12-22
 - **Shipped:**
-- **Links:**
+- **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
 

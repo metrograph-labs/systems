@@ -7,6 +7,7 @@ import { FAILOVER_DEFAULTS, failoverTimes } from "../atlas/failover.ts";
 import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
+import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
 import { withFault } from "../atlas/scene.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
@@ -15,6 +16,7 @@ import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
+import AtlasReal, { RealCluster, RealHost } from "./AtlasReal.tsx";
 import AtlasStage, { HopTable, PartCard, SceneDrawing } from "./AtlasStage.tsx";
 import { AtlasDataplane, AtlasFailover, AtlasFlows, AtlasGuest, FlowChart, GuestTable, SpanChart } from "./AtlasVirtual.tsx";
 import AtlasWire from "./AtlasWire.tsx";
@@ -206,5 +208,35 @@ describe("the stage of the cells", () => {
     const html = renderToStaticMarkup(<AtlasIdeas />);
     expect(html).toContain("Sketch, with no law");
     expect(html).toContain("What the idea needs");
+  });
+});
+
+describe("the page of a real host", () => {
+  it("draws the sample first, with its cards and the way of a packet", () => {
+    const html = renderToStaticMarkup(<AtlasReal />);
+    expect(html).toContain("A packet to the outside goes through br0");
+    expect(html).toContain("The cards of this host");
+    expect(html).toContain("Which rules does one packet meet in the kernel?");
+    // the sample hosts of the other page are not here
+    expect(html).not.toContain("A Kubernetes node");
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("asks for each output, and says where the text goes", () => {
+    const html = renderToStaticMarkup(<AtlasReal records="own" />);
+    expect(count(html, "<textarea")).toBe(6);
+    expect(html).toContain("sends it to no server");
+    expect(html).toContain("There is no device and no rule to draw.");
+  });
+
+  it("draws one card, the chains, or the devices when the card is gone", () => {
+    expect(renderToStaticMarkup(<RealHost texts={SAMPLE_HOST} start="card enp65s0f0" />)).toContain("enp65s0f0 has 16 receive queues and 16 transmit queues.");
+    expect(renderToStaticMarkup(<RealHost texts={SAMPLE_HOST} start="chains" />)).toContain("base chains on the hooks");
+    expect(renderToStaticMarkup(<RealHost texts={SAMPLE_HOST} start="card eth7" />)).toContain("A packet to the outside goes through br0");
+  });
+
+  it("draws a namespace of a cluster, and shows a wrong output as a problem", () => {
+    expect(renderToStaticMarkup(<RealCluster text={SAMPLE_CLUSTER} start="kube-system" />)).toContain("The namespace kube-system has");
+    expect(renderToStaticMarkup(<RealCluster text="NAME" />)).toContain('role="status"');
   });
 });

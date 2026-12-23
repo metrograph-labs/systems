@@ -151,8 +151,11 @@ export const NIC_PARTS: readonly Part[] = [
   },
 ];
 
-/** The support of a feature. `below` is the support of the device below, and `software` is work of the kernel. */
-export type Support = "yes" | "no" | "software" | "below";
+/**
+ * The support of a feature. `below` is the support of the device below, and `software` is work of the kernel. A NIC of a
+ * real host can have a feature that is `off`, or `unknown` when its records do not tell it.
+ */
+export type Support = "yes" | "no" | "software" | "below" | "off" | "unknown";
 
 /**
  * The record of the features of one NIC. A kind of NIC of the catalog has one, and a NIC of a real host has one too

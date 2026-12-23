@@ -21,6 +21,8 @@ export interface SceneNode {
   readonly facts?: readonly PartFact[];
   /** the end of a scene with two hosts: `a` is on the left, and `b` is on the right */
   readonly side?: "a" | "b";
+  /** the line of the mark in its level, from 0 at the top. Without it, the mark is on the first line that has room */
+  readonly row?: number;
 }
 
 /** A link joins two nodes. A fault can cut it. */
@@ -132,7 +134,8 @@ const LINE_GAP = 20;
 /**
  * This function gives the places of the marks of a scene. Each level is a row, in the sequence of `LEVELS`, and a level
  * with no node gets no row. The marks of a level go to a second line when the width is too small for one line. With two
- * hosts, the marks of each host stay in their half, and a mark with no side is between them.
+ * hosts, the marks of each host stay in their half, and a mark with no side is below them. A node with a `row` starts a
+ * new line for its row.
  */
 export const layoutOf = (scene: Scene, catalog: Catalog, width: number): Layout => {
   const mark = Math.min(width < 560 ? 104 : 124, width);
@@ -155,11 +158,15 @@ export const layoutOf = (scene: Scene, catalog: Catalog, width: number): Layout 
   for (const level of levels) {
     const nodes = scene.nodes.filter((node) => partOf(catalog, node).level === level);
     const top = y + BAND_HEAD;
-    let count: number;
-    if (twoSides) {
-      const halves = Math.max(lines(nodes.filter((node) => node.side === "a"), 0, width / 2, top), lines(nodes.filter((node) => node.side === "b"), width / 2, width, top));
-      count = halves + lines(nodes.filter((node) => node.side === undefined), 0, width, top + halves * (MARK_HEIGHT + LINE_GAP));
-    } else count = lines(nodes, 0, width, top);
+    let count = 0;
+    for (const row of [...new Set(nodes.map((node) => node.row ?? 0))].sort((a, b) => a - b)) {
+      const inRow = nodes.filter((node) => (node.row ?? 0) === row);
+      const start = top + count * (MARK_HEIGHT + LINE_GAP);
+      if (twoSides) {
+        const halves = Math.max(lines(inRow.filter((node) => node.side === "a"), 0, width / 2, start), lines(inRow.filter((node) => node.side === "b"), width / 2, width, start));
+        count += halves + lines(inRow.filter((node) => node.side === undefined), 0, width, start + halves * (MARK_HEIGHT + LINE_GAP));
+      } else count += lines(inRow, 0, width, start);
+    }
     const h = BAND_HEAD + count * (MARK_HEIGHT + LINE_GAP);
     bands.push({ level, title: LEVELS[levelRank(level)]!.title, y, h });
     y += h;

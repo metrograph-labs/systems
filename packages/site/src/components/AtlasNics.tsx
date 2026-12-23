@@ -2,20 +2,31 @@
 import type { ReactElement } from "react";
 import { CATALOG } from "../atlas/catalog.ts";
 import { KINDS_SCENE, KINDS_STORY } from "../atlas/kinds.ts";
-import { NIC_FEATURES, type Support } from "../atlas/records/nics.ts";
+import type { Source } from "../atlas/part.ts";
+import { NIC_FEATURES, type NicFeatures, type Support } from "../atlas/records/nics.ts";
 import AtlasStage from "./AtlasStage.tsx";
 
-const WORDS: Readonly<Record<Support, string>> = { yes: "Yes", no: "No", software: "In software", below: "Device below" };
+const WORDS: Readonly<Record<Support, string>> = { yes: "Yes", no: "No", software: "In software", below: "Device below", off: "Off", unknown: "Not known" };
 
-/** The table of the features of each kind of NIC. */
-export function NicTable(): ReactElement {
+/** A row of the table: the name of a NIC, its features, and the source of the row. */
+export interface NicRow {
+  readonly id: string;
+  readonly name: string;
+  readonly features: NicFeatures;
+  readonly source: Source;
+}
+
+const KIND_ROWS: readonly NicRow[] = Object.entries(NIC_FEATURES).map(([id, features]) => ({ id, name: CATALOG.get(id)!.short, features, source: features.source }));
+
+/** The table of the features of each kind of NIC, or of the cards of one host. */
+export function NicTable(props: { readonly rows?: readonly NicRow[]; readonly caption?: string }): ReactElement {
   return (
     <div className="sy-scroll not-content">
       <table className="sy-table">
-        <caption>The features of each kind of NIC</caption>
+        <caption>{props.caption ?? "The features of each kind of NIC"}</caption>
         <thead>
           <tr>
-            <th scope="col">Kind</th>
+            <th scope="col">{props.rows === undefined ? "Kind" : "Card"}</th>
             <th scope="col">Queues</th>
             <th scope="col">RSS</th>
             <th scope="col">Checksum</th>
@@ -25,16 +36,16 @@ export function NicTable(): ReactElement {
           </tr>
         </thead>
         <tbody>
-          {Object.entries(NIC_FEATURES).map(([id, features]) => (
+          {(props.rows ?? KIND_ROWS).map(({ id, name, features, source }) => (
             <tr key={id}>
-              <th scope="row">{CATALOG.get(id)!.short}</th>
+              <th scope="row">{name}</th>
               <td>{features.queues}</td>
               {[features.rss, features.checksum, features.segments, features.timestamps].map((support, index) => (
                 <td key={index} className="at-support" data-support={support}>
                   {WORDS[support]}
                 </td>
               ))}
-              <td>{features.source.href === undefined ? features.source.text : <a href={features.source.href}>{features.source.text}</a>}</td>
+              <td>{source.href === undefined ? source.text : <a href={source.href}>{source.text}</a>}</td>
             </tr>
           ))}
         </tbody>

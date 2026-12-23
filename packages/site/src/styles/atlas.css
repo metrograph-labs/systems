@@ -265,6 +265,8 @@
 }
 
 .at-support[data-support="no"],
+.at-support[data-support="off"],
+.at-support[data-support="unknown"],
 .at-support[data-support="below"] {
   color: var(--color-ink-muted);
 }
@@ -348,4 +350,40 @@
 .at-flow[data-now="true"] {
   r: 6px;
   stroke-width: 3;
+}
+
+/* the fields for the output of a command */
+.at-pastes {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.at-paste {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.at-paste code {
+  overflow-wrap: anywhere;
+}
+
+.at-paste textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.at-problems {
+  margin-block: var(--space-3);
+  padding: 0.6rem 0.8rem 0.6rem 1.8rem;
+  border-radius: var(--radius);
+  background: var(--status-warning-wash);
+  color: var(--status-warning-ink);
 }

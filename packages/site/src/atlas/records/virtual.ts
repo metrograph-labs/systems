@@ -252,7 +252,8 @@ export const VIRTUAL_PARTS: readonly Part[] = [
     ports: ["the kubelets", "the agent of each node"],
     states: [
       { id: "up", label: "has a ready pod", tone: "good" },
-      { id: "changed", label: "lost a pod", tone: "warning" },
+      { id: "changed", label: "has a pod that is not ready", tone: "warning" },
+      { id: "empty", label: "has no ready pod", tone: "critical" },
     ],
     facts: [{ label: "Endpoints in one slice", value: "100 or fewer at the default", source: kubernetes("concepts/services-networking/endpoint-slices") }],
     terms: ["EndpointSlice"],

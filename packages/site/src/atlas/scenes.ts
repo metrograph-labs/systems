@@ -9,6 +9,8 @@ import { IDEAS } from "./ideas.ts";
 import { KERNEL_DEFAULTS, kernelOf } from "./kernel.ts";
 import { KINDS_SCENE } from "./kinds.ts";
 import { FAULT_SCENES } from "./lab.ts";
+import { cardView, cardsOf, chainsView, devicesView, readHost } from "./real.ts";
+import { SAMPLE_HOST } from "./samples/host.ts";
 import { WIRE_SCENES } from "./wire.ts";
 import type { Scene } from "./scene.ts";
 import { inSequence, type Story } from "./story.ts";
@@ -46,6 +48,9 @@ export const REQUEST_STORY: Story = {
   ]),
 };
 
+const sampleHost = readHost(SAMPLE_HOST);
+const REAL_SCENES: readonly Scene[] = [devicesView(sampleHost).scene, chainsView(sampleHost)!.scene, cardView(cardsOf(sampleHost)[1]!).scene];
+
 /** Each scene of the atlas. The gauge reads this list. */
 export const SCENES: readonly Scene[] = [
   REQUEST_SCENE,
@@ -61,4 +66,5 @@ export const SCENES: readonly Scene[] = [
   ...DATAPLANES.map((dataplane) => dataplaneOf({ dataplane, event: "packet" }).scene),
   ...FAULT_SCENES,
   ...IDEAS.map(({ scene }) => scene),
+  ...REAL_SCENES,
 ];
