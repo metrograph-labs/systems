@@ -2657,6 +2657,7 @@ Each step is an item, in this order:
 The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
 
 - The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The site draws the marks of its two charts of counted runs (`RowsChart` and `StallBand`), at the places of the dot plot of `@mark1russell7/visuals` (2026-12-23). They move when that chart has a server render, a link for each dot, and a sign for a run out of its band.
 - The egress cells of SYS-124 have no CI record.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline

@@ -1126,13 +1126,12 @@ code.sy-tag {
   stroke-dasharray: 3 2;
 }
 
-.sy-strip .sy-stall-mode,
 .sy-strip .sy-rows-name {
   fill: var(--color-ink-secondary);
   font-weight: 600;
 }
 
-.sy-strip .sy-stall-note {
+.sy-strip .sy-rows-alarm {
   fill: var(--status-critical-ink);
   font-weight: 600;
 }
@@ -1164,8 +1163,7 @@ code.sy-tag {
   white-space: nowrap;
 }
 
-.sy-stall .sy-caption {
-  margin-top: var(--space-2);
+.sy-stall-hidden {
   text-transform: none;
   letter-spacing: normal;
   font-weight: 400;
