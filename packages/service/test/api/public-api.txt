@@ -1380,9 +1380,15 @@ nodeId: build/graph.d.ts#nodeId
 ## ./graph-runner (build/graph-runner.d.ts): names
 
 type Admission: build/graph-runner/types.d.ts#Admission
+type BuiltGraph: build/graph-runner/build.d.ts#BuiltGraph
+type BuiltGraphSettings: build/graph-runner/build.d.ts#BuiltGraphSettings
 type CheckGraphOptions: build/graph-runner/check.d.ts#CheckGraphOptions
+type DependenciesFor: build/graph-runner/build.d.ts#DependenciesFor
+type DepsGiven: build/graph-runner/build.d.ts#DepsGiven
 type DepsOf: build/graph-runner/types.d.ts#DepsOf
 EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
+type FreeDependency: build/graph-runner/build.d.ts#FreeDependency
+type GraphBuilder: build/graph-runner/build.d.ts#GraphBuilder
 type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
 GraphError: build/graph-runner/runner.d.ts#GraphError
 type GraphRecord: build/graph-runner/records.d.ts#GraphRecord
@@ -1393,6 +1399,7 @@ type HandlerContext: build/graph-runner/types.d.ts#HandlerContext
 NODE_RESTART: build/graph-runner/plan.d.ts#NODE_RESTART
 NODE_ROLES: build/graph-runner/types.d.ts#NODE_ROLES
 NODE_STEPS: build/graph-runner/types.d.ts#NODE_STEPS
+type NeededSlots: build/graph-runner/build.d.ts#NeededSlots
 type NodeCaps: build/graph-runner/types.d.ts#NodeCaps
 type NodeCheck: build/graph-runner/types.d.ts#NodeCheck
 type NodeCheckReport: build/graph-runner/types.d.ts#NodeCheckReport
@@ -1401,6 +1408,7 @@ NodeError: build/graph-runner/runner.d.ts#NodeError
 type NodeFacts: build/graph-runner/records.d.ts#NodeFacts
 type NodeHandler: build/graph-runner/types.d.ts#NodeHandler
 type NodeHealth: build/graph-runner/types.d.ts#NodeHealth
+type NodeParts: build/graph-runner/build.d.ts#NodeParts
 type NodePhase: build/graph-runner/types.d.ts#NodePhase
 type NodePlace: build/graph-runner/check.d.ts#NodePlace
 type NodeProblem: build/graph-runner/check.d.ts#NodeProblem
@@ -1414,6 +1422,8 @@ type NodeRun: build/graph-runner/check.d.ts#NodeRun
 type NodeStep: build/graph-runner/types.d.ts#NodeStep
 type NodeType: build/graph-runner/types.d.ts#NodeType
 type NodeTypeSpec: build/graph-runner/types.d.ts#NodeTypeSpec
+type NodeValues: build/graph-runner/build.d.ts#NodeValues
+type NodesFor: build/graph-runner/build.d.ts#NodesFor
 type OwnReason: build/graph-runner/readiness.d.ts#OwnReason
 PLAN_FORMAT: build/graph-runner/plan.d.ts#PLAN_FORMAT
 type PlanResult: build/graph-runner/plan.d.ts#PlanResult
@@ -1430,6 +1440,7 @@ type SecretReference: build/graph-runner/types.d.ts#SecretReference
 type ServicePlan: build/graph-runner/plan.d.ts#ServicePlan
 type Slot: build/graph-runner/types.d.ts#Slot
 type SlotMap: build/graph-runner/types.d.ts#SlotMap
+type SlotNames: build/graph-runner/build.d.ts#SlotNames
 type SlotSpec: build/graph-runner/types.d.ts#SlotSpec
 type SlotValue: build/graph-runner/types.d.ts#SlotValue
 type SoftDependency: build/graph-runner/types.d.ts#SoftDependency
@@ -1447,6 +1458,7 @@ defineType: build/graph-runner/types.d.ts#defineType
 planGraph: build/graph-runner/plan.d.ts#planGraph
 readinessOf: build/graph-runner/readiness.d.ts#readinessOf
 runGraph: build/graph-runner/runner.d.ts#runGraph
+serviceGraph: build/graph-runner/build.d.ts#serviceGraph
 slot: build/graph-runner/types.d.ts#slot
 typeRecord: build/graph-runner/types.d.ts#typeRecord
 typeRegistry: build/graph-runner/types.d.ts#typeRegistry
@@ -3190,6 +3202,70 @@ export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
 
 ### build/fallback.d.ts#fallback
 export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
+
+### build/graph-runner/build.d.ts#BuiltGraph
+export interface BuiltGraph {
+  readonly graph: RunnableGraph;
+  readonly types: readonly NodeType[];
+  readonly handlers: Readonly<Record<string, NodeHandler>>;
+}
+
+### build/graph-runner/build.d.ts#BuiltGraphSettings
+export type BuiltGraphSettings = Pick<RunnableGraph, "shutdown">;
+
+### build/graph-runner/build.d.ts#DependenciesFor
+export type DependenciesFor<Nodes extends NodeValues, Slots extends SlotMap> = { readonly [Name in NeededSlots<Slots>]: NodesFor<Nodes, TakenBy<Slots[Name]>>; } & { readonly [Name in Exclude<SlotNames<Slots>, NeededSlots<Slots>>]?: NodesFor<Nodes, TakenBy<Slots[Name]>>; } & (HasFree<Slots> extends true ? {
+  readonly [name: string]: FreeDependency<Nodes>;
+} : unknown);
+
+### build/graph-runner/build.d.ts#DepsGiven
+export type DepsGiven<Nodes extends NodeValues, Slots extends SlotMap, Dependencies> = { readonly [Name in keyof Dependencies]: RefOf<Dependencies[Name]> extends (infer Ref extends keyof Nodes) ? EdgeOf<Slots, Name, Dependencies[Name]> extends "soft" ? SoftDependency<Nodes[Ref]> : Nodes[Ref] : never; };
+
+### build/graph-runner/build.d.ts#FreeDependency
+export type FreeDependency<Nodes extends NodeValues> = (keyof Nodes & string) | {
+  readonly ref: keyof Nodes & string;
+  readonly edge: "hard" | "soft";
+};
+
+### build/graph-runner/build.d.ts#GraphBuilder
+export interface GraphBuilder<Nodes extends NodeValues> {
+  node<const Id extends string, Config, Value, Slots extends SlotMap, Event, const Dependencies extends DependenciesFor<Nodes, Slots> = DependenciesFor<Nodes, Slots>>(id: Id extends keyof Nodes ? never : Id, type: NodeType<Config, Value, Slots, Event>, config: NoInfer<Config>, ...parts: PartsArgument<Nodes, Slots, Event, Dependencies>): GraphBuilder<Nodes & Readonly<Record<Id, Value>>>;
+  build(): BuiltGraph;
+  run(options?: Omit<RunGraphOptions, "types" | "handlers">): GraphRun;
+}
+
+### build/graph-runner/build.d.ts#NeededSlots
+export type NeededSlots<Slots extends SlotMap> = { [Name in SlotNames<Slots>]: Slots[Name] extends {
+  readonly edge: "soft";
+} | {
+  readonly optional: true;
+} ? never : Name; }[SlotNames<Slots>];
+
+### build/graph-runner/build.d.ts#NodeParts
+export type NodeParts<Nodes extends NodeValues, Slots extends SlotMap, Event, Dependencies> = {
+  readonly after?: ReadonlyArray<keyof Nodes & string> | undefined;
+  readonly run?: NodeRun | undefined;
+} & ([NeededSlots<Slots>] extends [never] ? {
+  readonly deps?: Dependencies & OnlySlots<Slots, Dependencies>;
+} : {
+  readonly deps: Dependencies & OnlySlots<Slots, Dependencies>;
+}) & ([Event] extends [never] ? {
+  readonly handler?: undefined;
+} : {
+  readonly handler: (context: Event & HandlerContext<DepsGiven<Nodes, Slots, Dependencies>>) => unknown;
+});
+
+### build/graph-runner/build.d.ts#NodeValues
+export type NodeValues = Readonly<Record<string, unknown>>;
+
+### build/graph-runner/build.d.ts#NodesFor
+export type NodesFor<Nodes extends NodeValues, Value> = { [Id in keyof Nodes & string]: Nodes[Id] extends Value ? Id : never; }[keyof Nodes & string];
+
+### build/graph-runner/build.d.ts#SlotNames
+export type SlotNames<Slots extends SlotMap> = Exclude<keyof { [Name in keyof Slots as string extends Name ? never : number extends Name ? never : Name]: true; } & string, "*">;
+
+### build/graph-runner/build.d.ts#serviceGraph
+export declare const serviceGraph: (name: string, settings?: BuiltGraphSettings) => GraphBuilder<Readonly<Record<never, unknown>>>;
 
 ### build/graph-runner/check.d.ts#CheckGraphOptions
 export interface CheckGraphOptions {

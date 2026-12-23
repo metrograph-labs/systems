@@ -263,6 +263,19 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
 - **The liveness.** A liveness check that trips is a failure of its node. It tells nothing about the dependencies of the node.
 - **The probes.** A `graph-health` node gives `/readiness`, `/readiness/<node>`, `/liveness` and `/liveness/<node>`. A node that is not ready gives 503 and each cause. The probes answer to the close of the server.
+- **The typed builder.** `serviceGraph(name)` makes a graph in TypeScript. The compiler refuses an empty slot, a node with a wrong value and an unknown id. A handler reads only the dependencies that its node names. `build()` gives the graph as data, and `run()` starts it.
+
+```ts
+const run = serviceGraph("shop")
+  .node("http", httpServerType(), { port: 8080, knobs })
+  .node("db", pgClientType(), config)
+  .node("order", httpRouteType(), { method: "GET", path: "/orders/:id" }, {
+    deps: { host: "http", db: "db" },
+    handler: async ({ deps, params }) => ({ body: await orderOf(deps.db, params["id"]) }),
+  })
+  .run();
+```
+
 - **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 

@@ -5737,12 +5737,12 @@ The test is on the test clock. The start keeps each edge, and the stop is the ex
 
 ### SYS-176 · Each handler gets its dependencies
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 Each source context (a route, a job, a round) gets `ctx.deps`, by slot. The slots of the type give the types of `ctx.deps`. A soft dependency comes with its state. The typed builder checks the slots in TypeScript.
 

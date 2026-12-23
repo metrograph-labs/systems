@@ -49,4 +49,18 @@ export { readinessOf } from "./graph-runner/readiness.ts";
 export type { GraphRecord, GraphState, GraphTelemetry, NodeFacts, StepEnd, StepOutcome, SweepName } from "./graph-runner/records.ts";
 export type { GraphRun, RunGraphOptions, RunnableGraph } from "./graph-runner/runner.ts";
 export { GraphError, NodeError, runGraph } from "./graph-runner/runner.ts";
+export type {
+  BuiltGraph,
+  BuiltGraphSettings,
+  DependenciesFor,
+  DepsGiven,
+  FreeDependency,
+  GraphBuilder,
+  NeededSlots,
+  NodeParts,
+  NodesFor,
+  NodeValues,
+  SlotNames,
+} from "./graph-runner/build.ts";
+export { serviceGraph } from "./graph-runner/build.ts";
 export { checkGraph, NODE_RESTART, PLAN_FORMAT, planGraph } from "./graph-runner/plan.ts";
