@@ -74,6 +74,7 @@ export type {
   NetfilterStatement,
   NetfilterVerdict,
   NetfilterVisit,
+  NetfilterStoredChanges,
   NetfilterWalk,
 } from "./netfilter.ts";
 export { CONNTRACK_PRIORITY, chainsAt, netfilterPath, storedChanges, walkHook } from "./netfilter.ts";

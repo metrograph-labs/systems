@@ -29,7 +29,9 @@ export type RouteFailure = "link-down" | "silence";
 
 /** An interval of a time in seconds: a term is more than `low`, and `high` or less. */
 export interface RouteInterval {
+  /** The low end, in seconds. The time is more than this value. */
   readonly low: number;
+  /** The high end, in seconds. The time is this value or less. */
   readonly high: number;
 }
 
