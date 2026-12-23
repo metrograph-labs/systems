@@ -9,6 +9,7 @@
         "@grpc/grpc-js": "1.14.6",
         "@mark1russell7/collections": "0.7.0",
         "@mark1russell7/files": "0.0.3",
+        "@mark1russell7/optional": "1.9.0",
         "@mark1russell7/rational": "0.1.0",
         "@mark1russell7/rigor-generators": "0.1.0",
         "@mark1russell7/rigor-statistics": "0.2.11",
@@ -86,9 +87,9 @@
       }
     },
     "node_modules/@mark1russell7/optional": {
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/@mark1russell7/optional/-/optional-1.2.0.tgz",
-      "integrity": "sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==",
+      "version": "1.9.0",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/optional/-/optional-1.9.0.tgz",
+      "integrity": "sha512-TdL32y996/LVHhfW0tYeKSnxlIde/441yUrAZrILlhtcr3TkZLWbjaKjaQexgqbw2PRofz56lTcinG/SlWWKNg==",
       "license": "MIT",
       "engines": {
         "node": ">=22.12"

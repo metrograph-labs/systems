@@ -20,8 +20,12 @@
 export const IDENTITY_TYPES = [
   "BrowserWsClient",
   "Client",
+  "GraphHealthSlots",
   "GrpcClient",
+  "HostedRoute",
   "HttpClient",
+  "HttpHost",
+  "HttpRouteSlots",
   "HttpTransport",
   "IterationContext",
   "JobContext",

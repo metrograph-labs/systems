@@ -148,6 +148,7 @@ describe("defineType and the registry (SYS-173)", () => {
       "pg-client resource pg",
       "rabbitmq-client resource rabbitmq",
       "redis-client resource redis",
+      "schedule source ",
       "websocket-client resource websocket",
     ]);
     // the list is data: it goes over a wire with no loss

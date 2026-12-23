@@ -30,7 +30,7 @@ import { planGraph } from "./plan.ts";
 import type { NodeReadiness, OwnReason } from "./readiness.ts";
 import { readinessOf } from "./readiness.ts";
 import type { GraphRecord, GraphState, GraphTelemetry, StepEnd, SweepName } from "./records.ts";
-import { mapSecrets } from "./secrets.ts";
+import { mapSecrets } from "./secret-fields.ts";
 import type { Admission, NodeHandler, NodePhase, NodeReport, NodeStep, NodeType, StepContext, TypeRegistry } from "./types.ts";
 import { typeRegistry } from "./types.ts";
 

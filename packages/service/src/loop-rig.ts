@@ -7,7 +7,7 @@ import fc from "fast-check";
 import type { Backoff } from "./backoff.ts";
 import type { Clock } from "./clock.ts";
 import type { FakeClock } from "./fakes.ts";
-import type { Loop, LoopOptions, LoopRecord, Round, RoundEnd, Schedule } from "./loop.ts";
+import type { Calendar, Loop, LoopOptions, LoopRecord, Round, RoundEnd, Schedule } from "./loop.ts";
 import { loop } from "./loop.ts";
 import { fakeClock, seeded } from "./testing.ts";
 
@@ -97,6 +97,10 @@ export interface Rig {
 export interface RigOptions {
   readonly random?: () => number;
   readonly tap?: { readonly record: (record: LoopRecord) => void; readonly onTransition: (transition: Transition) => void };
+  /** The gate of the loop, with the time of the rig. */
+  readonly gate?: (now: number) => string | null;
+  /** This function makes the calendar of the schedule on the fake clock of the rig. */
+  readonly calendar?: (clock: FakeClock) => Calendar;
   /** This function makes the options `onFailure` and `onRecovery` of the loop on the clock of the rig. */
   readonly recovery?: (clock: Clock) => Pick<LoopOptions, "onFailure" | "onRecovery">;
 }
@@ -135,10 +139,12 @@ export const rig = (schedule: Schedule, script: (round: number) => Script, optio
       );
     });
   };
-  const handle = loop(schedule, round, {
+  const { gate, calendar } = options;
+  const handle = loop(calendar === undefined ? schedule : { ...schedule, period: { value: "infinite", unit: "s" }, calendar: calendar(fake) }, round, {
     name: "l",
     clock,
     random: options.random ?? seeded(7),
+    ...(gate === undefined ? {} : { gate: () => gate(fake.now()) }),
     ...options.recovery?.(fake),
     record: (record) => {
       records.push(record);

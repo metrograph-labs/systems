@@ -246,8 +246,11 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
 - **The steps.** They are `create`, `start`, `open`, `close`, `drain` and `stop`. `create` makes the value of the node with no input or output. Only `create` is necessary.
 - **The slots.** A slot names the kind that it takes, for example `http-host`. A type gives its kinds in `provides`. The slot `*` takes each other dependency, by the name that the node gives it. A `soft` slot takes a node that can be down.
-- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server`, `http-route` and `graph-health`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
+- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server`, `http-route`, `schedule` and `graph-health`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
 - **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
+- **The schedule.** A `schedule` node starts its handler on a period or on a `cron` expression. `from: "end"` is a loop, and `from: "start"` is a fixed rate. The fields `overlap`, `missed`, `jitter`, `first` and `backoff` are those of [the loop core](#the-loop), and the `timeout` of a round is necessary.
+- **The rounds that do not start.** A schedule starts no round while its node is not ready. The metric `loop.skipped` counts each one with its cause.
+- **One replica.** A `schedule` node with a `lease` starts rounds only in the process that holds the lease. `authorityLeaseType({ open })` makes a type of such a lease from the entry `/authority`. The handler gets the epoch, thus its store can refuse the writes of an old holder.
 - **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
 - **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
 - **The plan.** `planGraph` gives the layers of the start as data. Each edge goes from a lower layer to a higher layer. The plan also has the caps and the restart rule of each node, and the most time of the start and of the stop.
@@ -565,6 +568,7 @@ handoverReady();
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/loop` | `loop`, `scheduleProblems`, `pollSchedule`, `workerSchedule`, `streamSchedule`, `LOOP_MACHINE` and the types `Schedule`, `Budget`, `Round`, `RoundContext`, `LoopRecord` |
+| `@mark1russell7/service/schedule` | `cronSchedule`, `cronCalendar`, `cronProblems` and the type `CronTime` |
 
 - **In place of `setInterval`.** A schedule from `start` plans each round one period after the planned start of the last round. A round that is late does not move the grid.
 - **In place of `setTimeout` after `await`.** A schedule from `end` plans each round one period after the end of the last round. A lane from `end` has one round at a time.
@@ -572,7 +576,10 @@ handoverReady();
 - **The period and the jitter.** Each period is `period × (1 ± jitter)`. A test gives a seeded `random`, and each gap is then exact. A period without a bound starts a round only at `wake()`.
 - **The timeout.** At `timeout`, the scope of the round aborts, and the round is a failure. A round that does not stop at the abort keeps its lane `hung` until it settles.
 - **The backoff.** After the k-th failure in sequence, the gap is the backoff delay of try k. A pass sets the count to zero. With `backoff: null`, the gap after a failure is the period.
-- **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`).
+- **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). With `queue`, one due round waits, and it starts at the end of the round in flight. Each later one does not occur.
+- **The missed starts.** A block of the event loop can pass more than one planned start. `missed: "one"` starts one late round, `all` starts one round for each planned start, and `none` waits for the next planned start. The default is `one`.
+- **The calendar.** `calendar` is a function that gives the next start after a time. It takes the place of the period. `cronSchedule({ cron, zone }, { timeout })` of the entry `/schedule` gives a schedule with a cron calendar in an IANA time zone. The rules for daylight time are those of `@mark1russell7/algebra/cron`.
+- **The gate.** The option `gate` gives a cause, or null. With a cause, a due round does not start, and its skip record has the cause. The grid goes on. A lane from `end` asks a closed gate again after its period, and after at least 100 ms.
 - **The lanes and the budget.** `lanes` is the count of lanes. Each lane is one instance of `LOOP_MACHINE`. A `budget` lets at most `rounds` rounds start in each window of `per`, over all lanes. A due round past the budget waits for the window.
 - **The hold.** With `hold: true`, the timers of the loop keep a Node process alive. With `hold: false`, only the deadline of a round in flight keeps the process alive.
 - **The proof of a stream.** With a `stable` time, a round proves its lane when it uses `reset()`, or when it stays in flight for that time. A round with no proof is a failure, also when it passes. Its error is an `UnprovedRoundError`. Thus a stream that drops after each open backs off up to the cap.
@@ -593,7 +600,7 @@ handoverReady();
 | --- | --- | --- | --- |
 | `loop.rounds` | counter | `{round}` | each round that starts. A blocked round does not start, thus it is not in this count. |
 | `loop.failures` | counter | `{round}` | each round that fails, with each round past its timeout and each blocked round |
-| `loop.skipped` | counter | `{round}` | each round that a late loop skips, and each round that the overlap `skip` drops |
+| `loop.skipped` | counter | `{round}` | each round that a late loop skips, that a busy lane drops, or that a closed gate refuses. The last one has the attribute `loop.skip.cause` |
 | `loop.deferred` | counter | `{round}` | each round that waits for the window of the budget |
 | `loop.lateness` | histogram | `s` | the real start of a round minus its planned start |
 | `loop.round.duration` | histogram | `s` | the end of a round minus its start. A round past its timeout gives the timeout. |

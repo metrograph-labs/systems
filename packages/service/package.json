@@ -53,6 +53,7 @@
     "./otel": "./src/otel.ts",
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
+    "./schedule": "./src/schedule.ts",
     "./diagnosis": "./src/diagnosis.ts",
     "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
@@ -259,6 +260,10 @@
       "./loop": {
         "types": "./build/loop.d.ts",
         "default": "./build/loop.js"
+      },
+      "./schedule": {
+        "types": "./build/schedule.d.ts",
+        "default": "./build/schedule.js"
       },
       "./diagnosis": {
         "types": "./build/diagnosis.d.ts",

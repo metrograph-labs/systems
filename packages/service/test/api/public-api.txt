@@ -1211,6 +1211,7 @@ timeoutHeaders: build/scope.d.ts#timeoutHeaders
 ## ./loop (build/loop.d.ts): names
 
 Budget: build/loop.d.ts#Budget
+Calendar: build/loop.d.ts#Calendar
 LOOP_MACHINE: build/machines.d.ts#LOOP_MACHINE
 Loop: build/loop.d.ts#Loop
 LoopEvent: build/loop.d.ts#LoopEvent
@@ -1234,6 +1235,15 @@ pollSchedule: build/loop.d.ts#pollSchedule
 scheduleProblems: build/loop.d.ts#scheduleProblems
 streamSchedule: build/loop.d.ts#streamSchedule
 workerSchedule: build/loop.d.ts#workerSchedule
+
+## ./schedule (build/schedule.d.ts): names
+
+CronCalendarOptions: build/schedule.d.ts#CronCalendarOptions
+CronScheduleOptions: build/schedule.d.ts#CronScheduleOptions
+CronTime: build/schedule.d.ts#CronTime
+cronCalendar: build/schedule.d.ts#cronCalendar
+cronProblems: build/schedule.d.ts#cronProblems
+cronSchedule: build/schedule.d.ts#cronSchedule
 
 ## ./diagnosis (build/diagnosis.d.ts): names
 
@@ -1465,6 +1475,8 @@ typeRegistry: build/graph-runner/types.d.ts#typeRegistry
 
 ## ./node-types (build/node-types.d.ts): names
 
+type AuthorityLease: build/node-types/schedule.d.ts#AuthorityLease
+type AuthorityLeaseOptions: build/node-types/schedule.d.ts#AuthorityLeaseOptions
 type ClientChecks: build/node-types/clients.d.ts#ClientChecks
 type ClientConfig: build/node-types/clients.d.ts#ClientConfig
 type ClientNodeType: build/node-types/clients.d.ts#ClientNodeType
@@ -1480,8 +1492,15 @@ type HttpRouteReply: build/node-types/http.d.ts#HttpRouteReply
 type HttpRouteSlots: build/node-types/http.d.ts#HttpRouteSlots
 type HttpServerConfig: build/node-types/http.d.ts#HttpServerConfig
 type HttpServerTypeOptions: build/node-types/http.d.ts#HttpServerTypeOptions
+type NodeLease: build/node-types/schedule.d.ts#NodeLease
 type NodeProbe: build/node-types/health.d.ts#NodeProbe
+type ScheduleConfig: build/node-types/schedule.d.ts#ScheduleConfig
+type ScheduleEvent: build/node-types/schedule.d.ts#ScheduleEvent
+type ScheduleHandle: build/node-types/schedule.d.ts#ScheduleHandle
+type ScheduleSlots: build/node-types/schedule.d.ts#ScheduleSlots
+type ScheduleTypeOptions: build/node-types/schedule.d.ts#ScheduleTypeOptions
 type SecretText: build/node-types/clients.d.ts#SecretText
+authorityLeaseType: build/node-types/schedule.d.ts#authorityLeaseType
 builtInTypes: build/node-types.d.ts#builtInTypes
 graphHealthType: build/node-types/health.d.ts#graphHealthType
 grpcClientType: build/node-types/clients.d.ts#grpcClientType
@@ -1492,6 +1511,7 @@ mongoClientType: build/node-types/clients.d.ts#mongoClientType
 pgClientType: build/node-types/clients.d.ts#pgClientType
 rabbitClientType: build/node-types/clients.d.ts#rabbitClientType
 redisClientType: build/node-types/clients.d.ts#redisClientType
+scheduleType: build/node-types/schedule.d.ts#scheduleType
 wsClientType: build/node-types/clients.d.ts#wsClientType
 
 ## ./removal (build/removal.d.ts): names
@@ -5375,7 +5395,7 @@ export declare const httpTransport: <S extends EdgeServer = Server>(edge: S, kno
 export declare const pathOf: (url: string | undefined) => string;
 
 ### build/identity.d.ts#IDENTITY_TYPES
-export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GrpcClient", "HttpClient", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
+export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GraphHealthSlots", "GrpcClient", "HostedRoute", "HttpClient", "HttpHost", "HttpRouteSlots", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
 
 ### build/identity.d.ts#IdentityType
 export type IdentityType = (typeof IDENTITY_TYPES)[number];
@@ -6191,6 +6211,12 @@ export interface Budget {
   readonly per: Quantity;
 }
 
+### build/loop.d.ts#Calendar
+export interface Calendar {
+  wall(): number;
+  next(instant: number): number | undefined;
+}
+
 ### build/loop.d.ts#Loop
 export interface Loop {
   readonly name: string;
@@ -6212,6 +6238,7 @@ export interface LoopOptions {
   readonly scope?: Scope | undefined;
   readonly clock?: Clock | undefined;
   readonly random?: (() => number) | undefined;
+  readonly gate?: (() => string | null) | undefined;
   readonly record?: ((record: LoopRecord) => void) | undefined;
   readonly onFailure?: ((failure: RoundFailure) => void) | undefined;
   readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
@@ -6304,6 +6331,7 @@ export interface RoundSkip {
   readonly planned: number;
   readonly at: number;
   readonly count: number;
+  readonly because?: string | undefined;
 }
 
 ### build/loop.d.ts#RoundStart
@@ -6324,7 +6352,9 @@ export interface Schedule {
   readonly first: Extent;
   readonly timeout: Extent;
   readonly backoff: Backoff | null;
-  readonly overlap: "fail" | "skip" | "allow";
+  readonly overlap: "fail" | "skip" | "queue" | "allow";
+  readonly missed?: "one" | "all" | "none" | undefined;
+  readonly calendar?: Calendar | null | undefined;
   readonly lanes: number;
   readonly budget: Budget | null;
   readonly hold: boolean;
@@ -6756,6 +6786,70 @@ export declare const httpRouteType: () => NodeType<HttpRouteConfig, HttpRoute, H
 
 ### build/node-types/http.d.ts#httpServerType
 export declare const httpServerType: (options?: HttpServerTypeOptions) => NodeType<HttpServerConfig, HttpHost, Readonly<Record<never, SlotSpec>>>;
+
+### build/node-types/schedule.d.ts#AuthorityLease
+export interface AuthorityLease extends NodeLease {
+  readonly authority: Authority;
+}
+
+### build/node-types/schedule.d.ts#AuthorityLeaseOptions
+export interface AuthorityLeaseOptions<Config> {
+  readonly type?: string | undefined;
+  readonly config?: JsonSchema | undefined;
+  open(config: Config, context: NodeContext<Config>): Authority;
+}
+
+### build/node-types/schedule.d.ts#NodeLease
+export interface NodeLease {
+  held(): number | null;
+}
+
+### build/node-types/schedule.d.ts#ScheduleConfig
+export interface ScheduleConfig {
+  readonly from?: "start" | "end" | undefined;
+  readonly period?: Quantity | undefined;
+  readonly cron?: string | undefined;
+  readonly zone?: string | undefined;
+  readonly jitter?: number | undefined;
+  readonly first?: Quantity | undefined;
+  readonly timeout: Extent;
+  readonly backoff?: Backoff | undefined;
+  readonly overlap?: Schedule["overlap"] | undefined;
+  readonly lanes?: number | undefined;
+  readonly missed?: "one" | "all" | "none" | undefined;
+}
+
+### build/node-types/schedule.d.ts#ScheduleEvent
+export interface ScheduleEvent extends Omit<RoundContext, "planned"> {
+  readonly instant: number;
+  readonly epoch: number | null;
+}
+
+### build/node-types/schedule.d.ts#ScheduleHandle
+export interface ScheduleHandle {
+  readonly inFlight: number;
+  wake(): boolean;
+}
+
+### build/node-types/schedule.d.ts#ScheduleSlots
+export interface ScheduleSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly lease: Slot<NodeLease, {
+    readonly kind: "lease";
+    readonly optional: true;
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/schedule.d.ts#ScheduleTypeOptions
+export interface ScheduleTypeOptions {
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+}
+
+### build/node-types/schedule.d.ts#authorityLeaseType
+export declare const authorityLeaseType: <Config = Readonly<Record<string, never>>>(options: AuthorityLeaseOptions<Config>) => NodeType<Config, AuthorityLease>;
+
+### build/node-types/schedule.d.ts#scheduleType
+export declare const scheduleType: (options?: ScheduleTypeOptions) => NodeType<ScheduleConfig, ScheduleHandle, ScheduleSlots, ScheduleEvent>;
 
 ### build/operation.d.ts#Idempotency
 export type Idempotency = boolean | {
@@ -7646,6 +7740,35 @@ export interface RunnerMetrics {
 
 ### build/runner-metrics.d.ts#runnerInstruments
 export declare const runnerInstruments: (meter: Meter) => RunnerMetrics;
+
+### build/schedule.d.ts#CronCalendarOptions
+export interface CronCalendarOptions {
+  readonly wall?: Pick<WallClock, "now"> | undefined;
+}
+
+### build/schedule.d.ts#CronScheduleOptions
+export interface CronScheduleOptions extends CronCalendarOptions {
+  readonly timeout?: Extent | undefined;
+  readonly overlap?: Schedule["overlap"] | undefined;
+  readonly missed?: Schedule["missed"];
+  readonly backoff?: Schedule["backoff"] | undefined;
+  readonly hold?: boolean | undefined;
+}
+
+### build/schedule.d.ts#CronTime
+export interface CronTime {
+  readonly cron: string;
+  readonly zone?: string | undefined;
+}
+
+### build/schedule.d.ts#cronCalendar
+export declare const cronCalendar: (time: CronTime, options?: CronCalendarOptions) => Calendar;
+
+### build/schedule.d.ts#cronProblems
+export declare const cronProblems: (time: CronTime) => string[];
+
+### build/schedule.d.ts#cronSchedule
+export declare const cronSchedule: (time: CronTime, options?: CronScheduleOptions) => Schedule;
 
 ### build/scope.d.ts#ChildOptions
 export interface ChildOptions<F extends object = object> {

@@ -6,6 +6,7 @@ import type { NodeType } from "./graph-runner/types.ts";
 import { grpcClientType, httpClientType, mongoClientType, pgClientType, rabbitClientType, redisClientType, wsClientType } from "./node-types/clients.ts";
 import { graphHealthType } from "./node-types/health.ts";
 import { httpRouteType, httpServerType } from "./node-types/http.ts";
+import { scheduleType } from "./node-types/schedule.ts";
 
 export type { ClientChecks, ClientConfig, ClientNodeType, ClientTypeOptions, SecretText } from "./node-types/clients.ts";
 export { grpcClientType, httpClientType, mongoClientType, pgClientType, rabbitClientType, redisClientType, wsClientType } from "./node-types/clients.ts";
@@ -23,6 +24,17 @@ export type {
   HttpServerTypeOptions,
 } from "./node-types/http.ts";
 export { httpRouteType, httpServerType } from "./node-types/http.ts";
+export type {
+  AuthorityLease,
+  AuthorityLeaseOptions,
+  NodeLease,
+  ScheduleConfig,
+  ScheduleEvent,
+  ScheduleHandle,
+  ScheduleSlots,
+  ScheduleTypeOptions,
+} from "./node-types/schedule.ts";
+export { authorityLeaseType, scheduleType } from "./node-types/schedule.ts";
 
 /**
  * This function gives each type of the package with its default options, for `typeRegistry`. A program that changes the options of
@@ -40,4 +52,5 @@ export const builtInTypes = (): readonly NodeType[] =>
     httpServerType(),
     httpRouteType(),
     graphHealthType(),
+    scheduleType(),
   ];

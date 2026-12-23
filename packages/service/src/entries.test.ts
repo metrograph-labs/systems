@@ -30,6 +30,7 @@ import * as otelEntry from "./otel.ts";
 import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
 import * as rulesEntry from "./rules.ts";
+import * as scheduleEntry from "./schedule.ts";
 import * as scopeEntry from "./scope.ts";
 import * as wsEntry from "./websocket.ts";
 
@@ -114,7 +115,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -760,6 +761,21 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
     };
     expect(manifest.exports["./loop"]).toBe("./src/loop.ts");
     expect(manifest.publishConfig.exports["./loop"]).toEqual({ types: "./build/loop.d.ts", default: "./build/loop.js" });
+  });
+});
+
+describe("the schedule entry: the cron schedules are apart from the loop entry (SYS-177)", () => {
+  it("loads only the clock and the cron parser of the algebra: a loop with a period does not load the parser", () => {
+    expect(reach("schedule.ts")).toEqual({ files: ["schedule.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/algebra/cron"] });
+    expect(reachAll("schedule.ts")).toEqual([]);
+  });
+
+  it("gives the calendar, the schedule and the checks of a cron time, and it is in the manifest", () => {
+    expect(Object.keys(scheduleEntry).sort()).toEqual(["cronCalendar", "cronProblems", "cronSchedule"]);
+    for (const name of Object.keys(scheduleEntry)) expect(root, name).not.toHaveProperty(name);
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./schedule"]).toBe("./src/schedule.ts");
+    expect(manifest.publishConfig.exports["./schedule"]).toEqual({ types: "./build/schedule.d.ts", default: "./build/schedule.js" });
   });
 });
 

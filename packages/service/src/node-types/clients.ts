@@ -21,7 +21,7 @@ import type { RedisClient, RedisClientOptions, RedisClientSpec, RedisKnobs } fro
 import { redisClient, specProblems as redisProblems } from "../redis/client.ts";
 import type { WsClient, WsClientOptions, WsClientSpec, WsKnobs } from "../websocket/client.ts";
 import { specProblems as wsProblems, wsClient } from "../websocket/client.ts";
-import { mapSecrets } from "../graph-runner/secrets.ts";
+import { mapSecrets } from "../graph-runner/secret-fields.ts";
 import type { NodeCheck, NodeType, SecretReference, SlotSpec } from "../graph-runner/types.ts";
 import { defineType, EXTENT_SCHEMA, QUANTITY_SCHEMA, SECRET_SCHEMA } from "../graph-runner/types.ts";
 

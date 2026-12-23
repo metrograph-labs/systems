@@ -5750,12 +5750,12 @@ The test: a type test fails when a handler reads a slot that its node does not h
 
 ### SYS-177 · One schedule source: loop, fixed rate and cron
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-175, SYS-166
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 One source type, `schedule`, on the loop kernel of today. A loop and a scheduler are two settings of it:
 
