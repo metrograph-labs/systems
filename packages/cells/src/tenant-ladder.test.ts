@@ -129,7 +129,7 @@ describe("the gate of a release", () => {
   it("takes the older time, thus an old drill is too old for a release", () => {
     const old = new Date(Date.parse(AT) - 9 * DAY).toISOString();
     const records = tenantRecords(night, drillsOf(old));
-    expect(records.map((record) => record.at)).toEqual([old, AT, old, old]);
+    expect(records.map((record) => record.at)).toEqual([old, old, old, old]);
     expect(tenantVerdict(records, { now: AT, maxAgeDays: 8 }).failed).toBe(true);
     expect(tenantVerdict(records, { now: AT, maxAgeDays: 10 }).failed).toBe(false);
   });

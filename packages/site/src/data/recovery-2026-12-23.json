@@ -1,0 +1,1436 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness, and the ladder verdict of rigor-bench",
+  "workflow": 51321103240,
+  "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+  "date": "2026-12-23",
+  "runner": {
+    "kernel": "7.0.0",
+    "hz": 1000
+  },
+  "ladder": {
+    "format": "rigor-ladder/1",
+    "subject": "the recovery of a store of tenants",
+    "dimensions": [
+      {
+        "name": "tenants",
+        "describe": "one tenant, with 1 MB of generated data in one store"
+      }
+    ],
+    "rungs": [
+      {
+        "name": "1",
+        "at": {
+          "tenants": 1
+        },
+        "budgets": [
+          {
+            "kind": "worst",
+            "measure": "rpo",
+            "unit": "s",
+            "limit": 86400,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "rto",
+            "unit": "s",
+            "limit": 14400,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost below a kept write",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "lost writes that the last backup does not explain",
+            "unit": "writes",
+            "limit": 2,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "drills that changed the data of a tenant",
+            "unit": "drills",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost with a copy left",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          }
+        ],
+        "test": "cells RD.1 and RD.control",
+        "locked": true
+      },
+      {
+        "name": "10",
+        "at": {
+          "tenants": 10
+        },
+        "budgets": [
+          {
+            "kind": "worst",
+            "measure": "rpo",
+            "unit": "s",
+            "limit": 3600,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "rto",
+            "unit": "s",
+            "limit": 3600,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost below a kept write",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "lost writes that the last backup does not explain",
+            "unit": "writes",
+            "limit": 2,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "drills that changed the data of a tenant",
+            "unit": "drills",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost with a copy left",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          }
+        ],
+        "test": "cells RD.10.restore and RD.10.control",
+        "locked": true
+      },
+      {
+        "name": "100",
+        "at": {
+          "tenants": 100
+        },
+        "budgets": [
+          {
+            "kind": "worst",
+            "measure": "rpo",
+            "unit": "s",
+            "limit": 300,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "rto",
+            "unit": "s",
+            "limit": 1800,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost below a kept write",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "lost writes that the last backup does not explain",
+            "unit": "writes",
+            "limit": 2,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "drills that changed the data of a tenant",
+            "unit": "drills",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost with a copy left",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          }
+        ],
+        "test": "cells RD.100.restore and RD.100.failover",
+        "locked": true
+      },
+      {
+        "name": "1000",
+        "at": {
+          "tenants": 1000
+        },
+        "budgets": [
+          {
+            "kind": "worst",
+            "measure": "rpo",
+            "unit": "s",
+            "limit": 60,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "rto",
+            "unit": "s",
+            "limit": 900,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost below a kept write",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "lost writes that the last backup does not explain",
+            "unit": "writes",
+            "limit": 2,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "drills that changed the data of a tenant",
+            "unit": "drills",
+            "limit": 0,
+            "minDrills": 4
+          },
+          {
+            "kind": "worst",
+            "measure": "accepted writes lost with a copy left",
+            "unit": "writes",
+            "limit": 0,
+            "minDrills": 4
+          }
+        ],
+        "test": "cells RD.1000.restore and RD.1000.failover",
+        "locked": true
+      }
+    ]
+  },
+  "verdict": {
+    "subject": "the recovery of a store of tenants",
+    "held": "1000",
+    "failed": false,
+    "reason": "Each of the 4 locked rungs is within.",
+    "rungs": [
+      {
+        "rung": "1",
+        "test": "cells RD.1 and RD.control",
+        "locked": true,
+        "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+        "real": [
+          "a client that writes during the backups",
+          "a stop of each server, and the removal of each disk",
+          "a real mongodump of 1 MB with its oplog",
+          "a real mongorestore with a replay of the oplog",
+          "a set difference over each accepted write"
+        ],
+        "synthetic": [
+          "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+          "the data of the tenants is generated",
+          "the recovery starts at the fault: the RTO has no detection time and no human time",
+          "each member is a container on one runner, thus no network separates them"
+        ],
+        "outcome": "within",
+        "reason": "The 6 budgets of the rung \"1\" are within.",
+        "budgets": [
+          {
+            "measure": "rpo",
+            "outcome": "within",
+            "reason": "The measure \"rpo\" is \"within\" (4 drills, the largest 82799.99816 s, limit 86400, 4 drills needed)."
+          },
+          {
+            "measure": "rto",
+            "outcome": "within",
+            "reason": "The measure \"rto\" is \"within\" (4 drills, the largest 2.704356 s, limit 14400, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost below a kept write",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost below a kept write\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "lost writes that the last backup does not explain",
+            "outcome": "within",
+            "reason": "The measure \"lost writes that the last backup does not explain\" is \"within\" (4 drills, the largest 0 writes, limit 2, 4 drills needed)."
+          },
+          {
+            "measure": "drills that changed the data of a tenant",
+            "outcome": "within",
+            "reason": "The measure \"drills that changed the data of a tenant\" is \"within\" (4 drills, the largest 0 drills, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost with a copy left",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost with a copy left\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          }
+        ]
+      },
+      {
+        "rung": "10",
+        "test": "cells RD.10.restore and RD.10.control",
+        "locked": true,
+        "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+        "real": [
+          "a client that writes during the backups",
+          "a stop of each server, and the removal of each disk",
+          "a real mongodump of 10 MB with its oplog",
+          "a real mongorestore with a replay of the oplog",
+          "a set difference over each accepted write"
+        ],
+        "synthetic": [
+          "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+          "the data of the tenants is generated",
+          "the recovery starts at the fault: the RTO has no detection time and no human time",
+          "each member is a container on one runner, thus no network separates them"
+        ],
+        "outcome": "within",
+        "reason": "The 6 budgets of the rung \"10\" are within.",
+        "budgets": [
+          {
+            "measure": "rpo",
+            "outcome": "within",
+            "reason": "The measure \"rpo\" is \"within\" (4 drills, the largest 3299.998093 s, limit 3600, 4 drills needed)."
+          },
+          {
+            "measure": "rto",
+            "outcome": "within",
+            "reason": "The measure \"rto\" is \"within\" (4 drills, the largest 2.761322 s, limit 3600, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost below a kept write",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost below a kept write\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "lost writes that the last backup does not explain",
+            "outcome": "within",
+            "reason": "The measure \"lost writes that the last backup does not explain\" is \"within\" (4 drills, the largest 0 writes, limit 2, 4 drills needed)."
+          },
+          {
+            "measure": "drills that changed the data of a tenant",
+            "outcome": "within",
+            "reason": "The measure \"drills that changed the data of a tenant\" is \"within\" (4 drills, the largest 0 drills, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost with a copy left",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost with a copy left\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          }
+        ]
+      },
+      {
+        "rung": "100",
+        "test": "cells RD.100.restore and RD.100.failover",
+        "locked": true,
+        "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+        "real": [
+          "a client that writes during the backups",
+          "a stop of each server, and the removal of each disk",
+          "a real mongodump of 100 MB with its oplog",
+          "3 real slices of the oplog",
+          "a real mongorestore with a replay of the oplog",
+          "a set difference over each accepted write"
+        ],
+        "synthetic": [
+          "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+          "the data of the tenants is generated",
+          "the recovery starts at the fault: the RTO has no detection time and no human time",
+          "each member is a container on one runner, thus no network separates them"
+        ],
+        "outcome": "within",
+        "reason": "The 6 budgets of the rung \"100\" are within.",
+        "budgets": [
+          {
+            "measure": "rpo",
+            "outcome": "within",
+            "reason": "The measure \"rpo\" is \"within\" (4 drills, the largest 239.9984 s, limit 300, 4 drills needed)."
+          },
+          {
+            "measure": "rto",
+            "outcome": "within",
+            "reason": "The measure \"rto\" is \"within\" (4 drills, the largest 15.945571 s, limit 1800, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost below a kept write",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost below a kept write\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "lost writes that the last backup does not explain",
+            "outcome": "within",
+            "reason": "The measure \"lost writes that the last backup does not explain\" is \"within\" (4 drills, the largest 0 writes, limit 2, 4 drills needed)."
+          },
+          {
+            "measure": "drills that changed the data of a tenant",
+            "outcome": "within",
+            "reason": "The measure \"drills that changed the data of a tenant\" is \"within\" (4 drills, the largest 0 drills, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost with a copy left",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost with a copy left\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          }
+        ]
+      },
+      {
+        "rung": "1000",
+        "test": "cells RD.1000.restore and RD.1000.failover",
+        "locked": true,
+        "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+        "real": [
+          "a client that writes during the backups",
+          "a stop of each server, and the removal of each disk",
+          "a real mongodump of 1000 MB with its oplog",
+          "3 real slices of the oplog",
+          "a real mongorestore with a replay of the oplog",
+          "a set difference over each accepted write"
+        ],
+        "synthetic": [
+          "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+          "the data of the tenants is generated",
+          "the recovery starts at the fault: the RTO has no detection time and no human time",
+          "each member is a container on one runner, thus no network separates them"
+        ],
+        "outcome": "within",
+        "reason": "The 6 budgets of the rung \"1000\" are within.",
+        "budgets": [
+          {
+            "measure": "rpo",
+            "outcome": "within",
+            "reason": "The measure \"rpo\" is \"within\" (4 drills, the largest 44.954208 s, limit 60, 4 drills needed)."
+          },
+          {
+            "measure": "rto",
+            "outcome": "within",
+            "reason": "The measure \"rto\" is \"within\" (4 drills, the largest 22.457784 s, limit 900, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost below a kept write",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost below a kept write\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "lost writes that the last backup does not explain",
+            "outcome": "within",
+            "reason": "The measure \"lost writes that the last backup does not explain\" is \"within\" (4 drills, the largest 0 writes, limit 2, 4 drills needed)."
+          },
+          {
+            "measure": "drills that changed the data of a tenant",
+            "outcome": "within",
+            "reason": "The measure \"drills that changed the data of a tenant\" is \"within\" (4 drills, the largest 0 drills, limit 0, 4 drills needed)."
+          },
+          {
+            "measure": "accepted writes lost with a copy left",
+            "outcome": "within",
+            "reason": "The measure \"accepted writes lost with a copy left\" is \"within\" (4 drills, the largest 0 writes, limit 0, 4 drills needed)."
+          }
+        ]
+      }
+    ]
+  },
+  "records": [
+    {
+      "rung": "1",
+      "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+      "at": "2026-12-23T12:33:20.593Z",
+      "real": [
+        "a client that writes during the backups",
+        "a stop of each server, and the removal of each disk",
+        "a real mongodump of 1 MB with its oplog",
+        "a real mongorestore with a replay of the oplog",
+        "a set difference over each accepted write"
+      ],
+      "synthetic": [
+        "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+        "the data of the tenants is generated",
+        "the recovery starts at the fault: the RTO has no detection time and no human time",
+        "each member is a container on one runner, thus no network separates them"
+      ],
+      "evidence": [
+        {
+          "kind": "worst",
+          "measure": "rpo",
+          "values": [82799.996452, 82799.99816, 82799.997296, 82799.997449]
+        },
+        {
+          "kind": "worst",
+          "measure": "rto",
+          "values": [2.704356, 2.681242, 2.683675, 2.68333]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost below a kept write",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "lost writes that the last backup does not explain",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "drills that changed the data of a tenant",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost with a copy left",
+          "values": [0, 0, 0, 0]
+        }
+      ]
+    },
+    {
+      "rung": "10",
+      "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+      "at": "2026-12-23T12:33:20.593Z",
+      "real": [
+        "a client that writes during the backups",
+        "a stop of each server, and the removal of each disk",
+        "a real mongodump of 10 MB with its oplog",
+        "a real mongorestore with a replay of the oplog",
+        "a set difference over each accepted write"
+      ],
+      "synthetic": [
+        "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+        "the data of the tenants is generated",
+        "the recovery starts at the fault: the RTO has no detection time and no human time",
+        "each member is a container on one runner, thus no network separates them"
+      ],
+      "evidence": [
+        {
+          "kind": "worst",
+          "measure": "rpo",
+          "values": [3299.997228, 3299.997111, 3299.998075, 3299.998093]
+        },
+        {
+          "kind": "worst",
+          "measure": "rto",
+          "values": [2.750309, 2.742189, 2.761322, 2.745291]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost below a kept write",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "lost writes that the last backup does not explain",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "drills that changed the data of a tenant",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost with a copy left",
+          "values": [0, 0, 0, 0]
+        }
+      ]
+    },
+    {
+      "rung": "100",
+      "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+      "at": "2026-12-23T12:33:20.593Z",
+      "real": [
+        "a client that writes during the backups",
+        "a stop of each server, and the removal of each disk",
+        "a real mongodump of 100 MB with its oplog",
+        "3 real slices of the oplog",
+        "a real mongorestore with a replay of the oplog",
+        "a set difference over each accepted write"
+      ],
+      "synthetic": [
+        "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+        "the data of the tenants is generated",
+        "the recovery starts at the fault: the RTO has no detection time and no human time",
+        "each member is a container on one runner, thus no network separates them"
+      ],
+      "evidence": [
+        {
+          "kind": "worst",
+          "measure": "rpo",
+          "values": [239.997669, 239.9984, 239.997388, 239.995075]
+        },
+        {
+          "kind": "worst",
+          "measure": "rto",
+          "values": [15.85388, 15.858443, 15.945571, 15.854783]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost below a kept write",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "lost writes that the last backup does not explain",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "drills that changed the data of a tenant",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost with a copy left",
+          "values": [0, 0, 0, 0]
+        }
+      ]
+    },
+    {
+      "rung": "1000",
+      "commit": "48f92fbd5744f2b1545e647c7700520da38e3904",
+      "at": "2026-12-23T12:33:20.593Z",
+      "real": [
+        "a client that writes during the backups",
+        "a stop of each server, and the removal of each disk",
+        "a real mongodump of 1000 MB with its oplog",
+        "3 real slices of the oplog",
+        "a real mongorestore with a replay of the oplog",
+        "a set difference over each accepted write"
+      ],
+      "synthetic": [
+        "the interval of the backups is shortened: the record adds the interval of the rung to the measured excess",
+        "the data of the tenants is generated",
+        "the recovery starts at the fault: the RTO has no detection time and no human time",
+        "each member is a container on one runner, thus no network separates them"
+      ],
+      "evidence": [
+        {
+          "kind": "worst",
+          "measure": "rpo",
+          "values": [44.544628, 44.951014, 44.954208, 44.613592]
+        },
+        {
+          "kind": "worst",
+          "measure": "rto",
+          "values": [21.913101, 21.42036, 21.165792, 22.457784]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost below a kept write",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "lost writes that the last backup does not explain",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "drills that changed the data of a tenant",
+          "values": [0, 0, 0, 0]
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost with a copy left",
+          "values": [0, 0, 0, 0]
+        }
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "name": "RD.1 one node, disk lost, a dump with its oplog: each write after the dump goes, and no other",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 1440.004
+      },
+      "median": 2.683503,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 1440.004 s. The median is 2.684 s, and its interval is 2.681 s to 2.704 s.",
+      "runs": [
+        [2.704356, 2.681242],
+        [2.683675, 2.68333]
+      ],
+      "warmups": [2.73919, 2.675911],
+      "voids": null
+    },
+    {
+      "name": "RD.10.control one node, 10 MB, disk lost after the dump with no later write: no write goes",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 360.004
+      },
+      "median": 2.692422,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 360.004 s. The median is 2.692 s, and its interval is 2.684 s to 2.715 s.",
+      "runs": [
+        [2.715004, 2.68772],
+        [2.683745, 2.697124]
+      ],
+      "warmups": [2.693585, 2.701977],
+      "voids": null
+    },
+    {
+      "name": "RD.10.restore one node, 10 MB, disk lost, a dump with its oplog: each write after the dump goes, and no other",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 360.004
+      },
+      "median": 2.7478,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 360.004 s. The median is 2.748 s, and its interval is 2.742 s to 2.761 s.",
+      "runs": [
+        [2.750309, 2.742189],
+        [2.761322, 2.745291]
+      ],
+      "warmups": [2.728897, 2.742364],
+      "voids": null
+    },
+    {
+      "name": "RD.100.failover three members, the disk of the primary lost: an election loses no accepted write",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": 7.996,
+        "high": 15.004
+      },
+      "median": 10.275672,
+      "why": "4 of the 4 counted runs are in the band of 7.996 s to 15.004 s. The median is 10.276 s, and its interval is 10.064 s to 10.491 s.",
+      "runs": [
+        [10.06391, 10.068113],
+        [10.483231, 10.491345]
+      ],
+      "warmups": [10.443419, 10.551313],
+      "voids": null
+    },
+    {
+      "name": "RD.100.restore three members, each disk lost, a dump and slices of the oplog: each write after the last slice goes, and no other",
+      "decision": "fails",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 180.004
+      },
+      "median": 15.856613,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 180.004 s. The median is 15.857 s, and its interval is 15.854 s to 15.946 s. 1 of the counted runs have a finding: the client wrote to m1, where it should stay on m2.",
+      "runs": [
+        [15.85388, 15.858443],
+        [15.945571, 15.854783]
+      ],
+      "warmups": [16.12166, 15.740681],
+      "voids": null
+    },
+    {
+      "name": "RD.1000.failover three members, 1 GB, the disk of the primary lost: an election loses no accepted write at this size",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": 7.996,
+        "high": 15.004
+      },
+      "median": 10.726391,
+      "why": "4 of the 4 counted runs are in the band of 7.996 s to 15.004 s. The median is 10.726 s, and its interval is 10.068 s to 10.79 s.",
+      "runs": [
+        [10.704134, 10.067606],
+        [10.748647, 10.78956]
+      ],
+      "warmups": [10.939091, 10.012231],
+      "voids": null
+    },
+    {
+      "name": "RD.1000.restore three members, each disk lost, 1 GB, a dump and slices of the oplog: the time at a large size, and the same law",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 90.004
+      },
+      "median": 21.666731,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 90.004 s. The median is 21.667 s, and its interval is 21.166 s to 22.458 s.",
+      "runs": [
+        [21.913101, 21.42036],
+        [21.165792, 22.457784]
+      ],
+      "warmups": [21.343952, 21.877106],
+      "voids": null
+    },
+    {
+      "name": "RD.control one node, disk lost after the dump with no later write: no write goes",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 1440.004
+      },
+      "median": 2.672431,
+      "why": "4 of the 4 counted runs are in the band of −4 ms to 1440.004 s. The median is 2.672 s, and its interval is 2.643 s to 2.677 s.",
+      "runs": [
+        [2.670265, 2.676555],
+        [2.674597, 2.643411]
+      ],
+      "warmups": [2.660617, 2.682541],
+      "voids": null
+    }
+  ],
+  "drills": [
+    {
+      "id": "RD.1",
+      "name": "RD.1 one node, disk lost, a dump with its oplog: each write after the dump goes, and no other",
+      "recovery": "restore",
+      "tenants": 1,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 2.704356,
+            "unit": "s"
+          },
+          "lost": 1161,
+          "afterBackup": 1161,
+          "excess": {
+            "value": -0.003548,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051835,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 2.681242,
+            "unit": "s"
+          },
+          "lost": 1161,
+          "afterBackup": 1161,
+          "excess": {
+            "value": -0.00184,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051835,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 2.683675,
+            "unit": "s"
+          },
+          "lost": 1163,
+          "afterBackup": 1163,
+          "excess": {
+            "value": -0.002704,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051835,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 2.68333,
+            "unit": "s"
+          },
+          "lost": 1161,
+          "afterBackup": 1161,
+          "excess": {
+            "value": -0.002551,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1052192,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.10.control",
+      "name": "RD.10.control one node, 10 MB, disk lost after the dump with no later write: no write goes",
+      "recovery": "restore",
+      "tenants": 10,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 2.715004,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495215,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 2.68772,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495215,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 2.683745,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495215,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 2.697124,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495215,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.10.restore",
+      "name": "RD.10.restore one node, 10 MB, disk lost, a dump with its oplog: each write after the dump goes, and no other",
+      "recovery": "restore",
+      "tenants": 10,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 2.750309,
+            "unit": "s"
+          },
+          "lost": 1162,
+          "afterBackup": 1162,
+          "excess": {
+            "value": -0.002772,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495290,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 2.742189,
+            "unit": "s"
+          },
+          "lost": 1162,
+          "afterBackup": 1162,
+          "excess": {
+            "value": -0.002889,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495647,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 2.761322,
+            "unit": "s"
+          },
+          "lost": 1162,
+          "afterBackup": 1162,
+          "excess": {
+            "value": -0.001925,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495647,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 2.745291,
+            "unit": "s"
+          },
+          "lost": 1161,
+          "afterBackup": 1161,
+          "excess": {
+            "value": -0.001907,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 10495572,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.100.failover",
+      "name": "RD.100.failover three members, the disk of the primary lost: an election loses no accepted write",
+      "recovery": "election",
+      "tenants": 100,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 10.06391,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 10.068113,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 10.483231,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 10.491345,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        }
+      ]
+    },
+    {
+      "id": "RD.100.restore",
+      "name": "RD.100.restore three members, each disk lost, a dump and slices of the oplog: each write after the last slice goes, and no other",
+      "recovery": "restore",
+      "tenants": 100,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 15.85388,
+            "unit": "s"
+          },
+          "lost": 191,
+          "afterBackup": 191,
+          "excess": {
+            "value": -0.002331,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 104932564,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 15.858443,
+            "unit": "s"
+          },
+          "lost": 191,
+          "afterBackup": 191,
+          "excess": {
+            "value": -0.0016,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 104932564,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 15.945571,
+            "unit": "s"
+          },
+          "lost": 191,
+          "afterBackup": 191,
+          "excess": {
+            "value": -0.002612,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 104932207,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 15.854783,
+            "unit": "s"
+          },
+          "lost": 191,
+          "afterBackup": 191,
+          "excess": {
+            "value": -0.004925,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 104932207,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.1000.failover",
+      "name": "RD.1000.failover three members, 1 GB, the disk of the primary lost: an election loses no accepted write at this size",
+      "recovery": "election",
+      "tenants": 1000,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 10.704134,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 10.067606,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 10.748647,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 10.78956,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": null,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": null
+        }
+      ]
+    },
+    {
+      "id": "RD.1000.restore",
+      "name": "RD.1000.restore three members, each disk lost, 1 GB, a dump and slices of the oplog: the time at a large size, and the same law",
+      "recovery": "restore",
+      "tenants": 1000,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 21.913101,
+            "unit": "s"
+          },
+          "lost": 181,
+          "afterBackup": 181,
+          "excess": {
+            "value": -0.455372,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1049315633,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 21.42036,
+            "unit": "s"
+          },
+          "lost": 189,
+          "afterBackup": 189,
+          "excess": {
+            "value": -0.048986,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1049315990,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 21.165792,
+            "unit": "s"
+          },
+          "lost": 184,
+          "afterBackup": 184,
+          "excess": {
+            "value": -0.045792,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1049315990,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 22.457784,
+            "unit": "s"
+          },
+          "lost": 181,
+          "afterBackup": 181,
+          "excess": {
+            "value": -0.386408,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1049315990,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.control",
+      "name": "RD.control one node, disk lost after the dump with no later write: no write goes",
+      "recovery": "restore",
+      "tenants": 1,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 2.670265,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051760,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 2.676555,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051760,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 2.674597,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051760,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 2.643411,
+            "unit": "s"
+          },
+          "lost": 0,
+          "afterBackup": 0,
+          "excess": null,
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 1051760,
+            "unit": "B"
+          }
+        }
+      ]
+    }
+  ]
+}

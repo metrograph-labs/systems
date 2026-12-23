@@ -75,9 +75,51 @@
           "kind": "rate",
           "measure": "failed requests",
           "limit": 0.005
+        },
+        {
+          "kind": "worst",
+          "measure": "rpo",
+          "unit": "s",
+          "limit": 3600,
+          "minDrills": 4
+        },
+        {
+          "kind": "worst",
+          "measure": "rto",
+          "unit": "s",
+          "limit": 3600,
+          "minDrills": 4
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost below a kept write",
+          "unit": "writes",
+          "limit": 0,
+          "minDrills": 4
+        },
+        {
+          "kind": "worst",
+          "measure": "lost writes that the last backup does not explain",
+          "unit": "writes",
+          "limit": 2,
+          "minDrills": 4
+        },
+        {
+          "kind": "worst",
+          "measure": "drills that changed the data of a tenant",
+          "unit": "drills",
+          "limit": 0,
+          "minDrills": 4
+        },
+        {
+          "kind": "worst",
+          "measure": "accepted writes lost with a copy left",
+          "unit": "writes",
+          "limit": 0,
+          "minDrills": 4
         }
       ],
-      "test": "cells LADDER.10 (1 active)",
+      "test": "cells LADDER.10 (1 active), cells RD.10.restore and RD.10.control",
       "locked": true
     },
     {

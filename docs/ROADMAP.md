@@ -3994,7 +3994,7 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | One request | 373 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
 | One gap | 64 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
-| Closed loop, first write | 73 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
+| Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
 | Timer | 231 | The cells of kind, and the 7 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
 | Open loop | 10 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
@@ -4027,6 +4027,7 @@ The closed-loop families:
 | T12.writes | 3 | First write |
 | CAL | 1 | First write |
 | RD.1 | 1 | First write |
+| RD.10 | 2 | First write |
 | RD.100 | 2 | First write |
 | RD.1000 | 2 | First write |
 | RD.8000 | 1 | First write |
@@ -5165,9 +5166,11 @@ A hash of the data comes before the service starts, because a service writes. Th
 | Rung | RPO budget | Worst RPO | RTO budget | Worst RTO | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | Rung 1 | 24 h | 23 h | 4 h | 2.65 s | holds |
+| Rung 10 | 1 h | 55 min | 1 h | 2.76 s | holds |
 | Rung 100 | 5 min | 4 min | 30 min | 16.42 s | holds |
 | Rung 1000 | 60 s | 44.8 s | 15 min | 22.95 s | holds |
 
+- **Rung 10.** Its row comes from a later run, the run 51321103240 of [SYS-98](#sys-98--recovery-rung-10). That run repeated the other drills too.
 - **The law.** Each restore lost real writes: 1,155 to 1,157 in `RD.1`, and 173 to 191 in the two restores of slices. In each run, the lost writes are equal to the writes after the last backup, and no restore left a hole. Each hash of the data after a restore is equal to the hash before the fault.
 - **The copies.** Each election lost no accepted write, at 100 MB and at 1 GB. `RD.control` lost no write.
 - **The miss.** The prediction of the large size gave a ratio of 3 to 12 between the restores of 1 GB and 100 MB. The ratio is 1.44. The naive claim of a ratio under 1.5 was right. A fixed part is large at these sizes: three members start, the set starts again, and an election follows. The records do not split that part. Two sizes give no law for a far larger store.
@@ -5205,10 +5208,30 @@ The work:
 - **Shipped:**
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service), [SYS-113](#sys-113--recovery-rung-10000)
 
-SYS-94 holds rungs 1, 100 and 1,000. Rung 10 is one process with an hourly backup, an RPO of 1 h and an RTO of 1 h. It is the law of `RD.1` on another schedule, and it operates on one runner. It needs only SYS-94. The milestone of the recovery rungs counts it as rung 4.
+SYS-94 holds rungs 1, 100 and 1,000. Rung 10 is one process with an RPO of 1 h and an RTO of 1 h. Its newest backup is at most 55 minutes old, thus the backup has 5 minutes of room. It is the law of `RD.1` at 10 MB, on another schedule, and it operates on one runner. It needs only SYS-94. The milestone of the recovery rungs counts it as rung 4.
+
+| Drill | Store | Fault | Recovery | The law |
+| --- | --- | --- | --- | --- |
+| `RD.10.restore` | One node, with an oplog, 10 MB | Stop, disk lost | A dump with its oplog | Each write after the end of the dump is lost, and no other |
+| `RD.10.control` | One node, with an oplog, 10 MB | Stop after the dump, with no later write | A dump with its oplog | No write is lost |
+
+The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday run of the drills holds the two drills, and the lock of the rungs reads rung 10 with the other three.
 
 - A drill case of rung 10 in the catalog of the recovery drills, with its budgets.
 - One cells dispatch of the case, and the read of its verdict. A rung counts only when it holds.
+
+**The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23, at commit 48f92fb, holds the two drills of rung 10 in 4 of 4 counted runs. No run is void. The same run repeated the other drills, thus its record holds each of the 4 locked rungs:
+
+| Rung | RPO budget | Worst RPO | RTO budget | Worst RTO | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 24 h | 23 h | 4 h | 2.7 s | within |
+| 10 | 1 h | 55 min | 1 h | 2.76 s | within |
+| 100 | 5 min | 4 min | 30 min | 15.95 s | within |
+| 1000 | 60 s | 44.95 s | 15 min | 22.46 s | within |
+
+- **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
+- **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too.
+- **What is left.** The harness has no rule for the member that the client writes to after a first election. Until it has one, a Sunday run can fail on this finding.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
