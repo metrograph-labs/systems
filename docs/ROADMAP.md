@@ -5792,18 +5792,20 @@ The consumer is a part of SYS-182, and the schedule is a part of SYS-177.
 
 ### SYS-179 · Drain and restart for each subgraph
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-178
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 Each node has a restart rule: `one`, `dependents` or `all`. Each rule has backoff and a limit of K restarts in T. The rule `dependents` restarts the node first. Then it restarts each node that depends on it, in layer order. Past the limit, the failure goes up one level. The levels are the node, the process, the host group and the stack.
 
 Drain runs for the subgraph that stops, not for the whole service.
 
 The test: a property test shows that a restart touches only the failed node and its dependents, in layer order. Past the limit, the process stops with a record.
+
+The rule `dependents` touches the nodes that need the node through hard edges. A node with a soft dependency goes on, and it reads the new value. The limit of the host group is the restart of its program.
 
 ### SYS-180 · The procedures of a service graph
 

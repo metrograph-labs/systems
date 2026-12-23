@@ -2,7 +2,9 @@
 // `close`, `drain` and `stop` come back down. The nodes of one layer go at one time, and each step has the cap of its own
 // node. The runner reads the shape of a node type only, thus it names no type. This file loads no `node:` module.
 
+import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
+import { backoffDelay } from "../backoff.ts";
 import type { CallContext } from "../call-context.ts";
 import type { Cancel, Clock } from "../clock.ts";
 import { realClock } from "../clock.ts";
@@ -21,13 +23,13 @@ import { nodeLoad, runnerCallContext, runnerLoopMetrics, runnerPoolMetrics, star
 import { settleWithin } from "../units.ts";
 import type { NodeChecks } from "./checks.ts";
 import { nodeChecks } from "./checks.ts";
-import type { NodeProblem } from "./check.ts";
+import type { NodeProblem, RestartRule } from "./check.ts";
 import { configOf } from "./check.ts";
 import type { PlannedNode, ServicePlan } from "./plan.ts";
 import { planGraph } from "./plan.ts";
 import type { NodeReadiness, OwnReason } from "./readiness.ts";
 import { readinessOf } from "./readiness.ts";
-import type { GraphRecord, GraphState, GraphTelemetry, StepEnd } from "./records.ts";
+import type { GraphRecord, GraphState, GraphTelemetry, StepEnd, SweepName } from "./records.ts";
 import { mapSecrets } from "./secrets.ts";
 import type { Admission, NodeHandler, NodePhase, NodeReport, NodeStep, NodeType, StepContext, TypeRegistry } from "./types.ts";
 import { typeRegistry } from "./types.ts";
@@ -60,7 +62,10 @@ export interface RunGraphOptions {
 export interface GraphRun {
   readonly plan: ServicePlan;
   readonly state: GraphState;
-  /** This promise ends when each node is open. It rejects when a node does not start. */
+  /**
+   * This promise ends when each node is open. It rejects when a node does not start. A node that others use only through soft
+   * dependencies does not stop the start: it starts again by its restart rule.
+   */
   readonly started: Promise<void>;
   /** This promise gives the exit code after the stop: 1 after a failure, or 0. */
   readonly done: Promise<number>;
@@ -68,6 +73,16 @@ export interface GraphRun {
   value(id: string): unknown;
   /** This method gives the health of a node with each cause, or null for an id that is not in the graph. */
   health(id: string): NodeReport | null;
+  /**
+   * This method stops a node and each node that needs it, with their `close`, `drain` and `stop`. They stay down until
+   * `restart(id)`. The other nodes go on. The promise rejects for an unknown id and for a graph that stops.
+   */
+  drain(id: string): Promise<void>;
+  /**
+   * This method restarts a node by its restart rule, with no delay. The restart does not count for the limit. The promise ends
+   * when the node is open. It rejects when the node does not start, for an unknown id and for a graph that stops.
+   */
+  restart(id: string): Promise<void>;
   /** This method stops the graph in reverse layers, as an exit signal does. A second call gives the same promise. */
   stop(cause?: string): Promise<number>;
 }
@@ -118,6 +133,8 @@ interface Life {
   started: boolean;
   /** The checks of this life, from the end of `open` to the start of `close`. */
   checks: NodeChecks | null;
+  /** This time is the time of a failure of this life, or null. The runner stops a life that failed. */
+  failed: number | null;
 }
 
 interface Unit {
@@ -128,6 +145,15 @@ interface Unit {
   phase: NodePhase;
   since: number;
   life: Life | null;
+  /** The count of the lives of the node. */
+  lives: number;
+  /** The times of the failures in the window of the limit. */
+  failures: number[];
+  /** The node does not start before this time: it is the end of its backoff. */
+  notBefore: number;
+  timer: Cancel | null;
+  /** This flag is true from `drain` to `restart`. */
+  held: boolean;
 }
 
 const environment = (): Readonly<Record<string, string | undefined>> => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -207,6 +233,11 @@ class GraphRunner implements GraphRun {
         phase: "idle",
         since: this.clock.now(),
         life: null,
+        lives: 0,
+        failures: [],
+        notBefore: 0,
+        timer: null,
+        held: false,
       });
     this.changed();
     this.done = new Promise((resolve) => (this.finish = resolve));
@@ -227,7 +258,7 @@ class GraphRunner implements GraphRun {
     if (unit === undefined) return null;
     const { health, because } = this.shown(id);
     const checks = unit.life?.checks;
-    return { node: id, type: unit.node.type, role: unit.node.role, phase: unit.phase, health, ready: health !== "down", alive: checks?.alive ?? true, because, restarts: 0, checks: checks?.reports() ?? [] };
+    return { node: id, type: unit.node.type, role: unit.node.role, phase: unit.phase, health, ready: health !== "down", alive: checks?.alive ?? true, because, restarts: Math.max(0, unit.lives - 1), checks: checks?.reports() ?? [] };
   }
 
   stop(cause = "stop"): Promise<number> {
@@ -235,6 +266,7 @@ class GraphRunner implements GraphRun {
       const open = this.state === "running";
       this.enter("stopping", cause);
       this.rise.abort(new DOMException(`the graph stops: ${cause}`, "AbortError"));
+      for (const unit of this.units.values()) unit.timer?.();
       void this.serial(async () => {
         if (open) await this.hold();
         await this.end();
@@ -280,7 +312,9 @@ class GraphRunner implements GraphRun {
 
   /** The causes of a node itself: its phase, or its readiness checks. */
   private own(unit: Unit): readonly OwnReason[] {
-    return unit.phase === "running" ? (unit.life?.checks?.own() ?? []) : [{ check: unit.phase, since: unit.since }];
+    if (unit.phase !== "running") return [{ check: unit.phase, since: unit.since }];
+    const life = unit.life;
+    return typeof life?.failed === "number" ? [{ check: "failed", since: life.failed }] : (life?.checks?.own() ?? []);
   }
 
   /** This method makes the checks of a node that is open, and starts them. The node has its checks before it is ready. */
@@ -351,12 +385,14 @@ class GraphRunner implements GraphRun {
     const scope = rootScope({ name: `${this.plan.name}/${id}`, kind: "service", clock: this.clock });
     const env = this.options.env ?? environment();
     const handler = this.options.handlers?.[id] as ((context: unknown) => unknown) | undefined;
+    unit.lives += 1;
     const life: Life = {
       scope,
       value: undefined,
       made: false,
       started: false,
       checks: null,
+      failed: null,
       context: {
         id,
         type,
@@ -387,19 +423,120 @@ class GraphRunner implements GraphRun {
         health: (other) => this.health(other),
         nodes: this.plan.nodes.map((node) => node.id),
         fail: (error) => {
-          if (unit.life === life) this.failed(unit, error);
+          if (unit.life !== life || life.failed !== null) return;
+          life.failed = this.clock.now();
+          this.changed();
+          this.failed(unit, error);
         },
       },
     };
     return life;
   }
 
-  /** The runner has no restart rule yet: a node that fails stops the graph. */
+  /** The nodes that a restart of a node stops: the node, each node that needs it through hard edges, or the graph. */
+  private touched(id: string, rule: RestartRule): ReadonlySet<string> {
+    if (rule === "all") return new Set(this.units.keys());
+    const found = new Set([id]);
+    if (rule === "one") return found;
+    // each node of the plan comes after its dependencies, thus one walk finds each dependent
+    for (const node of this.plan.nodes) if (node.edges.some(({ ref, edge }) => edge === "hard" && found.has(ref))) found.add(node.id);
+    return found;
+  }
+
+  /**
+   * This method applies the restart rule of a node that failed. Past the limit, the failure goes to the next level: the process
+   * stops with the exit code 1. A supervisor of the host then applies its own rule.
+   */
   private failed(unit: Unit, error: unknown): void {
-    if (this.state !== "running") return;
-    this.code = 1;
-    this.logger.log("error", `the node ${unit.node.id} failed`, { graph: this.plan.name, node: unit.node.id, error });
-    void this.stop(`the node ${unit.node.id} failed`);
+    if (this.stopping !== null) return;
+    const { id, restart } = unit.node;
+    const at = this.clock.now();
+    const within = valueIn(restart.limit.within as Quantity, "ms");
+    unit.failures = unit.failures.filter((time) => at - time < within);
+    const restarts = unit.failures.length;
+    if (restarts >= restart.limit.restarts) {
+      this.code = 1;
+      this.record({ kind: "escalation", at, node: id, to: "process", restarts, within, error });
+      this.logger.log("error", `the node ${id} failed past its limit of restarts`, { graph: this.plan.name, node: id, restarts, within, error });
+      void this.stop(`the node ${id} failed after ${restarts} restarts in ${within} ms`);
+      return;
+    }
+    unit.failures.push(at);
+    const delay = backoffDelay(restart.backoff, restarts + 1, this.options.random ?? Math.random);
+    const touched = this.touched(id, restart.rule);
+    unit.notBefore = at + delay;
+    this.record({ kind: "restart", at, node: id, rule: restart.rule, touched: this.sorted(touched), attempt: restarts + 1, delay, error });
+    this.logger.log("warn", `the node ${id} failed and restarts`, { graph: this.plan.name, node: id, rule: restart.rule, attempt: restarts + 1, delay, error });
+    void this.serial(() => this.park(touched));
+    unit.timer?.();
+    unit.timer = this.clock.after(delay, () => void this.serial(() => this.revive()));
+  }
+
+  private sorted(ids: ReadonlySet<string>): string[] {
+    return this.plan.nodes.map(({ id }) => id).filter((id) => ids.has(id));
+  }
+
+  /** This method stops a part of the graph in reverse layers. Each node of it then waits for its next start. */
+  private async park(ids: ReadonlySet<string>): Promise<void> {
+    if (this.stopping !== null) return;
+    if ([...ids].some((id) => this.units.get(id)!.life !== null)) await this.sweep("drain", () => this.lower(ids));
+    for (const id of ids) this.rest(this.units.get(id)!);
+  }
+
+  /** This method gives a node that is down the phase of its cause: an operator, its backoff or a dependency. */
+  private rest(unit: Unit): void {
+    if (unit.life === null) this.move(unit, unit.held ? "held" : unit.notBefore > this.clock.now() ? "backoff" : "waiting");
+  }
+
+  /** This method starts each node that is down and that can start: no operator holds it, its backoff is over and its hard dependencies start. */
+  private async revive(): Promise<void> {
+    if (this.stopping !== null) return;
+    const ids = new Set<string>();
+    for (const { id, edges } of this.plan.nodes) {
+      const unit = this.units.get(id)!;
+      if (unit.life !== null || unit.held || unit.notBefore > this.clock.now()) continue;
+      if (edges.every(({ ref, edge }) => edge !== "hard" || ids.has(ref) || this.units.get(ref)!.phase === "running")) ids.add(id);
+    }
+    if (ids.size === 0) return;
+    try {
+      await this.sweep("restart", () => this.raise(ids, () => false));
+    } catch (error) {
+      // the stop of the graph ends a restart, and its sweep then stops each node
+      if (!this.rise.signal.aborted) throw error;
+    }
+  }
+
+  private known(id: string): Unit {
+    const unit = this.units.get(id);
+    if (unit === undefined) throw new Error(`the node ${JSON.stringify(id)} is not in the graph ${this.plan.name}`);
+    if (this.stopping !== null) throw new Error(`the graph ${this.plan.name} stops`);
+    return unit;
+  }
+
+  async drain(id: string): Promise<void> {
+    const unit = this.known(id);
+    await this.serial(async () => {
+      this.known(id);
+      unit.held = true;
+      unit.timer?.();
+      this.logger.log("info", `an operator drains the node ${id}`, { graph: this.plan.name, node: id });
+      await this.park(this.touched(id, "dependents"));
+    });
+  }
+
+  async restart(id: string): Promise<void> {
+    const unit = this.known(id);
+    await this.serial(async () => {
+      this.known(id);
+      unit.held = false;
+      unit.timer?.();
+      unit.notBefore = 0;
+      this.logger.log("info", `an operator restarts the node ${id}`, { graph: this.plan.name, node: id });
+      await this.park(this.touched(id, unit.node.restart.rule));
+      await this.revive();
+    });
+    const { phase, because } = this.health(id)!;
+    if (phase !== "running") throw new Error(`the node ${id} did not start: ${because.map(({ node, check }) => `${node} is ${check}`).join(", ")}`);
   }
 
   /** The time of the abort in a step. In `drain`, the work in flight gets it before the cap, as in the drain of `run()`. */
@@ -416,7 +553,10 @@ class GraphRunner implements GraphRun {
     const { node, type } = unit;
     this.move(unit, PHASES[step][0]);
     if (step === "start") life.started = true;
-    if (step === "close") life.checks?.stop();
+    if (step === "close") {
+      life.checks?.stop();
+      life.failed ??= this.clock.now();
+    }
     let end: StepEnd = { outcome: "done" };
     if (type[step] !== undefined) {
       const started = this.clock.now();
@@ -463,23 +603,41 @@ class GraphRunner implements GraphRun {
     return end.outcome === "done" && shut.kind === "done";
   }
 
-  /** This method starts nodes: each step goes over the layers, from the first to the last. The first failure stops the walk. */
-  private async raise(ids: ReadonlySet<string>): Promise<void> {
+  /**
+   * This method starts nodes: each step goes over the layers, from the first to the last. A fatal failure stops the walk. After
+   * another failure, the node and each node that needs it stop again, and the restart rule of the node applies.
+   */
+  private async raise(ids: ReadonlySet<string>, fatal: (id: string) => boolean): Promise<void> {
+    const failures = new Map<string, NodeError>();
+    const down = new Set<string>();
     for (const step of UP)
       for (const layer of this.plan.layers) {
-        const errors: NodeError[] = [];
         await Promise.all(
           layer.map(async (id) => {
             const unit = this.units.get(id)!;
-            if (!ids.has(id) || this.rise.signal.aborted) return;
+            if (!ids.has(id) || down.has(id) || this.rise.signal.aborted) return;
+            // a hard dependency did not start in this walk: the node waits for it
+            if (unit.node.edges.some(({ ref, edge }) => edge === "hard" && down.has(ref))) return void down.add(id);
             if (step === "create") unit.life = this.live(unit);
             const { outcome, error } = await this.step(unit, step);
-            if (outcome !== "done") errors.push(new NodeError(id, step, error));
+            if (outcome === "done") return;
+            down.add(id);
+            failures.set(id, new NodeError(id, step, error));
           }),
         );
         if (this.rise.signal.aborted) throw this.rise.signal.reason;
-        if (errors.length > 0) throw errors[0];
+        for (const [id, error] of failures) if (fatal(id)) throw error;
       }
+    if (down.size === 0) return;
+    await this.lower(down);
+    for (const [id, error] of failures) this.failed(this.units.get(id)!, error);
+    for (const id of down) this.rest(this.units.get(id)!);
+  }
+
+  /** A node is optional when other nodes use it, and each of them can operate without it. */
+  private optional(id: string): boolean {
+    const uses = this.plan.nodes.flatMap(({ edges }) => edges.filter(({ ref, edge }) => ref === id && edge !== "after"));
+    return uses.length > 0 && uses.every(({ edge }) => edge === "soft");
   }
 
   /** This method stops nodes: each step goes over the layers, from the last to the first. A failure does not stop the walk. */
@@ -498,14 +656,14 @@ class GraphRunner implements GraphRun {
     return clean;
   }
 
-  private sweep<T>(name: "start" | "stop", run: () => Promise<T>): Promise<T> {
+  private sweep<T>(name: SweepName, run: () => Promise<T>): Promise<T> {
     return this.telemetry.graph === undefined ? run() : this.telemetry.graph.sweep(name, this.plan.name, run);
   }
 
   private async begin(): Promise<void> {
     try {
-      await this.sweep("start", () => this.raise(new Set(this.units.keys())));
-      this.enter("running", "each node is open");
+      await this.sweep("start", () => this.raise(new Set(this.units.keys()), (id) => !this.optional(id)));
+      this.enter("running", [...this.units.values()].every(({ phase }) => phase === "running") ? "each node is open" : "each necessary node is open");
     } catch (error) {
       if (this.state === "starting") {
         this.code = 1;

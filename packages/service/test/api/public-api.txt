@@ -3344,6 +3344,21 @@ export type GraphRecord = {
   readonly outcome: StepOutcome;
   readonly error?: unknown;
 } | {
+  readonly kind: "restart";
+  readonly node: string;
+  readonly rule: RestartRule;
+  readonly touched: readonly string[];
+  readonly attempt: number;
+  readonly delay: number;
+  readonly error: unknown;
+} | {
+  readonly kind: "escalation";
+  readonly node: string;
+  readonly to: "process";
+  readonly restarts: number;
+  readonly within: number;
+  readonly error: unknown;
+} | {
   readonly kind: "check";
   readonly node: string;
   readonly check: string;
@@ -3385,7 +3400,7 @@ export interface StepEnd {
 export type StepOutcome = "done" | "failed" | "late";
 
 ### build/graph-runner/records.d.ts#SweepName
-export type SweepName = "start" | "stop";
+export type SweepName = "start" | "stop" | "restart" | "drain";
 
 ### build/graph-runner/runner.d.ts#GraphError
 export declare class GraphError extends Error {
@@ -3402,6 +3417,8 @@ export interface GraphRun {
   readonly done: Promise<number>;
   value(id: string): unknown;
   health(id: string): NodeReport | null;
+  drain(id: string): Promise<void>;
+  restart(id: string): Promise<void>;
   stop(cause?: string): Promise<number>;
 }
 

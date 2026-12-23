@@ -17,8 +17,9 @@ export const NODE_STEP_BOUNDS: readonly number[] = [0.001, 0.005, 0.01, 0.05, 0.
 /**
  * This function makes the telemetry of a graph on a meter and a tracer.
  *
- * - `service.graph.start` and `service.graph.stop` are the spans of the sweeps. `service.node.<step>` is the span of each step.
+ * - `service.graph.start`, `service.graph.stop`, `service.graph.restart` and `service.graph.drain` are the spans of the sweeps. `service.node.<step>` is the span of each step.
  * - `service.node.step.duration` is a histogram in seconds, with the node, its type, the step and its outcome.
+ * - `service.node.failures` counts the failures of a node, with `service.node.escalated` for a failure past the limit.
  * - `service.node.check.passing` is 1 for a check that passes, and 0 for a check that fails.
  * - `service.node.ready` is 1 for a node that is ready or degraded, and 0 for a node that is down.
  *
@@ -35,6 +36,7 @@ export const graphTelemetry = (options: GraphTelemetryOptions = {}): GraphTeleme
   });
   const ready = meter.createGauge("service.node.ready", { unit: "1", description: "1 for a node that is ready or degraded, and 0 for a node that is down." });
   const passing = meter.createGauge("service.node.check.passing", { unit: "1", description: "1 for a check of a node that passes, and 0 for a check that fails." });
+  const failures = meter.createCounter("service.node.failures", { unit: "{failure}", description: "The failures of a node of the service graph." });
   // the runner does one sweep at a time, thus each step in it has this parent
   let parent: Context | undefined;
 
@@ -74,6 +76,8 @@ export const graphTelemetry = (options: GraphTelemetryOptions = {}): GraphTeleme
     },
     record(record) {
       if (record.kind === "health") ready.record(record.to === "down" ? 0 : 1, { "service.node.id": record.node });
+      if (record.kind === "restart" || record.kind === "escalation")
+        failures.add(1, { "service.node.id": record.node, "service.node.escalated": record.kind === "escalation", "error.type": errorTypeOf(record.error) });
       if (record.kind === "check") passing.record(record.state === "passing" ? 1 : 0, { "service.node.id": record.node, "service.node.check.name": record.check });
     },
   };

@@ -254,13 +254,16 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **The start.** `runGraph(graph, { types, handlers })` does `create`, then `start`, then `open` for each node. The nodes of one layer go at one time. A server listens at `open`, thus no early request finds a path without its route.
 - **The stop.** An exit signal or `run.stop()` starts `close`, `drain` and `stop`, from the last layer to the first. A client closes after each node that uses it.
 - **The caps.** Each step of a node has its own cap. A slow node uses only its own cap, and the step then counts as `late`. The defaults come from the role of the type, in `ROLE_CAPS`.
-- **A failure.** A node that does not start stops each node that started. `run.started` rejects with the node and the step, and the exit code is 1.
+- **A failure of the start.** A node that does not start stops each node that started. A node that others use only through soft dependencies does not stop the start. `run.started` rejects with the node and the step, and the exit code is 1.
+- **The restart.** A node that fails starts again by its rule: `one`, `dependents` or `all`. The rule `dependents` stops the node and each node that needs it. The node then starts first, and its dependents start in the sequence of the layers. The other nodes go on.
+- **The limit.** Each rule has a backoff and a limit of restarts in a window. The default is 5 restarts in 60 s. A failure past the limit stops the process with the exit code 1. A supervisor, for example a host group, then applies its own rule.
+- **The drain of a part.** `run.drain(id)` stops a node and each node that needs it, and holds them down. `run.restart(id)` starts them again.
 - **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
 - **The readiness.** A node is ready when its readiness checks pass and each hard dependency is ready. A soft dependency that is down makes the node `degraded`, and it still takes work. Each cause has the path of dependencies to it. `readinessOf` is this rule as a pure function.
 - **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
 - **The liveness.** A liveness check that trips is a failure of its node. It tells nothing about the dependencies of the node.
 - **The probes.** A `graph-health` node gives `/readiness`, `/readiness/<node>`, `/liveness` and `/liveness/<node>`. A node that is not ready gives 503 and each cause. The probes answer to the close of the server.
-- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The telemetry.** `graphTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ## Workers and queues

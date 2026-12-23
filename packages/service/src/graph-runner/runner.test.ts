@@ -65,6 +65,11 @@ const rig = (value: RunnableGraph, options: Script & Partial<RunGraphOptions> = 
   return { run, clock, port, logger, records, log };
 };
 
+/** This function moves the clock in steps. One long step can end before the promises of a deep graph set their timers. */
+const until = async (clock: FakeClock, met: () => boolean): Promise<void> => {
+  for (let at = 0; at < 1000 && !met(); at += 1) await clock.advance(500);
+};
+
 const acyclic = fc
   .array(fc.array(fc.tuple(fc.nat(40), fc.constantFrom("hard", "soft", "after")), { maxLength: 3 }), { minLength: 1, maxLength: 12 })
   .map((rows) => rows.map((row, at) => node(`n${at}`, Object.fromEntries(at === 0 ? [] : row.map(([to, edge], index) => [`d${index}`, { ref: `n${to % at}`, edge }])))));
@@ -75,11 +80,11 @@ describe("the lifecycle from the edges (SYS-175)", () => {
     await fc.assert(
       fc.asyncProperty(acyclic, times, async (nodes, took) => {
         const { run, clock, log, port } = rig(graph(...nodes), { took });
-        await clock.advance(200_000);
+        await until(clock, () => run.state === "running");
         await run.started;
         const up = log.splice(0);
         void run.stop();
-        await clock.advance(200_000);
+        await until(clock, () => run.state === "stopped");
         expect(await run.done).toBe(0);
         const place = (list: string[], line: string): number => {
           expect(list.filter((each) => each === line)).toHaveLength(1);

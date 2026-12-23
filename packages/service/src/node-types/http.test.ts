@@ -53,6 +53,34 @@ describe("a server and its routes in a graph (SYS-175)", () => {
     expect((await server.request("/orders/7")).body).toBe("any");
   });
 
+  it("drains one route: its request ends, its path answers 503, and each other route goes on (SYS-179)", async () => {
+    let finish = (): void => {};
+    const { server, run } = rig(graphOf(http, route("slow", "/slow"), route("fast", "/fast")), {
+      slow: () => new Promise((resolve) => (finish = () => resolve({ body: "done" }))),
+      fast: () => ({ body: "fast" }),
+    });
+    await turns();
+    await run.started;
+    const answer = server.request("/slow");
+    await turns();
+    const drained = run.drain("slow");
+    await turns();
+    const refused = await server.request("/slow");
+    expect([refused.status, refused.headers.get("retry-after")]).toEqual([503, "2"]);
+    expect((await server.request("/fast")).status).toBe(200);
+    expect(run.health("slow")!.phase).toBe("draining");
+    finish();
+    expect((await answer).body).toBe("done");
+    await drained;
+    expect(run.health("slow")!.phase).toBe("held");
+    expect((await server.request("/slow")).status).toBe(503);
+    await run.restart("slow");
+    const again = server.request("/slow");
+    await turns();
+    finish();
+    expect((await again).status).toBe(200);
+  });
+
   it("ends the request in flight before the server stops, and takes no new connection in that time", async () => {
     let finish = (): void => {};
     const { server, clock, run, port } = rig(graphOf(http, route("slow", "/slow"), route("fast", "/fast")), {
