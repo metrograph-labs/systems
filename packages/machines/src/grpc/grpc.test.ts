@@ -1,5 +1,6 @@
 import type { KnobValues, Machine } from "@mark1russell7/algebra";
 import { overValues, timerOf } from "@mark1russell7/algebra";
+import { replay } from "@mark1russell7/algebra/replay";
 import { describe, expect, it } from "vitest";
 import { ETCD_SERVER, GRPC_GO_SERVER, GRPC_JS, LINUX_TCP } from "../index.ts";
 
@@ -49,6 +50,30 @@ describe("the gRPC documents", () => {
     // at the cap: 120 s ± 20 %
     expect(seconds(reconnect(20).early)).toBeCloseTo(24, 9);
     expect(seconds(reconnect(20).lateness)).toBeCloseTo(24 + slack, 9);
+  });
+
+  it("replays the recorded traces of a grpc-js connection: a cancel, a close of the client and a transport with no call", () => {
+    /** This function replays the steps of one trace, each `from on to`, against the document. */
+    const problems = (steps: readonly string[]) =>
+      replay(
+        GRPC_JS,
+        steps.map((step) => {
+          const [from = "", on = "", to = ""] = step.split(" ");
+          return { instance: "one", from, on, to };
+        }),
+      );
+    const connect = ["[none] app.call connecting", "connecting socket.connect opening"];
+    const ready = [...connect, "opening rx.settings waiting"];
+    const cases: Record<string, readonly string[]> = {
+      "two calls, then a close of the client": [...ready, "waiting rx.reply idle", "idle app.call waiting", "waiting rx.reply idle", "idle app.close ended"],
+      "a cancel of the call in flight": [...ready, "waiting app.cancel idle", "idle app.close ended"],
+      "a cancel before the first SETTINGS": [...connect, "opening rx.settings idle", "idle app.close ended"],
+    };
+    for (const [name, steps] of Object.entries(cases)) expect(problems(steps), name).toEqual([]);
+    // a close of the client waits for the calls in flight
+    expect(problems([...ready, "waiting app.close ended"])).toEqual(["one: grpc-js has no transition from waiting on app.close to ended"]);
+    // the channel idle timer does not run after a close
+    expect(GRPC_JS.timers["idle_timeout"]?.cancels).toContain("app.close");
   });
 
   it("aborts an idle connection of a server of grpc-go 30 s after the last data: TCP_USER_TIMEOUT 20 s over the keepalive of Go", () => {
