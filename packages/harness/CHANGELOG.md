@@ -1,5 +1,18 @@
 # @mark1russell7/harness
 
+## 0.16.41
+
+### Patch Changes
+
+- 31f1760: The judge of a driver cell finds the end of file when the client closes its socket before the FIN of its peer comes.
+  A peer such as Pgpool-II sends an error message and then its FIN, and a fast client closes in between.
+  The run gave "never fired" for such an end. A close of the client with no message from the peer is still not an end of file.
+- d82632a: The MongoDB client image has the driver 7.9.0 in place of 7.7.0, which has a critical advisory. The load program gives its limit to the server with `maxTimeMS` and ends its own try with a signal, because the option `timeoutMS` has no effect since the driver 7.8.0. The document `mongodb-node` cites 7.9.0, and its timers and defaults do not change. PATCH: a dependency update with no change of the public API.
+- f2bc7aa: The timeline of a drill that restores a replica set takes the expected primary from the elections of the restored set.
+  A restore of each disk starts a new set, and any member can win its first election.
+  A client that writes to that member is correct, and a write to a different member is still a finding.
+- d82632a: The dependency `testcontainers` moves from 12.2.2 to 12.2.3. That version has no `archiver`, thus the faults of `minimatch` and `glob` in its tree go. PATCH: a dependency update with no change of the public API.
+
 ## 0.16.40
 
 ### Patch Changes
