@@ -225,9 +225,63 @@ descriptionOf(graph); // the description again, with no change
 - **The three kinds of an edge.** A `hard` edge orders the start and gates the readiness. A `soft` edge orders the start, but it does not gate the readiness. A cache is an example. An `after` edge only orders the start.
 - **The edges of a description.** A controller has a `hard` edge to each dependency that it uses. A check has a `soft` edge to the dependency that it examines, in the slot `examines`. A limiter with a shared store has a `soft` edge in the slot `store`. The converter adds no other edge.
 - **The way back.** The format v1 has fewer forms than a graph. Thus `descriptionOf` refuses a graph with a part that v1 has no place for, and its error names each such part. An empty list of limiters comes back as no list.
-- **What it does not do.** The runtime still reads the description, and the edges of a graph do not change the start or the stop. `descriptionOf` does not examine the values of the fields.
+- **What it does not do.** `run()` reads the description, and the edges of a graph do not change its start or its stop. [The runner of a service graph](#the-runner-of-a-service-graph) reads the edges. `descriptionOf` does not examine the values of the fields.
 
 The entry `@mark1russell7/service/graph` loads no other package, thus a page in a browser can import it.
+
+## The runner of a service graph
+
+A node type is data and steps, and a program is a list of nodes. The entry `@mark1russell7/service/graph-runner` checks a graph against its types. It names no type and loads no `node:` module. The entry `@mark1russell7/service/node-types` has the types of the package.
+
+```ts
+import { planGraph, typeRegistry } from "@mark1russell7/service/graph-runner";
+import { builtInTypes } from "@mark1russell7/service/node-types";
+
+const types = typeRegistry(builtInTypes());
+const result = planGraph(JSON.parse(text), { types });
+if (result.ok) result.plan.layers; // [["db", "http"], ["orders"]]
+else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db", problem: "…" }
+```
+
+- **A type.** `defineType` makes a type from its name, its role, the JSON Schema of its config, its slots and its steps. The role is `resource`, `host`, `source`, `view` or `policy`. A bad type throws when the program loads.
+- **The steps.** They are `create`, `start`, `open`, `close`, `drain` and `stop`. `create` makes the value of the node with no input or output. Only `create` is necessary.
+- **The slots.** A slot names the kind that it takes, for example `http-host`. A type gives its kinds in `provides`. The slot `*` takes each other dependency, by the name that the node gives it. A `soft` slot takes a node that can be down.
+- **The types of the package.** They are `redis-client`, `pg-client`, `mongodb-client`, `rabbitmq-client`, `http-client`, `websocket-client`, `grpc-client`, `http-server`, `http-route`, `schedule`, `rabbitmq-consumer` and `graph-health`. The config of a client is its spec, with the field `checks`. Each driver loads when its client connects.
+- **The options of a type.** A part that is not data is an option of the function that makes the type. An example is `wsClientType({ replies })`.
+- **The schedule.** A `schedule` node starts its handler on a period or on a `cron` expression. `from: "end"` is a loop, and `from: "start"` is a fixed rate. The fields `overlap`, `missed`, `jitter`, `first` and `backoff` are those of [the loop core](#the-loop), and the `timeout` of a round is necessary.
+- **The rounds that do not start.** A schedule starts no round while its node is not ready. The metric `loop.skipped` counts each one with its cause.
+- **One replica.** A `schedule` node with a `lease` starts rounds only in the process that holds the lease. `authorityLeaseType({ open })` makes a type of such a lease from the entry `/authority`. The handler gets the epoch, thus its store can refuse the writes of an old holder.
+- **The consumer.** A `rabbitmq-consumer` node starts its handler for each message of a `queue`, with at most `prefetch` handlers at one time. The ack goes after the handler. A failed message comes back one time, and `onFailure` gives its action after that. While the node is not ready, the broker keeps the messages.
+- **The secrets.** `{ "env": "DB_PASSWORD" }` names a variable of the environment. The graph holds the name, and no problem of a check shows the value.
+- **The check.** `checkGraph` starts nothing and does not throw. It refuses an unknown type, an unknown id, a wrong slot, an empty hard slot and a config that fails its schema. Each problem has the JSON Pointer of the bad field. A cycle is a problem too, and it has the path of its nodes.
+- **The plan.** `planGraph` gives the layers of the start as data. Each edge goes from a lower layer to a higher layer. The plan also has the caps and the restart rule of each node, and the most time of the start and of the stop.
+- **The start.** `runGraph(graph, { types, handlers })` does `create`, then `start`, then `open` for each node. The nodes of one layer go at one time. A server listens at `open`, thus no early request finds a path without its route.
+- **The stop.** An exit signal or `run.stop()` starts `close`, `drain` and `stop`, from the last layer to the first. A client closes after each node that uses it.
+- **The caps.** Each step of a node has its own cap. A slow node uses only its own cap, and the step then counts as `late`. The defaults come from the role of the type, in `ROLE_CAPS`.
+- **A failure of the start.** A node that does not start stops each node that started. A node that others use only through soft dependencies does not stop the start. `run.started` rejects with the node and the step, and the exit code is 1.
+- **The restart.** A node that fails starts again by its rule: `one`, `dependents` or `all`. The rule `dependents` stops the node and each node that needs it. The node then starts first, and its dependents start in the sequence of the layers. The other nodes go on.
+- **The limit.** Each rule has a backoff and a limit of restarts in a window. The default is 5 restarts in 60 s. A failure past the limit stops the process with the exit code 1. A supervisor, for example a host group, then applies its own rule.
+- **The drain of a part.** `run.drain(id)` stops a node and each node that needs it, and holds them down. `run.restart(id)` starts them again.
+- **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
+- **The readiness.** A node is ready when its readiness checks pass and each hard dependency is ready. A soft dependency that is down makes the node `degraded`, and it still takes work. Each cause has the path of dependencies to it. `readinessOf` is this rule as a pure function.
+- **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
+- **The liveness.** A liveness check that trips is a failure of its node. It tells nothing about the dependencies of the node.
+- **The probes.** A `graph-health` node gives `/readiness`, `/readiness/<node>`, `/liveness` and `/liveness/<node>`. A node that is not ready gives 503 and each cause. The probes answer to the close of the server.
+- **The typed builder.** `serviceGraph(name)` makes a graph in TypeScript. The compiler refuses an empty slot, a node with a wrong value and an unknown id. A handler reads only the dependencies that its node names. `build()` gives the graph as data, and `run()` starts it.
+
+```ts
+const run = serviceGraph("shop")
+  .node("http", httpServerType(), { port: 8080, knobs })
+  .node("db", pgClientType(), config)
+  .node("order", httpRouteType(), { method: "GET", path: "/orders/:id" }, {
+    deps: { host: "http", db: "db" },
+    handler: async ({ deps, params }) => ({ body: await orderOf(deps.db, params["id"]) }),
+  })
+  .run();
+```
+
+- **The telemetry.** `graphRunnerTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ### A live change of a graph
 
@@ -255,7 +309,7 @@ const record = await live.apply(next); // the difference only
 - **A refusal.** `graphProblems` gives an unknown id, two equal ids, a config that is not JSON, and each cycle with its path. An unknown type is a problem too. A refused graph touches no node.
 - **A step that fails.** The change goes on. A node that failed to start blocks each node with a hard edge to it, and the outcome is `partial`. The next `apply` tries these nodes again, also with the same graph. A node with a soft edge to a node that starts again also starts again.
 - **The telemetry.** `graphTelemetry` gives the metrics `service.graph.*`, one log entry for each change, and the span `service.graph.change` with a child for each step.
-- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller, because the package has no types of its own at this time.
+- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller. The runner of a service graph and its node types have no live change at this time.
 
 ## Workers and queues
 
@@ -543,6 +597,7 @@ handoverReady();
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/loop` | `loop`, `scheduleProblems`, `pollSchedule`, `workerSchedule`, `streamSchedule`, `LOOP_MACHINE` and the types `Schedule`, `Budget`, `Round`, `RoundContext`, `LoopRecord` |
+| `@mark1russell7/service/schedule` | `cronSchedule`, `cronCalendar`, `cronProblems` and the type `CronTime` |
 
 - **In place of `setInterval`.** A schedule from `start` plans each round one period after the planned start of the last round. A round that is late does not move the grid.
 - **In place of `setTimeout` after `await`.** A schedule from `end` plans each round one period after the end of the last round. A lane from `end` has one round at a time.
@@ -550,7 +605,10 @@ handoverReady();
 - **The period and the jitter.** Each period is `period × (1 ± jitter)`. A test gives a seeded `random`, and each gap is then exact. A period without a bound starts a round only at `wake()`.
 - **The timeout.** At `timeout`, the scope of the round aborts, and the round is a failure. A round that does not stop at the abort keeps its lane `hung` until it settles.
 - **The backoff.** After the k-th failure in sequence, the gap is the backoff delay of try k. A pass sets the count to zero. With `backoff: null`, the gap after a failure is the period.
-- **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`).
+- **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). With `queue`, one due round waits, and it starts at the end of the round in flight. Each later one does not occur.
+- **The missed starts.** A block of the event loop can pass more than one planned start. `missed: "one"` starts one late round, `all` starts one round for each planned start, and `none` waits for the next planned start. The default is `one`.
+- **The calendar.** `calendar` is a function that gives the next start after a time. It takes the place of the period. `cronSchedule({ cron, zone }, { timeout })` of the entry `/schedule` gives a schedule with a cron calendar in an IANA time zone. The rules for daylight time are those of `@mark1russell7/algebra/cron`.
+- **The gate.** The option `gate` gives a cause, or null. With a cause, a due round does not start, and its skip record has the cause. The grid goes on. A lane from `end` asks a closed gate again after its period, and after at least 100 ms.
 - **The lanes and the budget.** `lanes` is the count of lanes. Each lane is one instance of `LOOP_MACHINE`. A `budget` lets at most `rounds` rounds start in each window of `per`, over all lanes. A due round past the budget waits for the window.
 - **The hold.** With `hold: true`, the timers of the loop keep a Node process alive. With `hold: false`, only the deadline of a round in flight keeps the process alive.
 - **The proof of a stream.** With a `stable` time, a round proves its lane when it uses `reset()`, or when it stays in flight for that time. A round with no proof is a failure, also when it passes. Its error is an `UnprovedRoundError`. Thus a stream that drops after each open backs off up to the cap.
@@ -571,7 +629,7 @@ handoverReady();
 | --- | --- | --- | --- |
 | `loop.rounds` | counter | `{round}` | each round that starts. A blocked round does not start, thus it is not in this count. |
 | `loop.failures` | counter | `{round}` | each round that fails, with each round past its timeout and each blocked round |
-| `loop.skipped` | counter | `{round}` | each round that a late loop skips, and each round that the overlap `skip` drops |
+| `loop.skipped` | counter | `{round}` | each round that a late loop skips, that a busy lane drops, or that a closed gate refuses. The last one has the attribute `loop.skip.cause` |
 | `loop.deferred` | counter | `{round}` | each round that waits for the window of the budget |
 | `loop.lateness` | histogram | `s` | the real start of a round minus its planned start |
 | `loop.round.duration` | histogram | `s` | the end of a round minus its start. A round past its timeout gives the timeout. |
@@ -712,7 +770,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 | `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
 | `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
 
-- **Three kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines.
+- **Four kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines. An `elected` arbiter has three or more voters, and [its own entry](#an-elected-arbiter) operates them.
 - **One check at each depth.** `leaseProblems(tree)` checks each lease with the same rules: the children fit, each amount is whole, each id is unique. The code knows no count of levels.
 - **The default rule.** `defaultArbiter` gives `dedicated` to a top lease over two or more machines, `local` to a machine and `inline` to a lease in a machine. A record can change it.
 - **One writer in each epoch.** `start` and `promote` take the next epoch in the log. The log refuses each write of an older epoch. Thus an old writer that wakes up changes nothing. When the log already has the same event, another process wrote it. The answer is then `stale-epoch`.
@@ -724,9 +782,10 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
   - A box in each state keeps its last grant. The arbiter has no timer, thus call `boxes()` at each interval.
 - **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
 - **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
+- **The claims.** `claim(job, owner)` gives a job to one owner, and `release(job, owner, seq)` ends that claim. A claim for another owner gets the refusal `claimed`.
 - **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
 - **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
-- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines. The kind `elected` (a vote of three or more processes) is planned.
+- **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines.
 
 ```ts
 import { grantInbox, memoryLog, openAuthority } from "@mark1russell7/service/authority";
@@ -744,6 +803,44 @@ standby.promote(); // epoch 2: each later write of the primary gets the refusal 
 const holder = grantInbox("host-a");
 if (granted.ok) holder.offer(granted.frame);
 ```
+
+## An elected arbiter
+
+`@mark1russell7/service/elected` operates an arbiter of the kind `elected`. Three or more hosts keep its log together with the Raft algorithm. A majority picks the writer, and an event counts only when a majority has it on its disk. The entry loads no `node:` module and no OpenTelemetry.
+
+| Entry | Exports |
+| --- | --- |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
+
+```ts
+import { claimHolder, openElected } from "@mark1russell7/service/elected";
+
+const life = { ttl: 15_000, grace: 5_000 };
+const arbiter = openElected({ tree, lease: "group", process: "host-a", disk, send, claims: life });
+arbiter.start(); // give each message of another voter to arbiter.voter.receive
+
+// the owner of the jobs, on each host. askWriter sends the question to the writer
+const holder = claimHolder({ owner: "host-a#1", ttl: life.ttl, renew: askWriter, stop: (job) => stopJob(job) });
+const asked = performance.now();
+const claimed = await arbiter.claim("job-7", "host-a#1");
+if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
+```
+
+- **The rules of an arbiter stay.** The refusals, the epochs and the grants are the rules of `openAuthority`. Each action gives a promise, because the answer waits for the majority.
+- **An answer with the refusal `open`.** The writer did not learn in time if the event counts. The event can count later, thus read the state before you ask again.
+- **A change of the kind.** Change the record of the lease. The events of the old log are the seed: give them to `memoryDisk` or to your disk. Each voter must have the same seed. The next epoch is one above the last epoch of the seed.
+- **The disk is a port.** `VoterDisk` keeps the vote, the term and the log. Each method returns only when the data stays after a loss of power. A voter that lost its disk must not come back with the same name.
+- **A cut host.** A writer with no answer of a majority stops itself after the option `patience`. A voter that comes back does not stop a writer that operates.
+- **The life of a claim.** An owner renews its claims at the writer. With no renewal for `ttl`, `claimHolder` stops the jobs of the owner. The writer gives them to another owner only after `ttl + grace`.
+- **The clocks.** The elections do not depend on a clock. The claims depend on the speed of the clocks, thus `claimHolder` reads the monotonic clock. A step of a wall clock changes nothing.
+- **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
+- **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
+- **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
+- **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
 
 ## A lease for each request
 
@@ -849,6 +946,37 @@ if (verdict.outcome !== "ok") keepTheOldVersion(verdict.reason);
 - **A trial with no answer** in its timeout is `indeterminate`, and it does not count.
 
 `verdictTelemetry()` of the entry `/otel` gives the decisions and the answers as metrics, log entries and spans. The metrics are `service.removal.decisions`, `service.removal.removed`, `service.canary.answers` and `service.canary.duration`.
+
+## The rollout from cell to cell
+
+`@mark1russell7/service/rollout` puts a new version on one cell first. The canary is the gate of the cell, and the next cell gets the version only after `ok`. A cell is a group that fails alone, for example one host.
+
+```ts
+import { ROLLOUT_FORMAT, runRollout } from "@mark1russell7/service/rollout";
+import { rolloutTelemetry } from "@mark1russell7/service/otel";
+
+const result = await runRollout(
+  {
+    format: ROLLOUT_FORMAT,
+    name: "relay",
+    from: "1.4.0",
+    to: "1.5.0",
+    cells: ["cell-a", "cell-b"],
+    deploy: { value: 2, unit: "min" },
+    gate: { trials: 40, limit: 0.1, deadline: { value: 5, unit: "min" }, baseline: "required", every: { value: 1, unit: "s" }, timeout: { value: 500, unit: "ms" } },
+    undo: "all",
+  },
+  { deploy: installOn, trial: workOn, record: (event) => log.append(event), history: log.events, telemetry: rolloutTelemetry() },
+);
+```
+
+- **The baseline** of a cell is the next cell, which has the old version. The last cell has no such cell, thus its canary decides alone.
+- **After another answer than `ok`**, no more cell gets the version. `undo` tells which cells get the old version back: `none`, `cell` or `all`.
+- **The plan and the events are data.** `rolloutState(plan, events)` gives the version of each cell and the next step. Thus a rollout goes on after a restart of its program: give the events as `history`.
+- **A deploy can occur two times.** A program that stops in a deploy has no event of it, and the next start repeats it. Make `deploy` idempotent.
+- **One program does a rollout.** A program with replicas takes a lease first.
+
+The outcome is `done`, `refused`, `stuck` (an undo failed) or `stopped` (the owner stopped it). `rolloutTelemetry()` of the entry `/otel` gives a span for the rollout with a child for each step. Its metrics are `service.rollout.steps` and `service.rollout.answers`.
 
 ## The channels
 
@@ -1464,6 +1592,9 @@ const watcher = watchTargets(
 - **One generation.** The client has one connection and one confirm channel. The end of either one ends the generation. The client then connects again by itself, to the next node, after a backoff from `retry_base` to `retry_cap`. The built-in recovery of amqplib stays off.
 - **The join.** At each generation, the client records the node and the name of the connection, `local:port -> remote:port` (`joins`).
 - **The jobs of a queue drain.** `jobs(operation, queue)` gives the source and the settle of `queueDrain`. The count of deliveries comes from `x-delivery-count`. A message that arrives after its call ended goes back to its queue at once.
+- **The push consumer.** `consume(queue, { prefetch })` gets the messages of a queue through `basic.consume`, on a channel of its own. It has the `source` and the `settle` of `queueDrain` too. `pause()` cancels the consumer, and each message with no handler goes back to its queue. After a lost connection, the consumer starts again by itself.
+- **One settle.** A message gets one settle, on the channel that gave it. The end of that channel aborts the signal `lost(message)`, and the broker gives the message again. Thus a handler can operate two times for one message.
+- **The trace.** With a call context, `publish` writes the trace of its caller into the headers of the message. The `sendsTo` of the context can refuse the host.
 - **No unheard error.** The client listens to the error events of the connection and of the channel. In Node, an error with no listener ends the process.
 - **The checks.** `checks({ poll, steps })` gives `local-state`, `round-trip` (a passive declare of `amq.direct` on the channel of the application) and `dial` (the protocol header on a new connection, with no login).
 - **The close.** At the shutdown, the client sends `connection.close`, and it destroys the socket at its `close_bound`.
@@ -1564,7 +1695,7 @@ pnpm add @mark1russell7/service
 
 For the Redis client, the application also installs `ioredis@6`. For the PostgreSQL client, it installs `pg@8`. For the MongoDB client, it installs `mongodb@7`. For the RabbitMQ client, it installs `amqplib@2`. For the WebSocket client, it installs `ws@8`.
 
-For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` 0.16 (`0.16.9` or later). The entry loads only the context and the span helpers of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2. The start of the runtime metrics needs otel-ts 0.12.4.
+For the gRPC client, it installs `@grpc/grpc-js@1`. The HTTP client needs no other package. For the trace ids, the call context and the scope functions of `/otel`, it installs `@opentelemetry/api@1` and `@mark1russell7/otel-ts` (from `0.16.9` to `0.21`). The entry loads only the context and the span helpers of otel-ts, not its SDKs. For the telemetry of `run()`, it also installs the packages of the entry `/node/context` of otel-ts: `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/semantic-conventions`. For the metrics of the Node runtime, it also installs `@opentelemetry/instrumentation-runtime-node` 0.38 and the packages of the entry `/node/export` of otel-ts 0.11.2. The start of the runtime metrics needs otel-ts 0.12.4.
 
 ### One copy of service
 

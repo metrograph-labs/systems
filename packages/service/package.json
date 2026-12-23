@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/service",
-  "version": "0.14.4",
+  "version": "0.15.1",
   "description": "A service declared as data before it starts, and its runtime: checks on jittered loops, a latch for each policy, probes from the cache, the startup in its sequence, and a staged, capped drain. The timer-ordering law checks the declaration. Its clock, heartbeat and backoff also work alone, in a browser too.",
   "keywords": [
     "service",
@@ -54,15 +54,20 @@
     "./otel": "./src/otel.ts",
     "./scope": "./src/scope.ts",
     "./loop": "./src/loop.ts",
+    "./schedule": "./src/schedule.ts",
     "./diagnosis": "./src/diagnosis.ts",
     "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
+    "./elected": "./src/elected.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
+    "./graph-runner": "./src/graph-runner.ts",
+    "./node-types": "./src/node-types.ts",
     "./graph-live": "./src/graph-live.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
+    "./rollout": "./src/rollout.ts",
     "./thread": "./src/thread.ts",
     "./liveness": "./src/liveness.ts",
     "./package.json": "./package.json"
@@ -84,8 +89,9 @@
   },
   "dependencies": {
     "@mark1russell7/algebra": "workspace:^",
-    "@mark1russell7/collections": "^0.11.0",
+    "@mark1russell7/collections": "0.12.5",
     "@mark1russell7/files": "^0.0.3",
+    "@mark1russell7/optional": "^1.9.0",
     "@mark1russell7/quantity": "workspace:^",
     "@mark1russell7/rational": "^0.1.2",
     "@mark1russell7/rigor-generators": "^0.1.19",
@@ -94,7 +100,7 @@
   },
   "peerDependencies": {
     "@grpc/grpc-js": "^1.14.6",
-    "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/otel-ts": ">=0.16.9 <0.22.0",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
     "amqplib": "^2.2.0",
@@ -142,7 +148,8 @@
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-bench": "^0.2.10",
-    "@mark1russell7/rigor-chaos": "^0.3.2",
+    "@mark1russell7/rigor-chaos": "^0.5.0",
+    "@mark1russell7/rigor-proxy": "^0.5.3",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
@@ -266,6 +273,10 @@
         "types": "./build/loop.d.ts",
         "default": "./build/loop.js"
       },
+      "./schedule": {
+        "types": "./build/schedule.d.ts",
+        "default": "./build/schedule.js"
+      },
       "./diagnosis": {
         "types": "./build/diagnosis.d.ts",
         "default": "./build/diagnosis.js"
@@ -282,6 +293,10 @@
         "types": "./build/authority.d.ts",
         "default": "./build/authority.js"
       },
+      "./elected": {
+        "types": "./build/elected.d.ts",
+        "default": "./build/elected.js"
+      },
       "./admission": {
         "types": "./build/admission.d.ts",
         "default": "./build/admission.js"
@@ -289,6 +304,14 @@
       "./graph": {
         "types": "./build/graph.d.ts",
         "default": "./build/graph.js"
+      },
+      "./graph-runner": {
+        "types": "./build/graph-runner.d.ts",
+        "default": "./build/graph-runner.js"
+      },
+      "./node-types": {
+        "types": "./build/node-types.d.ts",
+        "default": "./build/node-types.js"
       },
       "./graph-live": {
         "types": "./build/graph-live.d.ts",
@@ -301,6 +324,10 @@
       "./canary": {
         "types": "./build/canary.d.ts",
         "default": "./build/canary.js"
+      },
+      "./rollout": {
+        "types": "./build/rollout.d.ts",
+        "default": "./build/rollout.js"
       },
       "./thread": {
         "types": "./build/thread.d.ts",

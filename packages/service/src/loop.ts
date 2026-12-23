@@ -27,8 +27,19 @@ export interface Budget {
 }
 
 /**
- * A schedule tells when the rounds of a loop start. Each field is necessary. The poller, the worker loop and a stream
- * are three settings of it: `pollSchedule`, `workerSchedule` and `streamSchedule`.
+ * A calendar gives planned starts as instants of a wall clock, for example the times of a cron expression in a time zone.
+ * `cronCalendar` of the entry `/schedule` makes one.
+ */
+export interface Calendar {
+  /** This method gives the instant of the wall clock, in milliseconds from the epoch. */
+  wall(): number;
+  /** This method gives the first planned instant after `instant`, or undefined when there is none. */
+  next(instant: number): number | undefined;
+}
+
+/**
+ * A schedule tells when the rounds of a loop start. Each field without a question mark is necessary. The poller, the worker
+ * loop and a stream are three settings of it: `pollSchedule`, `workerSchedule` and `streamSchedule`.
  */
 export interface Schedule {
   /** `start` plans each round one period after the planned start of the last round. `end` plans it one period after the end. */
@@ -45,10 +56,23 @@ export interface Schedule {
   readonly backoff: Backoff | null;
   /**
    * This setting acts on a round that is due while its lane has a round in flight. The due round fails at once
-   * (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). Only a schedule from `start` reads
-   * it: a lane from `end` has one round at a time.
+   * (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). With `queue`, one due round waits for the
+   * end of the other round, and each later one does not occur. Only a schedule from `start` reads it: a lane from `end` has
+   * one round at a time.
    */
-  readonly overlap: "fail" | "skip" | "allow";
+  readonly overlap: "fail" | "skip" | "queue" | "allow";
+  /**
+   * This setting acts when a loop is late, and one or more later planned starts also passed. An example is a computer that was
+   * asleep. With `one`, one round starts for all of them. With `all`, each of them gets a round, in sequence, and at most 100
+   * wait. With `none`, no round starts before the next planned start. Only a schedule from `start` reads it. The default is
+   * `one`.
+   */
+  readonly missed?: "one" | "all" | "none" | undefined;
+  /**
+   * This calendar gives the planned starts in place of the period. Such a schedule is from `start`, its period has no bound and
+   * its jitter is 0. The first round is at the first instant after the first delay. The default is `null`.
+   */
+  readonly calendar?: Calendar | null | undefined;
   /** This whole number from 1 is the count of lanes. Each lane is one instance of the machine. */
   readonly lanes: number;
   /** This budget bounds the starts of all lanes together. `null` is no bound. */
@@ -103,7 +127,7 @@ export interface RoundEnd {
   readonly error: unknown;
 }
 
-/** This record tells that rounds did not occur: the overlap is `skip`, or the loop was late by one period or more. */
+/** This record tells that rounds did not occur: the overlap is `skip` or `queue`, the loop was late, or its gate was closed. */
 export interface RoundSkip {
   readonly kind: "skip";
   readonly loop: string;
@@ -111,7 +135,10 @@ export interface RoundSkip {
   /** This time is the planned start of the first round that did not occur. */
   readonly planned: number;
   readonly at: number;
+  /** This count is the number of rounds. On a calendar, a count of 1,000 is a lower bound. */
   readonly count: number;
+  /** This text is the cause that the `gate` gave. Without a closed gate, the record does not have it. */
+  readonly because?: string | undefined;
 }
 
 /** This record tells that a due round waits for the window of the budget. */
@@ -216,6 +243,13 @@ export interface LoopOptions {
   readonly clock?: Clock | undefined;
   /** This function gives a number from 0 up to 1, for the jitter and the backoff. The default is `Math.random`. */
   readonly random?: (() => number) | undefined;
+  /**
+   * This function tells before each round why it does not start, for example `not admitted`. A round that starts gets `null`. A
+   * refused round is a skip record with this text, and the lane goes to its next planned start. From `end`, the lane asks again
+   * after its period, and after 100 ms at least. Give a small set of texts, because the text is an attribute of a metric. The
+   * function does not throw.
+   */
+  readonly gate?: (() => string | null) | undefined;
   /** This function gets each record. An error of it goes to the host as an error that nothing catches, and the loop goes on. */
   readonly record?: ((record: LoopRecord) => void) | undefined;
   /**
@@ -279,6 +313,8 @@ const timingOf = (schedule: Schedule, time: (field: TimeField, extent: Extent) =
   timeout: time("timeout", schedule.timeout),
   backoff: schedule.backoff,
   overlap: schedule.overlap,
+  missed: schedule.missed,
+  calendar: schedule.calendar,
   lanes: schedule.lanes,
   budget: schedule.budget === null ? null : { rounds: schedule.budget.rounds, per: time("window", schedule.budget.per) },
   hold: schedule.hold,

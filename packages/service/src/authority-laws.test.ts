@@ -278,7 +278,7 @@ describe("law 3: the epoch never goes down", () => {
 describe("the scripts of the laws are not vacuous", () => {
   it("reach each depth, promotes, restarts, refused late writes, refused shrinks and grants of inline leases", () => {
     const samples = fc.sample(fc.tuple(treeArb, scripts), { numRuns: RUNS, seed: seedOf("authority-law-1-log") });
-    const seen = { levels: new Set<number>(), promote: 0, restart: 0, stale: 0, inline: 0, grants: 0, shrinks: 0 };
+    const seen = { levels: new Set<number>(), promote: 0, restart: 0, elected: 0, stale: 0, inline: 0, grants: 0, shrinks: 0 };
     for (const [{ levels, tree }, script] of samples) {
       seen.levels.add(levels);
       const { events, transitions, shrinks } = play(tree, script);

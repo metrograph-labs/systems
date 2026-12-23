@@ -60,7 +60,8 @@ const SECOND = 1000;
  * - `loop.lateness` and `loop.round.duration` are histograms in seconds.
  * - `loop.inflight` counts the rounds whose scope did not close yet. A round past its timeout stays in it until it
  *   settles. At the stop of a loop, its rounds leave it.
- * - Each metric has the attributes `loop.name` and `loop.lane`. Each failure also has `error.type`.
+ * - Each metric has the attributes `loop.name` and `loop.lane`. Each failure also has `error.type`. A round that a closed
+ *   gate refused also has `loop.skip.cause`.
  */
 export const loopInstruments = (meter: Meter): LoopMetrics => {
   const rounds = meter.createCounter("loop.rounds", {
@@ -68,7 +69,7 @@ export const loopInstruments = (meter: Meter): LoopMetrics => {
     description: "The rounds that started. A blocked round does not start, thus it is not in this count.",
   });
   const failures = meter.createCounter("loop.failures", { unit: "{round}", description: "The rounds that failed, with the rounds past their timeout." });
-  const skipped = meter.createCounter("loop.skipped", { unit: "{round}", description: "The rounds that did not occur: a late loop or the overlap skip." });
+  const skipped = meter.createCounter("loop.skipped", { unit: "{round}", description: "The rounds that did not occur: a late loop, a busy lane or a closed gate." });
   const deferred = meter.createCounter("loop.deferred", { unit: "{round}", description: "The rounds that waited for the window of the budget." });
   const lateness = meter.createHistogram("loop.lateness", {
     unit: "s",
@@ -113,7 +114,7 @@ export const loopInstruments = (meter: Meter): LoopMetrics => {
           return;
         }
         case "skip":
-          skipped.add(record.count, on);
+          skipped.add(record.count, record.because === undefined ? on : { ...on, "loop.skip.cause": record.because });
           return;
         case "defer":
           deferred.add(1, on);

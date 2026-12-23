@@ -12,6 +12,14 @@
       ]
     },
     {
+      "id": "systems.harness-operations", "title": "The planned operations of harness on one kernel (E1): a planned failover, a step-down, a drain, a command to a proxy, and an ICMP unreachable", "path": "packages/harness", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells operate on a dispatch. The gate of a pull request does not start them.",
+      "cells": [
+        { "env": ["container"], "fault": ["unreachable"], "layer": ["L3"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["proxy-event"], "layer": ["L7"], "load": ["idle"] },
+        { "env": ["container"], "fault": ["failover", "step-down", "drain"], "layer": ["process"], "load": ["idle"] }
+      ]
+    },
+    {
       "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "path": "packages/harness/src/disk.ts", "runs": ["ci:disk.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["container"], "fault": ["disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"], "layer": ["disk"], "load": ["idle"] }
@@ -25,6 +33,14 @@
         { "env": ["kind"], "fault": ["blackhole", "delay"], "layer": ["L3"], "load": ["idle"] },
         { "env": ["kind"], "fault": ["stall", "dns"], "layer": ["L7"], "load": ["idle"] },
         { "env": ["kind"], "fault": ["cert-bad"], "layer": ["TLS"], "load": ["idle"] }
+      ]
+    },
+    {
+      "id": "systems.kind-operations", "title": "The planned operations of kind (E2): a stop and a drain of pods, a policy that refuses, a gap in the calls, and a service that answers with errors", "path": "packages/kind", "runs": ["ci:kind.yml"], "state": "built", "gated": false, "note": "The cells operate on a dispatch with only. The gate of a pull request (kind-gate.ts of the cells package) does not start them.",
+      "cells": [
+        { "env": ["kind"], "fault": ["stop", "drain"], "layer": ["process"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["deny"], "layer": ["L4"], "load": ["idle"] },
+        { "env": ["kind"], "fault": ["call-gap", "error-reply"], "layer": ["L7"], "load": ["idle"] }
       ]
     },
     {
@@ -64,15 +80,16 @@
       ]
     },
     {
-      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
+      "id": "systems.vm", "title": "The VM tier of harness: the cells of T01, a power-off, a failed fsync and a step of the clock in a guest of QEMU, also on one member of a group (SYS-155), and the parts of a host: a virtual function, a store that stops and a failover (S4)", "path": "packages/harness/src/vm-tier.ts", "runs": ["ci:vm.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["vm"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error"], "layer": ["disk"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
+        { "env": ["vm"], "fault": ["disk-lose-unsynced", "disk-fsync-error", "disk-slow"], "layer": ["disk"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
+        { "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }
       ]
     },
     {
-      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync and a step of the clock. These faults are not in a gate at this time.",
+      "id": "systems.vm-next", "title": "More faults of the network in the VM tier", "path": "packages/harness/vm", "state": "planned", "gated": true, "note": "The gate of systems.vm applies a blackhole, a stall, a power-off, a failed fsync, a step of the clock, a store that stops and the loss of a host. These faults are not in a gate at this time.",
       "cells": [
         { "env": ["vm"], "fault": ["delay", "loss", "partition"], "layer": ["L3"], "load": ["idle"] }
       ]

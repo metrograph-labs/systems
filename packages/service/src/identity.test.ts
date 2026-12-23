@@ -19,9 +19,16 @@ const IDENTITY_MAPS: Readonly<Record<string, number>> = { "drains.ts": 3, "http/
  * value reads it. Thus a value of another copy of service loses no state in these maps. The
  * `keyedLimiter` of `limiter/store.ts` keeps the key of each lease that the limiter gave. A poller
  * keeps the error of each of its failed checks. The list of `runner-metrics.ts` holds the pools of its own
- * copy for the gauges: no caller gives a value to it.
+ * copy for the gauges: no caller gives a value to it. A consumer of RabbitMQ keeps the link of each message that it gave, and
+ * the node type of a consumer keeps the messages that its policy refused.
  */
-const LOCAL_MAPS: Readonly<Record<string, number>> = { "limiter/store.ts": 1, "poller.ts": 1, "runner-metrics.ts": 1 };
+const LOCAL_MAPS: Readonly<Record<string, number>> = {
+  "limiter/store.ts": 1,
+  "node-types/consumer.ts": 1,
+  "poller.ts": 1,
+  "rabbitmq/consumer.ts": 1,
+  "runner-metrics.ts": 1,
+};
 
 /**
  * The maps that hold only the trace of a scope. With two copies of service, the span of a diagnosis loses its

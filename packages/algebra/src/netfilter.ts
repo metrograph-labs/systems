@@ -104,8 +104,11 @@ export interface NetfilterVisit {
 export type NetfilterResult = "accept" | "drop" | "uncertain";
 
 export interface NetfilterWalk {
+  /** the end of the walk. `uncertain` tells that a rule has a condition that the reader of the rules does not know */
   readonly result: NetfilterResult;
+  /** the rules that the packet met, in their sequence */
   readonly visits: readonly NetfilterVisit[];
+  /** the packet after the hook */
   readonly packet: NetfilterPacket;
 }
 
@@ -317,8 +320,11 @@ export interface NetfilterHost {
 
 /** The hooks that a packet goes through, each with its walk, and the end of the packet. */
 export interface NetfilterPath {
+  /** the hooks that the packet met, each with its walk, in their sequence */
   readonly hooks: ReadonlyArray<NetfilterWalk & { readonly hook: NetfilterHook }>;
+  /** where the packet ends: at a program of the host, on the wire, or at a drop. `no route` tells that no route matches */
   readonly end: "program" | "wire" | "drop" | "uncertain" | "no route";
+  /** the packet at its end */
   readonly packet: NetfilterPacket;
 }
 
@@ -369,9 +375,23 @@ export const netfilterPath = (chains: readonly NetfilterChain[], packet: Netfilt
   return end(result === "accept" ? (now.out === "lo" ? "program" : "wire") : result);
 };
 
+/** The changes that conntrack keeps for a connection, by the hook where each change was made. A hook with no change is absent. */
+export interface NetfilterStoredChanges {
+  /** the change at `prerouting` */
+  prerouting?: NetfilterChange;
+  /** the change at `input` */
+  input?: NetfilterChange;
+  /** the change at `forward` */
+  forward?: NetfilterChange;
+  /** the change at `output` */
+  output?: NetfilterChange;
+  /** the change at `postrouting` */
+  postrouting?: NetfilterChange;
+}
+
 /** This function gives the changes that conntrack keeps after the first packet of a connection, for each later packet in the same direction. */
-export const storedChanges = (first: NetfilterPacket, path: NetfilterPath): Partial<Record<NetfilterHook, NetfilterChange>> => {
-  const stored: Partial<Record<NetfilterHook, NetfilterChange>> = {};
+export const storedChanges = (first: NetfilterPacket, path: NetfilterPath): NetfilterStoredChanges => {
+  const stored: NetfilterStoredChanges = {};
   let before = first;
   for (const { hook, packet } of path.hooks) {
     const change: { -readonly [K in keyof NetfilterChange]: NetfilterChange[K] } = {};

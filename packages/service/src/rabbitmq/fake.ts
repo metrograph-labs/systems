@@ -7,11 +7,11 @@
 
 import type { Cancel, Clock } from "../clock.ts";
 import type {
-  RabbitChannel,
   RabbitChannelEvent,
   RabbitConnectOptions,
   RabbitConnection,
   RabbitConnectionEvent,
+  RabbitConsumerChannel,
   RabbitFactory,
   RabbitMessage,
   RabbitPublishOptions,
@@ -59,6 +59,15 @@ export interface Published {
   readonly options: RabbitPublishOptions;
 }
 
+/** A consumer that the broker pushes to. */
+interface FakeConsumer {
+  readonly tag: string;
+  readonly queue: string;
+  readonly prefetch: number;
+  readonly callback: (message: RabbitMessage | null) => void;
+  unacked: number;
+}
+
 /** A settle of a delivery that reached the broker. */
 export interface Settled {
   readonly kind: "ack" | "requeue" | "reject";
@@ -66,7 +75,7 @@ export interface Settled {
 }
 
 /** A fake channel, with what a test must see and change. */
-export interface FakeChannel extends RabbitChannel {
+export interface FakeChannel extends RabbitConsumerChannel {
   readonly closed: boolean;
   /** This method closes the channel from the broker, with a reply code, as a refused call does. */
   closeByBroker(code: number, text: string): void;
@@ -95,6 +104,12 @@ export interface FakeBroker {
   readonly settled: readonly Settled[];
   /** The count of the RPCs that wait for a reply of a silent broker. */
   readonly waiting: number;
+  /** The queue of each consumer that the broker pushes to at this time. */
+  readonly consumers: readonly string[];
+  /** This method puts a message on a queue, and the broker pushes it to a consumer that has room. */
+  put(queue: string, ...contents: readonly string[]): void;
+  /** This method deletes a queue. The broker cancels each consumer of it. */
+  remove(queue: string): void;
   /** This factory makes a connection, as `connect` of amqplib does. */
   readonly create: RabbitFactory;
   /** The latest connection that opened. */
@@ -116,8 +131,17 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
   const pending = new Set<{ readonly channel: FakeChannel; readonly answer: () => void; readonly fail: (error: Error) => void }>();
   const queues: FakeBroker["queues"] = new Map();
   let mode: BrokerMode = "up";
+  let tags = 0;
   // the heartbeat end of each open connection while the broker is silent
   const silences = new Map<FakeConnection, Cancel>();
+
+  // each channel that is open, for the pushes
+  const pumps = new Set<() => void>();
+  const pump = (): void => {
+    for (const each of [...pumps]) each();
+  };
+  const cancels = new Set<(queue: string) => void>();
+  const consuming = new Set<FakeConsumer>();
 
   const silence = (c: FakeConnection): void => {
     const beat = heartbeatOf(c.options.url);
@@ -136,7 +160,9 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
     const unconfirmed: Array<(error: Error | null) => void> = [];
     let closed = false;
     let tag = 0;
-    const unacked = new Map<number, { readonly content: string }>();
+    const unacked = new Map<number, { readonly content: string; readonly queue: string; readonly headers?: Record<string, unknown>; readonly consumer: FakeConsumer | null }>();
+    const mine = new Map<string, FakeConsumer>();
+    let prefetch = 0;
     const usable = (): void => {
       if (closed) throw new IllegalOperationError("Channel closed");
     };
@@ -168,10 +194,67 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
         };
         pending.add(entry);
       });
-    /** The channel moves to closed: its RPCs fail, its confirms fail, and it emits its close. */
+    /** The broker takes the next message of a queue for this channel. */
+    const taken = (queue: string, consumer: FakeConsumer | null): RabbitMessage | null => {
+      const messages = queues.get(queue);
+      const next = messages?.shift();
+      if (messages === undefined || next === undefined) return null;
+      tag += 1;
+      unacked.set(tag, { ...next, queue, consumer });
+      return {
+        content: Buffer.from(next.content, "utf8"),
+        fields: { deliveryTag: tag, redelivered: next.redelivered, exchange: "", routingKey: queue, ...(consumer === null ? { messageCount: messages.length } : {}) },
+        properties: next.headers === undefined ? {} : { headers: next.headers },
+      };
+    };
+    const pushAll = (): void => {
+      for (const consumer of [...mine.values()])
+        while (!closed && broker.mode !== "silent" && mine.has(consumer.tag) && consumer.unacked < consumer.prefetch) {
+          const message = taken(consumer.queue, consumer);
+          if (message === null) break;
+          consumer.unacked += 1;
+          consumer.callback(message);
+        }
+    };
+    const end = (consumer: FakeConsumer): void => {
+      mine.delete(consumer.tag);
+      consuming.delete(consumer);
+    };
+    const dropConsumers = (queue: string): void => {
+      for (const consumer of [...mine.values()]) {
+        if (consumer.queue !== queue) continue;
+        end(consumer);
+        consumer.callback(null);
+      }
+    };
+    pumps.add(pushAll);
+    cancels.add(dropConsumers);
+    const back = ({ content, queue, headers }: { readonly content: string; readonly queue: string; readonly headers?: Record<string, unknown> }): void => {
+      queues.get(queue)?.unshift({ content, redelivered: true, ...(headers === undefined ? {} : { headers }) });
+    };
+    /** The broker takes a settle. It ends the channel for a tag that it does not know: a second settle, or a tag of another channel. */
+    const settle = (message: RabbitMessage, kind: Settled["kind"]): void => {
+      usable();
+      const entry = unacked.get(message.fields.deliveryTag);
+      if (entry === undefined) {
+        channel.closeByBroker(406, `PRECONDITION_FAILED - unknown delivery tag ${message.fields.deliveryTag}`);
+        return;
+      }
+      unacked.delete(message.fields.deliveryTag);
+      if (entry.consumer !== null) entry.consumer.unacked -= 1;
+      settled.push({ kind, content: entry.content });
+      if (kind === "requeue") back(entry);
+      pump();
+    };
+    /** The channel moves to closed: its RPCs fail, its confirms fail, and it emits its close. The broker puts its messages back. */
     const toClosed = (): void => {
       if (closed) return;
       closed = true;
+      pumps.delete(pushAll);
+      cancels.delete(dropConsumers);
+      for (const consumer of [...mine.values()]) end(consumer);
+      for (const entry of [...unacked.values()].reverse()) back(entry);
+      unacked.clear();
       for (const entry of [...pending]) if (entry.channel === channel) entry.fail(new Error("Channel ended, no reply will be forthcoming"));
       for (const callback of unconfirmed.splice(0)) callback(new Error("channel closed"));
       for (let at = held.length - 1; at >= 0; at -= 1) if (held[at]!.channel === channel) held.splice(at, 1);
@@ -184,6 +267,9 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
       publish(exchange, routingKey, content, options, callback) {
         usable();
         published.push({ connection: owner().id, exchange, routingKey, content: content.toString("utf8"), options });
+        // the default exchange puts a message on the queue with the name of its routing key
+        const headers = options["headers"] as Record<string, unknown> | undefined;
+        if (exchange === "" && broker.mode !== "silent" && broker.confirm !== "nack") queues.get(routingKey)?.push({ content: content.toString("utf8"), redelivered: false, ...(headers === undefined ? {} : { headers }) });
         const done = (error: Error | null): void => {
           const at = unconfirmed.indexOf(once);
           if (at >= 0) unconfirmed.splice(at, 1);
@@ -193,6 +279,8 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
         unconfirmed.push(once);
         if (broker.mode === "silent" || broker.confirm === "hold") held.push({ channel, callback: once });
         else void Promise.resolve().then(() => once(broker.confirm === "ack" ? null : new Error("message nacked")));
+        // the push to a consumer is a frame of its own, thus it comes after this call
+        void Promise.resolve().then(pump);
         return true;
       },
       get(queue) {
@@ -206,33 +294,44 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
             void Promise.resolve().then(() => channel.closeByBroker(404, `NOT_FOUND - no queue '${queue}'`));
             throw error;
           }
-          const next = messages.shift();
-          if (next === undefined) return false;
-          tag += 1;
-          unacked.set(tag, next);
-          const message: RabbitMessage = {
-            content: Buffer.from(next.content, "utf8"),
-            fields: { deliveryTag: tag, redelivered: next.redelivered, exchange: "", routingKey: queue, messageCount: messages.length },
-            properties: next.headers === undefined ? {} : { headers: next.headers },
-          };
-          return message;
+          return taken(queue, null) ?? false;
+        });
+      },
+      prefetch(count) {
+        return rpc(() => {
+          prefetch = count;
+          return {};
+        });
+      },
+      consume(queue, callback) {
+        return rpc(() => {
+          if (!queues.has(queue)) {
+            void Promise.resolve().then(() => channel.closeByBroker(404, `NOT_FOUND - no queue '${queue}'`));
+            throw Object.assign(new Error(`Operation failed: BasicConsume; 404 (NOT-FOUND) with message "NOT_FOUND - no queue '${queue}'"`), { code: 404 });
+          }
+          tags += 1;
+          const consumer: FakeConsumer = { tag: `ctag-${tags}`, queue, prefetch: prefetch === 0 ? Number.POSITIVE_INFINITY : prefetch, callback, unacked: 0 };
+          mine.set(consumer.tag, consumer);
+          consuming.add(consumer);
+          void Promise.resolve().then(pushAll);
+          return { consumerTag: consumer.tag };
+        });
+      },
+      cancel(consumerTag) {
+        return rpc(() => {
+          const consumer = mine.get(consumerTag);
+          if (consumer !== undefined) end(consumer);
+          return {};
         });
       },
       checkExchange() {
         return rpc(() => ({}));
       },
       ack(message) {
-        usable();
-        const entry = unacked.get(message.fields.deliveryTag);
-        unacked.delete(message.fields.deliveryTag);
-        settled.push({ kind: "ack", content: entry?.content ?? "" });
+        settle(message, "ack");
       },
       nack(message, _allUpTo, requeue = true) {
-        usable();
-        const entry = unacked.get(message.fields.deliveryTag);
-        unacked.delete(message.fields.deliveryTag);
-        settled.push({ kind: requeue ? "requeue" : "reject", content: entry?.content ?? "" });
-        if (requeue && entry !== undefined) queues.get(message.fields.routingKey)?.unshift({ content: entry.content, redelivered: true });
+        settle(message, requeue ? "requeue" : "reject");
       },
       close() {
         toClosed();
@@ -335,6 +434,7 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
       else {
         for (const stop of silences.values()) stop();
         silences.clear();
+        pump();
       }
     },
     confirm: "ack",
@@ -344,6 +444,19 @@ export const fakeBroker = (clock: Clock): FakeBroker => {
     settled,
     get waiting() {
       return pending.size;
+    },
+    get consumers() {
+      return [...consuming].map(({ queue }) => queue);
+    },
+    put(queue, ...contents) {
+      const messages = queues.get(queue) ?? [];
+      queues.set(queue, messages);
+      messages.push(...contents.map((content) => ({ content, redelivered: false })));
+      pump();
+    },
+    remove(queue) {
+      queues.delete(queue);
+      for (const each of [...cancels]) each(queue);
     },
     create: (options) => {
       if (mode === "refuse") return Promise.reject(new Error(`connect ECONNREFUSED ${new URL(options.url).host}`));

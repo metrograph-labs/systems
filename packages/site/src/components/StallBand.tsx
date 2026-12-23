@@ -4,21 +4,21 @@
  * term to the band of these cells. With n sessions on the target, the window closes up to
  * (n − 1) × 45 ms + 100 ms later.
  *
- * For each dataplane, the chart puts two bands of the count of failed requests on one axis. The grey bar
- * is the band without the term, and the blue bar is the band with the term. The dots on the grey bar are
- * the counted runs of the earlier copy. The dots on the blue bar are the counted runs of SYS-48. A run
- * out of its band is a red mark with a cross and a note, thus it does not depend on color alone.
+ * Each dataplane has two rows on one axis of failed requests. The row `before` has the grey band without the
+ * term, and the counted runs of the earlier copy. The row `after` has the blue band with the term, and the
+ * counted runs of SYS-48. A run out of its band is a red mark with a cross and a note, thus it does not
+ * depend on color alone.
  *
  * A pointer over a dot, a tap or the focus shows the run, the cell, the count and the two bands. Each dot
  * links to the frame of its cell. The table view gives the same runs as rows.
  */
-import { useState, type MouseEvent, type PointerEvent, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import s2Stall from "../data/s2-stall-2026-10-26.json";
 import s2StallBand from "../data/s2-stall-band-2026-10-28.json";
 import s2StallCilium from "../data/s2-stall-cilium-2026-10-27.json";
-import { count, countTicks, spacedLabels } from "../lib/format.ts";
+import { count } from "../lib/format.ts";
+import { DotsPlot, Miss, type PlotData, type PlotDot } from "./DotsPlot.tsx";
 import { kindCellId } from "./RunResults.tsx";
-import { LANES, lanesOf, useWidth } from "./Strip.tsx";
 import { VerdictIcon } from "./Verdict.tsx";
 
 /** The dataplanes of the stall cells of C, in the sequence of the kind page. */
@@ -122,184 +122,50 @@ const sideText = (over: number): string => (over === 0 ? "in" : `${count(over)} 
 export const runText = (run: BandRun, bands: ModeBands): string =>
   `${run.cell}, ${runName(run)}. Without the term, the band is ${bandText(bands.old)}: ${sideText(run.overOld)}. With the term, the band is ${bandText(bands.new)}: ${sideText(run.overNew)}.`;
 
-const PAD = 12;
-/** the height of the line above the bars of a dataplane: its name and the note of a run out of its band */
-const HEAD = 18;
-/** the height of one bar, with three lanes of dots */
-const BAR = 26;
-const GAP = 3;
-const AFTER = 10;
-const BLOCK = HEAD + BAR + GAP + BAR + AFTER;
-const DOT = 4;
-/** the distance between two lanes of dots */
-const LANE = 7;
-const MISS = 6;
-const REACH = 16;
-/** the width of one character in the mono font at 11 px */
-const CHARACTER = 6.7;
-
 /** The ranges of the axis: the whole band, or its top end, where the two bands end. */
 const RANGES = { whole: { from: 0, label: "The whole band" }, top: { from: 1400, label: "The top end" } } as const;
 type Range = keyof typeof RANGES;
 
-interface Dot {
-  readonly run: BandRun;
-  readonly bands: ModeBands;
-  readonly x: number;
-  readonly y: number;
-  readonly miss: boolean;
-}
+/** This function gives the bands and the runs as the data of the dot plot. `hidden` is the count of the runs below the start of the axis. */
+export const stallData = (modes: readonly ModeBands[], range: Range): PlotData & { readonly values: { readonly min: number; readonly max: number }; readonly hidden: number } => {
+  const highest = Math.max(...modes.flatMap((m) => [m.old.high, m.new.high, ...m.runs.map((run) => run.value)]));
+  const { from } = RANGES[range];
+  const parts = modes.flatMap((bands) => (["before", "after"] as const).map((copy) => ({ bands, copy, band: copy === "before" ? bands.old : bands.new, runs: bands.runs.filter((run) => run.copy === copy) })));
+  const rows = parts.map(({ bands, copy, band, runs }) => {
+    const miss = runs.find(outOfBand);
+    return {
+      name: `${bands.mode}, ${copy}`,
+      note: miss === undefined ? undefined : `${count(miss.value)}: ${count(miss.overOld)} over its band`,
+      alarm: miss !== undefined,
+      // The axis of the top end starts in the band, thus the band has no line at that side.
+      band: { low: Math.max(band.low, from), high: band.high },
+      edges: band.low >= from ? ("both" as const) : ("high" as const),
+      bandClass: copy === "before" ? "sy-stall-old" : "sy-band",
+    };
+  });
+  const dots = parts.flatMap(({ bands, runs }, row) =>
+    runs
+      .filter((run) => run.value >= from)
+      .map((run): PlotDot => ({ key: `${run.mode} ${run.copy} ${run.index}`, row, value: run.value, title: requests(run.value), text: runText(run, bands), href: run.href, miss: outOfBand(run) })),
+  );
+  return { rows, dots, values: { min: from, max: Math.ceil((highest * 1.03) / 100) * 100 }, hidden: modes.flatMap((bands) => bands.runs).length - dots.length };
+};
 
 function Chart(props: { readonly modes: readonly ModeBands[]; readonly range: Range }): ReactElement {
-  const [ref, width] = useWidth();
-  const [active, setActive] = useState<number | null>(null);
   const { modes } = props;
-  const highest = Math.max(...modes.flatMap((m) => [m.old.high, m.new.high, ...m.runs.map((run) => run.value)]));
-  const to = Math.ceil((highest * 1.03) / 100) * 100;
-  const from = RANGES[props.range].from;
-  const left = PAD;
-  const right = width - PAD;
-  const x = (n: number): number => left + ((right - left) * (Math.min(Math.max(n, from), to) - from)) / (to - from);
-  const axis = modes.length * BLOCK;
-  const height = axis + 24;
-  const ticks = countTicks(from, to, Math.max(4, Math.floor((right - left) / 72)));
-  const labels = spacedLabels(
-    ticks.map((t) => ({ t, x: x(t), text: count(t), width: count(t).length * CHARACTER })),
-    width,
-  );
-
-  const dots: Dot[] = modes.flatMap((bands, row) => {
-    const top = row * BLOCK + HEAD;
-    return (["before", "after"] as const).flatMap((copy, bar) => {
-      const shown = bands.runs.filter((run) => run.copy === copy && run.value >= from);
-      const lanes = lanesOf(
-        shown.map((run) => x(run.value)),
-        2 * DOT + 2,
-      );
-      const middle = top + bar * (BAR + GAP) + BAR / 2;
-      return shown.map((run, n): Dot => ({ run, bands, x: x(run.value), y: middle + LANES[lanes[n] ?? 0]! * LANE, miss: outOfBand(run) }));
-    });
-  });
-  const hidden = modes.flatMap((bands) => bands.runs).filter((run) => run.value < from).length;
-
-  const nearest = (px: number, py: number): number | null => {
-    let best: number | null = null;
-    let distance = REACH;
-    dots.forEach((dot, n) => {
-      const d = Math.hypot(dot.x - px, dot.y - py);
-      if (d <= distance) [best, distance] = [n, d];
-    });
-    return best;
-  };
-  const pointAt = (event: PointerEvent<SVGSVGElement> | MouseEvent<SVGSVGElement>): number | null => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const scale = width / box.width;
-    return nearest((event.clientX - box.left) * scale, (event.clientY - box.top) * scale);
-  };
-  const onMove = (event: PointerEvent<SVGSVGElement>): void => {
-    if (event.pointerType === "mouse") setActive(pointAt(event));
-  };
-  // a tap shows the run first, and a second tap on the same dot goes to its cell. A mouse goes at once, because the pointer showed the run
-  const onClick = (event: MouseEvent<SVGSVGElement>): void => {
-    if (event.detail === 0) return;
-    const n = pointAt(event);
-    const onDot = (event.target as Element).closest("a") !== null;
-    if (onDot && n !== null && n === active) return;
-    if (onDot) event.preventDefault();
-    setActive(n);
-  };
-
-  const target = active === null ? undefined : dots[active];
-  const margin = Math.min(114, width / 2);
-  const tipX = target === undefined ? 0 : Math.min(width - margin, Math.max(margin, target.x));
-  const label = `The failed requests of the stall cells of C, against the band without the backlog term and the band with it, from ${count(from)} to ${count(to)}. ${modes
+  const { hidden, ...data } = stallData(modes, props.range);
+  const { min, max } = data.values;
+  const label = `The failed requests of the stall cells of C, against the band without the backlog term and the band with it, from ${count(min)} to ${count(max)}. ${modes
     .map((bands) => {
       const misses = bands.runs.filter(outOfBand);
       return `${bands.mode}: without the term ${bandText(bands.old)}, with the term ${bandText(bands.new)}. ${misses.length === 0 ? "Each run is in its band" : misses.map((run) => `${requests(run.value)} in ${runName(run)}, ${count(run.overOld)} over the band without the term`).join(". ")}.`;
     })
     .join(" ")}`;
   return (
-    <div ref={ref} className="sy-strip sy-stall" onBlur={() => setActive(null)}>
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={label} onPointerMove={onMove} onPointerLeave={() => setActive(null)} onClick={onClick}>
-        {ticks.map((t) => (
-          <line key={`grid ${t}`} className="sy-grid" x1={x(t)} x2={x(t)} y1={HEAD - 4} y2={axis} />
-        ))}
-        {modes.map((bands, row) => {
-          const top = row * BLOCK + HEAD;
-          const miss = bands.runs.find(outOfBand);
-          const missX = miss === undefined ? 0 : x(miss.value);
-          const note = miss === undefined ? "" : `${count(miss.value)}: ${count(miss.overOld)} over its band`;
-          return (
-            <g key={bands.mode}>
-              <text className="sy-stall-mode" x={left} y={top - 6}>
-                {bands.mode}
-              </text>
-              {miss === undefined ? null : (
-                <text
-                  className="sy-stall-note"
-                  // the note ends at the miss, but never covers the name of the mode
-                  x={Math.min(width - 2, Math.max(left + (bands.mode.length + 2 + note.length) * CHARACTER, missX + MISS))}
-                  y={top - 6}
-                  textAnchor="end"
-                >
-                  {note}
-                </text>
-              )}
-              {([
-                ["old", bands.old, 0],
-                ["new", bands.new, 1],
-              ] as const).map(([kind, band, bar]) => {
-                const y = top + bar * (BAR + GAP);
-                const low = x(band.low);
-                const high = x(band.high);
-                return (
-                  <g key={kind} className={kind === "old" ? "sy-stall-old" : "sy-band"}>
-                    <rect x={low} y={y} width={Math.max(high - low, 1)} height={BAR} />
-                    {band.low >= from ? <line x1={low} x2={low} y1={y} y2={y + BAR} /> : null}
-                    <line x1={high} x2={high} y1={y} y2={y + BAR} />
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })}
-        {dots.map((dot, n) => (
-          <a key={`${dot.run.mode} ${dot.run.copy} ${dot.run.index}`} href={dot.run.href} aria-label={`${requests(dot.run.value)}. ${runText(dot.run, dot.bands)}`} onFocus={() => setActive(n)}>
-            {dot.miss ? (
-              <g className="sy-stall-miss">
-                <circle cx={dot.x} cy={dot.y} r={MISS} />
-                <path d={`M${dot.x - 2.5} ${dot.y - 2.5}l5 5M${dot.x + 2.5} ${dot.y - 2.5}l-5 5`} />
-              </g>
-            ) : (
-              <circle className="sy-run" cx={dot.x} cy={dot.y} r={DOT} />
-            )}
-          </a>
-        ))}
-        <line className="sy-axis-line" x1={left} x2={right} y1={axis} y2={axis} />
-        {ticks.map((t) => (
-          <g key={t} className="sy-tick">
-            <line x1={x(t)} x2={x(t)} y1={axis} y2={axis + 4} />
-          </g>
-        ))}
-        {labels.map((each) => (
-          <text key={each.t} className="sy-stall-tick" x={each.at} y={axis + 16} textAnchor={each.anchor}>
-            {each.text}
-          </text>
-        ))}
-        {target === undefined ? null : <circle className="sy-focus" cx={target.x} cy={target.y} r={(target.miss ? MISS : DOT) + 3} />}
-      </svg>
-      {target === undefined ? null : (
-        <div className="sy-tip" style={{ left: tipX, top: Math.max(0, target.y - 12) }}>
-          <strong>{requests(target.run.value)}</strong>
-          <span>{runText(target.run, target.bands)}</span>
-          <span className="sy-muted">Select the dot to go to its cell.</span>
-        </div>
-      )}
-      <p className="sr-only" aria-live="polite">
-        {target === undefined ? "" : `${requests(target.run.value)}. ${runText(target.run, target.bands)}`}
-      </p>
-      {hidden === 0 ? null : <p className="sy-caption">The axis starts at {count(from)}, thus it does not show the {count(hidden)} runs with fewer failed requests.</p>}
-    </div>
+    <>
+      <DotsPlot {...data} format={count} label={label} className="sy-stall" hint="Select the dot to go to its cell." />
+      {hidden === 0 ? null : <p className="sy-caption sy-stall-hidden">The axis starts at {count(min)}, thus it does not show the {count(hidden)} runs with fewer failed requests.</p>}
+    </>
   );
 }
 
@@ -417,10 +283,7 @@ export default function StallBand(): ReactElement {
             {misses.length === 0 ? null : (
               <li>
                 <svg width="14" height="14" aria-hidden="true">
-                  <g className="sy-stall-miss">
-                    <circle cx="7" cy="7" r="6" />
-                    <path d="M4.5 4.5l5 5M9.5 4.5l-5 5" />
-                  </g>
+                  <Miss x={7} y={7} />
                 </svg>
                 Counted run out of its band
               </li>

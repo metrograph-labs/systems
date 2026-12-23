@@ -7,8 +7,8 @@ import { MongoClient } from "mongodb";
 import type { VmPresent, VmServer } from "../src/vm-faults.ts";
 
 /**
- * This file has the parts that the programs of a guest share: `faults-guest.ts` for one guest, and `group-guest.ts` for
- * a member of a replicated group. It operates commands, containers, the clients of the servers and the wall clock.
+ * This file has the parts that the programs of a guest share: `faults-guest.ts` for one guest, `group-guest.ts` for a
+ * member of a replicated group, and `host-guest.ts` for the parts of a host. It operates commands, containers, the clients of the servers and the wall clock.
  */
 
 /** The images of the servers, each pinned by its digest. */
@@ -127,6 +127,12 @@ export const etcdAcquire = (base: string, key: string, who: string, ttlMs: numbe
 export const start = (name: string, image: string, options: readonly string[], args: readonly string[]): string =>
   must("docker", "run", "-d", "--name", name, "--network", "host", ...options, image, ...args);
 
+/**
+ * This function gives the block device of a device of the mapper. The kernel makes this node. The name in `/dev/mapper`
+ * comes from the library of `dmsetup` or from udev, and the guest has no such name.
+ */
+export const mapperNode = (name: string): string => `/dev/dm-${must("dmsetup", "info", "--columns", "--noheadings", "--options", "minor", name)}`;
+
 /** This function removes containers and their volumes. A name with no container is not an error. */
 export const removeBoxes = (names: readonly string[]): void => void run("docker", "rm", "-f", "-v", ...names);
 
@@ -144,14 +150,20 @@ export interface GuestServer {
   readonly box: string;
 }
 
-/** This function starts one server again on its files, and it reads the writes that the server has. */
-export const readAgain = async ({ id, server, box }: GuestServer, seqs: () => Promise<readonly number[]>): Promise<VmPresent> => {
-  const read = async (): Promise<readonly number[]> => {
+/** The end of a start on old files: the value of the first operation, or the reason of its failure. */
+export type StartedAgain<T> = { readonly repaired: boolean } & ({ readonly value: T; readonly error: null } | { readonly error: string });
+
+/**
+ * This function starts one server again on its files, and it does one operation on it. A power-off can leave zeros at the
+ * end of a log that had no sync. Redis refuses such a log, thus this function repairs it one time.
+ */
+export const startAgain = async <T>({ id, server, box }: GuestServer, operate: () => Promise<T>): Promise<StartedAgain<T>> => {
+  const attempt = async (): Promise<T> => {
     must("docker", "start", box);
     const end = performance.now() + READY_MS;
     for (;;) {
       try {
-        return await seqs();
+        return await operate();
       } catch (error) {
         // a server that refuses its files ends at once
         const ended = run("docker", "inspect", "-f", "{{.State.Running}}", box).text !== "true";
@@ -161,22 +173,28 @@ export const readAgain = async ({ id, server, box }: GuestServer, seqs: () => Pr
     }
   };
   try {
-    return { subject: id, seqs: await read(), repaired: false, error: null };
+    return { value: await attempt(), repaired: false, error: null };
   } catch (error) {
     const reason = `${error instanceof Error ? error.message : String(error)}; ${run("docker", "logs", "--tail", "12", box).text}`;
     process.stderr.write(`${id} did not start: ${reason}\n`);
-    if (server !== "redis") return { subject: id, seqs: [], repaired: false, error: reason };
+    if (server !== "redis") return { repaired: false, error: reason };
     // Redis refuses a log with bytes that are not a command, and its own tool cuts them off
-    run("docker", "rm", "-f", "faults-repair");
+    run("docker", "rm", "-f", `${box}-repair`);
     const files = `${must("docker", "inspect", "-f", "{{range .Mounts}}{{.Source}}{{end}}", box)}:/data`;
-    const fix = run("docker", "run", "--rm", "--name", "faults-repair", "-v", files, IMAGES.redis, "sh", "-c", "yes | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest");
+    const fix = run("docker", "run", "--rm", "--name", `${box}-repair`, "-v", files, IMAGES.redis, "sh", "-c", "yes | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest");
     process.stderr.write(`${id} repair, status ${fix.status}: ${fix.text.slice(-600)}\n`);
     try {
-      return { subject: id, seqs: await read(), repaired: true, error: null };
+      return { value: await attempt(), repaired: true, error: null };
     } catch (second) {
-      return { subject: id, seqs: [], repaired: true, error: `${reason}; after the repair: ${second instanceof Error ? second.message : String(second)}` };
+      return { repaired: true, error: `${reason}; after the repair: ${second instanceof Error ? second.message : String(second)}` };
     }
   }
+};
+
+/** This function starts one server again on its files, and it reads the writes that the server has. */
+export const readAgain = async (server: GuestServer, seqs: () => Promise<readonly number[]>): Promise<VmPresent> => {
+  const started = await startAgain(server, seqs);
+  return { subject: server.id, seqs: started.error === null ? started.value : [], repaired: started.repaired, error: started.error };
 };
 
 /** This function gives the wall clock less the monotonic clock, in ms. Only a step of the wall clock moves it. */

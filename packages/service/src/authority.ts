@@ -6,9 +6,10 @@
 // - `inline`: no process of its own. The arbiter of the parent lease splits this lease too.
 // - `local`: one process on one machine.
 // - `dedicated`: one primary and one or more standby processes on other machines. A person promotes a standby.
+// - `elected`: three or more voters on other machines. A majority picks the writer. The entry `/elected` operates the voters.
 //
 // Each kind gives the same two things to the code above it: a log with one writer, and an epoch that goes up when the
-// writer changes. A start, a restart and a promote take the next epoch. The log refuses each write of an older epoch,
+// writer changes. A start, a restart, a promote and an election take the next epoch. The log refuses each write of an older epoch,
 // thus an old writer that wakes up changes nothing. A holder of a child lease keeps the newest grant, by the epoch and
 // then by the position in the log. The code knows no count of levels: the same record and the same check apply at each lease.
 //
@@ -23,7 +24,7 @@ import { type Clock, realClock, type WallClock, wallClock } from "@mark1russell7
 import type { Transition } from "@mark1russell7/algebra/replay";
 import type { Logger } from "./logger.ts";
 
-export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";
+export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_VOTER_MACHINE, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";
 
 /**
  * An amount of each resource of a lease, by the name of the resource. Each amount is a whole count of the base unit of
@@ -32,8 +33,8 @@ export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AU
  */
 export type Resources = Readonly<Record<string, number>>;
 
-/** The kinds of an arbiter in this entry. The kind `elected` (a vote of three or more processes) is planned. */
-export const ARBITER_KINDS = ["inline", "local", "dedicated"] as const;
+/** The kinds of an arbiter. The entry `/elected` operates the voters of the kind `elected`. */
+export const ARBITER_KINDS = ["inline", "local", "dedicated", "elected"] as const;
 
 /** The kind of an arbiter. */
 export type ArbiterKind = (typeof ARBITER_KINDS)[number];
@@ -42,7 +43,8 @@ export type ArbiterKind = (typeof ARBITER_KINDS)[number];
 export type Arbiter =
   | { readonly kind: "inline" }
   | { readonly kind: "local"; readonly at: string }
-  | { readonly kind: "dedicated"; readonly primary: string; readonly standby: readonly string[]; readonly promote: "by-hand" };
+  | { readonly kind: "dedicated"; readonly primary: string; readonly standby: readonly string[]; readonly promote: "by-hand" }
+  | { readonly kind: "elected"; readonly voters: readonly string[] };
 
 /** One record for each lease, at each depth. Nothing in the record counts the levels. */
 export interface Lease {
@@ -58,7 +60,7 @@ export interface Lease {
 }
 
 /** The rules of `leaseProblems`. */
-export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby";
+export type LeaseRule = "fits" | "whole-size" | "unique-id" | "top-arbiter" | "standby" | "voters";
 
 /** One problem of a tree of leases: the lease, the rule that it breaks and a text for a person. */
 export interface LeaseFinding {
@@ -95,6 +97,8 @@ export const processesOf = (arbiter: Arbiter): readonly string[] => {
       return [arbiter.at];
     case "dedicated":
       return [arbiter.primary, ...arbiter.standby];
+    case "elected":
+      return arbiter.voters;
   }
 };
 
@@ -156,6 +160,7 @@ export const arbiterOf = (lease: Lease, parent: Lease | undefined): Arbiter => l
  * - `unique-id`: no two leases have the same id.
  * - `top-arbiter`: the top lease has no parent, thus its arbiter is not `inline`.
  * - `standby`: a dedicated arbiter has one or more standby machines, each different from the primary and from the others.
+ * - `voters`: an elected arbiter has three or more voters, each on its own machine. With two, the loss of one stops the group.
  */
 export const leaseProblems = (top: Lease): LeaseFinding[] => {
   const findings: LeaseFinding[] = [];
@@ -175,6 +180,8 @@ export const leaseProblems = (top: Lease): LeaseFinding[] => {
       if (arbiter.standby.length === 0 || new Set(machines).size !== machines.length)
         findings.push({ lease: lease.id, rule: "standby", text: `the dedicated arbiter of ${lease.id} needs standby machines that are different from each other and from the primary` });
     }
+    if (arbiter.kind === "elected" && (arbiter.voters.length < 3 || new Set(arbiter.voters).size !== arbiter.voters.length))
+      findings.push({ lease: lease.id, rule: "voters", text: `the elected arbiter of ${lease.id} needs three or more voters, each on its own machine` });
   }
   return findings;
 };
@@ -208,7 +215,7 @@ export const domainOf = (top: Lease, id: string): Lease[] => {
 };
 
 /** The reason of a new epoch. */
-export type EpochReason = "start" | "restart" | "promote";
+export type EpochReason = "start" | "restart" | "promote" | "elected";
 
 /** A process takes an epoch of the arbiter of a lease. */
 export interface EpochEvent {
@@ -237,8 +244,24 @@ export interface GrantEvent {
   readonly size: Resources;
 }
 
+/**
+ * The writer of an epoch gives a job to its one owner (`claim`), or ends the claim (`release`). A new owner gets the job only
+ * after a release.
+ */
+export interface ClaimEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "claim" | "release";
+  /** This value is the lease of the arbiter. */
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  readonly job: string;
+  readonly owner: string;
+}
+
 /** An event of the log of an arbiter. Each event has the fields `id`, `at` and `type` of a record of `@mark1russell7/sqlite`. */
-export type AuthorityEvent = EpochEvent | GrantEvent;
+export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent;
 
 /**
  * The result of the append of one event, as the typed event log of `@mark1russell7/sqlite` gives it. The kinds are `added`
@@ -282,6 +305,14 @@ export const memoryLog = (): AuthorityLog => {
   };
 };
 
+/** The claim of a job: its one owner, with the epoch and the position of the event. A later claim of the job has a higher position. */
+export interface JobClaim {
+  readonly job: string;
+  readonly owner: string;
+  readonly epoch: number;
+  readonly seq: number;
+}
+
 /** The state of the arbiter of a lease, from its log. */
 export interface AuthorityState {
   /** The newest epoch, or 0 before the first. */
@@ -290,6 +321,8 @@ export interface AuthorityState {
   readonly writer: string | undefined;
   /** The size of each child of each lease of the domain, by the lease and then by the child. */
   readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
+  /** The claim of each job that has an owner. */
+  readonly claims: ReadonlyMap<string, JobClaim>;
   /** The position of the last event that the state read. */
   readonly head: number;
 }
@@ -313,7 +346,9 @@ export const SILENT_AFTER = 3;
 /**
  * A reason of the arbiter to refuse a start, a promote or a grant. Each reason is a record, not a text. In `no-fit`, the
  * children of the lease `split` use `used` of a resource, and the lease has room for `size`. For a shrink below the grants
- * inside a child, `split` is that child.
+ * inside a child, `split` is that child. A `claimed` job has another owner, or no owner when a release refuses. The refusal
+ * `open` comes only from an elected arbiter: the process did not learn in time if a majority has the event. The event can
+ * count later. The refusal `renewed` is also of an elected arbiter: the owner renewed its claims, thus nobody takes them back.
  */
 export type Refusal =
   | { readonly kind: "stale-epoch"; readonly epoch: number; readonly writer: string | undefined }
@@ -324,6 +359,9 @@ export type Refusal =
   | { readonly kind: "not-child"; readonly split: string; readonly child: string }
   | { readonly kind: "not-whole" }
   | { readonly kind: "no-fit"; readonly split: string; readonly resource: string; readonly used: number; readonly size: number }
+  | { readonly kind: "claimed"; readonly job: string; readonly owner: string | undefined }
+  | { readonly kind: "renewed"; readonly owner: string }
+  | { readonly kind: "open"; readonly epoch: number }
   | { readonly kind: "conflict"; readonly id: string };
 
 /** The kinds of a refusal. The entry `/otel` gives each kind as the attribute `error.type`. */
@@ -343,12 +381,13 @@ export interface GrantFrame {
 export type AuthorityResult<T> = ({ readonly ok: true; readonly epoch: number; readonly seq: number } & T) | { readonly ok: false; readonly refusal: Refusal };
 
 /** An action of a process of an arbiter. */
-export type AuthorityAction = "start" | "promote" | "grant";
+export type AuthorityAction = "start" | "promote" | "grant" | "claim" | "release";
 
 /** One record of an arbiter, for metrics and tests. */
 export type AuthorityRecord =
   | { readonly kind: "epoch"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly reason: EpochReason }
   | { readonly kind: "grant"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly split: string; readonly child: string }
+  | { readonly kind: "claim" | "release"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly job: string; readonly owner: string }
   | { readonly kind: "refused"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly action: AuthorityAction; readonly refusal: Refusal }
   | { readonly kind: "box"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly child: string; readonly from: BoxState; readonly to: BoxState };
 
@@ -356,7 +395,7 @@ export type AuthorityRecord =
 export interface AuthorityOptions {
   /** This tree holds the lease of the arbiter. */
   readonly tree: Lease;
-  /** This value is the id of the lease of the arbiter. Its arbiter is `local` or `dedicated`. */
+  /** This value is the id of the lease of the arbiter. Its arbiter is not `inline`. */
   readonly lease: string;
   /** This value names the machine of this process. */
   readonly process: string;
@@ -394,7 +433,10 @@ export interface Authority {
   readonly arbiter: Arbiter;
   /** This function gives the epoch that this process holds, or `undefined` when it holds none. */
   epoch(): number | undefined;
-  /** This function takes the next epoch: the first start or a restart. A dedicated standby cannot start: a person promotes it. */
+  /**
+   * This function takes the next epoch: the first start or a restart. A dedicated standby cannot start: a person promotes it.
+   * For an elected arbiter, only the entry `/elected` calls it, after a majority picked the process.
+   */
   start(): AuthorityResult<{ readonly reason: EpochReason }>;
   /** This function takes the next epoch by hand. Only a process of a dedicated arbiter can get a promote. */
   promote(): AuthorityResult<{ readonly reason: EpochReason }>;
@@ -405,6 +447,16 @@ export interface Authority {
    * - A shrink always fits: the arbiter permits it also when the lease itself became smaller.
    */
   grant(split: string, child: string, size: Resources): AuthorityResult<{ readonly frame: GrantFrame }>;
+  /**
+   * This function gives a job to its owner. A job has one owner. A second claim for the same owner gives the first claim
+   * again. A claim for another owner gets the refusal `claimed`.
+   */
+  claim(job: string, owner: string): AuthorityResult<{ readonly claim: JobClaim }>;
+  /**
+   * This function ends the claim of an owner. Call it only when the job does not operate at that owner. With `seq`, it ends
+   * only the claim at that position. Thus a late copy of the message does not end a newer claim of the same owner.
+   */
+  release(job: string, owner: string, seq?: number): AuthorityResult<object>;
   /** This function reads the new events of the log, and gives the state. */
   state(): AuthorityState;
   /** This function records a reading of a box. It gives the state of the box, or `undefined` for a lease that this arbiter does not grant. */
@@ -450,6 +502,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   // the splits of each arbiter in the log, also of an arbiter below or above this one in the same log
   const splits = new Map<string, Map<string, Resources>>();
   const held = new Map<string, Resources>();
+  const claims = new Map<string, JobClaim>();
   let head = 0;
   let mine: number | undefined;
   let place: "idle" | "writing" | "fenced" = "idle";
@@ -458,11 +511,17 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   const boxes = new Map<string, { seen: number; refused: boolean; state: BoxState }>();
   for (const each of domain.values()) for (const child of each.children) boxes.set(child.id, { seen: opened, refused: false, state: "frozen" });
 
-  const fold = (event: AuthorityEvent): void => {
+  const fold = (event: AuthorityEvent, seq: number): void => {
     if (event.type === "epoch") {
       if (event.lease !== lease) return;
       epoch = event.epoch;
       writer = event.writer;
+      return;
+    }
+    if (event.type !== "grant") {
+      if (event.lease !== lease) return;
+      if (event.type === "claim") claims.set(event.job, { job: event.job, owner: event.owner, epoch: event.epoch, seq });
+      else claims.delete(event.job);
       return;
     }
     const children = splits.get(event.split) ?? new Map<string, Resources>();
@@ -474,7 +533,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   };
   const sync = (): void => {
     for (const entry of log.entries({ after: head })) {
-      fold(entry.event);
+      fold(entry.event, entry.seq);
       head = entry.seq;
     }
   };
@@ -527,7 +586,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     sync();
     const first = allowed();
     if (first !== undefined) return refuse(action, first);
-    const reason: EpochReason = action === "promote" ? "promote" : writer === undefined ? "start" : "restart";
+    const reason: EpochReason = action === "promote" ? "promote" : arbiter.kind === "elected" ? "elected" : writer === undefined ? "start" : "restart";
     const next = epoch + 1;
     const event: EpochEvent = { id: idOf(lease, "epoch", next), at: now(), type: "epoch", lease, epoch: next, writer: process, reason };
     const appended = log.append<Refusal>(event, () => {
@@ -550,6 +609,34 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     return { ok: true, epoch: next, seq: appended.seq, reason };
   };
 
+  /**
+   * This function appends an event of the epoch of this process. `check` gives the refusal of the rules on the state that the
+   * accept reads. A refusal does not go to `refuse` here, because a grant also changes its box.
+   */
+  const write = (make: (base: { readonly id: string; readonly at: string; readonly lease: string; readonly epoch: number; readonly writer: string }) => AuthorityEvent, check: () => Refusal | undefined): AuthorityResult<object> => {
+    sync();
+    if (mine === undefined) return { ok: false, refusal: place === "fenced" ? { kind: "stale-epoch", epoch, writer } : { kind: "no-epoch" } };
+    const at = mine;
+    count += 1;
+    const event = make({ id: idOf(lease, at, process, count), at: now(), lease, epoch: at, writer: process });
+    const appended = log.append<Refusal>(event, () => {
+      sync();
+      if (epoch !== at || writer !== process) return { kind: "stale-epoch", epoch, writer };
+      return check();
+    });
+    if (appended.kind === "duplicate") {
+      // only another writer of the same epoch makes this event, thus this process is not the one writer
+      sync();
+      fence();
+      return { ok: false, refusal: { kind: "stale-epoch", epoch, writer } };
+    }
+    if (appended.kind === "refused") return { ok: false, refusal: appended.problem };
+    if (appended.kind === "conflict") return { ok: false, refusal: { kind: "conflict", id: event.id } };
+    sync();
+    move("writing", "write");
+    return { ok: true, epoch: at, seq: appended.seq };
+  };
+
   return {
     lease,
     process,
@@ -557,6 +644,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     epoch: () => mine,
     start: () =>
       take("start", () => {
+        if (arbiter.kind === "elected") return arbiter.voters.includes(process) ? undefined : { kind: "not-member", process };
         if (arbiter.kind === "local") return arbiter.at === process ? undefined : { kind: "not-member", process };
         if (arbiter.kind !== "dedicated") return { kind: "not-member", process };
         if (arbiter.primary !== process) return processesOf(arbiter).includes(process) ? { kind: "not-writer", writer: writer ?? arbiter.primary } : { kind: "not-member", process };
@@ -569,45 +657,54 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
       if (target === undefined) return refuse("grant", { kind: "not-in-domain", split });
       if (!target.children.some((each) => each.id === child)) return refuse("grant", { kind: "not-child", split, child });
       if (!isWhole(size)) return refuse("grant", { kind: "not-whole" });
-      sync();
-      if (mine === undefined) return refuse("grant", place === "fenced" ? { kind: "stale-epoch", epoch, writer } : { kind: "no-epoch" });
-      const at = mine;
-      count += 1;
-      const event: GrantEvent = { id: idOf(lease, at, process, count), at: now(), type: "grant", lease, epoch: at, writer: process, split, child, size };
-      const appended = log.append<Refusal>(event, () => {
-        sync();
-        if (epoch !== at || writer !== process) return { kind: "stale-epoch", epoch, writer };
-        // the grants inside the child become smaller first, then the child
-        const inside = overflowOf(totalOf(splits.get(child)?.values() ?? []), size);
-        if (inside !== undefined) return { kind: "no-fit", split: child, ...inside };
-        if (overflowOf(size, held.get(child) ?? {}) === undefined) return undefined;
-        const children = new Map(splits.get(split) ?? []);
-        children.set(child, size);
-        const over = overflowOf(totalOf(children.values()), roomOf(target));
-        return over === undefined ? undefined : { kind: "no-fit", split, ...over };
-      });
-      if (appended.kind === "duplicate") {
-        // only another writer of the same epoch makes this event, thus this process is not the one writer
-        sync();
-        fence();
-        return refuse("grant", { kind: "stale-epoch", epoch, writer });
-      }
-      if (appended.kind === "refused" || appended.kind === "conflict") {
-        const refusal: Refusal = appended.kind === "refused" ? appended.problem : { kind: "conflict", id: event.id };
-        if (refusal.kind !== "stale-epoch") boxes.get(child)!.refused = true;
-        const refused = refuse("grant", refusal);
+      const written = write(
+        (base) => ({ ...base, type: "grant", split, child, size }),
+        () => {
+          // the grants inside the child become smaller first, then the child
+          const inside = overflowOf(totalOf(splits.get(child)?.values() ?? []), size);
+          if (inside !== undefined) return { kind: "no-fit", split: child, ...inside };
+          if (overflowOf(size, held.get(child) ?? {}) === undefined) return undefined;
+          const children = new Map(splits.get(split) ?? []);
+          children.set(child, size);
+          const over = overflowOf(totalOf(children.values()), roomOf(target));
+          return over === undefined ? undefined : { kind: "no-fit", split, ...over };
+        },
+      );
+      if (!written.ok) {
+        const { kind } = written.refusal;
+        if (kind !== "stale-epoch" && kind !== "no-epoch") boxes.get(child)!.refused = true;
+        const refused = refuse("grant", written.refusal);
         observe(child);
         return refused;
       }
-      sync();
-      move("writing", "grant");
-      options.record?.({ kind: "grant", lease, arbiter: arbiter.kind, process, epoch: at, split, child });
+      options.record?.({ kind: "grant", lease, arbiter: arbiter.kind, process, epoch: written.epoch, split, child });
       observe(child);
-      return { ok: true, epoch: at, seq: appended.seq, frame: { lease, split, child, epoch: at, seq: appended.seq, size } };
+      return { ...written, frame: { lease, split, child, epoch: written.epoch, seq: written.seq, size } };
+    },
+    claim: (job, owner) => {
+      sync();
+      const known = claims.get(job);
+      if (mine !== undefined && mine === epoch && known?.owner === owner) return { ok: true, epoch: mine, seq: known.seq, claim: known };
+      const written = write(
+        (base) => ({ ...base, type: "claim", job, owner }),
+        () => (claims.has(job) ? { kind: "claimed", job, owner: claims.get(job)!.owner } : undefined),
+      );
+      if (!written.ok) return refuse("claim", written.refusal);
+      options.record?.({ kind: "claim", lease, arbiter: arbiter.kind, process, epoch: written.epoch, job, owner });
+      return { ...written, claim: { job, owner, epoch: written.epoch, seq: written.seq } };
+    },
+    release: (job, owner, seq) => {
+      const written = write(
+        (base) => ({ ...base, type: "release", job, owner }),
+        () => (claims.get(job)?.owner === owner && (seq === undefined || claims.get(job)?.seq === seq) ? undefined : { kind: "claimed", job, owner: claims.get(job)?.owner }),
+      );
+      if (!written.ok) return refuse("release", written.refusal);
+      options.record?.({ kind: "release", lease, arbiter: arbiter.kind, process, epoch: written.epoch, job, owner });
+      return written;
     },
     state: () => {
       sync();
-      return { epoch, writer, grants: new Map([...splits].filter(([split]) => domain.has(split)).map(([split, children]) => [split, new Map(children)])), head };
+      return { epoch, writer, grants: new Map([...splits].filter(([split]) => domain.has(split)).map(([split, children]) => [split, new Map(children)])), claims: new Map(claims), head };
     },
     read: (child) => {
       sync();

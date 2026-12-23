@@ -37,8 +37,8 @@ export type NodeDependencies =
   | Readonly<Record<string, string | NodeReference>>;
 
 /**
- * A service node is one part of a service: an id, a type and its dependencies. Each other field
- * is the config of its type.
+ * A service node is one part of a service: an id, a type and its dependencies. The entry `/graph-runner`
+ * reads its own settings of a node from the field `run`. Each other field is the config of its type.
  */
 export interface ServiceNode {
   /** This id is unique in the service. Other nodes name it. */
