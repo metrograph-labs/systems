@@ -1,5 +1,11 @@
 # @mark1russell7/algebra
 
+## 0.9.21
+
+### Patch Changes
+
+- 5382d53: A topology is a graph: `networkOfTopology`, its law and its lab in the harness, and the terms of route convergence in the algebra.
+
 ## 0.9.20
 
 ### Patch Changes
