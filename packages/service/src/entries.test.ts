@@ -31,6 +31,7 @@ import * as rabbitEntry from "./rabbitmq.ts";
 import * as redisEntry from "./redis.ts";
 import * as rulesEntry from "./rules.ts";
 import * as scopeEntry from "./scope.ts";
+import * as throttleEntry from "./throttle.ts";
 import * as wsEntry from "./websocket.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -114,7 +115,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -468,6 +469,27 @@ describe("the channel entry: a client in a browser can import it (collections C2
     };
     expect(manifest.exports["./channel"]).toBe("./src/channel.ts");
     expect(manifest.publishConfig.exports["./channel"]).toEqual({ types: "./build/channel.d.ts", default: "./build/channel.js" });
+  });
+});
+
+describe("the throttle entry: a page can import it", () => {
+  it("loads only the clock: no node: module and no zod", () => {
+    expect(reach("throttle.ts")).toEqual({ files: ["clock.ts", "throttle.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("throttle.ts")).toEqual([]);
+  });
+
+  it("gives the throttle, and the root does not give it", () => {
+    expect(Object.keys(throttleEntry)).toEqual(["throttle"]);
+    expect(root).not.toHaveProperty("throttle");
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./throttle"]).toBe("./src/throttle.ts");
+    expect(manifest.publishConfig.exports["./throttle"]).toEqual({ types: "./build/throttle.d.ts", default: "./build/throttle.js" });
   });
 });
 

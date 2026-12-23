@@ -4,7 +4,10 @@ import { createServer, request } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { connect } from "node:net";
 import { join } from "node:path";
+import { budgetVerdict, timeRounds } from "@mark1russell7/rigor-bench";
 import { afterAll, describe, expect, it } from "vitest";
+import type { CostLaw, LoadResult } from "../../test/overload/load.ts";
+import { openAdmission } from "../admission.ts";
 import { service } from "../builder.ts";
 import type { Clock } from "../clock.ts";
 import type { LifecycleEvent } from "../events.ts";
@@ -620,5 +623,67 @@ describe.skipIf(!RUN)("a service under run() on real sockets and the real clock"
       .find((part) => part.includes('"end"'))!;
     expect(JSON.parse(line)).toEqual({ end: "cut", delivered: 1, retryable: true, cause: "the shutdown ended the stream" });
     expect(await r.life.done).toBe(0);
+  });
+});
+
+/**
+ * SYS-185: a real server past its knee. The server is in a process of its own, and its requests come in an open loop. The run
+ * measures the law of the cost of a request first, thus each load is a multiple of the capacity of this runner.
+ */
+describe.skipIf(!RUN)("SYS-185: the lease of each request on a server past its knee", { timeout: 60_000 }, () => {
+  // in milliseconds: 50 of admitted work, a wait of 100, and three times that sum for the noise of a runner
+  const LIMIT = 450;
+  const plan = (law: CostLaw) => ({ base: law.base, each: law.each, size: 50, queue: { length: 10, wait: 100 } });
+  const keep = (name: string, run: LoadResult): void => {
+    measure("overload", `${name}: p99 of the served requests at ${run.load} times the capacity`, LIMIT, run.p99);
+    measure("overload", `${name}: goodput at ${run.load} times the capacity`, 1, run.goodput);
+    measure("overload", `${name}: share of refusals at ${run.load} times the capacity`, Math.max(0, 1 - 1 / run.load), run.refused / run.sent);
+  };
+
+  it("keeps the p99 of the served requests under one limit at 1.5, 2 and 4 times the capacity, and the goodput stays", async () => {
+    // the load generator is a tool of this run only, thus a run that skips this block does not load it
+    const { measureLaw, runLoad } = await import("../../test/overload/load.ts");
+    const law = await measureLaw();
+    measure("overload", "r2 of the law of the cost", 1, law.r2);
+    expect(law.r2).toBeGreaterThan(0.9);
+    for (const load of [1.5, 2, 4]) {
+      const run = await runLoad(law, load, plan(law));
+      keep("with leases", run);
+      expect(run.failed, "each answer is a result or the record of a refusal").toBe(0);
+      expect(run.refused).toBeGreaterThan(0);
+      expect(run.p99, `the p99 at ${load} times the capacity`).toBeLessThanOrEqual(LIMIT);
+      expect(run.goodput, `the goodput at ${load} times the capacity`).toBeGreaterThanOrEqual(0.7);
+    }
+    // the same server with no leases: its queue grows for the whole run
+    const open = await runLoad(law, 2, null);
+    keep("with no leases", open);
+    expect(open.refused).toBe(0);
+    expect(open.p99).toBeGreaterThan(LIMIT);
+  });
+
+  it.each([
+    ["one lease and its release", 1],
+    ["one refusal of a full service", 0],
+  ])("takes at most 5 microseconds for %s", (name, room) => {
+    const admission = openAdmission({ name: "gate", size: { "memory.mib": 512, "loop.ms": room, connections: 200 }, queue: { length: 0, wait: 1 } });
+    const cost = { "memory.mib": 1, "loop.ms": 1, connections: 1 };
+    const one = (): number => {
+      const taken = admission.tryTake(cost);
+      if (!taken.ok) return 2;
+      taken.release();
+      return 1;
+    };
+    // a cost above the size gives too-large, thus the full service has room for 1 and one lease that stays
+    if (room === 0) {
+      admission.resize({ "memory.mib": 512, "loop.ms": 1, connections: 200 });
+      expect(admission.tryTake(cost).ok).toBe(true);
+    }
+    expect(one()).toBe(room === 0 ? 2 : 1);
+    const rounds = timeRounds({ a: one, b: one }, { case: name, rounds: 12, warmMs: 300 });
+    // the two arms are the same call: their difference is the noise of the run
+    const micros = (arm: "a" | "b") => rounds.records.map((each) => ({ case: name, round: each.round, value: (each[arm] * 1000) / rounds.count }));
+    const verdict = budgetVerdict(micros("a"), micros("b"), { limit: 5, maxDifference: 2 });
+    measure("speed", `${name}, in microseconds`, 5, verdict.cases[0]!.median);
+    expect(verdict.outcome, verdict.reason).toBe("within");
   });
 });
