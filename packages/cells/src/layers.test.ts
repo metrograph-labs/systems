@@ -37,11 +37,14 @@ describe("the facts of each layer", () => {
   });
 });
 
-/** These are the rigs of `docs/rigs.json` that hold the cells of each layer with a lab in this package. */
-const LAYER_RIGS: readonly (readonly [Layer, string])[] = [
-  ["E1", "systems.harness"],
-  ["E2", "systems.kind"],
-  ["E3", "systems.fabric"],
+/**
+ * These are the rigs of `docs/rigs.json` that hold the cells of each layer with a lab in this package. A layer has two
+ * rigs when a gate starts only a part of its cells: the second rig has the cells with no gate.
+ */
+const LAYER_RIGS: readonly (readonly [Layer, readonly string[]])[] = [
+  ["E1", ["systems.harness", "systems.harness-operations"]],
+  ["E2", ["systems.kind", "systems.kind-operations"]],
+  ["E3", ["systems.fabric"]],
 ];
 
 interface RecordRig {
@@ -54,11 +57,11 @@ const records = (): readonly RecordRig[] => {
   return (JSON.parse(text) as { readonly rigs: readonly RecordRig[] }).rigs;
 };
 
-/** This function gives the pairs of a rig, as `fault@layer`, and each environment of its cells. */
-const recordPairs = (rig: RecordRig): { readonly pairs: readonly string[]; readonly envs: readonly string[] } => {
+/** This function gives the pairs of the rigs, as `fault@layer`, and each environment of their cells. */
+const recordPairs = (cells: RecordRig["cells"]): { readonly pairs: readonly string[]; readonly envs: readonly string[] } => {
   const pairs = new Set<string>();
   const envs = new Set<string>();
-  for (const cell of rig.cells) {
+  for (const cell of cells) {
     for (const env of cell["env"] ?? []) envs.add(env);
     for (const fault of cell["fault"] ?? []) for (const layer of cell["layer"] ?? []) pairs.add(`${fault}@${layer}`);
   }
@@ -81,10 +84,10 @@ describe("the rig records of each layer", () => {
 
   // A change of the cells of a layer thus changes its rig in `docs/rigs.json` in the same change, and the coverage of
   // the rig map of rigor follows the cells.
-  it.each(LAYER_RIGS)("of %s: the rig %s names each pair of the cells of the layer, and nothing else", (layer, id) => {
-    const rig = rigs.find((each) => each.id === id);
-    expect(rig, id).toBeDefined();
-    const { pairs, envs } = recordPairs(rig as RecordRig);
+  it.each(LAYER_RIGS)("of %s: the rigs %j name each pair of the cells of the layer, and nothing else", (layer, ids) => {
+    const found = rigs.filter((each) => ids.includes(each.id));
+    expect(found.map((each) => each.id)).toEqual(ids);
+    const { pairs, envs } = recordPairs(found.flatMap((each) => each.cells));
     expect(envs).toEqual([LAYER_RIG_ENV[layer]]);
     expect(pairs).toEqual(cellPairs(layer));
   });

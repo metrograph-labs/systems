@@ -91,6 +91,19 @@ describe("the rig terms", () => {
     for (const fault of LAYER_FACTS[layer].faults) expect(RIG_TERMS[fault], `${layer} ${fault}`).toBeDefined();
   });
 
+  it("are not empty for each fault, except the faults with no term of their own", () => {
+    // The settings of a cell give the terms of netem and of toxic, and none injects nothing.
+    expect(Object.keys(RIG_TERMS).filter((fault) => RIG_TERMS[fault]?.length === 0)).toEqual(["netem", "toxic", "none"]);
+  });
+
+  it("name a planned operation apart from a crash", () => {
+    const words = (fault: string): readonly string[] => rigTermsOf({ fault }).map((each) => `${each.fault}@${each.layer}`);
+    for (const stop of ["pod-deletion", "rolling-update", "scale-in", "rollout", "ztunnel-restart"]) expect(words(stop), stop).toEqual(["stop@process"]);
+    expect(words("node-drain")).toEqual(["drain@process", "stop@process"]);
+    expect(words("planned-failover")).toEqual(["failover@process"]);
+    expect(words("crash")).toEqual(["kill@process"]);
+  });
+
   it("of netem come from the words of its setting, and of toxic from its type", () => {
     expect(rigTermsOf({ fault: "netem", netem: "loss 30% duplicate 5%" })).toEqual([
       { fault: "loss", layer: "L3" },
