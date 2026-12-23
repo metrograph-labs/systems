@@ -2,12 +2,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
 import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
+import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
 import { withFault } from "../atlas/scene.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
 import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
+import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasStage, { HopTable, PartCard, SceneDrawing } from "./AtlasStage.tsx";
 import AtlasWire from "./AtlasWire.tsx";
@@ -112,6 +114,22 @@ describe("the pages of the atlas", () => {
     const dropped = schedule.outcomes.filter((outcome) => outcome.kind === "dropped").length;
     expect(dropped).toBeGreaterThan(0);
     expect([count(html, 'class="at-ring-frame"'), count(html, 'class="at-ring-drop"'), count(html, 'class="at-ring-irq"')]).toEqual([48 - dropped, dropped, schedule.interrupts.length]);
+  });
+
+  it("show the rules of a host, with a result for each rule that the packet met", () => {
+    const html = renderToStaticMarkup(<AtlasKernel />);
+    expect(html).toContain("Which rules does one packet meet in the kernel?");
+    expect(count(html, 'data-met="true"')).toBe(1);
+    expect(count(html, 'data-met="passed"')).toBe(5);
+    expect(html).not.toContain("The random choice of a pod");
+    expect(renderToStaticMarkup(<AtlasKernel start={{ host: "node", protocol: "icmp", destination: "10.96.0.80" }} />)).toContain("The random choice of a pod");
+    const plain = hostById("plain");
+    expect(renderToStaticMarkup(<RuleTable host={plain} path={kernelPath({ ...KERNEL_DEFAULTS, host: "plain" })} />)).toContain("This host has no rules");
+  });
+
+  it("show where a connect stops", () => {
+    expect(renderToStaticMarkup(<AtlasConnect />)).toContain("Where can a connect stop?");
+    expect(renderToStaticMarkup(<AtlasConnect start={{ waiting: 128, joined: 1, abort: true }} />)).toContain("sends a reset");
   });
 
   it("move a token along each link of a hop with nodes between its ends", () => {

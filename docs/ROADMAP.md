@@ -2922,11 +2922,11 @@ This level shows how the data of a program goes from the memory to the NIC, and 
 
 ### SYS-159 · The network stack of Linux: from the driver to the socket
 
-- **Status:** later
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-156, SYS-158, SYS-120, SYS-121, SYS-124
-- **Started:**
-- **Shipped:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
 - **Links:**
 
 This level shows the path of a packet through the kernel, with each decision of each subsystem.
@@ -2936,6 +2936,15 @@ This level shows the path of a packet through the kernel, with each decision of 
 - **The socket.** The parts are the socket layer, the state machine of TCP and its timers, the buffers, epoll and the call of the program. The accept queue (SYS-120) and the port range (SYS-121) are lenses of this level.
 - **The path out.** The parts are GSO, the queue disciplines (SYS-124), the egress hook of tc and the driver.
 - **A real rule set.** The output of `nft -j list ruleset` becomes the chain records. Then the token follows the rules of a real host (SYS-162).
+
+**What is here.** The page `atlas/kernel` of the docs site shows one packet in the kernel of a sample host. Its token stops at each rule that it meets, with the verdict.
+
+- The hosts are a server, a router, a Kubernetes node with the nftables mode of kube-proxy, and a host with no rules.
+- The walk is `walkHook` and `netfilterPath` of `@mark1russell7/algebra`. It has the priorities, the jumps, the verdict maps, NAT, the marks and the state of conntrack.
+- The reader of `nft -j list ruleset` makes the records. A walk that needs an unknown expression stops, and it tells that the end is not known.
+- A second stage shows one connect: the local port, the SYN queue, the accept queue and epoll.
+
+**What is not here.** The steps have no time. The hooks of XDP and tc have no programs. The prefix functions move to the package of network addresses when it exists.
 
 ### SYS-160 · The virtual and offloaded paths: SR-IOV, smart NICs on FPGA and the fallback of the hypervisor
 

@@ -51,27 +51,6 @@ const because = (group: GaugeGroup, reason: string, ids: readonly string[]): Rec
 
 /** The gaps that are known, each with its reason, by `group id`. */
 export const KNOWN_GAPS: Readonly<Record<string, string>> = {
-  ...because("concept", "The parts of the network stack are the next step of the atlas.", [
-    "conntrack",
-    "NAT",
-    "kube-proxy",
-    "iptables",
-    "ipvs",
-    "nftables",
-    "ip_local_port_range",
-    "EADDRNOTAVAIL",
-    "TIME_WAIT",
-    "tcp_tw_reuse",
-    "LAST_ACK",
-    "backlog",
-    "somaxconn",
-    "tcp_syn_retries",
-    "tcp_synack_retries",
-    "tcp_abort_on_overflow",
-    "SYN-ACK",
-    "challenge ACK",
-    "SYN cookie",
-  ]),
   ...because("concept", "The dataplanes of Kubernetes come with the virtual paths.", ["Cilium", "readiness probe", "kubelet", "EndpointSlice"]),
 };
 

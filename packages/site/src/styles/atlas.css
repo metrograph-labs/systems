@@ -295,3 +295,26 @@
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+/* the rules of a host: a rule that the packet met is strong, and a rule that it did not meet is pale */
+.at-rules tr {
+  color: var(--color-ink-muted);
+}
+
+.at-rules tr:has(th),
+.at-rules tr[data-met="true"] {
+  color: var(--color-ink);
+}
+
+.at-rules tr[data-met="true"] td {
+  background: var(--color-accent-wash);
+  font-weight: 600;
+}
+
+.at-rules tr[data-met="passed"] {
+  color: var(--color-ink-body);
+}
+
+.at-rules th[scope="rowgroup"] {
+  text-align: left;
+}

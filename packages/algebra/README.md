@@ -57,6 +57,12 @@ The documents of the systems program are in [`@mark1russell7/machines`](https://
   - `pcieRate` gives the rate of a PCIe link, and `pcieTime` gives the time of a DMA transfer with its headers.
   - `hostSend` and `hostReceive` give the steps of one frame: the copies, the DMA, the interrupt and each move between two NUMA nodes.
   - `receiveSchedule` gives the interrupts of a train of frames, the time that each frame is done, and the drops at a full ring. The settings are `rx-usecs` and `rx-frames` of `ethtool`.
+- **One packet through the rules of a host.** These functions follow netfilter of Linux 7.0 and `nft(8)`. The rules, the routes and the packet are data.
+  - `walkHook` gives each rule that a packet meets at one hook, with its verdict. The base chains operate in the sequence of their priorities.
+  - `netfilterPath` takes the packet through the hooks of the host. NAT can change the destination, and the route then gives a different hook.
+  - `storedChanges` gives the changes that conntrack keeps from the first packet of a connection for each later packet.
+  - `chooseRoute` gives the route with the longest prefix, and then with the smallest metric.
+  - A rule can have an expression that is not in the records. When the verdict needs it, the walk stops with `uncertain`.
 - **The memory limit of a cgroup.** These functions follow `mm/memcontrol.c` and `mm/oom_kill.c` of Linux 7.0. A usage or a limit is in pages.
   - `memcgHighDelay` gives the delay of a task that charges memory above `memory.high`, in jiffies. The delay grows with the square of the largest overage of the cgroup and its ancestors. For a high of 100 MiB at HZ 1000, the delay at 110 MiB is 639 ms.
   - `memcgHighSleep` gives the sleep from that delay. The sleep has a cap of 2 s. A delay of HZ / 100 jiffies or less gives no sleep.

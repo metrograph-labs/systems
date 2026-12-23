@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import { ENDS, LINES, WIRE_DEFAULTS, WIRE_PRESETS, wireOf, type EndName, type Medium, type WireSettings } from "../atlas/wire.ts";
 import AtlasStage from "./AtlasStage.tsx";
-import { AmountKnob, Choice } from "./Knobs.tsx";
+import { AmountKnob, Choice, SelectKnob } from "./Knobs.tsx";
 
 const MEDIA: ReadonlyArray<{ readonly id: Medium; readonly label: string }> = [
   { id: "copper", label: "Copper" },
@@ -14,22 +14,6 @@ const MEDIA: ReadonlyArray<{ readonly id: Medium; readonly label: string }> = [
 /** the longest cable of the slider, in metres */
 const LONGEST: Readonly<Record<Exclude<Medium, "radio">, number>> = { copper: 100, fiber: 10_000, dac: 7 };
 const ERRORS = [null, -9, -7, -5, -4] as const;
-
-/** A list of one end. Six long names have no room in a row of buttons. */
-function EndSelect<T extends string>(props: { readonly label: string; readonly value: T; readonly options: ReadonlyArray<{ readonly id: T; readonly label: string }>; readonly onChange: (value: T) => void }): ReactElement {
-  return (
-    <label className="sy-knob">
-      <span>{props.label}</span>
-      <select className="at-select" value={props.value} onChange={(event) => props.onChange(event.target.value as T)}>
-        {props.options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 export default function AtlasWire(props: { readonly start?: Partial<WireSettings> }): ReactElement {
   const [settings, setSettings] = useState<WireSettings>({ ...WIRE_DEFAULTS, ...props.start });
@@ -74,13 +58,13 @@ export default function AtlasWire(props: { readonly start?: Partial<WireSettings
             <>
               {medium === "copper" ? (
                 <>
-                  <EndSelect label="The end at the left" value={settings.endA} options={ends} onChange={(endA) => change({ endA })} />
-                  <EndSelect label="The end at the right" value={settings.endB} options={ends} onChange={(endB) => change({ endB })} />
+                  <SelectKnob label="The end at the left" value={settings.endA} options={ends} onChange={(endA) => change({ endA })} />
+                  <SelectKnob label="The end at the right" value={settings.endB} options={ends} onChange={(endB) => change({ endB })} />
                 </>
               ) : (
                 <>
-                  <EndSelect label="The module at the left" value={settings.lineA} options={LINES[medium].map((id) => ({ id, label: id }))} onChange={(lineA) => change({ lineA })} />
-                  <EndSelect label="The module at the right" value={settings.lineB} options={LINES[medium].map((id) => ({ id, label: id }))} onChange={(lineB) => change({ lineB })} />
+                  <SelectKnob label="The module at the left" value={settings.lineA} options={LINES[medium].map((id) => ({ id, label: id }))} onChange={(lineA) => change({ lineA })} />
+                  <SelectKnob label="The module at the right" value={settings.lineB} options={LINES[medium].map((id) => ({ id, label: id }))} onChange={(lineB) => change({ lineB })} />
                 </>
               )}
               <AmountKnob label="Length of the cable" value={quantity(settings.metres, "m")} unit="m" min={1} max={LONGEST[medium]} onChange={(metres) => change({ metres: valueIn(metres, "m") })} />
