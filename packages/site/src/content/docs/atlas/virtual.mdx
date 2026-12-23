@@ -1,0 +1,37 @@
+---
+title: The virtual and offloaded paths
+description: See who moves the frame of a guest, what a guest loses when its virtual function goes away, and which packets a smart NIC does alone.
+tableOfContents: false
+---
+
+import { AtlasDataplane, AtlasFailover, AtlasFlows, AtlasGuest } from "../../../components/AtlasVirtual.tsx";
+
+A guest, a container and a smart NIC move the work of a packet to a different place. Each stage shows one of these paths.
+
+## The paths of a guest
+
+<AtlasGuest client:visible />
+
+The counts are for one frame alone. With more frames, one notification or one interrupt is for many of them.
+
+## The fallback of the hypervisor
+
+A failover device has a virtual function and a standby path through the hypervisor. In a live migration, the guest gives the function back first, thus its sends move with no loss. The network must learn the new place of the address, thus a receive can lose packets.
+
+<AtlasFailover client:visible />
+
+## A flow table in the card
+
+The card has a pipeline of match and action, in an ASIC or in an FPGA. It holds one entry for each flow. A packet with no entry takes the slow path.
+
+<AtlasFlows client:visible />
+
+## The dataplanes of Kubernetes
+
+The page [the path of one request](../../lab/request/) has the times of the probe and of the change of the rules.
+
+<AtlasDataplane client:visible />
+
+## What is an assumption
+
+The delays, the size of the table and the time to install an entry are settings, not measured values. Each driver and each card has its own values. The steps of a frame have equal lengths, because no law of this site gives their times.

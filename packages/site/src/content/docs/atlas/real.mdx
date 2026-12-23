@@ -1,0 +1,34 @@
+---
+title: Your own host in the atlas
+description: Paste the output of a few commands of a Linux host or of a Kubernetes cluster. See its devices, its cards, its queues, its rules and its pods as parts of the atlas.
+tableOfContents: false
+---
+
+import AtlasReal from "../../../components/AtlasReal.tsx";
+
+The other pages of the atlas show samples. This page draws a real host or a real cluster with the same parts. It starts with a sample, so you can see what it does before you give it your own records.
+
+<AtlasReal client:visible />
+
+## How to use your own records
+
+1. Select **Your own**.
+2. Start each command on your host.
+3. Paste its output into its field.
+
+You can leave a field empty. The first command is sufficient for the drawing of the devices, and each other command adds facts to it.
+
+- **The devices** shows the way from the routes down to the cards.
+- **The chains of the rules** shows each chain. A line goes to each chain that a rule can jump to.
+- **A card** shows each queue that the card uses.
+- **The packet** under the drawing meets the rules of your host. Select its source, its destination and its port.
+
+## Your records stay in your browser
+
+The page reads the text in your browser. It sends the text to no server, and it does not store it. The output of `kubectl` can contain the environment variables of a pod. The reader does not keep them, but they are in the text that you paste.
+
+## What the page does not know
+
+- The readers do not know each expression of nftables. When a packet meets one, the page tells you that the end is not known.
+- A route with two next hops shows its first one. The rules of policy routing are not here.
+- The timestamps of a card are not in the records.

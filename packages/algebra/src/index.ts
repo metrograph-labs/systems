@@ -53,6 +53,32 @@ export {
 } from "./egress.ts";
 export type { DqlSettings, DqlState, NicQueue, RingCompletion, RingOutcome, RingSchedule } from "./ring.ts";
 export { DQL_MAX_LIMIT, IGB_RING, dqlCompleted, dqlFree, dqlQueued, dqlStart, ethernetWireTime, ringSchedule } from "./ring.ts";
+export type { Duplex, LineCode, LineCodeName, LinkEnd, LinkMode, LinkResult } from "./wire.ts";
+export { LIGHT, LINE_CODES, frameErrorChance, frameSymbols, negotiateLink, propagationTime } from "./wire.ts";
+export type { HostCosts, HostPath, HostPlaces, HostStep, PcieLink, ReceiveOutcome, ReceiveRing, ReceiveSchedule, ReceiveStepId, SendStepId } from "./host-path.ts";
+export { hostReceive, hostSend, pcieRate, pcieTime, receiveSchedule } from "./host-path.ts";
+export type { Route } from "./address.ts";
+export { chooseRoute } from "./address.ts";
+export type {
+  ConntrackState,
+  NetfilterChain,
+  NetfilterChange,
+  NetfilterField,
+  NetfilterHook,
+  NetfilterHost,
+  NetfilterPacket,
+  NetfilterPath,
+  NetfilterPattern,
+  NetfilterResult,
+  NetfilterRule,
+  NetfilterStatement,
+  NetfilterVerdict,
+  NetfilterVisit,
+  NetfilterWalk,
+} from "./netfilter.ts";
+export { CONNTRACK_PRIORITY, chainsAt, netfilterPath, storedChanges, walkHook } from "./netfilter.ts";
+export type { FlowOutcome, FlowPacket, FlowReason, FlowTableSchedule, FlowTableSettings, PathChange, PathSpan } from "./offload.ts";
+export { failoverSpans, flowTableSchedule } from "./offload.ts";
 export type { MemcgLevel, MemcgSleepBounds, MemcgThrottle, OomTask } from "./memcg.ts";
 export {
   memcgHighDelay,

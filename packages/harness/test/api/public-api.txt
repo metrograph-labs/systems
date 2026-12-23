@@ -11,6 +11,7 @@ type AckSet: build/index.d.ts#AckSet
 type Agent: build/index.d.ts#Agent
 type BranchDocument: build/index.d.ts#BranchDocument
 type BuildImage: build/cell.chunk.d.ts#BuildImage
+type BuildPackages: build/cell.chunk.d.ts#BuildPackages
 type BuildRecord: build/index.d.ts#BuildRecord
 CELL_RECORD_FORMAT: build/index.d.ts#CELL_RECORD_FORMAT
 CHECK_TIMEOUT: build/index.d.ts#CHECK_TIMEOUT
@@ -824,6 +825,13 @@ interface BuildImage {
   readonly context: string;
   readonly dockerfile?: string | undefined;
   readonly files?: readonly string[] | undefined;
+  readonly packages?: BuildPackages | undefined;
+}
+
+### build/cell.chunk.d.ts#BuildPackages
+interface BuildPackages {
+  readonly from: string;
+  readonly imports: readonly string[];
 }
 
 ### build/cell.chunk.d.ts#CLIENT_CAPABILITIES

@@ -60,6 +60,7 @@
     "./authority": "./src/authority.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
+    "./graph-live": "./src/graph-live.ts",
     "./removal": "./src/removal.ts",
     "./canary": "./src/canary.ts",
     "./package.json": "./package.json"
@@ -286,6 +287,10 @@
       "./graph": {
         "types": "./build/graph.d.ts",
         "default": "./build/graph.js"
+      },
+      "./graph-live": {
+        "types": "./build/graph-live.d.ts",
+        "default": "./build/graph-live.js"
       },
       "./removal": {
         "types": "./build/removal.d.ts",

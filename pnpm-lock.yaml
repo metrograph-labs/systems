@@ -711,6 +711,9 @@ importers:
       '@mark1russell7/machines':
         specifier: workspace:^
         version: link:../machines
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/quantity':
         specifier: workspace:^
         version: link:../quantity
@@ -1791,10 +1794,6 @@ packages:
   '@mark1russell7/integer@0.1.2':
     resolution: {integrity: sha512-8l+uassBEmDKYLUiYMx/IUyftrUTMi5zSOO7UlPNLSrVOOtDdBPNmo7mTA5OW783S8ujIyg0aabBjO1NfKSjIg==}
     engines: {node: '>=22'}
-
-  '@mark1russell7/optional@1.2.0':
-    resolution: {integrity: sha512-vS5jF21WC/VApRv4p8afRZahcMl9cuNp03LxbVngY9nYkzq+S7Oit6ksySt2baML+tp46UF60sxnHxn1jlwtTg==}
-    engines: {node: '>=22.12'}
 
   '@mark1russell7/optional@1.6.0':
     resolution: {integrity: sha512-IODICW4PK5rOYNA0WOOhHEWsjauGbEk95zBcq8jJdidoCmzQbORTvOXF2P8YiRW0gaQf2LndeBm5k2lrWc9zKg==}
@@ -5966,7 +5965,7 @@ snapshots:
   '@mark1russell7/collections@0.11.0(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.8.3(zod@4.6.7)
-      '@mark1russell7/optional': 1.2.0
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.42
     transitivePeerDependencies:
       - zod
@@ -5987,8 +5986,6 @@ snapshots:
   '@mark1russell7/files@0.0.3': {}
 
   '@mark1russell7/integer@0.1.2': {}
-
-  '@mark1russell7/optional@1.2.0': {}
 
   '@mark1russell7/optional@1.6.0': {}
 

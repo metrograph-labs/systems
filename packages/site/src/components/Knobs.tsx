@@ -91,6 +91,22 @@ export function Choice<T extends string | number>(props: {
   );
 }
 
+/** A choice from a list. It is for names that have no room in a row of buttons. */
+export function SelectKnob<T extends string>(props: { readonly label: string; readonly value: T; readonly options: ReadonlyArray<{ readonly id: T; readonly label: string }>; readonly onChange: (value: T) => void }): ReactElement {
+  return (
+    <label className="sy-knob">
+      <span>{props.label}</span>
+      <select className="at-select" value={props.value} onChange={(event) => props.onChange(event.target.value as T)}>
+        {props.options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** The properties of a knob with an off switch: the off value is 0. */
 interface OptionalKnobProps {
   readonly label: ReactNode;
