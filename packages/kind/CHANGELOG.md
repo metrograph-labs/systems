@@ -1,5 +1,16 @@
 # @mark1russell7/kind
 
+## 0.15.5
+
+### Patch Changes
+
+- d82632a: The dependency `testcontainers` moves from 12.2.2 to 12.2.3. That version has no `archiver`, thus the faults of `minimatch` and `glob` in its tree go. PATCH: a dependency update with no change of the public API.
+- Updated dependencies [31f1760]
+- Updated dependencies [d82632a]
+- Updated dependencies [f2bc7aa]
+- Updated dependencies [d82632a]
+  - @mark1russell7/harness@0.16.41
+
 ## 0.15.4
 
 ### Patch Changes
