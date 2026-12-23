@@ -17,11 +17,11 @@
 // `loopMetrics` gives the records of the loops of `@mark1russell7/service/loop` as metrics (SYS-138).
 //
 // The spans of the calls and of the rounds use the span helpers of otel-ts (entry `/spans`). `callContext` gives a SERVER
-// span to each request of the HTTP transport, and a CLIENT span to each call of the HTTP client. `tracedRound` gives
+// span to each request of the HTTP transport, and a CLIENT span to each call of the HTTP and gRPC clients. `tracedRound` gives
 // each round of a loop a span in a new trace, with a link to its cause. Each job of the round is a child of that span.
 //
-// The same call context records the metrics of the calls: `http.server.request.duration` for each request and
-// `http.client.request.duration` for each call, on the meter `SERVICE_METER`.
+// The same call context records the metrics of the calls: `http.server.request.duration` for each request,
+// `http.client.request.duration` for each HTTP call and `rpc.client.call.duration` for each gRPC call, on the meter `SERVICE_METER`.
 //
 // `authorityMetrics` gives the records of the arbiters of `@mark1russell7/service/authority` as metrics, and
 // `tracedAuthorityLog` makes a span for each append to the log of an arbiter.
@@ -42,6 +42,16 @@
 // `threadTelemetry` gives the jobs of a worker thread of `@mark1russell7/service/thread` as metrics and spans.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
+import {
+  ATTR_ERROR_TYPE,
+  ATTR_RPC_METHOD,
+  ATTR_RPC_METHOD_ORIGINAL,
+  ATTR_RPC_STATUS_CODE,
+  ATTR_RPC_SYSTEM_NAME,
+  ATTR_SERVER_ADDRESS,
+  ATTR_SERVER_PORT,
+  ERROR_TYPE_VALUE_OTHER,
+} from "@mark1russell7/otel-ts/semconv";
 import { captureLink, type LinkSource, redactedUrl, runInLinkedSpan } from "@mark1russell7/otel-ts/spans";
 import {
   type Attributes,
@@ -61,14 +71,14 @@ import {
   trace,
   type Tracer,
 } from "@opentelemetry/api";
-import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
+import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, ClientRpcOutcome, ClientRpcSpan, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
 import { roundTraces } from "./diagnosis-telemetry.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
 import { errorTypeOf, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
-export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
+export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, ClientRpcOutcome, ClientRpcSpan, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
 export type { TraceIds, TraceIdsSource } from "./logger.ts";
 export type { LoopMetrics } from "./loop-metrics.ts";
 export { errorTypeOf, LOOP_BOUNDS, loopErrorType } from "./loop-metrics.ts";
@@ -182,8 +192,8 @@ export const SERVICE_METER = "@mark1russell7/service";
 export const loopMetrics = (meter: Meter = metrics.getMeter(SERVICE_METER)): LoopMetrics => loopInstruments(meter);
 
 /**
- * These bounds of the buckets of the two HTTP histograms are in seconds. They are the advice of the semantic conventions
- * for `http.server.request.duration` and `http.client.request.duration`.
+ * These bounds of the buckets of the histograms of the calls are in seconds. They are the advice of the semantic conventions
+ * for `http.server.request.duration`, `http.client.request.duration` and `rpc.client.call.duration`.
  */
 export const HTTP_DURATION_BOUNDS: readonly number[] = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10];
 
@@ -193,14 +203,21 @@ const KNOWN_METHODS: ReadonlySet<string> = new Set(["CONNECT", "DELETE", "GET", 
 /** This function gives the value of `http.request.method` of a metric: a known method, or `_OTHER`. The set of values stays small. */
 const methodOf = (method: string): string => (KNOWN_METHODS.has(method) ? method : "_OTHER");
 
-/** The two HTTP histograms of one meter. */
-interface HttpInstruments {
+/** This name is the system of a gRPC call, and the name of the span of a method that the client does not declare. */
+const GRPC_SYSTEM = "grpc";
+
+/** This value is `rpc.method` for a method that the client does not declare. The set of values stays small. */
+const OTHER_METHOD = "_OTHER";
+
+/** The histograms of the calls on one meter: two of HTTP and one of gRPC. */
+interface CallInstruments {
   readonly server: Histogram;
   readonly client: Histogram;
+  readonly rpc: Histogram;
 }
 
-/** This function makes the two HTTP histograms on a meter. */
-const httpInstruments = (meter: Meter): HttpInstruments => ({
+/** This function makes the histograms of the calls on a meter. */
+const callInstruments = (meter: Meter): CallInstruments => ({
   server: meter.createHistogram("http.server.request.duration", {
     unit: "s",
     description: "The duration of the HTTP requests that the server answered.",
@@ -211,21 +228,26 @@ const httpInstruments = (meter: Meter): HttpInstruments => ({
     description: "The duration of the HTTP calls that the client sent, over each try.",
     advice: { explicitBucketBoundaries: [...HTTP_DURATION_BOUNDS] },
   }),
+  rpc: meter.createHistogram("rpc.client.call.duration", {
+    unit: "s",
+    description: "The duration of the gRPC calls that the client sent, over each try.",
+    advice: { explicitBucketBoundaries: [...HTTP_DURATION_BOUNDS] },
+  }),
 });
 
 /**
- * This function gives the HTTP instruments of a fixed meter, or else of the meter `SERVICE_METER` of the global provider.
+ * This function gives the instruments of the calls of a fixed meter, or else of the meter `SERVICE_METER` of the global provider.
  * The global provider can change after the import of this entry, for example at `run()`. Thus the instruments follow it.
  */
-const httpInstrumentsOf = (meter: Meter | undefined): (() => HttpInstruments) => {
+const callInstrumentsOf = (meter: Meter | undefined): (() => CallInstruments) => {
   if (meter !== undefined) {
-    const fixed = httpInstruments(meter);
+    const fixed = callInstruments(meter);
     return () => fixed;
   }
-  let made: { readonly provider: MeterProvider; readonly instruments: HttpInstruments } | undefined;
+  let made: { readonly provider: MeterProvider; readonly instruments: CallInstruments } | undefined;
   return () => {
     const provider = metrics.getMeterProvider();
-    if (made?.provider !== provider) made = { provider, instruments: httpInstruments(provider.getMeter(SERVICE_METER)) };
+    if (made?.provider !== provider) made = { provider, instruments: callInstruments(provider.getMeter(SERVICE_METER)) };
     return made.instruments;
   };
 };
@@ -243,7 +265,7 @@ export interface TracedCallContextOptions {
    */
   readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
   /**
-   * This meter makes the two HTTP histograms. Without it, the histograms come from the meter `SERVICE_METER` of the
+   * This meter makes the histograms of the calls. Without it, the histograms come from the meter `SERVICE_METER` of the
    * global provider at the time of each call. `false` records no metric.
    */
   readonly meter?: Meter | false | undefined;
@@ -296,6 +318,9 @@ const endWork = (span: Span | undefined, facts: WorkFacts, outcome: WorkOutcome)
  *   of the method and of the route that its handler named, and the HTTP attributes of the semantic conventions. A status of 500 or more is an error.
  * - Each call of the HTTP client gets a CLIENT span over each try, a child of the active span. Its `traceparent` names
  *   that span. A status of 400 or more, or a call with no response, is an error.
+ * - Each call of the gRPC client gets a CLIENT span over each try, in the same way. The span has the name of the
+ *   method, for example `kv.KV/Get`, and the RPC attributes of the semantic conventions. Each status other than OK is an error.
+ *   A method that the operations of the client do not name gives `_OTHER`, and the span has its name in `rpc.method_original`.
  * - Each round of a worker and each job of a consumer gets a span in a new trace, with a link to its cause. The cause of a
  *   round is the start of the service. The cause of a job is the trace of its message, or else the start of the service.
  * - With no SDK, the spans do not record, and the headers name the span of the caller, as before.
@@ -303,10 +328,11 @@ const endWork = (span: Span | undefined, facts: WorkFacts, outcome: WorkOutcome)
  *   client into `http.client.request.duration`. The unit is seconds. The attributes are those of the semantic
  *   conventions with a small set of values. They are the method, the route, the status, `error.type` and the server of a call. The path
  *   is not an attribute of a metric.
+ * - Each call of the gRPC client goes into `rpc.client.call.duration`. The attributes are the system, the method, the server, the status code and `error.type`.
  */
 export const tracedCallContext = (options: TracedCallContextOptions = {}): CallContext => {
   const tracer = (): Tracer => options.tracer ?? trace.getTracer(SERVICE_TRACER);
-  const instruments = options.meter === false ? undefined : httpInstrumentsOf(options.meter);
+  const instruments = options.meter === false ? undefined : callInstrumentsOf(options.meter);
   const now = options.now ?? hostNow;
   const serve = (incoming: unknown, facts: ServerCallFacts): ServerSpan => {
     const parent = isContext(incoming) ? incoming : ROOT_CONTEXT;
@@ -368,6 +394,40 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
       }),
     };
   };
+  const rpc = (scope: Scope | undefined, facts: ClientRpcFacts): ClientRpcSpan => {
+    const parent = scope === undefined ? context.active() : contextOf(scope);
+    const method = facts.path.replace(/^\//, "");
+    const attributes: Attributes = {
+      [ATTR_RPC_SYSTEM_NAME]: GRPC_SYSTEM,
+      [ATTR_RPC_METHOD]: facts.declared ? method : OTHER_METHOD,
+      [ATTR_SERVER_ADDRESS]: facts.host,
+      [ATTR_SERVER_PORT]: facts.port,
+    };
+    const span = tracer().startSpan(
+      facts.declared ? method : GRPC_SYSTEM,
+      { kind: SpanKind.CLIENT, attributes: facts.declared ? attributes : { ...attributes, [ATTR_RPC_METHOD_ORIGINAL]: method } },
+      parent,
+    );
+    const permitted = options.propagateTo === undefined || options.propagateTo(facts);
+    const began = now();
+    return {
+      headers: permitted ? traceHeaders(trace.setSpan(parent, span)) : {},
+      end: once((outcome: ClientRpcOutcome) => {
+        const measured: Attributes = { ...attributes };
+        if (outcome.code !== undefined) {
+          span.setAttribute(ATTR_RPC_STATUS_CODE, outcome.code);
+          measured[ATTR_RPC_STATUS_CODE] = outcome.code;
+        }
+        if (outcome.code !== "OK") {
+          const type = outcome.code ?? outcome.errorType ?? ERROR_TYPE_VALUE_OTHER;
+          failSpan(span, type, outcome.error);
+          measured[ATTR_ERROR_TYPE] = type;
+        }
+        span.end();
+        instruments?.().rpc.record(Math.max(0, now() - began) / 1000, measured);
+      }),
+    };
+  };
   const work = <T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T> => {
     // the unit keeps the baggage of its cause, and its span starts a new trace
     const from = isContext(cause) ? cause : context.active();
@@ -391,14 +451,15 @@ export const tracedCallContext = (options: TracedCallContextOptions = {}): CallC
     headers: (scope) => traceHeaders(scope === undefined ? context.active() : contextOf(scope)),
     serve,
     call,
+    rpc,
     work,
     ...(options.propagateTo === undefined ? {} : { sendsTo: options.propagateTo }),
   };
 };
 
 /**
- * This call context is `tracedCallContext()` with the global tracer: each request of the HTTP transport and each call
- * of the HTTP client gets its span.
+ * This call context is `tracedCallContext()` with the global tracer. Each request of the HTTP transport gets its span,
+ * and so does each call of the HTTP and gRPC clients.
  */
 export const callContext: CallContext = tracedCallContext();
 

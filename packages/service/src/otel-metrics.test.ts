@@ -1,5 +1,5 @@
 // The metrics of the calls of the entry `/otel`: `http.server.request.duration` for each request of the HTTP transport,
-// and `http.client.request.duration` for each call of the HTTP client. Each test is a probe of one class of bug: a
+// `http.client.request.duration` for each call of the HTTP client, and `rpc.client.call.duration` for each call of the gRPC client. Each test is a probe of one class of bug: a
 // request with no point, a duration in the wrong unit, an attribute with a large set of values (the path), a failure
 // with no `error.type`, or instruments that stay on the meter provider of the import.
 
@@ -7,6 +7,8 @@ import { seedOf } from "@mark1russell7/rigor-generators";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
+import { GRPC_CLIENT_STARTING_KNOBS, grpcClient, grpcOperations } from "./grpc.ts";
+import { fakeGrpcServer } from "./grpc/fake.ts";
 import { HTTP_CLIENT_STARTING_KNOBS, httpClient } from "./http-client.ts";
 import { fakeServer } from "./http-client/fake.ts";
 import { httpTransport } from "./http.ts";
@@ -109,6 +111,44 @@ describe("http.server.request.duration of the HTTP transport", () => {
     const telemetry = capture();
     const [point] = await serve(telemetry, 503, times(0, 10));
     expect(point?.attributes).toMatchObject({ "http.response.status_code": 503, "error.type": "503" });
+  });
+});
+
+describe("rpc.client.call.duration of the gRPC client", () => {
+  const call = async (telemetry: OwnSdkTelemetryCapture, method: string, status: number, now: () => number): Promise<Point[]> => {
+    const clock = fakeClock(1000);
+    const server = fakeGrpcServer(clock);
+    if (status !== 0) server.answer = () => ({ code: status, details: "no" });
+    const client = grpcClient(
+      "rpc",
+      {
+        host: "rpc",
+        port: 50051,
+        system: "systems.component.grpc",
+        knobs: GRPC_CLIENT_STARTING_KNOBS,
+        keepaliveWithoutCalls: false,
+        operations: grpcOperations({ "/kv.KV/Get": "IDEMPOTENCY_UNKNOWN" }),
+      },
+      { clock, dial: async () => {}, create: server.create, callContext: tracedCallContext({ tracer: telemetry.tracerProvider.getTracer("test"), meter: telemetry.meterProvider.getMeter("test"), now }) },
+    );
+    await client.handle.connect(new AbortController().signal);
+    await client.call(method, Buffer.from("k"));
+    await client.handle.close();
+    return collect(telemetry);
+  };
+
+  it("records one point in seconds for each call, with the system, the method, the server and the status code", async () => {
+    const points = await call(capture(), "/kv.KV/Get", 0, times(5000, 5040));
+    expect(points).toHaveLength(1);
+    const [point] = points;
+    expect(point).toMatchObject({ metric: "rpc.client.call.duration", unit: "s", count: 1, boundaries: HTTP_DURATION_BOUNDS });
+    expect(point?.sum).toBeCloseTo(0.04, 9);
+    expect(point?.attributes).toEqual({ "rpc.system.name": "grpc", "rpc.method": "kv.KV/Get", "server.address": "rpc", "server.port": 50051, "rpc.status_code": "OK" });
+  });
+
+  it("gives error.type to a status other than OK, and the text of a method that is not declared to no point", async () => {
+    const [point] = await call(capture(), "/kv.KV/user-7", 14, times(0, 1));
+    expect(point?.attributes).toEqual({ "rpc.system.name": "grpc", "rpc.method": "_OTHER", "server.address": "rpc", "server.port": 50051, "rpc.status_code": "UNAVAILABLE", "error.type": "UNAVAILABLE" });
   });
 });
 
