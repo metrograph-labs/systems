@@ -18,7 +18,7 @@ SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
-- **SYS-97:** the restore of 8 GB. Its drill waits for free CI slots.
+- **SYS-97:** the restore of 8 GB. Its drill holds in 4 of 4 runs, from 2026-12-23. What is left is its place in the Sunday run.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
@@ -4146,6 +4146,12 @@ The rule merged as #648 (05a6dfe), in harness `0.16.24`. The four weekly runs af
 
 In these runs, the old primary won each first election. Thus only the unit test examines a first election that another member wins.
 
+**The second finding.** In the run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23, `m1` won the first election, and the old primary was `m2`. There was no failover finding. A second finding stayed: "the client wrote to m1, where it should stay on m2".
+
+- **The client is correct.** `m1` won term 1 at 15.220 s after the fault, and it is the only election of that run. The client saw `m1` as the primary at 15.841 s. Its first write went to `m1` at 15.857 s, and each later write went there too.
+- **The rule.** After a restore, the expected primary is the member that won the last election before the write. The rule applies only when the first election after the fault has term 1. A write to a different member stays a finding.
+- **The tests.** Fixed timelines in `replset.test.ts` give the write to the elected member, and the write to a member that did not win. With the new rule, the raw records of that run hold in 4 of 4 runs of each drill.
+
 ### SYS-146 · The harness image builds in the guest of the VM tier
 
 - **Status:** done
@@ -5192,6 +5198,10 @@ The prediction came before the first run. A linear fit of the two sizes of three
 
 The first part is in the catalog. The cell `RD.8000.restore` reads the free disk and the memory of the runner before its seed. When the disk is less than the need, the run is void and its record gives the two sizes. The step "Room on the disk for the drills" of the workflow removes unused tools of the runner image when a shard needs more disk. The Sunday run does not hold the cell until one dispatch of `^RD[.]` measures the time of the job.
 
+**The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
+
+**What is left.** The decision to add the drill to the Sunday run.
+
 The work:
 
 - Read the free disk and the memory of a runner in the job of the drill. Three members, a dump and the slices take approximately 4 times the size of the data.
@@ -5230,8 +5240,8 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 | 1000 | 60 s | 44.95 s | 15 min | 22.46 s | within |
 
 - **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
-- **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too.
-- **What is left.** The harness has no rule for the member that the client writes to after a first election. Until it has one, a Sunday run can fail on this finding.
+- **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too. The client was correct, and the harness got a rule for this case after the run.
+- **What is left.** A run of the drills with the new rule. The raw records of this run hold in 4 of 4 runs of each drill with it.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
@@ -5282,6 +5292,7 @@ The check `Cells OK` reads only the results of the jobs, and a failing cell does
 - **The drills of the Sunday hold.** The band of a restore is a tenth of its budget. Thus the cell fault of 1.5 x the top of a band is 0.15 x the RTO. A drill can then leave its band while its rung holds. The step `held.ts --flip --cells drills` gives the drills the read and the flip of the night, with the pins of SYS-101. A run by hand takes the selection `drills` on one shard, because a run of `^RD[.]` also starts the drill of 8 GB. That run starts the two steps of the Sunday: the locked rungs and the drills.
 - **A red read names its cause.** A crash also exits with 1. Thus each red read of a flip must name its cause in its output, or the flip fails. The cause is the line `not held` of the night and of the drills, or the refused pin or the lost record of the rungs. The function `rightFor` of `packages/site/scripts/flip.ts` gives this rule to each flip.
 - **A manual run.** A dispatch of a new cell keeps its rule: a failing cell is a finding, and the step does not operate. A dispatch of the selection `night` on 4 shards, or of the selection `drills` on 1 shard, is that schedule by hand. Its step operates as on the schedule. Before this fix, only the expression of `only` started the step. Thus a rerun of a red Sunday by its selection was green with no check.
+- **A run of the drills alone.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) selected `^RD[.]`, and it stayed green with a failing drill. After that run, the runner got a check. It fails when the selection holds only recovery drills and one does not hold. The record is on the disk before the failure. In a selection with other cells, a failing drill stays a finding. The test `drill-run.test.ts` reads the exit code of the runner.
 - **The shell.** A step with no `shell` key has no pipefail, thus `cmd | tee file` passes when `cmd` fails. `cells.yml`, `kind.yml` and `vm.yml` set `shell: bash`. No test ran through such a pipe, and no value of the 80 `runner.txt` files of the 20 nights is empty.
 - **The proof.** The dispatch of `only=^WS` with `shards=4` (run 42098411637, 2026-11-05) operated the step on real records. Each of the 33 cells holds. On each of the 4 shards, the clean copy exits with 0, and the fault and the copy with one record gone exit with 1.
 - **The end.** The pull request #383 gives each drill of the Sunday the read of the night. The pull request #399 gives the same read to `kind.yml`. The two merged on 2026-11-15 and 2026-11-16, thus the item is done.

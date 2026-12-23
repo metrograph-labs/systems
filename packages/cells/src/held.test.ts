@@ -1,10 +1,11 @@
 import type { Cell, Decision, LoadPrediction, Measured, RunLoad, Verdict } from "@mark1russell7/harness";
 import { verdictOf } from "@mark1russell7/harness";
 import { describe, expect, it } from "vitest";
-import { selectedOf } from "./all.ts";
+import { selectedOf, selectionOf, sourceOf } from "./all.ts";
 import { ms, s } from "./catalog.ts";
-import { FAULT_DETECTION, faulted, faultedLoad, faultedVerdict, heldRead, slowdownSeen } from "./held.ts";
+import { FAULT_DETECTION, faulted, faultedLoad, faultedVerdict, heldRead, onlyDrills, redDrill, slowdownSeen } from "./held.ts";
 import { LADDER_CELLS, RUNGS, durationOf, plannedOf } from "./ladder.ts";
+import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "./recovery.ts";
 
 const verdict = (decision: Decision): Verdict => ({ decision, counted: 11, voided: 0, band: null, outside: [], median: null, medianInterval: null, why: decision });
 const named = (entries: ReadonlyArray<readonly [string, Decision]>) => new Map(entries.map(([name, decision]) => [name, verdict(decision)]));
@@ -60,6 +61,35 @@ describe("the read of the scheduled cells", () => {
 
   it("passes a record with an empty list of problems", () => {
     expect(heldRead(["a"], named([["a", "holds"]]), new Map([["a", []]])).held).toBe(true);
+  });
+});
+
+describe("a run of the recovery drills alone", () => {
+  const drills = [...RECOVERY_CELLS, ...RECOVERY_SIZE_CELLS];
+  const [drill] = drills as [Cell];
+
+  it("is a selection of drills only, and an empty selection is not", () => {
+    expect(onlyDrills(drills)).toBe(true);
+    expect(onlyDrills([...drills, timed])).toBe(false);
+    expect(onlyDrills([])).toBe(false);
+  });
+
+  it("is what the selection drills and the expression ^RD[.] give", () => {
+    expect(onlyDrills(selectedOf(sourceOf("drills"), selectionOf("drills", undefined), 0, 1))).toBe(true);
+    expect(onlyDrills(selectedOf(sourceOf(undefined), selectionOf(undefined, "^RD[.]"), 0, 1))).toBe(true);
+    expect(onlyDrills(selectedOf(sourceOf(undefined), selectionOf(undefined, undefined), 0, 1))).toBe(false);
+  });
+
+  it.each(["fails", "measured", "extend", "inconclusive"] as const)("fails on a drill that reads %s", (decision) => {
+    expect(redDrill(drills, drill.name, verdict(decision))).toBe(`${drill.name}: ${decision}, ${decision}`);
+  });
+
+  it("passes a drill that holds", () => {
+    expect(redDrill(drills, drill.name, verdict("holds"))).toBeNull();
+  });
+
+  it("keeps a drill that fails as a finding in a selection with other cells", () => {
+    expect(redDrill([...drills, timed], drill.name, verdict("fails"))).toBeNull();
   });
 });
 

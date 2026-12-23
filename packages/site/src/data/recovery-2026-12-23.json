@@ -797,6 +797,24 @@
       ],
       "warmups": [2.660617, 2.682541],
       "voids": null
+    },
+    {
+      "name": "RD.8000.restore three members, each disk lost, 8 GB, a dump and slices of the oplog: the third size of the time of a restore",
+      "decision": "holds",
+      "counted": 4,
+      "voided": 0,
+      "band": {
+        "low": 59.996,
+        "high": 180.004
+      },
+      "median": 114.687365,
+      "why": "4 of the 4 counted runs are in the band of 59.996 s to 180.004 s. The median is 114.687 s, and its interval is 114.2 s to 114.812 s.",
+      "runs": [
+        [114.811779, 114.568281],
+        [114.806449, 114.200223]
+      ],
+      "warmups": [113.656547, 115.011968],
+      "voids": null
     }
   ],
   "drills": [
@@ -1427,6 +1445,94 @@
           "sameData": true,
           "dump": {
             "value": 1051760,
+            "unit": "B"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RD.8000.restore",
+      "name": "RD.8000.restore three members, each disk lost, 8 GB, a dump and slices of the oplog: the third size of the time of a restore",
+      "recovery": "restore",
+      "tenants": 8000,
+      "runs": [
+        {
+          "index": 1,
+          "void": null,
+          "rto": {
+            "value": 114.811779,
+            "unit": "s"
+          },
+          "lost": 181,
+          "afterBackup": 181,
+          "excess": {
+            "value": -0.413358,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 8394734273,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 2,
+          "void": null,
+          "rto": {
+            "value": 114.568281,
+            "unit": "s"
+          },
+          "lost": 177,
+          "afterBackup": 177,
+          "excess": {
+            "value": -0.517666,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 8394736415,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 3,
+          "void": null,
+          "rto": {
+            "value": 114.806449,
+            "unit": "s"
+          },
+          "lost": 181,
+          "afterBackup": 181,
+          "excess": {
+            "value": -0.391977,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 8394732845,
+            "unit": "B"
+          }
+        },
+        {
+          "index": 4,
+          "void": null,
+          "rto": {
+            "value": 114.200223,
+            "unit": "s"
+          },
+          "lost": 189,
+          "afterBackup": 189,
+          "excess": {
+            "value": -0.003756,
+            "unit": "s"
+          },
+          "holes": 0,
+          "sameData": true,
+          "dump": {
+            "value": 8394733202,
             "unit": "B"
           }
         }

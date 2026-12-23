@@ -5,7 +5,8 @@ import { quantity, valueIn } from "@mark1russell7/quantity";
 /**
  * This module reads the decisions of the scheduled cells (SYS-99). The workflow Cells does not fail
  * on a failing cell, because a cell that fails is a finding of a manual run. A schedule claims that
- * its cells hold, thus a step reads each decision again from the raw records.
+ * its cells hold, thus a step reads each decision again from the raw records. A run that selects only
+ * the recovery drills makes the same claim, and its runner fails on each drill that does not hold (`redDrill`).
  *
  * Only `holds` passes. A cell that reads `measured`, `extend`, `inconclusive` or `fails` is red, and
  * a cell of the selection that has no record is red too. A "no read" is not a pass.
@@ -76,6 +77,17 @@ export const heldRead = (
   ];
   return { held, cells, missing, extra, reason: held ? `each of the ${cells.length} cells holds` : parts.join(", ") };
 };
+
+/** This function tells if a selection holds recovery drills only. An empty selection has no drill. */
+export const onlyDrills = (selection: readonly Cell[]): boolean => selection.length > 0 && selection.every((cell) => cell.drill !== undefined);
+
+/**
+ * This function gives the reason that a drill fails its run, or null. A run that selects only the
+ * recovery drills claims that its drills hold, thus each decision except `holds` fails the run. In a
+ * selection with other cells, a drill that does not hold is a finding.
+ */
+export const redDrill = (selection: readonly Cell[], name: string, verdict: Decided): string | null =>
+  onlyDrills(selection) && verdict.decision !== "holds" ? `${name}: ${verdict.decision}, ${verdict.why}` : null;
 
 /** This function gives the time band of a prediction, or undefined for a cell that predicts no time. */
 const timedOf = (cell: Cell): { readonly high: number } | undefined => {
