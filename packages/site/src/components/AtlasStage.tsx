@@ -12,6 +12,7 @@ import type { Shape } from "../atlas/part.ts";
 import { LIFT, curveOf, insideOf, layoutOf, partOf, pointAt, stackOf, stateOf, trailOf, type Box, type Layout, type Point, type Scene, type SceneNode } from "../atlas/scene.ts";
 import { endOf, nodesOf, spansOf, tokensAt, totalsOf, type Pace, type Story } from "../atlas/story.ts";
 import { say } from "../model/lens.ts";
+import AtlasTable from "./AtlasTable.tsx";
 import { usePlayer, type Player } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
 import Term from "./Term.tsx";
@@ -227,7 +228,7 @@ export function HopTable(props: { readonly story: Story; readonly scene: Scene }
   const names = new Map(props.scene.nodes.map((node) => [node.id, node.label ?? partOf(CATALOG, node).short]));
   const timed = endOf(props.story) > 0;
   return (
-    <div className="sy-scroll">
+    <AtlasTable label="Each step of the story">
       <table className="sy-table">
         <caption>Each step of the story</caption>
         <thead>
@@ -264,7 +265,7 @@ export function HopTable(props: { readonly story: Story; readonly scene: Scene }
           ))}
         </tbody>
       </table>
-    </div>
+    </AtlasTable>
   );
 }
 

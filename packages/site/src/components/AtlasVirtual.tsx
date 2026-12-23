@@ -7,6 +7,7 @@ import { AWAY_AT, FAILOVER_DEFAULTS, FAILOVER_PRESETS, failoverOf, type Failover
 import { FLOW_DEFAULTS, FLOW_PRESETS, REASONS, flowOf, type FlowSettings } from "../atlas/flows.ts";
 import { GUEST_DEFAULTS, GUEST_PATHS, guestCounts, guestOf, type GuestSettings } from "../atlas/guest.ts";
 import { say } from "../model/lens.ts";
+import AtlasTable from "./AtlasTable.tsx";
 import { Presets } from "./AtlasKernel.tsx";
 import AtlasStage from "./AtlasStage.tsx";
 import { Choice, CountKnob } from "./Knobs.tsx";
@@ -23,14 +24,14 @@ const usePresets = <T extends object>(defaults: T, presets: ReadonlyArray<{ read
 };
 
 const DIRECTIONS = [
-  { id: "send", label: "The guest sends" },
-  { id: "receive", label: "The guest receives" },
+  { id: "send", label: "Send" },
+  { id: "receive", label: "Receive" },
 ] as const;
 
 /** The table of the paths: the copies of the host, the stops of the guest, and the filters of the host. */
 export function GuestTable(props: { readonly path: GuestSettings["path"] }): ReactElement {
   return (
-    <div className="sy-scroll">
+    <AtlasTable label="The work for one frame on each path">
       <table className="sy-table at-rules">
         <caption>The work for one frame on each path</caption>
         <thead>
@@ -59,7 +60,7 @@ export function GuestTable(props: { readonly path: GuestSettings["path"] }): Rea
           })}
         </tbody>
       </table>
-    </div>
+    </AtlasTable>
   );
 }
 

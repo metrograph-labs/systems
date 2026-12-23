@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { CONNECT_DEFAULTS, CONNECT_PRESETS, connectOf, type ConnectSettings } from "../atlas/connect.ts";
 import { HOSTS, KERNEL_DEFAULTS, KERNEL_PRESETS, hostById, kernelOf, ruleRows, type KernelHost, type KernelSettings } from "../atlas/kernel.ts";
 import type { NetfilterPath } from "@mark1russell7/algebra";
+import AtlasTable from "./AtlasTable.tsx";
 import AtlasStage from "./AtlasStage.tsx";
 import { Choice, CountKnob, SelectKnob } from "./Knobs.tsx";
 
@@ -25,7 +26,7 @@ export function RuleTable(props: { readonly host: KernelHost; readonly path: Net
   const groups = useMemo(() => ruleRows(host.rules.chains, path), [host, path]);
   if (groups.length === 0) return <p className="sy-muted">This host has no rules, thus each hook lets the packet go on.</p>;
   return (
-    <div className="sy-scroll">
+    <AtlasTable label="The rules of the host">
       <table className="sy-table at-rules">
         <caption>The rules of {host.label.toLowerCase()}, and what each one did with the packet</caption>
         <thead>
@@ -52,7 +53,7 @@ export function RuleTable(props: { readonly host: KernelHost; readonly path: Net
           </tbody>
         ))}
       </table>
-    </div>
+    </AtlasTable>
   );
 }
 
@@ -109,7 +110,7 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
             })}
         controls={
           <div className="sy-knobs">
-            {own === undefined ? <Choice label="The host" name="The host" options={HOSTS.map(({ id, label }) => ({ id, label }))} value={settings.host} onChange={move} /> : null}
+            {own === undefined ? <SelectKnob label="The host" options={HOSTS.map(({ id, label }) => ({ id, label }))} value={settings.host} onChange={move} /> : null}
             <Choice
               label="The packet comes from"
               name="The packet comes from"
@@ -123,7 +124,7 @@ export default function AtlasKernel(props: { readonly start?: Partial<KernelSett
             <SelectKnob label="Source" options={peers(settings.source)} value={settings.source} onChange={(source) => change({ source })} />
             <SelectKnob label="Destination" options={peers(settings.destination)} value={settings.destination} onChange={(destination) => change({ destination })} />
             <Choice label="Protocol" name="Protocol" options={(["tcp", "udp", "icmp"] as const).map((id) => ({ id, label: id.toUpperCase() }))} value={settings.protocol} onChange={(protocol) => change({ protocol: protocol as KernelSettings["protocol"] })} />
-            {settings.protocol === "icmp" ? null : <Choice label="Destination port" name="Destination port" options={portsOf(host, settings.port).map((id) => ({ id, label: String(id) }))} value={settings.port} onChange={(port) => change({ port })} />}
+            {settings.protocol === "icmp" ? null : <SelectKnob label="Destination port" options={portsOf(host, settings.port).map((port) => ({ id: String(port), label: String(port) }))} value={String(settings.port)} onChange={(port) => change({ port: Number(port) })} />}
             <Choice
               label="The connection"
               name="The connection"

@@ -4,6 +4,7 @@ import { CATALOG } from "../atlas/catalog.ts";
 import { KINDS_SCENE, KINDS_STORY } from "../atlas/kinds.ts";
 import type { Source } from "../atlas/part.ts";
 import { NIC_FEATURES, type NicFeatures, type Support } from "../atlas/records/nics.ts";
+import AtlasTable from "./AtlasTable.tsx";
 import AtlasStage from "./AtlasStage.tsx";
 
 const WORDS: Readonly<Record<Support, string>> = { yes: "Yes", no: "No", software: "In software", below: "Device below", off: "Off", unknown: "Not known" };
@@ -21,7 +22,7 @@ const KIND_ROWS: readonly NicRow[] = Object.entries(NIC_FEATURES).map(([id, feat
 /** The table of the features of each kind of NIC, or of the cards of one host. */
 export function NicTable(props: { readonly rows?: readonly NicRow[]; readonly caption?: string }): ReactElement {
   return (
-    <div className="sy-scroll not-content">
+    <AtlasTable label={props.caption ?? "The features of each kind of NIC"}>
       <table className="sy-table">
         <caption>{props.caption ?? "The features of each kind of NIC"}</caption>
         <thead>
@@ -50,7 +51,7 @@ export function NicTable(props: { readonly rows?: readonly NicRow[]; readonly ca
           ))}
         </tbody>
       </table>
-    </div>
+    </AtlasTable>
   );
 }
 

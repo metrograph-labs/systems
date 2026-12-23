@@ -44,6 +44,7 @@ export default defineConfig({
         "@fontsource/ibm-plex-mono/400.css",
         "@fontsource/ibm-plex-mono/500.css",
         "@fontsource/ibm-plex-mono/600.css",
+        "@mark1russell7/site-pages/scroll-cue.css",
         "./src/styles/tokens.css",
         "./src/styles/theme.css",
         "./src/styles/kit.css",

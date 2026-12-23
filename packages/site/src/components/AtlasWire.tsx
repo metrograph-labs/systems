@@ -69,9 +69,8 @@ export default function AtlasWire(props: { readonly start?: Partial<WireSettings
               )}
               <AmountKnob label="Length of the cable" value={quantity(settings.metres, "m")} unit="m" min={1} max={LONGEST[medium]} onChange={(metres) => change({ metres: valueIn(metres, "m") })} />
               <AmountKnob label="Length of the frame" value={quantity(settings.frame, "B")} unit="B" min={60} max={9014} step={1} onChange={(frame) => change({ frame: valueIn(frame, "B") })} />
-              <Choice
+              <SelectKnob
                 label="Wrong bits on the line"
-                name="Wrong bits on the line"
                 options={ERRORS.map((power) => ({ id: power === null ? "none" : String(power), label: power === null ? "None" : `1 in 10^${-power}` }))}
                 value={settings.errors === null ? "none" : String(settings.errors)}
                 onChange={(id) => change({ errors: id === "none" ? null : Number(id) })}

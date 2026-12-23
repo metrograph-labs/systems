@@ -91,7 +91,8 @@ describe("the pages of the atlas", () => {
     const copper = renderToStaticMarkup(<AtlasWire />);
     expect(copper).toContain("How does one frame go on a wire?");
     expect(copper).toContain("True time");
-    expect(count(copper, "<select")).toBe(2);
+    // the two ends, and the wrong bits
+    expect(count(copper, "<select")).toBe(3);
     expect(copper).toContain("Fixed: 100 Mbit/s, full");
     expect(renderToStaticMarkup(<AtlasWire start={{ medium: "fiber" }} />)).toContain("The module at the left");
     const radio = renderToStaticMarkup(<AtlasWire start={{ medium: "radio" }} />);
@@ -175,6 +176,24 @@ describe("the pages of the atlas", () => {
     expect(new Set([0.01, 0.49, 0.51, 0.99].map((share) => token(at(share)))).size).toBe(4);
     // the root complex lights at one half of the hop
     expect(count(at(0.51), 'data-lit="true"') - count(at(0.49), 'data-lit="true"')).toBe(1);
+  });
+});
+
+describe("a narrow screen", () => {
+  const PAGES = [<AtlasWire key="copper" />, <AtlasWire key="fiber" start={{ medium: "fiber" }} />, <AtlasHost key="send" />, <AtlasHost key="receive" start={{ direction: "receive" }} />, <AtlasKernel key="kernel" />, <AtlasKernel key="service" start={{ host: "node" }} />, <AtlasConnect key="connect" />, <AtlasGuest key="guest" />, <AtlasFailover key="failover" />, <AtlasFlows key="flows" />, <AtlasDataplane key="dataplane" />, <AtlasCellsStage key="cells" />, <AtlasIdeas key="ideas" />, <AtlasReal key="host" />, <AtlasReal key="cluster" start="cluster" />];
+
+  it("has room for each row of buttons, which does not break into lines", () => {
+    // a screen of 360 px leaves 300 px in a frame. A letter of the buttons is 7.8 px wide, and a button has 22 px more
+    const wide = PAGES.flatMap((page) => [...renderToStaticMarkup(page).matchAll(/<span class="sy-switch" role="group" aria-label="([^"]+)">(.*?)<\/span>/g)]).flatMap(([, name, buttons]) => {
+      const width = [...buttons!.matchAll(/<button[^>]*>([^<]*)</g)].reduce((sum, [, text]) => sum + text!.length * 7.8 + 22, 0);
+      return width > 300 ? [`${name}: ${Math.round(width)} px`] : [];
+    });
+    expect(wide).toEqual([]);
+  });
+
+  it("has each table in a box with a fade, a name and a place in the tab order", () => {
+    for (const html of [...PAGES, <AtlasNics key="nics" />, <AtlasCatalog key="catalog" />].map((page) => renderToStaticMarkup(page)))
+      expect(count(html, '<table class="sy-table')).toBe(html.match(/<div class="sy-scroll at-table scroll-cue not-content" role="region" aria-label="[^"]+" tabindex="0"><table class="sy-table/g)?.length ?? 0);
   });
 });
 

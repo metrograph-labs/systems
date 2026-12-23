@@ -7,6 +7,7 @@ import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
 import { canonicalJson } from "@mark1russell7/rigor-generators";
 import { errorMessage } from "@mark1russell7/text";
 import { type Clock, realClock } from "./clock.ts";
+import { codeOf } from "./error-code.ts";
 import { type NodeEdge, type ServiceNode, edgesOf } from "./graph.ts";
 
 /** A running node is what the start of a node gives: the value that its dependents get, and its stop. */
@@ -207,8 +208,8 @@ export interface LiveGraph {
   stop(): Promise<GraphChangeRecord>;
 }
 
-/** This error is the end of a step whose time is over. */
-class StepTimeout extends Error {}
+/** The code of the error of a step whose time is over. A code also operates with two copies of this package, and a class does not. */
+const STEP_LIMIT = "ERR_STEP_LIMIT";
 
 /**
  * This function makes a live graph with no nodes. `apply` starts the first graph, and each later one changes it.
@@ -233,7 +234,7 @@ export const liveGraph = (options: LiveGraphOptions): LiveGraph => {
     const { promise, reject } = Promise.withResolvers<never>();
     const cancel = clock.after(limit, () => {
       over = true;
-      const error = new StepTimeout(`it took longer than ${limit} ms`);
+      const error = Object.assign(new Error(`it took longer than ${limit} ms`), { code: STEP_LIMIT });
       controller.abort(error);
       reject(error);
     });
@@ -270,7 +271,7 @@ export const liveGraph = (options: LiveGraphOptions): LiveGraph => {
       try {
         await work();
       } catch (error) {
-        result = error instanceof StepTimeout ? "timeout" : "failed";
+        result = codeOf(error) === STEP_LIMIT ? "timeout" : "failed";
         why = errorMessage(error);
       }
       steps.push({ id: node.id, type: node.type, step: kind, result, from, to: clock.now() - begin, ...(why === undefined ? {} : { why }) });

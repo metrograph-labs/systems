@@ -387,3 +387,8 @@
   background: var(--status-warning-wash);
   color: var(--status-warning-ink);
 }
+
+/* the fade of a table that is wider than its box */
+.at-table.scroll-cue {
+  --scroll-cue-bg: var(--color-page);
+}

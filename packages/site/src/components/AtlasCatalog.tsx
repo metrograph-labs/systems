@@ -2,10 +2,11 @@
 import type { ReactElement } from "react";
 import { PARTS } from "../atlas/catalog.ts";
 import { LEVELS } from "../atlas/part.ts";
+import AtlasTable from "./AtlasTable.tsx";
 
 export default function AtlasCatalog(): ReactElement {
   return (
-    <div className="sy-scroll not-content">
+    <AtlasTable label="Each kind of part, by level">
       <table className="sy-table">
         <caption>Each kind of part, by level</caption>
         <thead>
@@ -27,6 +28,6 @@ export default function AtlasCatalog(): ReactElement {
           )}
         </tbody>
       </table>
-    </div>
+    </AtlasTable>
   );
 }
