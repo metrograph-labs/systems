@@ -33,6 +33,8 @@ import * as rulesEntry from "./rules.ts";
 import * as scopeEntry from "./scope.ts";
 import * as throttleEntry from "./throttle.ts";
 import * as wsEntry from "./websocket.ts";
+import * as livenessEntry from "./liveness.ts";
+import * as threadEntry from "./thread.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -115,7 +117,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -671,8 +673,8 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "verdict-telemetry.ts"],
-      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/spans", "@opentelemetry/api"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "loop-metrics.ts", "otel.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
+      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
@@ -688,6 +690,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "POOL_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
+      "THREAD_BOUNDS",
       "admissionMetrics",
       "authorityMetrics",
       "callContext",
@@ -701,6 +704,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "runScope",
       "runnerInstruments",
       "scopeHeaders",
+      "threadTelemetry",
       "traceIds",
       "traceOf",
       "tracedAdmission",
@@ -908,5 +912,69 @@ describe("the root entry: free of node: modules", () => {
   it("gives the worker loop and the queue drain, which load only quantity (SYS-14)", () => {
     for (const name of ["workerLoop", "queueDrain", "redeliverOnce"]) expect(root, name).toHaveProperty(name);
     for (const entry of ["worker.ts", "queue.ts"]) expect(reach(entry).packages, entry).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+  });
+});
+
+describe("the thread entry: Node only, one worker thread with typed jobs", () => {
+  it("loads only node:worker_threads and the text of an error: no API of OpenTelemetry", () => {
+    expect(reach("thread.ts")).toEqual({ files: ["thread.ts"], packages: ["@mark1russell7/text", "node:worker_threads"] });
+    expect(reachAll("thread.ts")).toEqual(["node:worker_threads"]);
+  });
+
+  it("gives its functions, and the root does not give them", () => {
+    expect(Object.keys(threadEntry).sort()).toEqual(["JOB_LIMIT_MS", "JobThread", "MOST_FAILS", "REST_MS", "ThreadUnavailableError", "errorOfRecord", "errorRecord", "serveThread", "threadLog"]);
+    for (const name of Object.keys(threadEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./thread"]).toBe("./src/thread.ts");
+    expect(manifest.publishConfig.exports["./thread"]).toEqual({ types: "./build/thread.d.ts", default: "./build/thread.js" });
+  });
+});
+
+describe("the liveness entry: Node only, a check that ends a process that hangs", () => {
+  it("loads only three node: modules beside the heartbeat and the loop core: no API of OpenTelemetry", () => {
+    expect(reachAll("liveness.ts")).toEqual(["node:fs", "node:os", "node:worker_threads"]);
+  });
+
+  it("has a worker that loads the probe, the heartbeat and the clock, and not the loop core", () => {
+    const { files, packages } = reach("liveness/worker.ts");
+    expect(files).toEqual(["backoff.ts", "clock.ts", "heartbeat.ts", "liveness/probe.ts", "liveness/worker.ts", "loop-kernel.ts", "scope.ts"]);
+    expect(packages).toEqual(["@mark1russell7/algebra/clock", "node:fs", "node:os", "node:worker_threads"]);
+    // no import names the worker, thus the build has it as an entry of its own
+    expect(readFileSync(join(here, "..", "tsdown.config.ts"), "utf8")).toContain('"src/liveness/worker.ts"');
+  });
+
+  it("gives its functions, and the root does not give them", () => {
+    expect(Object.keys(livenessEntry).sort()).toEqual([
+      "HEARTBEAT_LINE_MS",
+      "LIVENESS_RULES",
+      "STATE_WRITE_MS",
+      "durationWords",
+      "endFileOf",
+      "heartbeatLine",
+      "livenessDetectionMs",
+      "livenessUrl",
+      "pingLiveness",
+      "readLastEnd",
+      "startLine",
+      "startLiveness",
+      "startProbe",
+      "writeLastEnd",
+    ]);
+    for (const name of Object.keys(livenessEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, { types: string; default: string }> };
+    };
+    expect(manifest.exports["./liveness"]).toBe("./src/liveness.ts");
+    expect(manifest.publishConfig.exports["./liveness"]).toEqual({ types: "./build/liveness.d.ts", default: "./build/liveness.js" });
   });
 });
