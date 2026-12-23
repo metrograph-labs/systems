@@ -147,6 +147,7 @@ describe("defineType and the registry (SYS-173)", () => {
       "mongodb-client resource mongodb",
       "pg-client resource pg",
       "rabbitmq-client resource rabbitmq",
+      "rabbitmq-consumer source ",
       "redis-client resource redis",
       "schedule source ",
       "websocket-client resource websocket",

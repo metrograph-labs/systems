@@ -1,5 +1,6 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import { quantity } from "@mark1russell7/quantity";
+import type { CallContext } from "../call-context.ts";
 import { realClock } from "../clock.ts";
 import type { Attempt, CheckOptions, Client, ClientJoin, ClientKnobs, ClientOptions, ClientSpec, ClientStep, DialFn, RetryKnobs, SendOptions, Sent } from "../client/core.ts";
 import {
@@ -38,6 +39,8 @@ import type { DependencyHandle } from "../lifecycle.ts";
 import type { JobSettle } from "../queue.ts";
 import type { RabbitChannel, RabbitConnectOptions, RabbitConnection, RabbitFactory, RabbitMessage, RabbitPublishOptions } from "./connection.ts";
 import { nodeAmqp } from "./connection.ts";
+import type { HostedConsumer, RabbitConsumeOptions, RabbitConsumer } from "./consumer.ts";
+import { consumerOf } from "./consumer.ts";
 import { rabbitMeetings } from "./meets.ts";
 
 /**
@@ -95,6 +98,11 @@ export interface RabbitClientSpec extends ClientSpec<RabbitKnobs> {
 /** These options make a client. Without them, it uses amqplib, the real clock, `Math.random`, and a dial with the protocol header. */
 export interface RabbitClientOptions extends ClientOptions<RabbitFactory> {
   readonly random?: (() => number) | undefined;
+  /**
+   * This context gives each publish the trace headers of its caller. A header of the properties with the same name wins. In a
+   * service of `run()` and in a service graph, the client gets one with no option. The value `false` gives no context.
+   */
+  readonly callContext?: CallContext | false | undefined;
 }
 
 /**
@@ -146,6 +154,11 @@ export interface RabbitClient extends Client<ClientStep, RabbitJoin> {
   get(operation: string, queue: string, options?: SendOptions): Promise<Sent<RabbitDelivery | null>>;
   /** This method gives the source and the settle of a queue drain. The source takes each job with `get`. */
   jobs(operation: string, queue: string): RabbitJobs;
+  /**
+   * This method starts a push consumer of a queue (`basic.consume`), on a channel of its own. The broker pushes the messages, up to
+   * the prefetch. The consumer starts again by itself after each new connection. A queue that is absent does not end the client.
+   */
+  consume(queue: string, options: RabbitConsumeOptions): RabbitConsumer;
 }
 
 /** This function gives the problems of a spec: the knobs that the client cannot use. */
@@ -266,6 +279,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
   const requestTimeout = ms(knobs.request_timeout);
   const backoff = retryBackoff(knobs);
 
+  let callContext: CallContext | undefined = options.callContext === false ? undefined : options.callContext;
   let status = "none";
   let connection: RabbitConnection | null = null;
   let channel: RabbitChannel | null = null;
@@ -278,6 +292,10 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
   const joins: RabbitJoin[] = [];
   const flight = inFlight();
   const readied = readyWait(clock, () => status === "ready");
+  const consumers = new Set<HostedConsumer>();
+  const tellConsumers = (): void => {
+    for (const each of [...consumers]) each.poke();
+  };
 
   const emit = clientRecorder(options.record, clock, name);
   const record = (on: string, to: string = status, detail?: string): void => {
@@ -314,6 +332,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
     channel = null;
     if (closing() || c === null) return;
     record(on, "failing", detail);
+    tellConsumers();
     // the calls in flight await this settle, thus the timer keeps the process alive (SYS-126)
     clock.after(0, () => flight.settleAll(`the generation ended with the call in flight (${detail})`));
     // the end of the channel leaves its connection open: the client closes it
@@ -360,6 +379,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
     });
     record("join", "ready", `generation ${generation}, ${address}`);
     readied.wake();
+    tellConsumers();
   };
 
   /**
@@ -478,8 +498,19 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
     );
   };
 
-  const publish = (operation: string, sent: RabbitPublish, sendOptions: SendOptions = {}): Promise<Sent<void>> =>
-    sendWithReissue({
+  /** This function gives a message the trace headers of its caller. The consumer of the message links its span to that trace. */
+  const traced = (sent: RabbitPublish): RabbitPublish => {
+    if (callContext === undefined) return sent;
+    if (callContext.sendsTo?.({ method: "PUBLISH", path: sent.exchange, host: spec.host, port: spec.port }) === false) return sent;
+    const headers = callContext.headers(callContext.current());
+    if (Object.keys(headers).length === 0) return sent;
+    const own = sent.properties?.["headers"] as Readonly<Record<string, unknown>> | undefined;
+    return { ...sent, properties: { ...sent.properties, headers: { ...headers, ...own } } };
+  };
+
+  const publish = (operation: string, given: RabbitPublish, sendOptions: SendOptions = {}): Promise<Sent<void>> => {
+    const sent = traced(given);
+    return sendWithReissue({
       clock,
       bound: requestTimeout,
       operation: operations[operation],
@@ -489,6 +520,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
       beforeAgain: (left, signal) => readied.wait(left, signal),
       onReissue: () => record("command.reissue", status, operation),
     });
+  };
 
   const get = (operation: string, queue: string, sendOptions: SendOptions = {}): Promise<Sent<RabbitDelivery | null>> => {
     const at = (): number => generation;
@@ -542,8 +574,30 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
     },
   });
 
+  const consume = (queue: string, consumeOptions: RabbitConsumeOptions): RabbitConsumer => {
+    if (closing()) throw new Error(`${name} is ${status}: it starts no consumer`);
+    const consumer = consumerOf(
+      {
+        name,
+        clock,
+        random,
+        backoff,
+        bound: requestTimeout,
+        // a resource alarm blocks the publishes only: the broker pushes messages still
+        link: () => (connection === null || closing() ? null : { connection, generation }),
+        delivery: deliveryCount,
+        forget: (each) => consumers.delete(each),
+      },
+      queue,
+      consumeOptions,
+    );
+    consumers.add(consumer);
+    return consumer;
+  };
+
   const handle: DependencyHandle = {
-    async connect(signal) {
+    async connect(signal, part) {
+      if (options.callContext === undefined) callContext = part?.callContext;
       if (signal.aborted) throw new Error(`${name}: the service stopped before the connect`);
       record("status.connecting", "connecting");
       // a broker that is down does not stop the startup: the client connects again in the background,
@@ -556,6 +610,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
       retries.cancel();
       // an open in flight is stale now: its connection is closed when it arrives
       token += 1;
+      tellConsumers();
       const c = connection;
       if (c !== null) {
         // behind a black hole, connection.close waits for close-ok with no bound: the bound destroys the socket
@@ -625,6 +680,7 @@ export const rabbitClient = (name: string, spec: RabbitClientSpec, options: Rabb
     publish,
     get,
     jobs,
+    consume,
     checks,
     attach: (svc, checkOptions) => attachClient(svc, name, declaration, handle, checks(checkOptions)),
     problems: (description) => clientProblems(name, description, clientBounds(knobs)),

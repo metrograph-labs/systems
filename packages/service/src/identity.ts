@@ -36,6 +36,7 @@ export const IDENTITY_TYPES = [
   "QueueDrain",
   "QueueDrainOptions",
   "RabbitClient",
+  "RabbitConsumerSlots",
   "RedisClient",
   "RedisSender",
   "RequestHandler",

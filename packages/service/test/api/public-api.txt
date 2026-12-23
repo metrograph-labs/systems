@@ -531,6 +531,10 @@ type RabbitClientSpec: build/rabbitmq/client.d.ts#RabbitClientSpec
 type RabbitConnectOptions: build/rabbitmq/connection.d.ts#RabbitConnectOptions
 type RabbitConnection: build/rabbitmq/connection.d.ts#RabbitConnection
 type RabbitConnectionEvent: build/rabbitmq/connection.d.ts#RabbitConnectionEvent
+type RabbitConsumeOptions: build/rabbitmq/consumer.d.ts#RabbitConsumeOptions
+type RabbitConsumer: build/rabbitmq/consumer.d.ts#RabbitConsumer
+type RabbitConsumerChannel: build/rabbitmq/connection.d.ts#RabbitConsumerChannel
+type RabbitConsumerState: build/rabbitmq/consumer.d.ts#RabbitConsumerState
 type RabbitDelivery: build/rabbitmq/client.d.ts#RabbitDelivery
 type RabbitFactory: build/rabbitmq/connection.d.ts#RabbitFactory
 type RabbitJobs: build/rabbitmq/client.d.ts#RabbitJobs
@@ -1494,6 +1498,10 @@ type HttpServerConfig: build/node-types/http.d.ts#HttpServerConfig
 type HttpServerTypeOptions: build/node-types/http.d.ts#HttpServerTypeOptions
 type NodeLease: build/node-types/schedule.d.ts#NodeLease
 type NodeProbe: build/node-types/health.d.ts#NodeProbe
+type RabbitConsumerConfig: build/node-types/consumer.d.ts#RabbitConsumerConfig
+type RabbitConsumerHandle: build/node-types/consumer.d.ts#RabbitConsumerHandle
+type RabbitConsumerSlots: build/node-types/consumer.d.ts#RabbitConsumerSlots
+type RabbitMessageEvent: build/node-types/consumer.d.ts#RabbitMessageEvent
 type ScheduleConfig: build/node-types/schedule.d.ts#ScheduleConfig
 type ScheduleEvent: build/node-types/schedule.d.ts#ScheduleEvent
 type ScheduleHandle: build/node-types/schedule.d.ts#ScheduleHandle
@@ -1510,6 +1518,7 @@ httpServerType: build/node-types/http.d.ts#httpServerType
 mongoClientType: build/node-types/clients.d.ts#mongoClientType
 pgClientType: build/node-types/clients.d.ts#pgClientType
 rabbitClientType: build/node-types/clients.d.ts#rabbitClientType
+rabbitConsumerType: build/node-types/consumer.d.ts#rabbitConsumerType
 redisClientType: build/node-types/clients.d.ts#redisClientType
 scheduleType: build/node-types/schedule.d.ts#scheduleType
 wsClientType: build/node-types/clients.d.ts#wsClientType
@@ -5395,7 +5404,7 @@ export declare const httpTransport: <S extends EdgeServer = Server>(edge: S, kno
 export declare const pathOf: (url: string | undefined) => string;
 
 ### build/identity.d.ts#IDENTITY_TYPES
-export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GraphHealthSlots", "GrpcClient", "HostedRoute", "HttpClient", "HttpHost", "HttpRouteSlots", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
+export declare const IDENTITY_TYPES: readonly ["BrowserWsClient", "Client", "GraphHealthSlots", "GrpcClient", "HostedRoute", "HttpClient", "HttpHost", "HttpRouteSlots", "HttpTransport", "IterationContext", "JobContext", "Lifecycle", "MongoClient", "MountContext", "PgClient", "QueueDrain", "QueueDrainOptions", "RabbitClient", "RabbitConsumerSlots", "RedisClient", "RedisSender", "RequestHandler", "RequestStream", "ServiceBuilder", "SubjectFactory", "TransportImpl", "TransportSubject", "UpgradeHandler", "WorkerLoop", "WorkerLoopOptions", "WsClient"];
 
 ### build/identity.d.ts#IdentityType
 export type IdentityType = (typeof IDENTITY_TYPES)[number];
@@ -6686,6 +6695,38 @@ export declare const redisClientType: (options?: ClientTypeOptions<RedisClientOp
 ### build/node-types/clients.d.ts#wsClientType
 export declare const wsClientType: (options?: ClientTypeOptions<WsClientOptions> & Pick<WsClientSpec, "replies">) => ClientNodeType<WsClientSpec, WsClient>;
 
+### build/node-types/consumer.d.ts#RabbitConsumerConfig
+export interface RabbitConsumerConfig {
+  readonly queue: string;
+  readonly prefetch: number;
+  readonly timeout: Extent;
+  readonly onFailure: JobAction;
+}
+
+### build/node-types/consumer.d.ts#RabbitConsumerHandle
+export interface RabbitConsumerHandle {
+  readonly state: RabbitConsumerState;
+  readonly inFlight: number;
+}
+
+### build/node-types/consumer.d.ts#RabbitConsumerSlots
+export interface RabbitConsumerSlots extends Readonly<Record<string, SlotSpec>> {
+  readonly client: Slot<RabbitClient, {
+    readonly kind: "rabbitmq";
+  }>;
+  readonly "*": Slot<unknown, SlotSpec>;
+}
+
+### build/node-types/consumer.d.ts#RabbitMessageEvent
+export interface RabbitMessageEvent {
+  readonly message: RabbitMessage;
+  readonly delivery: number;
+  readonly scope: Scope;
+}
+
+### build/node-types/consumer.d.ts#rabbitConsumerType
+export declare const rabbitConsumerType: () => NodeType<RabbitConsumerConfig, RabbitConsumerHandle, RabbitConsumerSlots, RabbitMessageEvent>;
+
 ### build/node-types/health.d.ts#GraphHealthConfig
 export interface GraphHealthConfig {
   readonly readiness?: string | undefined;
@@ -7250,11 +7291,13 @@ export interface RabbitClient extends Client<ClientStep, RabbitJoin> {
   publish(operation: string, message: RabbitPublish, options?: SendOptions): Promise<Sent<void>>;
   get(operation: string, queue: string, options?: SendOptions): Promise<Sent<RabbitDelivery | null>>;
   jobs(operation: string, queue: string): RabbitJobs;
+  consume(queue: string, options: RabbitConsumeOptions): RabbitConsumer;
 }
 
 ### build/rabbitmq/client.d.ts#RabbitClientOptions
 export interface RabbitClientOptions extends ClientOptions<RabbitFactory> {
   readonly random?: (() => number) | undefined;
+  readonly callContext?: CallContext | false | undefined;
 }
 
 ### build/rabbitmq/client.d.ts#RabbitClientSpec
@@ -7368,6 +7411,17 @@ export interface RabbitConnection {
 ### build/rabbitmq/connection.d.ts#RabbitConnectionEvent
 export type RabbitConnectionEvent = "error" | "close" | "blocked" | "unblocked";
 
+### build/rabbitmq/connection.d.ts#RabbitConsumerChannel
+export interface RabbitConsumerChannel extends RabbitChannel {
+  prefetch(count: number): Promise<unknown>;
+  consume(queue: string, callback: (message: RabbitMessage | null) => void, options?: {
+    readonly noAck?: boolean | undefined;
+  }): Promise<{
+    readonly consumerTag: string;
+  }>;
+  cancel(consumerTag: string): Promise<unknown>;
+}
+
 ### build/rabbitmq/connection.d.ts#RabbitFactory
 export type RabbitFactory = Factory<RabbitConnectOptions, RabbitConnection>;
 
@@ -7403,6 +7457,27 @@ export interface RabbitSocketOptions {
 
 ### build/rabbitmq/connection.d.ts#nodeAmqp
 export declare const nodeAmqp: RabbitFactory;
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumeOptions
+export interface RabbitConsumeOptions {
+  readonly prefetch: number;
+  readonly paused?: boolean | undefined;
+  readonly onTransition?: ((from: RabbitConsumerState, to: RabbitConsumerState, cause: string) => void) | undefined;
+}
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumer
+export interface RabbitConsumer extends RabbitJobs {
+  readonly queue: string;
+  readonly state: RabbitConsumerState;
+  readonly unsettled: number;
+  lost(job: RabbitDelivery): AbortSignal;
+  pause(): Promise<void>;
+  resume(): void;
+  close(): Promise<void>;
+}
+
+### build/rabbitmq/consumer.d.ts#RabbitConsumerState
+export type RabbitConsumerState = "paused" | "waiting" | "opening" | "consuming" | "pausing" | "closed";
 
 ### build/rabbitmq/machine.d.ts#RABBIT_CLIENT_MACHINE
 export declare const RABBIT_CLIENT_MACHINE: Machine;

@@ -5788,7 +5788,7 @@ The probe route `/readiness/<node>` gives the path of the reason. Liveness is fo
 
 The test: a model test over random graphs and random sets of failed nodes. The readiness of each node equals the rule. In the example graph, a failed database client stops only its dependents.
 
-The consumer is a part of SYS-182, and the schedule is a part of SYS-177.
+The consumer came with SYS-182, and the schedule came with SYS-177.
 
 ### SYS-179 · Drain and restart for each subgraph
 
@@ -5835,16 +5835,18 @@ The test: the tests of host groups pass with no change to their expected layers.
 
 ### SYS-182 · A push consumer for RabbitMQ
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-173
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-23
+- **Shipped:** 2026-12-23
+- **Links:** [#835](https://github.com/metrograph-labs/systems/pull/835)
 
 The RabbitMQ source polls with `basic.get`. A push consumer uses `basic.consume` with a prefetch. It acks after the handler, and it pauses when its subgraph is not ready.
 
 The test: fault tests through rigor-proxy. A cut, a reset and a stall lose no message, and no message gets two acks.
+
+The consumer is `consume` of the client, and the node type `rabbitmq-consumer` puts it into a service graph. The fault tests are in `rabbitmq-it.test.ts`, and the workflow `rabbitmq.yml` runs them against a real broker. A property test does the same faults on a fake broker.
 
 ### SYS-183 · A live change of the graph
 

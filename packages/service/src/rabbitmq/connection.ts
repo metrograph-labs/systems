@@ -41,6 +41,22 @@ export interface RabbitChannel {
   off(event: RabbitChannelEvent, listener: (error?: Error) => void): unknown;
 }
 
+/**
+ * A consumer channel is the part of a channel of amqplib that a push consumer uses. Each channel of amqplib has it. A factory
+ * for a client with no push consumer can give a `RabbitChannel` with no more.
+ */
+export interface RabbitConsumerChannel extends RabbitChannel {
+  /** This method sets the most messages with no settle for each consumer that starts after it (`basic.qos`). */
+  prefetch(count: number): Promise<unknown>;
+  /**
+   * This method starts a consumer (`basic.consume`): the broker pushes its messages to the callback. It gives null to the callback
+   * when it cancels the consumer, for example at the delete of the queue. A throw of the callback ends the connection.
+   */
+  consume(queue: string, callback: (message: RabbitMessage | null) => void, options?: { readonly noAck?: boolean | undefined }): Promise<{ readonly consumerTag: string }>;
+  /** This method ends a consumer (`basic.cancel`). The messages with no settle stay on the channel. */
+  cancel(consumerTag: string): Promise<unknown>;
+}
+
 /** These are the events of a connection that the wrapper listens to. The event `blocked` gives the reason of the broker. */
 export type RabbitConnectionEvent = "error" | "close" | "blocked" | "unblocked";
 
