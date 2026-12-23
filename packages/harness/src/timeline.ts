@@ -138,6 +138,30 @@ export const MEMBER_MARKS: Readonly<Record<Exclude<ReplicaSetStage, "discovered"
   "old-primary-steps-down": { ids: [21809, 21475, 962660], message: /relinquishing primary|Stepping down from primary/, at: "old" },
 };
 
+/** This term is the term of the first election of a new set. */
+const FIRST_TERM = 1;
+
+/** This function gives the term of a log line of a member. A line with no term gives undefined. */
+const termOf = (line: SentinelEvent): unknown => (line["attr"] as Record<string, unknown> | undefined)?.["term"];
+
+/** This function tells if a log line of a member has the id or the message of a mark. */
+const hasMark = (line: SentinelEvent, mark: MemberMark): boolean => mark.ids.includes(Number(line["id"])) || mark.message.test(String(line["msg"] ?? ""));
+
+/**
+ * This function gives the primary of a restored set at an instant: the member that won the last election
+ * after the fault (`from`) and not after the instant (`until`). A restore of each disk starts a new set,
+ * and any member can win its first election. Thus the old primary is not always the primary of the new set.
+ * The function gives null when the first election after the fault is not the first election of a new set.
+ */
+const restoredPrimaryOf = (run: Run, from: number, until: number): string | null => {
+  const elections = (run.group?.timeline ?? [])
+    .filter((line) => line.ev === "mongod" && line.t >= from && line.t <= until && hasMark(line, MEMBER_MARKS.elected))
+    .sort((a, b) => a.t - b.t);
+  const [first] = elections;
+  if (first === undefined || termOf(first) !== FIRST_TERM) return null;
+  return String(elections.at(-1)!["member"]);
+};
+
 /** This function tells if a log line of a member marks a stage, with the old primary of the run. */
 const marks = (line: SentinelEvent, stage: keyof typeof MEMBER_MARKS, old: string, oldAddress: string): boolean => {
   const mark = MEMBER_MARKS[stage];
@@ -148,10 +172,10 @@ const marks = (line: SentinelEvent, stage: keyof typeof MEMBER_MARKS, old: strin
   if (stage === "member-down" && !JSON.stringify(attr).includes(oldAddress)) return false;
   // the first election of a set (term 1) starts a new set, as after a restore of each disk: any member can win it,
   // and it is no failover. A failover follows a primary of the same set, so its term is 2 or more.
-  if (stage === "elected" && attr["term"] === 1) return false;
+  if (stage === "elected" && termOf(line) === FIRST_TERM) return false;
   // the generic state change of the old primary: PRIMARY to another state
   if (stage === "old-primary-steps-down" && Number(line["id"]) === 21358 && attr["oldState"] === "PRIMARY") return true;
-  return mark.ids.includes(Number(line["id"])) || mark.message.test(String(line["msg"] ?? ""));
+  return hasMark(line, mark);
 };
 
 /**
@@ -514,8 +538,12 @@ export const measureGroup = (cell: Cell, run: Run): GroupReading => {
     const at = stages[stage];
     if (at !== undefined) findings.push(`${stage} came ${at.value} s after the fault, where it should not`);
   }
-  if (accepted !== undefined && lands === "same" && !cluster && !kafka && to !== primary)
-    findings.push(`the client wrote to ${to ?? String(accepted["at"])}, where it should stay on ${primary}`);
+  if (accepted !== undefined && lands === "same" && !cluster && !kafka) {
+    // a restore of a replica set starts a new set: its elections tell the primary, and not the start of the run
+    const restored = cell.drill?.recovery === "restore" ? restoredPrimaryOf(run, t0, accepted.t) : null;
+    if (to !== (restored ?? primary))
+      findings.push(`the client wrote to ${to ?? String(accepted["at"])}, where ${restored === null ? `it should stay on ${primary}` : `the restored set elected ${restored}`}`);
+  }
   for (const error of expected?.errors ?? []) {
     const met = group.errors.find((each) => each.name === error.name);
     const noise = valueIn(noiseOf(cell), "s");
