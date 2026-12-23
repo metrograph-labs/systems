@@ -111,7 +111,7 @@ export interface GrpcClientSpec extends ClientSpec<GrpcKnobs> {
 export interface GrpcClientOptions extends ClientOptions<GrpcFactory> {
   /**
    * With this call context, each call gets the trace headers of the active scope of its caller in its metadata,
-   * for example `traceparent`. The metadata of the spec and of the call stays, and it wins over a trace header of
+   * for example `traceparent`. A context with `rpc` gives each call one span, and those headers name it. The metadata of the spec and of the call stays, and it wins over a trace header of
    * the same name. The deadline of the call is the earlier of `request_timeout` and the deadline of the active
    * scope. The scope and the client use one clock. `callContext` of the entry `/otel` gives one.
    * In a service of `run()`, the client gets one with no option, and it
@@ -454,6 +454,7 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
     metadata: Readonly<Record<string, string>>,
     timeout: number,
     signal: AbortSignal | undefined,
+    seen: (status: GrpcStatus) => void,
   ): Promise<Attempt<Buffer>> => {
     const c = usable(signal);
     if ("outcome" in c) return Promise.resolve(c);
@@ -467,6 +468,7 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
         try {
           handle = c.unary(method, request, metadata, timeout, (given, response) => {
             ended = true;
+            seen(given);
             settle(grpcOutcome(given, response));
           });
         } catch (error) {
@@ -486,23 +488,43 @@ export const grpcClient = (name: string, spec: GrpcClientSpec, options: GrpcClie
   const call = (method: string, request: Buffer, callOptions: GrpcCallOptions = {}): Promise<Sent<Buffer>> => {
     const started = clock.now();
     // the active scope of the caller, read now: each try of the call sends the same trace, in the same bound
-    const scope = callContext?.current();
+    const context = callContext;
+    const scope = context?.current();
     // the bound of the call is the earlier of request_timeout and the deadline of the scope: a scope does not make it longer
     const bound = scope === undefined ? requestTimeout : Math.min(requestTimeout, Math.max(0, scope.remaining()));
+    // with `rpc` of the call context, the call has one span over each try, and the headers of that span
+    const facts = { method: "POST", path: method, host: spec.host, port: spec.port };
+    const span = context?.rpc?.(scope, { ...facts, declared: Object.hasOwn(operations, method) });
     // a host that the call context refuses gets no trace header
-    const sends = callContext?.sendsTo?.({ method: "POST", path: method, host: spec.host, port: spec.port }) ?? true;
-    const metadata = { ...(sends ? callContext?.headers(scope) : {}), ...spec.metadata, ...callOptions.metadata };
-    return sendWithReissue({
+    const sends = context?.sendsTo?.(facts) ?? true;
+    const metadata = { ...(span !== undefined ? span.headers : sends ? context?.headers(scope) : {}), ...spec.metadata, ...callOptions.metadata };
+    // the status code of the last try: a try that ends in the client has none
+    let code: string | undefined;
+    const sent = sendWithReissue({
       clock,
       bound,
       operation: operations[method],
       options: callOptions,
       // The deadline of each try is the time that is left: a second try ends at the bound of the call
-      attempt: (signal) => attempt(method, request, metadata, bound - (clock.now() - started), signal),
+      attempt: (signal) => {
+        code = undefined;
+        return attempt(method, request, metadata, bound - (clock.now() - started), signal, (status) => (code = GRPC_CODES[status.code] ?? String(status.code)));
+      },
       // The grpc-js driver connects again by itself: the second try waits for a ready channel, in the time that is left
       beforeAgain: (left, signal) => readied.wait(left, signal),
       onReissue: () => record("command.reissue", status, method),
     });
+    if (span === undefined) return sent;
+    return sent.then(
+      (value) => {
+        span.end(value.outcome === "ok" ? { code: "OK" } : { code, errorType: value.outcome, error: value.error });
+        return value;
+      },
+      (error: unknown) => {
+        span.end({ errorType: "_OTHER", error: String(error) });
+        throw error;
+      },
+    );
   };
 
   const health = async (service = "", sendOptions: SendOptions = {}): Promise<Sent<GrpcServingStatus>> => {

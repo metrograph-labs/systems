@@ -218,7 +218,7 @@ interface OtelEntry {
 const noHost = (): boolean => false;
 
 /**
- * This function gives a call context of the entry `/otel`: the spans, the metrics and the trace of each HTTP call. Its
+ * This function gives a call context of the entry `/otel`: the spans, the metrics and the trace of each HTTP and gRPC call. Its
  * clients send the trace only to the hosts of `propagateTo`. `run()`
  * gives it to each transport and to each dependency, thus an app gets them with no code. It gives nothing by the rules of
  * `runnerLoopMetrics`, and when the entry does not load, for example in a bundle of one file. It does not throw.

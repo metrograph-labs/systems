@@ -43,6 +43,12 @@ export interface CallContext {
    */
   call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
   /**
+   * This optional function opens the span of an outgoing gRPC call in the active scope of its caller. The client
+   * sends the headers of the result in the metadata, in place of `headers()`. It ends the span when the call settles,
+   * after each try. Without it, the client makes no span.
+   */
+  rpc?(scope: Scope | undefined, facts: ClientRpcFacts): ClientRpcSpan;
+  /**
    * This optional function tells if an outgoing call takes the context of its caller to its host. The context is the
    * trace headers and the remaining time in `timeout-ms`. Without it, each call takes them.
    */
@@ -86,6 +92,12 @@ export interface ClientCallFacts {
   readonly port: number;
 }
 
+/** These are the facts of an outgoing gRPC call. The HTTP method is `POST`, and the path is the full path of the gRPC method, for example `/kv.KV/Get`. */
+export interface ClientRpcFacts extends ClientCallFacts {
+  /** True tells that the operations of the client name this method. The conventions permit only such a name in `rpc.method`. */
+  readonly declared: boolean;
+}
+
 /** A server span is the span of one incoming request. The transport ends it one time. */
 export interface ServerSpan {
   /** This value is the trace of the scope of the request. It holds the span. */
@@ -103,6 +115,24 @@ export interface ClientSpan {
   readonly headers: Record<string, string>;
   /** This function ends the span with the outcome of the call. */
   end(outcome: ClientCallOutcome): void;
+}
+
+/** An RPC span is the span of one outgoing gRPC call, over each try. The client ends it one time. */
+export interface ClientRpcSpan {
+  /** These are the trace headers of the call, for its metadata. They are empty for a host that gets no trace. */
+  readonly headers: Record<string, string>;
+  /** This function ends the span with the outcome of the call. */
+  end(outcome: ClientRpcOutcome): void;
+}
+
+/** This is the outcome of an outgoing gRPC call: the name of its status code, or the error of a call with no status. */
+export interface ClientRpcOutcome {
+  /** This text is the name of the status code of the last try, for example `OK` or `UNAVAILABLE`. */
+  readonly code?: string | undefined;
+  /** This text is the kind of the error of a call with no status, for example `indeterminate`. */
+  readonly errorType?: string | undefined;
+  /** This text tells about the error of a call that is not OK. */
+  readonly error?: string | undefined;
 }
 
 /** This is the outcome of an outgoing call: the status of a response, or the error of a call with no response. */

@@ -1145,6 +1145,9 @@ type AuthorityMetrics: build/authority-metrics.d.ts#AuthorityMetrics
 type CallContext: build/call-context.d.ts#CallContext
 type ClientCallFacts: build/call-context.d.ts#ClientCallFacts
 type ClientCallOutcome: build/call-context.d.ts#ClientCallOutcome
+type ClientRpcFacts: build/call-context.d.ts#ClientRpcFacts
+type ClientRpcOutcome: build/call-context.d.ts#ClientRpcOutcome
+type ClientRpcSpan: build/call-context.d.ts#ClientRpcSpan
 type ClientSpan: build/call-context.d.ts#ClientSpan
 DECISION_BOUNDS: build/elected-telemetry.d.ts#DECISION_BOUNDS
 DIAGNOSIS_BOUNDS: build/diagnosis-telemetry.d.ts#DIAGNOSIS_BOUNDS
@@ -2433,6 +2436,7 @@ export interface CallContext {
   headers(scope?: Scope): Record<string, string>;
   serve?(trace: unknown, facts: ServerCallFacts): ServerSpan;
   call?(scope: Scope | undefined, facts: ClientCallFacts): ClientSpan;
+  rpc?(scope: Scope | undefined, facts: ClientRpcFacts): ClientRpcSpan;
   sendsTo?(facts: ClientCallFacts): boolean;
   work?<T>(cause: unknown, facts: WorkFacts, fn: (trace: unknown, end: (outcome: WorkOutcome) => void) => Promise<T>): Promise<T>;
 }
@@ -2451,6 +2455,24 @@ export interface ClientCallOutcome {
   readonly errorType?: string | undefined;
   readonly error?: string | undefined;
   readonly attempts: number;
+}
+
+### build/call-context.d.ts#ClientRpcFacts
+export interface ClientRpcFacts extends ClientCallFacts {
+  readonly declared: boolean;
+}
+
+### build/call-context.d.ts#ClientRpcOutcome
+export interface ClientRpcOutcome {
+  readonly code?: string | undefined;
+  readonly errorType?: string | undefined;
+  readonly error?: string | undefined;
+}
+
+### build/call-context.d.ts#ClientRpcSpan
+export interface ClientRpcSpan {
+  readonly headers: Record<string, string>;
+  end(outcome: ClientRpcOutcome): void;
 }
 
 ### build/call-context.d.ts#ClientSpan
