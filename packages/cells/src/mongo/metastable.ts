@@ -21,8 +21,9 @@ import { INITIATE, MONGO_ONE, SERVER_ARGS } from "./harness.ts";
  * ends in time. The server then does work that no client waits for, and it stays down. With
  * L · k < C, each try ends in time, and the system comes back. It is Theorem 2 with wL = k and wC = 1.
  *
- * The client gives up through `timeoutMS` of the driver, and the server stops that scan. The work
- * that the scan did before that time is lost, and the law needs no more than that.
+ * The client gives up through an `AbortSignal`, and `maxTimeMS` stops that scan on the server at the
+ * same limit. The work that the scan did before that time is lost, and the law needs no more than
+ * that. The option `timeoutMS` has no effect since the driver 7.8.0.
  */
 
 /** This number is C: the scans that the server does each second at its CPU quota. */

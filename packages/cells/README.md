@@ -469,7 +469,7 @@ Stage 0 measures δ_abs in each environment: the latency of the pipeline on a pa
 
 ## The MongoDB catalogs
 
-The MongoDB catalogs (`src/mongo/`) put the Node driver `mongodb` 7.7.0 on Node 24.21.0 against replica sets of mongod 9.0.4 (`mongo:9.0.4`, pinned by digest). T01 and T03 use a set of one member, because the monitor of the driver needs a set. T11 uses a set of three members. Each cell has the identifier of the cell of the plan that it stands for.
+The MongoDB catalogs (`src/mongo/`) put the Node driver `mongodb` 7.9.0 on Node 24.21.0 against replica sets of mongod 9.0.4 (`mongo:9.0.4`, pinned by digest). T01 and T03 use a set of one member, because the monitor of the driver needs a set. T11 uses a set of three members. Each cell has the identifier of the cell of the plan that it stands for.
 
 The machine documents of `@mark1russell7/machines` come from the source at the pinned versions, and each fact names its file and line:
 

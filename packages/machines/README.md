@@ -42,7 +42,7 @@ The algebra reads these documents. It gives the closed form of each timer, the f
 | `SOCKETIO_CLIENT` | `socketio-client` | The connection of the `Manager` of socket.io-client 4.8.4, on engine.io-client 6.6.7 and ws 8.23.0 | driver | 8 implemented |
 | `SOCKETIO_SERVER` | `socketio-server` | One connection of the `Server` of socket.io 4.8.4, on engine.io 6.6.13 and ws 8.23.0 | server | 6 implemented |
 | `SOCKETIO_SESSION` | `socketio-session` | The session of one client in the `SessionAwareAdapter` of socket.io-adapter 2.5.9, under socket.io 4.8.4 | server | 9 implemented |
-| `MONGODB_NODE` | `mongodb-node` | The MongoDB Node driver 7.7.0, for one server of a replica set | driver | 19 implemented |
+| `MONGODB_NODE` | `mongodb-node` | The MongoDB Node driver 7.9.0, for one server of a replica set | driver | 19 implemented |
 | `MONGOD_REPL` | `mongod-replication` | The replication of mongod 9.0.4: one member of a replica set | server | 29 implemented |
 | `MONGOD_SESSION` | `mongod-session` | One client connection of mongod 9.0.4 | server | 6 implemented |
 | `NODE_POSTGRES` | `node-postgres` | node-postgres 8.23.1 with pg-pool 3.14.0: one client of a `pg.Pool` | driver | 30 implemented, 2 documented, 1 derived |

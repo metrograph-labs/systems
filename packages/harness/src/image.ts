@@ -62,7 +62,7 @@ const SHIPPED: Readonly<Record<Shipped, ShippedContext>> = {
   "go-http": { name: "loom-harness-go-http", dockerfile: "harness/image/go-http/Dockerfile", from: ["harness/image/go-http"] },
   // the Node HTTP clients: the http.Agent of Node 24.21.0, and undici 8.12.2
   "node-http": { name: "loom-harness-node-http", dockerfile: "harness/image/node-http/Dockerfile", from: ["harness/image/node-http"] },
-  // the MongoDB client: the driver mongodb 7.7.0 on Node 24.21.0, and its step-down script
+  // the MongoDB client: the driver mongodb 7.9.0 on Node 24.21.0, and its step-down script
   mongo: { name: "loom-harness-mongo", dockerfile: "harness/image/mongo/Dockerfile", from: ["harness/image/mongo"] },
   // the PostgreSQL client: node-postgres (pg 8.23.1 with pg-pool 3.14.0) on Node 24.21.0
   pg: { name: "loom-harness-pg", dockerfile: "harness/image/pg/Dockerfile", from: ["harness/image/pg"] },
