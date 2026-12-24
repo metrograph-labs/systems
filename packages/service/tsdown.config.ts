@@ -12,7 +12,7 @@ export default defineConfig({
   // only when it connects, the gRPC client, which loads @grpc/grpc-js only when it connects, the ports of a page (fetch, the WebSocket of the browser, the lifecycle of the page), the timers without node: or zod, the channels on the clock, which load only collections, the slices of long work, which load only the clock, the throttle, which loads only the clock,
   // the edge of a service in Node (node:http and node:net only), the files of a folder for that edge (node:fs, node:path and files), the keyed limiter, which loads only quantity,
   // the drain rules as data, which load no module, the host of a program in Node, which uses only node: built-ins, the trace ids, which load only @opentelemetry/api and the context entry of otel-ts, the scopes, which load only the clock, the loop core, which loads only quantity and the clock, the calendar of a cron expression, which loads only algebra, the diagnosis port and the fallback runner, which load the same two, the handover of ports, which loads only node:net and the clock,
-  // the arbiter of a lease and the lease of a request, which load only the clock, the log of an arbiter in a file of SQLite, which loads only sqlite and optional, the service as a graph, which loads no other package, the live graph, which adds collections and rigor-generators, the runner of a graph, which loads no node: module, the node types of the package, which load node:http,
+  // the arbiter of a lease and the lease of a request, which load only the clock, the log of an arbiter and the disk of a voter in a file of SQLite, which load only sqlite and optional, the service as a graph, which loads no other package, the live graph, which adds collections and rigor-generators, the runner of a graph, which loads no node: module, the node types of the package, which load node:http,
   // the guard against a false removal, which loads only quantity and the clock, and the canary, which adds rigor-statistics,
   // the worker thread with typed jobs (node:worker_threads and the text of an error), and the liveness check (three node: modules, the heartbeat and the loop core)
   entry: [
@@ -47,6 +47,7 @@ export default defineConfig({
     "src/authority.ts",
     "src/authority-sqlite.ts",
     "src/elected.ts",
+    "src/elected-sqlite.ts",
     "src/admission.ts",
     "src/graph.ts",
     "src/graph-runner.ts",

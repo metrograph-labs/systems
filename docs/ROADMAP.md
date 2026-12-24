@@ -5824,10 +5824,12 @@ The code is the entry `/elected` of the service package: `voter.ts` (the voters)
 
 The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
 
+**The disk in a file (2026-12-24).** The entry `/elected-sqlite` keeps the term, the vote and the log of a voter in a file of `@mark1russell7/sqlite`. Each write is on the disk before the voter answers. The first disk and the later opens are two functions, thus a host with a lost disk gives no second vote. The newest open has the disk. A voter changes its term and its vote only after the write to the disk. Before this change, a failed write left a term in the memory that the disk did not have.
+
 The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
 
 - The group on three real hosts. The third host is not ready.
-- A disk of a voter on `@mark1russell7/sqlite`, and snapshots of a long log.
+- Snapshots of a long log.
 - A change of the voters while they operate.
 
 ## The service as a graph

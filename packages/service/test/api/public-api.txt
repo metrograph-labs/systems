@@ -1416,6 +1416,15 @@ memoryDisk: build/voter.d.ts#memoryDisk
 openElected: build/elected.d.ts#openElected
 openVoter: build/voter.d.ts#openVoter
 
+## ./elected-sqlite (build/elected-sqlite.d.ts): names
+
+NewVoterDiskOptions: build/elected-sqlite.d.ts#NewVoterDiskOptions
+SqliteVoterDiskOptions: build/elected-sqlite.d.ts#SqliteVoterDiskOptions
+VoterDiskError: build/elected-sqlite.d.ts#VoterDiskError
+VoterDiskProblem: build/elected-sqlite.d.ts#VoterDiskProblem
+createVoterDisk: build/elected-sqlite.d.ts#createVoterDisk
+openVoterDisk: build/elected-sqlite.d.ts#openVoterDisk
+
 ## ./admission (build/admission.d.ts): names
 
 Admission: build/admission.d.ts#Admission
@@ -3393,6 +3402,34 @@ export declare const portProblems: (options: PortOptions) => string[];
 
 ### build/diagnosis.d.ts#verdictProblem
 export declare const verdictProblem: (value: unknown) => string | null;
+
+### build/elected-sqlite.d.ts#NewVoterDiskOptions
+export interface NewVoterDiskOptions<E> extends SqliteVoterDiskOptions<E> {
+  readonly seed?: readonly E[] | undefined;
+}
+
+### build/elected-sqlite.d.ts#SqliteVoterDiskOptions
+export interface SqliteVoterDiskOptions<E> {
+  readonly group: string;
+  readonly process: string;
+  readonly parse: (value: unknown) => E;
+}
+
+### build/elected-sqlite.d.ts#VoterDiskError
+export declare class VoterDiskError extends Error {
+  override readonly name = "VoterDiskError";
+  readonly code: VoterDiskProblem;
+  constructor(code: VoterDiskProblem, message: string, options?: ErrorOptions);
+}
+
+### build/elected-sqlite.d.ts#VoterDiskProblem
+export type VoterDiskProblem = "absent" | "present" | "other-process" | "opened-again" | "broken";
+
+### build/elected-sqlite.d.ts#createVoterDisk
+export declare const createVoterDisk: <E>(db: SqlConnection, options: NewVoterDiskOptions<E>) => VoterDisk<E>;
+
+### build/elected-sqlite.d.ts#openVoterDisk
+export declare const openVoterDisk: <E>(db: SqlConnection, options: SqliteVoterDiskOptions<E>) => VoterDisk<E>;
 
 ### build/elected-telemetry.d.ts#DECISION_BOUNDS
 export declare const DECISION_BOUNDS: readonly number[];

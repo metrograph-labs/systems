@@ -834,6 +834,7 @@ const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/elected-sqlite` | `createVoterDisk`, `openVoterDisk`, `VoterDiskError` |
 | `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
 
 ```ts
@@ -862,6 +863,25 @@ if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
 - **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
 - **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
 - **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+
+The next example keeps the disk of a voter in a file of `@mark1russell7/sqlite`, an optional peer.
+
+```ts
+import { openDatabase } from "@mark1russell7/sqlite";
+import { sqliteTrace } from "@mark1russell7/sqlite/otel";
+import { parseAuthorityEvent } from "@mark1russell7/service/authority-sqlite";
+import { createVoterDisk, openVoterDisk } from "@mark1russell7/service/elected-sqlite";
+
+const db = openDatabase("voter.sqlite", { busyTimeoutMs: 5000, trace: sqliteTrace({ namespace: "voter" }) });
+const voter = { group: "group", process: "host-a", parse: parseAuthorityEvent };
+// one time for each host, when a person starts the group. Each later start opens the disk
+const disk = isFirstStart ? createVoterDisk(db, { ...voter, seed }) : openVoterDisk(db, voter);
+```
+
+- **A lost file.** `openVoterDisk` throws the code `absent` for a file with no voter. Do not call `createVoterDisk` after it: the host lost its votes, thus it needs a new name in the group.
+- **A copy of a file.** A copy does not have the newest vote. Do not start a voter from a backup of its file.
+- **Two programs.** The newest open has the disk. A write of an older open throws the code `opened-again`, thus two programs with one voter give one vote.
+- **A loss of power.** Each write is on the disk before the voter answers, also with `synchronous` NORMAL. A write that throws changes nothing, and the voter sends no answer.
 
 The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
 

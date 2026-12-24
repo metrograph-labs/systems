@@ -7,6 +7,7 @@ import * as admissionEntry from "./admission.ts";
 import * as authorityEntry from "./authority.ts";
 import * as authoritySqliteEntry from "./authority-sqlite.ts";
 import * as electedEntry from "./elected.ts";
+import * as electedSqliteEntry from "./elected-sqlite.ts";
 import * as backoffEntry from "./backoff.ts";
 import { retrySchedule } from "./client/core.ts";
 import { statusLineJudge } from "./client/dial.ts";
@@ -122,7 +123,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -949,6 +950,24 @@ describe("the elected entry: an arbiter that three or more voters keep", () => {
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
     expect(manifest.exports["./elected"]).toBe("./src/elected.ts");
     expect(manifest.publishConfig.exports["./elected"]).toEqual({ types: "./build/elected.d.ts", default: "./build/elected.js" });
+  });
+});
+
+describe("the elected-sqlite entry: the disk of a voter in a file, with sqlite as an optional peer", () => {
+  it("loads only the portable part of sqlite and optional: no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("elected-sqlite.ts")).toEqual({
+      files: ["elected-sqlite.ts"],
+      packages: ["@mark1russell7/optional", "@mark1russell7/optional/read", "@mark1russell7/sqlite/portable"],
+    });
+    expect(reachAll("elected-sqlite.ts")).toEqual([]);
+  });
+
+  it("gives the first disk, the later opens and the error, in the source and for npm, and the root gives none of them", () => {
+    expect(Object.keys(electedSqliteEntry).sort()).toEqual(["VoterDiskError", "createVoterDisk", "openVoterDisk"]);
+    for (const name of Object.keys(electedSqliteEntry)) expect(root, name).not.toHaveProperty(name);
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./elected-sqlite"]).toBe("./src/elected-sqlite.ts");
+    expect(manifest.publishConfig.exports["./elected-sqlite"]).toEqual({ types: "./build/elected-sqlite.d.ts", default: "./build/elected-sqlite.js" });
   });
 });
 

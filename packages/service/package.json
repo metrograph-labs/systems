@@ -61,6 +61,7 @@
     "./authority": "./src/authority.ts",
     "./authority-sqlite": "./src/authority-sqlite.ts",
     "./elected": "./src/elected.ts",
+    "./elected-sqlite": "./src/elected-sqlite.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
     "./graph-runner": "./src/graph-runner.ts",
@@ -306,6 +307,10 @@
       "./elected": {
         "types": "./build/elected.d.ts",
         "default": "./build/elected.js"
+      },
+      "./elected-sqlite": {
+        "types": "./build/elected-sqlite.d.ts",
+        "default": "./build/elected-sqlite.js"
       },
       "./admission": {
         "types": "./build/admission.d.ts",

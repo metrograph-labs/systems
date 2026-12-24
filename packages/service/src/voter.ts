@@ -33,7 +33,7 @@ export interface VoterEntry<E> {
  */
 export interface VoterDisk<E> {
   load(): { readonly term: number; readonly vote: string | undefined; readonly entries: readonly VoterEntry<E>[] };
-  /** This method keeps the term and the vote in it. */
+  /** This method keeps the term and the vote in it. A write that throws keeps the earlier ones, and the voter sends no answer. */
   vote(term: number, vote: string | undefined): void;
   /** This method keeps the first `after` entries, removes each other entry and puts `entries` behind them. */
   write(after: number, entries: readonly VoterEntry<E>[]): void;
@@ -200,6 +200,13 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   let peersOf = new Map<string, { match: number; next: number; round: number; sent: number }>();
   const waiting = new Set<{ readonly check: () => boolean; readonly end: () => void }>();
 
+  /** The disk has the term and the vote before the voter does. A write that throws thus changes neither, and no message leaves. */
+  const keep = (nextTerm: number, nextVote: string | undefined): void => {
+    disk.vote(nextTerm, nextVote);
+    term = nextTerm;
+    vote = nextVote;
+  };
+
   const termAt = (index: number): number => (index === 0 ? 0 : (log[index - 1]?.term ?? -1));
   const base = () => ({ group, seed, from: process, term });
   const arm = (ms: number, run: () => void): void => {
@@ -220,11 +227,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   };
   /** The voter follows: a newer term, or the leader of this term. */
   const follow = (next: number, who: string | undefined, event: string): void => {
-    if (next > term) {
-      term = next;
-      vote = undefined;
-      disk.vote(term, vote);
-    }
+    if (next > term) keep(next, undefined);
     leader = who;
     if (role !== "follower") change("follower", event);
     armElection();
@@ -248,9 +251,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   };
   /** The voter takes a new term and asks for the votes. */
   const stand = (): void => {
-    term += 1;
-    vote = process;
-    disk.vote(term, vote);
+    keep(term + 1, process);
     change("candidate", "support");
     supporters = new Set([process]);
     armElection();
@@ -314,8 +315,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
         if (frame.term > term) follow(frame.term, undefined, "yield");
         const granted = fresh && frame.term === term && (vote === undefined || vote === from);
         if (granted) {
-          vote = from;
-          disk.vote(term, vote);
+          keep(term, from);
           armElection();
         }
         send(from, { ...base(), kind: "vote", pre: false, granted });
