@@ -51,6 +51,21 @@ jobs:
       # the build of the harness image in the guest takes minutes (SYS-146)
       limit: 30
 
+  # The API of Proxmox VE takes one machine through its life in the guest. The folder has no lockfile, thus the guest installs nothing.
+  proxmox:
+    needs: changes
+    if: needs.changes.outputs.match == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/vm-run.yml
+    with:
+      guest: proxmox
+      folder: packages/harness/vm
+      argv: '["node", "/lab/packages/harness/vm/proxmox-guest.ts"]'
+      artifact: vm-run-proxmox
+      limit: 10
+
   # A failed job of a called workflow makes the run red. Thus this job starts the script of the step itself, with a wrong
   # commit in the input harness. The script must stop, and its error must name the two commits.
   wrong-commit:
@@ -83,7 +98,7 @@ jobs:
   vm-run-ok:
     name: VM run OK
     if: ${{ !cancelled() }}
-    needs: [changes, test, wrong-commit]
+    needs: [changes, test, proxmox, wrong-commit]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}
@@ -91,4 +106,4 @@ jobs:
       - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           needs: ${{ toJSON(needs) }}
-          allow-skip: test wrong-commit
+          allow-skip: test proxmox wrong-commit

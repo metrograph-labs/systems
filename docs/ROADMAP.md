@@ -8,7 +8,7 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
-1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and its night job is `notes/workflow-tenants.patch`. The nightly records set the p95 and p99 budgets.
+1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
 2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client, and it is on the main branch of that repository.
 3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
@@ -3756,7 +3756,7 @@ The lab is `openBgpLab` in the kind package, and its plan and law are in `packag
 
 The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, or the end of its condition `serving`. With the policy `Local`, no preStop sleep saves the new and the open connections together. A withdraw moves the open connections to a node that does not know them. With the policy `Cluster`, no route changes. The lab reads the trigger of each announcer (`triggersOf`), because no source of the two programs was read for it.
 
-What is left is the workflow (`notes/workflow-bgp.patch`) and the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
+The workflow is `bgp.yml`. What is left is the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -3835,7 +3835,7 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 
 What is left:
 
-1. The patch `notes/vm-workflow.patch`. It gives `vm.yml` the input `kernel`, and three starts at three values of HZ then wait for each other. Without it, a third start removes the second start from the queue.
+1. Done on 2026-12-24: `vm.yml` has the input `kernel`, and each value of HZ and each kernel has its own queue.
 2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
 3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
 4. The name of the kernel versions in the machine documents, after the two reads.
@@ -4211,7 +4211,7 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **What is left.** No run built or booted this guest at this time.
 
-1. The patch `notes/vm-workflow.patch`. It gives `vm-run.yml` the input `guest` and adds the job `proxmox` to `vm-run-test.yml`. The first run of that job tests the disk, the boot and the API.
+1. The first run of the job `proxmox` of `vm-run-test.yml`. It tests the disk, the boot and the API. From 2026-12-24, `vm-run.yml` has the input `guest`.
 2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer
@@ -4325,7 +4325,7 @@ From this change, the line of an open-loop cell has the load verdict. Its latenc
 
 **The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budget of failed requests. Its flip puts the fault of the night into each rung, one rung at a time.
 
-With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job that starts the script each night is `notes/workflow-tenants.patch`. A person with the right to change a workflow applies it.
+With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also puts the fault into each rung.
 
 These parts of the item stay open: the p95 and p99 budgets, the step of the release workflow, and the run under a chaos schedule.
 
@@ -4400,7 +4400,7 @@ The unit tests do not start the labs of harness and kind. The containers and the
 
 **The first lab reports (2026-12-22).** The workflow change is on `main` from [#817](https://github.com/metrograph-labs/systems/pull/817). One run of each workflow uploaded its raw coverage: [Cells](https://github.com/metrograph-labs/systems/actions/runs/51027481294) and [Kind](https://github.com/metrograph-labs/systems/actions/runs/51027481065).
 
-**What is left.** The patch `notes/coverage-workflow.patch` adds a step to the two jobs. It operates the unit tests with coverage at the same commit, and it writes the merged figures to the summary of the run. The first run with that step gives the figures.
+**The figures of a run (2026-12-24).** The two jobs also operate the unit tests with coverage at the same commit. Then they write the merged figures to the summary of the run.
 
 ### SYS-127 · The errors of an image build show in each lab
 
@@ -4850,7 +4850,7 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
-The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is a patch in `notes/`, because the author of the change cannot write a workflow file. WebKit waits for that job. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 

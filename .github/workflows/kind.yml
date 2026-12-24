@@ -392,6 +392,13 @@ jobs:
           path: packages/kind/coverage/coverage-final.json
           if-no-files-found: error
           retention-days: 30
+      # The figures of the unit tests alone and of the two together, at this commit
+      - name: The merged coverage
+        run: |
+          pnpm --filter @mark1russell7/kind exec vitest run --coverage --coverage.reporter=json --coverage.reportsDirectory="$RUNNER_TEMP/coverage-unit"
+          pnpm exec tsx packages/site/scripts/coverage-merge.ts kind "$RUNNER_TEMP/coverage-unit/coverage-final.json" packages/kind/coverage/coverage-final.json > "$RUNNER_TEMP/coverage-merged.json"
+          cat "$RUNNER_TEMP/coverage-merged.json"
+          { echo '```json'; cat "$RUNNER_TEMP/coverage-merged.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Delete each cluster
         if: always()
         run: |
