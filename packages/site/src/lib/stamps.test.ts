@@ -2,9 +2,9 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
+import { checkFreshness, failingCases, parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
-import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, NOT_STAMPED, newestSeriesFile, runOf, siteDataStamps, stampOfPage, versionsIn, waitingPages } from "./stamps.ts";
+import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, LIMIT_START, LIMIT_WORKFLOW, NOT_STAMPED, newestSeriesFile, OWN_WORKFLOW, runOf, siteDataStamps, stampOfPage, versionsIn, waitingPages } from "./stamps.ts";
 
 const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 const RESULTS = fileURLToPath(new URL("../content/docs/results/", import.meta.url));
@@ -131,6 +131,23 @@ describe("the stamps of the site", () => {
   it("gives the page of Kubernetes its first file and its newest file", () => {
     const names = stampOfPage(DATA, "results/kind")?.runs.map((run) => run.id);
     expect(names).toEqual([expect.stringMatching(/^kind-\d{4}-\d{2}-\d{2}\.json$/), newestSeriesFile(readdirSync(DATA))]);
+  });
+
+  it("fails the gate of the deployment for each page with a limit, one day after 30 days, and names the page", () => {
+    const limited = stamps.pages.filter((page) => page.limit !== undefined);
+    expect(limited.length).toBeGreaterThan(10);
+    const DAY = 86_400_000;
+    const starts = Date.parse(LIMIT_START);
+    // the largest gap of the two schedules, which the gate reads from the workflow files
+    const options = { times: [], schedules: { [LIMIT_WORKFLOW]: 7, [OWN_WORKFLOW]: 7 } };
+    const faultsAt = (at: number, page: string): readonly string[] => checkFreshness(stamps, { ...options, now: new Date(at).toISOString() }).faults.filter((fault) => fault.startsWith(`${page}: `));
+    for (const page of limited) {
+      const oldest = Math.min(...page.runs.map((run) => Date.parse(run.date)));
+      expect(faultsAt(Math.max(starts, oldest + 29 * DAY), page.page), `${page.page} inside its limit`).toEqual([]);
+      expect(faultsAt(Math.max(starts, oldest + 31 * DAY), page.page), `${page.page} after its limit`).not.toEqual([]);
+    }
+    const cases = failingCases(stamps, { ...options, now: new Date(Math.max(starts, ...limited.flatMap((page) => page.runs.map((run) => Date.parse(run.date))))).toISOString() });
+    for (const page of limited) expect(cases.find((each) => each.page === page.page)?.fault, page.page).toContain("30");
   });
 
   it("says the period of the CI ledger on its page, as the data has it", () => {

@@ -5363,11 +5363,11 @@ These assertions have no flip:
 
 ### SYS-101 · A 30-day limit for the studies of the site that depend on current code
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-99
 - **Started:** 2026-11-05
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [the issue of the limit](https://github.com/metrograph-labs/systems/issues/368), [the pins of a record (#370)](https://github.com/metrograph-labs/systems/pull/370)
 
 A page with a fixed study has no age limit today. Thus a page can show old numbers about code that changed. This item gives each study an age limit of 30 days and a scheduled refresh inside that limit. The study can drop the limit only if its numbers do not depend on current code. The stamp and the text of the page then say this.
@@ -5439,6 +5439,18 @@ The order of the work:
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
 - By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
+
+**The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
+
+| Round | Run | Cause | The limit of its copies |
+| --- | --- | --- | --- |
+| 1 | [49903394780](https://github.com/metrograph-labs/systems/actions/runs/49903394780), 2026-12-16 | The test of the lab failed in the job `probe`, thus no cell operated. | 2027-01-11 |
+| 2 | [51412584680](https://github.com/metrograph-labs/systems/actions/runs/51412584680), 2026-12-23 | GitHub refused the push of the branch of the copies, because main got a new `cells.yml` while the round operated. | 2027-01-06 |
+
+- The workflow `studies.yml` also starts each Friday. It starts each turn of the last 4 weeks that brought no copy to main (`packages/cells/src/late-refresh.ts`). The turn starts again each week, until its copy is on main.
+- A turn with an open pull request does not start again, because its copy waits for a person. The selection `late` does the same by hand.
+- The branch of the copies starts at the newest main (`open-refresh.ts`). Thus the push of the version App has no change of a workflow file. A test with real git repositories holds this.
+- A test applies the gate of the deployment to the stamps of the site. Each page with a limit passes on day 29, and it fails after day 30.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
