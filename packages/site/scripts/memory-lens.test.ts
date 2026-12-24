@@ -4,7 +4,7 @@
  * events. The OOM killer of the page takes the task that the cell names. The cells take the HZ of their
  * catalog, thus the presets take it here too.
  */
-import { memcgThrottle } from "@mark1russell7/algebra";
+import { memcgThrottle } from "@mark1russell7/automata";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

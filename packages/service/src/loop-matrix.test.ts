@@ -2,7 +2,7 @@
 // process. A plain simulation, which knows nothing of the kernel, gives the exact starts and skips. The laws of the gate, the queue
 // and the calendar follow.
 
-import { replay } from "@mark1russell7/algebra/replay";
+import { replay } from "@mark1russell7/automata/replay";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { FakeClock } from "./fakes.ts";

@@ -1,7 +1,7 @@
 // The rig of the loop tests (SYS-138): a fake clock that records each timer, and a loop whose rounds follow a script.
 // The unit tests in `loop.test.ts` and the law tests in `loop-laws.test.ts` share it.
 
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Quantity } from "@mark1russell7/quantity";
 import fc from "fast-check";
 import type { Backoff } from "./backoff.ts";

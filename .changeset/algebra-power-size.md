@@ -1,5 +1,5 @@
 ---
-"@mark1russell7/algebra": patch
+"@mark1russell7/automata": patch
 ---
 
 A `pow` in a `pow` in the arithmetic of a machine document has a limit for the size of its result, 2^23 bits. A larger result is unknown, and the

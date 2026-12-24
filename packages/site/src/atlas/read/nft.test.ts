@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { NetfilterStatement } from "@mark1russell7/algebra";
+import type { NetfilterStatement } from "@mark1russell7/automata";
 import { readRuleset, ruleText, type Ruleset } from "./nft.ts";
 import { KUBE_RULES, ROUTER_RULES, SERVER_RULES } from "../samples/rulesets.ts";
 

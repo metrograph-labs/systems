@@ -1,8 +1,8 @@
 // The cron schedules (SYS-177): the starts of a loop on a cron expression follow the rules of the entry /cron of the algebra, also
 // on a change for daylight time.
 
-import { fakeWallClock } from "@mark1russell7/algebra/clock";
-import { fireTimes, parseCron } from "@mark1russell7/algebra/cron";
+import { fakeWallClock } from "@mark1russell7/automata/clock";
+import { fireTimes, parseCron } from "@mark1russell7/automata/cron";
 import { describe, expect, it } from "vitest";
 import { loop, scheduleProblems } from "./loop.ts";
 import type { CronTime } from "./schedule.ts";

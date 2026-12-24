@@ -3,7 +3,7 @@
  * timer has each count of the law, each departure inside its band, and that lateness as its own term.
  */
 import { quantity, valueIn } from "@mark1russell7/quantity";
-import { udpFrameLength } from "@mark1russell7/algebra";
+import { udpFrameLength } from "@mark1russell7/automata";
 import { describe, expect, it } from "vitest";
 import { EGRESS_CELLS, EGRESS_SPECS, LATE, scheduleOf, type EgressSpec } from "../../cells/src/egress.ts";
 import type { EgressPrediction, EgressReading } from "../../harness/src/index.ts";

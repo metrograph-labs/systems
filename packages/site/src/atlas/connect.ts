@@ -1,8 +1,8 @@
 /**
  * One connect, from the local port of the client to the accept of the server. The counts of the two queues and of the
- * ports come from the laws of `@mark1russell7/algebra`. The times of the retries are on the lenses of the lab.
+ * ports come from the laws of `@mark1russell7/automata`. The times of the retries are on the lenses of the lab.
  */
-import { acceptQueueHeld, acceptQueueLimit } from "@mark1russell7/algebra";
+import { acceptQueueHeld, acceptQueueLimit } from "@mark1russell7/automata";
 import type { PartFact } from "./part.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { inSequence, type Step, type Story } from "./story.ts";
@@ -53,7 +53,7 @@ const ENDS: Readonly<Record<ConnectEnd, string>> = {
 };
 
 const PAGE = { text: "The settings of this page" };
-const LAW = { text: "The laws of this site, `@mark1russell7/algebra`" };
+const LAW = { text: "The laws of this site, `@mark1russell7/automata`" };
 
 /** This function gives the scene and the story of one connect. The client is the left half, and the server is the right half. */
 export const connectOf = (settings: ConnectSettings): { readonly scene: Scene; readonly story: Story; readonly end: ConnectEnd } => {

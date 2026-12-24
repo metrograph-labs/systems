@@ -2,7 +2,7 @@
  * A host or a cluster from its records, as scenes of the atlas. The records come from the output of commands that a person
  * gives (`./read/`), and the scenes have the same parts as the samples. This module is pure, and it keeps nothing.
  */
-import { chooseRoute, type NetfilterChain, type NetfilterVerdict } from "@mark1russell7/algebra";
+import { chooseRoute, type NetfilterChain, type NetfilterVerdict } from "@mark1russell7/automata";
 import type { KernelHost, NamedAddress } from "./kernel.ts";
 import type { PartFact, Source } from "./part.ts";
 import { readCluster, type Cluster, type ClusterEndpoint } from "./read/cluster.ts";

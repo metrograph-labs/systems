@@ -3,7 +3,7 @@
  * wake has each term inside its band, and that lateness as the slack that it used.
  */
 import { quantity, valueIn } from "@mark1russell7/quantity";
-import { memcgThrottle } from "@mark1russell7/algebra";
+import { memcgThrottle } from "@mark1russell7/automata";
 import { describe, expect, it } from "vitest";
 import { HZ } from "../../cells/src/catalog.ts";
 import { MEMORY_SPECS, type MemorySpec } from "../../cells/src/memory.ts";

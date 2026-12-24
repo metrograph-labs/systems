@@ -1,12 +1,12 @@
 // @mark1russell7/service/schedule: the cron schedules of the loop core (SYS-177). A cron expression in a time zone is a
 // calendar of a `Schedule`, thus a cron job is a loop with the same overlap, timeout, backoff, records and metrics. The parser
-// and the rules of daylight time are in `@mark1russell7/algebra/cron`. The entry is apart from `/loop`, thus a client with only
+// and the rules of daylight time are in `@mark1russell7/automata/cron`. The entry is apart from `/loop`, thus a client with only
 // a period does not load the parser. It imports no node: module and no zod.
 
-import type { WallClock } from "@mark1russell7/algebra/clock";
-import { localTime, wallClock } from "@mark1russell7/algebra/clock";
-import type { Cron } from "@mark1russell7/algebra/cron";
-import { nextFire, parseCron } from "@mark1russell7/algebra/cron";
+import type { WallClock } from "@mark1russell7/automata/clock";
+import { localTime, wallClock } from "@mark1russell7/automata/clock";
+import type { Cron } from "@mark1russell7/automata/cron";
+import { nextFire, parseCron } from "@mark1russell7/automata/cron";
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import type { Calendar, Schedule } from "./loop.ts";
 
@@ -37,7 +37,7 @@ export const cronProblems = (time: CronTime): string[] => read(time).problems;
 
 /**
  * This function gives the calendar of a cron time, for the field `calendar` of a schedule. It throws for a cron time with
- * problems. On a change for daylight time, the starts follow the rules of `nextFire` of `@mark1russell7/algebra/cron`.
+ * problems. On a change for daylight time, the starts follow the rules of `nextFire` of `@mark1russell7/automata/cron`.
  */
 export const cronCalendar = (time: CronTime, options: CronCalendarOptions = {}): Calendar => {
   const { cron, problems } = read(time);

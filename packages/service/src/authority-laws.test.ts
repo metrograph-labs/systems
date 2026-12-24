@@ -4,7 +4,7 @@
 // 2. Each epoch has one writer: each grant of an epoch is by the process that took the epoch.
 // 3. The epoch never goes down: in the log of each arbiter, and at each holder of a child lease.
 
-import { replay, type Transition } from "@mark1russell7/algebra/replay";
+import { replay, type Transition } from "@mark1russell7/automata/replay";
 import { seedOf } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

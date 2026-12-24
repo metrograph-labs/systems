@@ -159,11 +159,11 @@ describe("zod is an optional peer: no entry of the service loads it (SYS-12)", (
 
 describe("the timer entries: a client in a browser can import them", () => {
   it("load only the clock of the algebra, which loads nothing: no node: module, no zod, no quantity", () => {
-    expect(reach("clock.ts")).toEqual({ files: ["clock.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("clock.ts")).toEqual({ files: ["clock.ts"], packages: ["@mark1russell7/automata/clock"] });
     // the heartbeat operates on the kernel of the loop core, which loads only the clock, the scope and the backoff
     const kernel = ["backoff.ts", "clock.ts", "loop-kernel.ts", "scope.ts"];
-    expect(reach("loop-kernel.ts")).toEqual({ files: kernel, packages: ["@mark1russell7/algebra/clock"] });
-    expect(reach("heartbeat.ts")).toEqual({ files: [...kernel, "heartbeat.ts"].sort(), packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("loop-kernel.ts")).toEqual({ files: kernel, packages: ["@mark1russell7/automata/clock"] });
+    expect(reach("heartbeat.ts")).toEqual({ files: [...kernel, "heartbeat.ts"].sort(), packages: ["@mark1russell7/automata/clock"] });
     expect(reach("backoff.ts")).toEqual({ files: ["backoff.ts"], packages: [] });
     // the search follows the clock into the algebra, and it finds no package and no node: module there
     for (const entry of ["clock.ts", "heartbeat.ts", "backoff.ts", "loop-kernel.ts"]) expect(reachAll(entry), entry).toEqual([]);
@@ -176,7 +176,7 @@ describe("the timer entries: a client in a browser can import them", () => {
   });
 
   it("give the clock of the algebra itself, thus a clock of either entry is the same clock", async () => {
-    const algebra = await import("@mark1russell7/algebra/clock");
+    const algebra = await import("@mark1russell7/automata/clock");
     expect(clockEntry.platformClock).toBe(algebra.platformClock);
     expect(clockEntry.realClock).toBe(algebra.realClock);
     expect(clockEntry.unrefClock).toBe(algebra.unrefClock);
@@ -256,7 +256,7 @@ describe("the http-client entry: node:http is a built-in, loaded only at the con
   it("loads no node:http at its import, and no node: module", () => {
     const { packages } = reach("http-client.ts");
     expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
-    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity"]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -284,7 +284,7 @@ describe("the websocket entry: ws is an optional peer, loaded only at the connec
     const { packages } = reach("websocket.ts");
     expect(packages).not.toContain("ws");
     expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
-    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity"]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -312,7 +312,7 @@ describe("the grpc entry: @grpc/grpc-js is an optional peer, loaded only at the 
     const { packages } = reach("grpc.ts");
     expect(packages).not.toContain("@grpc/grpc-js");
     expect(packages.filter((name) => name.startsWith("node:"))).toEqual([]);
-    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity"]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -339,7 +339,7 @@ describe("the http entry: Node only, on node:http and node:net", () => {
   it("loads no node: module other than node:http and node:net, and no package other than quantity", () => {
     const { packages } = reach("http.ts");
     expect(packages.filter((name) => name.startsWith("node:")).every((name) => name === "node:http" || name === "node:net")).toBe(true);
-    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/quantity/time", "@mark1russell7/rational"]);
+    expect(packages.filter((name) => !name.startsWith("node:"))).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity", "@mark1russell7/quantity/time", "@mark1russell7/rational"]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -368,7 +368,7 @@ describe("the http entry: Node only, on node:http and node:net", () => {
 
 describe("the http-folder entry: the files of a folder for the edge, on node:fs, node:path and files", () => {
   it("loads node:fs/promises and node:path, and of the packages only files and what the transport loads", () => {
-    expect(reach("http-folder.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/files", "@mark1russell7/quantity", "node:fs/promises", "node:path"]);
+    expect(reach("http-folder.ts").packages).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/files", "@mark1russell7/quantity", "node:fs/promises", "node:path"]);
   });
 
   it("does not load the fakes of its tests", () => {
@@ -439,7 +439,7 @@ describe("the channel entry: a client in a browser can import it (collections C2
     // the ticker operates on the kernel of the loop core
     expect(reach("channel.ts")).toEqual({
       files: ["backoff.ts", "channel.ts", "clock.ts", "loop-kernel.ts", "loop-metrics.ts", "runner-metrics.ts", "scope.ts"],
-      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/collections"],
+      packages: ["@mark1russell7/automata/clock", "@mark1russell7/collections"],
     });
     expect(reachAll("channel.ts")).toEqual([]);
   });
@@ -482,7 +482,7 @@ describe("the channel entry: a client in a browser can import it (collections C2
 
 describe("the throttle entry: a page can import it", () => {
   it("loads only the clock: no node: module and no zod", () => {
-    expect(reach("throttle.ts")).toEqual({ files: ["clock.ts", "throttle.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("throttle.ts")).toEqual({ files: ["clock.ts", "throttle.ts"], packages: ["@mark1russell7/automata/clock"] });
     expect(reachAll("throttle.ts")).toEqual([]);
   });
 
@@ -503,7 +503,7 @@ describe("the throttle entry: a page can import it", () => {
 
 describe("the limiter entry: a client in a browser can import it (SYS-28)", () => {
   it("loads only the entry of the times of quantity, rational and the clock of the algebra: no node: module and no zod", () => {
-    expect(reach("limiter.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity/time", "@mark1russell7/rational"]);
+    expect(reach("limiter.ts").packages).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity/time", "@mark1russell7/rational"]);
     expect(reachAll("limiter.ts")).toEqual([]);
   });
 
@@ -629,7 +629,7 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
 describe("the host entry: Node only, and its effects go through ports (SYS-36)", () => {
   it("loads only node: built-ins, quantity, the clock, the layers of collections and the escape of text, and no fakes of its tests", () => {
     const { files, packages } = reach("host.ts");
-    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
+    expect(packages).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
     expect(files.filter((file) => file.includes("fake"))).toEqual([]);
   });
 
@@ -698,7 +698,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
       files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "elected-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
-      packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/semconv", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
+      packages: ["@mark1russell7/automata/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/semconv", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
     expect(reachAll("otel.ts")).toEqual(["@opentelemetry/api"]);
@@ -758,7 +758,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
 
 describe("the scope entry: a client in a browser can import it (SYS-134)", () => {
   it("loads only the clock of the algebra: no node: module, no zod and no API of OpenTelemetry", () => {
-    expect(reach("scope.ts")).toEqual({ files: ["clock.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("scope.ts")).toEqual({ files: ["clock.ts", "scope.ts"], packages: ["@mark1russell7/automata/clock"] });
     expect(reachAll("scope.ts")).toEqual([]);
   });
 
@@ -790,7 +790,7 @@ describe("the scope entry: a client in a browser can import it (SYS-134)", () =>
 
 describe("the loop entry: a client in a browser can import it (SYS-138)", () => {
   it("loads only quantity and the clock of the algebra: no node: module, no zod and no API of OpenTelemetry", () => {
-    expect(reach("loop.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    expect(reach("loop.ts").packages).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity"]);
     expect(reachAll("loop.ts")).toEqual([]);
   });
 
@@ -812,7 +812,7 @@ describe("the loop entry: a client in a browser can import it (SYS-138)", () => 
 
 describe("the schedule entry: the cron schedules are apart from the loop entry (SYS-177)", () => {
   it("loads only the clock and the cron parser of the algebra: a loop with a period does not load the parser", () => {
-    expect(reach("schedule.ts")).toEqual({ files: ["schedule.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/algebra/cron"] });
+    expect(reach("schedule.ts")).toEqual({ files: ["schedule.ts"], packages: ["@mark1russell7/automata/clock", "@mark1russell7/automata/cron"] });
     expect(reachAll("schedule.ts")).toEqual([]);
   });
 
@@ -827,7 +827,7 @@ describe("the schedule entry: the cron schedules are apart from the loop entry (
 
 describe("the diagnosis entry: a client in a browser can import it (SYS-139)", () => {
   it("loads only quantity, the clock of the algebra and the kernel of the loop core", () => {
-    expect(reach("diagnosis.ts")).toEqual({ files: ["backoff.ts", "clock.ts", "diagnosis.ts", "error-code.ts", "loop-kernel.ts", "scope.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reach("diagnosis.ts")).toEqual({ files: ["backoff.ts", "clock.ts", "diagnosis.ts", "error-code.ts", "loop-kernel.ts", "scope.ts"], packages: ["@mark1russell7/automata/clock", "@mark1russell7/quantity"] });
     expect(reachAll("diagnosis.ts")).toEqual([]);
   });
 
@@ -848,7 +848,7 @@ describe("the diagnosis entry: a client in a browser can import it (SYS-139)", (
 
 describe("the fallback entry: a client in a browser can import it", () => {
   it("loads only quantity and the clock of the algebra, and the root gives none of its names", () => {
-    expect(reach("fallback.ts")).toEqual({ files: ["clock.ts", "fallback.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
+    expect(reach("fallback.ts")).toEqual({ files: ["clock.ts", "fallback.ts"], packages: ["@mark1russell7/automata/clock", "@mark1russell7/quantity"] });
     expect(Object.keys(fallbackEntry).sort()).toEqual(["FALLBACK_MACHINE", "fallback"]);
     for (const name of Object.keys(fallbackEntry)) expect(root, name).not.toHaveProperty(name);
   });
@@ -862,7 +862,7 @@ describe("the fallback entry: a client in a browser can import it", () => {
 
 describe("the authority entry: a client in a browser can import it", () => {
   it("loads only the clock of the algebra: no node: module, no zod, no SQLite and no API of OpenTelemetry", () => {
-    expect(reach("authority.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("authority.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts"], packages: ["@mark1russell7/automata/clock"] });
     expect(reachAll("authority.ts")).toEqual([]);
   });
 
@@ -906,7 +906,7 @@ describe("the authority entry: a client in a browser can import it", () => {
 
 describe("the elected entry: an arbiter that three or more voters keep", () => {
   it("loads only the authority entry and the clock of the algebra", () => {
-    expect(reach("elected.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts", "claim-holder.ts", "elected.ts", "voter.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("elected.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts", "claim-holder.ts", "elected.ts", "voter.ts"], packages: ["@mark1russell7/automata/clock"] });
     expect(reachAll("elected.ts")).toEqual([]);
   });
 
@@ -924,7 +924,7 @@ describe("the elected entry: an arbiter that three or more voters keep", () => {
 
 describe("the admission entry: a client in a browser can import it", () => {
   it("loads only the clock of the algebra: no node: module, no zod, no part of the arbiter and no API of OpenTelemetry", () => {
-    expect(reach("admission.ts")).toEqual({ files: ["admission.ts", "clock.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reach("admission.ts")).toEqual({ files: ["admission.ts", "clock.ts"], packages: ["@mark1russell7/automata/clock"] });
     expect(reachAll("admission.ts")).toEqual([]);
   });
 
@@ -945,8 +945,8 @@ describe("the admission entry: a client in a browser can import it", () => {
 
 describe("the removal entry and the canary entry: a client in a browser can import them", () => {
   it("load no node: module, no zod and no API of OpenTelemetry", () => {
-    expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/algebra/clock", "@mark1russell7/quantity"] });
-    expect(reach("canary.ts").packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
+    expect(reach("removal.ts")).toEqual({ files: ["clock.ts", "removal.ts"], packages: ["@mark1russell7/automata/clock", "@mark1russell7/quantity"] });
+    expect(reach("canary.ts").packages).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity", "@mark1russell7/rigor-statistics"]);
     expect(reachAll("removal.ts")).toEqual([]);
     expect(reachAll("rollout.ts")).toEqual([]);
   });
@@ -977,7 +977,7 @@ describe("the root entry: free of node: modules", () => {
 
   it("gives the worker loop and the queue drain, which load only quantity (SYS-14)", () => {
     for (const name of ["workerLoop", "queueDrain", "redeliverOnce"]) expect(root, name).toHaveProperty(name);
-    for (const entry of ["worker.ts", "queue.ts"]) expect(reach(entry).packages, entry).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/quantity"]);
+    for (const entry of ["worker.ts", "queue.ts"]) expect(reach(entry).packages, entry).toEqual(["@mark1russell7/automata/clock", "@mark1russell7/quantity"]);
   });
 });
 
@@ -1010,7 +1010,7 @@ describe("the liveness entry: Node only, a check that ends a process that hangs"
   it("has a worker that loads the probe, the heartbeat and the clock, and not the loop core", () => {
     const { files, packages } = reach("liveness/worker.ts");
     expect(files).toEqual(["backoff.ts", "clock.ts", "heartbeat.ts", "liveness/probe.ts", "liveness/worker.ts", "loop-kernel.ts", "scope.ts"]);
-    expect(packages).toEqual(["@mark1russell7/algebra/clock", "node:fs", "node:os", "node:worker_threads"]);
+    expect(packages).toEqual(["@mark1russell7/automata/clock", "node:fs", "node:os", "node:worker_threads"]);
     // no import names the worker, thus the build has it as an entry of its own
     expect(readFileSync(join(here, "..", "tsdown.config.ts"), "utf8")).toContain('"src/liveness/worker.ts"');
   });

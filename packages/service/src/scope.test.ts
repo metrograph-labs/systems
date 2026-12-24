@@ -1,5 +1,5 @@
 import { getEventListeners } from "node:events";
-import { fakeClock } from "@mark1russell7/algebra/clock";
+import { fakeClock } from "@mark1russell7/automata/clock";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

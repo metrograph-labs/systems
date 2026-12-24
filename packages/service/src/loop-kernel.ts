@@ -3,7 +3,7 @@
 // operate on it directly. At run time it loads only the clock, the scope and the backoff of this package: no `node:`
 // module, no zod and no quantity. Thus the entries `/heartbeat` and `/channel` stay small for a client in a browser.
 
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Backoff } from "./backoff.ts";
 import { backoffDelay, backoffProblems } from "./backoff.ts";
 import type { Cancel } from "./clock.ts";

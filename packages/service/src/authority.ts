@@ -20,8 +20,8 @@
 // The arbiter knows a state for each box, which is a child lease that it grants: `live`, `frozen` or `silent`. A box that is
 // not live keeps its last grant.
 
-import { type Clock, realClock, type WallClock, wallClock } from "@mark1russell7/algebra/clock";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import { type Clock, realClock, type WallClock, wallClock } from "@mark1russell7/automata/clock";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Logger } from "./logger.ts";
 
 export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_VOTER_MACHINE, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";

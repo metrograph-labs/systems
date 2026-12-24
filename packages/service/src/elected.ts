@@ -9,7 +9,7 @@
 //
 // The entry loads only the clock of the algebra. The entry `/otel` gives the metrics and the spans.
 
-import { type Clock, realClock } from "@mark1russell7/algebra/clock";
+import { type Clock, realClock } from "@mark1russell7/automata/clock";
 import type { Arbiter, Authority, AuthorityAction, AuthorityEvent, AuthorityLog, AuthorityOptions, AuthorityRecord, AuthorityResult, AuthorityState, BoxState, GrantFrame, JobClaim, Refusal, Resources } from "./authority.ts";
 import { arbiterOf, openAuthority, walkLeases } from "./authority.ts";
 import type { Voter, VoterDisk, VoterFrame, VoterOptions } from "./voter.ts";

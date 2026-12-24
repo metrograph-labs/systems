@@ -1,9 +1,9 @@
 // The arbiter of the kind `elected`: three hosts keep its log. Each answer waits for a majority, a new writer has each
 // decision of the old one, and the claims of a silent owner go back only after the owner stopped its jobs.
 
-import type { Clock } from "@mark1russell7/algebra/clock";
-import { fakeWallClock } from "@mark1russell7/algebra/clock";
-import { replay, type Transition } from "@mark1russell7/algebra/replay";
+import type { Clock } from "@mark1russell7/automata/clock";
+import { fakeWallClock } from "@mark1russell7/automata/clock";
+import { replay, type Transition } from "@mark1russell7/automata/replay";
 import { seedOf } from "@mark1russell7/rigor-generators";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import { SpanStatusCode } from "@opentelemetry/api";

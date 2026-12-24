@@ -1,4 +1,4 @@
-import { delay } from "@mark1russell7/algebra/clock";
+import { delay } from "@mark1russell7/automata/clock";
 import { describe, expect, it } from "vitest";
 import { testLogger } from "../testing.ts";
 import type { Discovery } from "./discovery.ts";

@@ -1,7 +1,7 @@
-import { algebraProblems, machineProblems } from "@mark1russell7/algebra";
-import type { Transition } from "@mark1russell7/algebra/replay";
-import { replay } from "@mark1russell7/algebra/replay";
-import { machineSchema } from "@mark1russell7/algebra/schema";
+import { algebraProblems, machineProblems } from "@mark1russell7/automata";
+import type { Transition } from "@mark1russell7/automata/replay";
+import { replay } from "@mark1russell7/automata/replay";
+import { machineSchema } from "@mark1russell7/automata/schema";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Outcome } from "./latch.ts";

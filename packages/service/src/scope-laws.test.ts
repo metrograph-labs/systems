@@ -2,7 +2,7 @@
 // against a plain model. The law of the close runs on random trees too, with aborts, deadlines and closes during
 // the close. The laws 3 and 6 and the law of the hop are in `scope.test.ts`.
 
-import { fakeClock, type SyncFakeClock } from "@mark1russell7/algebra/clock";
+import { fakeClock, type SyncFakeClock } from "@mark1russell7/automata/clock";
 import { runModel, step, type Step } from "@mark1russell7/rigor-testkit/model";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

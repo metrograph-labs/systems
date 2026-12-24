@@ -148,9 +148,9 @@ The format of a description is `mark1russell7.service/1`.
 
 ## The machines
 
-The machines of the runtime are `mark1russell7.machine/1` documents, which `@mark1russell7/algebra` reads. They are the gate, the latch (a debounce), the window, the poller, the exit manager and the watchdog. `drainMachine(description)` gives the drain of a declaration, with one state for each phase. The keyed limiter has its own documents.
+The machines of the runtime are `mark1russell7.machine/1` documents, which `@mark1russell7/automata` reads. They are the gate, the latch (a debounce), the window, the poller, the exit manager and the watchdog. `drainMachine(description)` gives the drain of a declaration, with one state for each phase. The keyed limiter has its own documents.
 
-Each machine gives its transitions to `run({ record })` or `start({ record })`. `replay(doc, events)` gives each transition that the document does not permit. It is the replay of `@mark1russell7/algebra`, which reads a machine of any name.
+Each machine gives its transitions to `run({ record })` or `start({ record })`. `replay(doc, events)` gives each transition that the document does not permit. It is the replay of `@mark1russell7/automata`, which reads a machine of any name.
 
 The tests replay the real runtime against each document. They also compare each timer of the documents, from the algebra, with the time that the runtime keeps.
 
@@ -472,7 +472,7 @@ const findings = lint(svc.describe(), scenario, DRAIN_RULES);
 
 ## The timers
 
-The clock, the heartbeat and the backoff have their own entries. Each entry imports no `node:` module and no zod. The only other package that they import is `@mark1russell7/algebra/clock`, which imports nothing. Thus a client in a browser can use them. Each entry is less than 1 kB of gzip. The root of the package also gives each function.
+The clock, the heartbeat and the backoff have their own entries. Each entry imports no `node:` module and no zod. The only other package that they import is `@mark1russell7/automata/clock`, which imports nothing. Thus a client in a browser can use them. Each entry is less than 1 kB of gzip. The root of the package also gives each function.
 
 | Entry | Exports |
 | --- | --- |
@@ -485,7 +485,7 @@ The clock, the heartbeat and the backoff have their own entries. Each entry impo
 - **The timers that do not keep the process alive.** These timers only watch other work. Examples are the heartbeat of a connection, the checks and the watchdog of a service, and the sweep of a listener. The timers of a supervisor for a live child are also examples. `unrefClock(clock)` gives a part such a clock.
 - **The timers that keep the process alive.** These timers are work, or they bound work that a caller awaits. Examples are a retry, a ticker, the sleeps of a worker loop and the polls of `watchTargets`. The owner stops each one.
 - **Before 0.9.0.** The default clock did not keep the process alive. Thus a command-line tool ended in the wait of a retry, with the code 0 and lost work.
-- **The home of the clock.** The clock lives in `@mark1russell7/algebra/clock`, beside its fake. This entry gives the same functions. Thus a package that the service imports, for example collections, can use the clock with no cycle.
+- **The home of the clock.** The clock lives in `@mark1russell7/automata/clock`, beside its fake. This entry gives the same functions. Thus a package that the service imports, for example collections, can use the clock with no cycle.
 - **The heartbeat.** `heartbeat(options)` sends a ping each interval, and a timeout bounds each ping. A ping without an answer at its timeout is a miss. The last of `misses` misses in sequence starts `onDead`. Each tick is a round of the loop core, thus the ticks keep their grid after a block of the event loop.
 - **Two kinds of ping.** A ping gives its answer as a promise, as a request and its reply do. Or the answer comes later through `answer()`, as a pong message does.
 - **The hooks of a heartbeat.** At each tick, `due` tells if the tick sends a ping. `live` tells if a miss counts. `turn` waits one turn of the event loop before the heartbeat counts. Without `overlap`, the heartbeat sends one ping at a time.
@@ -610,14 +610,14 @@ handoverReady();
 - **The backoff.** After the k-th failure in sequence, the gap is the backoff delay of try k. A pass sets the count to zero. With `backoff: null`, the gap after a failure is the period.
 - **The overlap.** A round can come due while its lane has a round in flight. From `start`, the due round fails at once (`fail`), does not occur (`skip`), or starts beside the other round (`allow`). With `queue`, one due round waits, and it starts at the end of the round in flight. Each later one does not occur.
 - **The missed starts.** A block of the event loop can pass more than one planned start. `missed: "one"` starts one late round, `all` starts one round for each planned start, and `none` waits for the next planned start. The default is `one`.
-- **The calendar.** `calendar` is a function that gives the next start after a time. It takes the place of the period. `cronSchedule({ cron, zone }, { timeout })` of the entry `/schedule` gives a schedule with a cron calendar in an IANA time zone. The rules for daylight time are those of `@mark1russell7/algebra/cron`.
+- **The calendar.** `calendar` is a function that gives the next start after a time. It takes the place of the period. `cronSchedule({ cron, zone }, { timeout })` of the entry `/schedule` gives a schedule with a cron calendar in an IANA time zone. The rules for daylight time are those of `@mark1russell7/automata/cron`.
 - **The gate.** The option `gate` gives a cause, or null. With a cause, a due round does not start, and its skip record has the cause. The grid goes on. A lane from `end` asks a closed gate again after its period, and after at least 100 ms.
 - **The lanes and the budget.** `lanes` is the count of lanes. Each lane is one instance of `LOOP_MACHINE`. A `budget` lets at most `rounds` rounds start in each window of `per`, over all lanes. A due round past the budget waits for the window.
 - **The hold.** With `hold: true`, the timers of the loop keep a Node process alive. With `hold: false`, only the deadline of a round in flight keeps the process alive.
 - **The proof of a stream.** With a `stable` time, a round proves its lane when it uses `reset()`, or when it stays in flight for that time. A round with no proof is a failure, also when it passes. Its error is an `UnprovedRoundError`. Thus a stream that drops after each open backs off up to the cap.
 - **Where to use `reset()`.** Use `reset()` at a proof, for example the first useful message of a stream. Do not use it when a connection opens. Else a server that refuses each connection after the handshake gets a new connection with no backoff.
 - **A round.** A round gets its scope, its signal, its lane, its number, its planned start and the count of failures in sequence. It gives `"more"` for the next round at once, or nothing for a pass. A throw or a rejection is a failure.
-- **The records.** `record` gets one record for each start, end, skip and wait of the budget. `onTransition` gets each transition of each lane, with the instance `<name>#<lane>`. `replay` of `@mark1russell7/algebra/replay` checks them against `LOOP_MACHINE`.
+- **The records.** `record` gets one record for each start, end, skip and wait of the budget. `onTransition` gets each transition of each lane, with the instance `<name>#<lane>`. `replay` of `@mark1russell7/automata/replay` checks them against `LOOP_MACHINE`.
 - **`wake()`.** It starts a round at once on each lane that waits for its period. A lane from `end` with a round in flight starts its next round at once after that round, in its settle, with no timer. A wake does not end a backoff.
 - **The stop.** `stop()` aborts and closes the scope of each round in flight. No round starts after it, and no timer of the schedule stays. A second stop gives the same promise.
 - **The scope.** The scope of a loop is a `process`, `service` or `phase` scope. An abort of it stops the loop. Without a scope, the loop makes a root scope of the kind `service` and closes it at the stop.
@@ -766,7 +766,7 @@ const result = await fallback({
 
 `@mark1russell7/service/authority` gives one record for each lease, at each depth. A lease can have child leases, and each child can have its own children. A lease with children has an arbiter, which splits the lease among its children.
 
-The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a browser can use it. The root of the package does not give its functions.
+The entry loads only the clock of `@mark1russell7/automata`, thus a client in a browser can use it. The root of the package does not give its functions.
 
 | Entry | Exports |
 | --- | --- |
@@ -1186,7 +1186,7 @@ A keyed limiter gives each key its own limit, for example each tenant or each pr
 - **O30.** The least delay of a caller before a retry (`retry_delay@caller`) is at least the longest `Retry-After` of the policy. Otherwise a caller that does not read the header sends again too early.
 - **A closed failure.** The `retryAfter` of the cause `store` is the longest `retryAfter` of the policy. Thus O29 and O30 apply to it too.
 - **The symbols.** `retry_after@limiter` is the longest `Retry-After` of the policy in whole seconds. It is one interval of the bucket, one window, or the declared `retryAfter` of an in-flight bound. `retry_after_at_cap@limiter` is the longest at the cap, `idleSpan` in whole seconds.
-- **The machine of a key.** Each policy has a document of one key, which `@mark1russell7/algebra` reads. A key is `new` (the store holds no count, or a count equal to a new key), `open` (its next take is permitted) or `limited` (its next take is refused).
+- **The machine of a key.** Each policy has a document of one key, which `@mark1russell7/automata` reads. A key is `new` (the store holds no count, or a count equal to a new key), `open` (its next take is permitted) or `limited` (its next take is refused).
 - **The timers of a token bucket.** `token` fires at most `1 / rate` after the take that used the last token. That time is the longest `Retry-After`. `full` fires from one to `burst` intervals after a permitted take: the bucket is full, and the key is new again.
 - **The timers of a sliding window.** `oldest` fires at most one window after the take that filled the window. `last` fires one window after the last permitted take, and the key is new again.
 - **The timers of an in-flight bound.** `oldest` fires at most one lease after the take that filled the bound. `last` fires one lease after the last permitted take, and the key is new again.

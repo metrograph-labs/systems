@@ -1,9 +1,9 @@
 // The laws of the fallback runner: the time of each path, the first confirmation, the late confirmation, the order that the
 // caller gives at each step, and the end of each message. Each case operates on the fake clock.
 
-import { algebraProblems, machineProblems } from "@mark1russell7/algebra";
-import { replay, type Transition } from "@mark1russell7/algebra/replay";
-import { machineSchema } from "@mark1russell7/algebra/schema";
+import { algebraProblems, machineProblems } from "@mark1russell7/automata";
+import { replay, type Transition } from "@mark1russell7/automata/replay";
+import { machineSchema } from "@mark1russell7/automata/schema";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import { ROOT_CONTEXT, trace } from "@opentelemetry/api";
 import fc from "fast-check";

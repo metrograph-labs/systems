@@ -3,7 +3,7 @@
 // seconds. The entry `/otel` gives `loopMetrics` with the meter of the package as its default. This file imports only the
 // types of the API of OpenTelemetry, thus `run()` can give these instruments to each worker loop with no load of the API.
 
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Attributes, Meter } from "@opentelemetry/api";
 import type { LoopRecord, RoundEnd } from "./loop.ts";
 

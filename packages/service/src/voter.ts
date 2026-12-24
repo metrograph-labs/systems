@@ -11,8 +11,8 @@
 //
 // The disk, the messages, the clock and the random numbers are parameters. The entry loads no `node:` module and no OpenTelemetry.
 
-import { type Clock, realClock } from "@mark1russell7/algebra/clock";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import { type Clock, realClock } from "@mark1russell7/automata/clock";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Logger } from "./logger.ts";
 
 /** The roles of a voter. An `asking` voter asks for support, and a `candidate` asks for the votes of a new term. */

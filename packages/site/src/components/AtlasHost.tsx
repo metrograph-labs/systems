@@ -1,7 +1,7 @@
 /** The page of the path in the host: one send or one receive, and a train of frames in the receive ring. */
 import { useMemo, useState, type ReactElement } from "react";
 import { quantity, valueIn } from "@mark1russell7/quantity";
-import type { ReceiveSchedule } from "@mark1russell7/algebra";
+import type { ReceiveSchedule } from "@mark1russell7/automata";
 import { HOST_DEFAULTS, HOST_PRESETS, MEMORY_SCENE, MEMORY_STORY, hostOf, trainOf, trainText, type HostSettings } from "../atlas/host.ts";
 import { say } from "../model/lens.ts";
 import AtlasStage from "./AtlasStage.tsx";

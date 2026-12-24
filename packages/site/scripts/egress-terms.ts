@@ -2,7 +2,7 @@
 // output, thus its test needs no record.
 
 import { valueIn } from "@mark1russell7/quantity";
-import { udpFrameLength } from "@mark1russell7/algebra";
+import { udpFrameLength } from "@mark1russell7/automata";
 import { LATE, scheduleOf, type EgressSpec } from "../../cells/src/egress.ts";
 import type { EgressPacketLaw, EgressPrediction, EgressReading } from "../../harness/src/index.ts";
 import type { QueueTerm } from "../src/components/QueueResults.tsx";

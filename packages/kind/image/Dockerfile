@@ -10,9 +10,10 @@ COPY package.json ./
 COPY npm-lock.json ./package-lock.json
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY workspace/ /tmp/workspace/
-RUN for name in quantity algebra service; do \
+RUN for name in quantity automata service; do \
       mkdir -p "node_modules/@mark1russell7/$name" \
-      && tar -xzf /tmp/workspace/mark1russell7-$name-*.tgz -C "node_modules/@mark1russell7/$name" --strip-components=1; \
+      && tar -xzf /tmp/workspace/mark1russell7-$name-*.tgz -C "node_modules/@mark1russell7/$name" --strip-components=1 \
+      || exit 1; \
     done \
  && rm -rf /tmp/workspace
 COPY app.mjs client.mjs client-grpc.mjs agent.mjs watch.mjs compose.ts backends.ts conntrack.ts drops.ts eds.ts lds.ts client-lines.ts place.ts ./

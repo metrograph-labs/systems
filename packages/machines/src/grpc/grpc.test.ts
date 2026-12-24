@@ -1,6 +1,6 @@
-import type { KnobValues, Machine } from "@mark1russell7/algebra";
-import { overValues, timerOf } from "@mark1russell7/algebra";
-import { replay } from "@mark1russell7/algebra/replay";
+import type { KnobValues, Machine } from "@mark1russell7/automata";
+import { overValues, timerOf } from "@mark1russell7/automata";
+import { replay } from "@mark1russell7/automata/replay";
 import { describe, expect, it } from "vitest";
 import { ETCD_SERVER, GRPC_GO_SERVER, GRPC_JS, LINUX_TCP } from "../index.ts";
 

@@ -1,9 +1,9 @@
 /**
  * One packet in the kernel of a host. The rules, the routes and the packet are records. The walk of
- * `@mark1russell7/algebra` gives each rule that the packet meets, and this file puts the walk on the parts of the stack.
+ * `@mark1russell7/automata` gives each rule that the packet meets, and this file puts the walk on the parts of the stack.
  * The steps have no time here: no law of this repository gives the time of a rule.
  */
-import { CONNTRACK_PRIORITY, chooseRoute, netfilterPath, storedChanges, type NetfilterChain, type NetfilterHook, type NetfilterHost, type NetfilterPacket, type NetfilterPath, type NetfilterVisit, type Route } from "@mark1russell7/algebra";
+import { CONNTRACK_PRIORITY, chooseRoute, netfilterPath, storedChanges, type NetfilterChain, type NetfilterHook, type NetfilterHost, type NetfilterPacket, type NetfilterPath, type NetfilterVisit, type Route } from "@mark1russell7/automata";
 import type { PartFact } from "./part.ts";
 import { readRuleset, ruleText, verdictText, type Ruleset } from "./read/nft.ts";
 import { KUBE_RULES, ROUTER_RULES, SERVER_RULES } from "./samples/rulesets.ts";

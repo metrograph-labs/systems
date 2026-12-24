@@ -1,6 +1,6 @@
 import type { AuthorityEvent, EpochReason, Lease } from "@mark1russell7/service/authority";
 import { memoryLog, openAuthority } from "@mark1russell7/service/authority";
-import { fakeClock } from "@mark1russell7/algebra/clock";
+import { fakeClock } from "@mark1russell7/automata/clock";
 import { NO_FAULTS, messageChannel } from "@mark1russell7/harness/shares";
 import type { Direction, FaultPlan } from "@mark1russell7/rigor-chaos";
 import { faultPlan } from "@mark1russell7/rigor-chaos";

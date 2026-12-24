@@ -2,7 +2,7 @@
  * These readers make the records of a host from the output of its commands. Each reader is a pure function of a text, with
  * no process. They read only the names, the counts and the states that the atlas draws, thus a MAC address does not stay.
  */
-import { chooseRoute, type Route } from "@mark1russell7/algebra";
+import { chooseRoute, type Route } from "@mark1russell7/automata";
 import { booleanOf, fieldOf, numberOf, recordOf, textOf } from "@mark1russell7/optional/read";
 import type { NicFeatures, Support } from "../records/nics.ts";
 import { jsonItems } from "./json.ts";

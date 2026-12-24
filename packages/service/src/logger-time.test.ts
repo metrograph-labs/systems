@@ -1,4 +1,4 @@
-import { fakeWallClock } from "@mark1russell7/algebra/clock";
+import { fakeWallClock } from "@mark1russell7/automata/clock";
 import { describe, expect, it } from "vitest";
 import type { ConsoleTarget, LogLevel } from "./index.ts";
 import { consoleLogger } from "./index.ts";

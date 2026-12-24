@@ -1,7 +1,7 @@
 // The voters of a group. The laws of the vote and of the log are on random cuts, losses, restarts and proposals: one leader in
 // each term, and an event that counts stays at its place in the log of each voter.
 
-import { replay } from "@mark1russell7/algebra/replay";
+import { replay } from "@mark1russell7/automata/replay";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { AUTHORITY_VOTER_MACHINE } from "./authority.ts";

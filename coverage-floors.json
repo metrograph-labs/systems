@@ -23,7 +23,7 @@
     }
   ],
   "floors": {
-    "algebra": {
+    "automata": {
       "lines": 96.1,
       "functions": 94.7,
       "branches": 90.2
@@ -75,7 +75,7 @@
     }
   },
   "worst": {
-    "algebra": {
+    "automata": {
       "lines": 96.19,
       "functions": 94.77,
       "branches": 90.27
@@ -127,7 +127,7 @@
     }
   },
   "spread": {
-    "algebra": {
+    "automata": {
       "lines": 0,
       "functions": 0,
       "branches": 0

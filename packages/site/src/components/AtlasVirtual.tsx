@@ -1,6 +1,6 @@
 /** The stages of the virtual and offloaded paths. Each stage has its own model in `../atlas/`. */
 import { useMemo, useState, type ReactElement } from "react";
-import type { FlowTableSchedule, PathSpan } from "@mark1russell7/algebra";
+import type { FlowTableSchedule, PathSpan } from "@mark1russell7/automata";
 import { quantity } from "@mark1russell7/quantity";
 import { DATAPLANES, DATAPLANE_DEFAULTS, dataplaneOf, type DataplaneSettings } from "../atlas/dataplane.ts";
 import { AWAY_AT, FAILOVER_DEFAULTS, FAILOVER_PRESETS, failoverOf, type FailoverSettings, type FailoverTimes } from "../atlas/failover.ts";

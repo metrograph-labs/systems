@@ -6,7 +6,7 @@
 // clocks have the same speed. A step of the wall clock changes nothing. A pause of a VM can stop the monotonic clock of
 // the owner. Thus each write of a job sends the position of its claim, and the target refuses an older one.
 
-import { type Clock, realClock } from "@mark1russell7/algebra/clock";
+import { type Clock, realClock } from "@mark1russell7/automata/clock";
 import type { Logger } from "./logger.ts";
 
 /** The reason to stop a job: no renewal in the life of its claim (`silence`), or the arbiter gave the job away (`lost`). */

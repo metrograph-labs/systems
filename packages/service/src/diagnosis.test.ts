@@ -2,7 +2,7 @@
 // degrade and the floor. Each case operates a loop on the fake clock, with scripted rounds.
 
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
-import { replay } from "@mark1russell7/algebra/replay";
+import { replay } from "@mark1russell7/automata/replay";
 import { ROOT_CONTEXT, trace } from "@opentelemetry/api";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";

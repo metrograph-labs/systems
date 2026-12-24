@@ -58,7 +58,7 @@ Compare the two presets of a NIC. With the limits, the frames wait in the pfifo.
 
 ## Where the numbers come from
 
-The times are the law of `netemSchedule`, `tbfSchedule` and `ringSchedule` of `@mark1russell7/algebra`. Each one follows the kernel: `packet_time_ns` of netem, and `psched_l2t_ns` of tbf. The kernel multiplies by a factor and does not divide, thus a time of tbf can be 1 ns short. The ring follows the driver `igb` and `lib/dynamic_queue_limits.c` of Linux 7.0. The length of a frame is `udpFrameLength`: the payload, 8 B of UDP, 20 B of IPv4 and 14 B of Ethernet.
+The times are the law of `netemSchedule`, `tbfSchedule` and `ringSchedule` of `@mark1russell7/automata`. Each one follows the kernel: `packet_time_ns` of netem, and `psched_l2t_ns` of tbf. The kernel multiplies by a factor and does not divide, thus a time of tbf can be 1 ns short. The ring follows the driver `igb` and `lib/dynamic_queue_limits.c` of Linux 7.0. The length of a frame is `udpFrameLength`: the payload, 8 B of UDP, 20 B of IPv4 and 14 B of Ethernet.
 
 Each amount prints through `format` of `@mark1russell7/quantity`. The page does no queue arithmetic of its own.
 

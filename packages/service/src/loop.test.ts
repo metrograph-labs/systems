@@ -2,10 +2,10 @@
 // each way of a lane from start and from end, the budget, the stop, the hold and the proof of a stream. Each case also
 // replays its transitions on LOOP_MACHINE (law 7). The laws on random schedules are in `loop-laws.test.ts`.
 
-import { algebraProblems, machineProblems } from "@mark1russell7/algebra";
-import type { Transition } from "@mark1russell7/algebra/replay";
-import { replay } from "@mark1russell7/algebra/replay";
-import { machineSchema } from "@mark1russell7/algebra/schema";
+import { algebraProblems, machineProblems } from "@mark1russell7/automata";
+import type { Transition } from "@mark1russell7/automata/replay";
+import { replay } from "@mark1russell7/automata/replay";
+import { machineSchema } from "@mark1russell7/automata/schema";
 import type { Quantity } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import { backoffBand, doublingBackoff } from "./backoff.ts";

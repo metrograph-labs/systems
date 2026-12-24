@@ -1,5 +1,5 @@
 /**
- * This entry reads the `opening_hours` text of OpenStreetMap into a schedule of `@mark1russell7/algebra/clock`.
+ * This entry reads the `opening_hours` text of OpenStreetMap into a schedule of `@mark1russell7/automata/clock`.
  * The parser is a pure function, and it does not throw. It skips each rule that it cannot read, with a problem.
  *
  * The parser reads these parts of the syntax (https://wiki.openstreetmap.org/wiki/Key:opening_hours/specification):

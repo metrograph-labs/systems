@@ -9,7 +9,7 @@
  * link gives the rate. The byte queue limits (BQL) of the kernel keep the ring short, thus the frames
  * wait in the qdisc. With no limits the frames wait in the ring, where the qdisc does not count them.
  *
- * The model is the egress law of `@mark1russell7/algebra`: `netemSchedule`, `tbfSchedule` and
+ * The model is the egress law of `@mark1russell7/automata`: `netemSchedule`, `tbfSchedule` and
  * `ringSchedule`. The page does no queue arithmetic of its own. Each time counts from the start of the
  * first burst.
  *
@@ -38,7 +38,7 @@ import {
   type RingCompletion,
   type RingOutcome,
   type TbfQueue,
-} from "@mark1russell7/algebra";
+} from "@mark1russell7/automata";
 import { convert, format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from "../lens.ts";
 

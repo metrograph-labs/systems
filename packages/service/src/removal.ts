@@ -3,8 +3,8 @@
 // observer, or a check that reads a shared dependency, fails while the service works. Thus the guard removes a service
 // only when the two views agree. The entry imports no `node:` module and no zod. A client in a browser can use it.
 
-import type { Machine } from "@mark1russell7/algebra";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Machine } from "@mark1russell7/automata";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Cancel, Clock } from "./clock.ts";
@@ -68,7 +68,7 @@ export interface RemovalOptions {
   readonly clock?: Clock | undefined;
   /** This function gets the first decision, and each decision with another action or another reason. */
   readonly onDecision?: ((decision: RemovalDecision) => void) | undefined;
-  /** This function gets each transition, for `replay` of `@mark1russell7/algebra/replay`. */
+  /** This function gets each transition, for `replay` of `@mark1russell7/automata/replay`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 

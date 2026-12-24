@@ -1,9 +1,9 @@
 /**
  * One frame on a wire between two hosts. The settings give the medium, the two ends, the length of the cable and the
  * fault. This module gives the scene, and the story of the frame with the times of the laws of
- * `@mark1russell7/algebra`. The time in a PHY is not in the story, because each chip has its own value.
+ * `@mark1russell7/automata`. The time in a PHY is not in the story, because each chip has its own value.
  */
-import { LINE_CODES, ethernetWireTime, frameErrorChance, frameSymbols, negotiateLink, propagationTime, type LineCodeName, type LinkEnd, type LinkMode } from "@mark1russell7/algebra";
+import { LINE_CODES, ethernetWireTime, frameErrorChance, frameSymbols, negotiateLink, propagationTime, type LineCodeName, type LinkEnd, type LinkMode } from "@mark1russell7/automata";
 import { quantity } from "@mark1russell7/quantity";
 import type { PartFact } from "./part.ts";
 import { withFault, type Scene, type SceneLink, type SceneNode } from "./scene.ts";
@@ -102,7 +102,7 @@ const sceneOf = (medium: Medium): Scene => {
 /** The scene of each medium, for the gauge. */
 export const WIRE_SCENES: readonly Scene[] = (["copper", "fiber", "dac", "radio"] as const).map(sceneOf);
 
-const LAW = { text: "The laws of this site, `@mark1russell7/algebra`" };
+const LAW = { text: "The laws of this site, `@mark1russell7/automata`" };
 const fact = (label: string, value: string): PartFact => ({ label, value, source: LAW });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 5 });
 

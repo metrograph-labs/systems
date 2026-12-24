@@ -1,8 +1,8 @@
 import type { AuthorityEvent, Lease } from "@mark1russell7/service/authority";
 import type { ClaimHolder, Elected, VoterFrame } from "@mark1russell7/service/elected";
 import { claimHolder, memoryDisk, openElected } from "@mark1russell7/service/elected";
-import type { Clock } from "@mark1russell7/algebra/clock";
-import { fakeClock, fakeWallClock } from "@mark1russell7/algebra/clock";
+import type { Clock } from "@mark1russell7/automata/clock";
+import { fakeClock, fakeWallClock } from "@mark1russell7/automata/clock";
 import { NO_FAULTS, messageChannel } from "@mark1russell7/harness/shares";
 import type { FaultPlan } from "@mark1russell7/rigor-chaos";
 import { faultPlan } from "@mark1russell7/rigor-chaos";

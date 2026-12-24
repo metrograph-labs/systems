@@ -1,9 +1,9 @@
 /**
  * One frame between a program and a card. The settings give the direction, the size, the place of each part on the two
- * NUMA nodes, the PCIe link and the coalescing. The times come from the laws of `@mark1russell7/algebra`, over the costs
+ * NUMA nodes, the PCIe link and the coalescing. The times come from the laws of `@mark1russell7/automata`, over the costs
  * of `HOST_COSTS`. Those costs are assumptions of this page, and no run of this repository measured them.
  */
-import { ethernetWireTime, hostReceive, hostSend, pcieRate, receiveSchedule, type HostCosts, type HostPath, type PcieLink, type ReceiveSchedule, type ReceiveStepId, type SendStepId } from "@mark1russell7/algebra";
+import { ethernetWireTime, hostReceive, hostSend, pcieRate, receiveSchedule, type HostCosts, type HostPath, type PcieLink, type ReceiveSchedule, type ReceiveStepId, type SendStepId } from "@mark1russell7/automata";
 import type { PartFact } from "./part.ts";
 import type { Scene, SceneLink, SceneNode } from "./scene.ts";
 import { inSequence, type Step, type Story } from "./story.ts";
@@ -69,7 +69,7 @@ export const trainText = (schedule: ReceiveSchedule): string => {
 
 const side = (node: NumaNode): "a" | "b" => (node === 0 ? "a" : "b");
 const ASSUMED = { text: "An assumption of this page, not a measurement" };
-const LAW = { text: "The laws of this site, `@mark1russell7/algebra`" };
+const LAW = { text: "The laws of this site, `@mark1russell7/automata`" };
 
 /** The scene of the settings: the left half is node 0, and the right half is node 1. */
 export const hostScene = (settings: HostSettings): Scene => {

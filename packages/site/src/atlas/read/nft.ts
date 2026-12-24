@@ -2,7 +2,7 @@
  * This reader makes chain records from the output of `nft -j list ruleset`. The format is in `libnftables-json(5)`. An
  * expression that the reader does not know stays in the record as text, and a walk that needs it stops there.
  */
-import type { NetfilterChain, NetfilterField, NetfilterPattern, NetfilterRule, NetfilterStatement, NetfilterVerdict } from "@mark1russell7/algebra";
+import type { NetfilterChain, NetfilterField, NetfilterPattern, NetfilterRule, NetfilterStatement, NetfilterVerdict } from "@mark1russell7/automata";
 import { fieldOf, isRecord, numberOf, recordOf, textOf } from "@mark1russell7/optional/read";
 
 /** The records of a ruleset, and what the reader does not know. */

@@ -1,4 +1,4 @@
-import { fakeWallClock } from "@mark1russell7/algebra/clock";
+import { fakeWallClock } from "@mark1russell7/automata/clock";
 import type { OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import { context } from "@opentelemetry/api";

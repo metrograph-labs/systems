@@ -1,4 +1,4 @@
-// @mark1russell7/algebra/clock: the clock of a runtime, a fake clock for tests, and civil time. It imports
+// @mark1russell7/automata/clock: the clock of a runtime, a fake clock for tests, and civil time. It imports
 // nothing: no `node:` module, no zod and no other package. Thus a client in a browser can use it.
 // The service gives this clock again as @mark1russell7/service/clock.
 
@@ -1152,7 +1152,7 @@ export function occurrencesBetween(rule: Recurrence, from: CivilDate, to: CivilD
 // Schedules: the opening hours of a shop, as data. A schedule is a list of rules in a time zone. Each
 // rule selects days by a date range, a day of the week and a named calendar of dates (for example the
 // public holidays), and gives the open spans of local time on each day that it selects. The entry
-// `@mark1russell7/algebra/opening-hours` reads the `opening_hours` text of OpenStreetMap into a schedule.
+// `@mark1russell7/automata/opening-hours` reads the `opening_hours` text of OpenStreetMap into a schedule.
 
 /** A range of dates, with its two ends. The two ends are `MM-DD` for each year, or the two are `YYYY-MM-DD`. */
 export interface DateRange {

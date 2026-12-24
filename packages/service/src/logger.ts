@@ -1,4 +1,4 @@
-import type { WallClock } from "@mark1russell7/algebra/clock";
+import type { WallClock } from "@mark1russell7/automata/clock";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { ServiceDescription } from "./description.ts";

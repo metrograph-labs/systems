@@ -3,8 +3,8 @@
 // trials did not decide: too few trials, an interval that holds the limit, or a baseline that fails too. The interval is
 // the Wilson interval of rigor-statistics. The entry imports no `node:` module and no zod.
 
-import type { Machine } from "@mark1russell7/algebra";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Machine } from "@mark1russell7/automata";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import { wilson, Z95 } from "@mark1russell7/rigor-statistics";
@@ -72,7 +72,7 @@ export interface CanaryOptions {
   readonly clock?: Clock | undefined;
   /** This function gets the answer one time. */
   readonly onVerdict?: ((verdict: CanaryVerdict) => void) | undefined;
-  /** This function gets each transition, for `replay` of `@mark1russell7/algebra/replay`. */
+  /** This function gets each transition, for `replay` of `@mark1russell7/automata/replay`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 

@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { CONNECT_DEFAULTS, CONNECT_PRESETS, connectOf, type ConnectSettings } from "../atlas/connect.ts";
 import { HOSTS, KERNEL_DEFAULTS, KERNEL_PRESETS, hostById, kernelOf, ruleRows, type KernelHost, type KernelSettings } from "../atlas/kernel.ts";
-import type { NetfilterPath } from "@mark1russell7/algebra";
+import type { NetfilterPath } from "@mark1russell7/automata";
 import AtlasTable from "./AtlasTable.tsx";
 import AtlasStage from "./AtlasStage.tsx";
 import { Choice, CountKnob, SelectKnob } from "./Knobs.tsx";

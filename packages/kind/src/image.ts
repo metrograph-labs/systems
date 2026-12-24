@@ -11,7 +11,7 @@ const PACKAGE = fileURLToPath(new URL("../", import.meta.url));
 /** This folder is the root of the repository, when the package is in the workspace of the repository. */
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 /** These are the packages of this repository that the image holds, in the sequence of their dependencies. */
-export const WORKSPACE_PACKAGES: readonly ["quantity", "algebra", "service"] = ["quantity", "algebra", "service"];
+export const WORKSPACE_PACKAGES: readonly ["quantity", "automata", "service"] = ["quantity", "automata", "service"];
 /** This folder of a staged context holds the tarball of each package of the workspace. */
 const PACKED = "workspace";
 /** These are the files of the image, by their name in the context and their source in the package. */

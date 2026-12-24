@@ -2,7 +2,7 @@
 // the specification, and `openAuthority` and `grantInbox` implement them. A test records the transitions of the runtime and
 // replays them against each document, thus the code and the documents cannot disagree.
 
-import type { Machine, TransitionDef } from "@mark1russell7/algebra";
+import type { Machine, TransitionDef } from "@mark1russell7/automata";
 
 const SOURCE = [{ ref: "packages/service/src/authority.ts (the runtime implements this document)", rung: "implemented" as const }];
 const t = (id: string, from: string | readonly string[], on: string, to: string, extra: Partial<TransitionDef> = {}): TransitionDef => ({

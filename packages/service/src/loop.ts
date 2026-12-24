@@ -2,7 +2,7 @@
 // stream are three settings of it. Each lane of a loop is an instance of `LOOP_MACHINE`, and each round has a scope of
 // the kind `round`. The entry imports no node: module and no zod. Thus a client in a browser can use it.
 
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import { convertible, valueIn } from "@mark1russell7/quantity";
 import type { Backoff } from "./backoff.ts";
@@ -263,7 +263,7 @@ export interface LoopOptions {
    * round. The entry `/diagnosis` gives a function for this option too.
    */
   readonly onRecovery?: ((recovery: RoundRecovery) => void) | undefined;
-  /** This function gets each transition of each lane, for `replay` of `@mark1russell7/algebra/replay`. */
+  /** This function gets each transition of each lane, for `replay` of `@mark1russell7/automata/replay`. */
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 

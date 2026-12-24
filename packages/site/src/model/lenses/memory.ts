@@ -3,7 +3,7 @@
  * one after the other. The cgroup also holds the page cache and a few other pages. Its two limits act in a
  * different way: `memory.high` makes a program slow, and `memory.max` calls the OOM killer.
  *
- * The model is the memory law of `@mark1russell7/algebra`: `memcgThrottle` gives the sleep of each charge.
+ * The model is the memory law of `@mark1russell7/automata`: `memcgThrottle` gives the sleep of each charge.
  * The functions `oomBadness` and `oomVictim` give the task that the OOM killer takes. The page computes no sleep and
  * no points of its own. It adds the order of the kernel around the law: a charge, the reclaim of the page
  * cache, then the sleep or the kill. Each time counts from the start of the first program.
@@ -16,7 +16,7 @@
  * - The pressure stall information counts each sleep, thus a monitor can read it.
  * - The OOM killer of `memory.max` takes one task.
  */
-import { memcgSleepBounds, memcgThrottle, oomBadness, oomVictim, type OomTask } from "@mark1russell7/algebra";
+import { memcgSleepBounds, memcgThrottle, oomBadness, oomVictim, type OomTask } from "@mark1russell7/automata";
 import { BYTES_1024, format, formatOnScale, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from "../lens.ts";
 

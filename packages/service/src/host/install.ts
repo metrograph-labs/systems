@@ -1,6 +1,6 @@
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
-import { delay } from "@mark1russell7/algebra/clock";
+import { delay } from "@mark1russell7/automata/clock";
 import type { Discovery, DiscoveryRead } from "./discovery.ts";
 import { readDiscovery } from "./discovery.ts";
 import type { HostPorts } from "./ports.ts";

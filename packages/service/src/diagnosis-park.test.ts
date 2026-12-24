@@ -1,7 +1,7 @@
 // The parks of the diagnosis port (SYS-139 part 3): the wait on the network, the stop, the bound of each park, the state of
 // each source, the causes in the health report and the telemetry. Each loop operates on the fake clock.
 
-import { replay } from "@mark1russell7/algebra/replay";
+import { replay } from "@mark1russell7/automata/replay";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
 import { context } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";

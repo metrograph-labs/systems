@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { hostReceive } from "@mark1russell7/algebra";
+import { hostReceive } from "@mark1russell7/automata";
 import { valueIn } from "@mark1russell7/quantity";
 import { CATALOG } from "./catalog.ts";
 import { HOST_COSTS, HOST_DEFAULTS, HOST_PRESETS, MEMORY_SCENE, MEMORY_STORY, hostOf, trainOf, trainText, type HostSettings } from "./host.ts";

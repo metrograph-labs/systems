@@ -1,8 +1,8 @@
 // The node type of a schedule (SYS-177): one source for a loop, a fixed rate and a cron job, on the loop core of the entry
 // `/loop`. The type of a lease is here too. A schedule with a lease operates its rounds only in the process that holds it.
 
-import type { WallClock } from "@mark1russell7/algebra/clock";
-import { wallClock } from "@mark1russell7/algebra/clock";
+import type { WallClock } from "@mark1russell7/automata/clock";
+import { wallClock } from "@mark1russell7/automata/clock";
 import type { JsonSchema } from "@mark1russell7/optional/schema";
 import type { Extent, Quantity } from "@mark1russell7/quantity";
 import type { Authority } from "../authority.ts";

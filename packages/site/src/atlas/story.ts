@@ -1,7 +1,7 @@
 /**
  * A story of the atlas is the motion of tokens on the links of a scene. A token is a packet, a descriptor, an interrupt
  * or a run of symbols. A hop is one move of a token from one node to the next one, with its times. The times come from
- * the laws of `@mark1russell7/algebra`, and they are quantities, as on each lens (`../model/lens.ts`). The player of the
+ * the laws of `@mark1russell7/automata`, and they are quantities, as on each lens (`../model/lens.ts`). The player of the
  * lenses moves the stories too, thus the site has one timeline.
  */
 import { quantity, valueIn, type Quantity } from "@mark1russell7/quantity";

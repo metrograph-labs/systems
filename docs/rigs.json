@@ -120,7 +120,7 @@
       ]
     },
     {
-      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/algebra", "runs": ["local", "ci:ci.yml"], "state": "built", "gated": true,
+      "id": "systems.clock", "title": "The test clock of algebra", "path": "packages/automata", "runs": ["local", "ci:ci.yml"], "state": "built", "gated": true,
       "cells": [
         { "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }
       ]

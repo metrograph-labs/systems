@@ -1,8 +1,8 @@
 // The arbiter of a lease: the record, its checks at each depth, the default rule, and the one writer of each epoch.
 
-import { machineProblems } from "@mark1russell7/algebra";
-import { fakeClock } from "@mark1russell7/algebra/clock";
-import { replay, type Transition } from "@mark1russell7/algebra/replay";
+import { machineProblems } from "@mark1russell7/automata";
+import { fakeClock } from "@mark1russell7/automata/clock";
+import { replay, type Transition } from "@mark1russell7/automata/replay";
 import { describe, expect, it, vi } from "vitest";
 import type { Arbiter, AuthorityLog, AuthorityOptions, AuthorityRecord, GrantFrame, Lease } from "./authority.ts";
 import {

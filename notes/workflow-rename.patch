@@ -1,0 +1,61 @@
+diff --git a/.github/workflows/flip.yml b/.github/workflows/flip.yml
+index 273757b..86b4814 100644
+--- a/.github/workflows/flip.yml
++++ b/.github/workflows/flip.yml
+@@ -55,9 +55,9 @@ jobs:
+             packages/service/src/conformance.ts
+             packages/service/src/host/node.ts
+             packages/service/src/host-it.test.ts
+-            packages/algebra/src/clock.ts
+-            packages/algebra/src/clock-process.test.ts
+-            packages/algebra/test/clock/wait.ts
++            packages/automata/src/clock.ts
++            packages/automata/src/clock-process.test.ts
++            packages/automata/test/clock/wait.ts
+             packages/service/src/process-it.test.ts
+             packages/service/test/ipc/wait.ts
+             pnpm-lock.yaml
+@@ -126,7 +126,7 @@ jobs:
+           file: packages/service/src/redis/client.ts
+           from: "withinBound(clock, ms(knobs.close_bound), c.quit())"
+           to: "withinBound(clock, 3 * ms(knobs.close_bound), c.quit())"
+-          # the probe image installs the tarballs of quantity, algebra and service, which pack build/
++          # the probe image installs the tarballs of quantity, automata and service, which pack build/
+           prepare: pnpm build
+           test: pnpm --filter @mark1russell7/service exec vitest run src/redis/f6-redis.test.ts -t "a shutdown in the middle of a black hole"
+           fails: expected [0-9.]+ to be less than or equal to 350
+@@ -409,10 +409,10 @@ jobs:
+         uses: ./.github/actions/flip
+         with:
+           what: Process OK, a delay on realClock, the timers of realClock in unref
+-          file: packages/algebra/src/clock.ts
++          file: packages/automata/src/clock.ts
+           from: "export const realClock: Clock = /* @__PURE__ */ platformClock();"
+           to: "export const realClock: Clock = /* @__PURE__ */ platformClock({ unref: true });"
+-          test: pnpm --filter @mark1russell7/algebra exec vitest run src/clock-process.test.ts -t "ends the delay of a child"
++          test: pnpm --filter @mark1russell7/automata exec vitest run src/clock-process.test.ts -t "ends the delay of a child"
+           fails: |
+             expected \{ code: 13, out: '' \} to deeply equal
+       - name: Process OK, retry, a retrier and within on realClock (the timers of realClock in unref)
+@@ -421,7 +421,7 @@ jobs:
+           PROCESS_IT: "1"
+         with:
+           what: Process OK, retry, a retrier and within on realClock, the timers of realClock in unref
+-          file: packages/algebra/src/clock.ts
++          file: packages/automata/src/clock.ts
+           from: "export const realClock: Clock = /* @__PURE__ */ platformClock();"
+           to: "export const realClock: Clock = /* @__PURE__ */ platformClock({ unref: true });"
+           test: pnpm --filter @mark1russell7/service exec vitest run src/process-it.test.ts -t "ends retry, a retrier and within"
+diff --git a/.github/workflows/redis.yml b/.github/workflows/redis.yml
+index aa2b4bf..0b41bce 100644
+--- a/.github/workflows/redis.yml
++++ b/.github/workflows/redis.yml
+@@ -83,7 +83,7 @@ jobs:
+           node-version: 26
+           cache: pnpm
+       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+-      # the probe image installs the tarballs of quantity, algebra and service, which pack build/
++      # the probe image installs the tarballs of quantity, automata and service, which pack build/
+       - run: pnpm build
+       - name: The F6 matrix against Redis 7.4
+         env:

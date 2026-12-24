@@ -1,5 +1,5 @@
 import type { Cell, Fabric, Prediction } from "@mark1russell7/harness";
-import { bfdDetector, bgpHold, routeConvergence } from "@mark1russell7/algebra";
+import { bfdDetector, bgpHold, routeConvergence } from "@mark1russell7/automata";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Spec } from "./catalog.ts";
 import { CELLS, REDIS, ms, predict, q, s } from "./catalog.ts";

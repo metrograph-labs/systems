@@ -1,9 +1,9 @@
 /**
  * Many flows through a card with a flow table. The first packet of a flow goes to the slow path: a virtual switch on the
  * host, or on the cores of the card. The switch installs an entry, and the card then does the work of the flow. The law is
- * `flowTableSchedule` of `@mark1russell7/algebra`.
+ * `flowTableSchedule` of `@mark1russell7/automata`.
  */
-import { flowTableSchedule, type FlowOutcome, type FlowReason, type FlowTableSchedule } from "@mark1russell7/algebra";
+import { flowTableSchedule, type FlowOutcome, type FlowReason, type FlowTableSchedule } from "@mark1russell7/automata";
 import type { PartFact } from "./part.ts";
 import type { Scene, SceneLink } from "./scene.ts";
 import { inSequence, type Step, type Story } from "./story.ts";
@@ -58,7 +58,7 @@ export const REASONS: Readonly<Record<FlowReason, string>> = {
 };
 
 const PAGE = { text: "The settings of this page" };
-const LAW = { text: "The laws of this site, `@mark1russell7/algebra`" };
+const LAW = { text: "The laws of this site, `@mark1russell7/automata`" };
 
 /** This function gives the scene and the story of one packet, with the paths of all the packets. */
 export const flowOf = (settings: FlowSettings): { readonly scene: Scene; readonly story: Story; readonly schedule: FlowTableSchedule; readonly packet: FlowOutcome } => {

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { LINE_CODES, ethernetWireTime, propagationTime } from "@mark1russell7/algebra";
+import { LINE_CODES, ethernetWireTime, propagationTime } from "@mark1russell7/automata";
 import { valueIn } from "@mark1russell7/quantity";
 import { CATALOG } from "./catalog.ts";
 import { KINDS_SCENE, KINDS_STORY } from "./kinds.ts";

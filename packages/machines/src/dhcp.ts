@@ -1,5 +1,5 @@
-import type { Machine } from "@mark1russell7/algebra";
-import { machineSchema } from "@mark1russell7/algebra/schema";
+import type { Machine } from "@mark1russell7/automata";
+import { machineSchema } from "@mark1russell7/automata/schema";
 
 /**
  * This document is one DHCPv4 client and its lease, from RFC 2131. It is the machine of the

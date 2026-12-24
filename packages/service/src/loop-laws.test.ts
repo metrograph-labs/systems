@@ -2,7 +2,7 @@
 // 1 the spacing, 2 one round for each lane, 3 the bound, 4 the reset and its proof, 5 the stop, 6 the budget,
 // 7 the replay on LOOP_MACHINE and 10 the hold. Laws 8 and 9 come with the five loops on the core (part 2).
 
-import { replay } from "@mark1russell7/algebra/replay";
+import { replay } from "@mark1russell7/automata/replay";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { backoffBand } from "./backoff.ts";

@@ -1,4 +1,4 @@
-// @mark1russell7/algebra/cron: a cron expression as data, and the fire times of its schedule. Each
+// @mark1russell7/automata/cron: a cron expression as data, and the fire times of its schedule. Each
 // function is pure, and it does not throw. The entry imports only the clock entry, thus a client in
 // a browser can use it.
 //

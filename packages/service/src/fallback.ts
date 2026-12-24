@@ -2,8 +2,8 @@
 // The runner knows no path and no order. The caller gives the next path at each step, for example from `deliveryOrder` of
 // `@mark1russell7/stack-risk` with the parts that are down at that time. The entry imports no node: module and no zod.
 
-import type { Machine, TransitionDef } from "@mark1russell7/algebra";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { Machine, TransitionDef } from "@mark1russell7/automata";
+import type { Transition } from "@mark1russell7/automata/replay";
 import type { Quantity } from "@mark1russell7/quantity";
 import { convertible, valueIn } from "@mark1russell7/quantity";
 import type { Cancel, Clock } from "./clock.ts";

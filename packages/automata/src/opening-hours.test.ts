@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { inSchedule, nextScheduleBoundary } from "./clock.ts";
 import { parseOpeningHours } from "./opening-hours.ts";
 
-describe("the entry @mark1russell7/algebra/opening-hours", () => {
+describe("the entry @mark1russell7/automata/opening-hours", () => {
   it("imports only the clock entry: a client in a browser can import it", () => {
     const source = readFileSync(new URL("./opening-hours.ts", import.meta.url), "utf8");
     expect([...source.matchAll(/^import\b[^;]*?from\s+"([^"]+)"/gm)].map((match) => match[1])).toEqual(["./clock.ts"]);

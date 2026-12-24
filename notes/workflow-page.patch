@@ -39,7 +39,7 @@ index 0000000..81214c6
 +        with:
 +          paths: |
 +            packages/service/**
-+            packages/algebra/**
++            packages/automata/**
 +            packages/quantity/**
 +            .github/workflows/page.yml
 +

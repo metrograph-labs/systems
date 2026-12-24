@@ -1,9 +1,9 @@
 /**
  * A guest with a virtual function and a virtio-net device in one failover device. The function goes away and comes back.
- * The law `failoverSpans` of `@mark1russell7/algebra` gives the path of each direction. The delays are settings of the
+ * The law `failoverSpans` of `@mark1russell7/automata` gives the path of each direction. The delays are settings of the
  * page, because each driver and each network has its own values.
  */
-import { failoverSpans, type PathSpan } from "@mark1russell7/algebra";
+import { failoverSpans, type PathSpan } from "@mark1russell7/automata";
 import { quantity } from "@mark1russell7/quantity";
 import { say } from "../model/lens.ts";
 import type { Scene, SceneLink } from "./scene.ts";

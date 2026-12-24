@@ -1,7 +1,7 @@
 // Law 7 of the scope (SYS-134): inside `runScope`, `currentScope()` gives the scope, and the active context of
 // OpenTelemetry has the span and the baggage of the trace of the scope.
 
-import { fakeClock } from "@mark1russell7/algebra/clock";
+import { fakeClock } from "@mark1russell7/automata/clock";
 import { type Context, context, propagation, ROOT_CONTEXT, type SpanContext, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } from "@opentelemetry/core";

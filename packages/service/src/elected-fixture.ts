@@ -1,9 +1,9 @@
 // A group of voters on one fake clock, for the tests of the entry `/elected`. Each message goes over a link that a test can
 // cut, and a restart of a voter keeps only its disk.
 
-import type { SyncFakeClock } from "@mark1russell7/algebra/clock";
-import { fakeClock } from "@mark1russell7/algebra/clock";
-import type { Transition } from "@mark1russell7/algebra/replay";
+import type { SyncFakeClock } from "@mark1russell7/automata/clock";
+import { fakeClock } from "@mark1russell7/automata/clock";
+import type { Transition } from "@mark1russell7/automata/replay";
 import { seedOf } from "@mark1russell7/rigor-generators";
 import { seeded } from "./fakes.ts";
 import type { Voter, VoterDisk, VoterFrame, VoterOptions, VoterRecord } from "./voter.ts";
