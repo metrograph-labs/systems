@@ -1,5 +1,18 @@
 # @mark1russell7/kind
 
+## 0.15.7
+
+### Patch Changes
+
+- df15836: The new drain rule `O31` is for a pod behind a VIP that BGP announces, with the traffic policy `Local`. The hold of `fail readiness` must cover the readiness probe and the endpoint propagation, because the route goes only after the pod does not serve. The rule is not in `DRAIN_RULES`: give it to `lint()` for such a service. The BGP lab of kind has a new optional `hold` in `DrainPlan` and `holdMs` in `BgpRecord`. A failed request of `BgpRecord` has the time of its connect and of its answer, thus a lost packet and a dead path are apart.
+- Updated dependencies [df15836]
+- Updated dependencies [df15836]
+- Updated dependencies [df15836]
+- Updated dependencies [df15836]
+- Updated dependencies [df15836]
+  - @mark1russell7/service@0.15.3
+  - @mark1russell7/harness@0.16.43
+
 ## 0.15.6
 
 ### Patch Changes

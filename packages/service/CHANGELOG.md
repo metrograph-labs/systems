@@ -1,5 +1,14 @@
 # @mark1russell7/service
 
+## 0.15.3
+
+### Patch Changes
+
+- df15836: The new entry `/authority-sqlite` keeps the log of an arbiter in a file of `@mark1russell7/sqlite`, which is an optional peer. `sqliteAuthorityLog(db)` gives the log that `openAuthority` takes. The check of the epoch is in the write transaction, thus two processes on one file keep one writer in each epoch. A log with a prune or a redaction gives an `AuthorityLogError`.
+- df15836: The new drain rule `O31` is for a pod behind a VIP that BGP announces, with the traffic policy `Local`. The hold of `fail readiness` must cover the readiness probe and the endpoint propagation, because the route goes only after the pod does not serve. The rule is not in `DRAIN_RULES`: give it to `lint()` for such a service. The BGP lab of kind has a new optional `hold` in `DrainPlan` and `holdMs` in `BgpRecord`. A failed request of `BgpRecord` has the time of its connect and of its answer, thus a lost packet and a dead path are apart.
+- df15836: The new entry `/elected-sqlite` keeps the disk of a voter in a file of `@mark1russell7/sqlite`, which is an optional peer. `createVoterDisk` makes the first disk of a host, and `openVoterDisk` opens it at each later start. A lost file, a file of another process and a second program with the same voter give a `VoterDiskError`. A voter now changes its term and its vote only after its disk has them, thus a failed write sends no answer.
+- df15836: A graph that runs can change. `GraphRun.change(graph)` stops the nodes that left, starts the nodes that came, and restarts each changed node with the nodes that need it. Each other node keeps its work. A graph with a problem gives a `GraphError` before a node stops. `GraphRun.graph` is the graph of today, and `graphDifference` gives the effect of a change as data. The telemetry has the span `service.graph.change` and the counter `service.graph.changes`.
+
 ## 0.15.2
 
 ### Patch Changes
