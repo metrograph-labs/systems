@@ -89,11 +89,11 @@ const number = (value: number, digits: number, fixed: boolean): string => {
   return format.format(value);
 };
 
-/** This function prints an amount: "$1,234.56", "$500/mo", "7,875 s", "34.5%", "72°F", "12 reps", "∞ s". */
+/** This function prints an amount: "$1,234.56", "$500/mo", "7,875 s", "34.5%", "72°F", "12 reps", "∞ s", and a ratio as "1.32". */
 export const format = (amount: Extent | Unknown, options: FormatOptions = {}): string => {
   if ("unknown" in amount) return `unknown: ${amount.unknown}`;
-  if (amount.value === "infinite") return `∞ ${formatUnit(amount.unit)}`;
   const parsed = parseUnit(amount.unit);
+  if (amount.value === "infinite") return parsed.symbol === "ratio" ? "∞" : `∞ ${formatUnit(amount.unit)}`;
   // A shown number of 0 has no sign, as in formatOnScale: -0.001 USD is "$0.00", not "-$0.00".
   const signOf = (shown: string): string =>
     !/[1-9]/.test(shown) ? "" : amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
@@ -119,8 +119,9 @@ export const format = (amount: Extent | Unknown, options: FormatOptions = {}): s
   }
   const shown = number(magnitude, options.digits ?? 2, false);
   const sign = signOf(shown);
-  // a bare count is just its number: 15 retries is "15", what it counts is the field's to say
-  if (parsed.symbol === "count") return `${sign}${shown}`;
+  // a bare count is just its number: 15 retries is "15", what it counts is the field's to say. A plain ratio has no
+  // unit to show: a detour of 1.32 is "1.32"
+  if (parsed.symbol === "count" || parsed.symbol === "ratio") return `${sign}${shown}`;
   const spoken =
     parsed.components.length === 1 && Object.hasOwn(SPOKEN, parsed.symbol)
       ? SPOKEN[parsed.symbol]

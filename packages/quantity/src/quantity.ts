@@ -197,6 +197,27 @@ export const divide = (a: Quantity, b: Quantity): Quantity => {
 };
 
 /**
+ * This function gives the ratio of two amounts as an amount in `ratio`, a plain number with no unit: 2 h to 30 min is
+ * 4. It converts the amounts to one unit first, exactly, thus the result does not depend on their units. `divide` does
+ * not convert: it gives 0.0667 `h/min`.
+ *
+ * - Two amounts that do not convert to each other give a `UnitError`: a ratio of `EUR` to `USD` has no meaning.
+ * - A level and an absolute temperature give a `UnitError`, because their zero is not a zero of the amount.
+ * - A divisor of 0 gives a `RangeError`.
+ */
+export const ratio = (a: Quantity, b: Quantity, on?: MeasuredOn): Quantity => {
+  for (const { unit } of [a, b]) {
+    refuseLevel(unit, "a ratio");
+    if (parseUnit(unit).offset !== undefined) {
+      throw new UnitError(`a ratio of absolute temperatures in ${unit} has no meaning: convert them to K`);
+    }
+  }
+  const part = convertExact(q.fromNumber(a.value), a.unit, b.unit, on);
+  if (b.value === 0) throw new RangeError(`a ratio to 0 ${b.unit}`);
+  return quantity(q.toNumber(q.div(part, q.fromNumber(b.value))), "ratio");
+};
+
+/**
  * This function rounds a value to `places` decimal places, exactly, with a half going up, as `Math.round` does.
  * It rounds the exact value and not a product of doubles: 1.005 is 100.5 hundredths and gives 1.01. The double
  * 1.005 * 100 is 100.49999999999999, and `Math.round` of it gives 1.

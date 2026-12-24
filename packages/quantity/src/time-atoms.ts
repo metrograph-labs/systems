@@ -42,6 +42,8 @@ export const FREQUENCY_ATOMS: readonly Atom[] = [
 /** These are the units with no dimension: a count, a ratio and a level. */
 export const DIMENSIONLESS_ATOMS: readonly Atom[] = [
   atom("count", "count", NONE, ONE),
+  // a plain ratio: 1.32 of a detour, 3.5 of a speed-up. It is 100 %, and it is not a count.
+  atom("ratio", "ratio", NONE, ONE, { percent: true }),
   atom("%", "percent", NONE, r("0.01"), { percent: true, aliases: ["percent", "pct"] }),
   atom("ppm", "part per million", NONE, r("1e-6"), { percent: true }),
   atom("ppb", "part per billion", NONE, r("1e-9"), { percent: true }),
@@ -54,4 +56,6 @@ export const DIMENSIONLESS_ATOMS: readonly Atom[] = [
 export const TIME_SPELLINGS: Readonly<Record<string, string>> = {
   "beats/min": "bpm",
   "dB(A)": "dBA",
+  // UCUM and OpenTelemetry write 1 for a ratio with no unit
+  "1": "ratio",
 };
