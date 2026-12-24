@@ -1,83 +1,9 @@
 import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { GRAPH_FORMAT } from "../graph.ts";
 import { graphRunnerTelemetry } from "../otel.ts";
-import type { FakeClock } from "../testing.ts";
-import { fakeClock, fakeProcess, testLogger } from "../testing.ts";
 import type { RestartRule } from "./check.ts";
-import type { GraphRecord } from "./records.ts";
-import type { GraphRun, RunGraphOptions, RunnableGraph } from "./runner.ts";
-import { runGraph } from "./runner.ts";
-import type { NodeStep } from "./types.ts";
-import { defineType, slot } from "./types.ts";
-
-type Edge = "hard" | "soft" | "after";
-interface Row {
-  readonly id: string;
-  readonly deps: ReadonlyArray<readonly [ref: string, edge: Edge]>;
-  readonly run?: object;
-}
-const rows: fc.Arbitrary<Row[]> = fc
-  .array(fc.array(fc.tuple(fc.nat(40), fc.constantFrom<Edge>("hard", "hard", "soft", "after")), { maxLength: 3 }), { minLength: 1, maxLength: 10 })
-  .map((all) => all.map((deps, at) => ({ id: `n${at}`, deps: at === 0 ? [] : deps.map(([to, edge]) => [`n${to % at}`, edge] as const) })));
-
-const s = (value: number) => ({ value, unit: "s" }) as const;
-/** A rule with a fixed delay of 1 s. */
-const rule = (name: RestartRule, restarts = 5) => ({ restart: { rule: name, backoff: { base: 1000, factor: 1, jitter: { kind: "none" } }, limit: { restarts, within: s(60) } } });
-
-interface Part {
-  readonly id: string;
-  /** The number of the life of the node: a handle of an old life has an old number. */
-  readonly life: number;
-  readonly deps: Readonly<Record<string, unknown>>;
-  fail(error: unknown): void;
-}
-
-const rig = (graph: readonly Row[], options: Partial<RunGraphOptions> & { refuse?: (id: string, step: NodeStep, life: number) => boolean } = {}) => {
-  const clock = fakeClock();
-  const port = fakeProcess();
-  const log: string[] = [];
-  const records: GraphRecord[] = [];
-  const lives = new Map<string, number>();
-  const { refuse, ...more } = options;
-  const step = (name: NodeStep) => ({ id }: { readonly id: string }): void => {
-    log.push(`${name} ${id}`);
-    if (refuse?.(id, name, lives.get(id) ?? 1) === true) throw new Error(`${id} refused`);
-  };
-  const type = defineType({
-    type: "part",
-    role: "resource",
-    config: { type: "object" },
-    slots: { "*": slot<unknown>()({ edge: "hard" }) },
-    create: (context): Part => {
-      lives.set(context.id, (lives.get(context.id) ?? 0) + 1);
-      step("create")(context);
-      return { id: context.id, life: lives.get(context.id)!, deps: context.deps as Part["deps"], fail: context.fail };
-    },
-    start: step("start"),
-    open: step("open"),
-    close: step("close"),
-    drain: step("drain"),
-    stop: step("stop"),
-  });
-  const nodes = graph.map(({ id, deps, run }) => ({ id, type: "part", dependencies: Object.fromEntries(deps.map(([ref, edge], at) => [`d${at}`, { ref, edge }])), ...(run === undefined ? {} : { run }) }));
-  const run = runGraph({ format: GRAPH_FORMAT, name: "random", nodes } as unknown as RunnableGraph, {
-    types: [type],
-    clock,
-    random: () => 0,
-    process: port,
-    logger: testLogger(),
-    telemetry: false,
-    onRecord: (record) => records.push(record),
-    ...more,
-  });
-  return { run, clock, port, log, records, part: (id: string) => run.value(id) as Part, phases: () => Object.fromEntries(graph.map(({ id }) => [id, run.health(id)!.phase])) };
-};
-const pass = async (clock: FakeClock, time: number): Promise<void> => {
-  for (let at = 0; at < time; at += 100) await clock.advance(100);
-};
-const crash = (run: GraphRun, id: string): void => (run.value(id) as Part).fail(new Error(`${id} broke`));
+import { crash, type Part, pass, rig, type Row, rows, rule, s } from "./parts-fixture.ts";
 
 /** The nodes that need a node, by a walk over the hard edges in the words of the graph. */
 const dependentsOf = (graph: readonly Row[], id: string): Set<string> => {

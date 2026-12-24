@@ -6027,11 +6027,11 @@ The consumer is `consume` of the client, and the node type `rabbitmq-consumer` p
 
 ### SYS-183 · A live change of the graph
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-179
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
@@ -6040,7 +6040,9 @@ The test: a property test on random pairs of graphs. After the change, the runni
 
 **What is here.** The entry `/graph-live` of `@mark1russell7/service` operates a list of nodes with the types that the caller gives. `graphChange` gives the difference as data, and `liveGraph` applies it. Each step has a limit, and a refused graph touches no node. The property test holds the rule above. A second one holds the way back after a start that failed. `graphTelemetry` gives the metrics, the log entry and the spans of each change.
 
-**What is left.** `run()` still operates a description. The runner takes a live graph when it has the type registry (SYS-173), the lifecycle from the edges (SYS-175) and the restart rules (SYS-179). The change as a procedure comes with SYS-180.
+**The runner.** `run.change(graph)` of the entry `/graph-runner` does the same for a graph with node types. The change goes through the lifecycle, the caps and the restart rules of the runner. The file `graph-runner/change.test.ts` holds the rule above on random sequences of graphs. `run()` operates a description, which has no live change.
+
+**The procedures.** `service.graph.change` applies a graph, and `service.graph.difference` tells its effect first. Each one needs the rule `mayChange`. The two are in `packages/reference/src/graph-procedures.ts`.
 
 ### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
 

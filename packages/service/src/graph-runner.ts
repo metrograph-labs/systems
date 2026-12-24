@@ -43,11 +43,13 @@ export type {
   RestartRule,
 } from "./graph-runner/check.ts";
 export { checkRecords, configOf, RESTART_RULES } from "./graph-runner/check.ts";
+export type { GraphChangeResult, GraphDifference } from "./graph-runner/change.ts";
+export { graphDifference } from "./graph-runner/change.ts";
 export type { PlannedNode, PlanResult, ServicePlan } from "./graph-runner/plan.ts";
 export type { NodeReadiness, OwnReason } from "./graph-runner/readiness.ts";
 export { readinessOf } from "./graph-runner/readiness.ts";
 export type { GraphRecord, GraphState, GraphTelemetry, NodeFacts, StepEnd, StepOutcome, SweepName } from "./graph-runner/records.ts";
-export type { GraphRun, RunGraphOptions, RunnableGraph } from "./graph-runner/runner.ts";
+export type { ChangeGraphOptions, GraphRun, RunGraphOptions, RunnableGraph } from "./graph-runner/runner.ts";
 export { GraphError, NodeError, runGraph } from "./graph-runner/runner.ts";
 export type {
   BuiltGraph,

@@ -21,7 +21,7 @@ the topic `doc.<tenant>` of its own tenant. Another topic gives `FORBIDDEN`.
 
 ## The procedures of a service graph
 
-`graphProcedures({ types, handlers, running, mayOperate, carriers })` of `src/graph-procedures.ts` gives the procedures of a
+`graphProcedures({ types, handlers, running, mayOperate, mayChange, carriers })` of `src/graph-procedures.ts` gives the procedures of a
 graph of `@mark1russell7/service/graph-runner`. `doc.*` does not use them: a program adds them to its registry.
 
 | Procedure | Input | Output | Effects |
@@ -29,6 +29,8 @@ graph of `@mark1russell7/service/graph-runner`. `doc.*` does not use them: a pro
 | `service.types.list` | `{ role }`, or `{}` | `{ types }`, each with the JSON Schema of its config | None. |
 | `service.graph.check` | `{ graph }` | `{ ok, problems }`, each with the path of the bad field | None. |
 | `service.graph.plan` | `{ graph }` | `{ plan, problems }` | None. |
+| `service.graph.difference` | `{ graph }` | `{ difference, problems }`: the nodes that a change stops, starts and keeps | It reads `service.graph`. |
+| `service.graph.change` | `{ graph }` | `{ outcome, difference, down, problems }` | It writes `service.graph`. It is idempotent. |
 | `service.graph.describe` | `{}` | The graph that runs, with each secret hidden | It reads `service.graph`. |
 | `service.nodes.list` | `{}` | The phase and the health of each node | It reads `service.graph`. |
 | `service.nodes.health` | `{ node }` | The report of one node, with each cause | It reads `service.graph`. |
@@ -36,7 +38,7 @@ graph of `@mark1russell7/service/graph-runner`. `doc.*` does not use them: a pro
 | `service.node.drain` | `{ node }` | `{ report, touched }` | It writes `service.graph`. It is idempotent. |
 
 A check and a plan start nothing, and they need no graph that runs. A restart and a drain need the rule `mayOperate`. Without
-the rule, each caller gets `FORBIDDEN`. `carriers` names the nodes that carry the calls, for example the HTTP server. A change
+the rule, each caller gets `FORBIDDEN`. A change of the graph and its difference need the rule `mayChange`, because the difference tells if a config is equal. `carriers` names the nodes that carry the calls, for example the HTTP server. A change
 that stops one of them gets `CONFLICT`, because it waits for its own call.
 
 `callTelemetry()` of `src/call-telemetry.ts` is an interceptor for `hostPolicy`. It gives each call one server span and one

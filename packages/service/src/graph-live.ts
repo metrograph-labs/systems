@@ -8,6 +8,7 @@ import { canonicalJson } from "@mark1russell7/rigor-generators";
 import { errorMessage } from "@mark1russell7/text";
 import { type Clock, realClock } from "./clock.ts";
 import { codeOf } from "./error-code.ts";
+import { comparableNode } from "./graph-compare.ts";
 import { type NodeEdge, type ServiceNode, edgesOf } from "./graph.ts";
 
 /** A running node is what the start of a node gives: the value that its dependents get, and its stop. */
@@ -99,14 +100,6 @@ export const graphLayers = (nodes: readonly ServiceNode[]): string[][] =>
   buildLeveledDAG(new Map(nodes.map((node) => [node.id, { id: node.id, dependencies: edgesOf(node).map(({ ref }) => ref) }]))).levels.map((level) =>
     level.map(({ id }) => id),
   );
-
-/** This function gives the text of a node for a comparison. The sequence of its fields and the short form of an edge have no effect. */
-const comparableNode = (node: ServiceNode): string => {
-  const { dependencies: _dependencies, ...config } = node;
-  const edges = edgesOf(node);
-  // the slots of a map have no sequence
-  return canonicalJson({ config, edges: edges.some(({ slot }) => slot !== null) ? edges.sort((a, b) => (a.slot! < b.slot! ? -1 : 1)) : edges });
-};
 
 /**
  * This function gives the difference of two lists of nodes. A node starts again when it changed. It also starts again
