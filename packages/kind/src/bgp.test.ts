@@ -1,5 +1,10 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { frrConf } from "@mark1russell7/harness";
 import { lint, O31, service } from "@mark1russell7/service";
 import { describe, expect, it } from "vitest";
@@ -23,7 +28,7 @@ import {
   metallbBgpObjects,
   triggersOf,
 } from "./bgp.ts";
-import { bgpClientLines, withdrawnAt } from "./bgp-lab.ts";
+import { BGP_CLIENT_SCRIPT, bgpClientLines, withdrawnAt } from "./bgp-lab.ts";
 
 const WORKERS = ["bgp-worker", "bgp-worker2"] as const;
 const s = (value: number) => ({ value, unit: "s" }) as const;
@@ -220,6 +225,42 @@ describe("the server of the pods", () => {
       child.kill("SIGKILL");
     }
   });
+});
+
+describe("the client of the lab", () => {
+  it("tells of a request past its limit when it connected and when its answer came, and the request stays a failed one", async () => {
+    let count = 0;
+    const server = createServer((_, res) => {
+      count += 1;
+      // the first request gets its answer after the limit of 1 s, the second one gets none, and each other one gets it at once
+      if (count === 2) return;
+      setTimeout(() => res.writeHead(200, { "x-pod": "web-2" }).end("web-2"), count === 1 ? 1_300 : 0);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const dir = await mkdtemp(join(tmpdir(), "bgp-client-"));
+    try {
+      const file = join(dir, "client.mjs");
+      await writeFile(file, BGP_CLIENT_SCRIPT);
+      const { port } = server.address() as AddressInfo;
+      const child = spawn(process.execPath, [file, "127.0.0.1", String(port), "400", "0", "0"], { stdio: ["ignore", "pipe", "inherit"] });
+      const [text] = await Promise.all([child.stdout.toArray(), once(child, "exit")]);
+      const { requests } = bgpClientLines(Buffer.concat(text as Buffer[]).toString(), 0);
+      const lost = requests.filter((request) => !request.ok);
+      expect(lost).toMatchObject([{ pod: "web-2", message: "timeout" }, { pod: null, message: "timeout", answered: null }]);
+      const [late, none] = lost;
+      expect(late!.answered! - late!.t).toBeGreaterThan(1_290);
+      // the path was good: each one connected at once
+      for (const each of [late, none]) expect(each!.connected! - each!.t).toBeLessThan(900);
+      const good = requests.filter((request) => request.ok);
+      expect(good.length).toBeGreaterThan(0);
+      expect(good[0]).toEqual({ t: expect.any(Number), ok: true, pod: "web-2", message: null });
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe("the reading of the lab", () => {

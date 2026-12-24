@@ -40,6 +40,7 @@ describe.skipIf(!RUN).each(ANNOUNCERS)("the drain of a pod behind a BGP VIP of %
       console.log(
         `${announcer}, ${plan.policy}, sleep ${plan.preStop.value} s, hold ${plan.hold?.value ?? 0} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed (${lost.at(0)?.t} to ${lost.at(-1)?.t} ms), ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
       );
+      for (const { t, message, connected, answered, pod } of lost) console.log(`  the connection of ${t} ms: ${message}, connect at ${connected} ms, answer at ${answered} ms from ${pod}`);
       expect(bgpRecordProblems(record)).toEqual([]);
     }, 600_000);
 });

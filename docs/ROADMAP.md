@@ -3742,11 +3742,11 @@ The second read ([51066178436](https://github.com/metrograph-labs/systems/action
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** done
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** SYS-77
 - **Started:** 2026-12-22
-- **Shipped:** 2026-12-24
+- **Shipped:**
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
@@ -3780,6 +3780,12 @@ The two announcers withdraw the route at the end of `serving`, not at the deleti
 | kube-vip | 0 s | 0.81 s | 7 | 10 of 24 |
 
 The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
+
+**What is left: the losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
+
+- No event of the drain is at those times: the two pods serve at 0.33 s, and the drained pod gets no new connection after 7 s.
+- Each failure is a request with no answer in 1 s. Linux sends a lost SYN again after 1 s, thus one lost packet gives the same record as a path with no end.
+- From this day, the client keeps such a request for 2 s more, and the record has the time of its connect and of its answer. The next failure thus tells which of the two it was. The law does not change before that read.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -4236,10 +4242,11 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **The cause (2026-12-24).** The console of [the second run](https://github.com/metrograph-labs/systems/actions/runs/51631591608) names it: `virtio_net virtio0 ens3: renamed from eth0`. The unit of the network waited 90 s for `eth0`, and then it did not start. Thus the guest had no address, and no request got to its port 8006. The file `vm/lab-net-proxmox.conf` reads the name of the NIC after the last event of udev. A test operates its commands with a NIC that changes its name late.
 
+**The API replies (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804996) the API replied 9 s after the start of the guest. Then the guest made, started, stopped and removed its machine, and the job passed.
+
 **What is left.**
 
-1. The next run of the job `proxmox` with the name of the NIC. Then the test of the API passes in that guest.
-2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
+1. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer
 
@@ -4890,7 +4897,7 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
-The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 

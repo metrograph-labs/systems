@@ -704,6 +704,8 @@ interface BgpRequest {
   readonly ok: boolean;
   readonly pod: string | null;
   readonly message: string | null;
+  readonly connected?: number | null | undefined;
+  readonly answered?: number | null | undefined;
 }
 
 ### build/index.d.ts#BgpStream

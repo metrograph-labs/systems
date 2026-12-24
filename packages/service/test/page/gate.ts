@@ -24,6 +24,8 @@ import { build } from "tsdown";
 interface Page {
   goto(url: string): Promise<unknown>;
   goBack(options: { waitUntil: "commit" }): Promise<unknown>;
+  evaluate(source: string): Promise<unknown>;
+  waitForEvent(event: "popup"): Promise<Page>;
   close(options?: { runBeforeUnload?: boolean }): Promise<void>;
   on(event: "pageerror", listener: (error: { readonly message: string }) => void): void;
 }
@@ -189,15 +191,25 @@ const operate = async (name: string, browser: Browser): Promise<void> => {
     known.add(run);
     return run;
   };
-  const open = async (): Promise<Page> => {
-    const page = await context.newPage();
+  const watch = (page: Page): void =>
     page.on("pageerror", ({ message }) => {
       // WebKit reports each request that a page aborts at its end with these words, and it is not an error of the page
       const aborted = /[?&]run=([\w-]+).* due to access control checks\.$/.exec(message)?.[1];
       if (aborted === undefined || !left.has(aborted)) law(name, 0, false, { "an error of the page": message });
     });
+  const open = async (): Promise<Page> => {
+    const page = await context.newPage();
+    watch(page);
     await page.goto(`${origin}/page`);
     return page;
+  };
+  /** This function opens the page from another page, and gives the function that closes it from there. */
+  const openChild = async (): Promise<() => Promise<unknown>> => {
+    const opener = await context.newPage();
+    await opener.goto(`${origin}/other`);
+    const [child] = await Promise.all([opener.waitForEvent("popup"), opener.evaluate('window.child = window.open("/page"); undefined')]);
+    watch(child);
+    return () => opener.evaluate("window.child.close()");
   };
   const leave = async (label: string, run: string, act: () => Promise<unknown>): Promise<void> => {
     const at = performance.now();
@@ -221,8 +233,14 @@ const operate = async (name: string, browser: Browser): Promise<void> => {
   await leave("a navigation after the return", second, () => page.goto(`${origin}/other`));
   await page.close();
 
-  const closing = await open();
-  await leave("a close of the page", await next(), () => closing.close({ runBeforeUnload: true }));
+  // WebKit does nothing at a `close()` with `runBeforeUnload`: its page operates after it. Thus the opener closes that page.
+  let close: () => Promise<unknown>;
+  if (name === "webkit") close = await openChild();
+  else {
+    const closing = await open();
+    close = () => closing.close({ runBeforeUnload: true });
+  }
+  await leave("a close of the page", await next(), close);
   await context.close();
 };
 

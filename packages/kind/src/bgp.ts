@@ -293,6 +293,10 @@ export interface BgpRequest {
   /** The pod that answered, or null with no answer. */
   readonly pod: string | null;
   readonly message: string | null;
+  /** The time of the connect of a failed request, or null with no connect. A connect 1 s after `t` tells that Linux sent the SYN again. */
+  readonly connected?: number | null | undefined;
+  /** The time of the whole answer of a failed request, after its limit, or null with no answer. */
+  readonly answered?: number | null | undefined;
 }
 
 /** One long response, with the time of its end in ms from the deletion of the pod. `ok` is true for a response with each byte. */

@@ -48,6 +48,9 @@ const READY_MS = 180_000;
 /**
  * The client, for Node.js: `HOST PORT MAX_MS STREAMS STREAM_MS`. It opens the long responses first. Then it sends one request
  * on a new connection each 50 ms, with a limit of 1 s for each. Each line has the times on CLOCK_MONOTONIC in ns.
+ *
+ * Linux sends a lost SYN again after 1 s, thus one lost packet and a path with no end both pass the limit. The client keeps such
+ * a request for 2 s more. Its line has the time of the connect and of the answer, and the request stays a failed one.
  */
 export const BGP_CLIENT_SCRIPT: string = String.raw`import { get } from "node:http";
 const [host, port, max, streams, length] = process.argv.slice(2);
@@ -55,11 +58,14 @@ const now = () => Number(process.hrtime.bigint());
 const call = (ev, path, limit) => {
   const t = now();
   let pod = null;
+  let connected = null;
+  let late = false;
   let over = false;
   const end = (ok, message) => {
     if (over) return;
     over = true;
-    process.stdout.write(JSON.stringify({ ev, t, end: now(), ok, pod, message }) + "\n");
+    const at = now();
+    process.stdout.write(JSON.stringify({ ev, t, end: at, ok: ok && !late, pod, message: late ? "timeout" : message, connected, answered: ok ? at : null }) + "\n");
   };
   const request = get({ host, port, path, agent: false }, (response) => {
     pod = response.headers["x-pod"] ?? null;
@@ -67,13 +73,16 @@ const call = (ev, path, limit) => {
     response.on("end", () => end(response.complete, response.complete ? null : "cut"));
     response.on("error", (error) => end(false, error.code ?? error.message));
   });
+  request.on("socket", (socket) => socket.on("connect", () => { connected = now(); }));
   request.on("error", (error) => end(false, error.code ?? error.message));
-  if (limit > 0) setTimeout(() => { end(false, "timeout"); request.destroy(); }, limit).unref();
+  if (limit === 0) return;
+  setTimeout(() => { late = true; }, limit).unref();
+  setTimeout(() => { end(false, "timeout"); request.destroy(); }, limit + 2000).unref();
 };
 for (let at = 0; at < Number(streams); at += 1) call("stream", "/?ms=" + length, 0);
 const every = setInterval(() => call("request", "/", 1000), 50);
 setTimeout(() => clearInterval(every), Number(max));
-setTimeout(() => process.exit(0), Number(max) + 1500);
+setTimeout(() => process.exit(0), Number(max) + 3500);
 `;
 
 interface ClientLine {
@@ -83,6 +92,8 @@ interface ClientLine {
   readonly ok: boolean;
   readonly pod: string | null;
   readonly message: string | null;
+  readonly connected: number | null;
+  readonly answered: number | null;
 }
 
 /** This function reads the lines of the client, with each time in ms from the instant `t0` on the monotonic clock in ns. */
@@ -93,7 +104,14 @@ export const bgpClientLines = (text: string, t0: number): { readonly requests: B
     .map((line) => JSON.parse(line) as ClientLine);
   const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
   return {
-    requests: lines.filter((line) => line.ev === "request").map(({ t, ok, pod, message }) => ({ t: ms(t), ok, pod, message })),
+    requests: lines.filter((line) => line.ev === "request").map(({ t, ok, pod, message, connected, answered }) => ({
+        t: ms(t),
+        ok,
+        pod,
+        message,
+        // the two times tell the cause of a failure, and a record has some hundred good requests
+        ...(ok ? {} : { connected: connected === null ? null : ms(connected), answered: answered === null ? null : ms(answered) }),
+      })),
     streams: lines.filter((line) => line.ev === "stream").map(({ end, ok, pod, message }) => ({ end: ms(end), ok, pod, message })),
   };
 };
