@@ -9,10 +9,9 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
 1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
-2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client, and it is on the main branch of that repository.
-3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
+2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
-SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
@@ -4699,11 +4698,11 @@ The test:
 
 ### SYS-134 · One scope for each request, job and loop round
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:**
 - **Started:** 2026-11-18
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#602](https://github.com/metrograph-labs/systems/pull/602), [#604](https://github.com/metrograph-labs/systems/pull/604), [#606](https://github.com/metrograph-labs/systems/pull/606)
 
 Mark said go on 2026-11-18. The service package gives its work five separate contexts. Each context holds a part of the same facts: a signal, a deadline, the clock and the trace. A handler of `@procedures/client` gets one more context, `ProcedureContext`. This item makes one scope type, and each of these contexts comes from it.
@@ -4820,6 +4819,8 @@ The parts:
 3. The client makes `ProcedureContext` from the scope, after its own releases. It adds the type test of `Principal`.
 
 **The state on 2026-12-22.** The three parts are built. Parts 1 and 2 are in the service package of this repository, and part 3 is on the main branch of the client repository. The type test of `Principal` is `packages/reference/src/principal.test.ts`. It holds the principal of a scope equal to the principal of `@procedures/client`.
+
+**The proof (2026-12-24).** The laws 1 to 6 are in `scope.test.ts` and `scope-laws.test.ts`, and law 7 is in `otel-scope.test.ts`. In the client, `call-scope.ts` makes the context of a procedure from the scope, with the header `timeout-ms`. Thus this item is done.
 
 ### SYS-135 · The service package in a browser
 
