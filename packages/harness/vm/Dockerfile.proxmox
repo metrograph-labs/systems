@@ -35,12 +35,12 @@ RUN mkdir -p /usr/share/doc/pve-manager \
       postfix \
  && rm -rf /var/lib/apt/lists/*
 RUN npm install -g pnpm@12.10.1
-COPY packages/harness/vm/lab-net.service /etc/systemd/system/
+COPY packages/harness/vm/lab-net.service packages/harness/vm/lab-state.service /etc/systemd/system/
 # The NIC of this kernel is a module, and udev loads it. The unit of the network thus waits for the device
 RUN mkdir -p /etc/systemd/system/lab-net.service.d \
  && printf '[Unit]\nRequires=sys-subsystem-net-devices-eth0.device\nAfter=sys-subsystem-net-devices-eth0.device\n' > /etc/systemd/system/lab-net.service.d/device.conf \
  && ssh-keygen -A \
- && systemctl enable ssh lab-net \
+ && systemctl enable ssh lab-net lab-state \
  && systemctl mask serial-getty@ttyS0 getty@tty1
 WORKDIR /lab
 COPY packages/harness/package.json packages/harness/

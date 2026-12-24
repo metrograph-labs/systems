@@ -4209,9 +4209,11 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **The guest `proxmox` (2026-12-22).** `vm/Dockerfile.proxmox` pins the digest of its base image, the key of the repository, and the version of each package of Proxmox that the API operates. The disk has one kernel, 7.0.14-36. In that guest, `vm/proxmox-guest.ts` makes a token, then it makes, starts, stops and removes one machine. Each request goes through port 8006. The machine operates in the emulation of QEMU.
 
-**What is left.** No run built or booted this guest at this time.
+**The first run (2026-12-24).** The job `proxmox` of `vm-run-test.yml` built the disk in 162 s and booted the guest. The kernel and the cluster file system started. The API did not reply in 180 s, and the log had only the last 40 lines of the console. From that run, a failed boot shows 600 lines of plain text and tells if ssh replies. The unit `lab-state` of the disk writes the jobs that wait, the failed units and the network to the console at 120 s.
 
-1. The first run of the job `proxmox` of `vm-run-test.yml`. It tests the disk, the boot and the API. From 2026-12-24, `vm-run.yml` has the input `guest`.
+**What is left.**
+
+1. The cause of the slow boot, from the console of the next run of the job `proxmox`. Then the test of the API passes in that guest.
 2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer
