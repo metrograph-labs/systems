@@ -150,7 +150,7 @@
   },
   "devDependencies": {
     "@grpc/grpc-js": "1.14.7",
-    "@mark1russell7/cue": "^2.1.5",
+    "@mark1russell7/cue": "^6.0.0",
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-bench": "^0.2.10",

@@ -200,8 +200,8 @@ importers:
         specifier: ^0.70.1
         version: 0.70.1
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/ste-lint':
         specifier: ^0.12.0
         version: 0.12.2
@@ -225,8 +225,8 @@ importers:
         version: 0.2.11
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -292,8 +292,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.5.0)(@mark1russell7/rigor-generators@0.1.19)(@mark1russell7/rigor-proxy@0.5.3(zod@4.6.7))(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
@@ -374,8 +374,8 @@ importers:
         version: 12.2.3
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -429,8 +429,8 @@ importers:
         version: 12.2.3
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -460,8 +460,8 @@ importers:
         version: link:../quantity
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -488,8 +488,8 @@ importers:
         version: link:../quantity
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -516,8 +516,8 @@ importers:
         version: 0.1.7
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.8
         version: 0.1.16
@@ -562,8 +562,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/otel-ts':
         specifier: ^0.16.9
         version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
@@ -632,8 +632,8 @@ importers:
         specifier: 1.14.7
         version: 1.14.7
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/harness':
         specifier: workspace:^
         version: link:../harness
@@ -765,8 +765,8 @@ importers:
         version: 19.3.1(react@19.3.1)
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^2.1.5
-        version: 2.1.8
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mark1russell7/site-pages':
         specifier: ^0.9.0
         version: 0.9.9(@types/react@19.3.3)(react@19.3.1)
@@ -1808,8 +1808,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/cue@2.1.8':
-    resolution: {integrity: sha512-faMot0gtHuIiAF8oAOlb9zGN2Aggks3oyqqu5zWZ4UycMoXAr5xElol8S7TH1fgSYImP+PyZND/6G+jrU3p6iQ==}
+  '@mark1russell7/cue@6.0.0':
+    resolution: {integrity: sha512-9G9pzTlK+FQNNrMU+PTS3exkVLnd+VBPyXKgYzRYzmJrn1+RMlaqthfqgFF3TYcZJEs/ITXObP84QV+aEGMzLw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2094,6 +2094,10 @@ packages:
 
   '@mark1russell7/text@0.0.40':
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.49':
+    resolution: {integrity: sha512-bSJUWM2fm7aY2WY00yisaV1zHezZCTqlHJG6tNooBeQ4AEroqbcrj6nBckpNkTwjCvyKC82pE9iOzb+LBioQDg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.6':
@@ -5968,7 +5972,9 @@ snapshots:
       acorn: 8.19.2
       yaml: 2.9.1
 
-  '@mark1russell7/cue@2.1.8': {}
+  '@mark1russell7/cue@6.0.0':
+    dependencies:
+      '@mark1russell7/text': 0.0.49
 
   '@mark1russell7/files@0.0.13': {}
 
@@ -6174,6 +6180,8 @@ snapshots:
   '@mark1russell7/text@0.0.30': {}
 
   '@mark1russell7/text@0.0.40': {}
+
+  '@mark1russell7/text@0.0.49': {}
 
   '@mark1russell7/text@0.0.6': {}
 

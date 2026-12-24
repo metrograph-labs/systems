@@ -18,7 +18,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.1.5",
+    "@mark1russell7/cue": "^6.0.0",
     "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@types/node": "^26.6.4",
