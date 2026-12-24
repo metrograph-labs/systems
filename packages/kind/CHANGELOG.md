@@ -1,5 +1,20 @@
 # @mark1russell7/kind
 
+## 0.15.6
+
+### Patch Changes
+
+- 27912fb: A text that goes into a template stays as it is, also when it has a `$`. This applies to the address of the next hop in the file of a proxy, and to the names of the pod, the node and the namespace in a step. Before, `replaceAll` read `$&` in such a text as a pattern.
+  
+  PATCH: a correction that changes no signature.
+- Updated dependencies [6e8f32e]
+- Updated dependencies [27912fb]
+- Updated dependencies [481f794]
+- Updated dependencies [c5150bc]
+  - @mark1russell7/service@0.15.2
+  - @mark1russell7/harness@0.16.42
+  - @mark1russell7/quantity@0.6.1
+
 ## 0.15.5
 
 ### Patch Changes
