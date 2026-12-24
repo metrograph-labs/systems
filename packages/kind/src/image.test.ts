@@ -65,6 +65,14 @@ describe("the lab image", () => {
     }
   });
 
+  it("unpacks the tarball of each package of the workspace, and a tarball that is not there stops the build", () => {
+    // a loop of the shell gives only the code of its last step, thus a lost package gave an image whose server stopped at start
+    const dockerfile = readFileSync(new URL("../image/Dockerfile", import.meta.url), "utf8");
+    const loop = /for name in ([^;]+); do([\s\S]*?)done/.exec(dockerfile);
+    expect(loop?.[1]?.split(" ")).toEqual([...WORKSPACE_PACKAGES]);
+    expect(loop?.[2]).toMatch(/\|\| exit 1;/);
+  });
+
   it("installs each dependency from npm of the packages that it unpacks over node_modules", () => {
     // the Dockerfile unpacks each tarball with no install, thus npm ci must get its dependencies (on 11-02 the server stopped at start without rational)
     const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as { dependencies?: Record<string, string> };
