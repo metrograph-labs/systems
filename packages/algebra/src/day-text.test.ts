@@ -39,7 +39,7 @@ describe("dayText", () => {
 
   it("gives the text of Intl en-US with a plain space, for each shape, zone and instant of a grid", () => {
     const zones = ["UTC", NEW_YORK, "Europe/Berlin", "Asia/Kolkata", "Australia/Lord_Howe", "Pacific/Kiritimati"];
-    const shapes = [{}, { year: true }, { weekday: true }, { clock: true }, { weekday: true, clock: true }, { year: true, weekday: true, clock: true }];
+    const shapes = [{}, { year: true }, { weekday: true }, { clock: true }, { weekday: true, clock: true }, { year: true, weekday: true, clock: true }, { clock: true, seconds: true }, { year: true, weekday: true, clock: true, seconds: true }];
     const start = at("1999-12-31T00:00:00Z");
     const bad: string[] = [];
     for (let index = 0; index < 400; index += 1) {
@@ -51,6 +51,7 @@ describe("dayText", () => {
           if ("year" in shape) options.year = "numeric";
           if ("weekday" in shape) options.weekday = "short";
           if ("clock" in shape) Object.assign(options, { hour: "numeric", minute: "2-digit", hour12: true });
+          if ("seconds" in shape) options.second = "2-digit";
           const expected = new Intl.DateTimeFormat("en-US", options).format(instant).replace(/[\u202f\u00a0]/g, " ");
           const got = dayText(instant, { zone, ...shape });
           if (got !== expected) bad.push(`${new Date(instant).toISOString()} ${zone} ${JSON.stringify(shape)}: ${String(got)} against ${expected}`);
@@ -127,6 +128,42 @@ describe("dayText", () => {
     expect(dayText(Number.NaN, { zone: "UTC", locale: "de-DE" })).toBeUndefined();
     expect(dayText(instant, { zone: "UTC", locale: "de-DE", date: false })).toBeUndefined();
     expect(dayText(at("+010000-01-01T00:00:00Z"), { zone: "UTC", locale: "de-DE" })).toBeUndefined();
+  });
+
+  it("gives the seconds with `seconds: true` and `clock: true`", () => {
+    const instant = at("2026-12-03T19:05:09.999Z");
+    expect(dayText(instant, { zone: NEW_YORK, clock: true, seconds: true })).toBe("Dec 3, 2:05:09 PM");
+    expect(dayText(instant, { zone: NEW_YORK, clock: true, seconds: true, date: false })).toBe("2:05:09 PM");
+    expect(dayText(at("2026-12-03T05:00:00Z"), { zone: NEW_YORK, clock: true, seconds: true, date: false })).toBe("12:00:00 AM");
+    expect(dayText(instant, { zone: "Europe/Berlin", locale: "de-DE", clock: true, seconds: true })).toBe("3. Dez., 20:05:09");
+    // the format of the text with no seconds is a different entry of the cache
+    expect(dayText(instant, { zone: "Europe/Berlin", locale: "de-DE", clock: true })).toBe("3. Dez., 20:05");
+    for (const seconds of [false, undefined]) expect(dayText(instant, { zone: NEW_YORK, clock: true, seconds })).toBe("Dec 3, 2:05 PM");
+  });
+
+  it("changes nothing with `seconds: true` and no clock", () => {
+    const instant = at("2026-12-03T19:05:09Z");
+    for (const locale of [undefined, "de-DE"]) {
+      expect(dayText(instant, { zone: "UTC", locale, seconds: true })).toBe(dayText(instant, { zone: "UTC", locale }));
+      expect(dayText(instant, { zone: "UTC", locale, seconds: true, date: false })).toBeUndefined();
+    }
+  });
+
+  it("gives with `seconds: true` the text with no seconds and the second of localTime in it, for each instant and zone", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: at("0001-01-02T00:00:00Z"), max: at("9999-12-30T00:00:00Z") }),
+        fc.constantFrom("UTC", NEW_YORK, "Europe/Berlin", "Asia/Kolkata", "Australia/Lord_Howe", "Pacific/Kiritimati"),
+        fc.boolean(),
+        (instant, zone, date) => {
+          const text = dayText(instant, { zone, clock: true, seconds: true, date }) ?? "";
+          const second = /:([0-5][0-9]) [AP]M$/.exec(text)?.[1];
+          expect(Number(second)).toBe(localTime(instant, zone)?.second);
+          expect(text.replace(/:[0-5][0-9]( [AP]M)$/, "$1")).toBe(dayText(instant, { zone, clock: true, date }));
+        },
+      ),
+      { seed: 20261224, numRuns: 500 },
+    );
   });
 
   it("gives the day of localTime", () => {

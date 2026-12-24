@@ -921,6 +921,8 @@ export interface DayTextOptions {
   readonly weekday?: boolean | undefined;
   /** True adds the time on a clock of 12 hours: `Dec 3, 2:05 PM`. */
   readonly clock?: boolean | undefined;
+  /** True adds the seconds to the time: `Dec 3, 2:05:09 PM`. It needs `clock: true`. With no clock, it changes nothing. */
+  readonly seconds?: boolean | undefined;
   /**
    * False leaves out the day, with its year and its day of the week, so the text is only the time: `2:05 PM`.
    * It needs `clock: true`. When it is absent, the text has the date.
@@ -945,11 +947,11 @@ const DAY_FORMATS = new Map<string, Intl.DateTimeFormat>();
 const dayFormat = (locale: string, options: DayTextOptions): Intl.DateTimeFormat | undefined => {
   if (typeof locale !== "string" || locale.length > LOCALE_NAME_MAX) return undefined;
   const date = options.date !== false;
-  const shape = [date, date && options.year === true, date && options.weekday === true, options.clock === true];
+  const shape = [date, date && options.year === true, date && options.weekday === true, options.clock === true, options.clock === true && options.seconds === true];
   const key = JSON.stringify([locale, options.zone, ...shape]);
   let format = DAY_FORMATS.get(key);
   if (format === undefined) {
-    const [day, year, weekday, clock] = shape;
+    const [day, year, weekday, clock, seconds] = shape;
     try {
       format = new Intl.DateTimeFormat(locale, {
         timeZone: options.zone,
@@ -957,6 +959,7 @@ const dayFormat = (locale: string, options: DayTextOptions): Intl.DateTimeFormat
         ...(year === true ? { year: "numeric" } : {}),
         ...(weekday === true ? { weekday: "short" } : {}),
         ...(clock === true ? { hour: "numeric", minute: "2-digit" } : {}),
+        ...(seconds === true ? { second: "2-digit" } : {}),
       });
     } catch {
       return undefined;
@@ -971,6 +974,7 @@ const dayFormat = (locale: string, options: DayTextOptions): Intl.DateTimeFormat
  * This function gives the text of the day of `instant` on the wall clock of `options.zone`, for example `Dec 3`.
  * The options add the day of the week, the year and the time: `Thu, Dec 3, 2026, 2:05 PM`.
  * With `clock: true` and `date: false`, the text is only the time: `2:05 PM`.
+ * With `clock: true` and `seconds: true`, the time has its seconds: `2:05:09 PM`. The function drops the milliseconds.
  *
  * - The en-US text comes from `localTime` and fixed names. It does not come from the text of `Intl`, so each host gives the same text.
  *   For example, a new ICU puts a narrow space (U+202F) before `PM`, and this function puts a space.
@@ -983,7 +987,8 @@ const dayFormat = (locale: string, options: DayTextOptions): Intl.DateTimeFormat
 export function dayText(instant: number, options: DayTextOptions): string | undefined {
   const local = localTime(instant, options.zone);
   if (local === undefined || local.year < 1 || local.year > 9999) return undefined;
-  const clock = `${String(local.hour % 12 === 0 ? 12 : local.hour % 12)}:${pad(local.minute, 2)} ${local.hour < 12 ? "AM" : "PM"}`;
+  const seconds = options.seconds === true ? `:${pad(local.second, 2)}` : "";
+  const clock = `${String(local.hour % 12 === 0 ? 12 : local.hour % 12)}:${pad(local.minute, 2)}${seconds} ${local.hour < 12 ? "AM" : "PM"}`;
   if (options.date === false && options.clock !== true) return undefined;
   const locale = options.locale ?? FIXED_LOCALE;
   if (locale !== FIXED_LOCALE) return dayFormat(locale, options)?.format(instant).replace(/[\u00a0\u202f]/g, " ");
