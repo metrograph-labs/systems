@@ -41,7 +41,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.match == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The libraries of WebKit are 222 MB, and a slow mirror of Ubuntu gave them in 14 minutes (2026-12-24)
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,10 +56,12 @@ jobs:
       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
       # Only this job uses Playwright, thus it stays out of the lockfile of the repository
       - name: Playwright, its Chromium and its WebKit
+        timeout-minutes: 30
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.64.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: The laws
+        timeout-minutes: 10
         env:
           PW_DIR: ${{ runner.temp }}/pw
         run: node packages/service/test/page/gate.ts chromium webkit
