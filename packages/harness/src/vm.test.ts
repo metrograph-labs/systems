@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -168,6 +169,37 @@ describe("a guest as data", () => {
     expect(hostsOf(LAB_GUEST)).toBe("127.0.0.1 localhost guest\n");
     expect(hostsOf(PROXMOX_GUEST)).toBe("127.0.0.1 localhost\n10.0.2.15 guest\n");
     expect(readFileSync(new URL("../vm/lab-net.service", import.meta.url), "utf8")).toContain(`ip address add ${String(PROXMOX_GUEST.address)}/24 dev eth0`);
+  });
+
+  it("gives the address to the NIC of virtio in the guest of Proxmox VE, also when udev changes its name late", () => {
+    const disk = readFileSync(new URL(`../vm/${PROXMOX_GUEST.dockerfile}`, import.meta.url), "utf8");
+    expect(disk).toContain("COPY packages/harness/vm/lab-net-proxmox.conf /etc/systemd/system/lab-net.service.d/device.conf");
+    const unit = readFileSync(new URL("../vm/lab-net-proxmox.conf", import.meta.url), "utf8");
+    // the empty line removes the commands of lab-net.service, which know the name eth0
+    expect(unit).toMatch(/^ExecStart=\nExecStart=\/bin\/sh -ec '[^'\n]*'$/m);
+    // systemd reads $$ as one $, and a file system of the test stands for /sys
+    const sys = mkdtempSync(join(tmpdir(), "lab-net-"));
+    try {
+      const script = /-ec '([^']*)'/.exec(unit)![1]!.replaceAll("$$", "$").replaceAll("/sys/bus/virtio", sys);
+      const nets = join(sys, "devices/virtio0/net");
+      mkdirSync(join(sys, "devices/virtio1"), { recursive: true });
+      const fakes = [
+        // the driver comes while the unit waits, and the kernel calls its NIC eth0
+        `sleep() { mkdir -p ${nets}/eth0; }`,
+        `udevadm() { mv ${nets}/eth0 ${nets}/ens3; }`,
+        `ip() { echo "ip $*"; }`,
+      ];
+      const run = spawnSync("/bin/sh", ["-ec", [...fakes, script].join("\n")], { encoding: "utf8", timeout: 10_000 });
+      expect(run.stdout.trim().split("\n")).toEqual([
+        "the NIC of the guest is ens3",
+        "ip link set lo up",
+        "ip link set ens3 up",
+        `ip address add ${String(PROXMOX_GUEST.address)}/24 dev ens3`,
+        "ip route add default via 10.0.2.2",
+      ]);
+    } finally {
+      rmSync(sys, { recursive: true, force: true });
+    }
   });
 
   it("shows the console of a failed boot as plain text, with its last lines", () => {

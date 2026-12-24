@@ -3742,11 +3742,11 @@ The second read ([51066178436](https://github.com/metrograph-labs/systems/action
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-77
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
@@ -3768,7 +3768,18 @@ The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, 
 
 The two announcers withdraw the route at the end of `serving`, not at the deletion. Thus a preStop sleep saves no new connection with the policy `Local`.
 
-**The rule (2026-12-24).** `O31` of `@mark1russell7/service/rules` tells it to `lint()`: the hold of `fail readiness` covers the readiness probe and the propagation. The lab has a fourth drain for each announcer, with a hold of 5 s and no sleep. The law predicts that no new connection fails in it. What is left is the read of that drain.
+**The rule (2026-12-24).** `O31` of `@mark1russell7/service/rules` tells it to `lint()`: the hold of `fail readiness` covers the readiness probe and the propagation. The lab has a fourth drain for each announcer, with a hold of 5 s and no sleep. The law predicts that no new connection fails in it.
+
+**The read of the hold (2026-12-24).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51631591499) did the eight drains, and each one agreed with the law. With the hold, the route went while the pod still accepted connections:
+
+| Announcer | Hold | The route went at | New connections that failed | Open responses that broke |
+| --- | --- | --- | --- | --- |
+| MetalLB | 5 s | 0.83 s | 0 | 13 of 24 |
+| MetalLB | 0 s | 0.79 s | 9 | 11 of 24 |
+| kube-vip | 5 s | 0.82 s | 0 | 9 of 24 |
+| kube-vip | 0 s | 0.81 s | 7 | 10 of 24 |
+
+The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -4223,9 +4234,11 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **The first run (2026-12-24).** The job `proxmox` of `vm-run-test.yml` built the disk in 162 s and booted the guest. The kernel and the cluster file system started. The API did not reply in 180 s, and the log had only the last 40 lines of the console. From that run, a failed boot shows 600 lines of plain text and tells if ssh replies. The unit `lab-state` of the disk writes the jobs that wait, the failed units and the network to the console at 120 s.
 
+**The cause (2026-12-24).** The console of [the second run](https://github.com/metrograph-labs/systems/actions/runs/51631591608) names it: `virtio_net virtio0 ens3: renamed from eth0`. The unit of the network waited 90 s for `eth0`, and then it did not start. Thus the guest had no address, and no request got to its port 8006. The file `vm/lab-net-proxmox.conf` reads the name of the NIC after the last event of udev. A test operates its commands with a NIC that changes its name late.
+
 **What is left.**
 
-1. The cause of the slow boot, from the console of the next run of the job `proxmox`. Then the test of the API passes in that guest.
+1. The next run of the job `proxmox` with the name of the NIC. Then the test of the API passes in that guest.
 2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer

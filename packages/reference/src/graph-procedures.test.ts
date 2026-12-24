@@ -212,6 +212,9 @@ describe("the procedures of a service graph (SYS-180)", () => {
     const other = { ...GRAPH, nodes: [...GRAPH.nodes, { id: "fast", type: "cache" }] };
     expect(await call("graph.change", { graph: other })).toMatchObject({ outcome: "refused", problems: [{ code: "unknown-type", node: "fast" }] });
     expect(running.run.plan).toBe(plan);
+    // a graph that stops is not a bad graph: the caller gets the error, and no list of problems
+    await running.run.stop();
+    await expect(call("graph.change", { graph: { ...GRAPH, nodes: GRAPH.nodes.slice(0, 1) } })).rejects.toThrow("the graph shop stops");
   });
 
   it("refuses a change and its difference for a caller with no right, before it reads the graph", async () => {
