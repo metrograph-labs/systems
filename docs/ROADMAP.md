@@ -4342,7 +4342,11 @@ From this change, the line of an open-loop cell has the load verdict. Its latenc
 
 With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also puts the fault into each rung.
 
-These parts of the item stay open: the p95 and p99 budgets, the step of the release workflow, and the run under a chaos schedule.
+**The latency budgets (2026-12-24).** The code of the p95 and p99 budgets is in `packages/cells/src/tenant-latency.ts`, and its limits come after 5 nights. The job `tenants` writes one line for each rung: the top of the interval of the p95 and of the p99. The script `tenant-limits.ts` reads these lines from the logs of the nights. It gives each limit: the worst night plus the spread of the nights. A person puts its output in `LATENCY_LIMITS`, and from then the night and the ladder file hold the two budgets.
+
+The limit reads the top of the interval, because the verdict compares that top with the limit. With a limit, the flip of the night also makes each latency of a rung slow, with no failed arrival. Each rung must turn red.
+
+These parts of the item stay open: 5 nights of these lines, the step of the release workflow, and the run under a chaos schedule.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 

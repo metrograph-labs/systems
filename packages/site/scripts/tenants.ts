@@ -10,6 +10,9 @@
 // night has no drills. With --flip, it also puts the fault of the night into the runs of each rung, one
 // rung at a time. It fails when a rung stays within its budget under that fault.
 //
+// It also writes the top of the p95 and of the p99 of each rung, one line for each. The script
+// tenant-limits.ts reads these lines from the logs of 5 nights and gives the limits of the latency.
+//
 // The second form is the gate of a release. --drills names the output of the Sunday drills, and the
 // verdict is the verdict of the full ladder. A record older than --max-age-days cannot decide, thus a
 // release cannot stand on an old night or on old drills.
@@ -17,6 +20,7 @@
 import { parseArgs } from "node:util";
 import type { LadderVerdict } from "@mark1russell7/rigor-bench";
 import { loadFlip, loadRecords, loadVerdictOf, tenantRecords, tenantVerdict } from "../../cells/src/tenant-ladder.ts";
+import { nightLatencies, nightLine } from "../../cells/src/tenant-latency.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read } from "./judged.ts";
 import { only, readFolders } from "./records.ts";
@@ -56,6 +60,7 @@ const bad = [...night.problems, ...problems];
 const stayed = values.flip ? loadFlip(night.runs, night.commit, night.at) : [];
 
 for (const rung of verdict.rungs) say(`rung ${rung.rung}: ${rung.outcome}, ${rung.reason}`);
+for (const reading of nightLatencies(night.runs, night.commit, night.at)) say(nightLine(reading));
 for (const line of bad) say(line);
 if (values.flip) say(stayed.length === 0 ? "the fault turns each rung red" : `the fault left these rungs green: ${stayed.join(", ")}`);
 say(`held ${verdict.held ?? "none"}, failed ${verdict.failed}: ${verdict.reason}`);

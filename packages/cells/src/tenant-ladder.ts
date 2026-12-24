@@ -1,8 +1,9 @@
 import type { Measured } from "@mark1russell7/harness";
 import { LADDER_FORMAT, ladderVerdict, type Ladder, type LadderOptions, type LadderVerdict, type RungRecord } from "@mark1russell7/rigor-bench";
-import { faulted } from "./held.ts";
+import { FAULT_FACTOR, faulted } from "./held.ts";
 import { type Rung, RUNGS, activeOf, ladderCell, TENANT_RATE } from "./ladder.ts";
 import { RECOVERY_LADDER } from "./recovery.ts";
+import { LATENCY_LIMITS, LATENCY_MEASURES, type LatencyLimits, latencyBudgets, latencyEvidence } from "./tenant-latency.ts";
 
 /**
  * The scale ladder of the reference service as one document: each count of tenants, with the
@@ -19,8 +20,8 @@ export const FAILED_REQUESTS = "failed requests";
 /** This function gives the share of failed requests that a rung permits, with no noise of the floating-point difference. */
 const limitOf = (rung: Rung): number => Math.round((1 - rung.availability) * 1e6) / 1e6;
 
-/** This ladder is the ladder of the reference service. Its rungs are those of the load. */
-export const TENANT_LADDER: Ladder = {
+/** This function gives the ladder of the reference service for some limits of the latency. Its rungs are those of the load. */
+export const tenantLadder = (limits: LatencyLimits): Ladder => ({
   format: LADDER_FORMAT,
   subject: "the reference service for tenants",
   dimensions: [{ name: "tenants", describe: `one tenant: ten percent of them are active, and each active tenant sends ${TENANT_RATE} requests each second` }],
@@ -30,22 +31,31 @@ export const TENANT_LADDER: Ladder = {
     return {
       name: String(rung.tenants),
       at: { tenants: rung.tenants },
-      budgets: [{ kind: "rate", measure: FAILED_REQUESTS, limit: limitOf(rung) }, ...(recovery?.budgets ?? [])],
+      budgets: [{ kind: "rate", measure: FAILED_REQUESTS, limit: limitOf(rung) }, ...latencyBudgets(rung, limits), ...(recovery?.budgets ?? [])],
       test: recovery === undefined ? load : `${load}, ${recovery.test}`,
       locked: recovery?.locked ?? true,
     };
   }),
-};
+});
+
+/** This ladder is the ladder of the reference service with its locked limits. */
+export const TENANT_LADDER: Ladder = tenantLadder(LATENCY_LIMITS);
+
+/** These measures are those that a night can decide. */
+const NIGHT_MEASURES: ReadonlySet<string> = new Set([FAILED_REQUESTS, ...LATENCY_MEASURES.map(({ measure }) => measure)]);
 
 /**
- * This ladder is the part of the ladder that one night can decide: each rung with its budget of
- * failed requests only. The drills of the recovery run one time each week, thus a night has no
+ * This function gives the part of the ladder that one night can decide. Each rung has its budget of
+ * failed requests and its budgets of the latency. The drills of the recovery run one time each week, thus a night has no
  * evidence of them. Each rung is locked, because the night holds each of its cells.
  */
-export const LOAD_LADDER: Ladder = {
-  ...TENANT_LADDER,
-  rungs: TENANT_LADDER.rungs.map((rung) => ({ ...rung, budgets: rung.budgets.filter((budget) => budget.measure === FAILED_REQUESTS), locked: true })),
+export const loadLadder = (limits: LatencyLimits): Ladder => {
+  const ladder = tenantLadder(limits);
+  return { ...ladder, rungs: ladder.rungs.map((rung) => ({ ...rung, budgets: rung.budgets.filter((budget) => NIGHT_MEASURES.has(budget.measure)), locked: true })) };
 };
+
+/** This ladder is the part that one night can decide, with the locked limits. */
+export const LOAD_LADDER: Ladder = loadLadder(LATENCY_LIMITS);
 
 /** This function gives what a run of a rung did not do for real. The verdict of the rung shows it. */
 const syntheticOf = (rung: Rung): readonly string[] => [
@@ -60,7 +70,7 @@ const syntheticOf = (rung: Rung): readonly string[] => [
  * with no reply at the end of its run, or with the status of a failure. A void run gives no trial.
  * With no trial, the rung is `cannot decide`, thus a night of void runs does not hold a rung.
  */
-export const loadRecord = (rung: Rung, runs: readonly Measured[], commit: string, at: string): RungRecord => {
+export const loadRecord = (rung: Rung, runs: readonly Measured[], commit: string, at: string, limits: LatencyLimits = LATENCY_LIMITS): RungRecord => {
   const loads = runs.flatMap((run) => (run.void === null && run.load !== undefined ? [run.load] : []));
   const failures = loads.reduce((sum, load) => sum + load.unsent + load.unfinished + (load.failed ?? 0), 0);
   const trials = loads.reduce((sum, load) => sum + load.planned, 0);
@@ -74,7 +84,7 @@ export const loadRecord = (rung: Rung, runs: readonly Measured[], commit: string
       `${loads.length} counted runs`,
     ],
     synthetic: syntheticOf(rung),
-    evidence: [{ kind: "rate", measure: FAILED_REQUESTS, failures, trials }],
+    evidence: [{ kind: "rate", measure: FAILED_REQUESTS, failures, trials }, ...latencyEvidence(rung, runs, limits)],
   };
 };
 
@@ -100,28 +110,36 @@ export const tenantRecords = (night: readonly RungRecord[], drills: readonly Run
 export const tenantVerdict = (records: readonly RungRecord[], options: LadderOptions): LadderVerdict => ladderVerdict(TENANT_LADDER, records, options);
 
 /** This function gives the verdict of the load part of the ladder from the records of one night. */
-export const loadVerdictOf = (records: readonly RungRecord[], options: LadderOptions): LadderVerdict => ladderVerdict(LOAD_LADDER, records, options);
+export const loadVerdictOf = (records: readonly RungRecord[], options: LadderOptions, limits: LatencyLimits = LATENCY_LIMITS): LadderVerdict => ladderVerdict(loadLadder(limits), records, options);
 
 /** This type has the measured runs of each rung in one night, by its count of tenants. */
 export type LoadRuns = ReadonlyMap<number, readonly Measured[]>;
 
 /** This function gives the record of each rung that has runs. A rung with no runs has no record, thus it is `cannot decide`. */
-export const loadRecords = (runs: LoadRuns, commit: string, at: string): readonly RungRecord[] =>
+export const loadRecords = (runs: LoadRuns, commit: string, at: string, limits: LatencyLimits = LATENCY_LIMITS): readonly RungRecord[] =>
   RUNGS.flatMap((rung) => {
     const found = runs.get(rung.tenants);
-    return found === undefined ? [] : [loadRecord(rung, found, commit, at)];
+    return found === undefined ? [] : [loadRecord(rung, found, commit, at, limits)];
   });
+
+/** This function gives the runs with each latency at one value in ms. */
+const slowed = (runs: readonly Measured[], ms: number): readonly Measured[] =>
+  runs.map((run) => (run.load === undefined ? run : { ...run, load: { ...run.load, latency: run.load.latency.map(() => ms) } }));
 
 /**
  * This function names each rung that stays `within` when the runs of that rung get the injected
- * fault of the night. An empty list shows that the gate sees the fault at each rung.
+ * fault of the night. A rung with latency limits also gets a second fault, alone: each latency at 1.5
+ * times its largest limit. An empty list shows that the gate sees each fault at each rung.
  */
-export const loadFlip = (runs: LoadRuns, commit: string, at: string): readonly string[] =>
+export const loadFlip = (runs: LoadRuns, commit: string, at: string, limits: LatencyLimits = LATENCY_LIMITS): readonly string[] =>
   RUNGS.flatMap((rung) => {
     const found = runs.get(rung.tenants);
     if (found === undefined) return [];
-    const records = loadRecords(new Map([...runs, [rung.tenants, faulted(ladderCell(rung), found)]]), commit, at);
-    const verdict = loadVerdictOf(records, { now: at });
-    const read = verdict.rungs.find((each) => each.rung === String(rung.tenants));
-    return verdict.failed && read?.outcome !== "within" ? [] : [String(rung.tenants)];
+    const limit = limits.get(rung.tenants);
+    const faults = [faulted(ladderCell(rung), found), ...(limit === undefined ? [] : [slowed(found, FAULT_FACTOR * Math.max(limit.p95, limit.p99))])];
+    const seen = faults.every((fault) => {
+      const verdict = loadVerdictOf(loadRecords(new Map([...runs, [rung.tenants, fault]]), commit, at, limits), { now: at }, limits);
+      return verdict.failed && verdict.rungs.find((each) => each.rung === String(rung.tenants))?.outcome !== "within";
+    });
+    return seen ? [] : [String(rung.tenants)];
   });
