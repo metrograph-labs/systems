@@ -3756,7 +3756,20 @@ The lab is `openBgpLab` in the kind package, and its plan and law are in `packag
 
 The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, or the end of its condition `serving`. With the policy `Local`, no preStop sleep saves the new and the open connections together. A withdraw moves the open connections to a node that does not know them. With the policy `Cluster`, no route changes. The lab reads the trigger of each announcer (`triggersOf`), because no source of the two programs was read for it.
 
-The workflow is `bgp.yml`. What is left is the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
+**The first read (2026-12-24).** The workflow is `bgp.yml`, and [its run](https://github.com/metrograph-labs/systems/actions/runs/51627032791) did six drains. Each drain agreed with the law.
+
+| Announcer | Policy | Sleep | The route went at | New connections that failed | Open responses that broke |
+| --- | --- | --- | --- | --- | --- |
+| MetalLB | `Local` | 5 s | 5.84 s | 7 | 12 of 24 |
+| MetalLB | `Local` | 0 s | 0.84 s | 8 | 15 of 24 |
+| MetalLB | `Cluster` | 5 s | it stayed | 0 | 0 of 24 |
+| kube-vip | `Local` | 5 s | 5.97 s | 11 | 14 of 24 |
+| kube-vip | `Local` | 0 s | 0.83 s | 8 | 7 of 24 |
+| kube-vip | `Cluster` | 5 s | it stayed | 0 | 0 of 24 |
+
+The two announcers withdraw the route at the end of `serving`, not at the deletion. Thus a preStop sleep saves no new connection with the policy `Local`.
+
+**The rule (2026-12-24).** `O31` of `@mark1russell7/service/rules` tells it to `lint()`: the hold of `fail readiness` covers the readiness probe and the propagation. The lab has a fourth drain for each announcer, with a hold of 5 s and no sleep. The law predicts that no new connection fails in it. What is left is the read of that drain.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -4387,11 +4400,11 @@ Each push to main gives the artifact `coverage` for the ten packages with Vitest
 
 ### SYS-110 · The coverage of the labs of harness and kind
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:** SYS-109
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The unit tests do not start the labs of harness and kind. The containers and the kind clusters run only in the workflows Cells and Kind. Thus these two packages have the lowest coverage of main, 53 % and 62 % of their lines. This item merges the coverage of the lab code from those runs with the unit report. It starts only when a lab run already uploads its raw coverage, and the work is in CI only. It blocks no item.
@@ -4403,6 +4416,13 @@ The unit tests do not start the labs of harness and kind. The containers and the
 **The first lab reports (2026-12-22).** The workflow change is on `main` from [#817](https://github.com/metrograph-labs/systems/pull/817). One run of each workflow uploaded its raw coverage: [Cells](https://github.com/metrograph-labs/systems/actions/runs/51027481294) and [Kind](https://github.com/metrograph-labs/systems/actions/runs/51027481065).
 
 **The figures of a run (2026-12-24).** The two jobs also operate the unit tests with coverage at the same commit. Then they write the merged figures to the summary of the run.
+
+| Package | Lines, unit tests | Lines, with the lab | Branches, unit tests | Branches, with the lab | Runs |
+| --- | --- | --- | --- | --- | --- |
+| `harness` | 62.1 % | 73.1 % | 65.6 % | 72.4 % | [Cells](https://github.com/metrograph-labs/systems/actions/runs/51627032396) |
+| `kind` | 66.1 % | 67.0 % | 63.5 % | 64.0 % | [Kind](https://github.com/metrograph-labs/systems/actions/runs/51627032686) |
+
+The lab of the harness adds 11 points of lines. The capture of kind adds 1 point, because it starts one cluster and no cell.
 
 ### SYS-127 · The errors of an image build show in each lab
 

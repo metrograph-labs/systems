@@ -15,7 +15,9 @@ import { METALLB_NAMESPACE, METALLB_POOL, metallbPool } from "./metallb.ts";
  *
  * - The withdraw before the end of the connections moves their packets to the other node. That node does not know them,
  *   thus its pod answers with a reset. A longer drain does not help them.
- * - The withdraw after the stop of the listener sends new connections to a node with no pod. They get no answer.
+ * - The withdraw after the close of the listener sends new connections to a node with no pod. They get no answer.
+ *
+ * MetalLB 0.16.1 and kube-vip 1.3.1 withdraw the route at the end of `serving`, not at the deletion (the run of 2026-12-24).
  *
  * With the policy `Cluster`, each node announces the VIP all the time. A pod stop changes no route, thus no connection moves.
  * The cost is a second hop, and the pod does not see the address of the client.
@@ -160,20 +162,25 @@ export const kubeVipBgpObjects = (image: string, workers: readonly [string, stri
   }),
 ];
 
-/** A drain is one pod stop: the traffic policy of its Service, and the preStop sleep of the pod. */
+/** A drain is one pod stop: the traffic policy of its Service, the preStop sleep of the pod, and the hold of its process. */
 export interface DrainPlan {
   readonly policy: TrafficPolicy;
   readonly preStop: Quantity;
+  /** From SIGTERM, the readiness of the process fails, and its listener stays open for this time. The default is no time. */
+  readonly hold?: Quantity | undefined;
 }
 
 /**
  * The server of the pods, for Node.js. `GET /` answers with the name of the pod. `GET /?ms=N` gives a byte each 100 ms, for N
- * ms. At SIGTERM the server closes its listener at once, and it ends after its last response.
+ * ms. At SIGTERM `GET /ready` fails, and the server closes its listener after `HOLD_MS`. It ends after its last response.
  */
 export const BGP_SERVER_SCRIPT: string = String.raw`import { createServer } from "node:http";
 const pod = process.env.POD;
+let stopping = false;
 const server = createServer((req, res) => {
-  const ms = Number(new URL(req.url, "http://pod").searchParams.get("ms") ?? 0);
+  const url = new URL(req.url, "http://pod");
+  if (url.pathname === "/ready") return void res.writeHead(stopping ? 503 : 200, { connection: "close" }).end();
+  const ms = Number(url.searchParams.get("ms") ?? 0);
   res.writeHead(200, { "x-pod": pod, connection: "close" });
   if (ms === 0) return void res.end(pod);
   res.write(".");
@@ -181,7 +188,10 @@ const server = createServer((req, res) => {
   setTimeout(() => { clearInterval(every); res.end(); }, ms);
 });
 server.listen(${BGP_PORT});
-process.on("SIGTERM", () => server.close(() => process.exit(0)));
+process.on("SIGTERM", () => {
+  stopping = true;
+  setTimeout(() => server.close(() => process.exit(0)), Number(process.env.HOLD_MS ?? 0));
+});
 `;
 
 /** This function gives the namespace of the lab, the server as a ConfigMap, and the Service of the VIP with a policy. */
@@ -201,8 +211,11 @@ export const BGP_GRACE_S = 60;
 /** The period of the readiness probe. One failure makes the pod not ready. */
 export const BGP_PROBE_S = 1;
 
+/** A process with no hold closes its listener at SIGTERM. */
+const NO_HOLD: Quantity = { value: 0, unit: "s" };
+
 /** This function gives the pod of a worker. No controller owns it, thus no new pod starts on the worker before the end of a run. */
-export const bgpPod = (name: string, worker: string, image: string, preStop: Quantity): unknown => {
+export const bgpPod = (name: string, worker: string, image: string, preStop: Quantity, hold: Quantity = NO_HOLD): unknown => {
   const sleep = valueIn(preStop, "s");
   return {
     apiVersion: "v1",
@@ -217,9 +230,9 @@ export const bgpPod = (name: string, worker: string, image: string, preStop: Qua
           image,
           imagePullPolicy: "Never",
           command: ["node", "/srv/server.mjs"],
-          env: [{ name: "POD", value: name }],
+          env: [{ name: "POD", value: name }, { name: "HOLD_MS", value: String(valueIn(hold, "ms")) }],
           ports: [{ containerPort: BGP_PORT }],
-          readinessProbe: { httpGet: { path: "/", port: BGP_PORT }, periodSeconds: BGP_PROBE_S, failureThreshold: 1 },
+          readinessProbe: { httpGet: { path: "/ready", port: BGP_PORT }, periodSeconds: BGP_PROBE_S, failureThreshold: 1 },
           ...(sleep > 0 ? { lifecycle: { preStop: { sleep: { seconds: sleep } } } } : {}),
           volumeMounts: [{ name: "srv", mountPath: "/srv" }],
         },
@@ -235,7 +248,7 @@ export const bgpPod = (name: string, worker: string, image: string, preStop: Qua
  * between two syncs, 1 s.
  */
 export const PROPAGATE_MS = 2_000;
-/** The longest time in ms from the stop of the listener to the end of `serving`: one period and one time limit of the probe. */
+/** The longest time in ms from SIGTERM to the end of `serving`: one period and one time limit of the probe. */
 export const UNREADY_MS: number = BGP_PROBE_S * 1_000 + 1_000;
 
 /** A time band in ms, from the deletion of the pod. */
@@ -255,20 +268,22 @@ export interface DrainPrediction {
 }
 
 /**
- * This function gives the prediction of a drain for a trigger of the withdraw. The listener closes at the end of the preStop
- * sleep.
+ * This function gives the prediction of a drain for a trigger of the withdraw. SIGTERM comes at the end of the preStop sleep, and
+ * the listener closes at the end of the hold.
  *
  * - `Local` with the trigger `deletion`: the route goes at once. New connections are safe when the sleep is longer than the
  *   propagation, but each open connection breaks at the withdraw.
- * - `Local` with the trigger `stop`: the route goes after the stop of the listener. New connections fail from the stop to the
- *   withdraw, at each length of the sleep, and each open connection breaks after that.
- * - `Cluster`: the route stays. New connections fail only when the sleep is shorter than the propagation.
+ * - `Local` with the trigger `stop`: the route goes after SIGTERM, thus no sleep helps. New connections fail from the close of the
+ *   listener to the withdraw. They are safe when the hold is longer than the probe and the propagation (the rule O31). Each
+ *   open connection breaks at the withdraw.
+ * - `Cluster`: the route stays. New connections fail only when the sleep and the hold are shorter than the propagation.
  */
 export const drainOf = (plan: DrainPlan, trigger: WithdrawTrigger): DrainPrediction => {
   const stop = valueIn(plan.preStop, "ms");
-  if (plan.policy === "Cluster") return { withdraw: null, refused: stop < PROPAGATE_MS ? { lo: stop, hi: PROPAGATE_MS } : null, broken: null };
+  const close = stop + valueIn(plan.hold ?? NO_HOLD, "ms");
+  if (plan.policy === "Cluster") return { withdraw: null, refused: close < PROPAGATE_MS ? { lo: close, hi: PROPAGATE_MS } : null, broken: null };
   const withdraw = trigger === "deletion" ? { lo: 0, hi: PROPAGATE_MS } : { lo: stop, hi: stop + UNREADY_MS + PROPAGATE_MS };
-  return { withdraw, refused: withdraw.hi > stop ? { lo: stop, hi: withdraw.hi } : null, broken: withdraw };
+  return { withdraw, refused: withdraw.hi > close ? { lo: close, hi: withdraw.hi } : null, broken: withdraw };
 };
 
 /** One request of the client, with its times in ms from the deletion of the pod. */
@@ -299,6 +314,8 @@ export interface BgpRecord {
   readonly announcer: BgpAnnouncer;
   readonly policy: TrafficPolicy;
   readonly preStopMs: number;
+  /** The hold of the process. A record from before 2026-12-24 has none, and its process had no hold. */
+  readonly holdMs?: number | undefined;
   /** The pod that the run deleted. */
   readonly drained: string;
   /** The time of the first change of the route to the VIP in the router, in ms from the deletion, or null. */
@@ -318,7 +335,7 @@ const inside = (t: number, band: BandMs, late = 0): boolean => t >= band.lo - SL
 
 /** This function gives the problems of a record against the prediction of one trigger. */
 export const drainProblems = (record: BgpRecord, trigger: WithdrawTrigger): string[] => {
-  const { withdraw, refused, broken } = drainOf({ policy: record.policy, preStop: { value: record.preStopMs, unit: "ms" } }, trigger);
+  const { withdraw, refused, broken } = drainOf({ policy: record.policy, preStop: { value: record.preStopMs, unit: "ms" }, hold: { value: record.holdMs ?? 0, unit: "ms" } }, trigger);
   const problems: string[] = [];
   if (withdraw === null && record.withdrawn !== null) problems.push(`the route changed at ${record.withdrawn} ms, and the policy ${record.policy} keeps it`);
   if (withdraw !== null && record.withdrawn === null) problems.push("the route did not change");

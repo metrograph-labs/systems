@@ -181,7 +181,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       async run(plan) {
         await cluster.apply(bgpServiceObjects(plan.policy));
         await kubectl("delete", "pod", "--all", "--wait=true", "--timeout=120s");
-        await cluster.apply(pods.map((pod, at) => bgpPod(pod, workers[at]!, web, plan.preStop)));
+        await cluster.apply(pods.map((pod, at) => bgpPod(pod, workers[at]!, web, plan.preStop, plan.hold)));
         await kubectl("wait", "pod", "--all", "--for=condition=Ready", "--timeout=120s");
         await until("the VIP", ready);
         // each rule of kube-proxy is in place before the run
@@ -203,6 +203,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
           announcer,
           policy: plan.policy,
           preStopMs: valueIn(plan.preStop, "ms"),
+          holdMs: plan.hold === undefined ? 0 : valueIn(plan.hold, "ms"),
           drained: pods[0],
           withdrawn: withdrawn === null ? null : Math.round((withdrawn - t0) / 1e5) / 10,
           requests,

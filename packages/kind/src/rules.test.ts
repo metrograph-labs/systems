@@ -15,7 +15,7 @@ describe("the drain rules come from the entry ./rules of the service (SYS-32)", 
   it("gives the same objects as the entry, from this module and from the root of kind", () => {
     expect([O04, O09, O10, O16]).toEqual(entry.DRAIN_RULES);
     expect(DRAIN_RULES).toBe(entry.DRAIN_RULES);
-    for (const name of ["DRAIN_RULES", "O04", "O09", "O10", "O16"] as const) expect(kind[name], name).toBe(entry[name]);
+    for (const name of ["DRAIN_RULES", "O04", "O09", "O10", "O16", "O31"] as const) expect(kind[name], name).toBe(entry[name]);
   });
 
   it("gives lintCell() the findings of lint() with the rules of the entry, for each trigger", () => {

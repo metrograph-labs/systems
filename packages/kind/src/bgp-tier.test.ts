@@ -16,6 +16,8 @@ const ANNOUNCERS: readonly BgpAnnouncer[] = ["metallb", "kube-vip"];
 const PLANS: readonly DrainPlan[] = [
   { policy: "Local", preStop: { value: 5, unit: "s" } },
   { policy: "Local", preStop: { value: 0, unit: "s" } },
+  // the hold is longer than the probe and the propagation, thus the route goes while the listener is open (O31)
+  { policy: "Local", preStop: { value: 0, unit: "s" }, hold: { value: 5, unit: "s" } },
   { policy: "Cluster", preStop: { value: 5, unit: "s" } },
 ];
 
@@ -30,13 +32,13 @@ describe.skipIf(!RUN).each(ANNOUNCERS)("the drain of a pod behind a BGP VIP of %
   }, 180_000);
 
   for (const plan of PLANS)
-    it(`the policy ${plan.policy} with a preStop sleep of ${plan.preStop.value} s agrees with one trigger of the withdraw`, async () => {
+    it(`the policy ${plan.policy} with a preStop sleep of ${plan.preStop.value} s and a hold of ${plan.hold?.value ?? 0} s agrees with one trigger of the withdraw`, async () => {
       const record = await lab!.run(plan);
-      if (OUT !== undefined) writeFileSync(join(OUT, `bgp-${announcer}-${plan.policy}-${plan.preStop.value}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      if (OUT !== undefined) writeFileSync(join(OUT, `bgp-${announcer}-${plan.policy}-${plan.preStop.value}-${plan.hold?.value ?? 0}.json`), `${JSON.stringify(record, null, 2)}\n`);
       const lost = record.requests.filter((request) => !request.ok);
       const broken = record.streams.filter((stream) => !stream.ok);
       console.log(
-        `${announcer}, ${plan.policy}, ${plan.preStop.value} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed (${lost.at(0)?.t} to ${lost.at(-1)?.t} ms), ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
+        `${announcer}, ${plan.policy}, sleep ${plan.preStop.value} s, hold ${plan.hold?.value ?? 0} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed (${lost.at(0)?.t} to ${lost.at(-1)?.t} ms), ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
       );
       expect(bgpRecordProblems(record)).toEqual([]);
     }, 600_000);

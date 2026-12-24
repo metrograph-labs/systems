@@ -52,6 +52,19 @@ describe("the entry ./rules (SYS-32)", () => {
     expect(verdicts(declared(2, 40), 30, 0)).toMatchObject({ O04: "holds", O10: "violated", O16: "violated" });
   });
 
+  it("gives a VIP of BGP its own rule: the hold must cover the probe and the propagation, and a preStop sleep does not", async () => {
+    const { DRAIN_RULES, O31 } = await import("./rules.ts");
+    const scenario = (preStop: number) => ({ ...pod(60, preStop), probes: { readiness: s(2), liveness: s(30) } });
+    const findings = (hold: number, preStop: number, way: "deletion" | "liveness-restart" | "crash" = "deletion") => lintStop(declared(hold, 10), scenario(preStop), [...DRAIN_RULES, O31], way);
+    const verdicts = (hold: number, preStop: number) => Object.fromEntries(findings(hold, preStop).map((finding) => [finding.rule, finding.verdict]));
+    // O04 holds with a sleep of 20 s, and the router still sends new connections to a node with no pod
+    expect(verdicts(0, 20)).toMatchObject({ O04: "holds", O31: "violated" });
+    expect(verdicts(2.9, 20)).toMatchObject({ O31: "violated" });
+    expect(verdicts(3, 0)).toMatchObject({ O04: "holds", O31: "holds" });
+    for (const way of ["liveness-restart", "crash"] as const) expect(findings(0, 20, way).map((finding) => finding.rule)).not.toContain("O31");
+    expect(lint(declared(3, 10), scenario(0), DRAIN_RULES).map((finding) => finding.rule)).not.toContain("O31");
+  });
+
   it("gives lintStop() the rules of each way that a pod stops", async () => {
     const { DRAIN_RULES } = await import("./rules.ts");
     const rulesOf = (way: "deletion" | "liveness-restart" | "crash") =>

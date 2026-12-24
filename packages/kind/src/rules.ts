@@ -14,7 +14,7 @@ import type { Propagation } from "./predict.ts";
  * import the rules without kind. This module gives them again, thus the exports of kind stay the
  * same. A kind cell gets the rules that guard the way that its plan stops a pod.
  */
-export { DRAIN_RULES, O04, O09, O10, O16 } from "@mark1russell7/service/rules";
+export { DRAIN_RULES, O04, O09, O10, O16, O31 } from "@mark1russell7/service/rules";
 
 const seconds = (amount: Quantity): number => valueIn(amount, "s");
 const s = (value: number): Quantity => ({ value, unit: "s" });

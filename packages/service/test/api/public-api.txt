@@ -120,6 +120,7 @@ O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
 O16: build/rules.d.ts#O16
+O31: build/rules.d.ts#O31
 type Operation: build/operation.d.ts#Operation
 type OperationOf: build/routes.d.ts#OperationOf
 type Outcome: build/latch.d.ts#Outcome
@@ -1025,6 +1026,7 @@ O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
 O16: build/rules.d.ts#O16
+O31: build/rules.d.ts#O31
 type Rule: build/law.d.ts#Rule
 
 ## ./host (build/host.d.ts): names
@@ -8541,6 +8543,9 @@ export declare const O10: Rule;
 
 ### build/rules.d.ts#O16
 export declare const O16: Rule;
+
+### build/rules.d.ts#O31
+export declare const O31: Rule;
 
 ### build/runner-metrics.d.ts#POOL_BOUNDS
 export declare const POOL_BOUNDS: readonly number[];

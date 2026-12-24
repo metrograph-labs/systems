@@ -205,19 +205,21 @@ console.log(triggersOf(record), bgpRecordProblems(record));
 await lab.close();
 ```
 
-`drainOf` gives the order of two events: the withdraw of the route of the node, and the stop of the listener of the pod.
+`drainOf` gives the order of two events: the withdraw of the route of the node, and the close of the listener of the pod. The listener closes after the preStop sleep and the `hold` of the process.
 
 | Policy | The withdraw follows | New connections fail | Open connections of the node |
 | --- | --- | --- | --- |
-| `Local` | the deletion of the pod | only with a preStop sleep below 2 s | break at the withdraw |
-| `Local` | the end of `serving` | from the end of the sleep to the withdraw | break at the withdraw |
-| `Cluster` | nothing, the route stays | only with a preStop sleep below 2 s | go to their end |
+| `Local` | the deletion of the pod | only with a sleep and a hold below 2 s | break at the withdraw |
+| `Local` | the end of `serving` | from the close of the listener to the withdraw, with a hold below 4 s | break at the withdraw |
+| `Cluster` | nothing, the route stays | only with a sleep and a hold below 2 s | go to their end |
 
 - **The policy `Local` has no safe sleep.** A withdraw moves the packets of each open connection to the other node. That node does not know them, thus its pod answers with a reset.
 - **The policy `Cluster` keeps the route.** Its cost is a second hop, and the pod does not see the address of the client.
+- **MetalLB 0.16.1 and kube-vip 1.3.1 follow the end of `serving`.** With a sleep of 5 s, the route went 0.8 s and 1.0 s after SIGTERM, and new connections failed (the run of 2026-12-24).
+- **The hold must cover the readiness probe and the propagation.** The rule `O31` of `lint()` tells this. A preStop sleep does not help, because the pod serves during the sleep.
 - **`triggersOf` reads the event that an announcer follows.** The two cases with a sleep of 0 s cannot tell the two events apart, and a sleep of 5 s can.
 
-The test `src/bgp-tier.test.ts` does three drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
+The test `src/bgp-tier.test.ts` does four drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
 
 ## The image
 

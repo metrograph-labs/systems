@@ -611,8 +611,8 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
     expect(reachAll("rules.ts")).toEqual([]);
   });
 
-  it("gives the four drain rules, and the root gives them too", () => {
-    expect(Object.keys(rulesEntry).sort()).toEqual(["DRAIN_RULES", "O04", "O09", "O10", "O16"]);
+  it("gives the four drain rules and the rule of a VIP of BGP, and the root gives them too", () => {
+    expect(Object.keys(rulesEntry).sort()).toEqual(["DRAIN_RULES", "O04", "O09", "O10", "O16", "O31"]);
     expect(rulesEntry.DRAIN_RULES).toEqual([rulesEntry.O04, rulesEntry.O09, rulesEntry.O10, rulesEntry.O16]);
     for (const name of Object.keys(rulesEntry)) expect(root[name as keyof typeof root], name).toBe(rulesEntry[name as keyof typeof rulesEntry]);
     // the identifiers of the drain rules come from the same data

@@ -92,6 +92,31 @@ export const O16: Rule = {
 };
 
 /**
+ * O31 is for a pod behind a VIP that BGP announces, with the traffic policy `Local`. The announcer withdraws the route of
+ * the node when the pod does not serve, and not at its deletion. Thus the listener must stay open through the readiness
+ * probe of the kubelet and the propagation. A preStop sleep comes before SIGTERM, when the pod serves, thus it does not help.
+ *
+ * MetalLB 0.16.1 and kube-vip 1.3.1 operate so (the lab `bgp.yml` of the repository). The rule is not in `DRAIN_RULES`:
+ * give it to `lint()` for a service with such a VIP. No rule keeps the open connections of that node, because the
+ * withdraw moves them to a node that does not know them. The policy `Cluster` keeps them.
+ */
+export const O31: Rule = {
+  id: "O31",
+  rule: "the hold of fail readiness is at least the readiness probe plus the endpoint propagation",
+  window: "a router sends new connections to a node with no pod behind a VIP of BGP, until the withdraw of its route",
+  expr: {
+    lhs: { terms: [{ knob: "readiness_hold", coef: 1, at: "process" }] },
+    op: ">=",
+    rhs: {
+      terms: [
+        { knob: "readiness_probe_window", coef: 1, at: "pod" },
+        { knob: "propagation_bound", coef: 1, at: "cluster" },
+      ],
+    },
+  },
+};
+
+/**
  * These are the rules of the drain. For each way that a pod stops, `lintStop()` applies only the
  * rules of this set that guard that way. `DRAIN_RULE_IDS` gives their identifiers.
  */

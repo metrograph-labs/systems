@@ -154,6 +154,7 @@ O04: @mark1russell7/service/rules#O04 (external)
 O09: @mark1russell7/service/rules#O09 (external)
 O10: @mark1russell7/service/rules#O10 (external)
 O16: @mark1russell7/service/rules#O16 (external)
+O31: @mark1russell7/service/rules#O31 (external)
 OUTSIDE: build/judge.chunk.d.ts#OUTSIDE
 type OutsideSpec: build/index.d.ts#OutsideSpec
 PING: build/index.d.ts#PING
@@ -690,6 +691,7 @@ interface BgpRecord {
   readonly announcer: BgpAnnouncer;
   readonly policy: TrafficPolicy;
   readonly preStopMs: number;
+  readonly holdMs?: number | undefined;
   readonly drained: string;
   readonly withdrawn: number | null;
   readonly requests: readonly BgpRequest[];
@@ -842,6 +844,7 @@ interface DistributionResult {
 interface DrainPlan {
   readonly policy: TrafficPolicy;
   readonly preStop: Quantity;
+  readonly hold?: Quantity | undefined;
 }
 
 ### build/index.d.ts#DrainPrediction

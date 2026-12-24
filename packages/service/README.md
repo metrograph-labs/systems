@@ -459,12 +459,13 @@ await life.shutdown("the command ended", { code: end.kind === "done" ? items[0] 
 
 ## The drain rules
 
-The caller of `lint()` and `lintStop()` gives the rules. `@mark1russell7/service/rules` gives the rules of the drain as data: `O04`, `O09`, `O10`, `O16` and the list `DRAIN_RULES`. The entry loads no module at run time. Thus it loads no Testcontainers, no `node:` module and no zod, and a service can import it in its tests. The root of the package also gives each rule, and `@mark1russell7/kind` gives the same objects.
+The caller of `lint()` and `lintStop()` gives the rules. `@mark1russell7/service/rules` gives the rules of the drain as data: `O04`, `O09`, `O10`, `O16` and the list `DRAIN_RULES`. It also gives `O31`, which is not in the list. The entry loads no module at run time. Thus it loads no Testcontainers, no `node:` module and no zod, and a service can import it in its tests. The root of the package also gives each rule, and `@mark1russell7/kind` gives the same objects.
 
 - **O04.** The preStop sleep plus the hold of `fail readiness` is at least the propagation of the endpoints.
 - **O09.** Readiness detection plus the propagation is no longer than liveness detection plus the preStop sleep.
 - **O10.** The preStop sleep plus the drain of the process fits in the grace period.
 - **O16.** The cooperative window is shorter than the drain, and the drain is shorter than the grace less the preStop sleep.
+- **O31.** The hold of `fail readiness` is at least the readiness probe plus the propagation. It is for a VIP over BGP with the traffic policy `Local`: use `[...DRAIN_RULES, O31]`. There the route goes only after the pod does not serve, thus a preStop sleep does not help.
 
 ```ts
 import { lint } from "@mark1russell7/service";

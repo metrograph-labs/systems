@@ -104,6 +104,7 @@ export const SERVICE_RULES: readonly string[] = [
   "O27",
   "O29",
   "O30",
+  "O31",
 ];
 
 /**
@@ -246,6 +247,8 @@ export const serviceBindings = (
   const readiness = windowOf(readinessChecks, "readiness");
   const liveness = windowOf(livenessChecks, "liveness");
   set("readiness_detection_window@service", readiness, "the readiness latch, failing by timeout");
+  // a drain fails readiness at once, thus only the probe is between the signal and the end of `serving`
+  set("readiness_probe_window@pod", secondsOf(scenario.probes.readiness), "the kubelet's readiness probe");
   if (readiness !== undefined) {
     set(
       "readiness_detection_window@pod",
