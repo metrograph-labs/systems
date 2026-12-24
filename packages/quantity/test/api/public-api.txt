@@ -66,6 +66,7 @@ multiply: build/quantity.d.ts#multiply
 multiplyUnits: build/parse.d.ts#multiplyUnits
 parseUnit: build/parse.d.ts#parseUnit
 quantity: build/quantity.d.ts#quantity
+ratio: build/quantity.d.ts#ratio
 rationals: @mark1russell7/rational#* (external)
 round: build/quantity.d.ts#round
 sameVector: build/system.d.ts#sameVector
@@ -304,6 +305,9 @@ export declare const multiply: (a: Quantity, b: Quantity) => Quantity;
 
 ### build/quantity.d.ts#quantity
 export declare const quantity: (value: number, unit: string) => Quantity;
+
+### build/quantity.d.ts#ratio
+export declare const ratio: (a: Quantity, b: Quantity, on?: MeasuredOn) => Quantity;
 
 ### build/quantity.d.ts#round
 export declare const round: (amount: Quantity, decimals?: number) => Quantity;

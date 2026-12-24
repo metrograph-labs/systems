@@ -59,6 +59,7 @@ export {
   min,
   multiply,
   quantity,
+  ratio,
   round,
   scale,
   sub,
