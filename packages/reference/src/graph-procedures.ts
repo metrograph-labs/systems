@@ -5,20 +5,21 @@
  * - `service.types.list`, `service.graph.check` and `service.graph.plan` need no graph that runs.
  * - `service.graph.describe`, `service.nodes.list` and `service.nodes.health` read the graph that runs.
  * - `service.node.restart` and `service.node.drain` change it. Without the rule `mayOperate`, each caller gets `FORBIDDEN`.
+ * - `service.graph.change` goes to another graph while the nodes operate, and `service.graph.difference` tells its effect
+ *   first. Without the rule `mayChange`, each caller gets `FORBIDDEN`.
  *
  * No answer has the text of a secret: `shownConfig` hides each field that its type marks.
  */
-import type { NodeProblem, NodeReport, NodeType, PlannedNode, RunnableGraph, ServicePlan, TypeRecord } from "@mark1russell7/service/graph-runner";
+import type { GraphChangeResult, GraphDifference, NodeProblem, NodeReport, NodeType, PlannedNode, RunnableGraph, ServicePlan, TypeRecord } from "@mark1russell7/service/graph-runner";
 import type { GraphRun, RestartRule } from "@mark1russell7/service/graph-runner";
-import { checkGraph, configOf, NODE_ROLES, NODE_STEPS, PLAN_FORMAT, planGraph, RESTART_RULES, shownConfig, touchedNodes, typeRegistry } from "@mark1russell7/service/graph-runner";
+import { checkGraph, configOf, graphDifference, GraphError, NODE_ROLES, NODE_STEPS, PLAN_FORMAT, planGraph, RESTART_RULES, shownConfig, touchedNodes, typeRegistry } from "@mark1russell7/service/graph-runner";
 import type { Principal, ProcedureContext } from "@procedures/client";
 import { ServerError, defineProcedure } from "@procedures/client";
 import { z } from "zod";
 
-/** A running graph: its records and its run. */
+/** A running graph: its run, which has the graph and the plan of today. */
 export interface RunningGraph {
-  readonly graph: Pick<RunnableGraph, "nodes">;
-  readonly run: Pick<GraphRun, "plan" | "state" | "health" | "drain" | "restart">;
+  readonly run: Pick<GraphRun, "graph" | "plan" | "state" | "health" | "drain" | "restart" | "change">;
 }
 
 /** The parts of a program that its graph procedures read. */
@@ -32,8 +33,14 @@ export interface GraphProcedureOptions {
   /** This rule tells if a caller can restart or drain a node. Without it, no caller can. */
   readonly mayOperate?: ((principal: Principal | undefined, node: string) => boolean) | undefined;
   /**
-   * These nodes carry the calls of the procedures, for example the HTTP server of the host. A restart that stops one of them
-   * waits for its own call. Thus the procedure refuses it with `CONFLICT`.
+   * This rule tells if a caller can change the graph, and if it can read the difference of a graph. The caller then starts each
+   * type of the program with each config. The difference also tells if a config is equal, thus it can confirm a guess of a
+   * secret. Without this rule, no caller can.
+   */
+  readonly mayChange?: ((principal: Principal | undefined) => boolean) | undefined;
+  /**
+   * These nodes carry the calls of the procedures, for example the HTTP server of the host. A restart or a
+   * change that stops one of them waits for its own call. Thus the procedure refuses it with `CONFLICT`.
    */
   readonly carriers?: readonly string[] | undefined;
 }
@@ -104,6 +111,13 @@ const reportSchema = z.object({
 /** The input of a check: a graph from outside. The check reads it as an unknown value and gives its problems. */
 const graphInput = z.object({ graph: z.unknown() });
 const nodeInput = z.object({ node: id });
+const differenceSchema = z.object({ left: texts, came: texts, changed: texts, dependents: texts, kept: texts }) satisfies z.ZodType<GraphDifference>;
+const changeSchema = z.object({
+  outcome: z.enum(["done", "partial", "refused"]),
+  difference: differenceSchema.nullable(),
+  down: texts,
+  problems: z.array(problemSchema).readonly(),
+});
 const operated = z.object({ report: reportSchema, touched: texts });
 
 const reads = (...of: string[]) => ({ reads: of, writes: [], idempotent: true });
@@ -139,6 +153,19 @@ export const graphProcedures = (options: GraphProcedureOptions) => {
     return { report: reportOf(found, node), touched };
   };
 
+  /** This function examines the caller and the new graph. It gives the difference to the graph of today, or the problems. */
+  const compare = (graph: unknown, ctx: ProcedureContext) => {
+    if (options.mayChange?.(ctx.principal) !== true) throw new ServerError("the caller cannot change the graph", "FORBIDDEN", false);
+    const { run } = running();
+    const planned = planGraph(graph, checks);
+    if (!planned.ok) return { run, nodes: null, difference: null, problems: planned.problems };
+    if (planned.plan.name !== run.plan.name)
+      throw new ServerError(`the graph ${JSON.stringify(planned.plan.name)} is not a graph of ${JSON.stringify(run.plan.name)}`, "CONFLICT", false);
+    // the plan is good, thus the value has the shape of a graph
+    const { nodes } = graph as RunnableGraph;
+    return { run, nodes, difference: graphDifference(run.graph.nodes, nodes, planned.plan), problems: [] };
+  };
+
   return [
     defineProcedure({
       path: ["service", "types", "list"],
@@ -168,6 +195,40 @@ export const graphProcedures = (options: GraphProcedureOptions) => {
       },
     }),
     defineProcedure({
+      path: ["service", "graph", "difference"],
+      input: graphInput,
+      output: changeSchema.pick({ difference: true, problems: true }),
+      metadata: { description: "This procedure tells which nodes a change to a graph stops, starts and keeps. It changes nothing.", effects: reads("service.graph") },
+      handler: async (input, ctx) => {
+        const { difference, problems } = compare(input.graph, ctx);
+        return { difference, problems };
+      },
+    }),
+    defineProcedure({
+      path: ["service", "graph", "change"],
+      input: graphInput,
+      output: changeSchema,
+      metadata: {
+        description: "This procedure goes to another graph while the nodes operate. Only the changed nodes, and the nodes that need them, start again.",
+        effects: { reads: ["service.graph"], writes: ["service.graph"], idempotent: true },
+      },
+      handler: async (input, ctx): Promise<z.infer<typeof changeSchema>> => {
+        const { run, nodes, difference, problems } = compare(input.graph, ctx);
+        if (difference === null) return { outcome: "refused", difference, down: [], problems };
+        const stops = [...difference.left, ...difference.changed, ...difference.dependents];
+        const carrier = options.carriers?.find((each) => stops.includes(each));
+        if (carrier !== undefined) throw new ServerError(`the change stops ${JSON.stringify(carrier)}, which carries this call`, "CONFLICT", false);
+        try {
+          const result: GraphChangeResult = await run.change({ nodes });
+          return { ...result, problems: [] };
+        } catch (error) {
+          // the run has its own types and handlers, thus it can find a problem that this registry does not see
+          if (error instanceof GraphError) return { outcome: "refused", difference: null, down: [], problems: error.problems };
+          throw error;
+        }
+      },
+    }),
+    defineProcedure({
       path: ["service", "graph", "describe"],
       input: z.object({}),
       output: z.object({
@@ -178,8 +239,8 @@ export const graphProcedures = (options: GraphProcedureOptions) => {
       }),
       metadata: { description: "This procedure gives the graph that runs: each node with its config, its edges and its caps. It hides each secret.", effects: reads("service.graph") },
       handler: async () => {
-        const { graph, run } = running();
-        const records = new Map(graph.nodes.map((node) => [node.id, node]));
+        const { run } = running();
+        const records = new Map(run.graph.nodes.map((node) => [node.id, node]));
         return {
           name: run.plan.name,
           state: run.state,

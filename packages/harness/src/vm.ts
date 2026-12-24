@@ -38,7 +38,7 @@ const VM_FOLDER = join(REPOSITORY, "packages/harness/vm");
 const GUEST_PORT = 2222;
 const GUEST_MEMORY = "12G";
 /** This limit is the time that a guest gets to be ready. */
-const BOOT_LIMIT_MS = 180_000;
+export const BOOT_LIMIT_MS = 180_000;
 const BOOT_POLL_MS = 2_000;
 /** The command `root` writes the name of the guest of the disk to this file of the folder of the tier. */
 const GUEST_FILE = "guest";
@@ -629,6 +629,21 @@ const buildDisk = async (out: string, guest: Guest): Promise<void> => {
   writeFileSync(join(out, GUEST_FILE), `${guest.name}\n`);
 };
 
+/** The end of the console that a failed boot shows, in lines. The boot of a guest with systemd and Proxmox VE has fewer lines. */
+const CONSOLE_LINES = 600;
+
+/**
+ * This function gives the end of a console as plain text. A serial console has a carriage return in each line, and systemd
+ * and the login write control sequences. A log of CI shows none of them, and an empty line tells nothing.
+ */
+export const consoleOf = (text: string, lines: number = CONSOLE_LINES): string =>
+  text
+    .replace(/\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[ -/]*[0-~])/g, "")
+    .split(/[\r\n]+/)
+    .filter((line) => line.trim() !== "")
+    .slice(-lines)
+    .join("\n");
+
 const startGuest = async (out: string, node: GuestNode = NODE0, cpus: number = availableParallelism()): Promise<VmBoot> => {
   const guest = guestOf(readFileSync(join(out, GUEST_FILE), "utf8").trim());
   mustRun("qemu-system-x86_64", qemuArgs(out, cpus, nodeOf(guest, node)));
@@ -637,8 +652,10 @@ const startGuest = async (out: string, node: GuestNode = NODE0, cpus: number = a
   while (statusOf("ssh", sshArgs(out, guest.ready, node.sshPort), { silent: true }) !== 0) {
     if (Date.now() - started >= BOOT_LIMIT_MS) {
       const log = join(out, node.console);
-      if (existsSync(log)) process.stdout.write(`${readFileSync(log, "utf8").split("\n").slice(-40).join("\n")}\n`);
-      throw new Error(`the guest ${guest.name} of ${node.name} was not ready in ${BOOT_LIMIT_MS / 1000} s: ${guest.ready.join(" ")}`);
+      if (existsSync(log)) process.stdout.write(`${consoleOf(readFileSync(log, "utf8"))}\n`);
+      // the two causes are apart: no network or no sshd, or a program of the guest that is not ready
+      const replies = statusOf("ssh", sshArgs(out, ["systemctl", "list-jobs", "--no-pager"], node.sshPort)) === 0;
+      throw new Error(`the guest ${guest.name} of ${node.name} was not ready in ${BOOT_LIMIT_MS / 1000} s, and its ssh ${replies ? "replies" : "does not reply"}: ${guest.ready.join(" ")}`);
     }
     await sleep(BOOT_POLL_MS);
   }

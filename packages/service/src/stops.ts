@@ -39,18 +39,22 @@ export const DRAIN_RULE_IDS: readonly string[] = DRAIN_RULES.map((rule) => rule.
 /**
  * These are the four ways that a pod stops.
  * - A deletion runs the preStop hook, then SIGTERM. The endpoints drop the pod at its deletion,
- *   thus the preStop sleep and the hold must cover the propagation (O04).
+ *   thus the preStop sleep and the hold must cover the propagation (O04). Behind a VIP of BGP with the policy `Local`, only
+ *   the hold helps (O31).
  * - A liveness restart also runs the preStop hook and SIGTERM, with the grace. The pod stays in its
  *   endpoints until its readiness fails, thus readiness must fail first (O09).
  * - A crash and an OOM stop run no hook and no drain. The kubelet finds the exit at its relist, and
  *   no rule bounds that time. A client that can reissue a request is the only guard.
  */
 export const STOPS: Readonly<Record<StopWay, Stop>> = {
-  deletion: { way: "deletion", signal: "SIGTERM", preStop: true, drain: true, leaves: "deletion", rules: ["O04", "O10", "O16"] },
+  deletion: { way: "deletion", signal: "SIGTERM", preStop: true, drain: true, leaves: "deletion", rules: ["O04", "O10", "O16", "O31"] },
   "liveness-restart": { way: "liveness-restart", signal: "SIGTERM", preStop: true, drain: true, leaves: "readiness", rules: ["O09", "O10", "O16"] },
   crash: { way: "crash", signal: null, preStop: false, drain: false, leaves: "exit", rules: [] },
   oom: { way: "oom", signal: "SIGKILL", preStop: false, drain: false, leaves: "exit", rules: [] },
 };
+
+/** These rules guard some ways only. O31 is not a rule of `DRAIN_RULES`, because it is only for a VIP of BGP. */
+const GUARDS: ReadonlySet<string> = new Set([...DRAIN_RULE_IDS, ...Object.values(STOPS).flatMap((stop) => stop.rules)]);
 
 /** The identifier of the finding of a way of stopping that runs no drain. */
 export const STOP_RULE = "stop";
@@ -64,7 +68,7 @@ export const STOP_RULE = "stop";
  */
 export const lintStop = (svc: ServiceDescription, scenario: Scenario, rules: readonly Rule[], way: StopWay): Finding[] => {
   const stop = STOPS[way];
-  const applies = rules.filter((rule) => !DRAIN_RULE_IDS.includes(rule.id) || stop.rules.includes(rule.id));
+  const applies = rules.filter((rule) => !GUARDS.has(rule.id) || stop.rules.includes(rule.id));
   const findings = lint(svc, scenario, applies);
   if (stop.drain) return findings;
   return [

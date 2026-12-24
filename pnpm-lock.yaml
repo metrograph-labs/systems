@@ -652,6 +652,9 @@ importers:
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.5.0)(@mark1russell7/rigor-generators@0.1.19)(@mark1russell7/rigor-proxy@0.5.3(zod@4.6.7))(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
+      '@mark1russell7/sqlite':
+        specifier: ^0.10.8
+        version: 0.10.8(@mark1russell7/otel-ts@0.16.9(82e2879fdb02da9d55b86872fc70376a))(@opentelemetry/api@1.10.0)
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -2053,6 +2056,18 @@ packages:
       '@types/react':
         optional: true
       react:
+        optional: true
+
+  '@mark1russell7/sqlite@0.10.8':
+    resolution: {integrity: sha512-L/i00z08ugGZqxOrpxznsPCfe0CDyS7pFG475omt4UpuojxkK0pR4LUAFTucQBRWrEjpxwECk8ATG2S3EJsIXA==}
+    engines: {node: '>=22.13'}
+    peerDependencies:
+      '@mark1russell7/otel-ts': '>=0.16.9 <0.22.0'
+      '@opentelemetry/api': ^1.9.0
+    peerDependenciesMeta:
+      '@mark1russell7/otel-ts':
+        optional: true
+      '@opentelemetry/api':
         optional: true
 
   '@mark1russell7/ste-lint@0.12.2':
@@ -6133,6 +6148,11 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
       react: 19.3.1
+
+  '@mark1russell7/sqlite@0.10.8(@mark1russell7/otel-ts@0.16.9(82e2879fdb02da9d55b86872fc70376a))(@opentelemetry/api@1.10.0)':
+    optionalDependencies:
+      '@mark1russell7/otel-ts': 0.16.9(82e2879fdb02da9d55b86872fc70376a)
+      '@opentelemetry/api': 1.10.0
 
   '@mark1russell7/ste-lint@0.12.2':
     dependencies:

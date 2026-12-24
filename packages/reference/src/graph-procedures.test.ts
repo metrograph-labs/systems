@@ -53,7 +53,7 @@ const started = async (graph = GRAPH): Promise<RunningGraph & { readonly run: Gr
   const run = runGraph(graph, { types: typeRegistry([store]) });
   ends.push(() => run.stop());
   await run.started;
-  return { graph, run };
+  return { run };
 };
 
 const registryOf = (options: Partial<GraphProcedureOptions> = {}): ProcedureRegistry => {
@@ -169,12 +169,70 @@ describe("the procedures of a service graph (SYS-180)", () => {
     await expect(call("node.drain", { node: "none" })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
+  it("changes the graph while its nodes operate, and tells the difference first", async () => {
+    const running = await started();
+    const { run } = running;
+    const call = caller(registryOf({ running: () => running, mayChange: mayOperate, carriers: ["host"] }), OPERATOR);
+    const node = (id: string, more: object = {}) => ({ id, type: "store", ...more });
+    const [db, , host, admin] = GRAPH.nodes;
+    const next = { ...GRAPH, nodes: [{ ...db, size: 4 }, node("orders", { dependencies: ["db"] }), host, node("cart", { dependencies: ["db"] })] };
+    const difference = { left: ["admin"], came: ["cart"], changed: ["db"], dependents: ["orders"], kept: ["host"] };
+    const before = ["db", "orders", "host"].map((id) => run.value(id));
+
+    expect(await call("graph.difference", { graph: next })).toEqual({ difference, problems: [] });
+    expect(["db", "orders", "host"].map((id) => run.value(id))).toEqual(before);
+    expect(await call("graph.change", { graph: next })).toEqual({ outcome: "done", difference, down: [], problems: [] });
+    expect(["db", "orders", "host"].map((id, at) => run.value(id) === before[at])).toEqual([false, false, true]);
+    // the other procedures read the graph of today
+    expect((await call("graph.describe")).nodes).toMatchObject([{ id: "db", config: { key: { hidden: true }, size: 4 } }, { id: "orders" }, { id: "cart" }, { id: "host" }]);
+    expect((await call("nodes.list")).nodes.map((each: { node: string }) => each.node)).toEqual(["db", "orders", "cart", "host"]);
+    // a second call with the same graph has no effect
+    expect(await call("graph.change", { graph: next })).toMatchObject({ outcome: "done", difference: { changed: [], kept: ["db", "orders", "cart", "host"] } });
+
+    // a change that stops the host of this call would wait for this call
+    for (const nodes of [[db], [db, node("host")], [db, node("orders", { size: 1, dependencies: ["db"] }), node("host", { dependencies: ["orders"] }), admin]])
+      await expect(call("graph.change", { graph: { ...GRAPH, nodes } })).rejects.toMatchObject({ code: "CONFLICT" });
+    const through = caller(registryOf({ running: () => running, mayChange: mayOperate, carriers: ["orders"] }), OPERATOR);
+    // the carrier did not change, but it needs a node that did
+    await expect(through("graph.change", { graph: { ...next, nodes: next.nodes.map((each) => (each === next.nodes[0] ? { ...db, size: 5 } : each)) } })).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(call("graph.change", { graph: { ...next, name: "store" } })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining('"store"') });
+    expect(run.graph.nodes).toEqual(next.nodes);
+  });
+
+  it("gives the problems of a graph that it refuses, and touches no node", async () => {
+    const running = await started();
+    const cache = { ...store, type: "cache" };
+    const call = caller(registryOf({ types: [store, cache], running: () => running, mayChange: mayOperate }), OPERATOR);
+    const plan = running.run.plan;
+    const bad = { ...GRAPH, nodes: [{ id: "db", type: "store", size: "big" }] };
+    const problems = [expect.objectContaining({ code: "config", node: "db", path: "/nodes/0/size" })];
+    expect(await call("graph.difference", { graph: bad })).toEqual({ difference: null, problems });
+    expect(await call("graph.change", { graph: bad })).toEqual({ outcome: "refused", difference: null, down: [], problems });
+    // the run of this test does not have a type that the registry has
+    const other = { ...GRAPH, nodes: [...GRAPH.nodes, { id: "fast", type: "cache" }] };
+    expect(await call("graph.change", { graph: other })).toMatchObject({ outcome: "refused", problems: [{ code: "unknown-type", node: "fast" }] });
+    expect(running.run.plan).toBe(plan);
+    // a graph that stops is not a bad graph: the caller gets the error, and no list of problems
+    await running.run.stop();
+    await expect(call("graph.change", { graph: { ...GRAPH, nodes: GRAPH.nodes.slice(0, 1) } })).rejects.toThrow("the graph shop stops");
+  });
+
+  it("refuses a change and its difference for a caller with no right, before it reads the graph", async () => {
+    const running = await started();
+    const options = { running: () => running, mayOperate };
+    // the difference tells if a config is equal, thus a guest could confirm a guess of a secret with it
+    for (const refused of [caller(registryOf(options), OPERATOR), caller(registryOf({ ...options, mayChange: mayOperate }))])
+      for (const name of ["graph.change", "graph.difference"])
+        for (const graph of [GRAPH, 7]) await expect(refused(name, { graph })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller(registryOf({ mayChange: mayOperate }), OPERATOR)("graph.change", { graph: GRAPH })).rejects.toMatchObject({ code: "UNAVAILABLE" });
+  });
+
   it("carries the context of the caller to the handler on each transport", async () => {
     const running = await started();
     let handler = async (): Promise<void> => undefined;
     // the restart of this run is the handler of the gate, thus the gate reads the context at the work of the procedure
     const run = { ...pick(running.run), restart: async () => handler() };
-    const registry = registryOf({ running: () => ({ graph: GRAPH, run }), mayOperate });
+    const registry = registryOf({ running: () => ({ run }), mayOperate });
     const { http, websocket } = await hosted(registry);
     // a call in the process has no wire, thus it needs no mark: the mark would reach the calls of the handler
     const over = (name: string, call: (name: string, input: unknown) => Promise<unknown>, internal: <T>(fn: () => T) => T = withInternalCall) => ({
@@ -208,11 +266,13 @@ describe("the procedures of a service graph (SYS-180)", () => {
 
   it("gives one server span and one duration for each call", async () => {
     const running = await started();
-    const { http } = await hosted(registryOf({ running: () => running, mayOperate }));
+    const { http } = await hosted(registryOf({ running: () => running, mayOperate, mayChange: mayOperate }));
     const calls: ReadonlyArray<readonly [string, unknown]> = [
       ["types.list", {}],
       ["graph.check", { graph: GRAPH }],
       ["graph.plan", { graph: GRAPH }],
+      ["graph.difference", { graph: GRAPH }],
+      ["graph.change", { graph: GRAPH }],
       ["graph.describe", {}],
       ["nodes.list", {}],
       ["nodes.health", { node: "db" }],
@@ -237,5 +297,5 @@ describe("the procedures of a service graph (SYS-180)", () => {
 
 /** A run is an object of a class, thus a copy of it names its members. */
 function pick(run: GraphRun): RunningGraph["run"] {
-  return { plan: run.plan, state: run.state, health: (id) => run.health(id), drain: (id) => run.drain(id), restart: (id) => run.restart(id) };
+  return { graph: run.graph, plan: run.plan, state: run.state, health: (id) => run.health(id), drain: (id) => run.drain(id), restart: (id) => run.restart(id), change: (graph, options) => run.change(graph, options) };
 }

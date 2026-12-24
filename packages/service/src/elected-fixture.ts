@@ -54,12 +54,12 @@ export interface Group {
   restart(name: Name): void;
 }
 
-/** This function opens and starts three voters of texts. */
-export const groupOf = (options: { readonly seed?: string; readonly seeds?: Readonly<Partial<Record<Name, readonly string[]>>>; readonly own?: Partial<VoterOptions<string>> } = {}): Group => {
+/** This function opens and starts three voters of texts. `disks` gives the disk of a voter at its first start and at each restart. */
+export const groupOf = (options: { readonly seed?: string; readonly seeds?: Readonly<Partial<Record<Name, readonly string[]>>>; readonly own?: Partial<VoterOptions<string>>; readonly disks?: (name: Name, first: boolean) => VoterDisk<string> } = {}): Group => {
   const net = netOf();
   const transitions: Transition[] = [];
   const records: VoterRecord[] = [];
-  const disks = Object.fromEntries(NAMES.map((name) => [name, memoryDisk(options.seeds?.[name] ?? [])])) as Record<Name, VoterDisk<string>>;
+  const disks = Object.fromEntries(NAMES.map((name) => [name, options.disks?.(name, true) ?? memoryDisk(options.seeds?.[name] ?? [])])) as Record<Name, VoterDisk<string>>;
   let opens = 0;
   const open = (name: Name): Voter<string> => {
     opens += 1;
@@ -89,6 +89,7 @@ export const groupOf = (options: { readonly seed?: string; readonly seeds?: Read
     leaders: () => NAMES.filter((name) => voters[name].leads()),
     restart: (name) => {
       voters[name].stop();
+      disks[name] = options.disks?.(name, false) ?? disks[name];
       voters[name] = open(name);
     },
   };

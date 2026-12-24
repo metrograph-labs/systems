@@ -1,10 +1,13 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   argvOf,
+  BOOT_LIMIT_MS,
   cellsEnv,
+  consoleOf,
   diskKernelOf,
   endOf,
   fragmentOf,
@@ -166,6 +169,56 @@ describe("a guest as data", () => {
     expect(hostsOf(LAB_GUEST)).toBe("127.0.0.1 localhost guest\n");
     expect(hostsOf(PROXMOX_GUEST)).toBe("127.0.0.1 localhost\n10.0.2.15 guest\n");
     expect(readFileSync(new URL("../vm/lab-net.service", import.meta.url), "utf8")).toContain(`ip address add ${String(PROXMOX_GUEST.address)}/24 dev eth0`);
+  });
+
+  it("gives the address to the NIC of virtio in the guest of Proxmox VE, also when udev changes its name late", () => {
+    const disk = readFileSync(new URL(`../vm/${PROXMOX_GUEST.dockerfile}`, import.meta.url), "utf8");
+    expect(disk).toContain("COPY packages/harness/vm/lab-net-proxmox.conf /etc/systemd/system/lab-net.service.d/device.conf");
+    const unit = readFileSync(new URL("../vm/lab-net-proxmox.conf", import.meta.url), "utf8");
+    // the empty line removes the commands of lab-net.service, which know the name eth0
+    expect(unit).toMatch(/^ExecStart=\nExecStart=\/bin\/sh -ec '[^'\n]*'$/m);
+    // systemd reads $$ as one $, and a file system of the test stands for /sys
+    const sys = mkdtempSync(join(tmpdir(), "lab-net-"));
+    try {
+      const script = /-ec '([^']*)'/.exec(unit)![1]!.replaceAll("$$", "$").replaceAll("/sys/bus/virtio", sys);
+      const nets = join(sys, "devices/virtio0/net");
+      mkdirSync(join(sys, "devices/virtio1"), { recursive: true });
+      const fakes = [
+        // the driver comes while the unit waits, and the kernel calls its NIC eth0
+        `sleep() { mkdir -p ${nets}/eth0; }`,
+        `udevadm() { mv ${nets}/eth0 ${nets}/ens3; }`,
+        `ip() { echo "ip $*"; }`,
+      ];
+      const run = spawnSync("/bin/sh", ["-ec", [...fakes, script].join("\n")], { encoding: "utf8", timeout: 10_000 });
+      expect(run.stdout.trim().split("\n")).toEqual([
+        "the NIC of the guest is ens3",
+        "ip link set lo up",
+        "ip link set ens3 up",
+        `ip address add ${String(PROXMOX_GUEST.address)}/24 dev ens3`,
+        "ip route add default via 10.0.2.2",
+      ]);
+    } finally {
+      rmSync(sys, { recursive: true, force: true });
+    }
+  });
+
+  it("shows the console of a failed boot as plain text, with its last lines", () => {
+    const ok = "\u001b[0;32m  OK  \u001b[0m";
+    const text = `\u001b[2J\u001b]0;guest\u0007[${ok}] Started pvestatd.\r\n\r\n   \r\n[${ok}] Started ssh.\r\n\u001b(Bguest login: `;
+    expect(consoleOf(text)).toBe("[  OK  ] Started pvestatd.\n[  OK  ] Started ssh.\nguest login: ");
+    expect(consoleOf(text, 1)).toBe("guest login: ");
+    // a boot of systemd has some hundred lines, and the first failure is far from the end
+    expect(consoleOf(Array.from({ length: 900 }, (_, line) => `line ${line}`).join("\r\n")).split("\n")).toHaveLength(600);
+  });
+
+  it("writes the state of a slow boot to the console before the time limit of the boot", () => {
+    const unit = readFileSync(new URL("../vm/lab-state.service", import.meta.url), "utf8");
+    const after = Number(/sleep (\d+);/.exec(unit)?.[1]);
+    expect(after).toBeGreaterThan(60);
+    expect(after * 1000).toBeLessThan(BOOT_LIMIT_MS - 30_000);
+    for (const part of ["systemctl list-jobs", "systemctl --failed", "ip -brief address", "/dev/console"]) expect(unit).toContain(part);
+    const disk = readFileSync(new URL(`../vm/${PROXMOX_GUEST.dockerfile}`, import.meta.url), "utf8");
+    expect(disk).toMatch(/systemctl enable [^\n]*\blab-state\b/);
   });
 
   it("pins the key of the Proxmox repository, and the version of each package of Proxmox", () => {

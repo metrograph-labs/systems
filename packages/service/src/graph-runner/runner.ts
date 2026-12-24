@@ -23,6 +23,8 @@ import { nodeLoad, runnerCallContext, runnerLoopMetrics, runnerPoolMetrics, star
 import { settleWithin } from "../units.ts";
 import type { NodeChecks } from "./checks.ts";
 import { nodeChecks } from "./checks.ts";
+import type { GraphChangeResult } from "./change.ts";
+import { graphDifference } from "./change.ts";
 import type { NodeProblem, RestartRule } from "./check.ts";
 import { configOf } from "./check.ts";
 import type { PlannedNode, ServicePlan } from "./plan.ts";
@@ -58,9 +60,20 @@ export interface RunGraphOptions {
   readonly onRecord?: ((record: GraphRecord) => void) | undefined;
 }
 
+/** The parts of the program that a live change brings. A part that the change does not give stays. */
+export interface ChangeGraphOptions {
+  /** These types replace the types of the run. A node that keeps its work also keeps its type. */
+  readonly types?: RunGraphOptions["types"] | undefined;
+  /** These handlers add to the handlers of the run, by the id of the node. A node that keeps its work also keeps its handler. */
+  readonly handlers?: RunGraphOptions["handlers"];
+}
+
 /** A graph run is a graph that starts, operates or stops. */
 export interface GraphRun {
+  /** This plan is the plan of the graph of today. A live change gives another one. */
   readonly plan: ServicePlan;
+  /** This value is the graph of today: the graph of the start, or the graph of the last live change. */
+  readonly graph: RunnableGraph;
   readonly state: GraphState;
   /**
    * This promise ends when each node is open. It rejects when a node does not start. A node that others use only through soft
@@ -83,16 +96,26 @@ export interface GraphRun {
    * when the node is open. It rejects when the node does not start, for an unknown id and for a graph that stops.
    */
   restart(id: string): Promise<void>;
+  /**
+   * This method goes to another graph while the nodes operate. It stops the nodes that left, starts the nodes that came, and
+   * restarts each changed node with the nodes that need it. Each other node keeps its work. Only the nodes come from the new
+   * graph: the name and the shutdown of the run stay.
+   *
+   * The promise rejects with a `GraphError` for a graph with a problem, and the change then touches no node. A node that does
+   * not start gives the outcome `partial`, and its restart rule applies: past the limit of that rule, the process stops. To go
+   * back, give the graph of before. A node that an operator holds stays down.
+   */
+  change(graph: Pick<RunnableGraph, "nodes">, options?: ChangeGraphOptions): Promise<GraphChangeResult>;
   /** This method stops the graph in reverse layers, as an exit signal does. A second call gives the same promise. */
   stop(cause?: string): Promise<number>;
 }
 
-/** The error of a graph that cannot start, with each problem and its path. */
+/** The error of a graph that cannot start, or of a live change that the runner refused. It has each problem and its path. */
 export class GraphError extends Error {
   override readonly name = "GraphError";
   readonly problems: readonly NodeProblem[];
-  constructor(name: string, problems: readonly NodeProblem[]) {
-    super(`the graph ${name} cannot start: ${problems.map(({ path, problem }) => `${path}: ${problem}`).join("; ")}`);
+  constructor(name: string, problems: readonly NodeProblem[], act = "cannot start") {
+    super(`the graph ${name} ${act}: ${problems.map(({ path, problem }) => `${path}: ${problem}`).join("; ")}`);
     this.problems = problems;
   }
 }
@@ -138,7 +161,8 @@ interface Life {
 }
 
 interface Unit {
-  readonly node: PlannedNode;
+  /** This node is the node of the plan of today. A live change can move it to another layer. */
+  node: PlannedNode;
   readonly type: NodeType;
   readonly config: unknown;
   readonly listeners: Set<(admission: Admission) => void>;
@@ -194,7 +218,8 @@ const openTelemetry = (name: string, options: RunGraphOptions): RunTelemetry => 
 
 /** The runner of one graph. `runGraph` makes it. */
 class GraphRunner implements GraphRun {
-  readonly plan: ServicePlan;
+  plan: ServicePlan;
+  graph: RunnableGraph;
   readonly started: Promise<void>;
   readonly done: Promise<number>;
   state: GraphState = "starting";
@@ -212,33 +237,24 @@ class GraphRunner implements GraphRun {
   private stopping: number | null = null;
   private code = 0;
   private finish: (code: number) => void = () => {};
-  private readonly graph: RunnableGraph;
   private readonly options: RunGraphOptions;
+  private types: TypeRegistry;
+  private handlers: NonNullable<RunGraphOptions["handlers"]>;
+  /** The ids of the nodes of today. Each node type reads this one list, thus a live change changes the list in its place. */
+  private readonly ids: string[] = [];
 
   constructor(plan: ServicePlan, graph: RunnableGraph, types: TypeRegistry, options: RunGraphOptions) {
     this.plan = plan;
     this.graph = graph;
     this.options = options;
+    this.types = types;
+    this.handlers = options.handlers ?? {};
     this.clock = options.clock ?? realClock;
     this.logger = options.logger ?? consoleLogger();
     this.port = options.process ?? nodeProcess;
     this.telemetry = openTelemetry(plan.name, options);
-    const records = new Map(graph.nodes.map((node) => [node.id, node]));
-    for (const node of plan.nodes)
-      this.units.set(node.id, {
-        node,
-        type: types.get(node.type)!,
-        config: configOf(records.get(node.id)!),
-        listeners: new Set(),
-        phase: "idle",
-        since: this.clock.now(),
-        life: null,
-        lives: 0,
-        failures: [],
-        notBefore: 0,
-        timer: null,
-        held: false,
-      });
+    for (const node of plan.nodes) this.units.set(node.id, this.unit(node));
+    this.ids.push(...this.units.keys());
     this.changed();
     this.done = new Promise((resolve) => (this.finish = resolve));
     this.releases.push(this.port.hold?.() ?? (() => {}));
@@ -246,6 +262,24 @@ class GraphRunner implements GraphRun {
     this.started = this.serial(() => this.begin());
     // a caller that reads only `done` gets the failure as the exit code
     this.started.catch(() => {});
+  }
+
+  /** This method makes the unit of a node of the plan of today, before its first life. */
+  private unit(node: PlannedNode): Unit {
+    return {
+      node,
+      type: this.types.get(node.type)!,
+      config: configOf(this.graph.nodes.find(({ id }) => id === node.id)!),
+      listeners: new Set(),
+      phase: "idle",
+      since: this.clock.now(),
+      life: null,
+      lives: 0,
+      failures: [],
+      notBefore: 0,
+      timer: null,
+      held: false,
+    };
   }
 
   value(id: string): unknown {
@@ -384,7 +418,7 @@ class GraphRunner implements GraphRun {
     }
     const scope = rootScope({ name: `${this.plan.name}/${id}`, kind: "service", clock: this.clock });
     const env = this.options.env ?? environment();
-    const handler = this.options.handlers?.[id] as ((context: unknown) => unknown) | undefined;
+    const handler = this.handlers[id] as ((context: unknown) => unknown) | undefined;
     unit.lives += 1;
     const life: Life = {
       scope,
@@ -421,7 +455,7 @@ class GraphRunner implements GraphRun {
           return () => void unit.listeners.delete(listener);
         },
         health: (other) => this.health(other),
-        nodes: this.plan.nodes.map((node) => node.id),
+        nodes: this.ids,
         fail: (error) => {
           if (unit.life !== life || life.failed !== null) return;
           life.failed = this.clock.now();
@@ -462,7 +496,8 @@ class GraphRunner implements GraphRun {
     unit.notBefore = at + delay;
     this.record({ kind: "restart", at, node: id, rule: restart.rule, touched: this.sorted(touched), attempt: restarts + 1, delay, error });
     this.logger.log("warn", `the node ${id} failed and restarts`, { graph: this.plan.name, node: id, rule: restart.rule, attempt: restarts + 1, delay, error });
-    void this.serial(() => this.park(touched));
+    // a live change before this work can replace the node, and it can bring other dependents
+    void this.serial(async () => (this.units.get(id) === unit ? this.park(this.touched(id, restart.rule)) : undefined));
     unit.timer?.();
     unit.timer = this.clock.after(delay, () => void this.serial(() => this.revive()));
   }
@@ -484,7 +519,7 @@ class GraphRunner implements GraphRun {
   }
 
   /** This method starts each node that is down and that can start: no operator holds it, its backoff is over and its hard dependencies start. */
-  private async revive(): Promise<void> {
+  private async revive(sweep: <T>(run: () => Promise<T>) => Promise<T> = (run) => this.sweep("restart", run)): Promise<void> {
     if (this.stopping !== null) return;
     const ids = new Set<string>();
     for (const { id, edges } of this.plan.nodes) {
@@ -494,7 +529,7 @@ class GraphRunner implements GraphRun {
     }
     if (ids.size === 0) return;
     try {
-      await this.sweep("restart", () => this.raise(ids, () => false));
+      await sweep(() => this.raise(ids, () => false));
     } catch (error) {
       // the stop of the graph ends a restart, and its sweep then stops each node
       if (!this.rise.signal.aborted) throw error;
@@ -509,9 +544,9 @@ class GraphRunner implements GraphRun {
   }
 
   async drain(id: string): Promise<void> {
-    const unit = this.known(id);
+    this.known(id);
     await this.serial(async () => {
-      this.known(id);
+      const unit = this.known(id);
       unit.held = true;
       unit.timer?.();
       this.logger.log("info", `an operator drains the node ${id}`, { graph: this.plan.name, node: id });
@@ -520,9 +555,9 @@ class GraphRunner implements GraphRun {
   }
 
   async restart(id: string): Promise<void> {
-    const unit = this.known(id);
+    this.known(id);
     await this.serial(async () => {
-      this.known(id);
+      const unit = this.known(id);
       unit.held = false;
       unit.timer?.();
       unit.notBefore = 0;
@@ -532,6 +567,65 @@ class GraphRunner implements GraphRun {
     });
     const { phase, because } = this.health(id)!;
     if (phase !== "running") throw new Error(`the node ${id} did not start: ${because.map(({ node, check }) => `${node} is ${check}`).join(", ")}`);
+  }
+
+  private operates(): void {
+    if (this.stopping !== null) throw new Error(`the graph ${this.plan.name} stops`);
+  }
+
+  async change({ nodes }: Pick<RunnableGraph, "nodes">, options: ChangeGraphOptions = {}): Promise<GraphChangeResult> {
+    this.operates();
+    return this.serial(async () => {
+      this.operates();
+      const begin = this.clock.now();
+      const { name } = this.plan;
+      const next: RunnableGraph = { ...this.graph, nodes };
+      const types = options.types === undefined ? this.types : registryOf(options.types);
+      const handlers = { ...this.handlers, ...options.handlers };
+      const result = planGraph(next, { types, handlers: Object.keys(handlers) });
+      if (!result.ok) {
+        const error = new GraphError(name, result.problems, "cannot change");
+        this.record({ kind: "change", at: begin, graph: name, outcome: "refused", difference: null, down: [], problems: result.problems.map(({ path, problem }) => `${path}: ${problem}`), took: this.clock.now() - begin });
+        this.logger.log("warn", `the graph ${name} refused a change`, { graph: name, error });
+        throw error;
+      }
+      return this.sweep("change", async () => {
+        const difference = graphDifference(this.graph.nodes, next.nodes, result.plan);
+        const { left, came, changed, dependents } = difference;
+        this.logger.log("info", `the graph ${name} changes`, { graph: name, left, came, changed, dependents });
+        await this.lower(new Set([...left, ...changed, ...dependents]));
+        this.take(next, result.plan, types, handlers, new Set([...left, ...changed]));
+        await this.revive((run) => run());
+        this.operates();
+        const down = this.ids.filter((id) => this.units.get(id)!.phase !== "running");
+        const outcome = down.length === 0 ? "done" : "partial";
+        const took = this.clock.now() - begin;
+        this.record({ kind: "change", at: this.clock.now(), graph: name, outcome, difference, down, problems: [], took });
+        this.logger.log(outcome === "done" ? "info" : "warn", `the change of the graph ${name} is ${outcome}`, { graph: name, down, took });
+        return { outcome, difference, down };
+      });
+    });
+  }
+
+  /** This method makes a new graph the graph of today. The nodes of `gone` are down: each one that is in the new graph gets a new unit. */
+  private take(graph: RunnableGraph, plan: ServicePlan, types: TypeRegistry, handlers: NonNullable<RunGraphOptions["handlers"]>, gone: ReadonlySet<string>): void {
+    this.graph = graph;
+    this.plan = plan;
+    this.types = types;
+    this.handlers = handlers;
+    const before = new Map(this.units);
+    for (const id of gone) before.get(id)!.timer?.();
+    this.units.clear();
+    for (const node of plan.nodes) {
+      const old = before.get(node.id);
+      if (old === undefined) this.units.set(node.id, this.unit(node));
+      // a changed node starts with no failure of its old config, and an operator still holds it
+      else if (gone.has(node.id)) this.units.set(node.id, { ...this.unit(node), lives: old.lives, held: old.held });
+      else this.units.set(node.id, Object.assign(old, { node }));
+    }
+    this.ids.splice(0, this.ids.length, ...this.units.keys());
+    this.changed();
+    for (const unit of this.units.values()) this.rest(unit);
   }
 
   /** The time of the abort in a step. In `drain`, the work in flight gets it before the cap, as in the drain of `run()`. */
@@ -693,6 +787,8 @@ class GraphRunner implements GraphRun {
   }
 }
 
+const registryOf = (types: RunGraphOptions["types"]): TypeRegistry => ("get" in types ? types : typeRegistry(types));
+
 /**
  * This function starts a service graph. It throws a `GraphError` with each problem of the graph before it starts a node.
  *
@@ -700,7 +796,7 @@ class GraphRunner implements GraphRun {
  * `drain` and `stop`, from the last layer to the first. A step that does not end in the cap of its node counts as a failure.
  */
 export const runGraph = (graph: RunnableGraph, options: RunGraphOptions): GraphRun => {
-  const types = "get" in options.types ? options.types : typeRegistry(options.types);
+  const types = registryOf(options.types);
   const result = planGraph(graph, { types, handlers: Object.keys(options.handlers ?? {}) });
   if (!result.ok) throw new GraphError(typeof graph?.name === "string" ? graph.name : "", result.problems);
   return new GraphRunner(result.plan, graph, types, options);

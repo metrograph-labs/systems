@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Move } from "./moves.ts";
 import { bodyOf, branchOf, MOVED, openRefresh, titleOf, type OpenInputs } from "./open-refresh.ts";
@@ -39,11 +42,12 @@ describe("the pull request of a refresh", () => {
     const tools = toolsOf();
     expect(openRefresh(INPUTS, tools)).toEqual({ action: "opened", line: "The job opened https://github.com/owner/name/pull/9." });
     expect(tools.calls).toEqual([
+      "git fetch --depth 1 origin main",
+      "git switch --discard-changes -C refresh/refresh-2-77 FETCH_HEAD",
       `git status --porcelain -- ${MOVED}`,
       "gh api users/robot[bot]",
       "git config user.name robot[bot]",
       "git config user.email 42+robot[bot]@users.noreply.github.com",
-      "git switch -C refresh/refresh-2-77",
       `git add -- ${MOVED}`,
       "git commit -m data(site): fresh runs of pg",
       "gh auth setup-git",
@@ -51,6 +55,47 @@ describe("the pull request of a refresh", () => {
       "gh pr list",
       "gh pr create",
     ]);
+  });
+
+  it("starts the branch at the newest main, thus the push gives no workflow file again", () => {
+    // on 2026-12-24 main got a new cells.yml in the 7 hours of a round, and GitHub refused the push of the old one
+    const folder = mkdtempSync(join(tmpdir(), "open-refresh-"));
+    const [origin, person, runner] = ["origin.git", "person", "runner"].map((name) => join(folder, name)) as [string, string, string];
+    const gitIn = (cwd: string) => (args: readonly string[]) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", stdio: "pipe" });
+    const write = (at: string, path: string, text: string): void => {
+      mkdirSync(dirname(join(at, path)), { recursive: true });
+      writeFileSync(join(at, path), text);
+    };
+    try {
+      gitIn(folder)(["init", "--quiet", "--bare", "--initial-branch=main", origin]);
+      gitIn(folder)(["clone", "--quiet", origin, person]);
+      const commit = (message: string): void => {
+        for (const args of [["add", "-A"], ["commit", "--quiet", "-m", message], ["push", "--quiet", "origin", "HEAD:refs/heads/main"]]) gitIn(person)(args);
+      };
+      write(person, ".github/workflows/cells.yml", "old\n");
+      write(person, `${MOVED}/page.ts`, "pg-2026-12-07.json\n");
+      commit("first");
+      gitIn(folder)(["clone", "--quiet", "--depth", "1", `file://${origin}`, runner]);
+      write(person, ".github/workflows/cells.yml", "new\n");
+      commit("a new workflow while the round operates");
+      // the exporter wrote its copy into the tree of the runner before the script
+      write(runner, `${MOVED}/data/pg-2026-12-24.json`, "{}\n");
+      write(runner, `${MOVED}/page.ts`, "a text of the old main\n");
+
+      const { gh } = toolsOf();
+      const move = (): readonly Move[] => {
+        expect(readFileSync(join(runner, MOVED, "page.ts"), "utf8")).toBe("pg-2026-12-07.json\n");
+        write(runner, `${MOVED}/page.ts`, "pg-2026-12-24.json\n");
+        return MOVES;
+      };
+      expect(openRefresh(INPUTS, { git: gitIn(runner), gh, move }).action).toBe("opened");
+      const changed = gitIn(origin)(["diff", "--name-only", "main", branchOf(INPUTS)]).trim().split("\n");
+      expect(changed).toEqual([`${MOVED}/data/pg-2026-12-24.json`, `${MOVED}/page.ts`]);
+      expect(gitIn(origin)(["rev-parse", `${branchOf(INPUTS)}^`])).toBe(gitIn(origin)(["rev-parse", "main"]));
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("updates the open pull request at a second attempt of the run", () => {
@@ -68,7 +113,7 @@ describe("the pull request of a refresh", () => {
   it("opens nothing when no page moved", () => {
     const tools = toolsOf({ changed: "" });
     expect(openRefresh(INPUTS, tools).action).toBe("none");
-    expect(tools.calls).toHaveLength(1);
+    expect(tools.calls.filter((call) => /commit|push|gh /.test(call))).toEqual([]);
   });
 
   it("refuses a selection or a run that is not one, before it moves a page", () => {

@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as admissionEntry from "./admission.ts";
 import * as authorityEntry from "./authority.ts";
+import * as authoritySqliteEntry from "./authority-sqlite.ts";
 import * as electedEntry from "./elected.ts";
+import * as electedSqliteEntry from "./elected-sqlite.ts";
 import * as backoffEntry from "./backoff.ts";
 import { retrySchedule } from "./client/core.ts";
 import { statusLineJudge } from "./client/dial.ts";
@@ -121,7 +123,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "elected.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -134,17 +136,18 @@ describe("zod is an optional peer: no entry of the service loads it (SYS-12)", (
     expect(reachAll(schema.slice(dirname(schema).length + 1), dirname(schema))).toContain("zod");
   });
 
-  it("marks zod optional in the manifest, beside @grpc/grpc-js, otel-ts, the runtime metrics, amqplib, ioredis, pg, mongodb and ws", () => {
+  it("marks zod optional in the manifest, beside @grpc/grpc-js, otel-ts, sqlite, the runtime metrics, amqplib, ioredis, pg, mongodb and ws", () => {
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
       peerDependencies: Record<string, string>;
       peerDependenciesMeta: Record<string, { optional?: boolean }>;
     };
-    expect(Object.keys(manifest.peerDependencies).sort()).toEqual(["@grpc/grpc-js", "@mark1russell7/otel-ts", "@opentelemetry/api", "@opentelemetry/instrumentation-runtime-node", "amqplib", "ioredis", "mongodb", "pg", "ws", "zod"]);
+    expect(Object.keys(manifest.peerDependencies).sort()).toEqual(["@grpc/grpc-js", "@mark1russell7/otel-ts", "@mark1russell7/sqlite", "@opentelemetry/api", "@opentelemetry/instrumentation-runtime-node", "amqplib", "ioredis", "mongodb", "pg", "ws", "zod"]);
     // An update of the versions can narrow this range to one minor version. Then a program with another one gets an unmet peer.
     expect(manifest.peerDependencies["@mark1russell7/otel-ts"]).toBe(">=0.16.9 <0.22.0");
     expect(manifest.peerDependenciesMeta).toEqual({
       "@grpc/grpc-js": { optional: true },
       "@mark1russell7/otel-ts": { optional: true },
+      "@mark1russell7/sqlite": { optional: true },
       "@opentelemetry/api": { optional: true },
       "@opentelemetry/instrumentation-runtime-node": { optional: true },
       amqplib: { optional: true },
@@ -608,8 +611,8 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
     expect(reachAll("rules.ts")).toEqual([]);
   });
 
-  it("gives the four drain rules, and the root gives them too", () => {
-    expect(Object.keys(rulesEntry).sort()).toEqual(["DRAIN_RULES", "O04", "O09", "O10", "O16"]);
+  it("gives the four drain rules and the rule of a VIP of BGP, and the root gives them too", () => {
+    expect(Object.keys(rulesEntry).sort()).toEqual(["DRAIN_RULES", "O04", "O09", "O10", "O16", "O31"]);
     expect(rulesEntry.DRAIN_RULES).toEqual([rulesEntry.O04, rulesEntry.O09, rulesEntry.O10, rulesEntry.O16]);
     for (const name of Object.keys(rulesEntry)) expect(root[name as keyof typeof root], name).toBe(rulesEntry[name as keyof typeof rulesEntry]);
     // the identifiers of the drain rules come from the same data
@@ -904,6 +907,34 @@ describe("the authority entry: a client in a browser can import it", () => {
   });
 });
 
+describe("the authority-sqlite entry: the log of an arbiter in a file, with sqlite as an optional peer", () => {
+  it("loads only the portable part of sqlite and optional: no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("authority-sqlite.ts")).toEqual({
+      files: ["authority-sqlite.ts"],
+      packages: ["@mark1russell7/optional", "@mark1russell7/optional/read", "@mark1russell7/sqlite/portable"],
+    });
+    expect(reachAll("authority-sqlite.ts")).toEqual([]);
+  });
+
+  it("gives the log, the parse of an event and the error, and the root gives none of them", () => {
+    expect(Object.keys(authoritySqliteEntry).sort()).toEqual(["AuthorityLogError", "parseAuthorityEvent", "sqliteAuthorityLog"]);
+    for (const name of Object.keys(authoritySqliteEntry)) expect(root, name).not.toHaveProperty(name);
+  });
+
+  it("is in the manifest, for the source and for npm, and sqlite is an optional peer", () => {
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as {
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, unknown> };
+      dependencies: Record<string, string>;
+      peerDependenciesMeta: Record<string, unknown>;
+    };
+    expect(manifest.exports["./authority-sqlite"]).toBe("./src/authority-sqlite.ts");
+    expect(manifest.publishConfig.exports["./authority-sqlite"]).toEqual({ types: "./build/authority-sqlite.d.ts", default: "./build/authority-sqlite.js" });
+    expect(manifest.dependencies).not.toHaveProperty("@mark1russell7/sqlite");
+    expect(manifest.peerDependenciesMeta["@mark1russell7/sqlite"]).toEqual({ optional: true });
+  });
+});
+
 describe("the elected entry: an arbiter that three or more voters keep", () => {
   it("loads only the authority entry and the clock of the algebra", () => {
     expect(reach("elected.ts")).toEqual({ files: ["authority-machines.ts", "authority.ts", "claim-holder.ts", "elected.ts", "voter.ts"], packages: ["@mark1russell7/algebra/clock"] });
@@ -919,6 +950,24 @@ describe("the elected entry: an arbiter that three or more voters keep", () => {
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
     expect(manifest.exports["./elected"]).toBe("./src/elected.ts");
     expect(manifest.publishConfig.exports["./elected"]).toEqual({ types: "./build/elected.d.ts", default: "./build/elected.js" });
+  });
+});
+
+describe("the elected-sqlite entry: the disk of a voter in a file, with sqlite as an optional peer", () => {
+  it("loads only the portable part of sqlite and optional: no node: module, no zod and no API of OpenTelemetry", () => {
+    expect(reach("elected-sqlite.ts")).toEqual({
+      files: ["elected-sqlite.ts"],
+      packages: ["@mark1russell7/optional", "@mark1russell7/optional/read", "@mark1russell7/sqlite/portable"],
+    });
+    expect(reachAll("elected-sqlite.ts")).toEqual([]);
+  });
+
+  it("gives the first disk, the later opens and the error, in the source and for npm, and the root gives none of them", () => {
+    expect(Object.keys(electedSqliteEntry).sort()).toEqual(["VoterDiskError", "createVoterDisk", "openVoterDisk"]);
+    for (const name of Object.keys(electedSqliteEntry)) expect(root, name).not.toHaveProperty(name);
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./elected-sqlite"]).toBe("./src/elected-sqlite.ts");
+    expect(manifest.publishConfig.exports["./elected-sqlite"]).toEqual({ types: "./build/elected-sqlite.d.ts", default: "./build/elected-sqlite.js" });
   });
 });
 

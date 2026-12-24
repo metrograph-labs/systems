@@ -24,15 +24,21 @@ import { build } from "tsdown";
 interface Page {
   goto(url: string): Promise<unknown>;
   goBack(options: { waitUntil: "commit" }): Promise<unknown>;
+  evaluate(source: string): Promise<unknown>;
+  waitForEvent(event: "popup"): Promise<Page>;
   close(options?: { runBeforeUnload?: boolean }): Promise<void>;
   on(event: "pageerror", listener: (error: { readonly message: string }) => void): void;
 }
-interface Browser {
+interface Context {
   newPage(): Promise<Page>;
   close(): Promise<void>;
 }
+interface Browser {
+  newContext(): Promise<Context>;
+  close(): Promise<void>;
+}
 interface BrowserType {
-  launch(options: { args?: string[]; ignoreDefaultArgs?: string[]; executablePath?: string }): Promise<Browser>;
+  launch(options: { args?: string[]; ignoreDefaultArgs?: string[]; executablePath?: string; channel?: string }): Promise<Browser>;
 }
 
 /** These types are the part of ws that the gate uses. The package has no types of ws. */
@@ -170,22 +176,44 @@ const examine = (label: string, run: string, at: number): void => {
   });
 };
 
+/** These runs already had their turn. The record has the runs of each browser, thus one set serves all of them. */
+const known = new Set<string>();
+/** The gate left the page of these runs. */
+const left = new Set<string>();
+
 /** This function closes the page of one browser in each way, and examines each record. */
 const operate = async (name: string, browser: Browser): Promise<void> => {
-  const known = new Set<string>();
+  // `browser.newPage()` gives a page that owns its context. Its `close()` then ends the context and ignores `runBeforeUnload`,
+  // thus the page gets no `pagehide`.
+  const context = await browser.newContext();
   const next = async (): Promise<string> => {
     const run = await readyRun(known);
     known.add(run);
     return run;
   };
+  const watch = (page: Page): void =>
+    page.on("pageerror", ({ message }) => {
+      // WebKit reports each request that a page aborts at its end with these words, and it is not an error of the page
+      const aborted = /[?&]run=([\w-]+).* due to access control checks\.$/.exec(message)?.[1];
+      if (aborted === undefined || !left.has(aborted)) law(name, 0, false, { "an error of the page": message });
+    });
   const open = async (): Promise<Page> => {
-    const page = await browser.newPage();
-    page.on("pageerror", (error) => law(name, 0, false, { "an error of the page": error.message }));
+    const page = await context.newPage();
+    watch(page);
     await page.goto(`${origin}/page`);
     return page;
   };
+  /** This function opens the page from another page, and gives the function that closes it from there. */
+  const openChild = async (): Promise<() => Promise<unknown>> => {
+    const opener = await context.newPage();
+    await opener.goto(`${origin}/other`);
+    const [child] = await Promise.all([opener.waitForEvent("popup"), opener.evaluate('window.child = window.open("/page"); undefined')]);
+    watch(child);
+    return () => opener.evaluate("window.child.close()");
+  };
   const leave = async (label: string, run: string, act: () => Promise<unknown>): Promise<void> => {
     const at = performance.now();
+    left.add(run);
     await act();
     await wait(1500);
     examine(`${name}, ${label}`, run, at);
@@ -205,8 +233,15 @@ const operate = async (name: string, browser: Browser): Promise<void> => {
   await leave("a navigation after the return", second, () => page.goto(`${origin}/other`));
   await page.close();
 
-  const closing = await open();
-  await leave("a close of the page", await next(), () => closing.close({ runBeforeUnload: true }));
+  // WebKit does nothing at a `close()` with `runBeforeUnload`: its page operates after it. Thus the opener closes that page.
+  let close: () => Promise<unknown>;
+  if (name === "webkit") close = await openChild();
+  else {
+    const closing = await open();
+    close = () => closing.close({ runBeforeUnload: true });
+  }
+  await leave("a close of the page", await next(), close);
+  await context.close();
 };
 
 try {
@@ -214,8 +249,8 @@ try {
     const type = playwright[name];
     if (type === undefined) throw new Error(`Playwright has no browser ${name}`);
     const file = process.env["BROWSER_PATH"];
-    // Playwright turns the back/forward cache off by default
-    const chromium = { args: ["--disable-gpu"], ignoreDefaultArgs: ["--disable-back-forward-cache"], ...(file === undefined ? {} : { executablePath: file }) };
+    // Playwright turns the back/forward cache off by default. The channel is the full Chromium and not its headless shell, thus the gate has the Chromium of a person.
+    const chromium = { args: ["--disable-gpu"], ignoreDefaultArgs: ["--disable-back-forward-cache"], ...(file === undefined ? { channel: "chromium" } : { executablePath: file }) };
     const browser = await type.launch(name === "chromium" ? chromium : {});
     try {
       await operate(name, browser);

@@ -143,6 +143,24 @@ describe("the rules of a voter", () => {
     ]);
   });
 
+  it("sends no answer after a failed write, and its term and its vote stay as the disk has them", async () => {
+    const one = alone();
+    const vote = one.disk.vote;
+    const voter = one.open();
+    const full = (): never => {
+      throw new Error("the disk is full");
+    };
+    one.disk.vote = full;
+    expect(() => voter.receive(one.ask("b", 5))).toThrow("the disk is full");
+    // a leader of the failed term gets no answer, because the voter can still vote for another process in that term
+    expect(() => voter.receive({ ...one.base, kind: "append", from: "b", term: 5, index: 0, last: 0, entries: [], commit: 0, round: 1, sent: 0 })).toThrow("the disk is full");
+    expect([voter.term(), one.answers()]).toEqual([0, []]);
+    one.disk.vote = vote;
+    voter.receive(one.ask("c", 5));
+    expect(one.answers()).toEqual([["c", "vote", 5, true]]);
+    expect(one.disk.load()).toMatchObject({ term: 5, vote: "c" });
+  });
+
   it("supports no election while it has a leader, also just after its start", async () => {
     const one = alone();
     const voter = one.open();

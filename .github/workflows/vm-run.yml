@@ -18,7 +18,8 @@
 #           gets no token: then the input harness gives the commit. An input that is not the claim stops the job.
 #   kvm     A runner with no KVM ends here as void, as in vm.yml (rule 8).
 #   kernel  The pin of packages/harness/vm/linux.json, at the HZ of the input. The cache keeps it.
-#   root    Writes the guest's disk from packages/harness/vm/Dockerfile.
+#           The guest proxmox takes the kernel of its own disk, thus its run builds none.
+#   root    Writes the guest's disk from its Dockerfile in packages/harness/vm.
 #   run     The guest copies the folder of the caller's checkout to /work, with no node_modules, and
 #           installs it from its lockfile. When Docker is ready, the argv starts in /work. The argv
 #           writes its output to /out, also in $VM_OUT. After the time limit, each process of the argv
@@ -55,6 +56,10 @@ on:
         description: The name of the artifact that holds /out.
         type: string
         default: vm-run
+      guest:
+        description: The name of a guest of GUESTS in packages/harness/src/vm.ts. proxmox operates Proxmox VE, on the kernel of its packages.
+        type: string
+        default: lab
       harness:
         description: The commit of the uses line, for a job with no OIDC token. The default is the commit of this workflow file.
         type: string
@@ -159,6 +164,7 @@ jobs:
           FOLDER: ${{ inputs.folder || '.' }}
           LIMIT: ${{ inputs.limit || 10 }}
           HZ: ${{ inputs.hz || '1000' }}
+          GUEST: ${{ inputs.guest || 'lab' }}
         run: |
           if ! jq -e 'type == "array" and length > 0 and all(type == "string")' <<< "$ARGV" > /dev/null; then
             echo "::error::the argv is a JSON list of strings, with one string or more"
@@ -172,6 +178,10 @@ jobs:
             echo "::error::the HZ is 100, 250 or 1000, not $HZ"
             exit 1
           fi
+          if ! [[ "$GUEST" =~ ^(lab|proxmox)$ ]]; then
+            echo "::error::the guest is lab or proxmox, not $GUEST"
+            exit 1
+          fi
           # the values go into GITHUB_ENV, thus a value has no line break
           case "$FOLDER" in /* | *..* | *$'\n'*)
             echo "::error::the folder is a path in the caller's checkout, not $FOLDER"
@@ -183,6 +193,7 @@ jobs:
             echo "VM=$VM"
             echo "LIMIT_SECONDS=$((LIMIT * 60))"
             echo "HZ=$HZ"
+            echo "GUEST=$GUEST"
             echo "LINUX_VERSION=$(jq -r .version harness/packages/harness/vm/linux.json)"
             echo "LINUX_SHA256=$(jq -r .sha256 harness/packages/harness/vm/linux.json)"
           } >> "$GITHUB_ENV"
@@ -227,13 +238,13 @@ jobs:
           node-version: 26
       - name: The kernel from the cache
         id: kernel
-        if: steps.kvm.outputs.present == 'true'
+        if: steps.kvm.outputs.present == 'true' && env.GUEST == 'lab'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vm/kernel
-          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('harness/packages/harness/vm/kernel.config', 'harness/packages/harness/src/vm.ts') }}
+          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('harness/packages/harness/vm/kernel.config', 'harness/packages/harness/vm/linux.json', 'harness/packages/harness/src/vm.ts') }}
       - name: The pinned kernel
-        if: steps.kvm.outputs.present == 'true' && steps.kernel.outputs.cache-hit != 'true'
+        if: steps.kvm.outputs.present == 'true' && env.GUEST == 'lab' && steps.kernel.outputs.cache-hit != 'true'
         run: |
           started="$(date +%s)"
           node harness/packages/harness/src/vm.ts kernel "$VM/kernel" "$LINUX_VERSION" "$LINUX_SHA256" "$HZ"
@@ -241,9 +252,10 @@ jobs:
       - name: The disk of the guest
         if: steps.kvm.outputs.present == 'true'
         run: |
-          cp "$VM/kernel/bzImage" "$VM/kernel/config" "$VM/kernel/release" "$VM/"
+          # the command root takes the kernel of a guest with its own kernel from its disk
+          if [ "$GUEST" = lab ]; then cp "$VM/kernel/bzImage" "$VM/kernel/config" "$VM/kernel/release" "$VM/"; fi
           started="$(date +%s)"
-          node harness/packages/harness/src/vm.ts root "$VM"
+          node harness/packages/harness/src/vm.ts root "$VM" "$GUEST"
           echo "disk build: $(($(date +%s) - started)) s" | tee -a "$VM/runner.txt"
       - name: The run
         if: steps.kvm.outputs.present == 'true'

@@ -120,6 +120,7 @@ O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
 O16: build/rules.d.ts#O16
+O31: build/rules.d.ts#O31
 type Operation: build/operation.d.ts#Operation
 type OperationOf: build/routes.d.ts#OperationOf
 type Outcome: build/latch.d.ts#Outcome
@@ -1025,6 +1026,7 @@ O04: build/rules.d.ts#O04
 O09: build/rules.d.ts#O09
 O10: build/rules.d.ts#O10
 O16: build/rules.d.ts#O16
+O31: build/rules.d.ts#O31
 type Rule: build/law.d.ts#Rule
 
 ## ./host (build/host.d.ts): names
@@ -1384,6 +1386,14 @@ totalOf: build/authority.d.ts#totalOf
 walkLeases: build/authority.d.ts#walkLeases
 writerInstance: build/authority.d.ts#writerInstance
 
+## ./authority-sqlite (build/authority-sqlite.d.ts): names
+
+AuthorityLogError: build/authority-sqlite.d.ts#AuthorityLogError
+AuthorityLogProblem: build/authority-sqlite.d.ts#AuthorityLogProblem
+SqliteAuthorityLogOptions: build/authority-sqlite.d.ts#SqliteAuthorityLogOptions
+parseAuthorityEvent: build/authority-sqlite.d.ts#parseAuthorityEvent
+sqliteAuthorityLog: build/authority-sqlite.d.ts#sqliteAuthorityLog
+
 ## ./elected (build/elected.d.ts): names
 
 type ClaimHolder: build/claim-holder.d.ts#ClaimHolder
@@ -1407,6 +1417,15 @@ claimHolder: build/claim-holder.d.ts#claimHolder
 memoryDisk: build/voter.d.ts#memoryDisk
 openElected: build/elected.d.ts#openElected
 openVoter: build/voter.d.ts#openVoter
+
+## ./elected-sqlite (build/elected-sqlite.d.ts): names
+
+NewVoterDiskOptions: build/elected-sqlite.d.ts#NewVoterDiskOptions
+SqliteVoterDiskOptions: build/elected-sqlite.d.ts#SqliteVoterDiskOptions
+VoterDiskError: build/elected-sqlite.d.ts#VoterDiskError
+VoterDiskProblem: build/elected-sqlite.d.ts#VoterDiskProblem
+createVoterDisk: build/elected-sqlite.d.ts#createVoterDisk
+openVoterDisk: build/elected-sqlite.d.ts#openVoterDisk
 
 ## ./admission (build/admission.d.ts): names
 
@@ -1445,6 +1464,7 @@ nodeId: build/graph.d.ts#nodeId
 type Admission: build/graph-runner/types.d.ts#Admission
 type BuiltGraph: build/graph-runner/build.d.ts#BuiltGraph
 type BuiltGraphSettings: build/graph-runner/build.d.ts#BuiltGraphSettings
+type ChangeGraphOptions: build/graph-runner/runner.d.ts#ChangeGraphOptions
 type CheckGraphOptions: build/graph-runner/check.d.ts#CheckGraphOptions
 type DependenciesFor: build/graph-runner/build.d.ts#DependenciesFor
 type DepsGiven: build/graph-runner/build.d.ts#DepsGiven
@@ -1452,7 +1472,9 @@ type DepsOf: build/graph-runner/types.d.ts#DepsOf
 EXTENT_SCHEMA: build/graph-runner/types.d.ts#EXTENT_SCHEMA
 type FreeDependency: build/graph-runner/build.d.ts#FreeDependency
 type GraphBuilder: build/graph-runner/build.d.ts#GraphBuilder
+type GraphChangeResult: build/graph-runner/change.d.ts#GraphChangeResult
 type GraphCheck: build/graph-runner/check.d.ts#GraphCheck
+type GraphDifference: build/graph-runner/change.d.ts#GraphDifference
 GraphError: build/graph-runner/runner.d.ts#GraphError
 type GraphRecord: build/graph-runner/records.d.ts#GraphRecord
 type GraphRun: build/graph-runner/runner.d.ts#GraphRun
@@ -1519,6 +1541,7 @@ checkGraph: build/graph-runner/plan.d.ts#checkGraph
 checkRecords: build/graph-runner/check.d.ts#checkRecords
 configOf: build/graph-runner/check.d.ts#configOf
 defineType: build/graph-runner/types.d.ts#defineType
+graphDifference: build/graph-runner/change.d.ts#graphDifference
 planGraph: build/graph-runner/plan.d.ts#planGraph
 readinessOf: build/graph-runner/readiness.d.ts#readinessOf
 runGraph: build/graph-runner/runner.d.ts#runGraph
@@ -1825,6 +1848,27 @@ export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
 
 ### build/authority-metrics.d.ts#tracedAuthorityLog
 export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
+
+### build/authority-sqlite.d.ts#AuthorityLogError
+export declare class AuthorityLogError extends Error {
+  override readonly name = "AuthorityLogError";
+  readonly code: AuthorityLogProblem;
+  constructor(code: AuthorityLogProblem, message: string);
+}
+
+### build/authority-sqlite.d.ts#AuthorityLogProblem
+export type AuthorityLogProblem = "pruned" | "redacted" | "not-an-event";
+
+### build/authority-sqlite.d.ts#SqliteAuthorityLogOptions
+export interface SqliteAuthorityLogOptions {
+  readonly table?: string | undefined;
+}
+
+### build/authority-sqlite.d.ts#parseAuthorityEvent
+export declare const parseAuthorityEvent: (value: unknown) => AuthorityEvent;
+
+### build/authority-sqlite.d.ts#sqliteAuthorityLog
+export declare const sqliteAuthorityLog: (db: SqlConnection, options?: SqliteAuthorityLogOptions) => AuthorityLog;
 
 ### build/authority.d.ts#ARBITER_KINDS
 export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated", "elected"];
@@ -3361,6 +3405,34 @@ export declare const portProblems: (options: PortOptions) => string[];
 ### build/diagnosis.d.ts#verdictProblem
 export declare const verdictProblem: (value: unknown) => string | null;
 
+### build/elected-sqlite.d.ts#NewVoterDiskOptions
+export interface NewVoterDiskOptions<E> extends SqliteVoterDiskOptions<E> {
+  readonly seed?: readonly E[] | undefined;
+}
+
+### build/elected-sqlite.d.ts#SqliteVoterDiskOptions
+export interface SqliteVoterDiskOptions<E> {
+  readonly group: string;
+  readonly process: string;
+  readonly parse: (value: unknown) => E;
+}
+
+### build/elected-sqlite.d.ts#VoterDiskError
+export declare class VoterDiskError extends Error {
+  override readonly name = "VoterDiskError";
+  readonly code: VoterDiskProblem;
+  constructor(code: VoterDiskProblem, message: string, options?: ErrorOptions);
+}
+
+### build/elected-sqlite.d.ts#VoterDiskProblem
+export type VoterDiskProblem = "absent" | "present" | "other-process" | "opened-again" | "broken";
+
+### build/elected-sqlite.d.ts#createVoterDisk
+export declare const createVoterDisk: <E>(db: SqlConnection, options: NewVoterDiskOptions<E>) => VoterDisk<E>;
+
+### build/elected-sqlite.d.ts#openVoterDisk
+export declare const openVoterDisk: <E>(db: SqlConnection, options: SqliteVoterDiskOptions<E>) => VoterDisk<E>;
+
 ### build/elected-telemetry.d.ts#DECISION_BOUNDS
 export declare const DECISION_BOUNDS: readonly number[];
 
@@ -3702,6 +3774,25 @@ export type SlotNames<Slots extends SlotMap> = Exclude<keyof { [Name in keyof Sl
 ### build/graph-runner/build.d.ts#serviceGraph
 export declare const serviceGraph: (name: string, settings?: BuiltGraphSettings) => GraphBuilder<Readonly<Record<never, unknown>>>;
 
+### build/graph-runner/change.d.ts#GraphChangeResult
+export interface GraphChangeResult {
+  readonly outcome: "done" | "partial";
+  readonly difference: GraphDifference;
+  readonly down: readonly string[];
+}
+
+### build/graph-runner/change.d.ts#GraphDifference
+export interface GraphDifference {
+  readonly left: readonly string[];
+  readonly came: readonly string[];
+  readonly changed: readonly string[];
+  readonly dependents: readonly string[];
+  readonly kept: readonly string[];
+}
+
+### build/graph-runner/change.d.ts#graphDifference
+export declare const graphDifference: (from: readonly ServiceNode[], to: readonly ServiceNode[], plan: Pick<ServicePlan, "nodes">) => GraphDifference;
+
 ### build/graph-runner/check.d.ts#CheckGraphOptions
 export interface CheckGraphOptions {
   readonly types: TypeRegistry;
@@ -3873,6 +3964,14 @@ export type GraphRecord = {
   readonly within: number;
   readonly error: unknown;
 } | {
+  readonly kind: "change";
+  readonly graph: string;
+  readonly outcome: "done" | "partial" | "refused";
+  readonly difference: GraphDifference | null;
+  readonly down: readonly string[];
+  readonly problems: readonly string[];
+  readonly took: number;
+} | {
   readonly kind: "check";
   readonly node: string;
   readonly check: string;
@@ -3914,18 +4013,25 @@ export interface StepEnd {
 export type StepOutcome = "done" | "failed" | "late";
 
 ### build/graph-runner/records.d.ts#SweepName
-export type SweepName = "start" | "stop" | "restart" | "drain";
+export type SweepName = "start" | "stop" | "restart" | "drain" | "change";
+
+### build/graph-runner/runner.d.ts#ChangeGraphOptions
+export interface ChangeGraphOptions {
+  readonly types?: RunGraphOptions["types"] | undefined;
+  readonly handlers?: RunGraphOptions["handlers"];
+}
 
 ### build/graph-runner/runner.d.ts#GraphError
 export declare class GraphError extends Error {
   override readonly name = "GraphError";
   readonly problems: readonly NodeProblem[];
-  constructor(name: string, problems: readonly NodeProblem[]);
+  constructor(name: string, problems: readonly NodeProblem[], act?: string);
 }
 
 ### build/graph-runner/runner.d.ts#GraphRun
 export interface GraphRun {
   readonly plan: ServicePlan;
+  readonly graph: RunnableGraph;
   readonly state: GraphState;
   readonly started: Promise<void>;
   readonly done: Promise<number>;
@@ -3933,6 +4039,7 @@ export interface GraphRun {
   health(id: string): NodeReport | null;
   drain(id: string): Promise<void>;
   restart(id: string): Promise<void>;
+  change(graph: Pick<RunnableGraph, "nodes">, options?: ChangeGraphOptions): Promise<GraphChangeResult>;
   stop(cause?: string): Promise<number>;
 }
 
@@ -8436,6 +8543,9 @@ export declare const O10: Rule;
 
 ### build/rules.d.ts#O16
 export declare const O16: Rule;
+
+### build/rules.d.ts#O31
+export declare const O31: Rule;
 
 ### build/runner-metrics.d.ts#POOL_BOUNDS
 export declare const POOL_BOUNDS: readonly number[];

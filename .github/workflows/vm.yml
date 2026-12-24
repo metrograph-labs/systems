@@ -34,6 +34,10 @@ on:
         type: choice
         options: ["100", "250", "1000"]
         default: "1000"
+      kernel:
+        description: The version of a kernel of packages/harness/vm/linux.json. Empty gives the kernel of the gate.
+        type: string
+        default: ""
   # Each pull request starts this workflow. Thus the summary check of the gate is always present. The job changes skips the
   # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
   pull_request:
@@ -62,7 +66,8 @@ defaults:
     shell: bash
 
 concurrency:
-  group: vm-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # a dispatch at another HZ or on another kernel is another study: a third start of one group removes the second from its queue
+  group: vm-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}-{2}', github.sha, inputs.hz, inputs.kernel) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -107,9 +112,17 @@ jobs:
           persist-credentials: false
       # one file pins the kernel of the guest, for this workflow and for vm-run.yml
       - name: The pin of the kernel
+        env:
+          KERNEL: ${{ inputs.kernel || '' }}
         run: |
-          echo "LINUX_VERSION=$(jq -r .version packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
-          echo "LINUX_SHA256=$(jq -r .sha256 packages/harness/vm/linux.json)" >> "$GITHUB_ENV"
+          pins=packages/harness/vm/linux.json
+          pin="$(jq -c --arg version "$KERNEL" '. as $pins | [., .others[]] | map(select(.version == (if $version == "" then $pins.version else $version end))) | first // empty' "$pins")"
+          if [ -z "$pin" ]; then
+            echo "::error::no kernel $KERNEL in $pins: the kernels are $(jq -r '[.version, .others[].version] | join(", ")' "$pins")"
+            exit 1
+          fi
+          echo "LINUX_VERSION=$(jq -r .version <<< "$pin")" >> "$GITHUB_ENV"
+          echo "LINUX_SHA256=$(jq -r .sha256 <<< "$pin")" >> "$GITHUB_ENV"
       - name: The runner, beside the records
         run: |
           VM="$RUNNER_TEMP/vm"
@@ -169,7 +182,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vm/kernel
-          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/src/vm.ts') }}
+          key: kernel-${{ env.LINUX_VERSION }}-hz${{ env.HZ }}-${{ hashFiles('packages/harness/vm/kernel.config', 'packages/harness/vm/linux.json', 'packages/harness/src/vm.ts') }}
       - name: The pinned kernel
         if: steps.kvm.outputs.present == 'true' && steps.kernel.outputs.cache-hit != 'true'
         run: |

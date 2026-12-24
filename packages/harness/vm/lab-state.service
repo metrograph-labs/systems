@@ -1,0 +1,13 @@
+# A guest that is not ready has no ssh to answer a question. Thus this unit writes the state of the boot to the console,
+# before the time limit of the boot in `src/vm.ts`: the jobs of systemd that wait, the units that failed and the network.
+[Unit]
+Description=The state of a slow boot, on the console
+DefaultDependencies=no
+
+[Service]
+Type=simple
+StandardOutput=file:/dev/console
+ExecStart=/bin/sh -c 'sleep 120; echo "the state of the boot at 120 s:"; systemctl list-jobs --no-pager --full; systemctl --failed --no-pager --full; ip -brief address; journalctl -b -p warning --no-pager -n 60'
+
+[Install]
+WantedBy=sysinit.target

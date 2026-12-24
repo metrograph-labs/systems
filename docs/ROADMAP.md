@@ -8,11 +8,10 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
-1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and its night job is `notes/workflow-tenants.patch`. The nightly records set the p95 and p99 budgets.
-2. **SYS-134** (P1): one scope for each request, job and loop round. Part 1 shipped on 2026-11-18 (#604): the type, the keys, the entry `/scope` and the laws 1 to 7, in service `0.10.1`. Part 2 (#606) merged on 2026-11-18: the five contexts are scopes, in the MINOR `0.11.0`, and its release waits in the queue. Part 3 is the procedure context of the client, and it is on the main branch of that repository.
-3. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
+1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
+2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
-SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
@@ -3756,7 +3755,37 @@ The lab is `openBgpLab` in the kind package, and its plan and law are in `packag
 
 The law (`drainOf`) has two triggers for the withdraw: the deletion of the pod, or the end of its condition `serving`. With the policy `Local`, no preStop sleep saves the new and the open connections together. A withdraw moves the open connections to a node that does not know them. With the policy `Cluster`, no route changes. The lab reads the trigger of each announcer (`triggersOf`), because no source of the two programs was read for it.
 
-What is left is the workflow (`notes/workflow-bgp.patch`) and the first read of the six drains. A rule of `lint()` comes after the read, from the trigger of each announcer.
+**The first read (2026-12-24).** The workflow is `bgp.yml`, and [its run](https://github.com/metrograph-labs/systems/actions/runs/51627032791) did six drains. Each drain agreed with the law.
+
+| Announcer | Policy | Sleep | The route went at | New connections that failed | Open responses that broke |
+| --- | --- | --- | --- | --- | --- |
+| MetalLB | `Local` | 5 s | 5.84 s | 7 | 12 of 24 |
+| MetalLB | `Local` | 0 s | 0.84 s | 8 | 15 of 24 |
+| MetalLB | `Cluster` | 5 s | it stayed | 0 | 0 of 24 |
+| kube-vip | `Local` | 5 s | 5.97 s | 11 | 14 of 24 |
+| kube-vip | `Local` | 0 s | 0.83 s | 8 | 7 of 24 |
+| kube-vip | `Cluster` | 5 s | it stayed | 0 | 0 of 24 |
+
+The two announcers withdraw the route at the end of `serving`, not at the deletion. Thus a preStop sleep saves no new connection with the policy `Local`.
+
+**The rule (2026-12-24).** `O31` of `@mark1russell7/service/rules` tells it to `lint()`: the hold of `fail readiness` covers the readiness probe and the propagation. The lab has a fourth drain for each announcer, with a hold of 5 s and no sleep. The law predicts that no new connection fails in it.
+
+**The read of the hold (2026-12-24).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51631591499) did the eight drains, and each one agreed with the law. With the hold, the route went while the pod still accepted connections:
+
+| Announcer | Hold | The route went at | New connections that failed | Open responses that broke |
+| --- | --- | --- | --- | --- |
+| MetalLB | 5 s | 0.83 s | 0 | 13 of 24 |
+| MetalLB | 0 s | 0.79 s | 9 | 11 of 24 |
+| kube-vip | 5 s | 0.82 s | 0 | 9 of 24 |
+| kube-vip | 0 s | 0.81 s | 7 | 10 of 24 |
+
+The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
+
+**What is left: the losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
+
+- No event of the drain is at those times: the two pods serve at 0.33 s, and the drained pod gets no new connection after 7 s.
+- Each failure is a request with no answer in 1 s. Linux sends a lost SYN again after 1 s, thus one lost packet gives the same record as a path with no end.
+- From this day, the client keeps such a request for 2 s more, and the record has the time of its connect and of its answer. The next failure thus tells which of the two it was. The law does not change before that read.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -3835,7 +3864,7 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 
 What is left:
 
-1. The patch `notes/vm-workflow.patch`. It gives `vm.yml` the input `kernel`, and three starts at three values of HZ then wait for each other. Without it, a third start removes the second start from the queue.
+1. Done on 2026-12-24: `vm.yml` has the input `kernel`, and each value of HZ and each kernel has its own queue.
 2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
 3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
 4. The name of the kernel versions in the machine documents, after the two reads.
@@ -4209,10 +4238,15 @@ The provider of [`@mark1russell7/runner-dispatch`](https://www.npmjs.com/package
 
 **The guest `proxmox` (2026-12-22).** `vm/Dockerfile.proxmox` pins the digest of its base image, the key of the repository, and the version of each package of Proxmox that the API operates. The disk has one kernel, 7.0.14-36. In that guest, `vm/proxmox-guest.ts` makes a token, then it makes, starts, stops and removes one machine. Each request goes through port 8006. The machine operates in the emulation of QEMU.
 
-**What is left.** No run built or booted this guest at this time.
+**The first run (2026-12-24).** The job `proxmox` of `vm-run-test.yml` built the disk in 162 s and booted the guest. The kernel and the cluster file system started. The API did not reply in 180 s, and the log had only the last 40 lines of the console. From that run, a failed boot shows 600 lines of plain text and tells if ssh replies. The unit `lab-state` of the disk writes the jobs that wait, the failed units and the network to the console at 120 s.
 
-1. The patch `notes/vm-workflow.patch`. It gives `vm-run.yml` the input `guest` and adds the job `proxmox` to `vm-run-test.yml`. The first run of that job tests the disk, the boot and the API.
-2. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`, thus it comes after step 1. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
+**The cause (2026-12-24).** The console of [the second run](https://github.com/metrograph-labs/systems/actions/runs/51631591608) names it: `virtio_net virtio0 ens3: renamed from eth0`. The unit of the network waited 90 s for `eth0`, and then it did not start. Thus the guest had no address, and no request got to its port 8006. The file `vm/lab-net-proxmox.conf` reads the name of the NIC after the last event of udev. A test operates its commands with a NIC that changes its name late.
+
+**The API replies (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804996) the API replied 9 s after the start of the guest. Then the guest made, started, stopped and removed its machine, and the job passed.
+
+**What is left.**
+
+1. The test of the provider with its fault cell, in the repository of `runner-dispatch`. Its job uses `vm-run.yml` with `proxmox` in the input `guest`. The provider makes linked clones of a template with a guest agent, so the test also needs the disk of such a template.
 
 ### SYS-130 · The layers as data, with the faults of each layer
 
@@ -4325,9 +4359,13 @@ From this change, the line of an open-loop cell has the load verdict. Its latenc
 
 **The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budget of failed requests. Its flip puts the fault of the night into each rung, one rung at a time.
 
-With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job that starts the script each night is `notes/workflow-tenants.patch`. A person with the right to change a workflow applies it.
+With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also puts the fault into each rung.
 
-These parts of the item stay open: the p95 and p99 budgets, the step of the release workflow, and the run under a chaos schedule.
+**The latency budgets (2026-12-24).** The code of the p95 and p99 budgets is in `packages/cells/src/tenant-latency.ts`, and its limits come after 5 nights. The job `tenants` writes one line for each rung: the top of the interval of the p95 and of the p99. The script `tenant-limits.ts` reads these lines from the logs of the nights. It gives each limit: the worst night plus the spread of the nights. A person puts its output in `LATENCY_LIMITS`, and from then the night and the ladder file hold the two budgets.
+
+The limit reads the top of the interval, because the verdict compares that top with the limit. With a limit, the flip of the night also makes each latency of a rung slow, with no failed arrival. Each rung must turn red.
+
+These parts of the item stay open: 5 nights of these lines, the step of the release workflow, and the run under a chaos schedule.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
@@ -4385,11 +4423,11 @@ Each push to main gives the artifact `coverage` for the ten packages with Vitest
 
 ### SYS-110 · The coverage of the labs of harness and kind
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:** SYS-109
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#805](https://github.com/metrograph-labs/systems/pull/805)
 
 The unit tests do not start the labs of harness and kind. The containers and the kind clusters run only in the workflows Cells and Kind. Thus these two packages have the lowest coverage of main, 53 % and 62 % of their lines. This item merges the coverage of the lab code from those runs with the unit report. It starts only when a lab run already uploads its raw coverage, and the work is in CI only. It blocks no item.
@@ -4400,7 +4438,14 @@ The unit tests do not start the labs of harness and kind. The containers and the
 
 **The first lab reports (2026-12-22).** The workflow change is on `main` from [#817](https://github.com/metrograph-labs/systems/pull/817). One run of each workflow uploaded its raw coverage: [Cells](https://github.com/metrograph-labs/systems/actions/runs/51027481294) and [Kind](https://github.com/metrograph-labs/systems/actions/runs/51027481065).
 
-**What is left.** The patch `notes/coverage-workflow.patch` adds a step to the two jobs. It operates the unit tests with coverage at the same commit, and it writes the merged figures to the summary of the run. The first run with that step gives the figures.
+**The figures of a run (2026-12-24).** The two jobs also operate the unit tests with coverage at the same commit. Then they write the merged figures to the summary of the run.
+
+| Package | Lines, unit tests | Lines, with the lab | Branches, unit tests | Branches, with the lab | Runs |
+| --- | --- | --- | --- | --- | --- |
+| `harness` | 62.1 % | 73.1 % | 65.6 % | 72.4 % | [Cells](https://github.com/metrograph-labs/systems/actions/runs/51627032396) |
+| `kind` | 66.1 % | 67.0 % | 63.5 % | 64.0 % | [Kind](https://github.com/metrograph-labs/systems/actions/runs/51627032686) |
+
+The lab of the harness adds 11 points of lines. The capture of kind adds 1 point, because it starts one cluster and no cell.
 
 ### SYS-127 · The errors of an image build show in each lab
 
@@ -4673,11 +4718,11 @@ The test:
 
 ### SYS-134 · One scope for each request, job and loop round
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:**
 - **Started:** 2026-11-18
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#602](https://github.com/metrograph-labs/systems/pull/602), [#604](https://github.com/metrograph-labs/systems/pull/604), [#606](https://github.com/metrograph-labs/systems/pull/606)
 
 Mark said go on 2026-11-18. The service package gives its work five separate contexts. Each context holds a part of the same facts: a signal, a deadline, the clock and the trace. A handler of `@procedures/client` gets one more context, `ProcedureContext`. This item makes one scope type, and each of these contexts comes from it.
@@ -4795,6 +4840,8 @@ The parts:
 
 **The state on 2026-12-22.** The three parts are built. Parts 1 and 2 are in the service package of this repository, and part 3 is on the main branch of the client repository. The type test of `Principal` is `packages/reference/src/principal.test.ts`. It holds the principal of a scope equal to the principal of `@procedures/client`.
 
+**The proof (2026-12-24).** The laws 1 to 6 are in `scope.test.ts` and `scope-laws.test.ts`, and law 7 is in `otel-scope.test.ts`. In the client, `call-scope.ts` makes the context of a procedure from the scope, with the header `timeout-ms`. Thus this item is done.
+
 ### SYS-135 · The service package in a browser
 
 - **Status:** in progress
@@ -4850,7 +4897,7 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
-The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is a patch in `notes/`, because the author of the change cannot write a workflow file. WebKit waits for that job. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 
@@ -5363,11 +5410,11 @@ These assertions have no flip:
 
 ### SYS-101 · A 30-day limit for the studies of the site that depend on current code
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** site
 - **Depends on:** SYS-99
 - **Started:** 2026-11-05
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [the issue of the limit](https://github.com/metrograph-labs/systems/issues/368), [the pins of a record (#370)](https://github.com/metrograph-labs/systems/pull/370)
 
 A page with a fixed study has no age limit today. Thus a page can show old numbers about code that changed. This item gives each study an age limit of 30 days and a scheduled refresh inside that limit. The study can drop the limit only if its numbers do not depend on current code. The stamp and the text of the page then say this.
@@ -5439,6 +5486,18 @@ The order of the work:
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
 - By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
+
+**The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
+
+| Round | Run | Cause | The limit of its copies |
+| --- | --- | --- | --- |
+| 1 | [49903394780](https://github.com/metrograph-labs/systems/actions/runs/49903394780), 2026-12-16 | The test of the lab failed in the job `probe`, thus no cell operated. | 2027-01-11 |
+| 2 | [51412584680](https://github.com/metrograph-labs/systems/actions/runs/51412584680), 2026-12-23 | GitHub refused the push of the branch of the copies, because main got a new `cells.yml` while the round operated. | 2027-01-06 |
+
+- The workflow `studies.yml` also starts each Friday. It starts each turn of the last 4 weeks that brought no copy to main (`packages/cells/src/late-refresh.ts`). The turn starts again each week, until its copy is on main.
+- A turn with an open pull request does not start again, because its copy waits for a person. The selection `late` does the same by hand.
+- The branch of the copies starts at the newest main (`open-refresh.ts`). Thus the push of the version App has no change of a workflow file. A test with real git repositories holds this.
+- A test applies the gate of the deployment to the stamps of the site. Each page with a limit passes on day 29, and it fails after day 30.
 
 **The first stamps of the limits.** `@mark1russell7/site-pages` 0.3.5 refuses a study with no `limit` and no `noLimit`. Thus the site gives each page its age from the table above:
 
@@ -5694,9 +5753,12 @@ The test:
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
 
-The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)). What is left:
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)).
 
-- The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
+**The log in a file (2026-12-24).** The entry `/authority-sqlite` keeps the log in a table of `@mark1russell7/sqlite`, which is an optional peer. The newest log of that package can also give `pruned` or `redacted`, thus it is not a log of `openAuthority` with no change. The entry refuses a log that lost an event, because the state comes from all events. A test plays random scripts of two processes on the file and on the log in memory, and it compares each answer.
+
+What is left:
+
 - The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
 ### SYS-167 · The service runner removes a service only when two signals agree, and it has a canary
@@ -5807,10 +5869,12 @@ The code is the entry `/elected` of the service package: `voter.ts` (the voters)
 
 The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
 
+**The disk in a file (2026-12-24).** The entry `/elected-sqlite` keeps the term, the vote and the log of a voter in a file of `@mark1russell7/sqlite`. Each write is on the disk before the voter answers. The first disk and the later opens are two functions, thus a host with a lost disk gives no second vote. The newest open has the disk. A voter changes its term and its vote only after the write to the disk. Before this change, a failed write left a term in the memory that the disk did not have.
+
 The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
 
 - The group on three real hosts. The third host is not ready.
-- A disk of a voter on `@mark1russell7/sqlite`, and snapshots of a long log.
+- Snapshots of a long log.
 - A change of the voters while they operate.
 
 ## The service as a graph
@@ -6012,11 +6076,11 @@ The consumer is `consume` of the client, and the node type `rabbitmq-consumer` p
 
 ### SYS-183 · A live change of the graph
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** server stack
 - **Depends on:** SYS-179
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [#834](https://github.com/metrograph-labs/systems/pull/834)
 
 The runner applies the difference of two graphs to a service that runs. It stops the nodes that left and starts the nodes that came. It restarts the nodes with a changed config, with their dependents. The other nodes keep their work.
@@ -6025,7 +6089,9 @@ The test: a property test on random pairs of graphs. After the change, the runni
 
 **What is here.** The entry `/graph-live` of `@mark1russell7/service` operates a list of nodes with the types that the caller gives. `graphChange` gives the difference as data, and `liveGraph` applies it. Each step has a limit, and a refused graph touches no node. The property test holds the rule above. A second one holds the way back after a start that failed. `graphTelemetry` gives the metrics, the log entry and the spans of each change.
 
-**What is left.** `run()` still operates a description. The runner takes a live graph when it has the type registry (SYS-173), the lifecycle from the edges (SYS-175) and the restart rules (SYS-179). The change as a procedure comes with SYS-180.
+**The runner.** `run.change(graph)` of the entry `/graph-runner` does the same for a graph with node types. The change goes through the lifecycle, the caps and the restart rules of the runner. The file `graph-runner/change.test.ts` holds the rule above on random sequences of graphs. `run()` operates a description, which has no live change.
+
+**The procedures.** `service.graph.change` applies a graph, and `service.graph.difference` tells its effect first. Each one needs the rule `mayChange`. The two are in `packages/reference/src/graph-procedures.ts`.
 
 ### SYS-185 · A lease for each request: the entry `/admission` of `@mark1russell7/service`
 

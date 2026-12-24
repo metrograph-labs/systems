@@ -2,8 +2,8 @@
 //
 //   pnpm exec tsx packages/site/scripts/open-refresh.ts <selection> <copies folder>
 //
-// The script moves each page to its new copy (moves.ts), commits the site on a branch of its own, pushes the branch and
-// opens the pull request with the report of the moves. Each run has its own branch, thus a new round does not change
+// The script takes the newest main, moves each page to its new copy (moves.ts), commits the site on a branch of its own,
+// pushes the branch and opens the pull request with the report of the moves. Each run has its own branch, thus a new round does not change
 // the pull request of an earlier one. A second attempt of the same run updates its open pull request.
 //
 // The job gives the token of the version App to the script, because the token of a workflow opens a pull request that
@@ -83,13 +83,18 @@ export const bodyOf = (inputs: OpenInputs, moves: readonly Move[]): string =>
 /** This function moves the pages, commits them, pushes the branch, and opens or updates the pull request. */
 export const openRefresh = (inputs: OpenInputs, { git, gh, move }: OpenTools): Opened => {
   const branch = branchOf(inputs);
+  // A round takes hours, and main can change in that time. The push of a commit on the old main gives the old workflow
+  // files again, and GitHub refuses that for a token with no permission for workflows. The checkout has one commit, thus
+  // the branch starts at the new one. The exporters wrote their copies into the tree too: the switch drops these changes,
+  // because the move brings each copy from its own folder.
+  git(["fetch", "--depth", "1", "origin", "main"]);
+  git(["switch", "--discard-changes", "-C", branch, "FETCH_HEAD"]);
   const moves = move();
   if (git(["status", "--porcelain", "--", MOVED]).trim() === "") return { action: "none", line: "No copy changed, thus the job opens no pull request." };
   const bot = `${inputs.appSlug}[bot]`;
   const user = gh(["api", `users/${bot}`, "--jq", ".id"]).trim();
   git(["config", "user.name", bot]);
   git(["config", "user.email", `${user}+${bot}@users.noreply.github.com`]);
-  git(["switch", "-C", branch]);
   git(["add", "--", MOVED]);
   const title = titleOf(moves);
   git(["commit", "-m", title]);

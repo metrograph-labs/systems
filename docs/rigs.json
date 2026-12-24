@@ -74,7 +74,7 @@
       ]
     },
     {
-      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. A router of FRRouting has a session with each node of a kind cluster. The workflow is in notes/workflow-bgp.patch, thus no run did a case yet.",
+      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. A router of FRRouting has a session with each node of a kind cluster. The workflow bgp.yml operates the six drains.",
       "cells": [
         { "env": ["fabric"], "fault": ["route-flap"], "layer": ["L3"], "load": ["constant"] }
       ]

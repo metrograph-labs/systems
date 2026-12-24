@@ -265,6 +265,9 @@ else result.problems[0]; // { code: "config", path: "/nodes/0/port", node: "db",
 - **The restart.** A node that fails starts again by its rule: `one`, `dependents` or `all`. The rule `dependents` stops the node and each node that needs it. The node then starts first, and its dependents start in the sequence of the layers. The other nodes go on.
 - **The limit.** Each rule has a backoff and a limit of restarts in a window. The default is 5 restarts in 60 s. A failure past the limit stops the process with the exit code 1. A supervisor, for example a host group, then applies its own rule.
 - **The drain of a part.** `run.drain(id)` stops a node and each node that needs it, and holds them down. `run.restart(id)` starts them again.
+- **The live change.** `run.change(graph)` goes to another graph while the nodes operate. It stops the nodes that left, starts the nodes that came, and restarts each changed node with the nodes that need it. Each other node keeps its work and its value.
+- **The difference first.** `graphDifference(from, to, plan)` gives the five lists of a change as data: `left`, `came`, `changed`, `dependents` and `kept`. A node with a soft edge to a changed node keeps its work, because each read of `ctx.deps` gives the value of today.
+- **The result of a change.** A graph with a problem gives a `GraphError`, and the change touches no node. A node that does not start gives the outcome `partial`, and its restart rule applies. The graph of before is `run.graph`: give it to `run.change` to go back.
 - **The dependencies.** `ctx.deps` has the value of each slot. A soft slot gives `{ state, value }`, and its value is null when the node is down.
 - **The readiness.** A node is ready when its readiness checks pass and each hard dependency is ready. A soft dependency that is down makes the node `degraded`, and it still takes work. Each cause has the path of dependencies to it. `readinessOf` is this rule as a pure function.
 - **The admission.** A source reads `admit()` before it starts work. A route of a node that is down answers 503 with `Retry-After`, and its handler does not start. The other routes of the server go on.
@@ -283,7 +286,7 @@ const run = serviceGraph("shop")
   .run();
 ```
 
-- **The telemetry.** `graphRunnerTelemetry` of the entry `/otel` gives a span to each start, each stop and each step. The metrics are `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
+- **The telemetry.** `graphRunnerTelemetry` of the entry `/otel` gives a span to each start, each stop, each live change and each step. The span of a change has the ids of its difference. The metrics are `service.graph.changes`, `service.node.step.duration`, `service.node.failures`, `service.node.check.passing` and `service.node.ready`. The runner loads it by itself when the program has telemetry.
 - **The settings of the runner.** The field `run` of a node has its caps and its restart rule. It is not a part of the config.
 
 ### A live change of a graph
@@ -312,7 +315,7 @@ const record = await live.apply(next); // the difference only
 - **A refusal.** `graphProblems` gives an unknown id, two equal ids, a config that is not JSON, and each cycle with its path. An unknown type is a problem too. A refused graph touches no node.
 - **A step that fails.** The change goes on. A node that failed to start blocks each node with a hard edge to it, and the outcome is `partial`. The next `apply` tries these nodes again, also with the same graph. A node with a soft edge to a node that starts again also starts again.
 - **The telemetry.** `graphTelemetry` gives the metrics `service.graph.*`, one log entry for each change, and the span `service.graph.change` with a child for each step.
-- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller. The runner of a service graph and its node types have no live change at this time.
+- **What it does not do.** `run()` still operates a description, not a graph. The type of each node comes from the caller. For a graph with node types, use `run.change` of [the runner of a service graph](#the-runner-of-a-service-graph).
 
 ## Workers and queues
 
@@ -456,12 +459,13 @@ await life.shutdown("the command ended", { code: end.kind === "done" ? items[0] 
 
 ## The drain rules
 
-The caller of `lint()` and `lintStop()` gives the rules. `@mark1russell7/service/rules` gives the rules of the drain as data: `O04`, `O09`, `O10`, `O16` and the list `DRAIN_RULES`. The entry loads no module at run time. Thus it loads no Testcontainers, no `node:` module and no zod, and a service can import it in its tests. The root of the package also gives each rule, and `@mark1russell7/kind` gives the same objects.
+The caller of `lint()` and `lintStop()` gives the rules. `@mark1russell7/service/rules` gives the rules of the drain as data: `O04`, `O09`, `O10`, `O16` and the list `DRAIN_RULES`. It also gives `O31`, which is not in the list. The entry loads no module at run time. Thus it loads no Testcontainers, no `node:` module and no zod, and a service can import it in its tests. The root of the package also gives each rule, and `@mark1russell7/kind` gives the same objects.
 
 - **O04.** The preStop sleep plus the hold of `fail readiness` is at least the propagation of the endpoints.
 - **O09.** Readiness detection plus the propagation is no longer than liveness detection plus the preStop sleep.
 - **O10.** The preStop sleep plus the drain of the process fits in the grace period.
 - **O16.** The cooperative window is shorter than the drain, and the drain is shorter than the grace less the preStop sleep.
+- **O31.** The hold of `fail readiness` is at least the readiness probe plus the propagation. It is for a VIP over BGP with the traffic policy `Local`: use `[...DRAIN_RULES, O31]`. There the route goes only after the pod does not serve, thus a preStop sleep does not help.
 
 ```ts
 import { lint } from "@mark1russell7/service";
@@ -771,6 +775,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/authority-sqlite` | `sqliteAuthorityLog`, `parseAuthorityEvent`, `AuthorityLogError` |
 | `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
 
 - **Four kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines. An `elected` arbiter has three or more voters, and [its own entry](#an-elected-arbiter) operates them.
@@ -786,7 +791,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 - **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
 - **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
 - **The claims.** `claim(job, owner)` gives a job to one owner, and `release(job, owner, seq)` ends that claim. A claim for another owner gets the refusal `claimed`.
-- **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
+- **The log is a port.** `memoryLog()` is a log in memory. `sqliteAuthorityLog(db)` is a log in a file of `@mark1russell7/sqlite`, an optional peer.
 - **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
 - **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines.
 
@@ -807,6 +812,22 @@ const holder = grantInbox("host-a");
 if (granted.ok) holder.offer(granted.frame);
 ```
 
+The next example keeps the log in a file. Each process of the arbiter on that machine opens the same file.
+
+```ts
+import { openDatabase } from "@mark1russell7/sqlite";
+import { sqliteTrace } from "@mark1russell7/sqlite/otel";
+import { sqliteAuthorityLog } from "@mark1russell7/service/authority-sqlite";
+import { tracedAuthorityLog } from "@mark1russell7/service/otel";
+
+const db = openDatabase("leases.sqlite", { busyTimeoutMs: 5000, trace: sqliteTrace({ namespace: "leases" }) });
+const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
+```
+
+- **The check is in the write.** Each append is one write transaction, and it reads the newest epoch. Thus two processes that write at the same time keep one writer.
+- **A failed write.** An append that throws writes nothing, and the next append operates again.
+- **No prune.** The state of an arbiter comes from all its events. Thus the open of a log with a prune or a redaction throws an `AuthorityLogError`.
+
 ## An elected arbiter
 
 `@mark1russell7/service/elected` operates an arbiter of the kind `elected`. Three or more hosts keep its log together with the Raft algorithm. A majority picks the writer, and an event counts only when a majority has it on its disk. The entry loads no `node:` module and no OpenTelemetry.
@@ -814,6 +835,7 @@ if (granted.ok) holder.offer(granted.frame);
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/elected-sqlite` | `createVoterDisk`, `openVoterDisk`, `VoterDiskError` |
 | `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
 
 ```ts
@@ -842,6 +864,25 @@ if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
 - **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
 - **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
 - **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+
+The next example keeps the disk of a voter in a file of `@mark1russell7/sqlite`, an optional peer.
+
+```ts
+import { openDatabase } from "@mark1russell7/sqlite";
+import { sqliteTrace } from "@mark1russell7/sqlite/otel";
+import { parseAuthorityEvent } from "@mark1russell7/service/authority-sqlite";
+import { createVoterDisk, openVoterDisk } from "@mark1russell7/service/elected-sqlite";
+
+const db = openDatabase("voter.sqlite", { busyTimeoutMs: 5000, trace: sqliteTrace({ namespace: "voter" }) });
+const voter = { group: "group", process: "host-a", parse: parseAuthorityEvent };
+// one time for each host, when a person starts the group. Each later start opens the disk
+const disk = isFirstStart ? createVoterDisk(db, { ...voter, seed }) : openVoterDisk(db, voter);
+```
+
+- **A lost file.** `openVoterDisk` throws the code `absent` for a file with no voter. Do not call `createVoterDisk` after it: the host lost its votes, thus it needs a new name in the group.
+- **A copy of a file.** A copy does not have the newest vote. Do not start a voter from a backup of its file.
+- **Two programs.** The newest open has the disk. A write of an older open throws the code `opened-again`, thus two programs with one voter give one vote.
+- **A loss of power.** Each write is on the disk before the voter answers, also with `synchronous` NORMAL. A write that throws changes nothing, and the voter sends no answer.
 
 The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
 
@@ -1818,6 +1859,7 @@ for await (const event of stream) {
 - **F6 for Redis.** The fault matrix crosses each manifestation (a refusal, a frozen process, a black hole, a death without a close, and an app stall), each gating posture, two timings and two jitters. That is 60 cases on the fake. Each case holds the trip and the release of its policy to `failSpan` and `recoverSpan`. Five more cases shut the service down during each manifestation, and each one exits 0.
 - **The timers.** These tests use a fake clock, and they cover the hooks of the heartbeat and its two kinds of ping. A property test holds the death of a silent peer to `detectionTime` in 300 seeded cases. Another one compares the heartbeat with a WebSocket heartbeat that sends one ping at a time, on 300 schedules of pongs. The backoff gives the delays of three earlier backoffs, number for number, and each delay is in its band.
 - **The live change of a graph.** A property test on fast-check gives random sequences of graphs to a live graph. After each change the nodes that operate are the nodes of the new graph, and each one holds the values of today. No node outside the difference starts again. A second property makes random starts fail, and the next change gets to the new graph.
+- **The live change of the runner.** A property test on fast-check takes a graph that runs through random sequences of graphs. After each change the graph that runs is the new graph. No node outside the difference does a step, and each node holds the values of today. Other tests hold the refusal, the way back, the failures around a change and the stop in a change.
 - **The graph.** A property test on fast-check converts random descriptions to a graph and back, through JSON, with no change. The setup file `test/graph-gate.ts` does the same for each service that any test of the package describes. A table holds each refusal of the way back.
 - **The entries.** The timer entries reach no other package, no `node:` module and no zod. No entry of the service reaches zod, also through `quantity` and the replay of the algebra. The root reaches no `node:` module. The HTTP edge reaches only `node:http`, `node:net` and `quantity`. The worker loop and the queue drain reach only `quantity`. The host reaches only `quantity` and five `node:` modules, and it loads none of its fakes.
 - **The loop core (SYS-138).** Model tests on fast-check hold laws 1 to 7 and 10 of the loop on random schedules, with a seeded clock and scripted rounds. The laws are the spacing, one round for each lane, the bound, the reset, the stop, the budget, the replay on `LOOP_MACHINE` and the hold. Law 11 holds the metrics of `/otel`: each counter and histogram agrees with the records, and `loop.inflight` agrees with `inFlight()` until the stop. A mutation check plants faults in the core and in the metrics, and the laws catch each one.

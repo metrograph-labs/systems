@@ -6,6 +6,9 @@
 # days. The job export of the started run writes the new copy, and it uploads the copy as the artifact refresh.
 # The same job then opens the pull request of the copy.
 #
+# A round that fails has its next turn 28 days later, and its copy is then too old. Thus each Friday the plan gives
+# each turn that brought no copy to main (packages/cells/src/late-refresh.ts). The selection late does it by hand.
+#
 # Start one study by hand with this command.
 #   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh
 name: Studies
@@ -13,10 +16,11 @@ name: Studies
 on:
   schedule:
     - cron: "12 12 * * 4"
+    - cron: "12 12 * * 5"
   workflow_dispatch:
     inputs:
       selection:
-        description: One study by its selection, for example refresh-mesh (empty for the studies of this week)
+        description: One study by its selection, for example refresh-mesh, or late for the failed turns (empty for the studies of this week)
         default: ""
 
 permissions:
@@ -38,6 +42,8 @@ jobs:
       # a dispatch of another workflow of this repository
       actions: write
       contents: read
+      # a round whose pull request is open does not start again
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,10 +55,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: The open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 200 --json headRefName --jq '.[].headRefName' > "$RUNNER_TEMP/branches.txt"
       - name: The studies of the week
         env:
-          SELECTION: ${{ inputs.selection }}
-        run: pnpm exec tsx packages/cells/src/own-refresh-cli.ts "$SELECTION" | tee "$RUNNER_TEMP/starts.ndjson"
+          SELECTION: ${{ inputs.selection || (github.event.schedule == '12 12 * * 5' && 'late') || '' }}
+        run: pnpm exec tsx packages/cells/src/own-refresh-cli.ts "$SELECTION" < "$RUNNER_TEMP/branches.txt" | tee "$RUNNER_TEMP/starts.ndjson"
       - name: Start each one
         env:
           GH_TOKEN: ${{ github.token }}

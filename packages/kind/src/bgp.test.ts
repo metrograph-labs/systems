@@ -1,10 +1,19 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { frrConf } from "@mark1russell7/harness";
+import { lint, O31, service } from "@mark1russell7/service";
 import { describe, expect, it } from "vitest";
 import type { BgpRecord, BgpStream, DrainPlan, WithdrawTrigger } from "./bgp.ts";
 import {
   BGP_FABRIC,
   BGP_LINKS,
   BGP_ROUTER,
+  BGP_SERVER_SCRIPT,
   BGP_VIP,
   PROPAGATE_MS,
   UNREADY_MS,
@@ -19,20 +28,22 @@ import {
   metallbBgpObjects,
   triggersOf,
 } from "./bgp.ts";
-import { bgpClientLines, withdrawnAt } from "./bgp-lab.ts";
+import { BGP_CLIENT_SCRIPT, bgpClientLines, withdrawnAt } from "./bgp-lab.ts";
 
 const WORKERS = ["bgp-worker", "bgp-worker2"] as const;
 const s = (value: number) => ({ value, unit: "s" }) as const;
 const local = (preStop: number): DrainPlan => ({ policy: "Local", preStop: s(preStop) });
+const held = (hold: number, preStop = 0): DrainPlan => ({ policy: "Local", preStop: s(preStop), hold: s(hold) });
 const cluster = (preStop: number): DrainPlan => ({ policy: "Cluster", preStop: s(preStop) });
 
 /** This function makes the record that a prediction gives: a request each 100 ms, and three long responses of each pod. */
 const drainRecord = (plan: DrainPlan, trigger: WithdrawTrigger): BgpRecord => {
   const preStopMs = plan.preStop.value * 1000;
+  const holdMs = (plan.hold?.value ?? 0) * 1000;
   const { withdraw, refused, broken } = drainOf(plan, trigger);
   const withdrawn = withdraw === null ? null : withdraw.lo + 400;
   const requests = Array.from({ length: 150 }, (_, at) => (at - 30) * 100).map((t) => {
-    const lost = refused !== null && t >= preStopMs && t < (withdrawn ?? refused.hi - 1_000) && t % 200 === 0;
+    const lost = refused !== null && t >= preStopMs + holdMs && t < (withdrawn ?? refused.hi - 1_000) && t % 200 === 0;
     return { t, ok: !lost, pod: lost ? null : "web-2", message: lost ? "timeout" : null };
   });
   const stream = (pod: string): BgpStream =>
@@ -44,6 +55,7 @@ const drainRecord = (plan: DrainPlan, trigger: WithdrawTrigger): BgpRecord => {
     announcer: "metallb",
     policy: plan.policy,
     preStopMs,
+    holdMs,
     drained: "web-1",
     withdrawn,
     requests,
@@ -68,6 +80,34 @@ describe("the law of a drain behind a VIP of BGP", () => {
     expect(drainOf(cluster(0), "stop").refused).toEqual({ lo: 0, hi: PROPAGATE_MS });
   });
 
+  it("saves new connections with a hold that covers the probe and the propagation, and a preStop sleep does not", () => {
+    const need = (UNREADY_MS + PROPAGATE_MS) / 1000;
+    for (const preStop of [0, 5, 30]) {
+      expect(drainOf(held(need, preStop), "stop").refused).toBeNull();
+      expect(drainOf(held(need - 1, preStop), "stop").refused).toEqual({ lo: (preStop + need - 1) * 1000, hi: (preStop + need) * 1000 });
+      // the open connections break with each hold
+      expect(drainOf(held(need, preStop), "stop").broken).not.toBeNull();
+    }
+    expect(drainOf({ ...cluster(0), hold: s(PROPAGATE_MS / 1000) }, "stop").refused).toBeNull();
+  });
+
+  it("agrees with the rule O31 of the service, which reads the same probe and propagation", () => {
+    const verdict = (hold: number, preStop: number) => {
+      const declared = service("web")
+        .readiness({ type: "window", failAfter: s(0) })
+        .liveness({ type: "window", failAfter: s(30) })
+        .startup(s(30))
+        .phase("fail readiness", s(hold))
+        .phase("drain", s(5))
+        .onRepeatSignal("ignore")
+        .cooperativeWindow(s(2))
+        .describe();
+      const scenario = { platform: { "prestop_sleep@pod": s(preStop), "propagation_bound@cluster": s(PROPAGATE_MS / 1000) }, probes: { readiness: s(UNREADY_MS / 1000), liveness: s(30) } };
+      return lint(declared, scenario, [O31]).find((finding) => finding.rule === "O31")?.verdict;
+    };
+    for (const hold of [0, 1, 3, 4, 5, 9]) for (const preStop of [0, 5, 30]) expect(verdict(hold, preStop), `${hold} ${preStop}`).toBe(drainOf(held(hold, preStop), "stop").refused === null ? "holds" : "violated");
+  });
+
   it("has no trigger and no sleep that saves the new and the open connections of the policy Local", () => {
     for (const trigger of WITHDRAW_TRIGGERS)
       for (let preStop = 0; preStop <= 60; preStop += 1) {
@@ -79,7 +119,7 @@ describe("the law of a drain behind a VIP of BGP", () => {
 
 describe("the record of a drain", () => {
   it("has no problem against its own prediction", () => {
-    for (const plan of [local(0), local(5), cluster(0), cluster(5)])
+    for (const plan of [local(0), local(5), held(5), held(5, 5), cluster(0), cluster(5)])
       for (const trigger of WITHDRAW_TRIGGERS) {
         expect(drainProblems(drainRecord(plan, trigger), trigger)).toEqual([]);
         expect(bgpRecordProblems(drainRecord(plan, trigger))).toEqual([]);
@@ -92,6 +132,16 @@ describe("the record of a drain", () => {
     expect(triggersOf(drainRecord(local(0), "deletion"))).toEqual(WITHDRAW_TRIGGERS);
   });
 
+  it("reads the trigger of the two announcers from the first run: the end of serving", () => {
+    // the times of the run of 2026-12-24 with a sleep of 5 s: the withdraw, and the first and the last failed connection
+    for (const [announcer, withdrawn, first, last] of [["metallb", 5_836.4, 5_240.4, 5_792.3], ["kube-vip", 5_973.2, 5_253.2, 5_903.7]] as const) {
+      const base = drainRecord(local(5), "stop");
+      const lost = (t: number) => ({ t, ok: false, pod: null, message: "timeout" });
+      const requests = [...base.requests.filter((request) => request.ok), lost(first), lost(last)];
+      expect(triggersOf({ ...base, announcer, withdrawn, holdMs: undefined, requests, streams: base.streams.map((stream) => (stream.ok ? stream : { ...stream, end: withdrawn + 100 })) })).toEqual(["stop"]);
+    }
+  });
+
   it("refuses each run that the law does not permit", () => {
     const record = drainRecord(local(5), "deletion");
     const lost = { t: 8_000, ok: false, pod: null, message: "timeout" };
@@ -102,6 +152,10 @@ describe("the record of a drain", () => {
     expect(bgpRecordProblems({ ...record, streams: [...record.streams, { ...cut, pod: "web-1", ok: true }] })).toContain("deletion: a response of web-1 went to its end at 9900 ms, after the withdraw");
     expect(bgpRecordProblems({ ...record, withdrawn: null })).toContain("deletion: the route did not change");
     expect(bgpRecordProblems({ ...record, withdrawn: 3_500 })).toContain("deletion: the route changed at 3500 ms, not in 0 to 2000 ms");
+    // in the hold the listener is open, thus a lost connection there is a problem
+    const hold = drainRecord(held(5), "stop");
+    expect(bgpRecordProblems({ ...hold, requests: [...hold.requests, { ...lost, t: 1_000 }] })).toContain("stop: a new connection failed at 1000 ms: timeout");
+    expect(bgpRecordProblems({ ...hold, holdMs: undefined, requests: [...hold.requests, { ...lost, t: 1_000 }] })).toEqual([]);
     expect(bgpRecordProblems({ ...drainRecord(cluster(5), "stop"), withdrawn: 90 })).toContain("stop: the route changed at 90 ms, and the policy Cluster keeps it");
   });
 
@@ -144,7 +198,69 @@ describe("the plan of the lab", () => {
     expect(bgpServiceObjects("Local").at(-1)).toMatchObject({ kind: "Service", spec: { type: "LoadBalancer", externalTrafficPolicy: "Local" } });
     expect(bgpPod("web-1", "bgp-worker", "web", s(5))).toMatchObject({ spec: { nodeName: "bgp-worker", containers: [{ lifecycle: { preStop: { sleep: { seconds: 5 } } } }] } });
     expect(JSON.stringify(bgpPod("web-1", "bgp-worker", "web", s(0)))).not.toContain("lifecycle");
+    expect(JSON.stringify(bgpPod("web-1", "bgp-worker", "web", s(0)))).toContain('{"name":"HOLD_MS","value":"0"}');
+    expect(JSON.stringify(bgpPod("web-1", "bgp-worker", "web", s(0), s(5)))).toContain('{"name":"HOLD_MS","value":"5000"}');
   });
+});
+
+describe("the server of the pods", () => {
+  it("fails its readiness at SIGTERM and serves through the hold, then it ends with the code 0", async () => {
+    const script = BGP_SERVER_SCRIPT.replace(/server\.listen\(\d+\);/, 'server.listen(0, "127.0.0.1", () => console.log(server.address().port));');
+    const child = spawn(process.execPath, ["--input-type=module", "-e", script], { env: { POD: "web-1", HOLD_MS: "2000" }, stdio: ["ignore", "pipe", "inherit"] });
+    const ended = once(child, "exit");
+    try {
+      const [line] = (await once(child.stdout, "data")) as [Buffer];
+      const get = async (path: string) => {
+        const answer = await fetch(`http://127.0.0.1:${Number(line.toString())}${path}`);
+        return { status: answer.status, text: await answer.text() };
+      };
+      expect(await get("/ready")).toEqual({ status: 200, text: "" });
+      child.kill("SIGTERM");
+      // the signal comes to the process a short time after kill()
+      await expect.poll(async () => (await get("/ready")).status, { interval: 20 }).toBe(503);
+      expect(await get("/")).toEqual({ status: 200, text: "web-1" });
+      expect(await ended).toEqual([0, null]);
+      await expect(get("/")).rejects.toThrow("fetch failed");
+    } finally {
+      child.kill("SIGKILL");
+    }
+  });
+});
+
+describe("the client of the lab", () => {
+  it("tells of a request past its limit when it connected and when its answer came, and the request stays a failed one", async () => {
+    let count = 0;
+    const server = createServer((_, res) => {
+      count += 1;
+      // the first request gets its answer after the limit of 1 s, the second one gets none, and each other one gets it at once
+      if (count === 2) return;
+      setTimeout(() => res.writeHead(200, { "x-pod": "web-2" }).end("web-2"), count === 1 ? 1_300 : 0);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const dir = await mkdtemp(join(tmpdir(), "bgp-client-"));
+    try {
+      const file = join(dir, "client.mjs");
+      await writeFile(file, BGP_CLIENT_SCRIPT);
+      const { port } = server.address() as AddressInfo;
+      const child = spawn(process.execPath, [file, "127.0.0.1", String(port), "400", "0", "0"], { stdio: ["ignore", "pipe", "inherit"] });
+      const [text] = await Promise.all([child.stdout.toArray(), once(child, "exit")]);
+      const { requests } = bgpClientLines(Buffer.concat(text as Buffer[]).toString(), 0);
+      const lost = requests.filter((request) => !request.ok);
+      expect(lost).toMatchObject([{ pod: "web-2", message: "timeout" }, { pod: null, message: "timeout", answered: null }]);
+      const [late, none] = lost;
+      expect(late!.answered! - late!.t).toBeGreaterThan(1_290);
+      // the path was good: each one connected at once
+      for (const each of [late, none]) expect(each!.connected! - each!.t).toBeLessThan(900);
+      const good = requests.filter((request) => request.ok);
+      expect(good.length).toBeGreaterThan(0);
+      expect(good[0]).toEqual({ t: expect.any(Number), ok: true, pod: "web-2", message: null });
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe("the reading of the lab", () => {

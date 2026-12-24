@@ -59,7 +59,9 @@
     "./fallback": "./src/fallback.ts",
     "./handover": "./src/handover.ts",
     "./authority": "./src/authority.ts",
+    "./authority-sqlite": "./src/authority-sqlite.ts",
     "./elected": "./src/elected.ts",
+    "./elected-sqlite": "./src/elected-sqlite.ts",
     "./admission": "./src/admission.ts",
     "./graph": "./src/graph.ts",
     "./graph-runner": "./src/graph-runner.ts",
@@ -101,6 +103,7 @@
   "peerDependencies": {
     "@grpc/grpc-js": "^1.14.6",
     "@mark1russell7/otel-ts": ">=0.16.9 <0.22.0",
+    "@mark1russell7/sqlite": "^0.10.8",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
     "amqplib": "^2.2.0",
@@ -115,6 +118,9 @@
       "optional": true
     },
     "@mark1russell7/otel-ts": {
+      "optional": true
+    },
+    "@mark1russell7/sqlite": {
       "optional": true
     },
     "@opentelemetry/api": {
@@ -151,6 +157,7 @@
     "@mark1russell7/rigor-chaos": "^0.5.0",
     "@mark1russell7/rigor-proxy": "^0.5.3",
     "@mark1russell7/rigor-testkit": "^0.2.0",
+    "@mark1russell7/sqlite": "^0.10.8",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
     "@opentelemetry/context-async-hooks": "^3.1.1",
@@ -293,9 +300,17 @@
         "types": "./build/authority.d.ts",
         "default": "./build/authority.js"
       },
+      "./authority-sqlite": {
+        "types": "./build/authority-sqlite.d.ts",
+        "default": "./build/authority-sqlite.js"
+      },
       "./elected": {
         "types": "./build/elected.d.ts",
         "default": "./build/elected.js"
+      },
+      "./elected-sqlite": {
+        "types": "./build/elected-sqlite.d.ts",
+        "default": "./build/elected-sqlite.js"
       },
       "./admission": {
         "types": "./build/admission.d.ts",
