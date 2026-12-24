@@ -396,6 +396,7 @@ interface DayTextOptions {
   readonly year?: boolean | undefined;
   readonly weekday?: boolean | undefined;
   readonly clock?: boolean | undefined;
+  readonly seconds?: boolean | undefined;
   readonly date?: boolean | undefined;
   readonly locale?: string | undefined;
 }
