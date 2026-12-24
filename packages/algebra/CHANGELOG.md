@@ -1,5 +1,18 @@
 # @mark1russell7/algebra
 
+## 0.9.23
+
+### Patch Changes
+
+- 481f794: A `pow` in a `pow` in the arithmetic of a machine document has a limit for the size of its result, 2^23 bits. A larger result is unknown, and the
+  reason names it. Before, a text of 34 characters stopped the process for seconds and then threw a `RangeError`. The limit does not change one
+  `pow` of a double.
+- f173326: `dayText` of the entry `./clock` has the option `seconds`. With `clock: true` it adds the seconds to the time: `Dec 3, 2:05:09 PM`. The option is
+  also for the languages with a `locale`. The default text does not change. The level is PATCH: before 1.0.0, a new option raises PATCH.
+- Updated dependencies [481f794]
+- Updated dependencies [c5150bc]
+  - @mark1russell7/quantity@0.6.1
+
 ## 0.9.22
 
 ### Patch Changes
