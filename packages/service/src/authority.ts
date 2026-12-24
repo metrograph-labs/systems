@@ -13,8 +13,8 @@
 // thus an old writer that wakes up changes nothing. A holder of a child lease keeps the newest grant, by the epoch and
 // then by the position in the log. The code knows no count of levels: the same record and the same check apply at each lease.
 //
-// The log is a port. Its shape is a part of the typed event log of `@mark1russell7/sqlite`, thus a log of that package is a
-// log of this entry. `memoryLog` is a log in memory. The entry loads only the clock of the algebra: no `node:` module, no
+// The log is a port. `memoryLog` is a log in memory, and the entry `/authority-sqlite` gives a log in a file of
+// `@mark1russell7/sqlite`. The entry loads only the clock of the algebra: no `node:` module, no
 // zod and no OpenTelemetry. The entry `/otel` gives the metrics and the spans of an arbiter.
 //
 // The arbiter knows a state for each box, which is a child lease that it grants: `live`, `frozen` or `silent`. A box that is
@@ -264,7 +264,7 @@ export interface ClaimEvent {
 export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent;
 
 /**
- * The result of the append of one event, as the typed event log of `@mark1russell7/sqlite` gives it. The kinds are `added`
+ * The result of the append of one event. The kinds are `added`
  * at a position, an equal `duplicate`, a `conflict` with another event of the same id, and `refused` with a problem.
  */
 export type Appended<E, P> =
@@ -274,8 +274,8 @@ export type Appended<E, P> =
   | { readonly kind: "refused"; readonly problem: P };
 
 /**
- * The log of an arbiter: append-only, with a position for each event. Its shape is a part of `EventLog` of
- * `@mark1russell7/sqlite`. `accept` gets a new event before the write, and the log writes nothing when it gives a problem.
+ * The log of an arbiter: append-only, with a position for each event. The entry `/authority-sqlite` makes one from a
+ * file of `@mark1russell7/sqlite`. `accept` gets a new event before the write, and the log writes nothing when it gives a problem.
  */
 export interface AuthorityLog {
   append<P = never>(event: AuthorityEvent, accept?: (event: AuthorityEvent) => P | undefined): Appended<AuthorityEvent, P>;

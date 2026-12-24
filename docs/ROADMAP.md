@@ -5694,9 +5694,12 @@ The test:
 - Property tests over random trees of depth 1 to 8. At each lease the children fit in it, each epoch has one writer, and the epoch does not go down.
 - A fault test with the plans of rigor-chaos.
 
-The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)). What is left:
+The entry has the kinds `inline`, `local` and `dedicated`, its machines and its metrics. The property tests use random trees of depth 1 to 8, and the fault test uses the plans of rigor-chaos. The kind `elected` has its own entry ([SYS-171](#sys-171--the-kind-elected-raft-of-authority-and-its-labs)).
 
-- The log on `@mark1russell7/sqlite`. The entry takes each log with the shape of `AuthorityLog`, and it has a log in memory.
+**The log in a file (2026-12-24).** The entry `/authority-sqlite` keeps the log in a table of `@mark1russell7/sqlite`, which is an optional peer. The newest log of that package can also give `pruned` or `redacted`, thus it is not a log of `openAuthority` with no change. The entry refuses a log that lost an event, because the state comes from all events. A test plays random scripts of two processes on the file and on the log in memory, and it compares each answer.
+
+What is left:
+
 - The procedures of the entry. `@procedures/service` is made from the release on npm, thus it gets them after the next release of this package.
 
 ### SYS-167 · The service runner removes a service only when two signals agree, and it has a canary

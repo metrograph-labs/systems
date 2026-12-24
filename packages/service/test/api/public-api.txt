@@ -1384,6 +1384,14 @@ totalOf: build/authority.d.ts#totalOf
 walkLeases: build/authority.d.ts#walkLeases
 writerInstance: build/authority.d.ts#writerInstance
 
+## ./authority-sqlite (build/authority-sqlite.d.ts): names
+
+AuthorityLogError: build/authority-sqlite.d.ts#AuthorityLogError
+AuthorityLogProblem: build/authority-sqlite.d.ts#AuthorityLogProblem
+SqliteAuthorityLogOptions: build/authority-sqlite.d.ts#SqliteAuthorityLogOptions
+parseAuthorityEvent: build/authority-sqlite.d.ts#parseAuthorityEvent
+sqliteAuthorityLog: build/authority-sqlite.d.ts#sqliteAuthorityLog
+
 ## ./elected (build/elected.d.ts): names
 
 type ClaimHolder: build/claim-holder.d.ts#ClaimHolder
@@ -1825,6 +1833,27 @@ export declare const authorityMetrics: (meter?: Meter) => AuthorityMetrics;
 
 ### build/authority-metrics.d.ts#tracedAuthorityLog
 export declare const tracedAuthorityLog: (log: AuthorityLog, options?: TracedLogOptions) => AuthorityLog;
+
+### build/authority-sqlite.d.ts#AuthorityLogError
+export declare class AuthorityLogError extends Error {
+  override readonly name = "AuthorityLogError";
+  readonly code: AuthorityLogProblem;
+  constructor(code: AuthorityLogProblem, message: string);
+}
+
+### build/authority-sqlite.d.ts#AuthorityLogProblem
+export type AuthorityLogProblem = "pruned" | "redacted" | "not-an-event";
+
+### build/authority-sqlite.d.ts#SqliteAuthorityLogOptions
+export interface SqliteAuthorityLogOptions {
+  readonly table?: string | undefined;
+}
+
+### build/authority-sqlite.d.ts#parseAuthorityEvent
+export declare const parseAuthorityEvent: (value: unknown) => AuthorityEvent;
+
+### build/authority-sqlite.d.ts#sqliteAuthorityLog
+export declare const sqliteAuthorityLog: (db: SqlConnection, options?: SqliteAuthorityLogOptions) => AuthorityLog;
 
 ### build/authority.d.ts#ARBITER_KINDS
 export declare const ARBITER_KINDS: readonly ["inline", "local", "dedicated", "elected"];

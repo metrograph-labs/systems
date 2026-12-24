@@ -771,6 +771,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 | Entry | Exports |
 | --- | --- |
 | `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/authority-sqlite` | `sqliteAuthorityLog`, `parseAuthorityEvent`, `AuthorityLogError` |
 | `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
 
 - **Four kinds.** An `inline` arbiter has no process: the arbiter of the parent splits the lease too. A `local` arbiter is one process. A `dedicated` arbiter has a primary and one or more standby processes on other machines. An `elected` arbiter has three or more voters, and [its own entry](#an-elected-arbiter) operates them.
@@ -786,7 +787,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 - **A promote by hand.** A person promotes a standby of a dedicated arbiter. After a promote, the old primary does not take the lease back at its start.
 - **A grant, not a vote.** A holder of a child lease keeps the newest grant, by the epoch and then by the position in the log. A copy or an older grant changes nothing.
 - **The claims.** `claim(job, owner)` gives a job to one owner, and `release(job, owner, seq)` ends that claim. A claim for another owner gets the refusal `claimed`.
-- **The log is a port.** `AuthorityLog` is a part of the typed event log of `@mark1russell7/sqlite`. Thus a log of that package is a log of this entry. `memoryLog()` is a log in memory.
+- **The log is a port.** `memoryLog()` is a log in memory. `sqliteAuthorityLog(db)` is a log in a file of `@mark1russell7/sqlite`, an optional peer.
 - **Telemetry.** Give `authorityMetrics().record` to the option `record`. Wrap the log in `tracedAuthorityLog` to get a span for each append.
 - **Agreement.** `needsAgreement(arbiter)` is true only for two or more processes on two or more machines.
 
@@ -806,6 +807,22 @@ standby.promote(); // epoch 2: each later write of the primary gets the refusal 
 const holder = grantInbox("host-a");
 if (granted.ok) holder.offer(granted.frame);
 ```
+
+The next example keeps the log in a file. Each process of the arbiter on that machine opens the same file.
+
+```ts
+import { openDatabase } from "@mark1russell7/sqlite";
+import { sqliteTrace } from "@mark1russell7/sqlite/otel";
+import { sqliteAuthorityLog } from "@mark1russell7/service/authority-sqlite";
+import { tracedAuthorityLog } from "@mark1russell7/service/otel";
+
+const db = openDatabase("leases.sqlite", { busyTimeoutMs: 5000, trace: sqliteTrace({ namespace: "leases" }) });
+const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
+```
+
+- **The check is in the write.** Each append is one write transaction, and it reads the newest epoch. Thus two processes that write at the same time keep one writer.
+- **A failed write.** An append that throws writes nothing, and the next append operates again.
+- **No prune.** The state of an arbiter comes from all its events. Thus the open of a log with a prune or a redaction throws an `AuthorityLogError`.
 
 ## An elected arbiter
 
