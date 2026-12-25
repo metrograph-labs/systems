@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LabParts } from "./acts.ts";
-import { kernelFacts, labActs, lostAtClock } from "./acts.ts";
+import { dropDirection, kernelFacts, labActs, lostAtClock } from "./acts.ts";
 import type { Cell, Target } from "./cell.ts";
 import type { Lab, OpenLab } from "./lab.ts";
 import { runCell } from "./run.ts";
@@ -58,6 +58,28 @@ describe("the acts of a lab over its parts", () => {
       `gw: ${INJECT} clear 10.0.1.2 --at 13 --via wan`,
     ]);
     await expect(acts.fault("rst", { hop: "other", toward: "target" })).rejects.toThrow("no hop other");
+  });
+
+  it("removes a stall of one direction with the direction of its rule, at its instant", async () => {
+    const { acts, log } = partsOf();
+    for (const [drops, at] of [["to-client", "target"], ["to-server", { hop: "gw", toward: "target" }]] as const) {
+      const direction = dropDirection(drops, at);
+      await acts.fault("blackhole", at, { direction: direction! });
+      await acts.heal(at, 12.6, { direction: direction! });
+    }
+    expect(log).toEqual([
+      `injector: ${INJECT} blackhole 10.0.1.3 --direction out`,
+      `injector: ${INJECT} clear 10.0.1.3 --at 13 --direction out`,
+      `gw: ${INJECT} blackhole 10.0.1.2 --direction out --via wan`,
+      `gw: ${INJECT} clear 10.0.1.2 --at 13 --direction out --via wan`,
+    ]);
+  });
+
+  it("gives the direction of a drop relative to the namespace of its rule", () => {
+    const at = { client: "client", target: "target", near: { hop: "gw", toward: "client" }, far: { hop: "gw", toward: "target" } } as const;
+    expect(Object.values(at).map((place) => dropDirection("to-server", place))).toEqual(["out", "in", "in", "out"]);
+    expect(Object.values(at).map((place) => dropDirection("to-client", place))).toEqual(["in", "out", "out", "in"]);
+    expect(dropDirection(undefined, "target")).toBeUndefined();
   });
 
   it("puts netem and the offload on the device of each place", async () => {
@@ -140,6 +162,62 @@ describe("a cell on the lab of its caller", () => {
     expect(opened).toEqual([[TARGET, "tcp", undefined, [["true"]], {}]]);
     expect(closed).toBe(1);
   });
+
+  it("puts in, ends and lifts a stall with the direction of its cell", async () => {
+    const calls: unknown[] = [];
+    let healed = true;
+    const stamp = { t0: 2e9, t1: 2e9 };
+    const nothing = async () => ({});
+    const lab = {
+      ...Object.fromEntries(["configure", "targetSysctl", "warm", "sysctl", "namespaceSetup", "hostSysctl", "forget", "close"].map((name) => [name, nothing])),
+      manifest: async () => ({ hz: null }),
+      restoreHost: async () => [],
+      settle: async () => 0,
+      fault: async (...args: unknown[]) => {
+        calls.push(["fault", ...args]);
+        return stamp;
+      },
+      heal: async (...args: unknown[]) => {
+        calls.push(["heal", ...args]);
+        if (!healed) throw new Error("no heal");
+        return stamp;
+      },
+      lift: async (...args: unknown[]) => void calls.push(["lift", ...args]),
+      probe: async () => {
+        const events = [
+          { ev: "connected", t: 1e9, local: "10.0.0.2:40000" },
+          { ev: "ready", t: 1.1e9 },
+          { ev: "sent", t: 1.5e9 },
+          { ev: "sent", t: 3e9 },
+          { ev: "data", t: 5e9 },
+        ];
+        return { events, go: nothing, stop: nothing, until: async (kinds: readonly string[]) => events.find((event) => kinds.includes(event.ev)) };
+      },
+      kernel: [],
+      netns: { client: 1, target: 2 },
+      middlebox: [],
+      server: [],
+      topology: null,
+    } as unknown as Lab;
+    const stall = { ...cell, fault: "stall", stall: { value: 1, unit: "s" }, probe: { mode: "inflight" } } as unknown as Cell;
+    const oneWay = { direction: "out" };
+    // a warm-up run and one counted run
+    const twice = (...acts: unknown[]) => [...acts, ...acts];
+
+    await runCell({ ...stall, drops: "to-client" }, () => {}, { open: async () => lab });
+    expect(calls).toEqual(twice(["fault", "blackhole", "target", oneWay], ["heal", "target", 4e9, oneWay]));
+
+    // with no heal, the lift removes the rules of the same direction
+    calls.length = 0;
+    healed = false;
+    await runCell({ ...stall, drops: "to-client" }, () => {}, { open: async () => lab }).catch(() => undefined);
+    expect(calls).toContainEqual(["lift", "blackhole", "target", oneWay]);
+
+    calls.length = 0;
+    healed = true;
+    await runCell(stall, () => {}, { open: async () => lab });
+    expect(calls).toEqual(twice(["fault", "blackhole", "target", {}], ["heal", "target", 4e9, {}]));
+  }, 30_000);
 
   it("refuses a cell that opens a lab of its own", async () => {
     const open: OpenLab = () => Promise.reject(new Error("opened"));

@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Decision, KeyedLimiter, LimiterSpec, LimiterStore, LocalLimiter } from "./index.ts";
 import { decide, keyedLimiter, memoryStore } from "./index.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 /** SYS-46: a take that gives its decision at once, on the memory store of one replica. */
 

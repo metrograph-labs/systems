@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { heartbeat } from "./heartbeat.ts";
 import { ms } from "./loop-rig.ts";
 import { poller } from "./poller.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 import { watchdog, type WatchdogSpec } from "./watchdog.ts";
 
 describe("the grid after a block", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { backoffDelay, retrier, retry, retryAfterDelay } from "./index.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 /** SYS-46: a retrier over `backoffDelay`, on the injected clock. No test here uses a real timer. */
 

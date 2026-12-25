@@ -12,9 +12,9 @@ allowBuilds:
   protobufjs: false
   ssh2: false
 
-# @procedures/peer has @mark1russell7/service as a plain dependency. Without this override, pnpm gives the peer
-# its own copy from npm, apart from the workspace link: two copies of the service in one process. CLI-117 of the
-# client makes the service a peer dependency. When that client release is on npm, SYS-104 removes this override.
+# @procedures/client has @mark1russell7/service as a plain dependency. Without this override, pnpm gives it its own
+# copy from npm, apart from the workspace link: two copies of the service in one process. @procedures/peer has the
+# service as a peer dependency in 0.76.4. When @procedures/client has it too, SYS-104 removes this override.
 overrides:
   "@mark1russell7/service": "workspace:*"
   # svgo 4.1.0 is the last svgo. It asks for css-select ^6 and css-what ^7. That css-what has GHSA-4x64-245j-54h4,

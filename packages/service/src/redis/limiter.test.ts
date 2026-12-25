@@ -3,7 +3,7 @@ import type { Decision, LimiterSpec } from "../index.ts";
 import { keyedLimiter } from "../index.ts";
 import type { RedisSender, Sent } from "../redis.ts";
 import { LIMITER_RELEASE_SCRIPT, LIMITER_SCRIPT, redisLimiterStore } from "../redis.ts";
-import { fakeClock } from "../testing.ts";
+import { fakeClock } from "../fakes.ts";
 
 const count = (value: number) => ({ value, unit: "count" });
 const SHARED: LimiterSpec = {

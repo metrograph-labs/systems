@@ -9,18 +9,23 @@
 # A round that fails has its next turn 28 days later, and its copy is then too old. Thus each Friday the plan gives
 # each turn that brought no copy to main (packages/cells/src/late-refresh.ts). The selection late does it by hand.
 #
-# Start one study by hand with this command.
+# Some cells have no record in CI, thus no refresh starts them. Each day this workflow starts one such first read
+# (packages/cells/src/first-reads.ts), two times at most, or until a person writes the id of the run in its entry.
+#
+# Start one study or one first read by hand with one of these commands.
 #   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh
+#   gh workflow run studies.yml -R metrograph-labs/systems -f selection=first-egress
 name: Studies
 
 on:
   schedule:
     - cron: "12 12 * * 4"
     - cron: "12 12 * * 5"
+    - cron: "12 15 * * *"
   workflow_dispatch:
     inputs:
       selection:
-        description: One study by its selection, for example refresh-mesh, or late for the failed turns (empty for the studies of this week)
+        description: One study by its selection, for example refresh-mesh, late for the failed turns, or first for the first read of today (empty for the studies of this week)
         default: ""
 
 permissions:
@@ -61,7 +66,7 @@ jobs:
         run: gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 200 --json headRefName --jq '.[].headRefName' > "$RUNNER_TEMP/branches.txt"
       - name: The studies of the week
         env:
-          SELECTION: ${{ inputs.selection || (github.event.schedule == '12 12 * * 5' && 'late') || '' }}
+          SELECTION: ${{ inputs.selection || (github.event.schedule == '12 12 * * 5' && 'late') || (github.event.schedule == '12 15 * * *' && 'first') || '' }}
         run: pnpm exec tsx packages/cells/src/own-refresh-cli.ts "$SELECTION" < "$RUNNER_TEMP/branches.txt" | tee "$RUNNER_TEMP/starts.ndjson"
       - name: Start each one
         env:

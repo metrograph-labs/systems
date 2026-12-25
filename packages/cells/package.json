@@ -15,6 +15,7 @@
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/kind": "workspace:^",
     "@mark1russell7/machines": "workspace:^",
+    "@mark1russell7/netdiag": "^0.13.7",
     "@mark1russell7/quantity": "workspace:^",
     "@mark1russell7/rigor-bench": "^0.2.10",
     "@mark1russell7/rigor-chaos": "^0.5.0",

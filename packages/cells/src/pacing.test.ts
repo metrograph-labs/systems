@@ -20,7 +20,7 @@ describe("the pacing of each cell", () => {
       "closed loop, reply times": 18,
       "closed loop, first write": 75,
       "closed loop, history": 4,
-      timer: 231,
+      timer: 233,
       "open loop": 15,
     });
   });

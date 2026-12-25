@@ -21,7 +21,7 @@ import {
   verdictOf,
 } from "./index.ts";
 import { O04 } from "./rules.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const POLL = { interval: s(5), jitter: 0.2, timeout: s(4) };

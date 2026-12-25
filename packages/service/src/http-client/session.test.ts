@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Clock } from "../clock.ts";
-import { fakeClock } from "../testing.ts";
+import { fakeClock } from "../fakes.ts";
 import type { H2Session, SessionCheckKnobs } from "./session.ts";
 import { SESSION_CHECK_CLOSE, sessionCheck, sessionCheckDetection, sessionCheckProblems } from "./session.ts";
 

@@ -1,7 +1,6 @@
-import { getEventListeners } from "node:events";
 import { fakeClock } from "@mark1russell7/algebra/clock";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bind,
   DEADLINE,
@@ -256,6 +255,7 @@ describe("law 5: a closed child keeps no listener on its parent and no timer", (
   it("keeps the parent bounded after 100,000 requests", async () => {
     const clock = fakeClock();
     const root = service(clock);
+    const listens = vi.spyOn(root.signal, "addEventListener");
     for (let index = 0; index < 100_000; index += 1) {
       const request = root.child("request", "r", { timeout: 1000 });
       request.child("call", "c", { timeout: 10 }).defer(() => undefined);
@@ -263,7 +263,7 @@ describe("law 5: a closed child keeps no listener on its parent and no timer", (
     }
     expect(root.children()).toEqual([]);
     expect(clock.pending).toBe(0);
-    expect(getEventListeners(root.signal, "abort")).toEqual([]);
+    expect(listens).not.toHaveBeenCalled();
   });
 });
 

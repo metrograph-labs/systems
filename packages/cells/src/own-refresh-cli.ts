@@ -6,8 +6,13 @@
 // With a selection, for example refresh-mesh, the script gives the start of that study in any week. With the selection
 // late, it gives each turn that brought no copy to main (late-refresh.ts), and the standard error gives the reason. Then the
 // standard input has the branches of the open pull requests, one on each line.
+//
+// With the selection first, it gives the first read of the day for cells with no record (first-reads.ts). With the name of a
+// first read, for example first-egress, it gives that one on any day.
 
 import { readdirSync, readFileSync } from "node:fs";
+import { ProcedureRegistry, invokePath, outputValue } from "@procedures/client";
+import { FIRST, firstReadProcedures } from "./first-reads.ts";
 import { LATE, lateOf } from "./late-refresh.ts";
 import { type Start, startsOf } from "./own-refresh.ts";
 
@@ -18,5 +23,27 @@ const lateStarts = (): readonly Start[] => {
   return late.map((each) => each.start);
 };
 
-const selection = process.argv[2];
-for (const start of selection === LATE ? lateStarts() : startsOf(new Date(), selection)) process.stdout.write(`${JSON.stringify(start)}\n`);
+/** The answer of the procedure lab.reads.first. Thus a start of the workflow has the span and the count of the procedure. */
+interface First {
+  readonly name?: string;
+  readonly item?: string;
+  readonly next?: string;
+  readonly starts: readonly Start[];
+}
+
+const firstStarts = async (name: string): Promise<readonly Start[]> => {
+  const registry = new ProcedureRegistry();
+  registry.registerAll(firstReadProcedures());
+  const input = { at: new Date().toISOString(), ...(name === FIRST ? {} : { name }) };
+  const first = (await outputValue(await invokePath(["lab", "reads", "first"], input, { registry }))) as First;
+  process.stderr.write(first.name === undefined ? "the entry of this day has its record or had its turns, thus nothing starts\n" : `${first.name}: ${first.item} waits for this record. ${first.next}\n`);
+  return first.starts;
+};
+
+const startsNow = async (selection: string | undefined): Promise<readonly Start[]> => {
+  if (selection === LATE) return lateStarts();
+  if (selection === FIRST || selection?.startsWith(`${FIRST}-`) === true) return firstStarts(selection);
+  return startsOf(new Date(), selection);
+};
+
+for (const start of await startsNow(process.argv[2])) process.stdout.write(`${JSON.stringify(start)}\n`);

@@ -296,8 +296,10 @@ describe("a duplicate answer of the log: another open wrote the same event", () 
 
 describe("the instance of a process in its transitions", () => {
   it("comes from the log, thus two copies of this package do not give the same instance", async () => {
+    // the query makes a second module, also in a browser: there, vi.resetModules() keeps the first one
     vi.resetModules();
-    const copy = await import("./authority.ts");
+    const second = "./authority.ts?copy";
+    const copy = (await import(/* @vite-ignore */ second)) as typeof import("./authority.ts");
     expect(copy.openAuthority).not.toBe(openAuthority);
     const log = memoryLog();
     const instances: string[] = [];

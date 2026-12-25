@@ -9,7 +9,7 @@ import type { Clock } from "./clock.ts";
 import type { FakeClock } from "./fakes.ts";
 import type { Calendar, Loop, LoopOptions, LoopRecord, Round, RoundEnd, Schedule } from "./loop.ts";
 import { loop } from "./loop.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 export const ms = (value: number): Quantity => ({ value, unit: "ms" });
 export const s = (value: number): Quantity => ({ value, unit: "s" });
