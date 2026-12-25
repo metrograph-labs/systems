@@ -210,7 +210,7 @@ describe("the drills", () => {
     expect(named("RD.1000.failover").drill?.recovery).toBe("election");
   });
 
-  it("has a third size of a restore in the catalog, outside the rungs and outside the Sunday run until its time is measured", () => {
+  it("has a third size of a restore in the catalog, outside the rungs and in the Sunday run", () => {
     expect(RECOVERY_SIZE_CELLS.map((cell) => cell.name.split(" ")[0])).toEqual(["RD.8000.restore"]);
     const [eight] = RECOVERY_SIZE_CELLS;
     if (eight === undefined) throw new Error("the drill of 8 GB");
@@ -222,7 +222,7 @@ describe("the drills", () => {
     expect([valueIn(prediction.low, "s"), valueIn(prediction.high, "s")]).toEqual([60, 180]);
     expect(RECOVERY_RUNGS.map((rung) => rung.drill)).not.toContain("RD.8000.restore");
     const sunday = SCHEDULED_CELLS["drills"];
-    expect(ALL.filter((cell) => sunday?.test(cell.name)).map((cell) => cell.name)).toEqual(RECOVERY_CELLS.map((cell) => cell.name));
+    expect(ALL.filter((cell) => sunday?.test(cell.name)).map((cell) => cell.name)).toEqual([...RECOVERY_CELLS, eight].map((cell) => cell.name));
     // the cron of the workflow selects the same cells as the scheduled selection
     expect(readFileSync(new URL("../../../.github/workflows/cells.yml", import.meta.url), "utf8")).toContain(`ONLY='${sunday?.source}'`);
   });

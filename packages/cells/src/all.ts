@@ -145,10 +145,10 @@ export const ALL: readonly Cell[] = catalogs();
  * to `refresh-3` select the rounds of the refresh of the studies, each Wednesday (refresh.ts). The name
  * `refresh-r3` selects each cell of the queue R3, and `sourceOf` gives those cells.
  *
- * The Sunday run does not hold the drill of 8 GB (SYS-97) yet. First, a run of `^RD[.]` on one
- * shard measures the time of the job with it. The job has a limit of 340 minutes.
+ * The Sunday run also holds the drill of 8 GB (SYS-97). With it, the job of 2026-12-23 took 101 minutes, and
+ * its limit is 340 minutes.
  */
-export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.]|CHAOS[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS, "refresh-r3": named(R3_CELLS.map((cell) => cell.name)) };
+export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.]|CHAOS[.])/, drills: /^RD[.]/, ...REFRESH_CELLS, "refresh-r3": named(R3_CELLS.map((cell) => cell.name)) };
 
 /**
  * This function gives the cells that a selection reads. The selection `refresh-r3` reads the cells of the queue R3, and
