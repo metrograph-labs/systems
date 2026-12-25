@@ -11,14 +11,16 @@ import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 /**
  * The lab of an elected arbiter (SYS-171). Three hosts share a queue of jobs, and each host is a voter of the arbiter. A
  * host operates a job only with a claim, and it renews its claims at the writer. The lab stops the writer, cuts the link of
- * a host and steps the wall clocks. The messages also go through a fault plan.
+ * a host and steps the wall clocks. A fourth host can take the place of a lost one. The messages also go through a fault plan.
  *
  * The voters, the arbiter and the owner of the claims are the code of the service package. The lab is on a virtual clock.
  * `electionFindings` reads only the trace, thus a lab of real hosts can write the same trace.
  */
 
 export const ELECTION_HOSTS = ["host-a", "host-b", "host-c"] as const;
-export type ElectionHost = (typeof ELECTION_HOSTS)[number];
+/** These names are the three first hosts, and the host that starts only with the act `add`. */
+export const ELECTION_GROUP = [...ELECTION_HOSTS, "host-d"] as const;
+export type ElectionHost = (typeof ELECTION_GROUP)[number];
 
 /**
  * These names are the rules of the group. A test breaks one rule at a time.
@@ -43,11 +45,17 @@ export type ElectionCheck = (typeof ELECTION_CHECKS)[number];
  */
 export type ElectionTarget = ElectionHost | "leader" | "follower";
 
-/** This type is one act of the lab, at a time in ms. `heal` gives the link back to each host, and `wake` starts each stopped host. */
+/**
+ * This type is one act of the lab, at a time in ms.
+ *
+ * - `heal` gives the link back to each host, and `wake` starts each stopped host.
+ * - `add` starts the fourth host, and the writer makes it a voter.
+ * - `remove` takes the first host that is down out of the voters.
+ */
 export type ElectionAct =
   | { readonly at: number; readonly act: "stop" | "cut"; readonly host: ElectionTarget }
   | { readonly at: number; readonly act: "step"; readonly host: ElectionTarget; readonly by: number }
-  | { readonly at: number; readonly act: "heal" | "wake" };
+  | { readonly at: number; readonly act: "heal" | "wake" | "add" | "remove" };
 
 /** This record is the inputs of one run. Each time is in ms. */
 export interface ElectionRun {
@@ -169,7 +177,16 @@ const TREE: Lease = {
 /** This function gives the text of an event in a trace. */
 const eventText = (event: AuthorityEvent): string => {
   if (event.type === "epoch") return `epoch ${event.epoch} ${event.writer}`;
+  if (event.type === "voters") return `voters ${event.voters.join(" ")}`;
   return event.type === "grant" ? `grant ${event.child}` : `${event.type} ${event.job} ${event.owner}`;
+};
+
+/** This function gives the next step from the current voters to the wanted hosts: one new host first, and then one removal. */
+const nextVoters = (now: readonly string[], wanted: ReadonlySet<string>): readonly string[] | undefined => {
+  const fresh = [...wanted].find((name) => !now.includes(name));
+  if (fresh !== undefined) return [...now, fresh];
+  const lost = now.find((name) => !wanted.has(name));
+  return lost === undefined ? undefined : now.filter((name) => name !== lost);
 };
 
 /** This record is what a host needs from the lab. */
@@ -181,6 +198,8 @@ interface World {
   readonly listed: () => readonly { readonly job: number; readonly since: number }[];
   readonly send: (from: ElectionHost, to: ElectionHost, frame: Frame) => void;
   readonly done: (job: number) => void;
+  /** These hosts are the voters that the operator wants. The writer changes its voters to them. */
+  readonly wanted: ReadonlySet<string>;
   readonly tell: (event: ElectionEvent) => void;
 }
 
@@ -188,7 +207,7 @@ interface World {
 const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRule[]) => {
   const { clock, run } = world;
   const keeps = (rule: ElectionRule): boolean => !broken.includes(rule);
-  const place = ELECTION_HOSTS.indexOf(self);
+  const place = ELECTION_GROUP.indexOf(self);
   let disk = memoryDisk<AuthorityEvent>();
   // a host that starts again is a new owner: its old jobs are gone, and an old message has no claim of the new owner
   let life = 0;
@@ -205,6 +224,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
       tree: TREE,
       lease: "group",
       process: self,
+      joins: place >= ELECTION_HOSTS.length,
       disk,
       claims: { ttl: run.ttl, grace: run.grace },
       heartbeat: run.heartbeat,
@@ -314,9 +334,20 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
         }),
       );
     };
+    let changing = false;
+    /** The writer changes its voters by one host at a time, until they are the wanted hosts. A refusal is not the end: the next tick asks again. */
+    const changeVoters = async (): Promise<void> => {
+      const next = nextVoters(elected.voter.voters(), world.wanted);
+      if (changing || next === undefined || elected.epoch() === undefined) return;
+      changing = true;
+      const result = await elected.changeVoters(next);
+      changing = false;
+      if (result.ok && on) tell(result.seq, elected.voter.entries(result.seq - 1, result.seq)[0]!.event);
+    };
     const tick = (): void => {
       if (!on) return;
       clock.after(1_000, tick);
+      void changeVoters();
       for (const silent of elected.expired()) void elected.takeBack(silent);
       for (const { job, since } of world.listed()) {
         const name = String(job);
@@ -366,9 +397,10 @@ export const electionsTrace = async (run: ElectionRun, broken: readonly Election
   const channel = messageChannel(run.plan, run.latency);
   const frames = new Map<string, number>();
   const cut = new Set<ElectionHost>();
+  const wanted = new Set<string>(ELECTION_HOSTS);
   const done = new Set<number>();
   const isCut = (from: ElectionHost, to: ElectionHost): boolean => cut.has(from) !== cut.has(to);
-  const walls = Object.fromEntries(ELECTION_HOSTS.map((host) => [host, fakeWallClock(1_000_000_000, clock)])) as Record<ElectionHost, ReturnType<typeof fakeWallClock>>;
+  const walls = Object.fromEntries(ELECTION_GROUP.map((host) => [host, fakeWallClock(1_000_000_000, clock)])) as Record<ElectionHost, ReturnType<typeof fakeWallClock>>;
   const world: World = {
     clock,
     wall: (host) => walls[host],
@@ -380,8 +412,9 @@ export const electionsTrace = async (run: ElectionRun, broken: readonly Election
         clock.after(0, receive);
         return;
       }
-      const [a, b] = [ELECTION_HOSTS.indexOf(from), ELECTION_HOSTS.indexOf(to)];
-      const [link, direction] = [a + b - 1, a < b ? "up" : "down"] as const;
+      const [a, b] = [ELECTION_GROUP.indexOf(from), ELECTION_GROUP.indexOf(to)];
+      // each pair of hosts has its own link: 0 to 2 between the first three, and 3 to 5 to the fourth
+      const [link, direction] = [Math.max(a, b) < ELECTION_HOSTS.length ? a + b - 1 : Math.min(a, b) + ELECTION_HOSTS.length, a < b ? "up" : "down"] as const;
       const count = frames.get(`${link}/${direction}`) ?? 0;
       frames.set(`${link}/${direction}`, count + 1);
       const arrivals = channel(link, direction, count, clock.now());
@@ -390,9 +423,12 @@ export const electionsTrace = async (run: ElectionRun, broken: readonly Election
       for (const at of arrivals) clock.after(at - clock.now(), () => (isCut(from, to) ? undefined : receive()));
     },
     done: (job) => done.add(job),
+    wanted,
     tell: (event) => events.push(event),
   };
-  const hosts = ELECTION_HOSTS.map((host) => openHost(host, world, broken));
+  const hosts = ELECTION_GROUP.map((host) => openHost(host, world, broken));
+  /** The fourth host is a host of the lab only after the act `add`. */
+  const isIn = (host: ElectionHost): boolean => wanted.has(host);
   const find = (target: ElectionTarget): ElectionHost | undefined => {
     const leader = events.findLast((event) => event.ev === "epoch")?.host;
     if (target === "leader") return leader;
@@ -403,13 +439,24 @@ export const electionsTrace = async (run: ElectionRun, broken: readonly Election
       const host = "host" in act ? find(act.host) : undefined;
       events.push({ ev: "act", at: act.at, act: act.act, ...(host === undefined ? {} : { host }), ...("by" in act ? { by: act.by } : {}) });
       if (act.act === "heal") cut.clear();
-      else if (act.act === "wake") for (const each of hosts) if (!each.up()) each.start();
+      else if (act.act === "wake") {
+        for (const each of hosts) if (!each.up() && isIn(each.self)) each.start();
+      } else if (act.act === "add") {
+        for (const each of hosts)
+          if (!isIn(each.self)) {
+            wanted.add(each.self);
+            if (!each.up()) each.start();
+          }
+      } else if (act.act === "remove") {
+        const lost = hosts.find((each) => !each.up() && isIn(each.self));
+        if (lost !== undefined) wanted.delete(lost.self);
+      }
       if (host === undefined) return;
       if (act.act === "cut") cut.add(host);
       else if (act.act === "stop") hosts.find((each) => each.self === host)!.stop();
       else if (act.act === "step") walls[host].set(walls[host].now() + act.by);
     });
-  for (const host of hosts) host.start();
+  for (const host of hosts) if (isIn(host.self)) host.start();
   // each advance also removes the old timers, thus small steps keep the queue short
   for (let at = 0; at < run.end; at += 500) await clock.advance(500);
   for (const host of hosts) {
@@ -450,6 +497,7 @@ export const ELECTIONS_ACTS: readonly ElectionAct[] = [
  * 3. The link of a follower is cut, and its wall clock steps back. It comes back when the writer stops.
  * 4. The third host starts again while a follower is cut and the writer is down. Then the two old hosts are a majority.
  * 5. The writer stops for a short time, and each clock steps forward or back.
+ * 6. A follower stops for ever, and the fourth host takes its place. Then the writer also stops for ever.
  */
 export const electionActs = (): readonly (readonly ElectionAct[])[] =>
   Array.from({ length: 8 }, (_, index) => 15_000 + index * 130).flatMap((at): (readonly ElectionAct[])[] => [
@@ -484,6 +532,12 @@ export const electionActs = (): readonly (readonly ElectionAct[])[] =>
       { at: at + 300, act: "wake" },
       ...ELECTION_HOSTS.map((host, each): ElectionAct => ({ at: at + 5_000, act: "step", host, by: (each - 1) * 3_600_000 })),
     ],
+    [
+      { at, act: "stop", host: "follower" },
+      { at: at + 1_000, act: "add" },
+      { at: at + 1_100, act: "remove" },
+      { at: at + 16_000, act: "stop", host: "leader" },
+    ],
   ]);
 
 /** This record is the answer of a sweep. */
@@ -510,7 +564,7 @@ export const sweepElections = async (broken: readonly ElectionRule[] = [], optio
     const plans = Array.from({ length: drawn }, (_, draw) =>
       faultPlan(
         {
-          connections: 3,
+          connections: acts.some((act) => act.act === "add") ? 6 : 3,
           perConnection: 16,
           kinds: { drop: 3, duplicate: 3, delay: 3, reorder: 3 },
           within: { frame: ELECTIONS_RUN.end / ELECTIONS_RUN.heartbeat },

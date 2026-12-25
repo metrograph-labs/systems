@@ -32,6 +32,7 @@ import { measureMemory } from "./memory.ts";
 import type { EgressReading } from "./egress.ts";
 import { measureEgress } from "./egress.ts";
 import { estimateOf, loadOf, streamsLoadOf } from "./load.ts";
+import { pulsesVoid } from "./pulses.ts";
 import type { PauseReading } from "./pause.ts";
 import { measurePause } from "./pause.ts";
 import type { GroupMeasured } from "./timeline.ts";
@@ -669,6 +670,7 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
     else if (keepalives[0] !== undefined && keepalives[0].mono < run.fault.t1)
       voided = "a keepalive probe went out before the fault held";
   }
+  if (voided === null && cell.pulses !== undefined) voided = pulsesVoid(cell.pulses, run);
   // a band holds for the first round trips that its prediction assumes. Above them, the run measured another path
   const assumed = cell.prediction.detects === null ? undefined : cell.prediction.rtt;
   if (voided === null && assumed !== undefined && rtt !== null && valueIn(rtt, "ms") > valueIn(assumed.high, "ms"))

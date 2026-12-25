@@ -483,6 +483,10 @@ ioredis sets the keepalive of its socket itself, after it connects. Thus a cell 
   - A write can name a line of the output of the proxy that the change gives (`confirm`), for example the log line of a reload. The event waits 10 s at most for a new such line, else the run fails. Its `undo` writes the first content back after the run.
   - A query goes from the injector of the proxy to its console on 127.0.0.1, as a user that the console trusts (`inject query`). The injector speaks the simple query of the PostgreSQL protocol. Its stamps bracket the query and its ReadyForQuery. After the run, the harness sends the `undo` of the query, for example RESUME after PAUSE.
   - Without `inFlight`, the event comes first, and the request meets it. With `inFlight`, the request goes first, and the event comes while it is in flight. A run whose order is not that order is void.
+- **A plan of freezes** (`pulses`, `Cell.pulses`) stops processes at planned times of a run on a schedule, and continues them.
+  - Each pulse has its `from`, its `to` and its place: the target, or a named hop. The times are in ms from the start of the schedule. A plan of `failureWindows` of `@mark1russell7/rigor-chaos` has the same form.
+  - The first pulse starts 1 s or more after the start (`FIRST_PULSE`). A sidecar for each place gets its orders before the load starts, and it sends SIGSTOP and SIGCONT inside the VM.
+  - The record of a run keeps the instants of each stop and each start. A signal more than 25 ms late (`PULSE_LATE`) makes the run void.
 - **A fault on a group** acts on the part that `Cell.faultAt` names by its role:
   - A black hole (`blackhole`) drops each segment between the part and each peer. A reset (`rst`) answers each segment from a peer with a reset, thus the part refuses each connection.
   - A partial partition (`partition`) is a black hole between the part and some of its peers (`GroupPlace.cuts`). `group` cuts the part from the other members and the Sentinels, and `clients` cuts it from the client. `to-clients` drops only the segments from the part to the client, thus each write reaches the part and no reply reaches the client.

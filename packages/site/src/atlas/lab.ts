@@ -593,6 +593,15 @@ const pairPlay = (draft: Draft): void => {
       draft.travel(to === "server" ? "b-tcp" : "a-tcp", socket, HOLDS["freeze-process"], "ACK");
       draft.detect(from);
       return;
+    case "pulses":
+      // the service is up again when the store stops: the scene ends in the second freeze
+      draft.inject(proxy, "The injector freezes the service for a short time.");
+      draft.travel("client", proxy, "The request waits for the end of the freeze.", "wait");
+      draft.travel(proxy, "client", "The service continues, and the reply comes.");
+      draft.set("server", "frozen");
+      draft.hop("call", "server", "server", "Then the injector freezes the store for a short time.", "frozen");
+      draft.travel("client", "server", "The request waits in the store.", "wait");
+      return;
     case "app-stall":
       draft.set("server", "holds");
       held(draft, "server", HOLDS["app-stall"]);
@@ -706,6 +715,7 @@ export const FAULT_SHAPES: Readonly<Record<FaultId, LabShape>> = Object.fromEntr
       "proxy-idle": { lab: "pair", fault, hops: PROXY },
       toxic: { lab: "pair", fault, hops: PROXY, how: "latency" },
       "hop-event": { lab: "pair", fault, hops: PROXY, how: "stops" },
+      pulses: { lab: "pair", fault, hops: PROXY },
       partition: { lab: "group", fault, cuts: "group" },
       "planned-failover": { lab: "group", fault },
       "step-down": { lab: "group", fault },

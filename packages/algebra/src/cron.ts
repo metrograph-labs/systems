@@ -442,3 +442,88 @@ export function fireTimes(cron: Cron, from: number, until: number, options?: Fir
   }
   return out;
 }
+
+/**
+ * This function gives the last fire time of the schedule at or before `at`. The rules of `nextFire` apply. Thus the
+ * two functions agree: `lastFire(cron, nextFire(cron, t))` is `nextFire(cron, t)`.
+ *
+ * It gives `undefined` for a bad schedule, a bad zone, an instant that is not a date and a schedule with no date.
+ */
+export function lastFire(cron: Cron, at: number, options?: CronOptions): number | undefined {
+  const valid = checked(cron);
+  if (valid === undefined || !isInstant(at)) return undefined;
+  const until = (after: number): number | undefined => {
+    const fire = fireAfter(valid, after, options?.zone);
+    return fire !== undefined && fire <= at ? fire : undefined;
+  };
+  // A step back that doubles finds one fire time before `at`. Then the range halves until no later fire time is in it.
+  let found: number | undefined;
+  for (let back = DAY_MS, low = at; found === undefined && low > -INSTANT_MAX; back *= 2) {
+    low = Math.max(at - back, -INSTANT_MAX);
+    found = until(low);
+  }
+  if (found === undefined) return undefined;
+  for (let high = at; high - found >= 1; ) {
+    const middle = found + Math.floor((high - found) / 2);
+    const later = until(middle);
+    if (later === undefined) high = middle;
+    else found = later;
+  }
+  return found;
+}
+
+/** A schedule in its time zone, thus a list can hold schedules of different zones. */
+export interface CronSchedule extends CronOptions {
+  readonly cron: Cron;
+}
+
+/** A fire time of a list of schedules. */
+export interface FireOf {
+  /** The instant, in milliseconds from 1970-01-01T00:00:00Z. */
+  readonly at: number;
+  /** The index in the list of the first schedule that fires at the instant. */
+  readonly index: number;
+}
+
+/** This function gives the first fire time of the schedules after `after`, or `undefined` when they have none. */
+export function firstFire(schedules: readonly CronSchedule[], after: number): FireOf | undefined {
+  let first: FireOf | undefined;
+  for (const [index, { cron, zone }] of schedules.entries()) {
+    const at = nextFire(cron, after, { zone });
+    if (at !== undefined && (first === undefined || at < first.at)) first = { at, index };
+  }
+  return first;
+}
+
+/** The options of `dueFire`. */
+export interface DueFireOptions {
+  /** The maximum count of missed fire times: a whole number of 0 or more. The default is 1,000. */
+  readonly limit?: number | undefined;
+}
+
+/** The fire time that is due, and the count of the older ones. */
+export interface DueFire extends FireOf {
+  /** The count of the older fire times after `since`. When it is the limit, the count is a lower bound. */
+  readonly missed: number;
+}
+
+/**
+ * This function gives the fire time that is due at `now`, for work that last started at `since`. It is the newest fire
+ * time of the schedules after `since` and at or before `now`. It gives `undefined` when no fire time passed.
+ *
+ * This is the rule for missed fire times: one start replaces all of them, and `missed` gives their count. Thus a
+ * program that was down for a week starts a daily job one time, not seven. Two schedules that fire at one instant
+ * count one time. A bad limit counts no fire time.
+ */
+export function dueFire(schedules: readonly CronSchedule[], since: number, now: number, options?: DueFireOptions): DueFire | undefined {
+  let newest: FireOf | undefined;
+  for (const [index, { cron, zone }] of schedules.entries()) {
+    const at = lastFire(cron, now, { zone });
+    if (at !== undefined && at > since && (newest === undefined || at > newest.at)) newest = { at, index };
+  }
+  if (newest === undefined) return undefined;
+  const limit = options?.limit ?? FIRE_TIMES_LIMIT;
+  const older = new Set<number>();
+  for (const { cron, zone } of schedules) for (const at of fireTimes(cron, Math.floor(since) + 1, newest.at, { zone, limit })) older.add(at);
+  return { ...newest, missed: Math.min(older.size, Number.isInteger(limit) ? Math.max(0, limit) : 0) };
+}

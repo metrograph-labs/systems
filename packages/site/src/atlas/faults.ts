@@ -28,6 +28,7 @@ export const FAULTS = {
   "step-down": { title: "A step-down", by: "a command to the primary", what: "The primary gives its role away, and the group elects a new one." },
   drain: { title: "A drain", by: "a command to one node", what: "The node closes its client connections and moves its roles to other nodes." },
   "hop-event": { title: "An event at a proxy", by: "a signal, a console command or a new file", what: "The proxy reads its configuration again, waits or stops." },
+  pulses: { title: "A chaos schedule", by: "SIGSTOP and SIGCONT at seeded times", what: "Each program of the path stops for a short time in turn. A request in a freeze waits for its end." },
   silence: { title: "A silent router", by: "one commit on the router", what: "The router drops each packet, and its links stay up. The routes move only after a timer." },
   none: { title: "No fault", by: "nothing", what: "The cell measures the path or a limit of the kernel." },
   "pod-deletion": { title: "A deleted pod", by: "the Kubernetes API", what: "The pod gets SIGTERM while each node still removes its address from the rules." },

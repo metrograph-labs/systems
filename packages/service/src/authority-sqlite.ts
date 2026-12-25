@@ -44,6 +44,9 @@ const REASONS: readonly EpochReason[] = ["start", "restart", "promote", "elected
 /** The fields that each event has. */
 const BASE = { id: string, at: string, lease: string, epoch, writer: string };
 const CLAIM = decodeFields({ ...BASE, job: string, owner: string });
+/** This decoder examines each name of a list of voters. A value that is not a list gives the error of the list. */
+const names: Decoder<unknown> = (value) => (Array.isArray(value) ? decodeFields(Object.fromEntries(value.map((_, at) => [at, string])))({ ...value }) : LIST(value));
+const LIST = decoderOf((value) => (Array.isArray(value) ? value : undefined), "a list of names");
 
 /** The decoder of each type of event. The type comes first, because it gives the other fields. */
 const EVENTS: Readonly<Record<AuthorityEvent["type"], Decoder<unknown>>> = {
@@ -51,6 +54,7 @@ const EVENTS: Readonly<Record<AuthorityEvent["type"], Decoder<unknown>>> = {
   grant: decodeFields({ ...BASE, split: string, child: string, size: amounts }),
   claim: CLAIM,
   release: CLAIM,
+  voters: decodeFields({ ...BASE, voters: names }),
 };
 const TYPE = decodeFields({ type: decodeOneOf(Object.keys(EVENTS) as AuthorityEvent["type"][], "a type of an event of an arbiter") });
 

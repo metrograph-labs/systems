@@ -3,6 +3,8 @@ import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Profile, Schedule, ScheduleOptions } from "@mark1russell7/rigor-chaos";
 import { connectionsProblems } from "./load.ts";
+import type { FaultPulse, PulseStamp } from "./pulses.ts";
+import { pulsesProblems } from "./pulses.ts";
 import type { ResourceOptions, ResourceReading } from "./resources.ts";
 import { limitsProblems } from "./resources.ts";
 
@@ -43,6 +45,8 @@ export type { KernelRecord };
  * - `hop-event` is an event at a proxy of the topology (`Cell.event`): a signal to its program, or a
  *   query on its console. Examples are a reload of the configuration (SIGHUP), a stop of a proxy
  *   (SIGTERM or SIGINT) and PAUSE on the console of PgBouncer.
+ * - `pulses` is a schedule of short freezes (`Cell.pulses`) while an open-loop client sends its
+ *   arrivals. Each freeze is of the target or of a proxy of the topology.
  *
  * A fault at a router of the topology (`Cell.faultAt`) acts on what the router forwards toward
  * one side. It is a black hole, a reset or an ICMP unreachable. It can also be a simplex drop, an
@@ -96,6 +100,7 @@ export type Fault =
   | "step-down"
   | "drain"
   | "hop-event"
+  | "pulses"
   | "silence"
   | "none";
 
@@ -1799,6 +1804,8 @@ export interface Cell {
   readonly toxic?: Toxic;
   /** This event is the event of a `hop-event` fault, at a proxy of the topology. */
   readonly event?: HopEvent;
+  /** These freezes are the ones of a `pulses` fault, in the order of their times. They do not overlap. */
+  readonly pulses?: readonly FaultPulse[];
   /** This image, or this client of the harness, replaces the TCP client of the harness for each run. An HTTP client is one. */
   readonly client?: ClientImage | Client;
   /**
@@ -1957,6 +1964,7 @@ export const environmentProblems = (cell: Cell): string[] => [
   ...(cell.probe.streams ?? []).flatMap((stream) =>
     stream.connections === undefined ? [] : connectionsProblems(stream.connections).map((problem) => `${cell.name}: the stream ${stream.key}: ${problem}`),
   ),
+  ...pulsesProblems(cell).map((problem) => `${cell.name}: ${problem}`),
   ...(cell.prober === false ? kernelReads(cell).map((read) => `${cell.name}: a cell with no prober cannot have ${read}: its measure reads the records of the kernel`) : []),
 ];
 
@@ -2014,6 +2022,8 @@ export interface Run {
   readonly fault: { readonly t0: number; readonly t1: number } | null;
   /** This bracket is the time around the commit that stopped a stall. */
   readonly heal?: { readonly t0: number; readonly t1: number } | null;
+  /** These stamps are the ones of the pulses of the cell (`Cell.pulses`), in their order. */
+  readonly pulses?: readonly PulseStamp[];
   /** These are the records of the prober from the start to the end of the run, in the two namespaces. */
   readonly kernel: readonly KernelRecord[];
   /** This inode identifies the network namespace of the client, thus the records of the client. */

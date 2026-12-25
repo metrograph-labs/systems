@@ -25,6 +25,7 @@ import { T10_HIKARI, T10_PG } from "./pg/t10.ts";
 import { CONFIRM_CELLS } from "./rabbit/confirms.ts";
 import { T01_AMQP } from "./rabbit/t01.ts";
 import { T11_RABBIT } from "./rabbit/t11.ts";
+import { CHAOS_CELLS } from "./chaos.ts";
 import { LADDER_CELLS } from "./ladder.ts";
 import { OPEN_LOOP_CELLS } from "./open-loop.ts";
 import { BORDER_CELLS } from "./stability.ts";
@@ -72,8 +73,8 @@ export interface Subjects {
  * (O29 and O30) and of a pool at its limit come next. The cells of the accept queue, of the port
  * range, of conntrack and of the routed fabric are after them. The retry count of T14 (O08) follows. The watch,
  * lease and read cells of etcd come next. The recovery drills follow, then the open-loop cells and the cells
- * of the border of a stable system. The ladder follows them, then the cells of the memory controller of a cgroup and of the jiffy terms. The egress cells
- * follow. The cells of stage 0, which measure the noise of the harness itself, are last.
+ * of the border of a stable system. The ladder and its run under a chaos schedule follow them. The cells of the
+ * memory controller of a cgroup, of the jiffy terms and of the egress are after them. The cells of stage 0, which measure the noise of the harness itself, are last.
  */
 export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
   const subjects: Subjects = { procedures: PROCEDURES, ...given };
@@ -125,6 +126,7 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...BORDER_CELLS,
     ...METASTABLE_CELLS,
     ...LADDER_CELLS,
+    ...CHAOS_CELLS,
     ...MEMORY_CELLS,
     ...HZ_CELLS,
     ...EGRESS_CELLS,
@@ -138,7 +140,7 @@ export const ALL: readonly Cell[] = catalogs();
 /**
  * These are the selections of the scheduled runs of the workflow Cells, by name. The read of the
  * records takes a name and not a regular expression. The name `night` selects the cells of each
- * night: the WS cells and the rungs of the ladder (SYS-93). The nightly records of the rungs give the runs that
+ * night: the WS cells, the rungs of the ladder and the chaos schedule (SYS-93). The nightly records of the rungs give the runs that
  * set the budgets of their latency. The name `drills` selects the Sunday run. The names `refresh-0`
  * to `refresh-3` select the rounds of the refresh of the studies, each Wednesday (refresh.ts). The name
  * `refresh-r3` selects each cell of the queue R3, and `sourceOf` gives those cells.
@@ -146,7 +148,7 @@ export const ALL: readonly Cell[] = catalogs();
  * The Sunday run does not hold the drill of 8 GB (SYS-97) yet. First, a run of `^RD[.]` on one
  * shard measures the time of the job with it. The job has a limit of 340 minutes.
  */
-export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS, "refresh-r3": named(R3_CELLS.map((cell) => cell.name)) };
+export const SCHEDULED_CELLS: Readonly<Record<string, RegExp>> = { night: /^(WS|LADDER[.]|CHAOS[.])/, drills: /^RD[.](?!8000[.])/, ...REFRESH_CELLS, "refresh-r3": named(R3_CELLS.map((cell) => cell.name)) };
 
 /**
  * This function gives the cells that a selection reads. The selection `refresh-r3` reads the cells of the queue R3, and

@@ -70,6 +70,7 @@ const ONE_KERNEL: readonly Fault[] = [
   "step-down",
   "drain",
   "hop-event",
+  "pulses",
 ];
 
 /** These are the faults of a cell of kind: each kind of a trigger of `@mark1russell7/kind`, in the order of `TriggerKind`. */
@@ -226,6 +227,7 @@ export const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>> = {
   "step-down": [term("step-down", "process")],
   drain: [term("drain", "process")],
   "hop-event": [term("proxy-event", "L7")],
+  pulses: [term("freeze", "process")],
   silence: [term("blackhole", "L3")],
   // A calibration cell injects nothing.
   none: [],

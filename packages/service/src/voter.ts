@@ -5,6 +5,8 @@
 // - A voter gives one vote in a term, and it puts the vote on its disk before it answers.
 // - A voter gives no vote to a process whose log is older than its own log.
 // - A leader counts an event of an older term only together with an event of its own term.
+// - The voters change by one process at a time, and each change is an event of the log. A majority of the voters before the
+//   change and a majority of the voters after it thus have one voter in common.
 //
 // No rule here depends on a clock: a clock that is wrong only makes an election early or late. A voter asks for support
 // before it takes a new term (the pre-vote). Thus a voter that comes back from a cut does not stop a leader that operates.
@@ -100,7 +102,20 @@ export type VoterRecord =
   | { readonly kind: "role"; readonly group: string; readonly process: string; readonly term: number; readonly from: VoterRole; readonly to: VoterRole }
   /** `ms` is the time from the proposal to its end. */
   | { readonly kind: "settled"; readonly group: string; readonly process: string; readonly term: number; readonly outcome: Settled; readonly ms: number }
+  /** A majority has a change of the voters, and this process knows it. `voters` is the new list. */
+  | { readonly kind: "voters"; readonly group: string; readonly process: string; readonly term: number; readonly voters: readonly string[] }
   | { readonly kind: "dropped"; readonly group: string; readonly process: string; readonly why: "group" | "seed" | "stranger" };
+
+/**
+ * The reasons that a leader does not change its voters:
+ *
+ * - `not-leader`: this voter does not lead, or no majority answered it in the patience.
+ * - `not-one`: the new list does not differ from the current list by one process.
+ * - `open-change`: no majority has the last change of the voters.
+ * - `no-kept-event`: no majority has an event of the term of this leader.
+ * - `behind`: the new process does not have the log. Call `teach` first.
+ */
+export type VotersProblem = "not-leader" | "not-one" | "open-change" | "no-kept-event" | "behind";
 
 /** The options of `openVoter`. */
 export interface VoterOptions<E> {
@@ -108,8 +123,17 @@ export interface VoterOptions<E> {
   readonly group: string;
   /** This text names this process. */
   readonly process: string;
-  /** These names are all the voters, with this process. Each voter has the same list. */
+  /**
+   * These names are the first voters of the group. Each voter has the same list, also after a change. With no `votersOf`,
+   * this process is one of them.
+   */
   readonly voters: readonly string[];
+  /**
+   * This function gives the new list of the voters when an event changes them, and undefined for each other event. The last
+   * such event in the log gives the voters, also before a majority has it. A process outside `voters` can then join: it
+   * starts no election until its log names it. Without this function, the voters do not change.
+   */
+  readonly votersOf?: ((event: E) => readonly string[] | undefined) | undefined;
   readonly disk: VoterDisk<E>;
   /**
    * This function sends a message to a voter. It does not wait, and a lost message is permitted. A program that receives a
@@ -156,7 +180,19 @@ export interface Voter<E> {
   commit(): number;
   /** This method gives the entries from the position `after`, up to the position `to`. */
   entries(after?: number, to?: number): readonly VoterEntry<E>[];
-  /** This method puts an event in the log of the leader and sends it. It gives undefined on a voter that does not lead. */
+  /** This method gives the voters: the list of the last change in the log, or the first list. */
+  voters(): readonly string[];
+  /** This method tells why this voter does not change the voters to a new list. It gives undefined when a proposal can do it. */
+  votersProblem(voters: readonly string[]): VotersProblem | undefined;
+  /**
+   * This method sends the log to a process that is no voter yet, for `ms` milliseconds or less. It gives true when the
+   * process has each event that the log had at the first call. The leader then continues to send the new events.
+   */
+  teach(process: string, ms: number): Promise<boolean>;
+  /**
+   * This method puts an event in the log of the leader and sends it. It gives undefined on a voter that does not lead, and
+   * for a change of the voters with a `votersProblem`.
+   */
   propose(event: E): VoterPlace | undefined;
   /** This method waits until a majority decides the place of an event, for `ms` milliseconds or less. */
   settled(place: VoterPlace, ms: number): Promise<Settled>;
@@ -171,15 +207,13 @@ export interface Voter<E> {
 const BATCH = 512;
 
 /**
- * This function opens a voter of a group. It throws a `RangeError` when the process is not one of the voters, or when a
- * name is there two times. A time that is not above 0 also gives one.
+ * This function opens a voter of a group. It throws a `RangeError` when a name is there two times. Without the option
+ * `votersOf`, a process that is not one of the voters gives one. A time that is not above 0 also gives one.
  */
 export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
-  const { group, process, voters, disk, send, heartbeat = 100, patience = heartbeat * 10, clock = realClock, random = Math.random, logger } = options;
-  if (!voters.includes(process) || new Set(voters).size !== voters.length) throw new RangeError(`the process ${process} is not one time in the voters ${voters.join(", ")}`);
+  const { group, process, voters, votersOf, disk, send, heartbeat = 100, patience = heartbeat * 10, clock = realClock, random = Math.random, logger } = options;
+  if ((votersOf === undefined && !voters.includes(process)) || new Set(voters).size !== voters.length) throw new RangeError(`the process ${process} is not one time in the voters ${voters.join(", ")}`);
   if (!(heartbeat > 0 && patience > heartbeat && Number.isFinite(patience))) throw new RangeError(`the patience is a finite time above the heartbeat, and the heartbeat is above 0, not ${patience} and ${heartbeat}`);
-  const peers = voters.filter((each) => each !== process);
-  const majority = Math.floor(voters.length / 2) + 1;
 
   const loaded = disk.load();
   let { term, vote } = loaded;
@@ -190,6 +224,24 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   const seed = JSON.stringify([seeded, log[seeded - 1]?.event ?? null]);
   let commit = seeded;
 
+  // the first voters, and each change of them in the log, also a change that no majority has yet
+  const changes: { readonly at: number; readonly voters: readonly string[] }[] = [{ at: 0, voters }];
+  /** This function reads the changes of the voters again behind the position `after`. */
+  const readChanges = (after: number): void => {
+    while (changes.at(-1)!.at > after) changes.pop();
+    if (votersOf === undefined) return;
+    for (let at = after; at < log.length; at += 1) {
+      const next = votersOf(log[at]!.event);
+      if (next !== undefined) changes.push({ at: at + 1, voters: next });
+    }
+  };
+  readChanges(0);
+  const members = (): readonly string[] => changes.at(-1)!.voters;
+  /** This function gives the voters that a majority decided. A process that leaves can be necessary until a majority has its removal. */
+  const decided = (): readonly string[] => changes.findLast((each) => each.at <= commit)!.voters;
+  const majority = (): number => Math.floor(members().length / 2) + 1;
+  const isElected = (): boolean => members().filter((each) => supporters.has(each)).length >= majority();
+
   let role: VoterRole = "follower";
   let leader: string | undefined;
   let heard = Number.NEGATIVE_INFINITY;
@@ -197,7 +249,18 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   let cancel: (() => void) | undefined;
   let supporters = new Set<string>();
   let round = 0;
-  let peersOf = new Map<string, { match: number; next: number; round: number; sent: number }>();
+  interface Peer {
+    match: number;
+    next: number;
+    round: number;
+    sent: number;
+    /** A process that is no voter yet: the length of the log that it must have first. */
+    goal?: number | undefined;
+    /** A process that left the voters gets the log until this time. Thus it learns that a majority has its removal. */
+    until?: number | undefined;
+  }
+  let peersOf = new Map<string, Peer>();
+  const newPeer = (): Peer => ({ match: 0, next: log.length + 1, round: 0, sent: clock.now() });
   const waiting = new Set<{ readonly check: () => boolean; readonly end: () => void }>();
 
   /** The disk has the term and the vote before the voter does. A write that throws thus changes neither, and no message leaves. */
@@ -235,19 +298,34 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   };
   const setCommit = (to: number): void => {
     if (to <= commit) return;
+    const before = commit;
     commit = to;
     settle();
     options.onCommit?.(commit);
+    const { at, voters: now } = changes.at(-1)!;
+    if (at > before && at <= commit) changed(now);
+  };
+  /** A majority has the last change of the voters. A leader that left the voters tells it to the others, and stops. */
+  const changed = (now: readonly string[]): void => {
+    options.record?.({ kind: "voters", group, process, term, voters: now });
+    logger?.log("info", "the voters of the group changed", { group, process, term, voters: now.join(" ") });
+    if (role !== "leader") return;
+    for (const [name, peer] of peersOf) if (!now.includes(name) && peer.goal === undefined) peer.until = clock.now() + patience;
+    if (now.includes(process)) return;
+    broadcast();
+    follow(term, undefined, "leave");
   };
 
   /** The voter asks if a majority supports an election. Its term does not change. */
   const campaign = (): void => {
     leader = undefined;
+    // a process that joins or that left starts no election. The next message of a leader starts its timer again
+    if (!members().includes(process) && !decided().includes(process)) return;
     change("asking", "timeout");
     supporters = new Set([process]);
     armElection();
-    for (const to of peers) send(to, { ...base(), kind: "ask", term: term + 1, pre: true, index: log.length, last: termAt(log.length) });
-    if (supporters.size >= majority) stand();
+    for (const to of members()) if (to !== process) send(to, { ...base(), kind: "ask", term: term + 1, pre: true, index: log.length, last: termAt(log.length) });
+    if (isElected()) stand();
   };
   /** The voter takes a new term and asks for the votes. */
   const stand = (): void => {
@@ -255,12 +333,12 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     change("candidate", "support");
     supporters = new Set([process]);
     armElection();
-    for (const to of peers) send(to, { ...base(), kind: "ask", pre: false, index: log.length, last: termAt(log.length) });
-    if (supporters.size >= majority) lead();
+    for (const to of members()) if (to !== process) send(to, { ...base(), kind: "ask", pre: false, index: log.length, last: termAt(log.length) });
+    if (isElected()) lead();
   };
   const lead = (): void => {
     leader = process;
-    peersOf = new Map(peers.map((peer) => [peer, { match: 0, next: log.length + 1, round: 0, sent: clock.now() }]));
+    peersOf = new Map([...new Set([...members(), ...decided()])].filter((name) => name !== process).map((name) => [name, newPeer()]));
     arm(heartbeat, beat);
     change("leader", "win");
     broadcast();
@@ -273,11 +351,13 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   };
   const broadcast = (): void => {
     round += 1;
-    for (const to of peers) append(to);
+    for (const to of peersOf.keys()) append(to);
   };
-  /** This function gives the value that a majority has or passes, when this process has `own`. */
-  const byMajority = (own: number, of: (peer: { readonly match: number; readonly round: number; readonly sent: number }) => number): number =>
-    [own, ...[...peersOf.values()].map(of)].sort((a, b) => b - a)[majority - 1]!;
+  /** This function gives the value that a majority of the voters has or passes, when this process has `own`. */
+  const byMajority = (own: number, of: (peer: Peer) => number): number =>
+    members()
+      .map((name) => (name === process ? own : of(peersOf.get(name)!)))
+      .sort((a, b) => b - a)[majority() - 1]!;
   // the time counts from the send of the newest message that a majority answered, thus it ends before another voter can win
   const leads = (): boolean => on && role === "leader" && clock.now() - byMajority(clock.now(), (peer) => peer.sent) < patience;
   const beat = (): void => {
@@ -286,6 +366,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
       return;
     }
     arm(heartbeat, beat);
+    for (const [name, peer] of peersOf) if (peer.until !== undefined && clock.now() >= peer.until) peersOf.delete(name);
     broadcast();
   };
   const advance = (): void => {
@@ -296,7 +377,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
 
   const receive = (frame: VoterFrame<E>): void => {
     if (!on) return;
-    const why = frame.group !== group ? "group" : frame.seed !== seed ? "seed" : peers.includes(frame.from) ? undefined : "stranger";
+    const why = frame.group !== group ? "group" : frame.seed !== seed ? "seed" : frame.from !== process && (votersOf !== undefined || voters.includes(frame.from)) ? undefined : "stranger";
     if (why !== undefined) {
       options.record?.({ kind: "dropped", group, process, why });
       return;
@@ -325,13 +406,13 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
         if (frame.pre && frame.granted) {
           if (role !== "asking" || frame.term !== term + 1) return;
           supporters.add(from);
-          if (supporters.size >= majority) stand();
+          if (isElected()) stand();
           return;
         }
         if (frame.term > term) follow(frame.term, undefined, "yield");
         else if (frame.granted && role === "candidate" && frame.term === term) {
           supporters.add(from);
-          if (supporters.size >= majority) lead();
+          if (isElected()) lead();
         }
         return;
       case "append": {
@@ -356,6 +437,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
           const more = frame.entries.slice(known);
           disk.write(after, more);
           log.splice(after, log.length, ...more);
+          readChanges(after);
         }
         const index = frame.index + frame.entries.length;
         setCommit(Math.min(frame.commit, index));
@@ -407,6 +489,20 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
       waiting.add(each);
     });
 
+  const votersProblem = (next: readonly string[]): VotersProblem | undefined => {
+    if (!leads()) return "not-leader";
+    const now = members();
+    const [more, fewer] = [next.filter((each) => !now.includes(each)), now.filter((each) => !next.includes(each))];
+    if (more.length + fewer.length !== 1 || next.length === 0 || new Set(next).size !== next.length) return "not-one";
+    if (changes.at(-1)!.at > commit) return "open-change";
+    // without an event of this term, an older leader can have a different change of the voters that is not decided
+    if (termAt(commit) !== term) return "no-kept-event";
+    const [fresh] = more;
+    if (fresh === undefined || fresh === process) return undefined;
+    const peer = peersOf.get(fresh);
+    return peer?.goal !== undefined && peer.match >= peer.goal ? undefined : "behind";
+  };
+
   return {
     process,
     start: () => {
@@ -432,11 +528,36 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     head: () => log.length,
     commit: () => commit,
     entries: (after = 0, to = log.length) => log.slice(after, to),
+    voters: members,
+    votersProblem,
+    teach: (name, ms) => {
+      if (!leads() || name === process) return Promise.resolve(false);
+      const at = term;
+      let peer = peersOf.get(name);
+      if (peer === undefined) {
+        peer = newPeer();
+        peersOf.set(name, peer);
+      }
+      const learner = peer;
+      if (!members().includes(name)) {
+        learner.goal ??= log.length;
+        learner.until = undefined;
+      }
+      append(name);
+      const goal = learner.goal ?? log.length;
+      return wait(ms, false, () => (role !== "leader" || term !== at ? false : learner.match >= goal ? true : undefined));
+    },
     propose: (event) => {
       if (!leads()) return undefined;
+      const next = votersOf?.(event);
+      if (next !== undefined && votersProblem(next) !== undefined) return undefined;
       const entry = { term, event };
       disk.write(log.length, [entry]);
       log.push(entry);
+      if (next !== undefined) {
+        changes.push({ at: log.length, voters: next });
+        for (const name of next) if (peersOf.has(name)) peersOf.get(name)!.goal = undefined;
+      }
       const place = { index: log.length, term };
       for (const [to, peer] of peersOf) if (peer.next === log.length) append(to);
       advance();

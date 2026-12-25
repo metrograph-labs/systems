@@ -11,17 +11,16 @@ At most three items are in progress at one time. A score puts the items in order
 1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
 2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
-SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
+- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for the test runner of the browser.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-97:** the restore of 8 GB. Its drill holds in 4 of 4 runs, from 2026-12-23. What is left is its place in the Sunday run.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
-- **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
-- **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
+- **SYS-75** and **SYS-87:** their cells wait for free CI slots.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S3:** its items hold the work. S2 is done.
@@ -4027,9 +4026,9 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
 | Timer | 231 | The cells of kind, and the 7 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
-| Open loop | 10 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
+| Open loop | 15 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
 
-The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system.
+The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
 
 The 13 cells of reply times on the stream client of the harness (`T01`, `CAL`, `E3.F1` and `OL`) also give an estimate of the open loop. The client waits its interval after each reply. Thus `closedLoopPlan` of `rigor-chaos` puts back each send that a stall hid, with that interval as the pause of the driver. The verdict gives the hidden sends, the pauses of the client and the spread of the estimate. The estimate is not a measure: the open-loop twin of SYS-68 stays the better measure. The 5 cells `K2.pause` have their own verdict of a pause.
 
@@ -4365,7 +4364,13 @@ With `--drills`, the script gives the verdict of the full ladder, with the budge
 
 The limit reads the top of the interval, because the verdict compares that top with the limit. With a limit, the flip of the night also makes each latency of a rung slow, with no failed arrival. Each rung must turn red.
 
-These parts of the item stay open: 5 nights of these lines, the step of the release workflow, and the run under a chaos schedule.
+**The run under a chaos schedule (2026-12-25).** The cell `CHAOS.100` holds the load of the rung of 100 tenants for 20 s, with 1,986 arrivals in each run. A seeded plan of `failureWindows` of rigor-chaos gives 5 freezes of 500 ms. The freezes stop the reference service and its MongoDB in turn, while the clients continue to send.
+
+The law has no term from a measurement. An arrival in a freeze waits for the end of that freeze, and each other arrival has no wait. Thus the plan and the arrival times give p95 and p99 before the run. The band of each is 25 ms below the law and 100 ms above it. The cell also holds the limit of failed requests of its rung. A freeze that comes more than 25 ms late makes its run void.
+
+The night does this cell after the rungs, and its flip also puts the fault into it. The first record comes from the next nightly run, or from a dispatch of `cells.yml` with `only` = `^CHAOS[.]`. The procedure `lab.chaos.law` gives the freezes and the law of each plan, before a run.
+
+Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
@@ -5171,6 +5176,12 @@ The parts:
    - A source gives its next event `stopped` only after a pass. A verdict with another cause gives no second event.
    - A loop with no backoff takes no park. A check takes no action: its polls keep their interval.
 4. **The gate of the actions.** A family of cells in the labs, one cell for each class of fault, with laws 8 and 9. The add-on gives the action of each cause of its catalog. The cells also set the floors: the default floor of each action gives the least expected cost over a matrix of costs, with calibrated probabilities. It also keeps the harm rate of each class under its limit. Its first read waits for free CI slots.
+   - The simulated family is built: `packages/cells/src/causes.ts` has one cell for each of nine classes of fault. The loop, the runner and the parks are the real code, on a fake clock. One probe in ten reads wrong.
+   - The first correct action has a rate of 69% to 93% in 200 runs of each class. Laws 8 and 9 hold each rate against its limit, with a Wilson interval. The limits come from five reads with other seeds.
+   - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
+   - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
+   - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
+   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 
@@ -5867,15 +5878,18 @@ The code is the entry `/elected` of the service package: `voter.ts` (the voters)
 - **`clock`:** a host counts the life of a claim on its monotonic clock.
 - **`release`:** a release names its claim, and the host does not claim the job again before the answer.
 
-The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
+The sweep has 48 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 336 runs, and each job comes to its end. With one rule less, the sweep finds a break.
 
 **The disk in a file (2026-12-24).** The entry `/elected-sqlite` keeps the term, the vote and the log of a voter in a file of `@mark1russell7/sqlite`. Each write is on the disk before the voter answers. The first disk and the later opens are two functions, thus a host with a lost disk gives no second vote. The newest open has the disk. A voter changes its term and its vote only after the write to the disk. Before this change, a failed write left a term in the memory that the disk did not have.
+
+**A change of the voters (2026-12-25).** `changeVoters` adds one voter or removes one while the group operates. The change is an event of the log, and the last one in the log gives the voters. A new host gets the log before it is a voter. A property test with five hosts makes 400 random runs of cuts, losses, restarts and changes. No term has two leaders, and no event that counts moves.
+
+In the lab, a follower stops for ever and a fourth host takes its place. Then the writer also stops for ever, and each job comes to its end. Without the change, the second loss stops the group.
 
 The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
 
 - The group on three real hosts. The third host is not ready.
 - Snapshots of a long log.
-- A change of the voters while they operate.
 
 ## The service as a graph
 
@@ -5892,12 +5906,12 @@ The builder of today stays as a typed front end, and a v1 description converts t
 
 ### SYS-172 · The node record and the format `mark1russell7.service/2`
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:**
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#806](https://github.com/metrograph-labs/systems/pull/806)
 
 A node has an id, a type, its dependencies and the config of its type. The dependencies are a list of ids or a map of named slots. Each edge is `hard`, `soft` or `after`:
 

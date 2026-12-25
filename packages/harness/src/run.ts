@@ -18,6 +18,8 @@ import type { ResourceReader, ResourceReading } from "./resources.ts";
 import { clusterOnce, openClusterLab } from "./cluster.ts";
 import { etcdOnce, openEtcdLab } from "./etcd.ts";
 import { kafkaOnce, kafkaPauseOnce, openKafkaLab } from "./kafka.ts";
+import type { PulseStamp } from "./pulses.ts";
+import { applyPulses, releasePulses } from "./pulses.ts";
 import { openStandby, pairOnce } from "./standby.ts";
 import { readCpu, readCpus, runCpusOf, stealShare } from "./substrate.ts";
 import type { CpuLists, CpuStates } from "./substrate.ts";
@@ -459,6 +461,8 @@ const once = async (
   // a target with a named process freezes by SIGSTOP, with stamps, and a hold thaws it at its instant
   const signalled = !server && cell.target.program !== undefined;
   let thawing: Promise<{ t0: number; t1: number }> | null = null;
+  let pulsing: Promise<readonly PulseStamp[]> | null = null;
+  let pulses: readonly PulseStamp[] | undefined;
   // the readings of the target bracket the work of the run: the client is ready, and it sent nothing
   let reader: ResourceReader | undefined;
   let start: ResourceReading | undefined;
@@ -562,6 +566,10 @@ const once = async (
           case "app-stall":
           case "none":
             return null;
+          // the pulses count from the start of the schedule. This act only starts their sidecars
+          case "pulses":
+            await releasePulses(lab, cell.pulses!);
+            return null;
           case "toxic":
             if (cell.toxic === undefined) throw new Error(`${cell.name} names no toxic`);
             return lab.toxic(cell.toxic);
@@ -606,6 +614,9 @@ const once = async (
           case "app-stall":
           case "none":
             return undefined;
+          case "pulses":
+            await pulsing?.catch(() => undefined);
+            return releasePulses(lab, cell.pulses!);
           case "hop-event":
             // a stopped proxy thaws, at once if its hold did not thaw it
             if (cell.event !== undefined && "signal" in cell.event && cell.event.signal === "STOP") {
@@ -647,6 +658,10 @@ const once = async (
           await sleep(valueIn(cell.idleBefore, "ms"));
         // a client in a gap sends its second request by itself, a gap after its first reply
         if ((cell.probe.mode === "inflight" || cell.probe.mode === "stream" || cell.probe.mode === "schedule") && !replyInFlight) await go();
+        if (cell.pulses !== undefined) {
+          pulsing = applyPulses(lab, cell.pulses, (await probe.until(["scheduled"], 5_000)).t);
+          pulsing.catch(() => undefined);
+        }
         const { prediction } = cell;
         const http = cell.probe.http !== undefined;
         if (prediction.detects !== null && prediction.driver !== undefined) {
@@ -704,6 +719,7 @@ const once = async (
         } else {
           await sleep(valueIn(prediction.window, "s") * 1_000);
         }
+        if (pulsing !== null) pulses = await pulsing;
       } finally {
         await lift();
         if (toxicFirst) await lab.toxic(null);
@@ -750,6 +766,7 @@ const once = async (
     events: [...probe.events],
     fault,
     ...(cell.fault === "stall" || cell.fault === "silence" || thawing !== null ? { heal } : {}),
+    ...(pulses === undefined ? {} : { pulses }),
     kernel: lab.kernel.slice(from),
     netns: lab.netns.client,
     targetNetns: lab.netns.target,

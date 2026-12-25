@@ -123,6 +123,7 @@ export const AUTHORITY_VOTER_MACHINE: Machine = {
     win: { kind: "rx", note: "a majority gave its votes in the term" },
     yield: { kind: "rx", note: "a message shows a newer term, or the leader of this term" },
     alone: { kind: "timer", note: "no majority answered the leader in the patience" },
+    leave: { kind: "rx", note: "a majority has a change of the voters that removes the leader" },
     stop: { kind: "local", note: "the program stops the voter" },
   },
   knobs: { patience: { key: "patience", scope: "voter", unit: "ms", default: 1000 } },
@@ -133,6 +134,7 @@ export const AUTHORITY_VOTER_MACHINE: Machine = {
     t("win", "candidate", "win", "leader"),
     t("yield", ["asking", "candidate", "leader"], "yield", "follower"),
     t("alone", "leader", "alone", "follower"),
+    t("leave", "leader", "leave", "follower"),
     t("stop", ["asking", "candidate", "leader"], "stop", "follower"),
   ],
 };

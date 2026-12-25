@@ -23,6 +23,7 @@
 import { type Clock, realClock, type WallClock, wallClock } from "@mark1russell7/algebra/clock";
 import type { Transition } from "@mark1russell7/algebra/replay";
 import type { Logger } from "./logger.ts";
+import type { VotersProblem } from "./voter.ts";
 
 export { AUTHORITY_BOX_MACHINE, AUTHORITY_HOLDER_MACHINE, AUTHORITY_MACHINES, AUTHORITY_VOTER_MACHINE, AUTHORITY_WRITER_MACHINE } from "./authority-machines.ts";
 
@@ -260,8 +261,21 @@ export interface ClaimEvent {
   readonly owner: string;
 }
 
+/** The writer of an epoch changes the voters of an elected arbiter by one process. The last event in the log gives the voters. */
+export interface VotersEvent {
+  readonly id: string;
+  readonly at: string;
+  readonly type: "voters";
+  /** This value is the lease of the arbiter. */
+  readonly lease: string;
+  readonly epoch: number;
+  readonly writer: string;
+  /** This list is all the voters after the change. */
+  readonly voters: readonly string[];
+}
+
 /** An event of the log of an arbiter. Each event has the fields `id`, `at` and `type` of a record of `@mark1russell7/sqlite`. */
-export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent;
+export type AuthorityEvent = EpochEvent | GrantEvent | ClaimEvent | VotersEvent;
 
 /**
  * The result of the append of one event. The kinds are `added`
@@ -323,6 +337,8 @@ export interface AuthorityState {
   readonly grants: ReadonlyMap<string, ReadonlyMap<string, Resources>>;
   /** The claim of each job that has an owner. */
   readonly claims: ReadonlyMap<string, JobClaim>;
+  /** The voters after the last change of them. Without a change it is undefined, and the record of the lease gives the voters. */
+  readonly voters: readonly string[] | undefined;
   /** The position of the last event that the state read. */
   readonly head: number;
 }
@@ -349,6 +365,7 @@ export const SILENT_AFTER = 3;
  * inside a child, `split` is that child. A `claimed` job has another owner, or no owner when a release refuses. The refusal
  * `open` comes only from an elected arbiter: the process did not learn in time if a majority has the event. The event can
  * count later. The refusal `renewed` is also of an elected arbiter: the owner renewed its claims, thus nobody takes them back.
+ * The refusal `voters` tells why the voters of an elected arbiter do not change.
  */
 export type Refusal =
   | { readonly kind: "stale-epoch"; readonly epoch: number; readonly writer: string | undefined }
@@ -361,6 +378,7 @@ export type Refusal =
   | { readonly kind: "no-fit"; readonly split: string; readonly resource: string; readonly used: number; readonly size: number }
   | { readonly kind: "claimed"; readonly job: string; readonly owner: string | undefined }
   | { readonly kind: "renewed"; readonly owner: string }
+  | { readonly kind: "voters"; readonly why: "too-few" | VotersProblem }
   | { readonly kind: "open"; readonly epoch: number }
   | { readonly kind: "conflict"; readonly id: string };
 
@@ -381,13 +399,14 @@ export interface GrantFrame {
 export type AuthorityResult<T> = ({ readonly ok: true; readonly epoch: number; readonly seq: number } & T) | { readonly ok: false; readonly refusal: Refusal };
 
 /** An action of a process of an arbiter. */
-export type AuthorityAction = "start" | "promote" | "grant" | "claim" | "release";
+export type AuthorityAction = "start" | "promote" | "grant" | "claim" | "release" | "voters";
 
 /** One record of an arbiter, for metrics and tests. */
 export type AuthorityRecord =
   | { readonly kind: "epoch"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly reason: EpochReason }
   | { readonly kind: "grant"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly split: string; readonly child: string }
   | { readonly kind: "claim" | "release"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly job: string; readonly owner: string }
+  | { readonly kind: "voters"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly epoch: number; readonly voters: readonly string[] }
   | { readonly kind: "refused"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly action: AuthorityAction; readonly refusal: Refusal }
   | { readonly kind: "box"; readonly lease: string; readonly arbiter: ArbiterKind; readonly process: string; readonly child: string; readonly from: BoxState; readonly to: BoxState };
 
@@ -457,6 +476,11 @@ export interface Authority {
    * only the claim at that position. Thus a late copy of the message does not end a newer claim of the same owner.
    */
   release(job: string, owner: string, seq?: number): AuthorityResult<object>;
+  /**
+   * This function puts a new list of the voters in the log. Only the entry `/elected` calls it, because the voters must
+   * permit the change first. An equal list gives the last change again. A list of fewer than three voters gets the refusal `voters`.
+   */
+  changeVoters(voters: readonly string[]): AuthorityResult<{ readonly voters: readonly string[] }>;
   /** This function reads the new events of the log, and gives the state. */
   state(): AuthorityState;
   /** This function records a reading of a box. It gives the state of the box, or `undefined` for a lease that this arbiter does not grant. */
@@ -503,6 +527,9 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
   const splits = new Map<string, Map<string, Resources>>();
   const held = new Map<string, Resources>();
   const claims = new Map<string, JobClaim>();
+  let voters: { readonly names: readonly string[]; readonly seq: number } | undefined;
+  // each process that was a voter at a time: a process that leaves can win one more election to decide its own removal
+  const everVoter = new Set(arbiter.kind === "elected" ? arbiter.voters : []);
   let head = 0;
   let mine: number | undefined;
   let place: "idle" | "writing" | "fenced" = "idle";
@@ -520,7 +547,10 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     }
     if (event.type !== "grant") {
       if (event.lease !== lease) return;
-      if (event.type === "claim") claims.set(event.job, { job: event.job, owner: event.owner, epoch: event.epoch, seq });
+      if (event.type === "voters") {
+        voters = { names: event.voters, seq };
+        for (const name of event.voters) everVoter.add(name);
+      } else if (event.type === "claim") claims.set(event.job, { job: event.job, owner: event.owner, epoch: event.epoch, seq });
       else claims.delete(event.job);
       return;
     }
@@ -644,7 +674,7 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     epoch: () => mine,
     start: () =>
       take("start", () => {
-        if (arbiter.kind === "elected") return arbiter.voters.includes(process) ? undefined : { kind: "not-member", process };
+        if (arbiter.kind === "elected") return everVoter.has(process) ? undefined : { kind: "not-member", process };
         if (arbiter.kind === "local") return arbiter.at === process ? undefined : { kind: "not-member", process };
         if (arbiter.kind !== "dedicated") return { kind: "not-member", process };
         if (arbiter.primary !== process) return processesOf(arbiter).includes(process) ? { kind: "not-writer", writer: writer ?? arbiter.primary } : { kind: "not-member", process };
@@ -702,9 +732,22 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
       options.record?.({ kind: "release", lease, arbiter: arbiter.kind, process, epoch: written.epoch, job, owner });
       return written;
     },
+    changeVoters: (names) => {
+      sync();
+      if (arbiter.kind !== "elected") return refuse("voters", { kind: "not-member", process });
+      if (names.length < 3 || new Set(names).size !== names.length) return refuse("voters", { kind: "voters", why: "too-few" });
+      if (mine !== undefined && mine === epoch && voters !== undefined && names.length === voters.names.length && names.every((name) => voters!.names.includes(name))) return { ok: true, epoch: mine, seq: voters.seq, voters: voters.names };
+      const written = write(
+        (base) => ({ ...base, type: "voters", voters: names }),
+        () => undefined,
+      );
+      if (!written.ok) return refuse("voters", written.refusal);
+      options.record?.({ kind: "voters", lease, arbiter: arbiter.kind, process, epoch: written.epoch, voters: names });
+      return { ...written, voters: names };
+    },
     state: () => {
       sync();
-      return { epoch, writer, grants: new Map([...splits].filter(([split]) => domain.has(split)).map(([split, children]) => [split, new Map(children)])), claims: new Map(claims), head };
+      return { epoch, writer, voters: voters?.names, grants: new Map([...splits].filter(([split]) => domain.has(split)).map(([split, children]) => [split, new Map(children)])), claims: new Map(claims), head };
     },
     read: (child) => {
       sync();

@@ -26,6 +26,7 @@ export interface ElectedMetrics {
  * - `authority.voter.changes` counts the changes of the role, with `authority.voter.role` (the new role). The role `leader` counts the elections.
  * - `authority.voter.decision.duration` is the time from a proposal to its end, with `authority.outcome` (kept, lost or open).
  * - `authority.voter.dropped` counts the messages of another group, of another seed or of a stranger, with `error.type`.
+ * - `authority.voter.count` is the count of the voters after the last change that this process knows. Before a change, it has no value.
  * - `authority.holder.renewals` counts the renewals of an owner, with `authority.outcome` (ok or failed).
  * - `authority.holder.stops` counts the jobs that an owner stopped, with `error.type` (silence or lost).
  */
@@ -37,12 +38,14 @@ export const electedMetrics = (meter: Meter = metrics.getMeter("@mark1russell7/s
     advice: { explicitBucketBoundaries: [...DECISION_BOUNDS] },
   });
   const dropped = meter.createCounter("authority.voter.dropped", { unit: "{message}", description: "The messages that a voter did not accept." });
+  const voters = meter.createGauge("authority.voter.count", { unit: "{voter}", description: "The voters of a group after the last change of them." });
   const renewals = meter.createCounter("authority.holder.renewals", { unit: "{renewal}", description: "The renewals of the claims of an owner." });
   const stops = meter.createCounter("authority.holder.stops", { unit: "{job}", description: "The jobs that an owner stopped, because it had no claim." });
   return {
     recordVoter: (record) => {
       if (record.kind === "role") changes.add(1, { "authority.voter.role": record.to });
       else if (record.kind === "settled") decisions.record(record.ms / 1_000, { "authority.outcome": record.outcome });
+      else if (record.kind === "voters") voters.record(record.voters.length);
       else dropped.add(1, { "error.type": record.why });
     },
     recordHolder: (record) => {
@@ -83,6 +86,7 @@ export const tracedElected = (elected: Elected, options: { readonly tracer?: Tra
     claim: (job, owner) => spanned("claim", { "authority.job": job, "authority.owner": owner }, () => elected.claim(job, owner), ofResult),
     release: (job, owner, seq) => spanned("release", { "authority.job": job, "authority.owner": owner }, () => elected.release(job, owner, seq), ofResult),
     renew: (owner) => spanned("renew", { "authority.owner": owner }, () => elected.renew(owner), (jobs) => ({ outcome: jobs === undefined ? "no-epoch" : "kept", epoch: elected.epoch() })),
+    changeVoters: (voters) => spanned("change-voters", { "authority.voters": [...voters] }, () => elected.changeVoters(voters), ofResult),
     takeBack: (owner) => spanned("take-back", { "authority.owner": owner }, () => elected.takeBack(owner), ofResult),
   };
 };

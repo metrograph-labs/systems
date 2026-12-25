@@ -6,22 +6,22 @@
 
 ## . (build/index.d.ts): names
 
-AWS_FROM: build/index.d.ts#AWS_FROM
+AWS_FROM: build/cell.chunk.d.ts#AWS_FROM
 type AckSet: build/index.d.ts#AckSet
-type Agent: build/index.d.ts#Agent
+type Agent: build/cell.chunk.d.ts#Agent
 type BranchDocument: build/index.d.ts#BranchDocument
 type BuildImage: build/cell.chunk.d.ts#BuildImage
 type BuildPackages: build/cell.chunk.d.ts#BuildPackages
-type BuildRecord: build/index.d.ts#BuildRecord
+type BuildRecord: build/cell.chunk.d.ts#BuildRecord
 CELL_RECORD_FORMAT: build/index.d.ts#CELL_RECORD_FORMAT
 CHECK_TIMEOUT: build/index.d.ts#CHECK_TIMEOUT
 CLIENT_CAPABILITIES: build/cell.chunk.d.ts#CLIENT_CAPABILITIES
-CLIENT_NAMES: build/index.d.ts#CLIENT_NAMES
+CLIENT_NAMES: build/cell.chunk.d.ts#CLIENT_NAMES
 CLOSED_TOLERANCE: build/index.d.ts#CLOSED_TOLERANCE
-CLOUDS: build/index.d.ts#CLOUDS
+CLOUDS: build/cell.chunk.d.ts#CLOUDS
 CLUSTER_STAGES: build/index.d.ts#CLUSTER_STAGES
 CONVERGE_MS: build/index.d.ts#CONVERGE_MS
-CPU_STATES: build/index.d.ts#CPU_STATES
+CPU_STATES: build/cell.chunk.d.ts#CPU_STATES
 type CallReading: build/index.d.ts#CallReading
 type CaseStamps: build/index.d.ts#CaseStamps
 type Cell: build/cell.chunk.d.ts#Cell
@@ -29,8 +29,8 @@ type CellResult: build/index.d.ts#CellResult
 type Client: build/cell.chunk.d.ts#Client
 type ClientCapability: build/cell.chunk.d.ts#ClientCapability
 type ClientImage: build/cell.chunk.d.ts#ClientImage
-type ClockPair: build/index.d.ts#ClockPair
-type Cloud: build/index.d.ts#Cloud
+type ClockPair: build/cell.chunk.d.ts#ClockPair
+type Cloud: build/cell.chunk.d.ts#Cloud
 type Cluster: build/cell.chunk.d.ts#Cluster
 type ClusterClientAt: build/cell.chunk.d.ts#ClusterClientAt
 type ClusterLab: build/index.d.ts#ClusterLab
@@ -40,13 +40,13 @@ type ConntrackReading: build/index.d.ts#ConntrackReading
 type ContainerLimits: build/cell.chunk.d.ts#ContainerLimits
 type ContextFile: build/index.d.ts#ContextFile
 type CountBand: build/cell.chunk.d.ts#CountBand
-type CpuLists: build/index.d.ts#CpuLists
+type CpuLists: build/cell.chunk.d.ts#CpuLists
 type CpuShares: build/cell.chunk.d.ts#CpuShares
-type CpuState: build/index.d.ts#CpuState
-type CpuStates: build/index.d.ts#CpuStates
+type CpuState: build/cell.chunk.d.ts#CpuState
+type CpuStates: build/cell.chunk.d.ts#CpuStates
 type Crossings: build/index.d.ts#Crossings
 type Cut: build/index.d.ts#Cut
-DAEMONS: build/index.d.ts#DAEMONS
+DAEMONS: build/cell.chunk.d.ts#DAEMONS
 DEBUG: build/index.d.ts#DEBUG
 DIAGNOSIS_NETWORK: build/index.d.ts#DIAGNOSIS_NETWORK
 DIAGNOSIS_SERVICES: build/index.d.ts#DIAGNOSIS_SERVICES
@@ -77,7 +77,7 @@ type DriverBand: build/cell.chunk.d.ts#DriverBand
 type DriverSocket: build/index.d.ts#DriverSocket
 type DriverStep: build/cell.chunk.d.ts#DriverStep
 type DriverStepTime: build/index.d.ts#DriverStepTime
-EQUAL_COST_SYSCTLS: build/index.d.ts#EQUAL_COST_SYSCTLS
+EQUAL_COST_SYSCTLS: build/cell.chunk.d.ts#EQUAL_COST_SYSCTLS
 type EgressBurst: build/cell.chunk.d.ts#EgressBurst
 type EgressPacketLaw: build/cell.chunk.d.ts#EgressPacketLaw
 type EgressPacketReading: build/index.d.ts#EgressPacketReading
@@ -89,25 +89,26 @@ type EtcdCluster: build/cell.chunk.d.ts#EtcdCluster
 type EtcdLab: build/index.d.ts#EtcdLab
 type EtcdLine: build/index.d.ts#EtcdLine
 type EtcdStatusRow: build/index.d.ts#StatusRow
-type Exec: build/index.d.ts#Exec
-FABRIC_CLIENT: build/index.d.ts#FABRIC_CLIENT
-FABRIC_DEVICE: build/index.d.ts#FABRIC_DEVICE
+type Exec: build/cell.chunk.d.ts#Exec
+FABRIC_CLIENT: build/cell.chunk.d.ts#FABRIC_CLIENT
+FABRIC_DEVICE: build/cell.chunk.d.ts#FABRIC_DEVICE
 FABRIC_RECORD_FORMAT: build/index.d.ts#FABRIC_RECORD_FORMAT
 FABRIC_SINK_SCRIPT: build/index.d.ts#FABRIC_SINK_SCRIPT
 FABRIC_STREAM_IMAGE: build/index.d.ts#FABRIC_STREAM_IMAGE
 FABRIC_STREAM_INTERVAL_MS: build/index.d.ts#FABRIC_STREAM_INTERVAL_MS
 FABRIC_STREAM_PORT: build/index.d.ts#FABRIC_STREAM_PORT
 FABRIC_STREAM_SCRIPT: build/index.d.ts#FABRIC_STREAM_SCRIPT
-FABRIC_TARGET: build/index.d.ts#FABRIC_TARGET
+FABRIC_TARGET: build/cell.chunk.d.ts#FABRIC_TARGET
 FABRIC_TIER_BFD_TIMERS: build/index.d.ts#FABRIC_TIER_BFD_TIMERS
 FABRIC_TIER_FAULTS: build/index.d.ts#FABRIC_TIER_FAULTS
 FABRIC_TIER_TIMERS: build/index.d.ts#FABRIC_TIER_TIMERS
 FIRST_FLIGHT: build/index.d.ts#FIRST_FLIGHT
+FIRST_PULSE: build/cell.chunk.d.ts#FIRST_PULSE
 FLOWS: build/index.d.ts#FLOWS
 FLOW_INTERVAL_MS: build/index.d.ts#FLOW_INTERVAL_MS
 FRAME_KINDS: build/index.d.ts#FRAME_KINDS
 FRAME_LIMIT: build/index.d.ts#FRAME_LIMIT
-FRR_IMAGE: build/index.d.ts#FRR_IMAGE
+FRR_IMAGE: build/cell.chunk.d.ts#FRR_IMAGE
 type Fabric: build/cell.chunk.d.ts#Fabric
 type FabricArrival: build/index.d.ts#FabricArrival
 type FabricControl: build/index.d.ts#FabricControl
@@ -115,11 +116,11 @@ type FabricFault: build/index.d.ts#FabricFault
 type FabricFaultKind: build/index.d.ts#FabricFaultKind
 type FabricGap: build/index.d.ts#FabricGap
 type FabricImage: build/index.d.ts#FabricImage
-type FabricLab: build/index.d.ts#FabricLab
+type FabricLab: build/cell.chunk.d.ts#FabricLab
 type FabricLabOptions: build/index.d.ts#FabricLabOptions
 type FabricLeafRecord: build/index.d.ts#FabricLeafRecord
 type FabricManifest: build/cell.chunk.d.ts#FabricManifest
-type FabricParts: build/index.d.ts#FabricParts
+type FabricParts: build/cell.chunk.d.ts#FabricParts
 type FabricPinnable: build/index.d.ts#FabricPinnable
 type FabricRecord: build/index.d.ts#FabricRecord
 type FabricRouteRecord: build/index.d.ts#FabricRouteRecord
@@ -129,9 +130,10 @@ type FabricTcpError: build/index.d.ts#FabricTcpError
 type FabricTcpRecord: build/index.d.ts#FabricTcpRecord
 type FabricTierLab: build/index.d.ts#FabricTierLab
 type Fault: build/cell.chunk.d.ts#Fault
-type FaultOptions: build/index.d.ts#FaultOptions
+type FaultOptions: build/cell.chunk.d.ts#FaultOptions
 type FaultPlace: build/cell.chunk.d.ts#FaultPlace
-type FaultSide: build/index.d.ts#FaultSide
+type FaultPulse: build/cell.chunk.d.ts#FaultPulse
+type FaultSide: build/cell.chunk.d.ts#FaultSide
 type FlowPath: build/index.d.ts#FlowPath
 type FlowReading: build/index.d.ts#FlowReading
 type FlowsReading: build/index.d.ts#FlowsReading
@@ -156,18 +158,18 @@ type HistoryMeasured: build/index.d.ts#HistoryMeasured
 type HistoryVerdict: build/cell.chunk.d.ts#HistoryVerdict
 type Hop: build/cell.chunk.d.ts#Hop
 type HopEvent: build/cell.chunk.d.ts#HopEvent
-type HopParts: build/index.d.ts#HopParts
+type HopParts: build/cell.chunk.d.ts#HopParts
 type HopPlace: build/cell.chunk.d.ts#HopPlace
 type HopSignal: build/cell.chunk.d.ts#HopSignal
 type HopWrite: build/cell.chunk.d.ts#HopWrite
-type Host: build/index.d.ts#Host
+type Host: build/cell.chunk.d.ts#Host
 type HostLimits: build/cell.chunk.d.ts#HostLimits
-type HostSetting: build/index.d.ts#HostSetting
+type HostSetting: build/cell.chunk.d.ts#HostSetting
 type HostSysctl: build/cell.chunk.d.ts#HostSysctl
 type HttpProbe: build/cell.chunk.d.ts#HttpProbe
 INJECT: build/index.d.ts#INJECT
 INSERT: build/index.d.ts#INSERT
-type ImagePlan: build/index.d.ts#ImagePlan
+type ImagePlan: build/cell.chunk.d.ts#ImagePlan
 type ImageSource: build/cell.chunk.d.ts#ImageSource
 type Interval: build/index.d.ts#Interval
 type Jitter: build/cell.chunk.d.ts#Jitter
@@ -189,28 +191,28 @@ type Kafka: build/cell.chunk.d.ts#Kafka
 type KafkaLab: build/index.d.ts#KafkaLab
 type KafkaMember: build/index.d.ts#KafkaMember
 type KafkaPause: build/cell.chunk.d.ts#KafkaPause
-type KernelFacts: build/index.d.ts#KernelFacts
+type KernelFacts: build/cell.chunk.d.ts#KernelFacts
 type KernelRecord: @mark1russell7/prober#KernelRecord (external)
 type KvProbe: build/cell.chunk.d.ts#KvProbe
 LAN_FAULTS: build/index.d.ts#LAN_FAULTS
 LAN_RECORD_FORMAT: build/index.d.ts#LAN_RECORD_FORMAT
 LAN_ROUTER: build/index.d.ts#LAN_ROUTER
-LAYERS: build/layers.d.ts#LAYERS
-LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
-LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
-LIMITS: build/layers.d.ts#LIMITS
+LAYERS: build/cell.chunk.d.ts#LAYERS
+LAYER_FACTS: build/cell.chunk.d.ts#LAYER_FACTS
+LAYER_RIG_ENV: build/cell.chunk.d.ts#LAYER_RIG_ENV
+LIMITS: build/cell.chunk.d.ts#LIMITS
 LINGER_MS: build/index.d.ts#LINGER_MS
 LINK_FAULTS: build/index.d.ts#LINK_FAULTS
-LISTING: build/index.d.ts#LISTING
+LISTING: build/cell.chunk.d.ts#LISTING
 LOAD_FORMAT: build/index.d.ts#LOAD_FORMAT
 LOAD_PATH: build/index.d.ts#LOAD_PATH
 LOAD_POOL_LIMIT: build/index.d.ts#LOAD_POOL_LIMIT
 LOCK_NAMES: build/index.d.ts#LOCK_NAMES
 LOSS_MARGIN: build/index.d.ts#LOSS_MARGIN
-type Lab: build/index.d.ts#Lab
-type LabActs: build/index.d.ts#LabActs
-type LabOptions: build/index.d.ts#LabOptions
-type LabParts: build/index.d.ts#LabParts
+type Lab: build/cell.chunk.d.ts#Lab
+type LabActs: build/cell.chunk.d.ts#LabActs
+type LabOptions: build/cell.chunk.d.ts#LabOptions
+type LabParts: build/cell.chunk.d.ts#LabParts
 type Lan: build/index.d.ts#Lan
 type LanCommand: build/index.d.ts#LanCommand
 type LanControl: build/index.d.ts#LanControl
@@ -223,15 +225,15 @@ type LanNetwork: build/index.d.ts#LanNetwork
 type LanReach: build/index.d.ts#LanReach
 type LanRecord: build/index.d.ts#LanRecord
 type LanRule: build/index.d.ts#LanRule
-type Layer: build/layers.d.ts#Layer
-type LayerFacts: build/layers.d.ts#LayerFacts
-type LayerState: build/layers.d.ts#LayerState
-type LeafSessions: build/index.d.ts#LeafSessions
-type LeafViews: build/index.d.ts#LeafViews
-type Limit: build/layers.d.ts#Limit
+type Layer: build/cell.chunk.d.ts#Layer
+type LayerFacts: build/cell.chunk.d.ts#LayerFacts
+type LayerState: build/cell.chunk.d.ts#LayerState
+type LeafSessions: build/cell.chunk.d.ts#LeafSessions
+type LeafViews: build/cell.chunk.d.ts#LeafViews
+type Limit: build/cell.chunk.d.ts#Limit
 type LineCount: build/cell.chunk.d.ts#LineCount
 type LineMatch: build/cell.chunk.d.ts#LineMatch
-type Lines: build/index.d.ts#Lines
+type Lines: build/cell.chunk.d.ts#Lines
 type LinkCounterTexts: build/index.d.ts#LinkCounterTexts
 type LinkCounters: build/index.d.ts#LinkCounters
 type LinkFault: build/index.d.ts#LinkFault
@@ -248,8 +250,8 @@ type LoadWindow: build/cell.chunk.d.ts#LoadWindow
 type LogDocument: build/index.d.ts#LogDocument
 MEMBER_MARKS: build/index.d.ts#MEMBER_MARKS
 MONITOR_DOWN: build/index.d.ts#MONITOR_DOWN
-type Manifest: build/index.d.ts#Manifest
-type ManifestHop: build/index.d.ts#ManifestHop
+type Manifest: build/cell.chunk.d.ts#Manifest
+type ManifestHop: build/cell.chunk.d.ts#ManifestHop
 type Measured: build/index.d.ts#Measured
 type MemberLine: build/index.d.ts#MemberLine
 type MemoryLimits: build/cell.chunk.d.ts#MemoryLimits
@@ -284,7 +286,7 @@ type NetworkCase: build/index.d.ts#NetworkCase
 type NetworkCaseRecord: build/index.d.ts#NetworkCaseRecord
 type NetworkControl: build/index.d.ts#NetworkControl
 type NetworkEnd: build/index.d.ts#NetworkEnd
-type NetworkFault: build/index.d.ts#NetworkFault
+type NetworkFault: build/cell.chunk.d.ts#NetworkFault
 type NetworkFiles: build/index.d.ts#NetworkFiles
 type NetworkLab: build/index.d.ts#NetworkLab
 type NetworkLabOptions: build/index.d.ts#NetworkLabOptions
@@ -299,7 +301,7 @@ type NetworkService: build/index.d.ts#NetworkService
 type NodeLine: build/index.d.ts#NodeLine
 type Observer: build/cell.chunk.d.ts#Observer
 type OpCounts: build/index.d.ts#OpCounts
-type OpenLab: build/index.d.ts#OpenLab
+type OpenLab: build/cell.chunk.d.ts#OpenLab
 type OplogRead: build/index.d.ts#OplogRead
 type OplogTime: build/index.d.ts#OplogTime
 type Outcome: build/index.d.ts#Outcome
@@ -309,9 +311,10 @@ PATH_FLOWS_SCRIPT: build/index.d.ts#PATH_FLOWS_SCRIPT
 PATH_RECORD_FORMAT: build/index.d.ts#PATH_RECORD_FORMAT
 PATH_SEEDS: build/index.d.ts#PATH_SEEDS
 PATH_TIER_FABRIC: build/index.d.ts#PATH_TIER_FABRIC
-PINNED: build/index.d.ts#PINNED
-PUMP: build/index.d.ts#PUMP
-PUMP_SLACK: build/index.d.ts#PUMP_SLACK
+PINNED: build/cell.chunk.d.ts#PINNED
+PULSE_LATE: build/cell.chunk.d.ts#PULSE_LATE
+PUMP: build/cell.chunk.d.ts#PUMP
+PUMP_SLACK: build/cell.chunk.d.ts#PUMP_SLACK
 type Pair: build/cell.chunk.d.ts#Pair
 type PairSets: build/index.d.ts#PairSets
 type Pairing: build/index.d.ts#Pairing
@@ -332,11 +335,12 @@ type PinnedImage: build/cell.chunk.d.ts#PinnedImage
 type PortsPrediction: build/cell.chunk.d.ts#PortsPrediction
 type PortsReading: build/index.d.ts#PortsReading
 type Prediction: build/cell.chunk.d.ts#Prediction
-type Probe: build/index.d.ts#Probe
+type Probe: build/cell.chunk.d.ts#Probe
 type ProbeEvent: build/cell.chunk.d.ts#ProbeEvent
 type ProgramEvent: build/index.d.ts#ProgramEvent
 type ProxyHop: build/cell.chunk.d.ts#ProxyHop
 type ProxyTime: build/cell.chunk.d.ts#ProxyTime
+type PulseStamp: build/cell.chunk.d.ts#PulseStamp
 QUIET_MS: build/index.d.ts#QUIET_MS
 type QueueBand: build/cell.chunk.d.ts#QueueBand
 type QueueConnection: build/cell.chunk.d.ts#QueueConnection
@@ -346,12 +350,12 @@ type QueuePrediction: build/cell.chunk.d.ts#QueuePrediction
 type QueueReading: build/index.d.ts#QueueReading
 RELATIVE: build/index.d.ts#RELATIVE
 REPLICA_SET_STAGES: build/index.d.ts#REPLICA_SET_STAGES
-REPOSITORY: build/index.d.ts#REPOSITORY
+REPOSITORY: build/cell.chunk.d.ts#REPOSITORY
 RESOURCES_EVENT: build/cell.chunk.d.ts#RESOURCES_EVENT
 RESOURCES_PROGRAM: build/cell.chunk.d.ts#RESOURCES_PROGRAM
 RESTART: build/index.d.ts#RESTART
-RIG_TERMS: build/layers.d.ts#RIG_TERMS
-ROUTERS: build/index.d.ts#ROUTERS
+RIG_TERMS: build/cell.chunk.d.ts#RIG_TERMS
+ROUTERS: build/cell.chunk.d.ts#ROUTERS
 type ReconnectReading: build/index.d.ts#ReconnectReading
 type ReconnectVerdict: build/index.d.ts#ReconnectVerdict
 type Reconnects: build/cell.chunk.d.ts#Reconnects
@@ -378,10 +382,10 @@ type ResourceOptions: build/cell.chunk.d.ts#ResourceOptions
 type ResourceReader: build/cell.chunk.d.ts#ResourceReader
 type ResourceReading: build/cell.chunk.d.ts#ResourceReading
 type ResourceTraffic: build/cell.chunk.d.ts#ResourceTraffic
-type RigTerm: build/layers.d.ts#RigTerm
-type RigTermCell: build/layers.d.ts#RigTermCell
-type RouteLine: build/index.d.ts#RouteLine
-type Router: build/index.d.ts#Router
+type RigTerm: build/cell.chunk.d.ts#RigTerm
+type RigTermCell: build/cell.chunk.d.ts#RigTermCell
+type RouteLine: build/cell.chunk.d.ts#RouteLine
+type Router: build/cell.chunk.d.ts#Router
 type RouterHop: build/cell.chunk.d.ts#RouterHop
 type RttRange: build/cell.chunk.d.ts#RttRange
 type Run: build/cell.chunk.d.ts#Run
@@ -402,8 +406,8 @@ type RunTopology: build/cell.chunk.d.ts#RunTopology
 SAMPLE_LAN: build/index.d.ts#SAMPLE_LAN
 SCHEDULE_PATH: build/index.d.ts#SCHEDULE_PATH
 SEED_DOCUMENT: build/index.d.ts#SEED_DOCUMENT
-SHIPPED_CLIENTS: build/index.d.ts#SHIPPED_CLIENTS
-SHIPPED_NAMES: build/index.d.ts#SHIPPED_NAMES
+SHIPPED_CLIENTS: build/cell.chunk.d.ts#SHIPPED_CLIENTS
+SHIPPED_NAMES: build/cell.chunk.d.ts#SHIPPED_NAMES
 SITES: build/index.d.ts#SITES
 SITES_FABRIC: build/index.d.ts#SITES_FABRIC
 SITES_IMAGES: build/index.d.ts#SITES_IMAGES
@@ -420,15 +424,15 @@ type SentinelEvent: build/cell.chunk.d.ts#SentinelEvent
 type SentinelStage: build/cell.chunk.d.ts#SentinelStage
 type Shipped: build/cell.chunk.d.ts#Shipped
 type ShippedImage: build/cell.chunk.d.ts#ShippedImage
-type Sibling: build/index.d.ts#Sibling
-type SilenceDrops: build/index.d.ts#SilenceDrops
+type Sibling: build/cell.chunk.d.ts#Sibling
+type SilenceDrops: build/cell.chunk.d.ts#SilenceDrops
 type Site: build/index.d.ts#Site
 type SiteWrite: build/index.d.ts#SiteWrite
 type SitesFault: build/index.d.ts#SitesFault
 type SitesLab: build/index.d.ts#SitesLab
 type SitesRecord: build/index.d.ts#SitesRecord
 type SocketPlace: build/index.d.ts#SocketPlace
-type Spine: build/index.d.ts#Spine
+type Spine: build/cell.chunk.d.ts#Spine
 type Spread: build/index.d.ts#Spread
 type StackChange: build/index.d.ts#StackChange
 type Stage: build/cell.chunk.d.ts#Stage
@@ -442,9 +446,9 @@ type StoreStream: build/index.d.ts#StoreStream
 type StreamReading: build/index.d.ts#StreamReading
 type StreamTimes: build/index.d.ts#StreamTimes
 type Subject: build/cell.chunk.d.ts#Subject
-type Substrate: build/index.d.ts#Substrate
-type SubstrateSource: build/index.d.ts#SubstrateSource
-TOXIC_RIG_TERMS: build/layers.d.ts#TOXIC_RIG_TERMS
+type Substrate: build/cell.chunk.d.ts#Substrate
+type SubstrateSource: build/cell.chunk.d.ts#SubstrateSource
+TOXIC_RIG_TERMS: build/cell.chunk.d.ts#TOXIC_RIG_TERMS
 type Target: build/cell.chunk.d.ts#Target
 type TimeFromFault: build/index.d.ts#TimeFromFault
 type Topology: build/cell.chunk.d.ts#Topology
@@ -485,23 +489,23 @@ type Writes: build/index.d.ts#Writes
 type WsProbe: build/cell.chunk.d.ts#WsProbe
 ackTrip: build/index.d.ts#ackTrip
 addressOf: build/index.d.ts#addressOf
-amqpClientImage: build/index.d.ts#amqpClientImage
+amqpClientImage: build/cell.chunk.d.ts#amqpClientImage
 arrivalOf: build/index.d.ts#arrivalOf
-basesOf: build/index.d.ts#basesOf
+basesOf: build/cell.chunk.d.ts#basesOf
 bootstrapOf: build/index.d.ts#bootstrapOf
 brokerEnv: build/index.d.ts#brokerEnv
-buildOf: build/index.d.ts#buildOf
-buildRecordOf: build/index.d.ts#buildRecordOf
+buildOf: build/cell.chunk.d.ts#buildOf
+buildRecordOf: build/cell.chunk.d.ts#buildRecordOf
 callOf: build/index.d.ts#callOf
 cancelsOf: build/index.d.ts#cancelsOf
 cargoVersions: build/index.d.ts#cargoVersions
 cgroupKeyed: build/cell.chunk.d.ts#cgroupKeyed
 cgroupLimit: build/cell.chunk.d.ts#cgroupLimit
 cgroupNumber: build/cell.chunk.d.ts#cgroupNumber
-clientOf: build/index.d.ts#clientOf
+clientOf: build/cell.chunk.d.ts#clientOf
 clockOffsetOf: build/index.d.ts#clockOffsetOf
 closeOrExit: build/index.d.ts#closeOrExit
-cloudOf: build/index.d.ts#cloudOf
+cloudOf: build/cell.chunk.d.ts#cloudOf
 clusterArgs: build/index.d.ts#clusterArgs
 clusterConf: build/index.d.ts#clusterConf
 clusterCutOf: build/index.d.ts#clusterCutOf
@@ -511,12 +515,12 @@ clusterStagesOf: build/index.d.ts#clusterStagesOf
 clusterViewOf: build/index.d.ts#clusterViewOf
 commitProblems: build/index.d.ts#commitProblems
 commitVoid: build/index.d.ts#commitVoid
-comparable: build/index.d.ts#comparable
+comparable: build/cell.chunk.d.ts#comparable
 connectionsProblems: build/index.d.ts#connectionsProblems
-containerlabVersion: build/index.d.ts#containerlabVersion
+containerlabVersion: build/cell.chunk.d.ts#containerlabVersion
 controllerEnv: build/index.d.ts#controllerEnv
 cpuMaxOf: build/cell.chunk.d.ts#cpuMaxOf
-cpuShares: build/index.d.ts#cpuShares
+cpuShares: build/cell.chunk.d.ts#cpuShares
 cpuStatOf: build/cell.chunk.d.ts#cpuStatOf
 cpusOfList: build/cell.chunk.d.ts#cpusOfList
 crossingsOf: build/index.d.ts#crossingsOf
@@ -526,12 +530,12 @@ delayVoids: build/index.d.ts#delayVoids
 deliveryFinding: build/index.d.ts#deliveryFinding
 deliveryOf: build/index.d.ts#deliveryOf
 detectorOrderProblems: build/index.d.ts#detectorOrderProblems
-deviceOf: build/index.d.ts#deviceOf
+deviceOf: build/cell.chunk.d.ts#deviceOf
 diskLayerCommand: build/index.d.ts#diskLayerCommand
 diskRecordProblems: build/index.d.ts#diskRecordProblems
 diskSubjectProblems: build/index.d.ts#diskSubjectProblems
 diskTornCommand: build/index.d.ts#diskTornCommand
-dockerBuild: build/index.d.ts#dockerBuild
+dockerBuild: build/cell.chunk.d.ts#dockerBuild
 drillOnce: build/index.d.ts#drillOnce
 drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
@@ -539,7 +543,7 @@ dropOf: build/index.d.ts#dropOf
 echoCount: build/index.d.ts#echoCount
 encodeFrame: build/index.d.ts#encodeFrame
 endAt: build/index.d.ts#endAt
-endpointAfter: build/index.d.ts#endpointAfter
+endpointAfter: build/cell.chunk.d.ts#endpointAfter
 envOf: build/index.d.ts#envOf
 environmentCounts: build/index.d.ts#environmentCounts
 environmentProblems: build/cell.chunk.d.ts#environmentProblems
@@ -552,45 +556,45 @@ etcdLineOf: build/index.d.ts#etcdLineOf
 etcdOnMonotonic: build/index.d.ts#etcdOnMonotonic
 etcdOnce: build/index.d.ts#etcdOnce
 etcdViewOf: build/index.d.ts#etcdViewOf
-execIn: build/index.d.ts#execIn
+execIn: build/cell.chunk.d.ts#execIn
 exitOf: build/index.d.ts#exitOf
 fabricFaultProblems: build/index.d.ts#fabricFaultProblems
 fabricRecordProblems: build/index.d.ts#fabricRecordProblems
 fabricStreamOf: build/index.d.ts#fabricStreamOf
-faultArgs: build/index.d.ts#faultArgs
+faultArgs: build/cell.chunk.d.ts#faultArgs
 fieldOf: build/index.d.ts#fieldOf
 fieldsOf: build/index.d.ts#fieldsOf
 firstUnanswered: build/index.d.ts#firstUnanswered
 flightTrips: build/index.d.ts#flightTrips
 folderDigest: build/index.d.ts#folderDigest
 folderPackages: build/index.d.ts#folderPackages
-forwardDrops: build/index.d.ts#forwardDrops
+forwardDrops: build/cell.chunk.d.ts#forwardDrops
 frameReader: build/index.d.ts#frameReader
-frrConf: build/index.d.ts#frrConf
-goHttpImage: build/index.d.ts#goHttpImage
+frrConf: build/cell.chunk.d.ts#frrConf
+goHttpImage: build/cell.chunk.d.ts#goHttpImage
 goVersions: build/index.d.ts#goVersions
 groupOnce: build/index.d.ts#groupOnce
 groupVerdictOf: build/index.d.ts#groupVerdictOf
-grpcClientImage: build/index.d.ts#grpcClientImage
-harnessImage: build/index.d.ts#harnessImage
-harnessRecord: build/index.d.ts#harnessRecord
-harnessVersion: build/index.d.ts#harnessVersion
+grpcClientImage: build/cell.chunk.d.ts#grpcClientImage
+harnessImage: build/cell.chunk.d.ts#harnessImage
+harnessRecord: build/cell.chunk.d.ts#harnessRecord
+harnessVersion: build/cell.chunk.d.ts#harnessVersion
 hashOf: build/index.d.ts#hashOf
 highestHeld: build/index.d.ts#highestHeld
-hikariClientImage: build/index.d.ts#hikariClientImage
+hikariClientImage: build/cell.chunk.d.ts#hikariClientImage
 historyOf: build/index.d.ts#historyOf
 historyText: build/index.d.ts#historyText
 hitBy: build/index.d.ts#hitBy
 hitShare: build/index.d.ts#hitShare
-host: build/index.d.ts#host
+host: build/cell.chunk.d.ts#host
 hostCommands: build/index.d.ts#hostCommands
 hostLimitsOf: build/cell.chunk.d.ts#hostLimitsOf
-hzOf: build/index.d.ts#hzOf
+hzOf: build/cell.chunk.d.ts#hzOf
 idleFault: build/index.d.ts#idleFault
-imageOf: build/index.d.ts#imageOf
+imageOf: build/cell.chunk.d.ts#imageOf
 imagePinProblems: build/index.d.ts#imagePinProblems
-imageProblems: build/index.d.ts#imageProblems
-inContext: build/index.d.ts#inContext
+imageProblems: build/cell.chunk.d.ts#imageProblems
+inContext: build/cell.chunk.d.ts#inContext
 infoOf: build/index.d.ts#infoOf
 initiateScript: build/index.d.ts#initiateScript
 isFenceLine: build/index.d.ts#isFenceLine
@@ -601,14 +605,14 @@ jitterOfLines: build/index.d.ts#jitterOfLines
 judge: build/index.d.ts#judge
 k3sArmProblems: build/index.d.ts#k3sArmProblems
 kafkaArgs: build/index.d.ts#kafkaArgs
-kafkaClientImage: build/index.d.ts#kafkaClientImage
+kafkaClientImage: build/cell.chunk.d.ts#kafkaClientImage
 kafkaCutOf: build/index.d.ts#kafkaCutOf
 kafkaOnce: build/index.d.ts#kafkaOnce
 kafkaPauseOnce: build/index.d.ts#kafkaPauseOnce
 kafkaViewOf: build/index.d.ts#kafkaViewOf
-kernelFacts: build/index.d.ts#kernelFacts
+kernelFacts: build/cell.chunk.d.ts#kernelFacts
 killOf: build/index.d.ts#killOf
-labActs: build/index.d.ts#labActs
+labActs: build/cell.chunk.d.ts#labActs
 lagsOf: build/index.d.ts#lagsOf
 lanFaultCommands: build/index.d.ts#lanFaultCommands
 lanFaultProblems: build/index.d.ts#lanFaultProblems
@@ -619,15 +623,15 @@ lanReachProblems: build/index.d.ts#lanReachProblems
 lanRecordProblems: build/index.d.ts#lanRecordProblems
 lanScripts: build/index.d.ts#lanScripts
 lanTopology: build/index.d.ts#lanTopology
-laterMove: build/index.d.ts#laterMove
+laterMove: build/cell.chunk.d.ts#laterMove
 latestEndOf: build/cell.chunk.d.ts#latestEndOf
-layerOf: build/layers.d.ts#layerOf
-leafLacks: build/index.d.ts#leafLacks
-leafRouteAfter: build/index.d.ts#leafRouteAfter
+layerOf: build/cell.chunk.d.ts#layerOf
+leafLacks: build/cell.chunk.d.ts#leafLacks
+leafRouteAfter: build/cell.chunk.d.ts#leafRouteAfter
 leftAfter: build/index.d.ts#leftAfter
-limitsOf: build/layers.d.ts#limitsOf
+limitsOf: build/cell.chunk.d.ts#limitsOf
 limitsProblems: build/cell.chunk.d.ts#limitsProblems
-lines: build/index.d.ts#lines
+lines: build/cell.chunk.d.ts#lines
 linkCounters: build/index.d.ts#linkCounters
 linkFaultCommands: build/index.d.ts#linkFaultCommands
 linkFaultNodes: build/index.d.ts#linkFaultNodes
@@ -639,7 +643,7 @@ locksOf: build/index.d.ts#locksOf
 logDocument: build/index.d.ts#logDocument
 logNameOf: build/index.d.ts#logNameOf
 logTimeOf: build/index.d.ts#logTimeOf
-lostAtClock: build/index.d.ts#lostAtClock
+lostAtClock: build/cell.chunk.d.ts#lostAtClock
 manifestProblems: build/index.d.ts#manifestProblems
 matches: build/index.d.ts#matches
 measure: build/index.d.ts#measure
@@ -659,9 +663,9 @@ memberConfig: build/index.d.ts#memberConfig
 memberLineOf: build/index.d.ts#memberLineOf
 memoryStatOf: build/cell.chunk.d.ts#memoryStatOf
 mergeLaw: build/index.d.ts#mergeLaw
-mongoClientImage: build/index.d.ts#mongoClientImage
-monitorRoutes: build/index.d.ts#monitorRoutes
-monotonicAt: build/index.d.ts#monotonicAt
+mongoClientImage: build/cell.chunk.d.ts#mongoClientImage
+monitorRoutes: build/cell.chunk.d.ts#monitorRoutes
+monotonicAt: build/cell.chunk.d.ts#monotonicAt
 monotonicOf: build/index.d.ts#monotonicOf
 namesGroup: build/index.d.ts#namesGroup
 needsB: build/index.d.ts#needsB
@@ -675,9 +679,9 @@ networkProblems: build/index.d.ts#networkProblems
 networkReach: build/index.d.ts#networkReach
 networkRoute: build/index.d.ts#networkRoute
 networkTopology: build/index.d.ts#networkTopology
-nodeClientImage: build/index.d.ts#nodeClientImage
+nodeClientImage: build/cell.chunk.d.ts#nodeClientImage
 nodeCommand: build/index.d.ts#nodeCommand
-nodeHttpImage: build/index.d.ts#nodeHttpImage
+nodeHttpImage: build/cell.chunk.d.ts#nodeHttpImage
 nodeIdOf: build/index.d.ts#nodeIdOf
 nodeLineOf: build/index.d.ts#nodeLineOf
 nodeNameOf: build/index.d.ts#nodeNameOf
@@ -691,11 +695,11 @@ onMonotonic: build/index.d.ts#onMonotonic
 openClusterLab: build/index.d.ts#openClusterLab
 openDiskLab: build/index.d.ts#openDiskLab
 openEtcdLab: build/index.d.ts#openEtcdLab
-openFabric: build/index.d.ts#openFabric
+openFabric: build/cell.chunk.d.ts#openFabric
 openFabricLab: build/index.d.ts#openFabricLab
 openGroupLab: build/index.d.ts#openGroupLab
 openKafkaLab: build/index.d.ts#openKafkaLab
-openLab: build/index.d.ts#openLab
+openLab: build/cell.chunk.d.ts#openLab
 openLanLab: build/index.d.ts#openLanLab
 openMergePeer: build/index.d.ts#openMergePeer
 openNetworkLab: build/index.d.ts#openNetworkLab
@@ -714,20 +718,22 @@ pathRedialsOf: build/index.d.ts#pathRedialsOf
 pathShareOf: build/index.d.ts#pathShareOf
 pauseReady: build/index.d.ts#pauseReady
 peersOf: build/index.d.ts#peersOf
-pgClientImage: build/index.d.ts#pgClientImage
+pgClientImage: build/cell.chunk.d.ts#pgClientImage
 pingsOf: build/index.d.ts#pingsOf
 plainOf: build/index.d.ts#plainOf
-planOf: build/index.d.ts#planOf
+planOf: build/cell.chunk.d.ts#planOf
 pongsOf: build/index.d.ts#pongsOf
 poolOf: build/index.d.ts#poolOf
 prefixOf: build/index.d.ts#prefixOf
 programLines: build/index.d.ts#programLines
-programOf: build/index.d.ts#programOf
+programOf: build/cell.chunk.d.ts#programOf
+pulsesProblems: build/cell.chunk.d.ts#pulsesProblems
+pulsesVoid: build/cell.chunk.d.ts#pulsesVoid
 quantileOf: build/index.d.ts#quantileOf
 quoteLongIntegers: build/index.d.ts#quoteLongIntegers
-readCpu: build/index.d.ts#readCpu
-readCpus: build/index.d.ts#readCpus
-readHost: build/index.d.ts#readHost
+readCpu: build/cell.chunk.d.ts#readCpu
+readCpus: build/cell.chunk.d.ts#readCpus
+readHost: build/cell.chunk.d.ts#readHost
 readOplog: build/index.d.ts#readOplog
 realOf: build/index.d.ts#realOf
 reconnectFinding: build/index.d.ts#reconnectFinding
@@ -744,35 +750,35 @@ requestOf: build/index.d.ts#requestOf
 requestWords: build/index.d.ts#requestWords
 resourceArgs: build/cell.chunk.d.ts#resourceArgs
 resourceChange: build/cell.chunk.d.ts#resourceChange
-resourceReader: build/index.d.ts#resourceReader
+resourceReader: build/cell.chunk.d.ts#resourceReader
 resourceReadingIn: build/cell.chunk.d.ts#resourceReadingIn
 resourceReadingOf: build/cell.chunk.d.ts#resourceReadingOf
 restamped: build/index.d.ts#restamped
-rigTermsOf: build/layers.d.ts#rigTermsOf
+rigTermsOf: build/cell.chunk.d.ts#rigTermsOf
 roomNeeded: build/index.d.ts#roomNeeded
 roomVoidOf: build/index.d.ts#roomVoidOf
-routeLine: build/index.d.ts#routeLine
+routeLine: build/cell.chunk.d.ts#routeLine
 routeQueries: build/index.d.ts#routeQueries
-routerImage: build/index.d.ts#routerImage
+routerImage: build/cell.chunk.d.ts#routerImage
 routerOf: build/index.d.ts#routerOf
-routesOf: build/index.d.ts#routesOf
+routesOf: build/cell.chunk.d.ts#routesOf
 runCell: build/index.d.ts#runCell
-runCpusOf: build/index.d.ts#runCpusOf
+runCpusOf: build/cell.chunk.d.ts#runCpusOf
 runDiskFault: build/index.d.ts#runDiskFault
 runFabricFault: build/index.d.ts#runFabricFault
 runLanFault: build/index.d.ts#runLanFault
 runNetworkCase: build/index.d.ts#runNetworkCase
 runPathFault: build/index.d.ts#runPathFault
-runTopologyOf: build/index.d.ts#runTopologyOf
+runTopologyOf: build/cell.chunk.d.ts#runTopologyOf
 samePlace: build/index.d.ts#samePlace
 seedScript: build/index.d.ts#seedScript
 sentinelConfig: build/index.d.ts#sentinelConfig
 serviceProblems: build/index.d.ts#serviceProblems
-sessionsOf: build/index.d.ts#sessionsOf
+sessionsOf: build/cell.chunk.d.ts#sessionsOf
 settledAt: build/index.d.ts#settledAt
-shippedClientRecord: build/index.d.ts#shippedClientRecord
-shippedSource: build/index.d.ts#shippedSource
-silenceDrops: build/index.d.ts#silenceDrops
+shippedClientRecord: build/cell.chunk.d.ts#shippedClientRecord
+shippedSource: build/cell.chunk.d.ts#shippedSource
+silenceDrops: build/cell.chunk.d.ts#silenceDrops
 siteTrips: build/index.d.ts#siteTrips
 sitesRecordProblems: build/index.d.ts#sitesRecordProblems
 sliceQuery: build/index.d.ts#sliceQuery
@@ -783,44 +789,44 @@ spinesOf: build/index.d.ts#spinesOf
 spread: build/index.d.ts#spread
 spreadOf: build/index.d.ts#spreadOf
 stagesOf: build/index.d.ts#stagesOf
-stamped: build/index.d.ts#stamped
+stamped: build/cell.chunk.d.ts#stamped
 standaloneCommand: build/index.d.ts#standaloneCommand
 standbyCommand: build/index.d.ts#standbyCommand
 staticRoutes: build/index.d.ts#staticRoutes
 statusViewOf: build/index.d.ts#statusViewOf
-stealShare: build/index.d.ts#stealShare
+stealShare: build/cell.chunk.d.ts#stealShare
 stepBand: build/index.d.ts#stepBand
 stopScript: build/index.d.ts#stopScript
 streamEnded: build/index.d.ts#streamEnded
 streamOf: build/index.d.ts#streamOf
 streamTimes: build/index.d.ts#streamTimes
 streamsLoadOf: build/index.d.ts#streamsLoadOf
-subjectClient: build/index.d.ts#subjectClient
-subjectProblems: build/index.d.ts#subjectProblems
+subjectClient: build/cell.chunk.d.ts#subjectClient
+subjectProblems: build/cell.chunk.d.ts#subjectProblems
 subscriptionsOf: build/index.d.ts#subscriptionsOf
-substrateHere: build/index.d.ts#substrateHere
-substrateKey: build/index.d.ts#substrateKey
-substrateOf: build/index.d.ts#substrateOf
-substrateOn: build/index.d.ts#substrateOn
-targetImageOf: build/index.d.ts#targetImageOf
-targetSourceOf: build/index.d.ts#targetSourceOf
+substrateHere: build/cell.chunk.d.ts#substrateHere
+substrateKey: build/cell.chunk.d.ts#substrateKey
+substrateOf: build/cell.chunk.d.ts#substrateOf
+substrateOn: build/cell.chunk.d.ts#substrateOn
+targetImageOf: build/cell.chunk.d.ts#targetImageOf
+targetSourceOf: build/cell.chunk.d.ts#targetSourceOf
 tcpErrorOf: build/index.d.ts#tcpErrorOf
 tcpRecoveryLimit: build/index.d.ts#tcpRecoveryLimit
-templated: build/index.d.ts#templated
+templated: build/cell.chunk.d.ts#templated
 toolJsonOf: build/index.d.ts#toolJsonOf
 topicOf: build/index.d.ts#topicOf
-topologyOf: build/index.d.ts#topologyOf
-toxicBody: build/index.d.ts#toxicBody
-unlockedManifests: build/index.d.ts#unlockedManifests
-unpinnedBases: build/index.d.ts#unpinnedBases
-unpoolable: build/index.d.ts#unpoolable
+topologyOf: build/cell.chunk.d.ts#topologyOf
+toxicBody: build/cell.chunk.d.ts#toxicBody
+unlockedManifests: build/cell.chunk.d.ts#unlockedManifests
+unpinnedBases: build/cell.chunk.d.ts#unpinnedBases
+unpoolable: build/cell.chunk.d.ts#unpoolable
 verdictOf: build/index.d.ts#verdictOf
 verdictOfText: build/index.d.ts#verdictOfText
 versionsOf: build/index.d.ts#versionsOf
 viewOf: build/index.d.ts#viewOf
 vmArmProblems: build/index.d.ts#vmArmProblems
 withHost: build/index.d.ts#withHost
-withPid: build/index.d.ts#withPid
+withPid: build/cell.chunk.d.ts#withPid
 withServices: build/index.d.ts#withServices
 writesOf: build/index.d.ts#writesOf
 
@@ -833,21 +839,21 @@ subjectSchema: build/schema.d.ts#subjectSchema
 
 ## ./layers (build/layers.d.ts): names
 
-LAYERS: build/layers.d.ts#LAYERS
-LAYER_FACTS: build/layers.d.ts#LAYER_FACTS
-LAYER_RIG_ENV: build/layers.d.ts#LAYER_RIG_ENV
-LIMITS: build/layers.d.ts#LIMITS
-Layer: build/layers.d.ts#Layer
-LayerFacts: build/layers.d.ts#LayerFacts
-LayerState: build/layers.d.ts#LayerState
-Limit: build/layers.d.ts#Limit
-RIG_TERMS: build/layers.d.ts#RIG_TERMS
-RigTerm: build/layers.d.ts#RigTerm
-RigTermCell: build/layers.d.ts#RigTermCell
-TOXIC_RIG_TERMS: build/layers.d.ts#TOXIC_RIG_TERMS
-layerOf: build/layers.d.ts#layerOf
-limitsOf: build/layers.d.ts#limitsOf
-rigTermsOf: build/layers.d.ts#rigTermsOf
+LAYERS: build/cell.chunk.d.ts#LAYERS
+LAYER_FACTS: build/cell.chunk.d.ts#LAYER_FACTS
+LAYER_RIG_ENV: build/cell.chunk.d.ts#LAYER_RIG_ENV
+LIMITS: build/cell.chunk.d.ts#LIMITS
+Layer: build/cell.chunk.d.ts#Layer
+LayerFacts: build/cell.chunk.d.ts#LayerFacts
+LayerState: build/cell.chunk.d.ts#LayerState
+Limit: build/cell.chunk.d.ts#Limit
+RIG_TERMS: build/cell.chunk.d.ts#RIG_TERMS
+RigTerm: build/cell.chunk.d.ts#RigTerm
+RigTermCell: build/cell.chunk.d.ts#RigTermCell
+TOXIC_RIG_TERMS: build/cell.chunk.d.ts#TOXIC_RIG_TERMS
+layerOf: build/cell.chunk.d.ts#layerOf
+limitsOf: build/cell.chunk.d.ts#limitsOf
+rigTermsOf: build/cell.chunk.d.ts#rigTermsOf
 
 ## ./shares (build/shares.d.ts): names
 
@@ -885,6 +891,18 @@ sweepShares: build/shares.d.ts#sweepShares
 
 ## Declarations
 
+### build/cell.chunk.d.ts#AWS_FROM
+declare const AWS_FROM = "2026-10-28";
+
+### build/cell.chunk.d.ts#Agent
+interface Agent {
+  readonly lines: Lines<{
+    readonly ev: string;
+  }>;
+  exec(argv: readonly string[]): Promise<string>;
+  stop(): Promise<void>;
+}
+
 ### build/cell.chunk.d.ts#BuildImage
 interface BuildImage {
   readonly kind: "build";
@@ -901,8 +919,25 @@ interface BuildPackages {
   readonly imports: readonly string[];
 }
 
+### build/cell.chunk.d.ts#BuildRecord
+interface BuildRecord {
+  readonly tag: string;
+  readonly bases: readonly string[];
+  readonly locks: Readonly<Record<string, string>>;
+  readonly versions: Readonly<Record<string, string>>;
+}
+
 ### build/cell.chunk.d.ts#CLIENT_CAPABILITIES
 declare const CLIENT_CAPABILITIES: readonly ["IPC_LOCK", "NET_ADMIN", "SYS_RESOURCE"];
+
+### build/cell.chunk.d.ts#CLIENT_NAMES
+declare const CLIENT_NAMES: readonly [Client, ...Client[]];
+
+### build/cell.chunk.d.ts#CLOUDS
+declare const CLOUDS: readonly ["azure", "aws", "unknown"];
+
+### build/cell.chunk.d.ts#CPU_STATES
+declare const CPU_STATES: readonly ["user", "nice", "system", "idle", "iowait", "irq", "softirq", "steal"];
 
 ### build/cell.chunk.d.ts#Cell
 interface Cell {
@@ -980,6 +1015,7 @@ interface Cell {
   readonly idleBefore?: Quantity;
   readonly toxic?: Toxic;
   readonly event?: HopEvent;
+  readonly pulses?: readonly FaultPulse[];
   readonly client?: ClientImage | Client;
   readonly calibrates?: string;
   readonly group?: Group;
@@ -1016,6 +1052,15 @@ interface ClientImage {
   readonly command: readonly string[];
   readonly capabilities?: readonly ClientCapability[] | undefined;
 }
+
+### build/cell.chunk.d.ts#ClockPair
+interface ClockPair {
+  readonly mono: number;
+  readonly wall: number;
+}
+
+### build/cell.chunk.d.ts#Cloud
+type Cloud = (typeof CLOUDS)[number];
 
 ### build/cell.chunk.d.ts#Cluster
 interface Cluster {
@@ -1070,6 +1115,12 @@ interface CountBand {
   readonly high: number;
 }
 
+### build/cell.chunk.d.ts#CpuLists
+interface CpuLists {
+  readonly target?: string;
+  readonly client?: string;
+}
+
 ### build/cell.chunk.d.ts#CpuShares
 interface CpuShares {
   readonly cpus: string;
@@ -1084,6 +1135,15 @@ interface CpuShares {
   readonly softirq: number;
   readonly steal: number;
 }
+
+### build/cell.chunk.d.ts#CpuState
+type CpuState = (typeof CPU_STATES)[number];
+
+### build/cell.chunk.d.ts#CpuStates
+type CpuStates = Readonly<Record<CpuState, number>>;
+
+### build/cell.chunk.d.ts#DAEMONS
+declare const DAEMONS: string;
 
 ### build/cell.chunk.d.ts#DeliveryPrediction
 interface DeliveryPrediction {
@@ -1133,6 +1193,9 @@ interface DriverStep {
   readonly high: Quantity;
 }
 
+### build/cell.chunk.d.ts#EQUAL_COST_SYSCTLS
+declare const EQUAL_COST_SYSCTLS: readonly string[];
+
 ### build/cell.chunk.d.ts#EgressBurst
 interface EgressBurst {
   readonly at: Quantity;
@@ -1172,6 +1235,24 @@ interface EtcdCluster {
   };
 }
 
+### build/cell.chunk.d.ts#Exec
+type Exec = (argv: readonly string[]) => Promise<string>;
+
+### build/cell.chunk.d.ts#FABRIC_CLIENT
+declare const FABRIC_CLIENT = "10.1.0.2";
+
+### build/cell.chunk.d.ts#FABRIC_DEVICE
+declare const FABRIC_DEVICE = "eth1";
+
+### build/cell.chunk.d.ts#FABRIC_TARGET
+declare const FABRIC_TARGET = "10.2.0.2";
+
+### build/cell.chunk.d.ts#FIRST_PULSE
+declare const FIRST_PULSE = 1e3;
+
+### build/cell.chunk.d.ts#FRR_IMAGE
+declare const FRR_IMAGE = "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2";
+
 ### build/cell.chunk.d.ts#Fabric
 interface Fabric {
   readonly keepalive: Quantity;
@@ -1183,17 +1264,79 @@ interface Fabric {
   readonly equalCost?: boolean;
 }
 
+### build/cell.chunk.d.ts#FabricLab
+interface FabricLab {
+  readonly routes: readonly RunRoute[];
+  silence(): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  clear(): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  drops(): Promise<SilenceDrops | null>;
+  failPath(): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  healPath(): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  pathDrops(): Promise<number | null>;
+  at(router: string, argv: readonly string[]): Promise<string>;
+  sysctl(router: string, name: string, value: string): Promise<void>;
+  ready(): Promise<void>;
+  sessions(): Promise<Readonly<Record<string, number>>>;
+  bgp(): Promise<Readonly<Record<string, LeafSessions>>>;
+  manifest(): FabricManifest;
+  close(): Promise<void>;
+}
+
 ### build/cell.chunk.d.ts#FabricManifest
 interface FabricManifest extends Fabric {
   readonly image: string;
   readonly containerlab: string;
 }
 
+### build/cell.chunk.d.ts#FabricParts
+interface FabricParts {
+  readonly fabric: Fabric;
+  readonly image: string;
+  readonly client: StartedTestContainer;
+  readonly server: StartedTestContainer;
+  readonly admin: StartedTestContainer;
+  readonly injector: StartedTestContainer;
+  readonly opened: StartedTestContainer[];
+  readonly output: (container: StartedTestContainer, argv: string[]) => Promise<string>;
+}
+
 ### build/cell.chunk.d.ts#Fault
-type Fault = "blackhole" | "freeze-process" | "rst" | "stall" | "fin" | "unreachable" | "simplex" | "mtu-blackhole" | "netem" | "fin-ack" | "middlebox-forget" | "proxy-idle" | "toxic" | "server-close" | "partition" | "planned-failover" | "app-stall" | "step-down" | "drain" | "hop-event" | "silence" | "none";
+type Fault = "blackhole" | "freeze-process" | "rst" | "stall" | "fin" | "unreachable" | "simplex" | "mtu-blackhole" | "netem" | "fin-ack" | "middlebox-forget" | "proxy-idle" | "toxic" | "server-close" | "partition" | "planned-failover" | "app-stall" | "step-down" | "drain" | "hop-event" | "pulses" | "silence" | "none";
+
+### build/cell.chunk.d.ts#FaultOptions
+interface FaultOptions {
+  readonly direction?: "in" | "out";
+  readonly protocol?: "tcp" | "udp" | "icmp" | "all";
+  readonly code?: "host" | "net" | "port" | "admin";
+  readonly above?: number;
+  readonly handshake?: "pass";
+  readonly peers?: readonly string[];
+}
 
 ### build/cell.chunk.d.ts#FaultPlace
 type FaultPlace = "target" | "client" | HopPlace | GroupPlace;
+
+### build/cell.chunk.d.ts#FaultPulse
+interface FaultPulse extends FaultWindow {
+  readonly place: "target" | {
+    readonly hop: string;
+  };
+}
+
+### build/cell.chunk.d.ts#FaultSide
+type FaultSide = "target" | "client";
 
 ### build/cell.chunk.d.ts#Group
 interface Group {
@@ -1284,6 +1427,21 @@ type HopEvent = {
   readonly inFlight?: true;
 };
 
+### build/cell.chunk.d.ts#HopParts
+interface HopParts {
+  readonly name: string;
+  readonly kind: Hop["kind"];
+  readonly exec: Exec;
+  readonly peer: {
+    readonly client: string;
+    readonly target: string;
+  };
+  readonly devices: {
+    readonly client: string;
+    readonly target: string;
+  };
+}
+
 ### build/cell.chunk.d.ts#HopPlace
 interface HopPlace {
   readonly hop: string;
@@ -1301,12 +1459,29 @@ interface HopWrite {
   readonly confirm?: string;
 }
 
+### build/cell.chunk.d.ts#Host
+interface Host {
+  readonly kernel: string | null;
+  readonly hz: number | null;
+  readonly vendor: string | null;
+  readonly kvm: boolean;
+  readonly image: string | null;
+}
+
 ### build/cell.chunk.d.ts#HostLimits
 interface HostLimits {
   NanoCpus?: number;
   CpusetCpus?: string;
   Memory?: number;
   MemorySwap?: number;
+}
+
+### build/cell.chunk.d.ts#HostSetting
+interface HostSetting {
+  readonly name: string;
+  readonly before: string;
+  readonly set: string;
+  readonly restored: string | null;
 }
 
 ### build/cell.chunk.d.ts#HostSysctl
@@ -1327,6 +1502,21 @@ interface HttpProbe {
   readonly bytes?: number;
   readonly options?: Readonly<Record<string, number>>;
 }
+
+### build/cell.chunk.d.ts#ImagePlan
+type ImagePlan = {
+  readonly kind: "pull";
+  readonly image: string;
+} | {
+  readonly kind: "build";
+  readonly tag: string;
+  readonly dockerfile: string;
+  readonly files: ReadonlyArray<{
+    readonly file: string;
+    readonly at: string;
+  }>;
+  readonly record: BuildRecord;
+};
 
 ### build/cell.chunk.d.ts#ImageSource
 type ImageSource = PinnedImage | BuildImage | ShippedImage;
@@ -1362,6 +1552,15 @@ interface KafkaPause {
   readonly stopAfter: Quantity;
 }
 
+### build/cell.chunk.d.ts#KernelFacts
+interface KernelFacts {
+  readonly kernel: string;
+  readonly architecture: string;
+  readonly hz: string | null;
+  readonly hzFrom?: "config" | "measured";
+  readonly boot_id: string;
+}
+
 ### build/cell.chunk.d.ts#KvProbe
 interface KvProbe {
   readonly reads: "linearizable" | "serializable";
@@ -1369,6 +1568,175 @@ interface KvProbe {
   readonly keys: number;
   readonly timeout: Quantity;
 }
+
+### build/cell.chunk.d.ts#LAYERS
+declare const LAYERS: readonly ["E0", "E1", "E2", "E3", "E4", "E5", "E6"];
+
+### build/cell.chunk.d.ts#LAYER_FACTS
+declare const LAYER_FACTS: Readonly<Record<Layer, LayerFacts>>;
+
+### build/cell.chunk.d.ts#LAYER_RIG_ENV
+declare const LAYER_RIG_ENV: Readonly<Record<Layer, string | undefined>>;
+
+### build/cell.chunk.d.ts#LIMITS
+declare const LIMITS: readonly ["queue", "ports", "conntrack", "memory", "egress"];
+
+### build/cell.chunk.d.ts#LISTING
+declare const LISTING: Quantity;
+
+### build/cell.chunk.d.ts#Lab
+interface Lab {
+  readonly serverIp: string;
+  readonly targetIp: string;
+  readonly targetPort: number;
+  readonly clientIp: string;
+  readonly netns: {
+    readonly client: number;
+    readonly target: number;
+    readonly hops?: Readonly<Record<string, number>>;
+  };
+  readonly topology: RunTopology | null;
+  readonly middlebox: readonly MiddleboxEvent[];
+  readonly server: readonly ProbeEvent[];
+  toxic(toxic: Toxic | null): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  serverClose(): Promise<void>;
+  agent(image: string, command: readonly string[], options?: {
+    readonly pid?: boolean;
+  }): Promise<Agent>;
+  sibling(image: string, command: readonly string[], ready: string): Promise<Sibling>;
+  exec(argv: readonly string[]): Promise<string>;
+  readonly kernel: readonly KernelRecord[];
+  sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  namespaceSetup(commands: readonly (readonly string[])[]): Promise<void>;
+  hostSysctl(settings: readonly HostSysctl[]): Promise<void>;
+  restoreHost(): Promise<readonly HostSetting[]>;
+  fault(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
+  netem(spec: string | null, at?: FaultPlace): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  offload(on: boolean, at?: FaultPlace): Promise<void>;
+  kill(): Promise<void>;
+  warm(): Promise<void>;
+  setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
+  heal(at: FaultPlace, when: number): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  forget(): Promise<void>;
+  readonly fabric?: FabricLab;
+  freeze(): Promise<void>;
+  thaw(): Promise<void>;
+  signal(signal: "STOP" | "CONT" | "KILL", at?: number): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  event(event: HopEvent, undo?: boolean, at?: number): Promise<{
+    t0: number;
+    t1: number;
+  } | null>;
+  probe(args: readonly string[], files?: ReadonlyArray<{
+    readonly content: string;
+    readonly target: string;
+  }>, cgroup?: Readonly<Record<string, string>>, limits?: ContainerLimits): Promise<Probe>;
+  resources(options?: ResourceOptions): Promise<ResourceReader>;
+  settle(): Promise<number | null>;
+  manifest(sysctls: Readonly<Record<string, string>>, settings?: Readonly<Record<string, string>>, targetSysctls?: Readonly<Record<string, string>>): Promise<Manifest>;
+  close(): Promise<void>;
+}
+
+### build/cell.chunk.d.ts#LabActs
+interface LabActs {
+  sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
+  namespaceSetup(commands: readonly (readonly string[])[]): Promise<void>;
+  serverClose(): Promise<void>;
+  exec(argv: readonly string[]): Promise<string>;
+  setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
+  kill(): Promise<void>;
+  fault(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
+  heal(at: FaultPlace, when: number): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  netem(spec: string | null, at?: FaultPlace): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  offload(on: boolean, at?: FaultPlace): Promise<void>;
+  warm(): Promise<void>;
+  forget(): Promise<void>;
+}
+
+### build/cell.chunk.d.ts#LabOptions
+interface LabOptions {
+  readonly prober?: false;
+}
+
+### build/cell.chunk.d.ts#LabParts
+interface LabParts {
+  readonly target: Target;
+  readonly server: Exec;
+  readonly client: Exec;
+  readonly injector: Exec;
+  readonly targetAdmin: () => Promise<Exec>;
+  readonly targetIp: string;
+  readonly targetPeer: string;
+  readonly devices: {
+    readonly client: string;
+    readonly target: string;
+  };
+  readonly hops: readonly HopParts[];
+}
+
+### build/cell.chunk.d.ts#Layer
+type Layer = (typeof LAYERS)[number];
+
+### build/cell.chunk.d.ts#LayerFacts
+interface LayerFacts {
+  readonly name: string;
+  readonly proves: string;
+  readonly cannot: readonly string[];
+  readonly tools: readonly string[];
+  readonly state: LayerState;
+  readonly faults: readonly string[];
+  readonly limits: readonly Limit[];
+}
+
+### build/cell.chunk.d.ts#LayerState
+type LayerState = "today" | "new" | "later" | "waiting";
+
+### build/cell.chunk.d.ts#LeafSessions
+interface LeafSessions {
+  readonly up: number;
+  readonly established: number;
+}
+
+### build/cell.chunk.d.ts#LeafViews
+interface LeafViews {
+  readonly neighbors: string;
+  readonly route: string;
+  readonly paths: string;
+  readonly bfd: string | null;
+  readonly equalCost?: boolean;
+}
+
+### build/cell.chunk.d.ts#Limit
+type Limit = (typeof LIMITS)[number];
 
 ### build/cell.chunk.d.ts#LineCount
 interface LineCount {
@@ -1382,6 +1750,16 @@ interface LineMatch {
   readonly ev: string;
   readonly where?: Readonly<Record<string, string | number | boolean>>;
   readonly name?: string;
+}
+
+### build/cell.chunk.d.ts#Lines
+interface Lines<T extends {
+  readonly ev: string;
+}> {
+  readonly seen: T[];
+  readonly other: string[];
+  consume: (stream: NodeJS.ReadableStream) => void;
+  until(kinds: readonly string[], within: number, who: string): Promise<T>;
 }
 
 ### build/cell.chunk.d.ts#LoadBand
@@ -1432,6 +1810,78 @@ interface LoadWindow {
   } | {
     readonly most: number;
   };
+}
+
+### build/cell.chunk.d.ts#Manifest
+interface Manifest {
+  readonly kernel: string;
+  readonly architecture: string;
+  readonly hz: string | null;
+  readonly hzFrom?: "config" | "measured";
+  readonly boot_id: string;
+  readonly docker: string;
+  readonly substrate?: Substrate;
+  readonly fabric?: FabricManifest;
+  readonly target: {
+    readonly image: string;
+    readonly subject?: ImageSource;
+    readonly base?: string;
+    readonly id: string;
+    readonly settings: Readonly<Record<string, string>>;
+    readonly sysctls: Readonly<Record<string, string>>;
+    readonly files?: Readonly<Record<string, string>>;
+    readonly first?: ProbeEvent;
+    readonly build?: BuildRecord;
+  };
+  readonly harness: {
+    readonly image: string;
+    readonly id: string;
+    readonly packages: string[];
+    readonly version?: string;
+    readonly build?: BuildRecord;
+  };
+  readonly client: {
+    readonly kind: Client | "image";
+    readonly image: string;
+    readonly capabilities?: readonly ClientCapability[];
+    readonly source?: ImageSource;
+    readonly build?: BuildRecord;
+  };
+  readonly netns: {
+    readonly client: number;
+    readonly target: number;
+    readonly hops?: Readonly<Record<string, number>>;
+  };
+  readonly sysctls: Readonly<Record<string, string>>;
+  readonly host?: readonly HostSetting[];
+  readonly hops?: readonly ManifestHop[];
+  readonly group?: {
+    readonly members: ReadonlyArray<{
+      readonly name: string;
+      readonly ip: string;
+      readonly id: string;
+      readonly settings: Readonly<Record<string, string>>;
+    }>;
+    readonly sentinels: ReadonlyArray<{
+      readonly name: string;
+      readonly ip: string;
+      readonly id: string;
+      readonly settings: Readonly<Record<string, string>>;
+    }>;
+    readonly observer: {
+      readonly image: string;
+    };
+  };
+}
+
+### build/cell.chunk.d.ts#ManifestHop
+interface ManifestHop {
+  readonly name: string;
+  readonly kind: "router" | "proxy";
+  readonly image: string;
+  readonly id: string;
+  readonly settings: Readonly<Record<string, string>>;
+  readonly sysctls: Readonly<Record<string, string>>;
 }
 
 ### build/cell.chunk.d.ts#MemoryLimits
@@ -1501,11 +1951,17 @@ interface MiddleboxExpectation {
 ### build/cell.chunk.d.ts#MiddleboxForm
 type MiddleboxForm = "reset-both" | "reset-next" | "silent-drop" | "recreate" | "none";
 
+### build/cell.chunk.d.ts#NetworkFault
+type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+
 ### build/cell.chunk.d.ts#Observer
 type Observer = "client" | "server" | {
   readonly hop: string;
   readonly toward: "client" | "target";
 };
+
+### build/cell.chunk.d.ts#OpenLab
+type OpenLab = (target: Target, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
 
 ### build/cell.chunk.d.ts#Outcomes
 interface Outcomes {
@@ -1516,6 +1972,18 @@ interface Outcomes {
   readonly missing?: CountBand;
   readonly warnings?: CountBand;
 }
+
+### build/cell.chunk.d.ts#PINNED
+declare const PINNED: RegExp;
+
+### build/cell.chunk.d.ts#PULSE_LATE
+declare const PULSE_LATE = 25;
+
+### build/cell.chunk.d.ts#PUMP
+declare const PUMP: Quantity;
+
+### build/cell.chunk.d.ts#PUMP_SLACK
+declare const PUMP_SLACK: Quantity;
 
 ### build/cell.chunk.d.ts#Pair
 interface Pair {
@@ -1614,6 +2082,18 @@ type Prediction = {
   readonly egress?: EgressPrediction;
 };
 
+### build/cell.chunk.d.ts#Probe
+interface Probe {
+  until(kinds: readonly string[], within: number): Promise<ProbeEvent>;
+  go(): Promise<void>;
+  freeze(): Promise<void>;
+  thaw(): Promise<void>;
+  kill(): Promise<void>;
+  readonly events: readonly ProbeEvent[];
+  resources(options?: ResourceOptions): Promise<ResourceReader>;
+  stop(): Promise<void>;
+}
+
 ### build/cell.chunk.d.ts#ProbeEvent
 interface ProbeEvent {
   readonly ev: string;
@@ -1646,6 +2126,12 @@ interface ProxyTime {
   readonly direction: "up" | "down";
   readonly quantile: number;
   readonly time: Quantity;
+}
+
+### build/cell.chunk.d.ts#PulseStamp
+interface PulseStamp {
+  readonly stopped: Bracket;
+  readonly continued: Bracket;
 }
 
 ### build/cell.chunk.d.ts#QueueBand
@@ -1695,11 +2181,20 @@ interface QueuePrediction {
   readonly drained?: number;
 }
 
+### build/cell.chunk.d.ts#REPOSITORY
+declare const REPOSITORY: RegExp;
+
 ### build/cell.chunk.d.ts#RESOURCES_EVENT
 declare const RESOURCES_EVENT = "resources";
 
 ### build/cell.chunk.d.ts#RESOURCES_PROGRAM
 declare const RESOURCES_PROGRAM = "/opt/harness/resources";
+
+### build/cell.chunk.d.ts#RIG_TERMS
+declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
+
+### build/cell.chunk.d.ts#ROUTERS
+declare const ROUTERS: readonly Router[];
 
 ### build/cell.chunk.d.ts#Reconnects
 interface Reconnects {
@@ -1851,6 +2346,46 @@ interface ResourceTraffic {
   readonly packets: number;
 }
 
+### build/cell.chunk.d.ts#RigTerm
+interface RigTerm {
+  readonly fault: string;
+  readonly layer: string;
+}
+
+### build/cell.chunk.d.ts#RigTermCell
+interface RigTermCell {
+  readonly fault: string;
+  readonly toxic?: {
+    readonly type: string;
+  } | undefined;
+  readonly netem?: string | undefined;
+}
+
+### build/cell.chunk.d.ts#RouteLine
+interface RouteLine {
+  readonly wall: number;
+  readonly deleted: boolean;
+  readonly prefix: string;
+  readonly via: string | null;
+  readonly dev: string | null;
+}
+
+### build/cell.chunk.d.ts#Router
+interface Router {
+  readonly name: string;
+  readonly as: number;
+  readonly id: string;
+  readonly interfaces: Readonly<Record<string, string>>;
+  readonly neighbors: ReadonlyArray<{
+    readonly address: string;
+    readonly as: number;
+    readonly weight?: number;
+  }>;
+  readonly network?: string;
+  readonly networks?: readonly string[];
+  readonly remote?: string;
+}
+
 ### build/cell.chunk.d.ts#RouterHop
 interface RouterHop {
   readonly name: string;
@@ -1881,6 +2416,7 @@ interface Run {
     readonly t0: number;
     readonly t1: number;
   } | null;
+  readonly pulses?: readonly PulseStamp[];
   readonly kernel: readonly KernelRecord[];
   readonly netns: number;
   readonly targetNetns: number;
@@ -2008,6 +2544,12 @@ interface RunTopology {
   }>>;
 }
 
+### build/cell.chunk.d.ts#SHIPPED_CLIENTS
+declare const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>>;
+
+### build/cell.chunk.d.ts#SHIPPED_NAMES
+declare const SHIPPED_NAMES: readonly [Shipped, ...Shipped[]];
+
 ### build/cell.chunk.d.ts#SentinelEvent
 interface SentinelEvent {
   readonly ev: string;
@@ -2030,6 +2572,23 @@ interface ShippedImage {
   readonly name: Shipped;
 }
 
+### build/cell.chunk.d.ts#Sibling
+interface Sibling {
+  readonly ip: string;
+  readonly netns: number;
+  exec(argv: readonly string[]): Promise<string>;
+}
+
+### build/cell.chunk.d.ts#SilenceDrops
+interface SilenceDrops {
+  readonly input: number;
+  readonly output: number;
+  readonly forward: number;
+}
+
+### build/cell.chunk.d.ts#Spine
+type Spine = "spine1" | "spine2";
+
 ### build/cell.chunk.d.ts#Stage
 type Stage = SentinelStage | ReplicaSetStage | ClusterStage;
 
@@ -2047,6 +2606,27 @@ interface Subject {
   readonly base: string;
   readonly programs: Readonly<Record<string, readonly string[]>>;
 }
+
+### build/cell.chunk.d.ts#Substrate
+interface Substrate {
+  readonly layer: Layer;
+  readonly cloud: Cloud;
+  readonly vendor: string | null;
+  readonly kernel: string | null;
+  readonly hz: number | null;
+  readonly kvm: boolean | null;
+  readonly image: string | null;
+}
+
+### build/cell.chunk.d.ts#SubstrateSource
+interface SubstrateSource {
+  readonly substrate?: Substrate;
+  readonly kernel?: string;
+  readonly hz?: string | null;
+}
+
+### build/cell.chunk.d.ts#TOXIC_RIG_TERMS
+declare const TOXIC_RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
 
 ### build/cell.chunk.d.ts#Target
 interface Target {
@@ -2103,6 +2683,20 @@ interface WsProbe {
   readonly lull?: Quantity;
 }
 
+### build/cell.chunk.d.ts#amqpClientImage
+declare const amqpClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#basesOf
+declare const basesOf: (dockerfile: string) => string[];
+
+### build/cell.chunk.d.ts#buildOf
+declare const buildOf: (source: Parameters<typeof buildRecordOf>[0]) => {
+  readonly build?: BuildRecord;
+};
+
+### build/cell.chunk.d.ts#buildRecordOf
+declare const buildRecordOf: (source: string | ImageSource) => BuildRecord | undefined;
+
 ### build/cell.chunk.d.ts#cgroupKeyed
 declare const cgroupKeyed: (text: string) => Readonly<Record<string, number>>;
 
@@ -2112,8 +2706,29 @@ declare const cgroupLimit: (text: string) => number | "max" | null;
 ### build/cell.chunk.d.ts#cgroupNumber
 declare const cgroupNumber: (text: string) => number | null;
 
+### build/cell.chunk.d.ts#clientOf
+declare const clientOf: (kind: Client | ClientImage) => Promise<{
+  clientImage: string;
+  command: readonly string[];
+  clientKind: Client | "image";
+  capabilities?: readonly ClientCapability[];
+  source?: ImageSource;
+}>;
+
+### build/cell.chunk.d.ts#cloudOf
+declare const cloudOf: (vendor: string | null) => Cloud;
+
+### build/cell.chunk.d.ts#comparable
+declare const comparable: (a: Substrate, b: Substrate) => boolean;
+
+### build/cell.chunk.d.ts#containerlabVersion
+declare const containerlabVersion: () => Promise<string>;
+
 ### build/cell.chunk.d.ts#cpuMaxOf
 declare const cpuMaxOf: (text: string) => ResourceLimits["cpu"];
+
+### build/cell.chunk.d.ts#cpuShares
+declare const cpuShares: (before: ReadonlyMap<number, CpuStates>, after: ReadonlyMap<number, CpuStates>, cpus: readonly number[], list: string) => CpuShares | null;
 
 ### build/cell.chunk.d.ts#cpuStatOf
 declare const cpuStatOf: (text: string) => ResourceCpu | null;
@@ -2121,28 +2736,173 @@ declare const cpuStatOf: (text: string) => ResourceCpu | null;
 ### build/cell.chunk.d.ts#cpusOfList
 declare const cpusOfList: (text: string) => readonly number[] | null;
 
+### build/cell.chunk.d.ts#deviceOf
+declare const deviceOf: (route: string) => string;
+
+### build/cell.chunk.d.ts#dockerBuild
+declare const dockerBuild: (context: string, plan: {
+  readonly tag: string;
+  readonly dockerfile: string;
+}) => Promise<void>;
+
+### build/cell.chunk.d.ts#endpointAfter
+declare const endpointAfter: (hops: readonly Pick<Hop, "kind">[], element: number) => number;
+
 ### build/cell.chunk.d.ts#environmentProblems
 declare const environmentProblems: (cell: Cell) => string[];
+
+### build/cell.chunk.d.ts#execIn
+declare const execIn: (container: StartedTestContainer) => Exec;
+
+### build/cell.chunk.d.ts#faultArgs
+declare const faultArgs: (kind: NetworkFault, at: FaultPlace, peer: string, via: readonly string[], options?: FaultOptions, lift?: boolean) => string[];
+
+### build/cell.chunk.d.ts#forwardDrops
+declare const forwardDrops: (text: string) => number | null;
+
+### build/cell.chunk.d.ts#frrConf
+declare const frrConf: (router: Router, fabric: Fabric) => string;
+
+### build/cell.chunk.d.ts#goHttpImage
+declare const goHttpImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#grpcClientImage
+declare const grpcClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#harnessImage
+declare const harnessImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#harnessRecord
+declare const harnessRecord: () => {
+  readonly version: string;
+  readonly build?: BuildRecord;
+};
+
+### build/cell.chunk.d.ts#harnessVersion
+declare const harnessVersion: () => string;
+
+### build/cell.chunk.d.ts#hikariClientImage
+declare const hikariClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#host
+declare const host: (program: string, args: readonly string[]) => Promise<string>;
 
 ### build/cell.chunk.d.ts#hostLimitsOf
 declare const hostLimitsOf: (limits: ContainerLimits) => HostLimits;
 
+### build/cell.chunk.d.ts#hzOf
+declare const hzOf: (first: {
+  now: number;
+  jiffies: number;
+}, second: {
+  now: number;
+  jiffies: number;
+}) => string | null;
+
+### build/cell.chunk.d.ts#imageOf
+declare const imageOf: (source: string | ImageSource) => Promise<string>;
+
+### build/cell.chunk.d.ts#imageProblems
+declare const imageProblems: (source: ImageSource) => string[];
+
+### build/cell.chunk.d.ts#inContext
+declare const inContext: (path: string) => boolean;
+
 ### build/cell.chunk.d.ts#isHopPlace
 declare const isHopPlace: (place: FaultPlace | undefined) => place is HopPlace;
+
+### build/cell.chunk.d.ts#kafkaClientImage
+declare const kafkaClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#kernelFacts
+declare const kernelFacts: (exec: Exec) => Promise<KernelFacts>;
+
+### build/cell.chunk.d.ts#labActs
+declare const labActs: (parts: LabParts) => LabActs;
+
+### build/cell.chunk.d.ts#laterMove
+declare const laterMove: (routes: readonly RunRoute[], after: number) => number | null;
 
 ### build/cell.chunk.d.ts#latestEndOf
 declare const latestEndOf: (prediction: Extract<Prediction, {
   readonly detects: true;
 }>) => number;
 
+### build/cell.chunk.d.ts#layerOf
+declare const layerOf: (topology: Topology | undefined) => Layer;
+
+### build/cell.chunk.d.ts#leafLacks
+declare const leafLacks: (views: LeafViews) => string | null;
+
+### build/cell.chunk.d.ts#leafRouteAfter
+declare const leafRouteAfter: (routes: readonly RunRoute[], leaf: string, after: number, spine: Spine) => number | null;
+
+### build/cell.chunk.d.ts#limitsOf
+declare const limitsOf: (cell: {
+  readonly prediction: object;
+}) => readonly Limit[];
+
 ### build/cell.chunk.d.ts#limitsProblems
 declare const limitsProblems: (limits: ContainerLimits) => string[];
+
+### build/cell.chunk.d.ts#lines
+declare const lines: <T extends {
+  readonly ev: string;
+}>(also?: (line: T) => void) => Lines<T>;
+
+### build/cell.chunk.d.ts#lostAtClock
+declare const lostAtClock: (records: readonly KernelRecord[]) => Promise<number | null>;
 
 ### build/cell.chunk.d.ts#memoryStatOf
 declare const memoryStatOf: (text: string) => Pick<ResourceMemory, "anon" | "file" | "kernel" | "sock">;
 
+### build/cell.chunk.d.ts#mongoClientImage
+declare const mongoClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#monitorRoutes
+declare const monitorRoutes: (image: string, container: string, listen: (route: Omit<RunRoute, "leaf">) => void) => Promise<StartedTestContainer>;
+
+### build/cell.chunk.d.ts#monotonicAt
+declare const monotonicAt: (wall: number, pair: ClockPair) => number;
+
 ### build/cell.chunk.d.ts#networkOf
 declare const networkOf: (text: string) => ResourceNetwork | null;
+
+### build/cell.chunk.d.ts#nodeClientImage
+declare const nodeClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#nodeHttpImage
+declare const nodeHttpImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#openFabric
+declare const openFabric: (parts: FabricParts) => Promise<FabricLab>;
+
+### build/cell.chunk.d.ts#openLab
+declare const openLab: OpenLab;
+
+### build/cell.chunk.d.ts#pgClientImage
+declare const pgClientImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#planOf
+declare const planOf: (source: string | ImageSource) => ImagePlan;
+
+### build/cell.chunk.d.ts#programOf
+declare const programOf: (subject: Subject, role: string) => readonly string[];
+
+### build/cell.chunk.d.ts#pulsesProblems
+declare const pulsesProblems: (cell: Cell) => string[];
+
+### build/cell.chunk.d.ts#pulsesVoid
+declare const pulsesVoid: (pulses: readonly FaultPulse[], run: Pick<Run, "events" | "pulses">) => string | null;
+
+### build/cell.chunk.d.ts#readCpu
+declare const readCpu: (root?: string) => CpuTime | null;
+
+### build/cell.chunk.d.ts#readCpus
+declare const readCpus: (root?: string) => ReadonlyMap<number, CpuStates> | null;
+
+### build/cell.chunk.d.ts#readHost
+declare const readHost: (root?: string, env?: Readonly<Record<string, string | undefined>>, kernel?: string) => Host;
 
 ### build/cell.chunk.d.ts#resourceArgs
 declare const resourceArgs: (dirs: readonly string[], period?: Quantity) => string[];
@@ -2150,28 +2910,115 @@ declare const resourceArgs: (dirs: readonly string[], period?: Quantity) => stri
 ### build/cell.chunk.d.ts#resourceChange
 declare const resourceChange: (before: ResourceReading, after: ResourceReading) => ResourceChange;
 
+### build/cell.chunk.d.ts#resourceReader
+declare const resourceReader: (id: string, options?: ResourceOptions, network?: string) => Promise<ResourceReader>;
+
 ### build/cell.chunk.d.ts#resourceReadingIn
 declare const resourceReadingIn: (output: string) => ResourceReading;
 
 ### build/cell.chunk.d.ts#resourceReadingOf
 declare const resourceReadingOf: (line: ProbeEvent) => ResourceReading | null;
 
-### build/index.d.ts#AWS_FROM
-export declare const AWS_FROM = "2026-10-28";
+### build/cell.chunk.d.ts#rigTermsOf
+declare function rigTermsOf(cell: RigTermCell): readonly RigTerm[];
+
+### build/cell.chunk.d.ts#routeLine
+declare const routeLine: (text: string) => RouteLine | null;
+
+### build/cell.chunk.d.ts#routerImage
+declare const routerImage: () => Promise<string>;
+
+### build/cell.chunk.d.ts#routesOf
+declare const routesOf: (hops: readonly Pick<Hop, "kind">[]) => Array<{
+  readonly from: number;
+  readonly via: number;
+  readonly networks: readonly number[];
+}>;
+
+### build/cell.chunk.d.ts#runCpusOf
+declare const runCpusOf: (lists: CpuLists, before: ReadonlyMap<number, CpuStates> | null, after: ReadonlyMap<number, CpuStates> | null) => RunCpus | null;
+
+### build/cell.chunk.d.ts#runTopologyOf
+declare const runTopologyOf: (targetPeer: string, hops: ReadonlyArray<{
+  readonly hop: Pick<Hop, "name">;
+  readonly netns: number;
+  readonly peer: {
+    readonly client: string;
+    readonly target: string;
+  };
+  readonly ip: {
+    readonly client: string;
+    readonly target: string;
+  };
+}>) => RunTopology | null;
+
+### build/cell.chunk.d.ts#sessionsOf
+declare const sessionsOf: (json: string) => LeafSessions;
+
+### build/cell.chunk.d.ts#shippedClientRecord
+declare const shippedClientRecord: (kind: Client, image: string) => Manifest["client"];
+
+### build/cell.chunk.d.ts#shippedSource
+declare const shippedSource: (name: Shipped) => ImageSource;
+
+### build/cell.chunk.d.ts#silenceDrops
+declare const silenceDrops: (text: string) => SilenceDrops | null;
+
+### build/cell.chunk.d.ts#stamped
+declare const stamped: (exec: Exec, argv: readonly string[]) => Promise<Stamped>;
+
+### build/cell.chunk.d.ts#stealShare
+declare const stealShare: (before: CpuTime, after: CpuTime) => number | null;
+
+### build/cell.chunk.d.ts#subjectClient
+declare const subjectClient: (subject: Subject, role?: string) => Client | ClientImage;
+
+### build/cell.chunk.d.ts#subjectProblems
+declare const subjectProblems: (subject: Subject) => string[];
+
+### build/cell.chunk.d.ts#substrateHere
+declare const substrateHere: (layer: Layer, host?: Host, env?: Readonly<Record<string, string | undefined>>) => Substrate;
+
+### build/cell.chunk.d.ts#substrateKey
+declare const substrateKey: (substrate: Substrate) => string;
+
+### build/cell.chunk.d.ts#substrateOf
+declare const substrateOf: (source: SubstrateSource, at: string, layer?: Layer) => Substrate;
+
+### build/cell.chunk.d.ts#substrateOn
+declare const substrateOn: (layer: Layer, host?: Host) => Substrate;
+
+### build/cell.chunk.d.ts#targetImageOf
+declare const targetImageOf: (target: Target) => Promise<string>;
+
+### build/cell.chunk.d.ts#targetSourceOf
+declare const targetSourceOf: (target: Target) => string | ImageSource;
+
+### build/cell.chunk.d.ts#templated
+declare const templated: (content: string, next: string) => string;
+
+### build/cell.chunk.d.ts#topologyOf
+declare const topologyOf: (lab: string, dir: string, client: string, target: string, fabric?: Fabric) => string;
+
+### build/cell.chunk.d.ts#toxicBody
+declare const toxicBody: (toxic: Toxic) => string;
+
+### build/cell.chunk.d.ts#unlockedManifests
+declare const unlockedManifests: (paths: readonly string[]) => string[];
+
+### build/cell.chunk.d.ts#unpinnedBases
+declare const unpinnedBases: (dockerfile: string) => string[];
+
+### build/cell.chunk.d.ts#unpoolable
+declare const unpoolable: (substrates: readonly Substrate[]) => readonly [Substrate, Substrate] | undefined;
+
+### build/cell.chunk.d.ts#withPid
+declare const withPid: <T extends Testcontainers.GenericContainer>(container: T, mode: string) => T;
 
 ### build/index.d.ts#AckSet
 interface AckSet {
   readonly of: readonly ReplicaSite[];
   readonly count: number;
-}
-
-### build/index.d.ts#Agent
-interface Agent {
-  readonly lines: Lines<{
-    readonly ev: string;
-  }>;
-  exec(argv: readonly string[]): Promise<string>;
-  stop(): Promise<void>;
 }
 
 ### build/index.d.ts#BranchDocument
@@ -2182,37 +3029,20 @@ interface BranchDocument {
   digest(): string;
 }
 
-### build/index.d.ts#BuildRecord
-interface BuildRecord {
-  readonly tag: string;
-  readonly bases: readonly string[];
-  readonly locks: Readonly<Record<string, string>>;
-  readonly versions: Readonly<Record<string, string>>;
-}
-
 ### build/index.d.ts#CELL_RECORD_FORMAT
 export declare const CELL_RECORD_FORMAT = "loom.cell-record/1";
 
 ### build/index.d.ts#CHECK_TIMEOUT
 export declare const CHECK_TIMEOUT = "60s";
 
-### build/index.d.ts#CLIENT_NAMES
-export declare const CLIENT_NAMES: readonly [Client, ...Client[]];
-
 ### build/index.d.ts#CLOSED_TOLERANCE
 export declare const CLOSED_TOLERANCE = 5;
-
-### build/index.d.ts#CLOUDS
-export declare const CLOUDS: readonly ["azure", "aws", "unknown"];
 
 ### build/index.d.ts#CLUSTER_STAGES
 export declare const CLUSTER_STAGES: readonly ClusterStage[];
 
 ### build/index.d.ts#CONVERGE_MS
 export declare const CONVERGE_MS = 24e4;
-
-### build/index.d.ts#CPU_STATES
-export declare const CPU_STATES: readonly ["user", "nice", "system", "idle", "iowait", "irq", "softirq", "steal"];
 
 ### build/index.d.ts#CallReading
 interface CallReading {
@@ -2240,15 +3070,6 @@ interface CellResult {
     readonly ended: string;
   };
 }
-
-### build/index.d.ts#ClockPair
-interface ClockPair {
-  readonly mono: number;
-  readonly wall: number;
-}
-
-### build/index.d.ts#Cloud
-type Cloud = (typeof CLOUDS)[number];
 
 ### build/index.d.ts#ClusterLab
 interface ClusterLab {
@@ -2299,18 +3120,6 @@ interface ContextFile {
   readonly content: Buffer | string;
 }
 
-### build/index.d.ts#CpuLists
-interface CpuLists {
-  readonly target?: string;
-  readonly client?: string;
-}
-
-### build/index.d.ts#CpuState
-type CpuState = (typeof CPU_STATES)[number];
-
-### build/index.d.ts#CpuStates
-type CpuStates = Readonly<Record<CpuState, number>>;
-
 ### build/index.d.ts#Crossings
 interface Crossings {
   readonly hop: string;
@@ -2323,9 +3132,6 @@ interface Cut {
   readonly peers: readonly string[];
   readonly direction?: "out";
 }
-
-### build/index.d.ts#DAEMONS
-export declare const DAEMONS: string;
 
 ### build/index.d.ts#DEBUG
 export declare const DEBUG = "the record is of a local debug run, and no page reads it";
@@ -2486,9 +3292,6 @@ interface DriverStepTime {
   readonly elapsed: Quantity | null;
 }
 
-### build/index.d.ts#EQUAL_COST_SYSCTLS
-export declare const EQUAL_COST_SYSCTLS: readonly string[];
-
 ### build/index.d.ts#EgressPacketReading
 interface EgressPacketReading {
   readonly key: number;
@@ -2559,15 +3362,6 @@ interface EtcdLine extends SentinelEvent {
   readonly msg: string;
 }
 
-### build/index.d.ts#Exec
-type Exec = (argv: readonly string[]) => Promise<string>;
-
-### build/index.d.ts#FABRIC_CLIENT
-export declare const FABRIC_CLIENT = "10.1.0.2";
-
-### build/index.d.ts#FABRIC_DEVICE
-export declare const FABRIC_DEVICE = "eth1";
-
 ### build/index.d.ts#FABRIC_RECORD_FORMAT
 export declare const FABRIC_RECORD_FORMAT = "harness-fabric/1";
 
@@ -2585,9 +3379,6 @@ export declare const FABRIC_STREAM_PORT = 9e3;
 
 ### build/index.d.ts#FABRIC_STREAM_SCRIPT
 export declare const FABRIC_STREAM_SCRIPT: string;
-
-### build/index.d.ts#FABRIC_TARGET
-export declare const FABRIC_TARGET = "10.2.0.2";
 
 ### build/index.d.ts#FABRIC_TIER_BFD_TIMERS
 export declare const FABRIC_TIER_BFD_TIMERS: Fabric;
@@ -2616,9 +3407,6 @@ export declare const FRAME_KINDS: {
 
 ### build/index.d.ts#FRAME_LIMIT
 export declare const FRAME_LIMIT: number;
-
-### build/index.d.ts#FRR_IMAGE
-export declare const FRR_IMAGE = "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2";
 
 ### build/index.d.ts#FabricArrival
 interface FabricArrival {
@@ -2659,36 +3447,6 @@ interface FabricImage {
   readonly build?: BuildRecord;
 }
 
-### build/index.d.ts#FabricLab
-interface FabricLab {
-  readonly routes: readonly RunRoute[];
-  silence(): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  clear(): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  drops(): Promise<SilenceDrops | null>;
-  failPath(): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  healPath(): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  pathDrops(): Promise<number | null>;
-  at(router: string, argv: readonly string[]): Promise<string>;
-  sysctl(router: string, name: string, value: string): Promise<void>;
-  ready(): Promise<void>;
-  sessions(): Promise<Readonly<Record<string, number>>>;
-  bgp(): Promise<Readonly<Record<string, LeafSessions>>>;
-  manifest(): FabricManifest;
-  close(): Promise<void>;
-}
-
 ### build/index.d.ts#FabricLabOptions
 interface FabricLabOptions {
   readonly code: RecordCode;
@@ -2701,18 +3459,6 @@ interface FabricLeafRecord {
   readonly away: number | null;
   readonly back: number | null;
   readonly changes: number;
-}
-
-### build/index.d.ts#FabricParts
-interface FabricParts {
-  readonly fabric: Fabric;
-  readonly image: string;
-  readonly client: StartedTestContainer;
-  readonly server: StartedTestContainer;
-  readonly admin: StartedTestContainer;
-  readonly injector: StartedTestContainer;
-  readonly opened: StartedTestContainer[];
-  readonly output: (container: StartedTestContainer, argv: string[]) => Promise<string>;
 }
 
 ### build/index.d.ts#FabricPinnable
@@ -2822,19 +3568,6 @@ interface FabricTierLab {
   readonly substrate: Substrate;
   close(): Promise<void>;
 }
-
-### build/index.d.ts#FaultOptions
-interface FaultOptions {
-  readonly direction?: "in" | "out";
-  readonly protocol?: "tcp" | "udp" | "icmp" | "all";
-  readonly code?: "host" | "net" | "port" | "admin";
-  readonly above?: number;
-  readonly handshake?: "pass";
-  readonly peers?: readonly string[];
-}
-
-### build/index.d.ts#FaultSide
-type FaultSide = "target" | "client";
 
 ### build/index.d.ts#FlowPath
 interface FlowPath {
@@ -3007,58 +3740,11 @@ interface HistoryMeasured {
   };
 }
 
-### build/index.d.ts#HopParts
-interface HopParts {
-  readonly name: string;
-  readonly kind: Hop["kind"];
-  readonly exec: Exec;
-  readonly peer: {
-    readonly client: string;
-    readonly target: string;
-  };
-  readonly devices: {
-    readonly client: string;
-    readonly target: string;
-  };
-}
-
-### build/index.d.ts#Host
-interface Host {
-  readonly kernel: string | null;
-  readonly hz: number | null;
-  readonly vendor: string | null;
-  readonly kvm: boolean;
-  readonly image: string | null;
-}
-
-### build/index.d.ts#HostSetting
-interface HostSetting {
-  readonly name: string;
-  readonly before: string;
-  readonly set: string;
-  readonly restored: string | null;
-}
-
 ### build/index.d.ts#INJECT
 export declare const INJECT: Quantity;
 
 ### build/index.d.ts#INSERT
 export declare const INSERT: string;
-
-### build/index.d.ts#ImagePlan
-type ImagePlan = {
-  readonly kind: "pull";
-  readonly image: string;
-} | {
-  readonly kind: "build";
-  readonly tag: string;
-  readonly dockerfile: string;
-  readonly files: ReadonlyArray<{
-    readonly file: string;
-    readonly at: string;
-  }>;
-  readonly record: BuildRecord;
-};
 
 ### build/index.d.ts#Interval
 interface Interval {
@@ -3196,15 +3882,6 @@ interface KafkaMember extends GroupClient {
   signal(signal: "STOP" | "CONT", at?: number): Promise<Stamp>;
 }
 
-### build/index.d.ts#KernelFacts
-interface KernelFacts {
-  readonly kernel: string;
-  readonly architecture: string;
-  readonly hz: string | null;
-  readonly hzFrom?: "config" | "measured";
-  readonly boot_id: string;
-}
-
 ### build/index.d.ts#LAN_FAULTS
 export declare const LAN_FAULTS: readonly LanFaultKind[];
 
@@ -3220,9 +3897,6 @@ export declare const LINGER_MS = 1e3;
 ### build/index.d.ts#LINK_FAULTS
 export declare const LINK_FAULTS: readonly ["loss", "delay", "blackhole", "mtu", "link-down", "reject", "rst"];
 
-### build/index.d.ts#LISTING
-export declare const LISTING: Quantity;
-
 ### build/index.d.ts#LOAD_FORMAT
 export declare const LOAD_FORMAT = "systems-load/1";
 
@@ -3237,125 +3911,6 @@ export declare const LOCK_NAMES: ReadonlySet<string>;
 
 ### build/index.d.ts#LOSS_MARGIN
 export declare const LOSS_MARGIN = 2;
-
-### build/index.d.ts#Lab
-interface Lab {
-  readonly serverIp: string;
-  readonly targetIp: string;
-  readonly targetPort: number;
-  readonly clientIp: string;
-  readonly netns: {
-    readonly client: number;
-    readonly target: number;
-    readonly hops?: Readonly<Record<string, number>>;
-  };
-  readonly topology: RunTopology | null;
-  readonly middlebox: readonly MiddleboxEvent[];
-  readonly server: readonly ProbeEvent[];
-  toxic(toxic: Toxic | null): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  serverClose(): Promise<void>;
-  agent(image: string, command: readonly string[], options?: {
-    readonly pid?: boolean;
-  }): Promise<Agent>;
-  sibling(image: string, command: readonly string[], ready: string): Promise<Sibling>;
-  exec(argv: readonly string[]): Promise<string>;
-  readonly kernel: readonly KernelRecord[];
-  sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  namespaceSetup(commands: readonly (readonly string[])[]): Promise<void>;
-  hostSysctl(settings: readonly HostSysctl[]): Promise<void>;
-  restoreHost(): Promise<readonly HostSetting[]>;
-  fault(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
-  netem(spec: string | null, at?: FaultPlace): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  offload(on: boolean, at?: FaultPlace): Promise<void>;
-  kill(): Promise<void>;
-  warm(): Promise<void>;
-  setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  forget(): Promise<void>;
-  readonly fabric?: FabricLab;
-  freeze(): Promise<void>;
-  thaw(): Promise<void>;
-  signal(signal: "STOP" | "CONT" | "KILL", at?: number): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  event(event: HopEvent, undo?: boolean, at?: number): Promise<{
-    t0: number;
-    t1: number;
-  } | null>;
-  probe(args: readonly string[], files?: ReadonlyArray<{
-    readonly content: string;
-    readonly target: string;
-  }>, cgroup?: Readonly<Record<string, string>>, limits?: ContainerLimits): Promise<Probe>;
-  resources(options?: ResourceOptions): Promise<ResourceReader>;
-  settle(): Promise<number | null>;
-  manifest(sysctls: Readonly<Record<string, string>>, settings?: Readonly<Record<string, string>>, targetSysctls?: Readonly<Record<string, string>>): Promise<Manifest>;
-  close(): Promise<void>;
-}
-
-### build/index.d.ts#LabActs
-interface LabActs {
-  sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
-  namespaceSetup(commands: readonly (readonly string[])[]): Promise<void>;
-  serverClose(): Promise<void>;
-  exec(argv: readonly string[]): Promise<string>;
-  setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
-  kill(): Promise<void>;
-  fault(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  netem(spec: string | null, at?: FaultPlace): Promise<{
-    t0: number;
-    t1: number;
-  }>;
-  offload(on: boolean, at?: FaultPlace): Promise<void>;
-  warm(): Promise<void>;
-  forget(): Promise<void>;
-}
-
-### build/index.d.ts#LabOptions
-interface LabOptions {
-  readonly prober?: false;
-}
-
-### build/index.d.ts#LabParts
-interface LabParts {
-  readonly target: Target;
-  readonly server: Exec;
-  readonly client: Exec;
-  readonly injector: Exec;
-  readonly targetAdmin: () => Promise<Exec>;
-  readonly targetIp: string;
-  readonly targetPeer: string;
-  readonly devices: {
-    readonly client: string;
-    readonly target: string;
-  };
-  readonly hops: readonly HopParts[];
-}
 
 ### build/index.d.ts#Lan
 interface Lan {
@@ -3439,31 +3994,6 @@ interface LanRecord {
 interface LanRule {
   readonly from: string;
   readonly to: string;
-}
-
-### build/index.d.ts#LeafSessions
-interface LeafSessions {
-  readonly up: number;
-  readonly established: number;
-}
-
-### build/index.d.ts#LeafViews
-interface LeafViews {
-  readonly neighbors: string;
-  readonly route: string;
-  readonly paths: string;
-  readonly bfd: string | null;
-  readonly equalCost?: boolean;
-}
-
-### build/index.d.ts#Lines
-interface Lines<T extends {
-  readonly ev: string;
-}> {
-  readonly seen: T[];
-  readonly other: string[];
-  consume: (stream: NodeJS.ReadableStream) => void;
-  until(kinds: readonly string[], within: number, who: string): Promise<T>;
 }
 
 ### build/index.d.ts#LinkCounterTexts
@@ -3550,78 +4080,6 @@ export declare const MEMBER_MARKS: Readonly<Record<Exclude<ReplicaSetStage, "dis
 
 ### build/index.d.ts#MONITOR_DOWN
 export declare const MONITOR_DOWN: RegExp;
-
-### build/index.d.ts#Manifest
-interface Manifest {
-  readonly kernel: string;
-  readonly architecture: string;
-  readonly hz: string | null;
-  readonly hzFrom?: "config" | "measured";
-  readonly boot_id: string;
-  readonly docker: string;
-  readonly substrate?: Substrate;
-  readonly fabric?: FabricManifest;
-  readonly target: {
-    readonly image: string;
-    readonly subject?: ImageSource;
-    readonly base?: string;
-    readonly id: string;
-    readonly settings: Readonly<Record<string, string>>;
-    readonly sysctls: Readonly<Record<string, string>>;
-    readonly files?: Readonly<Record<string, string>>;
-    readonly first?: ProbeEvent;
-    readonly build?: BuildRecord;
-  };
-  readonly harness: {
-    readonly image: string;
-    readonly id: string;
-    readonly packages: string[];
-    readonly version?: string;
-    readonly build?: BuildRecord;
-  };
-  readonly client: {
-    readonly kind: Client | "image";
-    readonly image: string;
-    readonly capabilities?: readonly ClientCapability[];
-    readonly source?: ImageSource;
-    readonly build?: BuildRecord;
-  };
-  readonly netns: {
-    readonly client: number;
-    readonly target: number;
-    readonly hops?: Readonly<Record<string, number>>;
-  };
-  readonly sysctls: Readonly<Record<string, string>>;
-  readonly host?: readonly HostSetting[];
-  readonly hops?: readonly ManifestHop[];
-  readonly group?: {
-    readonly members: ReadonlyArray<{
-      readonly name: string;
-      readonly ip: string;
-      readonly id: string;
-      readonly settings: Readonly<Record<string, string>>;
-    }>;
-    readonly sentinels: ReadonlyArray<{
-      readonly name: string;
-      readonly ip: string;
-      readonly id: string;
-      readonly settings: Readonly<Record<string, string>>;
-    }>;
-    readonly observer: {
-      readonly image: string;
-    };
-  };
-}
-
-### build/index.d.ts#ManifestHop
-interface ManifestHop {
-  readonly name: string;
-  readonly kind: "router" | "proxy";
-  readonly image: string;
-  readonly id: string;
-  readonly settings: Readonly<Record<string, string>>;
-  readonly sysctls: Readonly<Record<string, string>>;
-}
 
 ### build/index.d.ts#Measured
 interface Measured {
@@ -3846,9 +4304,6 @@ interface NetworkEnd {
   readonly weight?: number | undefined;
 }
 
-### build/index.d.ts#NetworkFault
-type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
-
 ### build/index.d.ts#NetworkFiles
 interface NetworkFiles {
   readonly dir: string;
@@ -3942,9 +4397,6 @@ interface OpCounts {
   readonly unknown: number;
 }
 
-### build/index.d.ts#OpenLab
-type OpenLab = (target: Target, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
-
 ### build/index.d.ts#OplogRead
 interface OplogRead {
   readonly last: OplogTime | null;
@@ -3987,15 +4439,6 @@ export declare const PATH_SEEDS: Readonly<Record<PathSeeds, Readonly<Record<"lea
 
 ### build/index.d.ts#PATH_TIER_FABRIC
 export declare const PATH_TIER_FABRIC: Fabric;
-
-### build/index.d.ts#PINNED
-export declare const PINNED: RegExp;
-
-### build/index.d.ts#PUMP
-export declare const PUMP: Quantity;
-
-### build/index.d.ts#PUMP_SLACK
-export declare const PUMP_SLACK: Quantity;
 
 ### build/index.d.ts#PairSets
 interface PairSets {
@@ -4130,18 +4573,6 @@ interface PortsReading {
   readonly stack: StackChange | null;
 }
 
-### build/index.d.ts#Probe
-interface Probe {
-  until(kinds: readonly string[], within: number): Promise<ProbeEvent>;
-  go(): Promise<void>;
-  freeze(): Promise<void>;
-  thaw(): Promise<void>;
-  kill(): Promise<void>;
-  readonly events: readonly ProbeEvent[];
-  resources(options?: ResourceOptions): Promise<ResourceReader>;
-  stop(): Promise<void>;
-}
-
 ### build/index.d.ts#ProgramEvent
 interface ProgramEvent {
   readonly line: ProbeEvent;
@@ -4188,14 +4619,8 @@ export declare const RELATIVE = .05;
 ### build/index.d.ts#REPLICA_SET_STAGES
 export declare const REPLICA_SET_STAGES: readonly ReplicaSetStage[];
 
-### build/index.d.ts#REPOSITORY
-export declare const REPOSITORY: RegExp;
-
 ### build/index.d.ts#RESTART
 export declare const RESTART: readonly string[];
-
-### build/index.d.ts#ROUTERS
-export declare const ROUTERS: readonly Router[];
 
 ### build/index.d.ts#ReconnectReading
 interface ReconnectReading {
@@ -4292,31 +4717,6 @@ interface RequestReading {
   readonly gap: Quantity | null;
 }
 
-### build/index.d.ts#RouteLine
-interface RouteLine {
-  readonly wall: number;
-  readonly deleted: boolean;
-  readonly prefix: string;
-  readonly via: string | null;
-  readonly dev: string | null;
-}
-
-### build/index.d.ts#Router
-interface Router {
-  readonly name: string;
-  readonly as: number;
-  readonly id: string;
-  readonly interfaces: Readonly<Record<string, string>>;
-  readonly neighbors: ReadonlyArray<{
-    readonly address: string;
-    readonly as: number;
-    readonly weight?: number;
-  }>;
-  readonly network?: string;
-  readonly networks?: readonly string[];
-  readonly remote?: string;
-}
-
 ### build/index.d.ts#RunCellOptions
 interface RunCellOptions {
   readonly open?: OpenLab;
@@ -4343,12 +4743,6 @@ export declare const SCHEDULE_PATH = "/tmp/schedule.json";
 
 ### build/index.d.ts#SEED_DOCUMENT
 export declare const SEED_DOCUMENT = 65536;
-
-### build/index.d.ts#SHIPPED_CLIENTS
-export declare const SHIPPED_CLIENTS: Readonly<Record<Client, ClientImage>>;
-
-### build/index.d.ts#SHIPPED_NAMES
-export declare const SHIPPED_NAMES: readonly [Shipped, ...Shipped[]];
 
 ### build/index.d.ts#SITES
 export declare const SITES: readonly Site[];
@@ -4388,20 +4782,6 @@ export declare const STORE_ACKS: Readonly<Record<StoreStream, AckSet>>;
 
 ### build/index.d.ts#STORE_STREAMS
 export declare const STORE_STREAMS: readonly StoreStream[];
-
-### build/index.d.ts#Sibling
-interface Sibling {
-  readonly ip: string;
-  readonly netns: number;
-  exec(argv: readonly string[]): Promise<string>;
-}
-
-### build/index.d.ts#SilenceDrops
-interface SilenceDrops {
-  readonly input: number;
-  readonly output: number;
-  readonly forward: number;
-}
 
 ### build/index.d.ts#Site
 type Site = "a" | "b" | "c";
@@ -4449,9 +4829,6 @@ interface SocketPlace {
   readonly netns: number;
   readonly cookie: number;
 }
-
-### build/index.d.ts#Spine
-type Spine = "spine1" | "spine2";
 
 ### build/index.d.ts#Spread
 interface Spread {
@@ -4543,24 +4920,6 @@ interface StreamTimes {
   readonly longest: number;
   readonly after: number | null;
   readonly fastest: Readonly<Record<"before" | "after", number | null>>;
-}
-
-### build/index.d.ts#Substrate
-interface Substrate {
-  readonly layer: Layer;
-  readonly cloud: Cloud;
-  readonly vendor: string | null;
-  readonly kernel: string | null;
-  readonly hz: number | null;
-  readonly kvm: boolean | null;
-  readonly image: string | null;
-}
-
-### build/index.d.ts#SubstrateSource
-interface SubstrateSource {
-  readonly substrate?: Substrate;
-  readonly kernel?: string;
-  readonly hz?: string | null;
 }
 
 ### build/index.d.ts#TimeFromFault
@@ -4831,28 +5190,14 @@ export declare const ackTrip: (acks: AckSet, trips: Readonly<Record<ReplicaSite,
 ### build/index.d.ts#addressOf
 export declare const addressOf: (end: NetworkEnd) => string;
 
-### build/index.d.ts#amqpClientImage
-export declare const amqpClientImage: () => Promise<string>;
-
 ### build/index.d.ts#arrivalOf
 export declare const arrivalOf: (line: string, event?: "got" | "echo") => FabricArrival | null;
-
-### build/index.d.ts#basesOf
-export declare const basesOf: (dockerfile: string) => string[];
 
 ### build/index.d.ts#bootstrapOf
 export declare const bootstrapOf: (kafka: Kafka) => string;
 
 ### build/index.d.ts#brokerEnv
 export declare const brokerEnv: (kafka: Kafka, name: string) => Record<string, string>;
-
-### build/index.d.ts#buildOf
-export declare const buildOf: (source: Parameters<typeof buildRecordOf>[0]) => {
-  readonly build?: BuildRecord;
-};
-
-### build/index.d.ts#buildRecordOf
-export declare const buildRecordOf: (source: string | ImageSource) => BuildRecord | undefined;
 
 ### build/index.d.ts#callOf
 export declare const callOf: (events: readonly ProbeEvent[], request: ProbeEvent, detected: number | undefined) => CallReading;
@@ -4863,15 +5208,6 @@ export declare const cancelsOf: (pair: Pair, holdNs: number) => number[];
 ### build/index.d.ts#cargoVersions
 export declare const cargoVersions: (lock: string, manifest: string) => Record<string, string>;
 
-### build/index.d.ts#clientOf
-export declare const clientOf: (kind: Client | ClientImage) => Promise<{
-  clientImage: string;
-  command: readonly string[];
-  clientKind: Client | "image";
-  capabilities?: readonly ClientCapability[];
-  source?: ImageSource;
-}>;
-
 ### build/index.d.ts#clockOffsetOf
 export declare const clockOffsetOf: (events: readonly ProbeEvent[]) => number | null;
 
@@ -4880,9 +5216,6 @@ export declare const closeOrExit: (line: ProbeEvent, left: Quantity | null, exit
   readonly left: Quantity | null;
   readonly exited?: Quantity;
 };
-
-### build/index.d.ts#cloudOf
-export declare const cloudOf: (vendor: string | null) => Cloud;
 
 ### build/index.d.ts#clusterArgs
 export declare const clusterArgs: (cell: Cell, members: Readonly<Record<string, RunPart>>, leader: string) => string[];
@@ -4913,20 +5246,11 @@ export declare const commitProblems: (commit: string | undefined) => string[];
 ### build/index.d.ts#commitVoid
 export declare const commitVoid: (commit: Quantity, times: readonly TimeFromFault[]) => string | null;
 
-### build/index.d.ts#comparable
-export declare const comparable: (a: Substrate, b: Substrate) => boolean;
-
 ### build/index.d.ts#connectionsProblems
 export declare const connectionsProblems: (connections: LoadConnections) => string[];
 
-### build/index.d.ts#containerlabVersion
-export declare const containerlabVersion: () => Promise<string>;
-
 ### build/index.d.ts#controllerEnv
 export declare const controllerEnv: (kafka: Kafka) => Record<string, string>;
-
-### build/index.d.ts#cpuShares
-export declare const cpuShares: (before: ReadonlyMap<number, CpuStates>, after: ReadonlyMap<number, CpuStates>, cpus: readonly number[], list: string) => CpuShares | null;
 
 ### build/index.d.ts#crossingsOf
 export declare const crossingsOf: (run: Run, hop: string, toClient: SocketPlace | undefined, toTarget: SocketPlace | undefined) => Crossings;
@@ -4949,9 +5273,6 @@ export declare const deliveryOf: (run: Run, stream: DeliveryStream) => DeliveryR
 ### build/index.d.ts#detectorOrderProblems
 export declare const detectorOrderProblems: (bgp: FabricRecord, bfd: FabricRecord) => string[];
 
-### build/index.d.ts#deviceOf
-export declare const deviceOf: (route: string) => string;
-
 ### build/index.d.ts#diskLayerCommand
 export declare const diskLayerCommand: (fault: DiskFault) => string | undefined;
 
@@ -4963,12 +5284,6 @@ export declare const diskSubjectProblems: (subject: DiskSubject) => string[];
 
 ### build/index.d.ts#diskTornCommand
 export declare const diskTornCommand: (file: string, keep: number) => string;
-
-### build/index.d.ts#dockerBuild
-export declare const dockerBuild: (context: string, plan: {
-  readonly tag: string;
-  readonly dockerfile: string;
-}) => Promise<void>;
 
 ### build/index.d.ts#drillOnce
 export declare const drillOnce: (lab: ReplicaSetLab, cell: Cell, environment: number, index: number) => Promise<Run>;
@@ -4990,9 +5305,6 @@ export declare const encodeFrame: ({ kind, body }: Frame) => Uint8Array;
 
 ### build/index.d.ts#endAt
 export declare const endAt: (link: NetworkLink, node: string) => NetworkEnd | undefined;
-
-### build/index.d.ts#endpointAfter
-export declare const endpointAfter: (hops: readonly Pick<Hop, "kind">[], element: number) => number;
 
 ### build/index.d.ts#envOf
 export declare const envOf: (property: string) => string;
@@ -5030,9 +5342,6 @@ export declare const etcdOnce: (lab: EtcdLab, cell: Cell, environment: number, i
 ### build/index.d.ts#etcdViewOf
 export declare const etcdViewOf: (endpoints: Readonly<Record<string, string>>, rows: readonly StatusRow[]) => GroupView;
 
-### build/index.d.ts#execIn
-export declare const execIn: (container: StartedTestContainer) => Exec;
-
 ### build/index.d.ts#exitOf
 export declare const exitOf: (run: Run, cookie: number | undefined) => number | undefined;
 
@@ -5044,9 +5353,6 @@ export declare const fabricRecordProblems: (record: FabricPinnable) => string[];
 
 ### build/index.d.ts#fabricStreamOf
 export declare const fabricStreamOf: (arrivals: readonly FabricArrival[], from: number, to: number) => FabricStreamRecord;
-
-### build/index.d.ts#faultArgs
-export declare const faultArgs: (kind: NetworkFault, at: FaultPlace, peer: string, via: readonly string[], options?: FaultOptions, lift?: boolean) => string[];
 
 ### build/index.d.ts#fieldOf
 export declare const fieldOf: (line: unknown, path: string) => unknown;
@@ -5066,17 +5372,8 @@ export declare const folderDigest: (folder: string) => string;
 ### build/index.d.ts#folderPackages
 export declare const folderPackages: (folder: string) => Readonly<Record<string, DiskPackage>>;
 
-### build/index.d.ts#forwardDrops
-export declare const forwardDrops: (text: string) => number | null;
-
 ### build/index.d.ts#frameReader
 export declare const frameReader: () => ((chunk: Uint8Array) => Frame[]);
-
-### build/index.d.ts#frrConf
-export declare const frrConf: (router: Router, fabric: Fabric) => string;
-
-### build/index.d.ts#goHttpImage
-export declare const goHttpImage: () => Promise<string>;
 
 ### build/index.d.ts#goVersions
 export declare const goVersions: (mod: string) => Record<string, string>;
@@ -5087,29 +5384,11 @@ export declare const groupOnce: (lab: GroupLab, cell: Cell, environment: number,
 ### build/index.d.ts#groupVerdictOf
 export declare const groupVerdictOf: (prediction: Prediction, counted: readonly Measured[], delta?: Quantity) => GroupVerdict;
 
-### build/index.d.ts#grpcClientImage
-export declare const grpcClientImage: () => Promise<string>;
-
-### build/index.d.ts#harnessImage
-export declare const harnessImage: () => Promise<string>;
-
-### build/index.d.ts#harnessRecord
-export declare const harnessRecord: () => {
-  readonly version: string;
-  readonly build?: BuildRecord;
-};
-
-### build/index.d.ts#harnessVersion
-export declare const harnessVersion: () => string;
-
 ### build/index.d.ts#hashOf
 export declare const hashOf: (text: string) => string;
 
 ### build/index.d.ts#highestHeld
 export declare const highestHeld: (text: string) => number | null;
-
-### build/index.d.ts#hikariClientImage
-export declare const hikariClientImage: () => Promise<string>;
 
 ### build/index.d.ts#historyOf
 export declare const historyOf: (events: readonly ProbeEvent[]) => HistoryLine[];
@@ -5123,35 +5402,14 @@ export declare const hitBy: (path: FlowPath, failed: Spine) => boolean;
 ### build/index.d.ts#hitShare
 export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) => number;
 
-### build/index.d.ts#host
-export declare const host: (program: string, args: readonly string[]) => Promise<string>;
-
 ### build/index.d.ts#hostCommands
 export declare const hostCommands: (network: Network, name: string) => string[][];
-
-### build/index.d.ts#hzOf
-export declare const hzOf: (first: {
-  now: number;
-  jiffies: number;
-}, second: {
-  now: number;
-  jiffies: number;
-}) => string | null;
 
 ### build/index.d.ts#idleFault
 export declare const idleFault: (network: Network, fault: LinkFault | NetworkControl, before: LinkCounters, after: LinkCounters) => string | null;
 
-### build/index.d.ts#imageOf
-export declare const imageOf: (source: string | ImageSource) => Promise<string>;
-
 ### build/index.d.ts#imagePinProblems
 export declare const imagePinProblems: (what: string, image: string, build: BuildRecord | undefined) => string[];
-
-### build/index.d.ts#imageProblems
-export declare const imageProblems: (source: ImageSource) => string[];
-
-### build/index.d.ts#inContext
-export declare const inContext: (path: string) => boolean;
 
 ### build/index.d.ts#infoOf
 export declare const infoOf: (text: string) => Record<string, string>;
@@ -5183,9 +5441,6 @@ export declare const k3sArmProblems: (record: K3sRecord | null, cases: readonly 
 ### build/index.d.ts#kafkaArgs
 export declare const kafkaArgs: (cell: Cell, topic: string) => string[];
 
-### build/index.d.ts#kafkaClientImage
-export declare const kafkaClientImage: () => Promise<string>;
-
 ### build/index.d.ts#kafkaCutOf
 export declare const kafkaCutOf: (kafka: Kafka, members: Readonly<Record<string, RunPart>>, controller: RunPart, part: string, cuts: NonNullable<GroupPlace["cuts"]>) => Cut;
 
@@ -5198,14 +5453,8 @@ export declare const kafkaPauseOnce: (lab: KafkaLab, cell: Cell, environment: nu
 ### build/index.d.ts#kafkaViewOf
 export declare const kafkaViewOf: (kafka: Kafka, view: PartitionView) => GroupView;
 
-### build/index.d.ts#kernelFacts
-export declare const kernelFacts: (exec: Exec) => Promise<KernelFacts>;
-
 ### build/index.d.ts#killOf
 export declare const killOf: (program: string) => readonly string[];
-
-### build/index.d.ts#labActs
-export declare const labActs: (parts: LabParts) => LabActs;
 
 ### build/index.d.ts#lagsOf
 export declare const lagsOf: (run: Run, kernel: readonly KernelRecord[]) => Quantity[];
@@ -5237,22 +5486,8 @@ export declare const lanScripts: (lan: Lan) => Readonly<Record<string, string>>;
 ### build/index.d.ts#lanTopology
 export declare const lanTopology: (lab: string, dir: string, image: string, lan: Lan) => string;
 
-### build/index.d.ts#laterMove
-export declare const laterMove: (routes: readonly RunRoute[], after: number) => number | null;
-
-### build/index.d.ts#leafLacks
-export declare const leafLacks: (views: LeafViews) => string | null;
-
-### build/index.d.ts#leafRouteAfter
-export declare const leafRouteAfter: (routes: readonly RunRoute[], leaf: string, after: number, spine: Spine) => number | null;
-
 ### build/index.d.ts#leftAfter
 export declare const leftAfter: (socket: readonly KernelRecord[], line: ProbeEvent) => Quantity | null;
-
-### build/index.d.ts#lines
-export declare const lines: <T extends {
-  readonly ev: string;
-}>(also?: (line: T) => void) => Lines<T>;
 
 ### build/index.d.ts#linkCounters
 export declare const linkCounters: (texts: LinkCounterTexts) => LinkCounters;
@@ -5292,9 +5527,6 @@ export declare const logNameOf: (queue: string) => string;
 
 ### build/index.d.ts#logTimeOf
 export declare const logTimeOf: (line: string, start: ProbeEvent) => number | null;
-
-### build/index.d.ts#lostAtClock
-export declare const lostAtClock: (records: readonly KernelRecord[]) => Promise<number | null>;
 
 ### build/index.d.ts#manifestProblems
 export declare const manifestProblems: (manifest: Manifest) => string[];
@@ -5352,15 +5584,6 @@ export declare const memberLineOf: (member: string, text: string) => MemberLine 
 ### build/index.d.ts#mergeLaw
 export declare const mergeLaw: (plan: MergePlan) => MergeLaw;
 
-### build/index.d.ts#mongoClientImage
-export declare const mongoClientImage: () => Promise<string>;
-
-### build/index.d.ts#monitorRoutes
-export declare const monitorRoutes: (image: string, container: string, listen: (route: Omit<RunRoute, "leaf">) => void) => Promise<StartedTestContainer>;
-
-### build/index.d.ts#monotonicAt
-export declare const monotonicAt: (wall: number, pair: ClockPair) => number;
-
 ### build/index.d.ts#monotonicOf
 export declare const monotonicOf: (stamp: WallStamp, events: readonly ProbeEvent[]) => Stamp | null;
 
@@ -5399,14 +5622,8 @@ export declare const networkRoute: (network: Network, from: string, to: string) 
 ### build/index.d.ts#networkTopology
 export declare const networkTopology: (lab: string, network: Network, { dir, host }: NetworkFiles) => string;
 
-### build/index.d.ts#nodeClientImage
-export declare const nodeClientImage: () => Promise<string>;
-
 ### build/index.d.ts#nodeCommand
 export declare const nodeCommand: (cluster: Cluster) => string;
-
-### build/index.d.ts#nodeHttpImage
-export declare const nodeHttpImage: () => Promise<string>;
 
 ### build/index.d.ts#nodeIdOf
 export declare const nodeIdOf: (kafka: Kafka, name: string) => number;
@@ -5449,9 +5666,6 @@ export declare const openDiskLab: (options: DiskLabOptions) => Promise<DiskLab>;
 ### build/index.d.ts#openEtcdLab
 export declare const openEtcdLab: (etcd: EtcdCluster, kind: ClientImage) => Promise<EtcdLab>;
 
-### build/index.d.ts#openFabric
-export declare const openFabric: (parts: FabricParts) => Promise<FabricLab>;
-
 ### build/index.d.ts#openFabricLab
 export declare const openFabricLab: (options: FabricLabOptions) => Promise<FabricTierLab>;
 
@@ -5462,9 +5676,6 @@ export declare const openGroupLab: (group: Group, options?: {
 
 ### build/index.d.ts#openKafkaLab
 export declare const openKafkaLab: (kafka: Kafka) => Promise<KafkaLab>;
-
-### build/index.d.ts#openLab
-export declare const openLab: OpenLab;
 
 ### build/index.d.ts#openLanLab
 export declare const openLanLab: (options: LanLabOptions) => Promise<LanLab>;
@@ -5533,17 +5744,11 @@ export declare const peersOf: (parts: {
   readonly sentinels: Readonly<Record<string, RunPart>>;
 }, client: string, part: string, cuts: NonNullable<GroupPlace["cuts"]>) => string[];
 
-### build/index.d.ts#pgClientImage
-export declare const pgClientImage: () => Promise<string>;
-
 ### build/index.d.ts#pingsOf
 export declare const pingsOf: (lines: readonly ProbeEvent[], socket: readonly KernelRecord[], local: unknown, delta?: Quantity) => ProgramEvent[];
 
 ### build/index.d.ts#plainOf
 export declare const plainOf: (text: string) => string;
-
-### build/index.d.ts#planOf
-export declare const planOf: (source: string | ImageSource) => ImagePlan;
 
 ### build/index.d.ts#pongsOf
 export declare const pongsOf: (lines: readonly ProbeEvent[], socket: readonly KernelRecord[], local: unknown, delta?: Quantity) => ProgramEvent[];
@@ -5559,23 +5764,11 @@ export declare const prefixOf: (end: NetworkEnd) => string;
 ### build/index.d.ts#programLines
 export declare const programLines: (cell: Cell, run: Run) => readonly ProbeEvent[];
 
-### build/index.d.ts#programOf
-export declare const programOf: (subject: Subject, role: string) => readonly string[];
-
 ### build/index.d.ts#quantileOf
 export declare const quantileOf: (sorted: readonly number[], p: number) => number;
 
 ### build/index.d.ts#quoteLongIntegers
 export declare const quoteLongIntegers: (text: string) => string;
-
-### build/index.d.ts#readCpu
-export declare const readCpu: (root?: string) => CpuTime | null;
-
-### build/index.d.ts#readCpus
-export declare const readCpus: (root?: string) => ReadonlyMap<number, CpuStates> | null;
-
-### build/index.d.ts#readHost
-export declare const readHost: (root?: string, env?: Readonly<Record<string, string | undefined>>, kernel?: string) => Host;
 
 ### build/index.d.ts#readOplog
 export declare const readOplog: (text: string) => OplogRead;
@@ -5624,9 +5817,6 @@ export declare const requestWords: (outcome: {
   readonly pending?: boolean | undefined;
 }) => string;
 
-### build/index.d.ts#resourceReader
-export declare const resourceReader: (id: string, options?: ResourceOptions, network?: string) => Promise<ResourceReader>;
-
 ### build/index.d.ts#restamped
 export declare const restamped: (line: NodeLine, events: readonly ProbeEvent[]) => Stamp | null;
 
@@ -5636,30 +5826,14 @@ export declare const roomNeeded: (drill: Drill, members: number, disk: Quantity)
 ### build/index.d.ts#roomVoidOf
 export declare const roomVoidOf: (room: DrillRoom | undefined) => string | null;
 
-### build/index.d.ts#routeLine
-export declare const routeLine: (text: string) => RouteLine | null;
-
 ### build/index.d.ts#routeQueries
 export declare const routeQueries: (direction: "request" | "reply", ports: readonly number[]) => string;
-
-### build/index.d.ts#routerImage
-export declare const routerImage: () => Promise<string>;
 
 ### build/index.d.ts#routerOf
 export declare const routerOf: (network: Network, name: string) => Router;
 
-### build/index.d.ts#routesOf
-export declare const routesOf: (hops: readonly Pick<Hop, "kind">[]) => Array<{
-  readonly from: number;
-  readonly via: number;
-  readonly networks: readonly number[];
-}>;
-
 ### build/index.d.ts#runCell
 export declare const runCell: (cell: Cell, say?: (line: string) => void, options?: RunCellOptions) => Promise<CellResult>;
-
-### build/index.d.ts#runCpusOf
-export declare const runCpusOf: (lists: CpuLists, before: ReadonlyMap<number, CpuStates> | null, after: ReadonlyMap<number, CpuStates> | null) => RunCpus | null;
 
 ### build/index.d.ts#runDiskFault
 export declare const runDiskFault: (lab: DiskLab, fault: DiskFault) => Promise<DiskRecord>;
@@ -5679,20 +5853,6 @@ export declare const runPathFault: (lab: PathLab, options: {
   readonly seeds: PathSeeds;
 }) => Promise<PathRecord>;
 
-### build/index.d.ts#runTopologyOf
-export declare const runTopologyOf: (targetPeer: string, hops: ReadonlyArray<{
-  readonly hop: Pick<Hop, "name">;
-  readonly netns: number;
-  readonly peer: {
-    readonly client: string;
-    readonly target: string;
-  };
-  readonly ip: {
-    readonly client: string;
-    readonly target: string;
-  };
-}>) => RunTopology | null;
-
 ### build/index.d.ts#samePlace
 export declare const samePlace: (order: PathOrder, failed: Spine) => boolean;
 
@@ -5705,20 +5865,8 @@ export declare const sentinelConfig: (group: Group, primary: string) => string;
 ### build/index.d.ts#serviceProblems
 export declare const serviceProblems: (network: Network, services: Readonly<Record<string, NetworkService>>) => string[];
 
-### build/index.d.ts#sessionsOf
-export declare const sessionsOf: (json: string) => LeafSessions;
-
 ### build/index.d.ts#settledAt
 export declare const settledAt: (moved: SitesRecord["moved"]) => number;
-
-### build/index.d.ts#shippedClientRecord
-export declare const shippedClientRecord: (kind: Client, image: string) => Manifest["client"];
-
-### build/index.d.ts#shippedSource
-export declare const shippedSource: (name: Shipped) => ImageSource;
-
-### build/index.d.ts#silenceDrops
-export declare const silenceDrops: (text: string) => SilenceDrops | null;
 
 ### build/index.d.ts#siteTrips
 export declare const siteTrips: (route: "direct" | "detour") => Readonly<Record<ReplicaSite, number>>;
@@ -5750,9 +5898,6 @@ export declare const spreadOf: (times: readonly Quantity[]) => Spread | null;
 ### build/index.d.ts#stagesOf
 export declare const stagesOf: (timeline: readonly SentinelEvent[], from: number) => Partial<Record<Stage, Quantity>>;
 
-### build/index.d.ts#stamped
-export declare const stamped: (exec: Exec, argv: readonly string[]) => Promise<Stamped>;
-
 ### build/index.d.ts#standaloneCommand
 export declare const standaloneCommand: (set: ReplicaSet, port: number) => string;
 
@@ -5764,9 +5909,6 @@ export declare const staticRoutes: (network: Network, node: string) => NetworkRo
 
 ### build/index.d.ts#statusViewOf
 export declare const statusViewOf: (set: ReplicaSet, ips: Readonly<Record<string, string>>, status: Status) => GroupView;
-
-### build/index.d.ts#stealShare
-export declare const stealShare: (before: CpuTime, after: CpuTime) => number | null;
 
 ### build/index.d.ts#stepBand
 export declare const stepBand: (expected: MemoryThrottlePrediction, usage: number) => {
@@ -5795,32 +5937,8 @@ export declare const streamsLoadOf: (events: readonly ProbeEvent[], streams: rea
   readonly streams: Readonly<Record<string, RunLoad>>;
 } | null;
 
-### build/index.d.ts#subjectClient
-export declare const subjectClient: (subject: Subject, role?: string) => Client | ClientImage;
-
-### build/index.d.ts#subjectProblems
-export declare const subjectProblems: (subject: Subject) => string[];
-
 ### build/index.d.ts#subscriptionsOf
 export declare const subscriptionsOf: (timeline: readonly SentinelEvent[]) => SentinelEvent[];
-
-### build/index.d.ts#substrateHere
-export declare const substrateHere: (layer: Layer, host?: Host, env?: Readonly<Record<string, string | undefined>>) => Substrate;
-
-### build/index.d.ts#substrateKey
-export declare const substrateKey: (substrate: Substrate) => string;
-
-### build/index.d.ts#substrateOf
-export declare const substrateOf: (source: SubstrateSource, at: string, layer?: Layer) => Substrate;
-
-### build/index.d.ts#substrateOn
-export declare const substrateOn: (layer: Layer, host?: Host) => Substrate;
-
-### build/index.d.ts#targetImageOf
-export declare const targetImageOf: (target: Target) => Promise<string>;
-
-### build/index.d.ts#targetSourceOf
-export declare const targetSourceOf: (target: Target) => string | ImageSource;
 
 ### build/index.d.ts#tcpErrorOf
 export declare const tcpErrorOf: (line: string) => FabricTcpError | null;
@@ -5828,29 +5946,11 @@ export declare const tcpErrorOf: (line: string) => FabricTcpError | null;
 ### build/index.d.ts#tcpRecoveryLimit
 export declare const tcpRecoveryLimit: (moved: number) => number;
 
-### build/index.d.ts#templated
-export declare const templated: (content: string, next: string) => string;
-
 ### build/index.d.ts#toolJsonOf
 export declare const toolJsonOf: (text: string) => unknown;
 
 ### build/index.d.ts#topicOf
 export declare const topicOf: (environment: number, index: number) => string;
-
-### build/index.d.ts#topologyOf
-export declare const topologyOf: (lab: string, dir: string, client: string, target: string, fabric?: Fabric) => string;
-
-### build/index.d.ts#toxicBody
-export declare const toxicBody: (toxic: Toxic) => string;
-
-### build/index.d.ts#unlockedManifests
-export declare const unlockedManifests: (paths: readonly string[]) => string[];
-
-### build/index.d.ts#unpinnedBases
-export declare const unpinnedBases: (dockerfile: string) => string[];
-
-### build/index.d.ts#unpoolable
-export declare const unpoolable: (substrates: readonly Substrate[]) => readonly [Substrate, Substrate] | undefined;
 
 ### build/index.d.ts#verdictOf
 export declare const verdictOf: (prediction: Prediction, runs: readonly Measured[], noise?: Quantity) => Verdict;
@@ -5875,78 +5975,11 @@ export declare const withHost: (network: Network, router: string, host: NetworkN
   readonly kind: "host";
 }, subnet: string) => Network;
 
-### build/index.d.ts#withPid
-export declare const withPid: <T extends Testcontainers.GenericContainer>(container: T, mode: string) => T;
-
 ### build/index.d.ts#withServices
 export declare const withServices: (network: Network, services: Readonly<Record<string, NetworkService>>) => Network;
 
 ### build/index.d.ts#writesOf
 export declare const writesOf: (run: Run, after: number, primary: string) => Writes;
-
-### build/layers.d.ts#LAYERS
-export declare const LAYERS: readonly ["E0", "E1", "E2", "E3", "E4", "E5", "E6"];
-
-### build/layers.d.ts#LAYER_FACTS
-export declare const LAYER_FACTS: Readonly<Record<Layer, LayerFacts>>;
-
-### build/layers.d.ts#LAYER_RIG_ENV
-export declare const LAYER_RIG_ENV: Readonly<Record<Layer, string | undefined>>;
-
-### build/layers.d.ts#LIMITS
-export declare const LIMITS: readonly ["queue", "ports", "conntrack", "memory", "egress"];
-
-### build/layers.d.ts#Layer
-export type Layer = (typeof LAYERS)[number];
-
-### build/layers.d.ts#LayerFacts
-export interface LayerFacts {
-  readonly name: string;
-  readonly proves: string;
-  readonly cannot: readonly string[];
-  readonly tools: readonly string[];
-  readonly state: LayerState;
-  readonly faults: readonly string[];
-  readonly limits: readonly Limit[];
-}
-
-### build/layers.d.ts#LayerState
-export type LayerState = "today" | "new" | "later" | "waiting";
-
-### build/layers.d.ts#Limit
-export type Limit = (typeof LIMITS)[number];
-
-### build/layers.d.ts#RIG_TERMS
-export declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
-
-### build/layers.d.ts#RigTerm
-export interface RigTerm {
-  readonly fault: string;
-  readonly layer: string;
-}
-
-### build/layers.d.ts#RigTermCell
-export interface RigTermCell {
-  readonly fault: string;
-  readonly toxic?: {
-    readonly type: string;
-  } | undefined;
-  readonly netem?: string | undefined;
-}
-
-### build/layers.d.ts#TOXIC_RIG_TERMS
-export declare const TOXIC_RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
-
-### build/layers.d.ts#layerOf
-export declare const layerOf: (topology: Topology | undefined) => Layer;
-
-### build/layers.d.ts#limitsOf
-export declare const limitsOf: (cell: {
-  readonly prediction: object;
-}) => readonly Limit[];
-
-### build/layers.d.ts#rigTermsOf
-export declare function rigTermsOf(cell: RigTermCell): readonly RigTerm[];
 
 ### build/schema.d.ts#clientImageSchema
 export declare const clientImageSchema: z.ZodType<ClientImage>;

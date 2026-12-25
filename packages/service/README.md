@@ -736,6 +736,8 @@ const health = await svc.start({ diagnosis: runner }); // the report names the c
 - **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
 - **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
+- **The gate of an add-on.** The lab in `packages/cells/src/causes.ts` injects nine classes of fault under a loop with an add-on. It holds the rate of the correct actions and the rate of the harmful actions of each class.
+- **The facts of a park.** The `until` of a verdict also ends a park. Give a verdict with `wait-network` or `stop` a later `until`, else the loop starts again too early.
 - **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
 - **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
 - **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.
@@ -834,7 +836,7 @@ const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `VotersProblem`, `Settled` |
 | `@mark1russell7/service/elected-sqlite` | `createVoterDisk`, `openVoterDisk`, `VoterDiskError` |
 | `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
 
@@ -862,8 +864,11 @@ if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
 - **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
 - **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
 - **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
-- **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
-- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+- **The limits.** The log grows without an end, because the voters make no snapshot.
+- **A change of the voters.** `arbiter.changeVoters(voters)` on the writer adds one host or removes one, and the group operates all the time. The writer first sends the log to a new host. A majority then decides the change, and the log keeps it.
+- **A lost host.** Start the new host with a new name, the option `joins` and the seed of the group. Add it first, and then remove the lost host. The record of the lease keeps the first voters, and `state().voters` gives the current voters.
+- **One change at a time.** Two lists that differ by one host have a voter in common in each two majorities. Thus a change of two hosts gets the refusal `voters` with its reason. A second open change also gets it.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`. The first has the changes of the role, the time of each decision, the dropped messages and the count of the voters. The second has the renewals and the stops. `authorityMetrics` counts the changes of the voters. `tracedElected` gives a span to each action.
 
 The next example keeps the disk of a voter in a file of `@mark1russell7/sqlite`, an optional peer.
 
@@ -884,7 +889,7 @@ const disk = isFirstStart ? createVoterDisk(db, { ...voter, seed }) : openVoterD
 - **Two programs.** The newest open has the disk. A write of an older open throws the code `opened-again`, thus two programs with one voter give one vote.
 - **A loss of power.** Each write is on the disk before the voter answers, also with `synchronous` NORMAL. A write that throws changes nothing, and the voter sends no answer.
 
-The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts. A fourth host also takes the place of a lost one.
 
 ## A lease for each request
 
@@ -1033,6 +1038,8 @@ The outcome is `done`, `refused`, `stuck` (an undo failed) or `stopped` (the own
 | `timeout(ms, clock)` | It makes a channel that gets one value after `ms`, on the clock. |
 | `ticker(ms, clock)` | It makes a channel of ticks. Tick k comes due at the start plus (k + 1) periods, so the ticks do not drift. |
 | `pipeline`, `fanOut`, `fanIn`, `merge`, `workerPool` | They start work between channels. Each failure goes to `onError`, and the output closes. |
+| `mapOrdered(items, workers, work)` | It gives the result of each item, in the order of the items, with at most `workers` calls at a time. The first fault stops the start of more calls. |
+| `turns()` | `run(work)` does one work at a time, in the order of the calls. A failure goes to its caller, and the next work starts. |
 | `preemptivePool(max)` | It operates at most `max` tasks at a time. A new task stops the oldest task with a `PreemptedError`, and `stop` stops each task. |
 
 - **The clock.** `timeout` and `ticker` take a clock. The default is `realClock`. A test gives `fakeClock()` of `./testing`, and the time of each channel is then exact.
@@ -1110,6 +1117,22 @@ const liveness = startLiveness({
 - **The start.** Before the first answer, a miss counts only after 5 min (`startGraceMs`).
 - **The record.** The worker writes the reason into `<log>.liveness-end.json`. The next process names it in its start line.
 - **The heartbeat line.** The main thread writes a line each minute with its memory, its requests in flight and its delay. A hang shows as a gap.
+- **A program with no address.** `watchRounds({ name, limitMs })` limits the time of each round of a loop. `round(work)` does one round. A round past its limit gives one line, and then the process ends with SIGKILL. The default limit is 10 min.
+
+## The log file
+
+`@mark1russell7/service/file-log` writes the lines of a program to a file, for a computer with no log collector. The entry loads only `node:fs` and `node:util`. The root of the package does not give its functions.
+
+```ts
+import { consoleLogger } from "@mark1russell7/service";
+import { fileLog } from "@mark1russell7/service/file-log";
+
+const log = fileLog("/var/log/shop.log", { onFault: (error) => process.emitWarning(String(error)) });
+const logger = consoleLogger({ console: log });
+```
+
+- **The size.** At 1 MiB the file moves to `<file>.1`. Change the limit with `limitBytes`, and the count of old files with `keep`.
+- **The faults.** A disk that is full does not stop the program. `onFault` gets the first fault of a sequence, and `dropped` counts the lines that went away.
 
 ## The throttle
 
