@@ -154,7 +154,7 @@ const startTraffic = async (): Promise<Traffic> => {
   const seen = new Set<number>();
   let seq = 0;
   const socket = createSocket("udp4");
-  // a frame can arrive on the two devices, and the second echo of one packet does not count
+  // the switch sends a frame to the two devices when it does not know the address, and the second echo of one packet does not count
   socket.on("message", (message) => {
     const value = message.readUInt32BE(0);
     if (!seen.has(value)) echoes.push({ seq: value, at: performance.now() });
@@ -203,7 +203,7 @@ const startTraffic = async (): Promise<Traffic> => {
 
 const packetsOf = (name: string | undefined): number => (name === undefined ? 0 : Number(sysfs(`${NET}/${name}/statistics/tx_packets`)));
 
-const nicRound = async (): Promise<Omit<VmNicRun, "index">> => {
+const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves">> => {
   const { card, standby } = nicsOf();
   const traffic = await startTraffic();
   const phase = async (name: VmNicPhaseName): Promise<VmNicPhase> => {

@@ -7,13 +7,15 @@ import { fileURLToPath } from "node:url";
 import { runVmFaults } from "./vm-faults.ts";
 import { runVmGroup, type VmMember } from "./vm-group.ts";
 import { VM_NIC_MACS, VM_STORE_MIB, runVmHost, type VmHostGuest } from "./vm-host.ts";
+import { switchMoves, switchSocket } from "./vm-switch.ts";
 
 /**
  * This file operates the VM tier of layer E4 (SYS-81, docs/S7.md). QEMU boots a pinned kernel with no
  * boot loader, thus the kernel of a guest is independent of the runner.
  *
  * The workflow `vm.yml` starts this file with Node, and Node removes the types. Two commands operate
- * before the install, thus this file imports only the modules of Node and `vm-faults.ts`, `vm-group.ts` and `vm-host.ts`, which do the same.
+ * before the install, thus this file imports only the modules of Node and `vm-faults.ts`, `vm-group.ts`, `vm-host.ts` and
+ * `vm-switch.ts`, which do the same.
  *
  * The command `kernel` builds bzImage and its configuration. The command `root` builds the disk from
  * the Dockerfile of the folder `vm`. The command `arm` operates the cells on the runner or in the
@@ -52,8 +54,10 @@ const FAULTS_GUEST = "/lab/packages/harness/vm/faults-guest.ts";
 const GROUP_GUEST = "/lab/packages/harness/vm/group-guest.ts";
 /** This file is the side of the three guests of the parts of a host. */
 const HOST_GUEST = "/lab/packages/harness/vm/host-guest.ts";
-/** The process of the store makes its socket in this time after its start. */
-const STORE_LIMIT_MS = 10_000;
+/** This file is the process of the switch between the NICs of one guest. */
+const SWITCH_PROGRAM = fileURLToPath(new URL("vm-switch.ts", import.meta.url));
+/** The process of the store and the process of the switch make their sockets in this time after their start. */
+const SOCKET_LIMIT_MS = 10_000;
 /** The install of the folder of a run gets this time, before the time limit of its argv starts. */
 const INSTALL_LIMIT_MS = 900_000;
 /** The guest copies the folder of a run to this folder, and the argv starts in it. */
@@ -237,6 +241,8 @@ export interface GuestNode {
   readonly kernelLine?: string;
   /** This text is the socket of a store in the folder of the tier. The guest has the store as `/dev/vdb`. */
   readonly store?: string;
+  /** Each word is one port of the switch of the tier (`vm-switch.ts`), and the network `port-<word>` of QEMU. */
+  readonly ports?: readonly string[];
   /** These words are more arguments of QEMU, after the networks. */
   readonly devices?: readonly string[];
 }
@@ -277,8 +283,8 @@ export const STORE_SOCKET = "store.sock";
 const HOST_PORT = 47_003;
 
 /**
- * The guest with the card. One hub of QEMU joins the card with SR-IOV, the standby and the peer. The standby and the
- * virtual function have one MAC address. A hub sends each frame to each port, thus no switch must learn the new port.
+ * The guest with the card. One switch joins the card with SR-IOV, the standby and the peer (`vm-switch.ts`). The standby
+ * and the virtual function have one MAC address, thus the switch must learn the new port of that address at each failover.
  */
 const nicNode: GuestNode = {
   name: "nic",
@@ -290,11 +296,11 @@ const nicNode: GuestNode = {
   machine: "q35",
   // the firmware reserves no memory for the functions that Linux makes later
   kernelLine: "pci=realloc",
+  ports: ["card", "standby", "peer"],
   devices: [
-    ...["card", "standby", "peer"].flatMap((name) => ["-netdev", `hubport,hubid=1,id=hub-${name}`]),
-    ...["-device", "pcie-root-port,id=slot1,chassis=1,slot=1", "-device", `igb,bus=slot1,netdev=hub-card,mac=${VM_NIC_MACS.card}`],
-    ...["-device", `virtio-net-pci,id=standby,netdev=hub-standby,mac=${VM_NIC_MACS.failover},failover=on`],
-    ...["-device", `virtio-net-pci,netdev=hub-peer,mac=${VM_NIC_MACS.peer}`],
+    ...["-device", "pcie-root-port,id=slot1,chassis=1,slot=1", "-device", `igb,bus=slot1,netdev=port-card,mac=${VM_NIC_MACS.card}`],
+    ...["-device", `virtio-net-pci,id=standby,netdev=port-standby,mac=${VM_NIC_MACS.failover},failover=on`],
+    ...["-device", `virtio-net-pci,netdev=port-peer,mac=${VM_NIC_MACS.peer}`],
   ],
 };
 
@@ -338,6 +344,8 @@ export const qemuArgs = (out: string, cpus: number, node: GuestNode = NODE0): re
   "-device",
   "virtio-net-pci,netdev=net0",
   ...linkArgs(node.link),
+  // QEMU connects to each port one time, thus the switch starts first
+  ...(node.ports ?? []).flatMap((port) => ["-netdev", `stream,id=port-${port},server=off,addr.type=unix,addr.path=${switchSocket(out, port)}`]),
   ...(node.devices ?? []),
   "-serial",
   `file:${join(out, node.console)}`,
@@ -831,33 +839,51 @@ const runGroup = async (out: string, file: string): Promise<number> => {
   }
 };
 
-/** This function starts the process of the store on a new file, and returns when its socket is there. */
-const openStore = async (out: string): Promise<ChildProcess> => {
-  const socket = join(out, STORE_SOCKET);
-  rmSync(socket, { force: true });
-  mustRun("truncate", ["--size", `${VM_STORE_MIB}M`, join(out, "store.img")]);
-  const store = spawn("qemu-nbd", storeArgs(out), { stdio: ["ignore", "inherit", "inherit"] });
+/** This function starts a process that gives sockets, and returns when each socket is there. */
+export const withSockets = async (name: string, argv: Command, sockets: readonly string[]): Promise<ChildProcess> => {
+  for (const socket of sockets) rmSync(socket, { force: true });
+  const [file, ...args] = argv;
+  const child = spawn(file, args, { stdio: ["ignore", "inherit", "inherit"] });
   let failure: string | null = null;
-  store.once("error", (error) => (failure = error.message));
-  store.once("exit", (code, signal) => (failure ??= `status ${String(code ?? signal)}`));
-  const end = Date.now() + STORE_LIMIT_MS;
-  while (!existsSync(socket)) {
-    if (failure !== null || Date.now() >= end) throw new Error(`the store did not start: ${failure ?? "it made no socket"}`);
+  child.once("error", (error) => (failure = error.message));
+  child.once("exit", (code, signal) => (failure ??= `status ${String(code ?? signal)}`));
+  const end = Date.now() + SOCKET_LIMIT_MS;
+  while (!sockets.every((socket) => existsSync(socket))) {
+    if (failure !== null || Date.now() >= end) {
+      child.kill("SIGKILL");
+      throw new Error(`the ${name} did not start: ${failure ?? "it made no socket"}`);
+    }
     await sleep(100);
   }
-  return store;
+  return child;
 };
+
+/** This function starts the process of the store on a new file. */
+const openStore = (out: string): Promise<ChildProcess> => {
+  mustRun("truncate", ["--size", `${VM_STORE_MIB}M`, join(out, "store.img")]);
+  return withSockets("store", ["qemu-nbd", ...storeArgs(out)], [join(out, STORE_SOCKET)]);
+};
+
+/** This function starts the process of the switch, with one socket for each port. */
+export const openSwitch = (out: string, ports: readonly string[]): Promise<ChildProcess> =>
+  withSockets("switch", [process.execPath, SWITCH_PROGRAM, out, ...ports], ports.map((port) => switchSocket(out, port)));
 
 /** This function tests the parts of a host in three guests on new disks, and gives 1 when a part did not end. */
 const runHost = async (out: string, file: string): Promise<number> => {
   const nodes = Object.values(HOST_NODES);
   for (const node of nodes) newDisk(out, node);
   let store: ChildProcess | undefined;
+  let wires: ChildProcess | undefined;
   try {
     const host = await runVmHost({
       command: (guest, words) => ["ssh", ...sshArgs(out, ["node", HOST_GUEST, guest, ...words], HOST_NODES[guest].sshPort)],
-      boot: (guest) => startGuest(out, HOST_NODES[guest], LINKED_CPUS),
+      boot: async (guest) => {
+        const node = HOST_NODES[guest];
+        if (node.ports !== undefined) wires ??= await openSwitch(out, node.ports);
+        return startGuest(out, node, LINKED_CPUS);
+      },
       cut: (guest) => cutPower(out, HOST_NODES[guest]),
+      moves: () => switchMoves(out),
       openStore: async () => void (store = await openStore(out)),
       holdStore: (held) => {
         if (store?.kill(held ? "SIGSTOP" : "SIGCONT") !== true) throw new Error("the store has no process");
@@ -868,6 +894,7 @@ const runHost = async (out: string, file: string): Promise<number> => {
   } finally {
     for (const node of nodes) await cutPower(out, node);
     store?.kill("SIGKILL");
+    wires?.kill("SIGKILL");
   }
 };
 

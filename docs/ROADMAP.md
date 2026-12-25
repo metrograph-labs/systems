@@ -146,10 +146,11 @@ The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-
 **What the VM tier has (2026-12-23).** The gate of `vm.yml` tests the parts of a host in three more guests (`packages/harness/src/vm-host.ts`). It uses option 0 of [HW-1](#hw-1--the-lab-for-the-nic-and-the-cloud-parts-of-s4), the emulated card.
 
 - **The NIC.** Linux makes a virtual function of the card `igb`. `net_failover` moves the traffic to the virtio NIC when the function goes, and back when it returns.
+- **The switch (2026-12-25).** The NICs of that guest join on a switch that learns (`packages/harness/src/vm-switch.ts`), in the place of the hub of QEMU. The record has each address that changed its port. In each round, the gate needs the move to the standby and the move back to the function.
 - **The block storage and the failover of a host.** Two guests share one store. The power of one host goes off, and the other host mounts its volume and starts its servers.
 - **The shared fate.** Three members of etcd are on two hosts and one store. One fault stops the store, and one fault stops the host of two members.
 
-**What is left.** HW-1 holds the parts that cost money: a real card with its times, faults and firmware, the managed load balancers and the real zones. A switch that learns the new port of a MAC address is also left: the hub of QEMU sends each frame to each port.
+**What is left.** HW-1 holds the parts that cost money: a real card with its times, faults and firmware, the managed load balancers and the real zones.
 
 ### HW-1 · The lab for the NIC and the cloud parts of S4
 

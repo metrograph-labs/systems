@@ -9,7 +9,8 @@ import type { Substrate } from "./substrate.ts";
 import { VM_BOOT_FORMAT, bootFileOf, faultsFileOf, groupFileOf, hostFileOf, type VmBoot } from "./vm.ts";
 import { VM_CLOCK_STEPS, VM_FAULTS_FORMAT, VM_FAULT_PLAN, VM_LEASE_TTL_MS, VM_STEP_AFTER_MS, VM_SUBJECTS, type VmFaults, type VmLeaseSystem, type VmLoss } from "./vm-faults.ts";
 import { VM_GROUP_FORMAT, VM_GROUP_LEASE_SYSTEMS, VM_GROUP_PLAN, VM_GROUP_SUBJECTS, type VmGroup, type VmGroupLeaseSystem, type VmGroupSubject } from "./vm-group.ts";
-import { VM_HOST_FORMAT, VM_HOST_PLAN, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, type VmHost, type VmServiceSubject } from "./vm-host.ts";
+import { VM_HOST_FORMAT, VM_HOST_PLAN, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, type VmHost, type VmServiceSubject } from "./vm-host.ts";
+import type { VmPortMove } from "./vm-switch.ts";
 import { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_HOST_FAULTS, VM_TIER_FAULTS, vmArmProblems, type VmArm, type VmCase, type VmCellRecord, type VmGroupLeaseCase, type VmGroupLossCase, type VmHostCase, type VmLeaseCase, type VmLossCase } from "./vm-tier.ts";
 
 /**
@@ -157,6 +158,8 @@ const HOST_CASES: readonly VmHostCase[] = [
   // The standby carries the traffic until the link of the function is up.
   { kind: "host-gap", name: "a new virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "back", gapMaxMs: 1_000 },
   { kind: "host-stream", name: "a failover of the NIC: one TCP connection stays open and loses no line", ...NIC_ROUNDS },
+  // The standby and the function have one address and two ports. With no learned move, each reply goes to the lost function.
+  { kind: "host-switch", name: "a failover of the NIC: the switch learns the port of the standby, and then the port of the new function", ...NIC_ROUNDS },
   hostLossCase("redis-always", "Redis with appendfsync always has each acknowledged write on the other host", "none"),
   hostLossCase("etcd-fsync", "etcd has each acknowledged write on the other host", "none"),
   // The store keeps what the host sent to it. The page cache of the lost host is gone, as with a local disk.
@@ -416,6 +419,7 @@ const NO_OP_GROUP: VmGroup = {
   clockSteps: GROUP.clockSteps.map((run) => ({ ...run, measuredMs: 0.1, leases: run.leases.map(({ system }) => ({ system, heldMs: groupHeld(system, 0) })) })),
 };
 const hostLoss = (subject: string, lostMs: number): VmLoss => ({ subject, acked: 1_200, ackedMs: 11_980, lastAckMs: -4, lost: Math.ceil(lostMs / 10), lostMs: lostMs === 0 ? null : lostMs, tail: true, repaired: false, error: null });
+const moveOf = (from: string, to: string, at: number, mac: string = VM_NIC_MACS.failover): VmPortMove => ({ mac, from, to, at });
 const HOST_RECORD: VmHost = {
   format: VM_HOST_FORMAT,
   error: null,
@@ -424,6 +428,7 @@ const HOST_RECORD: VmHost = {
     phases: VM_NIC_PHASES.map((name) => ({ name, sent: 590, primaryTx: name === "standby" ? 0 : 735, standbyTx: name === "standby" ? 736 : 1 })),
     gapsMs: { control: 11, gone: 60, back: 24 },
     stream: { sent: 640, echoed: 640, error: null },
+    moves: [moveOf("card", "standby", 3_004), moveOf("standby", "card", 7_100)],
   })),
   takeovers: times(VM_HOST_PLAN.takeovers, (index) => ({ index, outageMs: 5_200, losses: VM_SERVICE_SUBJECTS.map((subject) => hostLoss(subject, subject === "redis-no" ? 11_990 : 0)) })),
   shared: [
@@ -434,7 +439,7 @@ const HOST_RECORD: VmHost = {
 /** The faults of a host that did nothing: the function stayed, the host kept its power, and the store went on. */
 const NO_OP_HOST: VmHost = {
   ...HOST_RECORD,
-  nics: HOST_RECORD.nics.map((run) => ({ ...run, phases: run.phases.map((phase) => ({ ...phase, primaryTx: 735, standbyTx: 1 })), gapsMs: { control: 11, gone: 11, back: 11 } })),
+  nics: HOST_RECORD.nics.map((run) => ({ ...run, phases: run.phases.map((phase) => ({ ...phase, primaryTx: 735, standbyTx: 1 })), gapsMs: { control: 11, gone: 11, back: 11 }, moves: [] })),
   takeovers: HOST_RECORD.takeovers.map((run) => ({ ...run, outageMs: 40, losses: run.losses.map((loss) => ({ ...loss, lost: 0, lostMs: null })) })),
   shared: HOST_RECORD.shared.map((run) => ({ ...run, stallMs: 30 })),
 };
@@ -567,7 +572,7 @@ describe("the gate of the VM tier", () => {
     const problems = vmArmProblems({ ...armOf(), host: NO_OP_HOST }, HOST_CASES);
     const failed = HOST_CASES.filter((each) => problems.some((problem) => problem.startsWith(`${each.name}: `)));
     // each fault has a case that only a real fault passes: the path of the standby, the lost page cache and the two stalls
-    expect(failed.map((each) => (each.kind === "host-path" ? each.phase : each.kind === "host-loss" ? each.subject : each.kind === "host-shared" ? each.fault : each.kind))).toEqual(["standby", "redis-no", "host-outage", "store", "majority"]);
+    expect(failed.map((each) => (each.kind === "host-path" ? each.phase : each.kind === "host-loss" ? each.subject : each.kind === "host-shared" ? each.fault : each.kind))).toEqual(["standby", "host-switch", "redis-no", "host-outage", "store", "majority"]);
   });
 
   it("refuses each part of a host that did not go on", () => {
@@ -586,6 +591,13 @@ describe("the gate of the VM tier", () => {
     // each packet on the two devices is no failover: the peer gets each one two times
     const twice = { ...nic!, phases: nic!.phases.map((phase) => ({ ...phase, primaryTx: 735, standbyTx: 735 })) };
     expect(problemsWith({ nics: [twice, ...nics] })).toHaveLength(3);
+    // a switch that stays on the old port, a move that does not come back, and the address of another NIC on two ports
+    expect(problemsWith({ nics: [{ ...nic!, moves: [] }, ...nics] })).toEqual(["the switch of the round 0 learned the ports of no move, not the standby and then the card"]);
+    expect(problemsWith({ nics: [{ ...nic!, moves: nic!.moves!.slice(0, 1) }, ...nics] })).toEqual(["the switch of the round 0 learned the ports standby, not the standby and then the card"]);
+    expect(problemsWith({ nics: [{ ...nic!, moves: [moveOf("peer", "card", 10, VM_NIC_MACS.peer), ...nic!.moves!] }, ...nics] })).toEqual([`the address ${VM_NIC_MACS.peer} changed its port in the round 0, and its NIC did not`]);
+    // a record of the hub has no moves, thus it does not pass
+    const { moves: _, ...hub } = nic!;
+    expect(problemsWith({ nics: [hub, ...nics] })).toHaveLength(1);
     // a group that goes on while its store stops did not share the store, and a group that stays down did not return
     expect(problemsWith({ shared: [{ ...run!, stallMs: 1_800 }, ...shared] })).toEqual(["the run 0 had no acknowledgement for 1800 ms, not 9901 ms to 20001 ms"]);
     expect(problemsWith({ shared: [{ ...run!, ackedAfter: 0 }, ...shared] })).toEqual(["the run 0 has no acknowledged write after the fault"]);
@@ -674,7 +686,7 @@ describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNES
         console.log(`${each.name}: ${(arm.host?.takeovers ?? []).map((run) => `${run.outageMs} ms`).join(", ")}`);
       } else if (each.kind === "host-shared") {
         console.log(`${each.name}: ${JSON.stringify((arm.host?.shared ?? []).filter((run) => run.kind === each.fault))}`);
-      } else if (each.kind === "host-path" || each.kind === "host-gap" || each.kind === "host-stream") {
+      } else if (each.kind === "host-path" || each.kind === "host-gap" || each.kind === "host-stream" || each.kind === "host-switch") {
         console.log(`${each.name}: ${JSON.stringify(arm.host?.nics ?? [])}`);
       } else {
         const record = arm.records.find((candidate) => candidate.cell.name === each.cell);

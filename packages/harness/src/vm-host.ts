@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Command, VmBoot } from "./vm.ts";
 import { askGuest, lossOf, startWriters, type VmCommand, type VmLoss, type VmPresent, type VmWriters } from "./vm-faults.ts";
 import { stallOf, type VmMember } from "./vm-group.ts";
+import type { VmPortMove } from "./vm-switch.ts";
 
 /**
  * This file tests the parts of a host: its NIC, its block storage and the fate that its members share. The command `arm`
@@ -9,7 +10,8 @@ import { stallOf, type VmMember } from "./vm-group.ts";
  *
  * - **The NIC.** One guest has an emulated card with SR-IOV (`igb` of QEMU). The module `net_failover` of Linux joins a
  *   virtual function of that card with a virtio NIC of the same MAC address. The guest removes the virtual function under
- *   traffic, and it makes the function again. The card is not real silicon, thus the record tells nothing on its times.
+ *   traffic, and it makes the function again. A switch joins the NICs (`vm-switch.ts`), and it learns the new port of the
+ *   address each time. The card is not real silicon, thus the record tells nothing on its times.
  * - **The failover of a host.** Three servers of the guest `fault` have their files on a volume of the network. SIGKILL
  *   stops the QEMU of `fault`. Then the guest `base` mounts the volume and starts the servers on the same files. The
  *   runner knows of the fault, thus the measured time has no time to detect it.
@@ -106,6 +108,8 @@ export interface VmNicRun {
   readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
   /** One TCP connection stays open in the full round. It has the count of its lines, the count of their echoes, and its error. */
   readonly stream: { readonly sent: number; readonly echoed: number; readonly error: string | null };
+  /** The addresses that changed their port of the switch in the round. A record of the hub before the switch does not have it. */
+  readonly moves?: readonly VmPortMove[];
 }
 
 /** One failover of the service from the guest `fault` to the guest `base`. */
@@ -150,6 +154,8 @@ export interface VmHostRig {
   readonly boot: (guest: VmHostGuest) => Promise<VmBoot>;
   /** This function stops the QEMU of a guest with SIGKILL, and it returns after the end of the process. */
   readonly cut: (guest: VmHostGuest) => Promise<void>;
+  /** This function gives each move of an address that the switch learned, the oldest first. */
+  readonly moves: () => readonly VmPortMove[];
   /** This function starts the store on new files. */
   readonly openStore: () => Promise<void>;
   /** This function stops the process of the store with SIGSTOP, or lets it go on with SIGCONT. */
@@ -172,7 +178,11 @@ const whileWriting = async <T>(rig: VmHostRig, guest: VmHostGuest, kind: "servic
   }
 };
 
-const nicRun = async (rig: VmHostRig, index: number): Promise<VmNicRun> => ({ index, ...((await ask(rig, "nic", "nic-round")) as Omit<VmNicRun, "index">) });
+const nicRun = async (rig: VmHostRig, index: number): Promise<VmNicRun> => {
+  const before = rig.moves().length;
+  const run = (await ask(rig, "nic", "nic-round")) as Omit<VmNicRun, "index" | "moves">;
+  return { index, ...run, moves: rig.moves().slice(before) };
+};
 
 const takeover = async (rig: VmHostRig, plan: VmHostPlan, index: number): Promise<VmTakeover> => {
   await ask(rig, "fault", "serve");

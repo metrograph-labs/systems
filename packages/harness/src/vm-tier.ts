@@ -5,7 +5,7 @@ import type { Manifest } from "./lab.ts";
 import { measure, type Outcome } from "./observe.ts";
 import type { VmFaults, VmLeaseSystem, VmLoss } from "./vm-faults.ts";
 import type { VmGroup, VmGroupLeaseSystem, VmGroupSubject } from "./vm-group.ts";
-import type { VmHost, VmNicPhaseName, VmServiceSubject, VmSharedFault } from "./vm-host.ts";
+import { VM_NIC_MACS, type VmHost, type VmNicPhaseName, type VmServiceSubject, type VmSharedFault } from "./vm-host.ts";
 import type { VmBoot } from "./vm.ts";
 
 /**
@@ -185,6 +185,13 @@ export interface VmHostStreamCase {
   readonly runsMin: number;
 }
 
+/** A switch case: the switch learns the new port of the shared MAC address when the function goes, and again when it returns. */
+export interface VmHostSwitchCase {
+  readonly kind: "host-switch";
+  readonly name: string;
+  readonly runsMin: number;
+}
+
 /** A host-loss case: the acknowledged writes that a server does not have after its host failed and another host has its volume. */
 export interface VmHostLossCase extends Pick<VmLossCase, "name" | "runsMin" | "ackedMin" | "lostMs"> {
   readonly kind: "host-loss";
@@ -211,7 +218,7 @@ export interface VmHostSharedCase {
 }
 
 /** The cases of the parts of a host. */
-export type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+export type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
 
 /** One case of the self-test of the VM tier. */
 export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase | VmHostCase;
@@ -388,6 +395,19 @@ const hostProblems = (host: VmHost, expected: VmHostCase): string[] => {
           stream.error === null && stream.sent > 0 && stream.echoed === stream.sent ? [] : [`the connection of the round ${index} gave ${stream.echoed} echoes of ${stream.sent} lines${stream.error === null ? "" : `: ${stream.error}`}`],
         ),
       ];
+    case "host-switch":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap(({ index, moves = [] }) => {
+          const path = moves.filter((move) => move.mac === VM_NIC_MACS.failover).map((move) => move.to);
+          const others = [...new Set(moves.filter((move) => move.mac !== VM_NIC_MACS.failover).map((move) => move.mac))];
+          return [
+            // a neighbor message of the standby can move the address for one packet, thus the count of the moves has no limit
+            ...(path.includes("standby") && path.at(-1) === "card" ? [] : [`the switch of the round ${index} learned the ports ${path.join(", ") || "of no move"}, not the standby and then the card`]),
+            ...others.map((mac) => `the address ${mac} changed its port in the round ${index}, and its NIC did not`),
+          ];
+        }),
+      ];
     case "host-loss":
       return [
         ...fewProblems(host.takeovers.length, expected.runsMin, "failovers of the host"),
@@ -436,6 +456,7 @@ const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
     case "host-path":
     case "host-gap":
     case "host-stream":
+    case "host-switch":
     case "host-loss":
     case "host-outage":
     case "host-shared":
