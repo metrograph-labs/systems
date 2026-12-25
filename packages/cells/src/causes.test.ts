@@ -110,7 +110,7 @@ describe("the reference add-on", () => {
     sequence: 1,
     scope: rootScope({ name: "test", clock: realClock }),
   };
-  const make = () => referencePort()({ clock: realClock, noise: 0.1, read: (probe) => Promise.resolve(READINGS[probe][0]) });
+  const make = () => referencePort()({ clock: realClock, noise: 0.1, read: (probe) => Promise.resolve(READINGS[probe][0]), sense: (_, readings) => Promise.resolve(readings[0]) });
 
   it.each(portCases(make, [failure]).map((one) => [one.name, one] as const))("passes the case of a port: %s", async (_, one) => one.run());
 

@@ -5211,7 +5211,10 @@ The parts:
    - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
    - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
    - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
-   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
+   - netdiag is the second add-on: `packages/cells/src/cause-netdiag.ts`. Its probes, readers, catalog and policy are the real code, and only the packets are of the simulated world. The procedure `lab.causes.sweep` takes it as the port `netdiag`, with its own limits.
+   - netdiag repairs six of the nine classes. Its first action is correct in 61% to 97% of the runs of a broken path, copy, link, resolver, name or certificate.
+   - It does not repair three classes. It reads a blip as a healthy network, thus it gives no action where a retry is correct. It reads each 5xx status as a fault of one copy. Thus it also changes the copy for an overload and for an error of each copy, which is a harmful action. The limits of these classes hold no gain until a release of netdiag tells them apart.
+   - What is left: cells on real networks, and the three classes in the catalog of netdiag.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 

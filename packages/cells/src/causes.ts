@@ -132,6 +132,12 @@ const SCHEDULE: Schedule = {
 /** These numbers are the times of one run in ms, and the part of the probes that read wrong. */
 export const CAUSE_RUN = { end: 60_000, probe: 8, bytes: 100, noise: 0.1 } as const;
 
+/**
+ * This type sends one probe that is not in `CAUSE_PROBES`, for example the DNS query of a real add-on. `signs` gives the reading
+ * under each fault that changes it. `readings` has each reading, and the first one is the reading of a healthy world.
+ */
+export type CauseSense = <T extends string>(signs: Partial<Readonly<Record<CauseClass, T>>>, readings: readonly [T, ...T[]]) => Promise<T>;
+
 /** This interface is the world as an add-on sees it: a clock, and the probes. */
 export interface CauseWorld {
   readonly clock: Clock;
@@ -139,6 +145,8 @@ export interface CauseWorld {
   readonly noise: number;
   /** This method sends one probe. Spend it in the budget first. */
   readonly read: (probe: CauseProbe) => Promise<string>;
+  /** This method sends one probe with its own signs, with the time and the noise of each other probe. Spend it in the budget first. */
+  readonly sense: CauseSense;
 }
 
 /** This function makes the port of an add-on for one world. */
@@ -207,15 +215,21 @@ export interface CauseOutcome {
   readonly unpaid: number;
 }
 
+/** An add-on can name the part of the network after the first word of its key, for example `resolver 192.0.2.53:53`. */
+const partOf = (key: string): string => key.split(" ", 1)[0]!;
+
 const sameAction = (taken: DiagnosisRecord, right: Action): boolean => {
   const { action } = taken.verdict;
   if (taken.taken !== right.kind) return false;
-  if (right.kind === "wait-network") return action.kind === "wait-network" && action.key === right.key;
+  if (right.kind === "wait-network") return action.kind === "wait-network" && partOf(action.key) === right.key;
   return right.kind !== "change-path" || (action.kind === "change-path" && action.prefer === right.prefer);
 };
 
+/** This target is the address of the service in the world. The names and the addresses of the world are for documentation. */
+export const CAUSE_TARGET = { scheme: "https", host: "api.shop.test", port: 443 } as const;
+
 /** This function operates one loop in one world with one fault. The seed gives the start and the end of the fault, and each wrong reading. */
-export const causeRun = async (cause: CauseClass, seed: string, port: CausePort = referencePort()): Promise<CauseOutcome> => {
+export const causeRun = async (cause: CauseClass, seed: string, port: CausePort = referencePort(), options: PortOptions = CAUSE_OPTIONS): Promise<CauseOutcome> => {
   const clock = fakeClock();
   const random = mulberry32(seedOf(`causes/${cause}/${seed}`));
   const start = 3000 + random() * 1000;
@@ -230,18 +244,19 @@ export const causeRun = async (cause: CauseClass, seed: string, port: CausePort 
     if (now < start || now >= until) return false;
     return cause === "blip" ? failedAt === null : cause === "path" ? oldPath : cause === "copy" ? oldCopy : true;
   };
-  const read = async (probe: CauseProbe): Promise<string> => {
+  const sense: CauseSense = async (signs, readings) => {
     probes += 1;
     await delay(clock, CAUSE_RUN.probe);
-    const real = (broken() ? SIGNS[cause][probe] : undefined) ?? READINGS[probe][0];
+    const real = (broken() ? signs[cause] : undefined) ?? readings[0];
     if (random() >= CAUSE_RUN.noise) return real;
-    const others = READINGS[probe].filter((reading) => reading !== real);
+    const others = readings.filter((reading) => reading !== real);
     return others[Math.floor(random() * others.length)]!;
   };
+  const read = (probe: CauseProbe): Promise<string> => sense({ [cause]: SIGNS[cause][probe] }, READINGS[probe]);
   const records: DiagnosisRecord[] = [];
   const events: DiagnosisEvent[] = [];
-  const runner = diagnosis(port({ clock, noise: CAUSE_RUN.noise, read }), {
-    ...CAUSE_OPTIONS,
+  const runner = diagnosis(port({ clock, noise: CAUSE_RUN.noise, read, sense }), {
+    ...options,
     clock,
     random,
     record: (record) => void records.push(record),
@@ -266,7 +281,7 @@ export const causeRun = async (cause: CauseClass, seed: string, port: CausePort 
       }
       if (failedAt !== null) back ??= clock.now() - failedAt;
     },
-    { name: "calls", clock, random, ...diagnosed(runner, { kind: "call", name: "api", transport }) },
+    { name: "calls", clock, random, ...diagnosed(runner, { kind: "call", name: "api", target: CAUSE_TARGET, transport }) },
   );
   handle.start();
   await clock.advance(CAUSE_RUN.end);
@@ -323,14 +338,16 @@ export interface CauseSweepOptions {
   readonly seed?: string;
   readonly causes?: readonly CauseClass[];
   readonly port?: CausePort;
+  /** These are the options of the runner. The default is `CAUSE_OPTIONS`. */
+  readonly options?: PortOptions;
 }
 
 /** This function operates each cell, and gives one row for each class of fault. */
-export const causeSweep = async ({ runs = 200, seed = "causes", causes = CAUSE_CLASSES, port = referencePort() }: CauseSweepOptions = {}): Promise<readonly CauseRow[]> => {
+export const causeSweep = async ({ runs = 200, seed = "causes", causes = CAUSE_CLASSES, port = referencePort(), options = CAUSE_OPTIONS }: CauseSweepOptions = {}): Promise<readonly CauseRow[]> => {
   const rows: CauseRow[] = [];
   for (const cause of causes) {
     const outcomes: CauseOutcome[] = [];
-    for (let run = 0; run < runs; run += 1) outcomes.push(await causeRun(cause, `${seed}/${run}`, port));
+    for (let run = 0; run < runs; run += 1) outcomes.push(await causeRun(cause, `${seed}/${run}`, port, options));
     rows.push(causeRow(cause, outcomes));
   }
   return rows;
