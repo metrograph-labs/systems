@@ -736,6 +736,8 @@ const health = await svc.start({ diagnosis: runner }); // the report names the c
 - **A fault of the port.** A throw, a verdict past the deadline or a verdict with a problem gives the action `none`, and the record names the fault. A port that ignores its deadline keeps its key busy until it settles.
 - **The null port.** With `nullPort`, a loop gives the trace of a loop without a port.
 - **The conformance cases.** `portCases(make, failures)` gives the cases that each port must pass, for the test runner of the add-on.
+- **The gate of an add-on.** The lab in `packages/cells/src/causes.ts` injects nine classes of fault under a loop with an add-on. It holds the rate of the correct actions and the rate of the harmful actions of each class.
+- **The facts of a park.** The `until` of a verdict also ends a park. Give a verdict with `wait-network` or `stop` a later `until`, else the loop starts again too early.
 - **The telemetry.** `diagnosisTelemetry()` from `@mark1russell7/service/otel` gives the `record` and the `event` of the options. The metrics of a verdict are `diagnosis.verdicts`, `diagnosis.declined`, `diagnosis.probes` and `diagnosis.duration` (ms).
 - **The telemetry of a park.** The metrics are `diagnosis.parked`, `diagnosis.park.duration` (s), `diagnosis.stops` and `diagnosis.recovery.probes`. The span `diagnosis.park` is one park.
 - **The attributes.** They are the cause, the kind of the action and the kind of the source. The text of the failure, its target and the facts are only on the span `diagnosis`. Both spans are in the trace of the failed round of `tracedRound`.

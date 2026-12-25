@@ -5206,6 +5206,12 @@ The parts:
    - A source gives its next event `stopped` only after a pass. A verdict with another cause gives no second event.
    - A loop with no backoff takes no park. A check takes no action: its polls keep their interval.
 4. **The gate of the actions.** A family of cells in the labs, one cell for each class of fault, with laws 8 and 9. The add-on gives the action of each cause of its catalog. The cells also set the floors: the default floor of each action gives the least expected cost over a matrix of costs, with calibrated probabilities. It also keeps the harm rate of each class under its limit. Its first read waits for free CI slots.
+   - The simulated family is built: `packages/cells/src/causes.ts` has one cell for each of nine classes of fault. The loop, the runner and the parks are the real code, on a fake clock. One probe in ten reads wrong.
+   - The first correct action has a rate of 69% to 93% in 200 runs of each class. Laws 8 and 9 hold each rate against its limit, with a Wilson interval. The limits come from five reads with other seeds.
+   - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
+   - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
+   - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
+   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 
