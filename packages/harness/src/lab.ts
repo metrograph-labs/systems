@@ -531,6 +531,49 @@ export const withLimits = <T extends Testcontainers.GenericContainer>(container:
 /** This time is how long a new reader waits for the first reading of its series, in milliseconds. */
 const FIRST_READING_MS = 15_000;
 
+/** A sidecar of a reader is a container of the image of the harness, beside the container that it reads. */
+export interface ReaderSidecar {
+  /** This method starts a command in the network namespace of the container. */
+  readonly exec: Exec;
+  stop(): Promise<unknown>;
+}
+
+/**
+ * This function gives a reader of the resources of a container over a sidecar, from the folders where the cgroup of the
+ * container can be. `start` starts the sidecar: with a command when the reader has a series, and with no command otherwise. The
+ * lines of the command go to `consume`. With a period, the series starts before the function gives the reader.
+ */
+export const readerOver = async (
+  what: string,
+  dirs: readonly string[],
+  period: Quantity | undefined,
+  start: (argv: readonly string[] | undefined, consume: (stream: NodeJS.ReadableStream) => void) => Promise<ReaderSidecar>,
+): Promise<ResourceReader> => {
+  const series: ResourceReading[] = [];
+  const events = lines<ProbeEvent>((line) => {
+    const reading = resourceReadingOf(line);
+    if (reading !== null) series.push(reading);
+  });
+  const sidecar = await start(period === undefined ? undefined : resourceArgs(dirs, period), events.consume);
+  const stop = (): Promise<void> =>
+    sidecar
+      .stop()
+      .then(() => undefined)
+      .catch(() => undefined);
+  if (period !== undefined) {
+    // an error line tells why a reader has no series, for example a container with no cgroup folder
+    const first = await events.until([RESOURCES_EVENT, "error"], FIRST_READING_MS, "reader of the resources").catch(async (error: unknown) => {
+      await stop();
+      throw error;
+    });
+    if (first.ev === "error") {
+      await stop();
+      throw new Error(`the reader of the resources of the container ${what}: ${String(first["what"])}`);
+    }
+  }
+  return { series, read: async () => resourceReadingIn(await sidecar.exec(resourceArgs(dirs))), stop };
+};
+
 /**
  * This function starts a reader of the resources of one container, by the full id of the
  * container. The sidecar of the reader is in the network namespace of the container `network`,
@@ -539,41 +582,15 @@ const FIRST_READING_MS = 15_000;
  */
 export const resourceReader = async (id: string, options: ResourceOptions = {}, network: string = id): Promise<ResourceReader> => {
   const { GenericContainer } = await containers();
-  const dirs = cgroupDirs(id);
-  const series: ResourceReading[] = [];
-  const events = lines<ProbeEvent>((line) => {
-    const reading = resourceReadingOf(line);
-    if (reading !== null) series.push(reading);
-  });
   // privileged in the cgroup namespace of the host, as the admin of a cgroup is: it sees the cgroup of each container
   const stock = withLimits(
     withCgroupns(new GenericContainer(await harnessImage()).withNetworkMode(`container:${network}`).withPrivilegedMode(), "host"),
     options.cpuset === undefined ? undefined : { cpuset: options.cpuset },
   );
-  const sidecar = await (
-    options.period === undefined ? stock : stock.withCommand(resourceArgs(dirs, options.period)).withLogConsumer(events.consume)
-  ).start();
-  const stop = (): Promise<void> =>
-    sidecar
-      .stop(STOP)
-      .then(() => undefined)
-      .catch(() => undefined);
-  if (options.period !== undefined) {
-    // an error line tells why a reader has no series, for example a container with no cgroup folder
-    const first = await events.until([RESOURCES_EVENT, "error"], FIRST_READING_MS, "reader of the resources").catch(async (error: unknown) => {
-      await stop();
-      throw error;
-    });
-    if (first.ev === "error") {
-      await stop();
-      throw new Error(`the reader of the resources of the container ${id}: ${String(first["what"])}`);
-    }
-  }
-  return {
-    series,
-    read: async () => resourceReadingIn(await output(sidecar, resourceArgs(dirs))),
-    stop,
-  };
+  return readerOver(id, cgroupDirs(id), options.period, async (argv, consume) => {
+    const sidecar = await (argv === undefined ? stock : stock.withCommand([...argv]).withLogConsumer(consume)).start();
+    return { exec: execIn(sidecar), stop: () => sidecar.stop(STOP) };
+  });
 };
 
 /** This container class can share the process namespace of another container. */

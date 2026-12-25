@@ -356,9 +356,16 @@ export interface NetworkFiles {
   readonly host: { readonly image: string };
 }
 
+/** This function gives the sysctls of each router of a network. A fabric with equal cost also divides its flows by their ports. */
+export const networkSysctls = ({ routing }: Network): Readonly<Record<string, string>> => ({
+  "net.ipv4.ip_forward": "1",
+  "net.ipv4.conf.all.rp_filter": "0",
+  "net.ipv4.conf.default.rp_filter": "0",
+  ...(routing.protocol === "bgp" && routing.fabric.equalCost === true ? Object.fromEntries(EQUAL_COST_SYSCTLS.map((line) => line.trim().split(": ") as [string, string])) : {}),
+});
+
 /** This function gives the topology file of containerlab for a network. Each link has the MTU of a Docker network. */
 export const networkTopology = (lab: string, network: Network, { dir, host }: NetworkFiles): string => {
-  const equalCost = network.routing.protocol === "bgp" && network.routing.fabric.equalCost === true;
   const nodes = network.nodes.flatMap((node) =>
     node.kind === "router"
       ? [
@@ -369,10 +376,7 @@ export const networkTopology = (lab: string, network: Network, { dir, host }: Ne
           `        - ${dir}/${node.name}.conf:/etc/frr/frr.conf`,
           `        - ${dir}/daemons:/etc/frr/daemons`,
           "      sysctls:",
-          "        net.ipv4.ip_forward: 1",
-          "        net.ipv4.conf.all.rp_filter: 0",
-          "        net.ipv4.conf.default.rp_filter: 0",
-          ...(equalCost ? EQUAL_COST_SYSCTLS : []),
+          ...Object.entries(networkSysctls(network)).map(([key, value]) => `        ${key}: ${value}`),
         ]
       : [
           `    ${node.name}:`,

@@ -55,10 +55,10 @@ export const DIAGNOSIS_SERVICES: Readonly<Record<string, NetworkService>> = { ta
 /** The domain of the names that the resolver answers, for example `target.test`. RFC 6761 keeps it for tests. */
 export const NETWORK_DOMAIN = "test";
 
-/** The folder of the files of a lab in each host. */
-const FILES = "/opt/network";
+/** The folder of the files of a lab in each host: the programs, the certificate and its key. */
+export const NETWORK_FILES = "/opt/network";
 /** The certificate of the lab in each host. A client trusts it with `NODE_EXTRA_CA_CERTS`, or with `--cacert`. */
-export const NETWORK_CA: string = `${FILES}/ca.pem`;
+export const NETWORK_CA: string = `${NETWORK_FILES}/ca.pem`;
 
 /**
  * The program of a host on HTTPS answers each request with its name. The path `/bytes/N` gives N bytes, thus a response has
@@ -106,23 +106,68 @@ socket.on("message", (query, peer) => {
 socket.bind(Number(port), "0.0.0.0", () => process.stdout.write(JSON.stringify({ ev: "ready", port: socket.address().port }) + "\n"));
 `;
 
-/** This function gives the table of a resolver: the address of each host of a network by its name in `NETWORK_DOMAIN`. */
-export const networkNames = (network: Network): Readonly<Record<string, string>> =>
+/**
+ * This client asks each URL for a response, and prints for each one whether it came, its time in ms and the code of its
+ * error. It asks again after an error until the time `PATIENCE_MS`, thus a client with a patience of 0 asks one time.
+ */
+const ASK = `const patience = Number(process.env.PATIENCE_MS);
+const once = (url) => fetch(url, { signal: AbortSignal.timeout(20000) }).then(async (r) => ({ ok: (await r.text()).length > 0 }), (e) => ({ ok: false, error: e.cause?.code ?? e.name }));
+const ask = async (url) => {
+  const start = performance.now();
+  for (let asks = 1; ; asks++) {
+    const answer = await once(url);
+    const ms = Math.round(performance.now() - start);
+    if (answer.ok || ms >= patience) return { ...answer, ms, asks };
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+};
+console.log(JSON.stringify(await Promise.all(process.argv.slice(1).map(ask))));`;
+
+/** The answer to one URL of the client of `networkAskArgv`. */
+export interface NetworkAnswer {
+  readonly ok: boolean;
+  /** The time in ms from the first request to the end of the last one. */
+  readonly ms: number;
+  /** The code of the last error. */
+  readonly error?: string;
+  /** The count of the requests. */
+  readonly asks: number;
+}
+
+/**
+ * This function gives the command of a client in a host with Node.js. It asks each URL at the same time, and it prints a list of
+ * `NetworkAnswer` as JSON. It trusts the certificate of the lab. It asks again after an error until the patience in ms ends.
+ */
+export const networkAskArgv = (patienceMs: number, ...urls: readonly string[]): string[] => ["env", `NODE_EXTRA_CA_CERTS=${NETWORK_CA}`, `PATIENCE_MS=${patienceMs}`, "node", "--input-type=module", "-e", ASK, ...urls];
+
+/** This function gives the address of each host of a network by the name of the host. It is the address on its first link. */
+export const hostAddresses = (network: Network): Readonly<Record<string, string>> =>
   Object.fromEntries(
     network.nodes.flatMap((node) => {
       const link = node.kind === "host" ? network.links.find((each) => endAt(each, node.name) !== undefined) : undefined;
-      return link === undefined ? [] : [[`${node.name}.${NETWORK_DOMAIN}`, addressOf(endAt(link, node.name)!)]];
+      return link === undefined ? [] : [[node.name, addressOf(endAt(link, node.name)!)]];
     }),
   );
 
-/** This function gives a network with the program of each host that serves, and with a host that only waits for the others. */
+/** This function gives the table of a resolver: the address of each host of a network by its name in `NETWORK_DOMAIN`. */
+export const networkNames = (network: Network): Readonly<Record<string, string>> =>
+  Object.fromEntries(Object.entries(hostAddresses(network)).map(([name, address]) => [`${name}.${NETWORK_DOMAIN}`, address]));
+
+/** This function gives the command of a host that serves, with each argument as the program reads it. The command needs the files of the lab at `NETWORK_FILES`. */
+export const serviceCommand = (network: Network, name: string, service: NetworkService): string[] =>
+  service === "https" ? ["node", `${NETWORK_FILES}/https.mjs`, name, "443", NETWORK_FILES] : ["node", `${NETWORK_FILES}/dns.mjs`, "53", JSON.stringify(networkNames(network))];
+
+/**
+ * This function gives a network with the program of each host that serves, and with a host that only waits for the others.
+ * The commands are for containerlab, which divides one line into arguments. Thus the table of a resolver has quotes.
+ */
 export const withServices = (network: Network, services: Readonly<Record<string, NetworkService>>): Network => ({
   ...network,
   nodes: network.nodes.map((node) => {
     if (node.kind === "router" || node.image !== undefined || node.command !== undefined) return node;
     const service = services[node.name];
     if (service === undefined) return { ...node, command: ["sleep", "infinity"] };
-    return { ...node, command: service === "https" ? ["node", `${FILES}/https.mjs`, node.name, "443", FILES] : ["node", `${FILES}/dns.mjs`, "53", `'${JSON.stringify(networkNames(network))}'`] };
+    return { ...node, command: serviceCommand(network, node.name, service).map((word) => (word.startsWith("{") ? `'${word}'` : word)) };
   }),
 });
 
@@ -176,6 +221,7 @@ export interface NetworkLab {
   readonly network: Network;
   readonly code: RecordCode;
   readonly image: FabricImage;
+  /** The version of containerlab, or the version of the tool that opened the nodes in its place. */
   readonly containerlab: string;
   readonly substrate: Substrate;
   /** The routes of each router when the lab was whole, as lines of `ip route`. */
@@ -248,8 +294,8 @@ const outputOf = (program: string, args: readonly string[], limitMs: number): Pr
     });
   });
 
-/** This function waits until the lab has the reach of its network with no fault, and gives the time in ms. */
-const whole = async (lab: Pick<NetworkLab, "network" | "reach">): Promise<number> => {
+/** This function waits until the lab has the reach of its network with no fault, and gives the time in ms. It rejects after 90 s. */
+export const wholeNetwork = async (lab: Pick<NetworkLab, "network" | "reach">): Promise<number> => {
   const expected = networkReach(lab.network);
   const start = performance.now();
   for (;;) {
@@ -272,8 +318,26 @@ const listening = async (containers: readonly string[]): Promise<void> => {
   }
 };
 
-/** This function makes the key and the certificate of a lab for the names and the addresses of its hosts. */
-const certificate = async (dir: string, network: Network): Promise<void> => {
+/** This function gives the measure of the reach of each host with ICMP echo, from the tools of each node (`NetworkLab.reach`). */
+export const reachOver = (network: Network, tool: NetworkLab["tool"]): NetworkLab["reach"] => {
+  const hosts = network.nodes.filter((node) => node.kind === "host");
+  const addresses = hostAddresses(network);
+  return async (fault = { kind: "none" }) => {
+    const wait = fault.kind === "delay" ? 1 + Math.ceil((2 * (fault.ms + fault.jitterMs)) / 1000) : 1;
+    const rows = await Promise.all(
+      hosts.map(async (from): Promise<[string, string[]]> => {
+        const others = hosts.filter((to) => to.name !== from.name);
+        const argv = ["sh", "-c", ECHO, "sh", String(echoCount(fault)), String(wait), ...others.map((to) => addresses[to.name]!)];
+        const answers = new Set((await tool(from.name, argv)).split("\n"));
+        return [from.name, others.filter((to) => answers.has(addresses[to.name]!)).map((to) => to.name)];
+      }),
+    );
+    return Object.fromEntries(rows);
+  };
+};
+
+/** This function makes the key (`key.pem`) and the certificate (`ca.pem`) of a lab in a folder, for the names and the addresses of its hosts. It needs `openssl`. */
+export const networkCertificate = async (dir: string, network: Network): Promise<void> => {
   const names = Object.entries(networkNames(network)).flatMap(([name, address]) => [`DNS:${name}`, `IP:${address}`]);
   const args = ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2", "-subj", `/CN=lab.${NETWORK_DOMAIN}`];
   await host("openssl", [...args, "-addext", `subjectAltName=${names.join(",")}`, "-keyout", join(dir, "key.pem"), "-out", join(dir, "ca.pem")]);
@@ -301,26 +365,14 @@ export const openNetworkLab = async (options: NetworkLabOptions): Promise<Networ
   };
   const tool = (node: string, argv: readonly string[]): Promise<string> => host("docker", ["exec", tools(node), ...argv]);
   const hosts = network.nodes.filter((node) => node.kind === "host");
-  const addresses = new Map(Object.entries(networkNames(network)).map(([full, address]) => [full.slice(0, -NETWORK_DOMAIN.length - 1), address]));
-  const reach = async (fault: LinkFault | NetworkControl = { kind: "none" }): Promise<NetworkReach> => {
-    const wait = fault.kind === "delay" ? 1 + Math.ceil((2 * (fault.ms + fault.jitterMs)) / 1000) : 1;
-    const rows = await Promise.all(
-      hosts.map(async (from): Promise<[string, string[]]> => {
-        const others = hosts.filter((to) => to.name !== from.name);
-        const argv = ["sh", "-c", ECHO, "sh", String(echoCount(fault)), String(wait), ...others.map((to) => addresses.get(to.name)!)];
-        const answers = new Set((await tool(from.name, argv)).split("\n"));
-        return [from.name, others.filter((to) => answers.has(addresses.get(to.name)!)).map((to) => to.name)];
-      }),
-    );
-    return Object.fromEntries(rows);
-  };
+  const reach = reachOver(network, tool);
   try {
     await mkdir(join(dir, "files"));
     await writeFile(join(dir, "daemons"), NETWORK_DAEMONS);
     for (const node of network.nodes) if (node.kind === "router") await writeFile(join(dir, `${node.name}.conf`), networkFrrConf(network, node.name));
     await writeFile(join(dir, "files", "https.mjs"), NETWORK_HTTPS_SCRIPT);
     await writeFile(join(dir, "files", "dns.mjs"), NETWORK_DNS_SCRIPT);
-    if (Object.values(services).includes("https")) await certificate(join(dir, "files"), network);
+    if (Object.values(services).includes("https")) await networkCertificate(join(dir, "files"), network);
     await writeFile(file, networkTopology(name, withServices(network, services), { dir, host: { image: FABRIC_STREAM_IMAGE } }));
     await host("sudo", ["containerlab", "deploy", "-t", file]);
     await Promise.all(
@@ -331,9 +383,9 @@ export const openNetworkLab = async (options: NetworkLabOptions): Promise<Networ
     for (const node of hosts) for (const argv of hostCommands(network, node.name)) await tool(node.name, argv);
     const resolver = Object.entries(services).find(([, service]) => service === "dns")?.[0];
     if (resolver !== undefined)
-      for (const node of hosts) await host("docker", ["exec", "-u", "0", container(node.name), "sh", "-c", 'printf "nameserver %s\\noptions timeout:2 attempts:2\\n" "$1" > /etc/resolv.conf', "sh", addresses.get(resolver)!]);
+      for (const node of hosts) await host("docker", ["exec", "-u", "0", container(node.name), "sh", "-c", 'printf "nameserver %s\\noptions timeout:2 attempts:2\\n" "$1" > /etc/resolv.conf', "sh", hostAddresses(network)[resolver]!]);
     await listening(Object.keys(services).map(container));
-    await whole({ network, reach });
+    await wholeNetwork({ network, reach });
     const routes: Record<string, readonly string[]> = {};
     for (const node of network.nodes) if (node.kind === "router") routes[node.name] = (await tool(node.name, ["ip", "route"])).trim().split("\n");
     return {
@@ -415,7 +467,7 @@ export const runNetworkCase = async (lab: NetworkLab, { fault, command }: Networ
     idle: before === null || after === null ? null : idleFault(network, fault, before, after),
     expected: networkReach(network, fault, { moved: true }),
     measured,
-    restoredMs: fault.kind === "none" ? 0 : await whole(lab),
+    restoredMs: fault.kind === "none" ? 0 : await wholeNetwork(lab),
   };
 };
 

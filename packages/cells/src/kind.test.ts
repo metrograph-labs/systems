@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { invokePath, outputValue } from "@procedures/client";
 import { codeHere } from "./commit.ts";
 import { DISTRIBUTIONS_NAME, K3S_GATE_CELL, K3S_GATE_SHARD, distributionCells, distributionResult } from "./kind-distributions.ts";
-import { KIND_GATE_NAME, gateDecision, kindGateCells, tierShard } from "./kind-gate.ts";
+import { KIND_GATE_NAME, gateDecision, kindGateCells, networkShard, tierShard } from "./kind-gate.ts";
+import { networkRegistry } from "./kind-network.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 import { kindPhases } from "./kind-runs.ts";
 import { tierRegistry } from "./kind-tiers.ts";
@@ -144,6 +145,17 @@ describe.skipIf(!RUN || DISTRIBUTED)("the kind catalogs, in kind", () => {
     console.log(JSON.stringify(answer));
     expect(answer.agree).toBe(true);
     expect(answer.tiers.map((tier) => tier.decision)).toEqual(["holds", "holds"]);
+  });
+
+  // one shard of the gate opens each network of the harness on pods, and holds each case against the law of the network
+  it.skipIf(!GATE || shard !== networkShard(kindGateCells(CATALOG), of))("gives the reach of the law for each case of a network on pods", async () => {
+    const records: unknown[] = [];
+    const registry = networkRegistry({ log: (line) => console.log(line), onRecord: (record) => records.push(record) });
+    const answer = (await outputValue(await invokePath(["lab", "network", "cases"], {}, { registry }))) as { readonly agree: boolean; readonly cases: readonly { readonly problems: readonly string[] }[] };
+    writeFileSync(join(OUT, "networks.json"), `${JSON.stringify({ ...answer, records }, null, 2)}\n`);
+    console.log(JSON.stringify(answer));
+    expect(answer.cases.flatMap((each) => each.problems)).toEqual([]);
+    expect(answer.agree).toBe(true);
   });
 });
 

@@ -8,9 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Cell, CellResult, OpenLab, RunCellOptions } from "@mark1russell7/harness";
 import { openLab, runCell } from "@mark1russell7/harness";
+import type { Cluster } from "@mark1russell7/kind";
 import { createCluster, openKindTopology, scenario } from "@mark1russell7/kind";
 import { valueIn } from "@mark1russell7/quantity";
-import type { Context, Meter, Span, Tracer } from "@opentelemetry/api";
+import type { Attributes, Context, Meter, Span, Tracer } from "@opentelemetry/api";
 import { SpanStatusCode, context, metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, ServerError, defineProcedure } from "@procedures/client";
 import { z } from "zod";
@@ -35,13 +36,13 @@ export interface ClusterTier {
   readonly open?: typeof openKindTopology;
 }
 
-/** This function gives a world with the tier of Docker and the tier of a new kind cluster of one node. The world deletes the cluster after the work. */
-export const kindTiers = ({ create = createCluster, open = openKindTopology }: ClusterTier = {}): TierWorld => async (work) => {
-  const dir = mkdtempSync(join(tmpdir(), "systems-tiers-"));
+/** This function does some work with a new kind cluster of one node, and deletes the cluster after it. */
+export const withCluster = async <T>(name: string, work: (cluster: Cluster) => Promise<T>, create: typeof createCluster = createCluster): Promise<T> => {
+  const dir = mkdtempSync(join(tmpdir(), `${name}-`));
   try {
-    const cluster = await create(scenario("systems-tiers", "iptables", 0), dir);
+    const cluster = await create(scenario(name, "iptables", 0), dir);
     try {
-      return await work({ docker: openLab, kind: (...world) => open(cluster, ...world) });
+      return await work(cluster);
     } finally {
       await cluster.delete();
     }
@@ -50,6 +51,24 @@ export const kindTiers = ({ create = createCluster, open = openKindTopology }: C
     rmSync(dir, { recursive: true, force: true });
   }
 };
+
+/** This function gives a world with the tier of Docker and the tier of a new kind cluster of one node. The world deletes the cluster after the work. */
+export const kindTiers = ({ create = createCluster, open = openKindTopology }: ClusterTier = {}): TierWorld => (work) =>
+  withCluster("systems-tiers", (cluster) => work({ docker: openLab, kind: (...world) => open(cluster, ...world) }), create);
+
+/** This function does work in a span below a parent, and records its error. */
+export const spanned = <T>(tracer: Tracer, title: string, attributes: Attributes, parent: Context, work: (span: Span) => Promise<T>): Promise<T> =>
+  tracer.startActiveSpan(title, { attributes }, parent, async (span) => {
+    try {
+      return await work(span);
+    } catch (error) {
+      span.recordException(error instanceof Error ? error : String(error));
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
 
 /** These options tell how the comparison does a cell, and where its telemetry goes. */
 export interface TierOptions {
@@ -100,21 +119,8 @@ export const tierProcedures = (options: TierOptions = {}) => {
     description: "The time of the runs of a cell on a tier of the lab.",
     advice: { explicitBucketBoundaries: [10, 30, 60, 120, 300, 600, 1200] },
   });
-  /** This function does work in a span below a parent, and records its error. */
-  const spanned = <T>(title: string, attributes: Readonly<Record<string, string>>, parent: Context, work: (span: Span) => Promise<T>): Promise<T> =>
-    tracer.startActiveSpan(title, { attributes }, parent, async (span) => {
-      try {
-        return await work(span);
-      } catch (error) {
-        span.recordException(error instanceof Error ? error : String(error));
-        span.setStatus({ code: SpanStatusCode.ERROR });
-        throw error;
-      } finally {
-        span.end();
-      }
-    });
   const verdictOn = (cell: Cell, tier: string, open: OpenLab, parent: Context): Promise<TierVerdict> =>
-    spanned("lab.tiers.run", { "lab.tiers.cell": cell.name, "lab.tiers.tier": tier }, parent, async (span) => {
+    spanned(tracer, "lab.tiers.run", { "lab.tiers.cell": cell.name, "lab.tiers.tier": tier }, parent, async (span) => {
       const started = performance.now();
       const { verdict } = await run(cell, (line) => log(`${tier}: ${line}`), { open });
       const { decision, counted, voided, why, median } = verdict;
@@ -136,7 +142,7 @@ export const tierProcedures = (options: TierOptions = {}) => {
       handler: async (input) => {
         const cell = TIER_CELLS.find((each) => each.name === input.cell);
         if (cell === undefined) throw new ServerError(`the comparison has no cell ${JSON.stringify(input.cell)}`, "NOT_FOUND", false);
-        return spanned("lab.tiers.compare", { "lab.tiers.cell": cell.name }, context.active(), (span) =>
+        return spanned(tracer, "lab.tiers.compare", { "lab.tiers.cell": cell.name }, context.active(), (span) =>
           world(async (openers) => {
             const tiers: TierVerdict[] = [];
             for (const [tier, open] of Object.entries(openers)) tiers.push(await verdictOn(cell, tier, open, trace.setSpan(context.active(), span)));

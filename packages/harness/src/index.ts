@@ -259,8 +259,8 @@ export {
 } from "./verdict.ts";
 export type { Exec, HopParts, KernelFacts, LabActs, LabParts } from "./acts.ts";
 export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
-export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, Sibling } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicBody, withPid } from "./lab.ts";
+export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, ReaderSidecar, Sibling } from "./lab.ts";
+export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicBody, withLimits, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, Router, SilenceDrops, Spine } from "./fabric.ts";
 export {
@@ -385,26 +385,34 @@ export {
   networkProblems,
   networkReach,
   networkRoute,
+  networkSysctls,
   networkTopology,
   prefixOf,
   routerOf,
   staticRoutes,
   withHost,
 } from "./network.ts";
-export type { CaseStamps, NetworkCase, NetworkCaseRecord, NetworkLab, NetworkLabOptions, NetworkOutput, NetworkService } from "./network-lab.ts";
+export type { CaseStamps, NetworkAnswer, NetworkCase, NetworkCaseRecord, NetworkLab, NetworkLabOptions, NetworkOutput, NetworkService } from "./network-lab.ts";
 export {
   DIAGNOSIS_SERVICES,
   NETWORK_CA,
   NETWORK_CASE_FORMAT,
   NETWORK_DNS_SCRIPT,
   NETWORK_DOMAIN,
+  NETWORK_FILES,
   NETWORK_HTTPS_SCRIPT,
   echoCount,
+  hostAddresses,
+  networkAskArgv,
   networkCaseProblems,
+  networkCertificate,
   networkNames,
   openNetworkLab,
+  reachOver,
   runNetworkCase,
+  serviceCommand,
   serviceProblems,
+  wholeNetwork,
   withServices,
 } from "./network-lab.ts";
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind, VmGuestFaultKind, VmHostCase, VmHostFaultKind, VmLeaseCase, VmLossCase } from "./vm-tier.ts";

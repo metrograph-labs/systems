@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import type {
   Agent,
@@ -16,6 +16,9 @@ import type {
   MiddleboxEvent,
   Probe,
   ProbeEvent,
+  ReaderSidecar,
+  ResourceOptions,
+  ResourceReader,
   RouterHop,
   Target,
   harnessImage,
@@ -32,6 +35,7 @@ import {
   labActs,
   lines,
   lostAtClock,
+  readerOver,
   routesOf,
   runTopologyOf,
   stamped,
@@ -41,8 +45,9 @@ import {
 import { valueIn } from "@mark1russell7/quantity";
 import type { Cluster } from "./cluster.ts";
 import type { NodeExec, PodContainer } from "./pod-process.ts";
-import { containerOn, netnsOn, pidOn } from "./pod-process.ts";
+import { cgroupOn, containerOn, netnsOn, pidOn } from "./pod-process.ts";
 import { clusterRig } from "./topology-rig.ts";
+import { READY_MS, labSpace, podOf } from "./topology-space.ts";
 
 /** This name is the device of a part toward the client. */
 export const CLIENT_SIDE = "lnk-c";
@@ -50,18 +55,21 @@ export const CLIENT_SIDE = "lnk-c";
 export const TARGET_SIDE = "lnk-t";
 /** This count is the most links of a chain: the third octet of the subnet of a link is its number. */
 const MOST_LINKS = 256;
-/** This time is the longest wait for a pod or a line of its log, in ms. */
-const READY_MS = 120_000;
 /** This time is the longest wait for a container that joins a pod, in ms. */
 const JOIN_MS = 60_000;
-/** This time is the longest wait for the end of the namespace of a lab. */
-const DELETE_WAIT = "60s";
 
 /** A follower is one stream of `kubectl` that continues until its stop. */
 export interface Follower {
   /** This promise resolves when the program ends. */
   readonly ended: Promise<void>;
   stop(): void;
+}
+
+/** The output of a command in a container, also for an exit code that is not 0. */
+export interface ExecOutput {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly code: number;
 }
 
 /** These functions of the harness build or name the images of a lab. A test gives its own functions, because each one uses Docker. */
@@ -88,6 +96,11 @@ export interface TopologyRig {
   versions(): Promise<string>;
   apply(objects: readonly unknown[]): Promise<void>;
   kubectl(args: readonly string[], input?: string): Promise<string>;
+  /**
+   * This method starts `kubectl exec` and gives the output and the exit code of the command in the container. It rejects when the
+   * command did not start, and after the limit.
+   */
+  output(args: readonly string[], limitMs: number): Promise<ExecOutput>;
   /** This method starts `kubectl` with a stream. `lines` gets its standard output, and `said` gets its standard error. */
   follow(args: readonly string[], consume: (stream: NodeJS.ReadableStream) => void, said: (text: string) => void): Follower;
   /** This method starts a command on the node. */
@@ -96,7 +109,12 @@ export interface TopologyRig {
   inject: Exec;
   /** This method starts the prober of the harness on the network namespaces, and gives its records to `consume`. */
   prober(netns: readonly number[], consume: (stream: NodeJS.ReadableStream) => void): Promise<void>;
-  /** This method stops the injector and the prober. */
+  /**
+   * This method starts one more container of the harness, as the injector is. It starts a command and gives its output to `consume`, or it
+   * waits for commands. `cpuset` is the CPUs of the container.
+   */
+  sidecar(argv: readonly string[] | undefined, consume: (stream: NodeJS.ReadableStream) => void, cpuset?: string): Promise<ReaderSidecar>;
+  /** This method stops the injector, the prober and each sidecar. */
   close(): Promise<void>;
 }
 
@@ -140,22 +158,6 @@ export const kindTopologyProblems = (target: Target, topology?: Topology): strin
 
 /** This name is the volume and the ConfigMap of the files of the target. */
 const FILES = "target-files";
-
-/** This function gives a pod of one container on a node. It has no link of a Service and no token, and its stop is immediate. */
-const podOf = (namespace: string, node: string, name: string, container: Readonly<Record<string, unknown>>, volumes: readonly unknown[] = []): unknown => ({
-  apiVersion: "v1",
-  kind: "Pod",
-  metadata: { name, namespace },
-  spec: {
-    nodeName: node,
-    restartPolicy: "Never",
-    terminationGracePeriodSeconds: 0,
-    enableServiceLinks: false,
-    automountServiceAccountToken: false,
-    containers: [{ name, imagePullPolicy: "Never", ...container }],
-    ...(volumes.length === 0 ? {} : { volumes }),
-  },
-});
 
 /** These are the inputs of the objects of the two ends. The images are the names in the nodes. */
 export interface EndsOf {
@@ -232,14 +234,12 @@ export const openRigTopology = async (
 ): Promise<Lab> => {
   const problems = kindTopologyProblems(target, topology);
   const hops = (topology?.hops ?? []).filter((hop): hop is RouterHop => hop.kind === "router");
-  const namespace = `topology-${randomUUID().slice(0, 8)}`;
+  const space = labSpace(rig, "topology");
+  const { namespace, kubectl, ready } = space;
   const followers: Follower[] = [];
-  let made = false;
   const close = async (): Promise<void> => {
     for (const follower of followers.splice(0)) follower.stop();
-    // the namespace of a lab that failed to open can be absent
-    if (made) await rig.kubectl(["delete", "namespace", namespace, "--wait=true", `--timeout=${DELETE_WAIT}`]).catch(() => undefined);
-    made = false;
+    await space.remove();
     await rig.close();
   };
   try {
@@ -250,8 +250,6 @@ export const openRigTopology = async (
     const images = { target: await rig.load(targetImage), client: await rig.load(clientImage), harness: await rig.load(harness), router: "" };
     if (hops.length > 0) images.router = await rig.load(await rig.images.router());
 
-    const kubectl = (args: readonly string[], input?: string): Promise<string> => rig.kubectl(["-n", namespace, ...args], input);
-    const ready = (...pods: string[]) => kubectl(["wait", "--for=condition=Ready", ...pods.map((pod) => `pod/${pod}`), `--timeout=${READY_MS / 1000}s`]);
     /** This function gives the exec of a container of a pod. */
     const execOf =
       (pod: string, container = pod): Exec =>
@@ -262,10 +260,7 @@ export const openRigTopology = async (
       followers.push(rig.follow(["-n", namespace, "logs", "-f", pod, "-c", container], seen.consume, (text) => seen.other.push(text)));
     };
 
-    made = true;
-    await rig.apply([{ apiVersion: "v1", kind: "Namespace", metadata: { name: namespace } }]);
-    // a pod needs the service account of its namespace, and a controller makes it a moment later
-    await kubectl(["wait", "--for=create", "serviceaccount/default", "--timeout=60s"]);
+    await space.open();
     await rig.apply(
       endObjects({ namespace, node: rig.node, target, targetImage: images.target, clientImage: images.client, ...(capabilities === undefined ? {} : { capabilities }) }),
     );
@@ -373,6 +368,18 @@ export const openRigTopology = async (
     };
     const held = (pod: string): PodContainer => ({ namespace, pod, container: pod });
 
+    /**
+     * This function starts a reader of the resources of the container of an element. The reader is in the network namespace of the pod, but
+     * not in the cgroup of the container. Thus its own use is not in the readings.
+     */
+    const readerOf = async (element: number, { period, cpuset }: ResourceOptions = {}): Promise<ResourceReader> => {
+      const pid = pids[element]!;
+      return readerOver(podAt(element), [await cgroupOn(rig.onNode, pid)], period, async (argv, consume) => {
+        const sidecar = await rig.sidecar(argv === undefined ? undefined : inNetns(pid, argv), consume, cpuset);
+        return { exec: (command) => sidecar.exec(inNetns(pid, command)), stop: () => sidecar.stop() };
+      });
+    };
+
     let agents = 0;
     /** This function adds a container to the pod of the target. It is a debug container of Kubernetes, thus it stays in the record of the pod after its end. */
     const join = async (image: string, argv: readonly string[], pid: boolean): Promise<Agent> => {
@@ -418,6 +425,7 @@ export const openRigTopology = async (
       followers.push(follower);
       let ended = false;
       let frozen = false;
+      const readers: ResourceReader[] = [];
       void follower.ended.then(() => {
         ended = true;
       });
@@ -435,9 +443,15 @@ export const openRigTopology = async (
         },
         thaw,
         kill: () => inClient(["sh", "-c", KILL]).then(() => undefined),
-        resources: refused("Probe.resources", "the reader of the resources needs a container of Docker"),
+        // each client is a process of the one container of the client, thus the reading holds that container
+        async resources(more) {
+          const reader = await readerOf(0, more);
+          readers.push(reader);
+          return reader;
+        },
         async stop() {
           if (running !== own) return;
+          for (const reader of readers.splice(0)) await reader.stop();
           // a frozen container starts no command, thus the thaw comes before the stop
           if (frozen) await thaw().catch(() => undefined);
           // a client that ended has no process to stop
@@ -518,7 +532,7 @@ export const openRigTopology = async (
       sibling: refused("Lab.sibling", "a sibling needs a link of its own, and a topology is a chain"),
       toxic: refused("Lab.toxic", "it needs a hop of Toxiproxy, and each hop is a router"),
       event: refused("Lab.event", "an event goes to a proxy, and each hop is a router"),
-      resources: refused("Lab.resources", "the reader of the resources needs a container of Docker"),
+      resources: (more) => readerOf(last + 1, more),
       async hostSysctl(settings) {
         // a cell with no setting of the host still calls this method
         if (settings.length > 0) throw new Error("Lab.hostSysctl has no meaning in a lab in a cluster: the host also holds the cluster");

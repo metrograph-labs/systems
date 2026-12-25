@@ -1,7 +1,8 @@
 import { PassThrough } from "node:stream";
 import type { Client, RouterHop, Target, Topology } from "@mark1russell7/harness";
+import { quantity } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
-import { containerOn, netnsOn, pidOn } from "./pod-process.ts";
+import { cgroupOn, containerOn, netnsOn, pidOn } from "./pod-process.ts";
 import type { TopologyRig } from "./topology.ts";
 import { endObjects, kindTopologyProblems, linkCommands, openRigTopology, routerObject } from "./topology.ts";
 
@@ -12,8 +13,12 @@ const ONE: Topology = { name: "one", hops: [GW] };
 const PODS = ["client", "router-1", "target"];
 const STAMP = '{"t0":5,"t1":9}';
 
+/** This function gives one line of the reader of the resources, for a cgroup and a CPU time. */
+const reading = (cgroup: string, usage: number): string =>
+  JSON.stringify({ ev: "resources", t: usage, t1: usage + 1, cgroup, files: { "cpu.stat": `usage_usec ${usage}\nuser_usec 1\nsystem_usec 2\n`, "memory.current": "4096\n" }, net: null });
+
 /** This function gives a rig with no cluster: the log of each step, and the stream of each client. */
-const fakeRig = (over: { readonly deny?: string; readonly state?: object } = {}) => {
+const fakeRig = (over: { readonly deny?: string; readonly state?: object; readonly noCgroup?: true } = {}) => {
   const log: string[] = [];
   const clients: { readonly stream: PassThrough; end(): void }[] = [];
   const objects: unknown[] = [];
@@ -43,6 +48,7 @@ const fakeRig = (over: { readonly deny?: string; readonly state?: object } = {})
       if (line.startsWith("get pod")) return JSON.stringify({ status: { ephemeralContainerStatuses: [{ name: `agent-${agent}`, state: over.state ?? { running: {} } }] } });
       return line.includes("/opt/harness/inject") ? STAMP : "";
     },
+    output: () => Promise.reject(new Error("no output")),
     follow(args, consume) {
       const stream = new PassThrough();
       consume(stream);
@@ -62,6 +68,7 @@ const fakeRig = (over: { readonly deny?: string; readonly state?: object } = {})
       if (line.startsWith("crictl ps")) return `id-${/pod\.name=(\S+)/.exec(line)![1]!}`;
       if (line.startsWith("crictl inspect")) return JSON.stringify({ info: { pid: pidOfPod(argv[2]!) } });
       if (line.startsWith("readlink")) return `net:[4026${/\d+/.exec(line)![0]}]`;
+      if (line.startsWith("cat /proc/")) return `0::/kubelet.slice/${/\d+/.exec(line)![0]}.scope\n`;
       log.push(`node: ${line}`);
       return "";
     },
@@ -74,6 +81,21 @@ const fakeRig = (over: { readonly deny?: string; readonly state?: object } = {})
       consume(stream);
       stream.write('{"ev":"begin"}\n');
       log.push(`prober ${netns.join(" ")}`);
+    },
+    async sidecar(argv, consume, cpuset) {
+      log.push(`sidecar ${argv?.join(" ") ?? "waits"} on ${cpuset ?? "each CPU"}`);
+      if (argv !== undefined) {
+        const stream = new PassThrough();
+        consume(stream);
+        stream.write(over.noCgroup === true ? '{"ev":"error","t":1,"what":"no cgroup folder"}\n' : `${reading(argv.at(-1)!, 7)}\n`);
+      }
+      return {
+        async exec(command) {
+          log.push(`read ${command.join(" ")}`);
+          return reading(command.at(-1)!, 9);
+        },
+        stop: async () => void log.push("sidecar stops"),
+      };
     },
     async close() {
       closed += 1;
@@ -141,6 +163,9 @@ describe("a process of a pod", () => {
     await expect(pidOn(async () => '{"info":{}}', "abc")).rejects.toThrow("no PID for the container abc");
     expect(await netnsOn(async () => "net:[42]\n", 7)).toBe(42);
     await expect(netnsOn(async () => "mnt:[42]", 7)).rejects.toThrow("not a network namespace");
+    // the folder is in the view of the node, because each container has its own view of the cgroups
+    expect(await cgroupOn(async () => "0::/kubelet.slice/a.scope\n", 7)).toBe("/proc/1/root/sys/fs/cgroup/kubelet.slice/a.scope");
+    await expect(cgroupOn(async () => "4:memory:/kubelet\n", 7)).rejects.toThrow("the process 7 has no cgroup of version 2");
   });
 });
 
@@ -215,10 +240,50 @@ describe("the lab of a topology in a cluster", () => {
     await expect(lab.toxic(none)).rejects.toThrow("Lab.toxic has no meaning");
     await expect(lab.event(none)).rejects.toThrow("Lab.event has no meaning");
     await expect(lab.sibling(none, none, none)).rejects.toThrow("Lab.sibling has no meaning");
-    await expect(lab.resources(none)).rejects.toThrow("Lab.resources has no meaning");
     await expect(lab.hostSysctl([{ key: "vm.swappiness", value: "1" }] as never)).rejects.toThrow("Lab.hostSysctl has no meaning");
     await expect(lab.hostSysctl([])).resolves.toBeUndefined();
     expect(await lab.restoreHost()).toEqual([]);
+    await lab.close();
+  });
+
+  it("reads the resources of the target from its cgroup on the node, one time and as a series", async () => {
+    const { rig, log } = fakeRig();
+    const lab = await openRigTopology(rig, TARGET, "tcp", ONE);
+    const cgroup = "/proc/1/root/sys/fs/cgroup/kubelet.slice/102.scope";
+    const lines = await during(log, async () => {
+      const one = await lab.resources();
+      expect(one.series).toEqual([]);
+      expect(await one.read()).toMatchObject({ cgroup, cpu: { usage: 9 }, memory: { current: 4096 }, network: null });
+      const series = await lab.resources({ period: quantity(50, "ms"), cpuset: "0-1" });
+      expect(series.series).toMatchObject([{ cgroup, cpu: { usage: 7 } }]);
+      await series.stop();
+      await one.stop();
+    });
+    expect(lines).toEqual([
+      "sidecar waits on each CPU",
+      `read nsenter -t 102 -n -- /opt/harness/resources read ${cgroup}`,
+      `sidecar nsenter -t 102 -n -- /opt/harness/resources watch --period-ms 50 ${cgroup} on 0-1`,
+      "sidecar stops",
+      "sidecar stops",
+    ]);
+    await lab.close();
+  });
+
+  it("stops the reader of a client with that client", async () => {
+    const { rig, log } = fakeRig();
+    const lab = await openRigTopology(rig, TARGET);
+    const client = await lab.probe([]);
+    const reader = await client.resources();
+    expect((await reader.read()).cgroup).toBe("/proc/1/root/sys/fs/cgroup/kubelet.slice/100.scope");
+    expect(await during(log, () => client.stop())).toContain("sidecar stops");
+    await lab.close();
+  });
+
+  it("tells why a series of the resources has no reading, and stops its reader", async () => {
+    const { rig, log } = fakeRig({ noCgroup: true });
+    const lab = await openRigTopology(rig, TARGET);
+    await expect(lab.resources({ period: quantity(1, "s") })).rejects.toThrow("the container target: no cgroup folder");
+    expect(log.at(-1)).toBe("sidecar stops");
     await lab.close();
   });
 
