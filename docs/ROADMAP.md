@@ -17,7 +17,6 @@ SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, a
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
-- **SYS-97:** the restore of 8 GB. Its drill holds in 4 of 4 runs, from 2026-12-23. What is left is its place in the Sunday run.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
@@ -3742,11 +3741,11 @@ The second read ([51066178436](https://github.com/metrograph-labs/systems/action
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-77
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
@@ -3781,19 +3780,34 @@ The two announcers withdraw the route at the end of `serving`, not at the deleti
 
 The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
 
-**What is left: the losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
+**The losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
 
 - No event of the drain is at those times: the two pods serve at 0.33 s, and the drained pod gets no new connection after 7 s.
 - Each failure is a request with no answer in 1 s. Linux sends a lost SYN again after 1 s, thus one lost packet gives the same record as a path with no end.
-- From this day, the client keeps such a request for 2 s more, and the record has the time of its connect and of its answer. The next failure thus tells which of the two it was. The law does not change before that read.
+- From this day, the client keeps such a request for 2 s more, and the record has the time of its connect and of its answer. The next failure thus tells which of the two it was.
+
+**The fourth read (2026-12-24).** In [this run](https://github.com/metrograph-labs/systems/actions/runs/51637876661) the eight drains agreed with the law. The two drains with `Cluster` lost no new connection and no open response. The hold of 5 s again lost no new connection.
+
+| Announcer | Policy | Sleep | Hold | The route went at | New connections that failed | Open responses that broke |
+| --- | --- | --- | --- | --- | --- | --- |
+| MetalLB | `Local` | 5 s | 0 s | 5.83 s | 6 | 11 of 24 |
+| MetalLB | `Local` | 0 s | 0 s | 0.77 s | 10 | 16 of 24 |
+| MetalLB | `Local` | 0 s | 5 s | 0.88 s | 0 | 15 of 24 |
+| MetalLB | `Cluster` | 5 s | 0 s | it stayed | 0 | 0 of 24 |
+| kube-vip | `Local` | 5 s | 0 s | 6.07 s | 10 | 13 of 24 |
+| kube-vip | `Local` | 0 s | 0 s | 0.83 s | 8 | 12 of 24 |
+| kube-vip | `Local` | 0 s | 5 s | 0.38 s | 0 | 13 of 24 |
+| kube-vip | `Cluster` | 5 s | 0 s | it stayed | 0 | 0 of 24 |
+
+The three losses with `Cluster` are thus in one run of four. They do not change the law. The lab has the order of the withdraw and the drain, and its law is the rule `O31`, thus the item is done. A later loss with `Cluster` turns its run red, and its record names the cause.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-92
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:**
 
 The replication of PostgreSQL, Valkey, Kafka and etcd crosses routed links with a real delay. A route between sites fails or moves. The cells reuse the laws of S3, with the delay and the convergence as new terms. The systems must fit in 16 GB on one runner.
@@ -3818,7 +3832,20 @@ The read refused two parts of the first law:
 - `WAIT 2` took 185 ms and not 140 ms. The two streams of Valkey share one connection from each replica, and Nagle holds a reply behind an earlier one. A model of that hold, with a report of each replica each second, gives 240 of 249 writes within 5 ms. The round trip alone gives 178. The phase of the reports is a fit. No capture of the packets proves the cause.
 - One write of etcd in the control counted 754 ms. Its client had stopped 38 ms after the start of that write. A write with no reply counts to the stop of its own client.
 
-The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law. What is left is a run that is not the source of that repair.
+The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law.
+
+**The second read (2026-12-24).** [This run](https://github.com/metrograph-labs/systems/actions/runs/51637876605) is not the source of the repair, and each of its three records holds the repaired law. BFD moved the two routes 1,116 ms and 1,314 ms after the failure. The host used 2.8 GB. Each time is a median in ms:
+
+| Stream | Before | After the move | After the failure | Longest write of the failure |
+| --- | --- | --- | --- | --- |
+| etcd | 43 | 83 | 83 | 83 |
+| Valkey, `WAIT 1` | 41 | 81 | 81 | 148 |
+| Valkey, `WAIT 2` | 81 | 179 | 179 | 2,065 |
+| PostgreSQL, `FIRST 1 (b)` | 41 | 141 | 141 | 1,474 |
+| PostgreSQL, `ANY 1 (b, c)` | 41 | 81 | 81 | 94 |
+| Kafka, `acks=all` | 86 | 146 | 145 | 1,983 |
+
+The item is done. Each change of the fabric does the three records again.
 
 ### SYS-81 · The VM tier: QEMU on a runner, and its bridge
 
@@ -3968,11 +3995,11 @@ Three parts stay. The first is the adapter of Loro, with the package `loro-crdt`
 
 ### SYS-89 · Shadow: an agreement test
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** harness
 - **Depends on:** 
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-24
 - **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.ts)
 
 Shadow runs real binaries on its own TCP, thus it says nothing of Linux timers. Its use is an exact replay of application timers at scale. This item runs one etcd cell on Shadow and on E1. It records what agrees, and it decides what Shadow can claim.
@@ -3993,7 +4020,7 @@ The time of a grant has no claim. A grant writes to a disk, and Shadow has no co
 
 **The workflow.** `shadow.yml` builds the programs, operates the three arms and gives their lines to the test. A pull request that changes the test or its arms starts it after its draft.
 
-**What is left.** The first run in CI. The claims have no result yet.
+**The decision (2026-12-24).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51654033496) did the 60 leases of each arm, and each of the three claims holds. Seven earlier runs of the workflow are green too. Thus the table of [S7](S7.md) keeps the two claims: Shadow can claim a timer of an application, and a replay. It can claim no value of a kernel. A pull request that changes the test or its arms does the comparison again.
 
 ### SYS-90 · A vendor router on E5
 
@@ -5233,11 +5260,11 @@ A hash of the data comes before the service starts, because a service writes. Th
 
 ### SYS-97 · A third size of a restore
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-08
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service)
 
 The restores of 100 MB and 1 GB differ by a ratio of 1.44, and the forecast was 3 to 12. A fixed part is large at these sizes. Two sizes give no law for a far larger store. Thus no claim on the page goes past 1 GB until a third size has a record.
@@ -5248,9 +5275,11 @@ The first part is in the catalog. The cell `RD.8000.restore` reads the free disk
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
-**What is left.** The decision to add the drill to the Sunday run.
+**The fit of the three sizes.** A line of least squares through the three medians has a fixed part of 11.9 s and 12.2 s for each GB. The line is 3.0 s above the median at 1 GB, thus one line is not the law. Two lines go through the medians: 15.2 s + 6.2 s/GB up to 1 GB, then 8.4 s + 12.7 s/GB up to 8 GB. The plan of rung 10,000 takes them ([SYS-113](#sys-113--recovery-rung-10000)).
 
-The work:
+**The Sunday run (2026-12-25).** The job with each drill took 101 of its 340 minutes. Thus the Sunday run holds the drill of 8 GB from this day, and it fails when that drill does not hold.
+
+The work was:
 
 - Read the free disk and the memory of a runner in the job of the drill. Three members, a dump and the slices take approximately 4 times the size of the data.
 - Try 8 GB. If a runner cannot hold it, the drill ends as void and names the reason, and the page states the limit.
@@ -5259,11 +5288,11 @@ The work:
 
 ### SYS-98 · Recovery rung 10
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-14
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service), [SYS-113](#sys-113--recovery-rung-10000)
 
 SYS-94 holds rungs 1, 100 and 1,000. Rung 10 is one process with an RPO of 1 h and an RTO of 1 h. Its newest backup is at most 55 minutes old, thus the backup has 5 minutes of room. It is the law of `RD.1` at 10 MB, on another schedule, and it operates on one runner. It needs only SYS-94. The milestone of the recovery rungs counts it as rung 4.
@@ -5289,7 +5318,7 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 
 - **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
 - **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too. The client was correct, and the harness got a rule for this case after the run.
-- **What is left.** A run of the drills with the new rule. The raw records of this run hold in 4 of 4 runs of each drill with it.
+- **The new rule.** The raw records of this run hold in 4 of 4 runs of each drill with it. The Sunday run repeats each drill with the new rule, first on 2026-12-27, and it fails when one does not hold. Each sentence of this item is thus on main, and the item is done.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
@@ -5310,16 +5339,16 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 
 - **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
 - **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
-- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The size.** Each shard has 1,000 tenants, the size of `RD.1000.restore`. Five restores on one disk have 5,000 tenants. The largest drill with a record has 8,000 (`RD.8000.restore`), thus the forecast is inside the records.
 - **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
 
 | Loss | The cluster sees it | Restores on one disk | RTO by the law |
 | --- | --- | --- | --- |
-| One shard | 0 s | 1 | 32.5 s |
-| One node | 51.7 s | 5 | 142.5 s |
-| Each disk | 0 s | 5 | 90.8 s |
+| One shard | 0 s | 1 | 31.7 s |
+| One node | 51.7 s | 5 | 136.5 s |
+| Each disk | 0 s | 5 | 84.8 s |
 
-The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
+The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 is here, thus the lab can start.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 

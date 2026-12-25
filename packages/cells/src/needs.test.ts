@@ -47,8 +47,8 @@ describe("the needs of a shard of the workflow Cells", () => {
   it("gives a shard the most disk of its drills: the data on each member, the dump and an oplog of the whole data on each member", () => {
     const gb = 8_000 * 1_048_576;
     expect(needsOf({ CELLS_ONLY: "^RD[.]8000[.]" }, none).disk).toEqual({ value: 7 * gb, unit: "B" });
-    // the Sunday run holds the drills of 1 GB at most, and the drill of 8 GB waits for its first measured time
-    expect(needsOf({ CELLS_SELECTION: "drills" }, none).disk).toEqual({ value: 7 * 1_000 * 1_048_576, unit: "B" });
+    // the Sunday run holds the drill of 8 GB, thus its job makes the room for it
+    expect(needsOf({ CELLS_SELECTION: "drills" }, none).disk).toEqual({ value: 7 * gb, unit: "B" });
     expect(needsOf({ CELLS_ONLY: "^RD[.]" }, none).disk).toEqual({ value: 7 * gb, unit: "B" });
   });
 

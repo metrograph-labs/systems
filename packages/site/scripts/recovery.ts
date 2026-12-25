@@ -7,8 +7,8 @@
 // or when a drill has no record. It gives the record of each rung from the measures of its drills
 // (recoveryRecord). The verdict of each rung comes from those records and nothing else.
 //
-// A drill of the size of a restore (SYS-97) is in no rung, and the Sunday run does not hold it. When
-// the folders have its record, the script judges and exports that drill too, after the drills of the rungs.
+// A drill of the size of a restore (SYS-97) is in no rung. When the folders have its
+// record, the script judges and exports that drill too, after the drills of the rungs.
 //
 // With --check the script writes no file. It prints each rung, and it exits with 1 when a locked rung
 // is not within its budgets. This is the lock of the rungs: the workflow Cells does not fail on a
