@@ -157,8 +157,8 @@ const HOST_CASES: readonly VmHostCase[] = [
   { kind: "host-gap", name: "a lost virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "gone", gapMaxMs: 1_000 },
   // The prediction: `net_failover` makes the function its primary device before the link of the function is up. The standby
   // then sends, and the kernel drops the replies that it receives. The driver looks for the link each 2 s, on a full second: 3 s or less.
-  // Run 51737692008 gave 1.8 s to 2.8 s. The hub before the switch gave each reply to the function too, thus it hid the
-  // pause: 0.22 s to 0.28 s in 9 rounds.
+  // Run 51737692008 gave 1.8 s to 2.8 s. Run 51743525684 gave 1.9 s to 2.8 s, each one the time with no link to 0.02 s.
+  // The hub before the switch gave each reply to the function too, thus it hid the pause: 0.22 s to 0.28 s in 9 rounds.
   { kind: "host-gap", name: "a new virtual function: a pause of 4 s or less", ...NIC_ROUNDS, at: "back", gapMaxMs: 4_000 },
   { kind: "host-link", name: "a new virtual function: the pause is the time with no link, and 0.5 s or less more", ...NIC_ROUNDS, moreMs: 500, afterMs: 1_000 },
   { kind: "host-stream", name: "a failover of the NIC: one TCP connection stays open and loses no line", ...NIC_ROUNDS },
