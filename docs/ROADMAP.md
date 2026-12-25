@@ -2828,7 +2828,7 @@ Part 2 is the egress tier of the harness 0.16.8 and the cells `EQ.1` to `EQ.7` (
 | `EQ.6` | tbf with a limit of 5000 B | 8 of 20 frames sent, 12 dropped |
 | `EQ.7` | tbf with a burst of 1500 B | a frame of 1501 B is dropped, the frames of 1500 B around it are sent |
 
-The first read of the seven cells checks the late slack against the records. Then the lens and its page come in part 3.
+The first read of the seven cells checks the late slack against the records. The workflow Studies starts it as `first-egress` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/lab/egress/) of the site. It has three lanes: the program, the qdisc and the device.
 
@@ -3490,7 +3490,7 @@ Each request of the cells `SB.` is `DEBUG SLEEP 0.01`. Redis runs one command at
 
 Under the border, each arrival finds the server idle. Over the border, the queue grows by 20 requests each second. Thus arrival k waits `k · (10 ms − 1/120 s)` more than arrival 0. The low end of each band is the model at a service time of 10 ms. The high end is the model at 10.6 ms, plus 10 ms.
 
-The code of the cells is on main. What is left is their first read, by hand, with the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
+The code of the cells is on main. What is left is their first read. The workflow Studies starts it as `first-stable-border` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-70 · A metastable failure on MongoDB
 
@@ -3520,7 +3520,7 @@ Each control changes one term of `MS.loop`. The model of the server and its clie
 
 **The decision rule.** Each cell needs 4 counted runs. A cell with a void run gets one more dispatch, alone. Each window reads the pooled share of failed requests, and each run by itself. No limit changes after a result.
 
-**What is left.** The first dispatch in CI. No cell has a result yet.
+**What is left.** The first record in CI. No cell has a result yet. The workflow Studies starts it as `first-retry-storm` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-71 · Kafka: the writes at each `acks`
 
@@ -3646,7 +3646,7 @@ A linearizable get needs a quorum of heartbeat acks, thus each get through the c
 
 A run is void when it has no operation of the cut member in the cut, or when the checker reaches its timeout.
 
-**What is left:** the first read of the four cells. One start of `cells.yml` by hand reads them, with `^LR[.]` in its input `only`.
+**What is left:** the first record of the four cells. The workflow Studies starts it as `first-linearizable-reads` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 The cluster is a group of the harness and not three members in one container. In one namespace the members share the loopback device, thus a cut of one member needs a rule for each process. The groups of the harness already have the faults, and each part has its own namespace.
 
@@ -3716,7 +3716,7 @@ A client and Redis connect through four FRR routers in containerlab. A bridge re
 
 The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records. The order held in the [first read](S7.md#the-first-slice-sys-77): BFD moved the leaves at 0.65 s, and the hold timer moved them at 5.41 s.
 
-What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. One start of `cells.yml` by hand reads them with the two cells `SB.` of SYS-69. Its input `only` is `^(SB|E3)[.]`, and its input `shards` is 1.
+What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. The workflow Studies starts it as `first-fabric` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-78 · One failed path of an equal-cost set
 
@@ -3881,8 +3881,8 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 What is left:
 
 1. Done on 2026-12-24: `vm.yml` has the input `kernel`, and each value of HZ and each kernel has its own queue.
-2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
-3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
+2. Three starts of `vm.yml`, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms. The workflow Studies starts it as `first-tick` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
+3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time. The first read is `first-tick-kernel`.
 4. The name of the kernel versions in the machine documents, after the two reads.
 
 ### SYS-83 · A power-off: the writes in the page cache
@@ -3949,7 +3949,7 @@ A cell that holds on the two distributions tests a law. A cell that holds on one
 
 The kind package makes the two clusters from one scenario ([`distribution.ts`](../packages/kind/src/distribution.ts)). The lab starts k3s itself in the node image of kind. It does not use k3d, which is one more program to pin and has another node image. The binary of k3s is the one of the VM tier. Thus the item did not wait for SYS-85.
 
-A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the dispatch and its reading. The bands of the cells come from calibrations on kind.
+A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the first record and its reading. The workflow Studies starts it as `first-distributions` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)). The bands of the cells come from calibrations on kind.
 
 ### SYS-87 · Socket.IO: detection, reconnect and recovery
 
@@ -3965,7 +3965,7 @@ Socket.IO is a target on E1, and it needs no new layer. Its documents give a pin
 The work has two slices:
 
 - **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. A dispatch of `^SIO` in CI holds each band.
-- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. The repeats of a stall in one direction stay for later.
+- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The workflow Studies starts it as `first-stream-stall` from 2026-12-25 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)). The repeats of a stall in one direction stay for later.
 
 ### SYS-88 · Loro: a merge after a long partition
 
@@ -5521,6 +5521,12 @@ The order of the work:
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
 - By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
+
+**The first reads.** A refresh starts only cells that have a copy. Thus a new cell with no record waited for a person who starts it. From 2026-12-25, `studies.yml` also starts one first read each day at 15:12 UTC. The list is in `packages/cells/src/first-reads.ts`, and each entry names its item, its starts and the next step of its reader.
+
+- A person who reads a record writes the id of its run in `read` of the entry. Then the day of that entry starts nothing.
+- An item cannot be done while its entry waits: a test compares the list with the status of each item here.
+- A start by hand takes the name of an entry, for example `selection=first-egress`.
 
 **The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
 
