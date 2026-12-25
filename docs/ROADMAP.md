@@ -4054,9 +4054,9 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
 | Timer | 231 | The cells of kind, and the 7 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
-| Open loop | 10 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
+| Open loop | 15 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
 
-The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system.
+The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
 
 The 13 cells of reply times on the stream client of the harness (`T01`, `CAL`, `E3.F1` and `OL`) also give an estimate of the open loop. The client waits its interval after each reply. Thus `closedLoopPlan` of `rigor-chaos` puts back each send that a stall hid, with that interval as the pause of the driver. The verdict gives the hidden sends, the pauses of the client and the spread of the estimate. The estimate is not a measure: the open-loop twin of SYS-68 stays the better measure. The 5 cells `K2.pause` have their own verdict of a pause.
 
@@ -4392,7 +4392,13 @@ With `--drills`, the script gives the verdict of the full ladder, with the budge
 
 The limit reads the top of the interval, because the verdict compares that top with the limit. With a limit, the flip of the night also makes each latency of a rung slow, with no failed arrival. Each rung must turn red.
 
-These parts of the item stay open: 5 nights of these lines, the step of the release workflow, and the run under a chaos schedule.
+**The run under a chaos schedule (2026-12-25).** The cell `CHAOS.100` holds the load of the rung of 100 tenants for 20 s, with 1,986 arrivals in each run. A seeded plan of `failureWindows` of rigor-chaos gives 5 freezes of 500 ms. The freezes stop the reference service and its MongoDB in turn, while the clients continue to send.
+
+The law has no term from a measurement. An arrival in a freeze waits for the end of that freeze, and each other arrival has no wait. Thus the plan and the arrival times give p95 and p99 before the run. The band of each is 25 ms below the law and 100 ms above it. The cell also holds the limit of failed requests of its rung. A freeze that comes more than 25 ms late makes its run void.
+
+The night does this cell after the rungs, and its flip also puts the fault into it. The first record comes from the next nightly run, or from a dispatch of `cells.yml` with `only` = `^CHAOS[.]`. The procedure `lab.chaos.law` gives the freezes and the law of each plan, before a run.
+
+Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
