@@ -23,6 +23,10 @@ on:
       - "packages/harness/src/fabric.ts"
       - "packages/harness/src/fabric-tier.ts"
       - "packages/harness/src/lan.ts"
+      - "packages/harness/src/merge.ts"
+      - "packages/harness/src/merge-peer.ts"
+      - "packages/harness/src/merge-run.ts"
+      - "packages/harness/src/merge-lab.ts"
       - "packages/harness/src/network.ts"
       - "packages/harness/src/network-lab.ts"
       - "packages/harness/src/path-tier.ts"
@@ -63,6 +67,10 @@ jobs:
             packages/harness/src/fabric.ts
             packages/harness/src/fabric-tier.ts
             packages/harness/src/lan.ts
+            packages/harness/src/merge.ts
+            packages/harness/src/merge-peer.ts
+            packages/harness/src/merge-run.ts
+            packages/harness/src/merge-lab.ts
             packages/harness/src/network.ts
             packages/harness/src/network-lab.ts
             packages/harness/src/path-tier.ts

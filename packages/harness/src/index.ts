@@ -33,11 +33,16 @@ export {
 export type { SitesLab } from "./sites-lab.ts";
 export { SITES_IMAGES, openSitesLab } from "./sites-lab.ts";
 // The merge of two branches of a document after a partition: a transport with the document as a parameter, its law and a control
-// (`openMergePeer`, `mergeLaw`, `logDocument`).
+// (`openMergePeer`, `mergeLaw`, `logDocument`). A run has two programs and a partition (`openMergePair`), and a lab puts them into two
+// of the three sites (`openMergeLab`, `mergeRecordProblems`).
 export type { BranchDocument, Frame, FrameKind, LogDocument, MergeLaw, MergePlan } from "./merge.ts";
-export { FIRST_FLIGHT, FRAME_KINDS, FRAME_LIMIT, encodeFrame, flightTrips, frameReader, logDocument, mergeLaw } from "./merge.ts";
+export { FIRST_FLIGHT, FRAME_KINDS, FRAME_LIMIT, encodeFrame, exchangeLaw, flightTrips, frameReader, logDocument, mergeLaw } from "./merge.ts";
 export type { MergeEvent, MergePeer, MergePeerOptions, MergeTimers } from "./merge-peer.ts";
 export { openMergePeer } from "./merge-peer.ts";
+export type { DocumentModule, MergeExpectation, MergeLine, MergePair, MergePairOptions, MergePeerReading, MergeProgramConfig, MergeReading, MergeRun, MergeSite } from "./merge-run.ts";
+export { CONTROL_DOCUMENT, MERGE_SLACK_MS, editLine, mergeProgram, mergeReadingProblems, openMergePair } from "./merge-run.ts";
+export type { MergeLab, MergeRecord } from "./merge-lab.ts";
+export { MERGE_RECORD_FORMAT, MERGE_TIMERS, mergeRecordProblems, openMergeLab } from "./merge-lab.ts";
 // The path tier fails one path of an equal-cost set, and compares each flow with the path that the hash of the kernel picks
 // for it (`openPathLab`, `runPathFault`, `hitShare`).
 // A LAN lab opens a switched site from data: hosts, guests, VLANs and the rules of a router. It loses a host or a cable, and

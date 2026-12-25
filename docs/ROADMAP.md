@@ -3980,7 +3980,32 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 
 The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts`), and the document is a parameter of it. At a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. The function `mergeLaw` gives the time from the heal to two equal documents. The document `logDocument` does almost no work in a merge, thus a run with it measures the transport alone. Tests over the loopback cut the route, also in the middle of an update.
 
-Three parts stay. The first is the adapter of Loro, with the package `loro-crdt` pinned in the lockfile. The second is a peer in the sites `a` and `b` of the sites lab, with a fault that also cuts the route through `c`. The third is the read of the law: first with the control, then with branches of 1,000, 10,000 and 100,000 edits.
+**The lab (2026-12-25).** `openMergeLab` puts one peer in the site `a` and one in the site `b` of the sites lab, with no store. The partition cuts the direct route and the route through `c` in one commit of iptables. The routers keep their sessions, thus the heal is one instant and no route must come back. Two pings and the count of the dropped packets show that each route is cut.
+
+The workflow `fabric.yml` reads the law with the control, for branches of 500, 10,000 and 100,000 edits. The law comes before the run:
+
+| Edits in each branch | Update | Round trips after the first flight | From the new connection to equal documents |
+| --- | --- | --- | --- |
+| 500 | 7 KB | 0 | 40 ms |
+| 10,000 | 140 KB | 3 | 160 ms |
+| 100,000 | 1.4 MB | 6 | 280 ms |
+
+**The first run (2026-12-25).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51780837075) held the law in its three cases. Its smallest branch had 1,000 edits. The times are from the new connection to equal documents:
+
+| Edits in each branch | The law | Site `a` | Site `b` |
+| --- | --- | --- | --- |
+| 1,000 | 40 ms | 80.8 ms | 40.9 ms |
+| 10,000 | 161 ms | 162.1 ms | 161.9 ms |
+| 100,000 | 292 ms and 295 ms | 299.4 ms | 304.1 ms |
+
+With 1,000 edits, site `a` needed one more round trip. The update has 10 packets, and the version of `b` is one more packet of the same flight. The first flight of Linux has 10 packets. Thus this size is on a border, and the lab has 500 edits in its place.
+
+The gate adds the measured time of the merge and permits 100 ms for the machine. The procedures `lab.merge.law` and `lab.merge.check` give the law of a plan and the check of a record.
+
+What is left:
+
+- The adapter of Loro, with the package `loro-crdt` pinned in the lockfile. A document is the name of a module and its factory, thus the lab needs no change for it.
+- The read of the law with Loro, for the same three sizes.
 
 ### SYS-89 · Shadow: an agreement test
 
@@ -4120,7 +4145,7 @@ The next world of that consumer gives a home router with NAT and DHCP, and two p
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
 
-The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos` with the next release of that package.
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.2, its newest release (2026-12-24). Thus the type goes into the repository of that package first.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
@@ -4393,6 +4418,8 @@ The limit reads the top of the interval, because the verdict compares that top w
 The law has no term from a measurement. An arrival in a freeze waits for the end of that freeze, and each other arrival has no wait. Thus the plan and the arrival times give p95 and p99 before the run. The band of each is 25 ms below the law and 100 ms above it. The cell also holds the limit of failed requests of its rung. A freeze that comes more than 25 ms late makes its run void.
 
 The night does this cell after the rungs, and its flip also puts the fault into it. The first record comes from the next nightly run, or from a dispatch of `cells.yml` with `only` = `^CHAOS[.]`. The procedure `lab.chaos.law` gives the freezes and the law of each plan, before a run.
+
+**The first chaos night (2026-12-25).** The Cells run [51769305103](https://github.com/metrograph-labs/systems/actions/runs/51769305103) gave no chaos record. The injector found no process with the name `node`, because Node calls its main thread `node-MainThread`. The injector also compares the file name of the first argument since this correction. A second fault was behind the first one. `exec` made the service the first process of its container, and the kernel drops a STOP to that process. The service is thus the child of a shell. A test holds this for each program that a pulse stops.
 
 Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
 
@@ -5205,7 +5232,7 @@ The parts:
    - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
    - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
    - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
-   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
+   - What is left: the network add-on in place of the reference add-on, and cells on real networks. The add-on is on npm: `diagnosisPort` of `@mark1russell7/netdiag` fills the port from version 0.13.6 (2026-12-22). It is not in the lockfile of this repository. `CausePort` of `causes.ts` is the place where the cells take it.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 

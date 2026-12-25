@@ -410,6 +410,15 @@ fn zombie(stat: &str) -> bool {
     stat.rfind(')').and_then(|end| stat[end + 1..].split_whitespace().next()) == Some("Z")
 }
 
+/// tells if a process has a name: /proc/PID/comm holds it, or its first argument is a path to it. The
+/// first line is the name of the main thread, and a program can change it: Node calls its main thread
+/// `node-MainThread`. The arguments of such a program stay
+fn named(comm: &str, command: &[u8], name: &str) -> bool {
+    let first = command.split(|byte| *byte == 0).next().unwrap_or_default();
+    let base = first.rsplit(|byte| *byte == b'/').next().unwrap_or_default();
+    comm.trim_end() == name || base == name.as_bytes()
+}
+
 /// the processes of this process namespace whose name is `name`
 fn processes(name: &str) -> Result<Vec<libc::pid_t>, Box<dyn Error>> {
     let mut found = Vec::new();
@@ -422,7 +431,8 @@ fn processes(name: &str) -> Result<Vec<libc::pid_t>, Box<dyn Error>> {
         // parent reaps it: a server that a fin stopped is one, and no signal reaches it
         let Ok(comm) = std::fs::read_to_string(entry.path().join("comm")) else { continue };
         let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else { continue };
-        if comm.trim_end() == name && !zombie(&stat) {
+        let Ok(command) = std::fs::read(entry.path().join("cmdline")) else { continue };
+        if named(&comm, &command, name) && !zombie(&stat) {
             found.push(pid);
         }
     }
@@ -1022,6 +1032,19 @@ mod tests {
         assert!(!dropped(1, libc::SIGCONT));
         assert!(!dropped(1, libc::SIGTERM));
         assert!(!dropped(7, libc::SIGSTOP));
+    }
+
+    #[test]
+    fn a_process_has_the_name_of_its_main_thread_or_of_its_program() {
+        assert!(named("redis-server\n", b"redis-server *:6379\0", "redis-server"));
+        // Node changes the name of its main thread, and its arguments stay
+        assert!(named("node-MainThread\n", b"node\0/srv/src/main.ts\0", "node"));
+        assert!(named("node-MainThread\n", b"/usr/local/bin/node\0/srv/src/main.ts\0", "node"));
+        // the shell that starts the program has the name in its script only
+        assert!(!named("sh\n", b"sh\0-c\0node /srv/src/main.ts & wait\0", "node"));
+        assert!(!named("sh\n", b"sh\0node\0", "node"));
+        // a process of the kernel has no arguments
+        assert!(!named("kthreadd\n", b"", "node"));
     }
 
     #[test]

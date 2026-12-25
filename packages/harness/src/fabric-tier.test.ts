@@ -34,6 +34,7 @@ import { DIAGNOSIS_SERVICES, networkAskArgv, networkCaseProblems, openNetworkLab
 import { DIAGNOSIS_NETWORK, addressOf, endAt, networkOfTopology, withHost, type LinkFault, type NetworkControl } from "./network.ts";
 import { LAN_ROUTER, SAMPLE_LAN, lanReach, lanRecordProblems, openLanLab, runLanFault, type LanControl, type LanFault, type LanLab } from "./lan.ts";
 import { FLOWS, openPathLab, pathRecordProblems, pathShareOf, runPathFault, type PathLab, type PathRecord } from "./path-tier.ts";
+import { mergeRecordProblems, openMergeLab, type MergeLab } from "./merge-lab.ts";
 import { openSitesLab, type SitesLab } from "./sites-lab.ts";
 import { STORE_STREAMS, sitesRecordProblems, streamTimes, type SitesFault } from "./sites.ts";
 import type { BuildRecord } from "./image.ts";
@@ -608,6 +609,36 @@ describe.skipIf(!RUN)("the stores of three sites on containerlab (HARNESS_FABRIC
       console.log(`${fault}: the routes moved at ${record.moved.a} ms and ${record.moved.b} ms, and the host uses ${record.memory.used} MB`);
       expect(sitesRecordProblems(record)).toEqual([]);
     }, 300_000);
+  }
+});
+
+/**
+ * The sizes of the two branches of the control, in edits. The update of the first one fits in one flight of TCP, and the two others
+ * need 3 and 6 more round trips. The first one leaves place for the packet of the version, which is in the same flight. The law comes before each run, and the control has almost no work of its own.
+ */
+const MERGE_CASES = [500, 10_000, 100_000] as const;
+
+// The two peers need the network of the three sites, thus the one job of fabric.yml starts this lab too.
+describe.skipIf(!RUN)("a merge after a partition between two sites (HARNESS_FABRIC=1)", () => {
+  let lab: MergeLab | undefined;
+  beforeAll(async () => {
+    const code = { commit: git(["rev-parse", "HEAD"]), dirty: git(["status", "--porcelain", "--untracked-files=no"]) !== "" };
+    if (OUT !== undefined) mkdirSync(OUT, { recursive: true });
+    lab = await openMergeLab({ code });
+  }, 1_500_000);
+  afterAll(async () => {
+    await lab?.close();
+  }, 120_000);
+
+  for (const edits of MERGE_CASES) {
+    it(`the control with ${edits} edits in each branch: the merge ends in the time of the transport`, async () => {
+      const record = await lab!.run(edits);
+      if (OUT !== undefined) writeFileSync(join(OUT, `merge-${edits}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      for (const [site, { open, merged, sent, work }] of Object.entries(record.reading.peers)) {
+        console.log(`${edits} edits, ${site}: ${sent} bytes sent, open at ${open.toFixed(1)} ms, equal at ${merged.toFixed(1)} ms, the merge took ${work.toFixed(1)} ms`);
+      }
+      expect(mergeRecordProblems(record)).toEqual([]);
+    }, 240_000);
   }
 });
 

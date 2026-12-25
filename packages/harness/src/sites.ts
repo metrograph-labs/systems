@@ -333,7 +333,7 @@ export const streamTimes = (record: Pick<SitesRecord, "moved" | "end">, stream: 
 export const SHARED_LINK: readonly StoreStream[] = ["valkey-wait-1", "valkey-wait-2"];
 
 /** This function gives each problem of the pins of a record: its commit and each of its images. */
-const sitesPinProblems = (record: Pick<SitesRecord, "code" | "images">): string[] => [
+export const sitesPinProblems = (record: Pick<SitesRecord, "code" | "images">): string[] => [
   ...commitProblems(record.code.commit),
   ...(record.code.dirty ? [DIRTY] : []),
   ...Object.entries(record.images).flatMap(([name, image]) => imagePinProblems(`the image ${name}`, image.tag, image.build)),
