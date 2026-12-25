@@ -277,13 +277,11 @@ NETWORK_CASE_FORMAT: build/index.d.ts#NETWORK_CASE_FORMAT
 NETWORK_DAEMONS: build/index.d.ts#NETWORK_DAEMONS
 NETWORK_DNS_SCRIPT: build/index.d.ts#NETWORK_DNS_SCRIPT
 NETWORK_DOMAIN: build/index.d.ts#NETWORK_DOMAIN
-NETWORK_FILES: build/index.d.ts#NETWORK_FILES
 NETWORK_FORMAT: build/index.d.ts#NETWORK_FORMAT
 NETWORK_HTTPS_SCRIPT: build/index.d.ts#NETWORK_HTTPS_SCRIPT
 NODE_MARKS: build/index.d.ts#NODE_MARKS
 NOISE: build/index.d.ts#NOISE
 type Network: build/index.d.ts#Network
-type NetworkAnswer: build/index.d.ts#NetworkAnswer
 type NetworkCase: build/index.d.ts#NetworkCase
 type NetworkCaseRecord: build/index.d.ts#NetworkCaseRecord
 type NetworkControl: build/index.d.ts#NetworkControl
@@ -358,7 +356,6 @@ RESOURCES_PROGRAM: build/cell.chunk.d.ts#RESOURCES_PROGRAM
 RESTART: build/index.d.ts#RESTART
 RIG_TERMS: build/cell.chunk.d.ts#RIG_TERMS
 ROUTERS: build/cell.chunk.d.ts#ROUTERS
-type ReaderSidecar: build/cell.chunk.d.ts#ReaderSidecar
 type ReconnectReading: build/index.d.ts#ReconnectReading
 type ReconnectVerdict: build/index.d.ts#ReconnectVerdict
 type Reconnects: build/cell.chunk.d.ts#Reconnects
@@ -479,11 +476,9 @@ type VmLeaseCase: build/index.d.ts#VmLeaseCase
 type VmLeaseSystem: build/index.d.ts#VmLeaseSystem
 type VmLoss: build/index.d.ts#VmLoss
 type VmLossCase: build/index.d.ts#VmLossCase
-type VmNicLink: build/index.d.ts#VmNicLink
 type VmNicPhase: build/index.d.ts#VmNicPhase
 type VmNicPhaseName: build/index.d.ts#VmNicPhaseName
 type VmNicRun: build/index.d.ts#VmNicRun
-type VmPortMove: build/index.d.ts#VmPortMove
 type VmPowerOff: build/index.d.ts#VmPowerOff
 type VmServiceSubject: build/index.d.ts#VmServiceSubject
 type VmSharedFault: build/index.d.ts#VmSharedFault
@@ -522,7 +517,6 @@ commitProblems: build/index.d.ts#commitProblems
 commitVoid: build/index.d.ts#commitVoid
 comparable: build/cell.chunk.d.ts#comparable
 connectionsProblems: build/index.d.ts#connectionsProblems
-consoleArgs: build/cell.chunk.d.ts#consoleArgs
 containerlabVersion: build/cell.chunk.d.ts#containerlabVersion
 controllerEnv: build/index.d.ts#controllerEnv
 cpuMaxOf: build/cell.chunk.d.ts#cpuMaxOf
@@ -593,7 +587,6 @@ historyText: build/index.d.ts#historyText
 hitBy: build/index.d.ts#hitBy
 hitShare: build/index.d.ts#hitShare
 host: build/cell.chunk.d.ts#host
-hostAddresses: build/index.d.ts#hostAddresses
 hostCommands: build/index.d.ts#hostCommands
 hostLimitsOf: build/cell.chunk.d.ts#hostLimitsOf
 hzOf: build/cell.chunk.d.ts#hzOf
@@ -676,9 +669,7 @@ monotonicAt: build/cell.chunk.d.ts#monotonicAt
 monotonicOf: build/index.d.ts#monotonicOf
 namesGroup: build/index.d.ts#namesGroup
 needsB: build/index.d.ts#needsB
-networkAskArgv: build/index.d.ts#networkAskArgv
 networkCaseProblems: build/index.d.ts#networkCaseProblems
-networkCertificate: build/index.d.ts#networkCertificate
 networkFrrConf: build/index.d.ts#networkFrrConf
 networkNames: build/index.d.ts#networkNames
 networkOf: build/cell.chunk.d.ts#networkOf
@@ -687,7 +678,6 @@ networkPaths: build/index.d.ts#networkPaths
 networkProblems: build/index.d.ts#networkProblems
 networkReach: build/index.d.ts#networkReach
 networkRoute: build/index.d.ts#networkRoute
-networkSysctls: build/index.d.ts#networkSysctls
 networkTopology: build/index.d.ts#networkTopology
 nodeClientImage: build/cell.chunk.d.ts#nodeClientImage
 nodeCommand: build/index.d.ts#nodeCommand
@@ -741,12 +731,10 @@ pulsesProblems: build/cell.chunk.d.ts#pulsesProblems
 pulsesVoid: build/cell.chunk.d.ts#pulsesVoid
 quantileOf: build/index.d.ts#quantileOf
 quoteLongIntegers: build/index.d.ts#quoteLongIntegers
-reachOver: build/index.d.ts#reachOver
 readCpu: build/cell.chunk.d.ts#readCpu
 readCpus: build/cell.chunk.d.ts#readCpus
 readHost: build/cell.chunk.d.ts#readHost
 readOplog: build/index.d.ts#readOplog
-readerOver: build/cell.chunk.d.ts#readerOver
 realOf: build/index.d.ts#realOf
 reconnectFinding: build/index.d.ts#reconnectFinding
 reconnectOf: build/index.d.ts#reconnectOf
@@ -785,7 +773,6 @@ runTopologyOf: build/cell.chunk.d.ts#runTopologyOf
 samePlace: build/index.d.ts#samePlace
 seedScript: build/index.d.ts#seedScript
 sentinelConfig: build/index.d.ts#sentinelConfig
-serviceCommand: build/index.d.ts#serviceCommand
 serviceProblems: build/index.d.ts#serviceProblems
 sessionsOf: build/cell.chunk.d.ts#sessionsOf
 settledAt: build/index.d.ts#settledAt
@@ -829,7 +816,6 @@ templated: build/cell.chunk.d.ts#templated
 toolJsonOf: build/index.d.ts#toolJsonOf
 topicOf: build/index.d.ts#topicOf
 topologyOf: build/cell.chunk.d.ts#topologyOf
-toxicArgs: build/cell.chunk.d.ts#toxicArgs
 toxicBody: build/cell.chunk.d.ts#toxicBody
 unlockedManifests: build/cell.chunk.d.ts#unlockedManifests
 unpinnedBases: build/cell.chunk.d.ts#unpinnedBases
@@ -839,9 +825,7 @@ verdictOfText: build/index.d.ts#verdictOfText
 versionsOf: build/index.d.ts#versionsOf
 viewOf: build/index.d.ts#viewOf
 vmArmProblems: build/index.d.ts#vmArmProblems
-wholeNetwork: build/index.d.ts#wholeNetwork
 withHost: build/index.d.ts#withHost
-withLimits: build/cell.chunk.d.ts#withLimits
 withPid: build/cell.chunk.d.ts#withPid
 withServices: build/index.d.ts#withServices
 writesOf: build/index.d.ts#writesOf
@@ -2212,12 +2196,6 @@ declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
 ### build/cell.chunk.d.ts#ROUTERS
 declare const ROUTERS: readonly Router[];
 
-### build/cell.chunk.d.ts#ReaderSidecar
-interface ReaderSidecar {
-  readonly exec: Exec;
-  stop(): Promise<unknown>;
-}
-
 ### build/cell.chunk.d.ts#Reconnects
 interface Reconnects {
   readonly waits: ReadonlyArray<{
@@ -2743,13 +2721,6 @@ declare const cloudOf: (vendor: string | null) => Cloud;
 ### build/cell.chunk.d.ts#comparable
 declare const comparable: (a: Substrate, b: Substrate) => boolean;
 
-### build/cell.chunk.d.ts#consoleArgs
-declare const consoleArgs: ({ port, user, database }: {
-  readonly port: number;
-  readonly user: string;
-  readonly database: string;
-}, query: string) => string[];
-
 ### build/cell.chunk.d.ts#containerlabVersion
 declare const containerlabVersion: () => Promise<string>;
 
@@ -2933,9 +2904,6 @@ declare const readCpus: (root?: string) => ReadonlyMap<number, CpuStates> | null
 ### build/cell.chunk.d.ts#readHost
 declare const readHost: (root?: string, env?: Readonly<Record<string, string | undefined>>, kernel?: string) => Host;
 
-### build/cell.chunk.d.ts#readerOver
-declare const readerOver: (what: string, dirs: readonly string[], period: Quantity | undefined, start: (argv: readonly string[] | undefined, consume: (stream: NodeJS.ReadableStream) => void) => Promise<ReaderSidecar>) => Promise<ResourceReader>;
-
 ### build/cell.chunk.d.ts#resourceArgs
 declare const resourceArgs: (dirs: readonly string[], period?: Quantity) => string[];
 
@@ -3032,9 +3000,6 @@ declare const templated: (content: string, next: string) => string;
 ### build/cell.chunk.d.ts#topologyOf
 declare const topologyOf: (lab: string, dir: string, client: string, target: string, fabric?: Fabric) => string;
 
-### build/cell.chunk.d.ts#toxicArgs
-declare const toxicArgs: (api: NonNullable<ProxyHop["api"]>, toxic: Toxic | null) => string[];
-
 ### build/cell.chunk.d.ts#toxicBody
 declare const toxicBody: (toxic: Toxic) => string;
 
@@ -3046,9 +3011,6 @@ declare const unpinnedBases: (dockerfile: string) => string[];
 
 ### build/cell.chunk.d.ts#unpoolable
 declare const unpoolable: (substrates: readonly Substrate[]) => readonly [Substrate, Substrate] | undefined;
-
-### build/cell.chunk.d.ts#withLimits
-declare const withLimits: <T extends Testcontainers.GenericContainer>(container: T, limits: ContainerLimits | undefined) => T;
 
 ### build/cell.chunk.d.ts#withPid
 declare const withPid: <T extends Testcontainers.GenericContainer>(container: T, mode: string) => T;
@@ -4270,9 +4232,6 @@ export declare const NETWORK_DNS_SCRIPT: string;
 ### build/index.d.ts#NETWORK_DOMAIN
 export declare const NETWORK_DOMAIN = "test";
 
-### build/index.d.ts#NETWORK_FILES
-export declare const NETWORK_FILES = "/opt/network";
-
 ### build/index.d.ts#NETWORK_FORMAT
 export declare const NETWORK_FORMAT = "harness-network/1";
 
@@ -4295,14 +4254,6 @@ interface Network {
   readonly nodes: readonly NetworkNode[];
   readonly links: readonly NetworkLink[];
   readonly routing: NetworkRouting;
-}
-
-### build/index.d.ts#NetworkAnswer
-interface NetworkAnswer {
-  readonly ok: boolean;
-  readonly ms: number;
-  readonly error?: string;
-  readonly asks: number;
 }
 
 ### build/index.d.ts#NetworkCase
@@ -5108,7 +5059,7 @@ interface VmHost {
 }
 
 ### build/index.d.ts#VmHostCase
-type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostLinkCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
 
 ### build/index.d.ts#VmHostFaultKind
 type VmHostFaultKind = "disk-slow" | "node-loss";
@@ -5157,12 +5108,6 @@ interface VmLossCase {
   readonly lastAckMaxMs?: number;
 }
 
-### build/index.d.ts#VmNicLink
-interface VmNicLink {
-  readonly noLinkMs: number;
-  readonly afterMs: number;
-}
-
 ### build/index.d.ts#VmNicPhase
 interface VmNicPhase {
   readonly name: VmNicPhaseName;
@@ -5179,21 +5124,11 @@ interface VmNicRun {
   readonly index: number;
   readonly phases: readonly VmNicPhase[];
   readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
-  readonly link?: VmNicLink;
   readonly stream: {
     readonly sent: number;
     readonly echoed: number;
     readonly error: string | null;
   };
-  readonly moves?: readonly VmPortMove[];
-}
-
-### build/index.d.ts#VmPortMove
-interface VmPortMove {
-  readonly mac: string;
-  readonly from: string;
-  readonly to: string;
-  readonly at: number;
 }
 
 ### build/index.d.ts#VmPowerOff
@@ -5467,9 +5402,6 @@ export declare const hitBy: (path: FlowPath, failed: Spine) => boolean;
 ### build/index.d.ts#hitShare
 export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) => number;
 
-### build/index.d.ts#hostAddresses
-export declare const hostAddresses: (network: Network) => Readonly<Record<string, string>>;
-
 ### build/index.d.ts#hostCommands
 export declare const hostCommands: (network: Network, name: string) => string[][];
 
@@ -5661,14 +5593,8 @@ export declare const namesGroup: (line: string, group: string) => boolean;
 ### build/index.d.ts#needsB
 export declare const needsB: (acks: AckSet) => boolean;
 
-### build/index.d.ts#networkAskArgv
-export declare const networkAskArgv: (patienceMs: number, ...urls: readonly string[]) => string[];
-
 ### build/index.d.ts#networkCaseProblems
 export declare const networkCaseProblems: (record: Pick<NetworkCaseRecord, "code" | "image" | "idle" | "expected" | "measured">) => string[];
-
-### build/index.d.ts#networkCertificate
-export declare const networkCertificate: (dir: string, network: Network) => Promise<void>;
 
 ### build/index.d.ts#networkFrrConf
 export declare const networkFrrConf: (network: Network, name: string) => string;
@@ -5692,9 +5618,6 @@ export declare const networkReach: (network: Network, fault?: LinkFault | Networ
 
 ### build/index.d.ts#networkRoute
 export declare const networkRoute: (network: Network, from: string, to: string) => string[] | null;
-
-### build/index.d.ts#networkSysctls
-export declare const networkSysctls: ({ routing }: Network) => Readonly<Record<string, string>>;
 
 ### build/index.d.ts#networkTopology
 export declare const networkTopology: (lab: string, network: Network, { dir, host }: NetworkFiles) => string;
@@ -5847,9 +5770,6 @@ export declare const quantileOf: (sorted: readonly number[], p: number) => numbe
 ### build/index.d.ts#quoteLongIntegers
 export declare const quoteLongIntegers: (text: string) => string;
 
-### build/index.d.ts#reachOver
-export declare const reachOver: (network: Network, tool: NetworkLab["tool"]) => NetworkLab["reach"];
-
 ### build/index.d.ts#readOplog
 export declare const readOplog: (text: string) => OplogRead;
 
@@ -5941,9 +5861,6 @@ export declare const seedScript: (drill: Drill, copies: number) => string;
 
 ### build/index.d.ts#sentinelConfig
 export declare const sentinelConfig: (group: Group, primary: string) => string;
-
-### build/index.d.ts#serviceCommand
-export declare const serviceCommand: (network: Network, name: string, service: NetworkService) => string[];
 
 ### build/index.d.ts#serviceProblems
 export declare const serviceProblems: (network: Network, services: Readonly<Record<string, NetworkService>>) => string[];
@@ -6052,9 +5969,6 @@ export declare const viewOf: (group: Group, ips: Readonly<Record<string, string>
 
 ### build/index.d.ts#vmArmProblems
 export declare const vmArmProblems: (arm: VmArm, cases: readonly VmCase[]) => string[];
-
-### build/index.d.ts#wholeNetwork
-export declare const wholeNetwork: (lab: Pick<NetworkLab, "network" | "reach">) => Promise<number>;
 
 ### build/index.d.ts#withHost
 export declare const withHost: (network: Network, router: string, host: NetworkNode & {

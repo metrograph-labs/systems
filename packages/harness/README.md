@@ -65,7 +65,7 @@ A pull request that changes the VM tier starts `vm.yml` (SYS-155). The workflow 
 | step of the clock | A lease of 10 s in Redis or in PostgreSQL holds 2 s after a step forward of 60 s, and 15 s after a step back of 5 s. A lease of etcd holds 10 s with each step. |
 | power-off of one member of a group | etcd loses no acknowledged write, and it acknowledges a write again in 0.8 s to 5 s. The replica of Redis misses 0.5 s of writes or less. A primary with `appendfsync no` returns with a loss of 5 s or more, and its replica then has the same loss. |
 | step of the clock of one member | A lease of etcd holds 10 s with no election, also when the clock of the leader steps. A lease in the primary of Redis holds 10 s. A read of the replica shows the lease as free after a step forward. |
-| loss of the virtual function of a NIC | The standby sends the packets after the loss, and the new function sends them after its return. No pause is longer than 1 s. One TCP connection stays open and loses no line. The switch learns the new port of the MAC address two times: the port of the standby, and then the port of the function. |
+| loss of the virtual function of a NIC | The standby sends the packets after the loss, and the new function sends them after its return. No pause is longer than 1 s. One TCP connection stays open and loses no line. |
 | failover of a host on one store | The other host acknowledges a write of each server in 30 s or less. Redis with `appendfsync always` and etcd lose no acknowledged write. Redis with `appendfsync no` loses 5 s of writes or more. |
 | a store that stops for 10 s | Three members of etcd on two hosts give no acknowledgement until the store goes on. They lose no acknowledged write. |
 | power-off of the host of the majority | Two of three members of etcd are on that host. The group gives no acknowledgement until the return of the host, and it loses no acknowledged write. |
@@ -85,11 +85,10 @@ The two rows with one member need a second guest. `src/vm-group.ts` applies them
 The last four rows are the parts of a host. `src/vm-host.ts` applies them at the end of the arm, and `vm/host-guest.ts` is its side in three more guests. The record is `<arm>.host.json` (format `harness-vm-host/1`):
 
 - **The NIC** is the emulated card `igb` of QEMU, with SR-IOV. Linux makes a virtual function, and `net_failover` joins it to a virtio NIC with the same MAC address. The function sends the packets until its removal.
-- **The switch** is `src/vm-switch.ts`, one process on the runner. The backend `stream` of QEMU joins each NIC to one port. The switch learns the port of a MAC address from the source of each frame, and the record has each move (`moves`).
 - **The store** is one `qemu-nbd` process on the runner. Two guests have it as their second disk. The fault `disk-slow` stops this process, thus each flush waits.
 - **The failover** is SIGKILL to the QEMU of one host. The other host mounts the volume of the lost host, and starts its servers.
 
-These guests do not show some things. The switch has no VLAN and no spanning tree, and it does not forget an address with time. The time of a failover has no detection of the loss: the runner tells the other host at once. An emulated card has no firmware, and its times are not the times of a real card.
+These guests do not show some things. The hub of QEMU sends each frame to each port, thus no switch learns a new port. The time of a failover has no detection of the loss: the runner tells the other host at once. An emulated card has no firmware, and its times are not the times of a real card.
 
 ### The k3s rung
 

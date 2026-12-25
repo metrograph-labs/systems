@@ -418,8 +418,7 @@ export {
 export type { VmArm, VmCase, VmCellRecord, VmControlCase, VmFaultCase, VmFaultKind, VmGuestFaultKind, VmHostCase, VmHostFaultKind, VmLeaseCase, VmLossCase } from "./vm-tier.ts";
 export { CELL_RECORD_FORMAT, VM_GUEST_FAULTS, VM_HOST_FAULTS, VM_TIER_FAULTS, vmArmProblems } from "./vm-tier.ts";
 export type { VmClockStep, VmFaults, VmFsyncFail, VmLease, VmLeaseSystem, VmLoss, VmPowerOff } from "./vm-faults.ts";
-export type { VmHost, VmNicLink, VmNicPhase, VmNicPhaseName, VmNicRun, VmServiceSubject, VmSharedFault, VmTakeover } from "./vm-host.ts";
-export type { VmPortMove } from "./vm-switch.ts";
+export type { VmHost, VmNicPhase, VmNicPhaseName, VmNicRun, VmServiceSubject, VmSharedFault, VmTakeover } from "./vm-host.ts";
 export type { VmBoot } from "./vm.ts";
 export type { K3sCase, K3sControlCase, K3sFaultKind, K3sLossCase, K3sReturnCase } from "./k3s-tier.ts";
 export { K3S_TIER_FAULTS, k3sArmProblems } from "./k3s-tier.ts";
