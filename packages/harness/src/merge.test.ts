@@ -225,6 +225,8 @@ describe("a run between two programs", () => {
     const relay = await relayTo(port);
     const pair = await openMergePair({ wrap: { a: [], b: [] }, at: { a: { connect: relay.port, host: "127.0.0.1" }, b: { listen: port, host: "127.0.0.1" } }, timers: TIMERS });
     try {
+      const never = async (): Promise<void> => expect.unreachable("a run with no edit makes no partition");
+      for (const edits of [0, -1, 1.5]) await expect(pair.run({ edits, holdMs: 0, cut: never, heal: never })).rejects.toThrow(`${edits} edits make no branch`);
       for (const edits of [100, 5_000]) {
         let inside = 0;
         const reading = await pair.run({ edits, holdMs: 200, cut: async () => relay.cut(), heal: async () => relay.heal(), inside: async () => (inside += 1) });
@@ -249,6 +251,8 @@ describe("a run between two programs", () => {
     const document = { ...CONTROL_DOCUMENT, factory: "noDocument" };
     await expect(openMergePair({ wrap: { a: [], b: [] }, at, timers: TIMERS, document })).rejects.toThrow(/the peer [ab] ended with the exit code 1: [^]*has no function noDocument/);
     await expect(openMergePair({ wrap: { a: ["/no/such/program"], b: ["/no/such/program"] }, at, timers: TIMERS })).rejects.toThrow(/ENOENT/);
+    const noisy = ["/bin/sh", "-c", 'echo hello; exec "$@"', "sh"];
+    await expect(openMergePair({ wrap: { a: noisy, b: [] }, at, timers: TIMERS })).rejects.toThrow("the peer a wrote a line that is not a record: hello");
   }, 60_000);
 
   it("writes a line for each group of edits, and ends with its input", async () => {

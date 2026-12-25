@@ -143,7 +143,15 @@ const startPeer = (wrap: readonly string[], config: MergeProgramConfig) => {
   const lines: MergeLine[] = [];
   let errors = "";
   let ended: string | null = null;
-  createInterface({ input: child.stdout }).on("line", (line) => lines.push(JSON.parse(line) as MergeLine));
+  // the first line that is not a record. The document module or the wrapper wrote it
+  let stray: string | null = null;
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    try {
+      lines.push(JSON.parse(line) as MergeLine);
+    } catch {
+      stray ??= line.slice(0, 200);
+    }
+  });
   child.stderr.on("data", (chunk: Buffer) => (errors = (errors + chunk.toString()).slice(-2_000)));
   // a program that ended has no reader of its input
   child.stdin.on("error", () => undefined);
@@ -160,7 +168,10 @@ const startPeer = (wrap: readonly string[], config: MergeProgramConfig) => {
   return {
     lines,
     edit: (count: number) => child.stdin.write(`${count}\n`),
-    problem: (): string | null => (ended === null ? null : `the peer ${config.author} ended with ${ended}: ${errors.trim()}`),
+    problem: (): string | null => {
+      if (stray !== null) return `the peer ${config.author} wrote a line that is not a record: ${stray}`;
+      return ended === null ? null : `the peer ${config.author} ended with ${ended}: ${errors.trim()}`;
+    },
     async close() {
       child.stdin.end();
       await exit;
@@ -203,6 +214,7 @@ export const openMergePair = async ({ wrap, at, timers, document = CONTROL_DOCUM
 
   return {
     async run({ edits, holdMs, cut, heal, inside }) {
+      if (!Number.isSafeInteger(edits) || edits < 1) throw new RangeError(`${edits} edits make no branch. A run needs one edit or more in each peer.`);
       await until("equal documents before the partition", equal);
       const before = { a: peers.a.lines.length, b: peers.b.lines.length };
       const since = (site: MergeSite): readonly MergeLine[] => peers[site].lines.slice(before[site]);

@@ -163,14 +163,15 @@ export const ladderStreams = (rung: Rung): readonly LoadStream[] => {
  * The file of the tenants names each tenant of the rung.
  *
  * The service is the child of a shell. The kernel drops a STOP to the first process of a namespace, and the chaos
- * schedule (`chaos.ts`) stops the service.
+ * schedule (`chaos.ts`) stops the service. The shell gives a TERM to the service and waits for its end, thus the container
+ * stops with no delay.
  */
 export const referenceHop = (rung: Rung): ProxyHop => ({
   name: "reference",
   kind: "proxy",
   image: REFERENCE_BUILD,
   port: PORT,
-  command: ["sh", "-c", `set -a; . ${MONGO_ENV}; node /srv/src/main.ts & wait $!`],
+  command: ["sh", "-c", `set -a; . ${MONGO_ENV}; node /srv/src/main.ts & trap "kill $!; wait $!" TERM; wait $!`],
   environment: { PORT: String(PORT), HOST: "0.0.0.0", TENANTS: TENANTS_PATH, MONGO_REPLICA_SET: SET_NAME, MONGO_DATABASE: "reference" },
   files: {
     [MONGO_ENV]: "MONGO_HOST={{next.host}}\nMONGO_PORT={{next.port}}\n",
