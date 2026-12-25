@@ -81,7 +81,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+        uses: mark1russell7/template/.github/actions/changes@de98e2dd929b496b1feee16b4b6af58faf970670 # main
         with:
           paths: |
             .github/workflows/vm.yml
@@ -169,7 +169,7 @@ jobs:
         run: |
           echo "qemu: $(qemu-system-x86_64 --version | head -n 1)" | tee -a "$VM/runner.txt"
       # Node 26 runs the tool of this tier with no build
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@de98e2dd929b496b1feee16b4b6af58faf970670 # main
         if: steps.kvm.outputs.present == 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.kvm.outputs.present == 'true'
@@ -202,7 +202,7 @@ jobs:
             '{kernel: $kernel, hz: $hz, vendor: $vendor, kvm: true, image: $image}' > "$VM/runner.json"
       # the cells of the runner: this install comes after the disk, thus no node_modules go in that image
       - if: steps.kvm.outputs.present == 'true'
-        uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@de98e2dd929b496b1feee16b4b6af58faf970670 # main
       - name: The conntrack table of the runner
         if: steps.kvm.outputs.present == 'true'
         run: |
@@ -253,6 +253,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@de98e2dd929b496b1feee16b4b6af58faf970670 # main
         with:
           needs: ${{ toJSON(needs) }}
