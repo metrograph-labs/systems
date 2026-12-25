@@ -57,12 +57,18 @@ export const NETWORK_TIERS: readonly NetworkTier[] = [
 /** This function gives the opener of a network to some work, and closes what the networks share after it. */
 export type NetworkWorld = <T>(work: (open: (options: NetworkLabOptions) => Promise<NetworkLab>) => Promise<T>) => Promise<T>;
 
-/** This world has a new kind cluster of one node. It deletes the cluster after the work. */
-export const kindNetworks: NetworkWorld = (work) => withCluster("systems-networks", (cluster) => work((options) => openKindNetwork(cluster, options)));
+/** These functions make the cluster of the networks and open its labs. A test gives its own functions. */
+export interface NetworkCluster {
+  readonly create?: Parameters<typeof withCluster>[2];
+  readonly open?: typeof openKindNetwork;
+}
+
+/** This function gives a world with a new kind cluster of one node. The world deletes the cluster after the work. */
+export const kindNetworks = ({ create, open = openKindNetwork }: NetworkCluster = {}): NetworkWorld => (work) => withCluster("systems-networks", (cluster) => work((options) => open(cluster, options)), create);
 
 /** These options tell where the networks open, and where the telemetry and the records go. */
 export interface NetworkTierOptions {
-  /** This function gives the opener. The default is `kindNetworks`, which needs Docker and kind. */
+  /** This function gives the opener. The default is `kindNetworks()`, which needs Docker and kind. */
   readonly world?: NetworkWorld;
   /** This function does one case. The default is `runNetworkCase` of the harness. */
   readonly run?: typeof runNetworkCase;
@@ -109,7 +115,7 @@ const answersOf = (record: NetworkCaseRecord): boolean[] | null => {
 export const networkProcedures = (options: NetworkTierOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");
   const tracer = options.tracer ?? trace.getTracer("@systems/cells");
-  const world = options.world ?? kindNetworks;
+  const world = options.world ?? kindNetworks();
   const run = options.run ?? runNetworkCase;
   const log = options.log ?? (() => undefined);
   const resultCount = meter.createCounter("lab.network.results", { unit: "{case}", description: "The cases of a network on pods." });

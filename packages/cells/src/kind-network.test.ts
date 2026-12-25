@@ -4,8 +4,8 @@ import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/ri
 import { SpanStatusCode } from "@opentelemetry/api";
 import { invokePath, outputValue } from "@procedures/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { kindNetworkProblems } from "@mark1russell7/kind";
-import { NETWORK_TIERS, networkRegistry } from "./kind-network.ts";
+import { kindNetworkProblems, type Cluster } from "@mark1russell7/kind";
+import { NETWORK_TIERS, kindNetworks, networkRegistry } from "./kind-network.ts";
 
 const captures: OwnSdkTelemetryCapture[] = [];
 afterEach(async () => {
@@ -103,6 +103,24 @@ describe("the networks on pods", () => {
     expect(broken.seen).toEqual(["open diagnosis", "close diagnosis", "deleted"]);
     const failed = (await broken.capture.spans()).filter((span) => span.status.code === SpanStatusCode.ERROR && span.name.startsWith("lab.network"));
     expect(failed.map((span) => span.name)).toEqual(["lab.network.case", "lab.network.cases"]);
+  });
+
+  it("open in a new cluster of one node, and delete it after the work", async () => {
+    const seen: string[] = [];
+    const cluster = { delete: async () => void seen.push("deleted") } as unknown as Cluster;
+    const world = kindNetworks({
+      create: async (made) => {
+        seen.push(`${made.name} with ${made.workers} workers`);
+        return cluster;
+      },
+      open: async (at, { network }) => {
+        seen.push(`open ${String(at === cluster)} ${network.name}`);
+        return {} as NetworkLab;
+      },
+    });
+    const { network, services } = NETWORK_TIERS[0]!;
+    await world(async (open) => void (await open({ network, services, code: CODE })));
+    expect(seen).toEqual(["systems-networks with 0 workers", `open true ${network.name}`, "deleted"]);
   });
 
   it("refuse a name that no network has", async () => {

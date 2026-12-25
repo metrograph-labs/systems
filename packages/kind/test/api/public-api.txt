@@ -337,6 +337,7 @@ kernelCounts: build/judge.chunk.d.ts#kernelCounts
 kindCellRecordSchema: build/judge.chunk.d.ts#kindCellRecordSchema
 kindCellRecordV1Schema: build/judge.chunk.d.ts#kindCellRecordV1Schema
 kindConfig: build/judge.chunk.d.ts#kindConfig
+kindNetworkProblems: build/index.d.ts#kindNetworkProblems
 kindRecordProblems: build/index.d.ts#kindRecordProblems
 kindTopologyProblems: build/index.d.ts#kindTopologyProblems
 kubeProxyPatch: build/judge.chunk.d.ts#kubeProxyPatch
@@ -378,6 +379,7 @@ observationAfter: build/judge.chunk.d.ts#observationAfter
 observationEnd: build/judge.chunk.d.ts#observationEnd
 openBgpLab: build/index.d.ts#openBgpLab
 openKindLab: build/index.d.ts#openKindLab
+openKindNetwork: build/index.d.ts#openKindNetwork
 openKindTopology: build/index.d.ts#openKindTopology
 outboundCluster: build/index.d.ts#outboundCluster
 outcomesOf: build/judge.chunk.d.ts#outcomesOf
@@ -1609,6 +1611,9 @@ export declare const k3sProblems: (s: KindScenario) => string[];
 ### build/index.d.ts#keptKernel
 export declare const keptKernel: (record: Readonly<Record<string, unknown>>) => boolean;
 
+### build/index.d.ts#kindNetworkProblems
+export declare const kindNetworkProblems: (network: Network, services?: Readonly<Record<string, NetworkService>>) => string[];
+
 ### build/index.d.ts#kindRecordProblems
 export declare const kindRecordProblems: (record: KindPinnable) => string[];
 
@@ -1713,6 +1718,9 @@ export declare const openBgpLab: (options: {
 
 ### build/index.d.ts#openKindLab
 export declare const openKindLab: (cluster: Cluster, image: string) => Promise<KindLab>;
+
+### build/index.d.ts#openKindNetwork
+export declare const openKindNetwork: (cluster: Cluster, options: NetworkLabOptions) => Promise<NetworkLab>;
 
 ### build/index.d.ts#openKindTopology
 export declare const openKindTopology: (cluster: Cluster, target: Target$1, kind?: Client | ClientImage, topology?: Topology, setup?: ReadonlyArray<readonly string[]>, options?: LabOptions) => Promise<Lab>;
