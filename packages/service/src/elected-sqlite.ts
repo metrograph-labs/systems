@@ -15,7 +15,7 @@
 import { isOk } from "@mark1russell7/optional";
 import { decodeFields, decoderOf } from "@mark1russell7/optional/read";
 import { migrate, readTransaction, type SqlConnection, syncedTransaction } from "@mark1russell7/sqlite/portable";
-import type { VoterDisk, VoterEntry } from "./voter.ts";
+import type { VoterDisk, VoterEntry, VoterSnapshot } from "./voter.ts";
 
 /**
  * The reasons that a file is not usable as the disk of a voter:
@@ -24,7 +24,7 @@ import type { VoterDisk, VoterEntry } from "./voter.ts";
  * - `present`: the file has a voter of this group before `createVoterDisk`.
  * - `other-process`: the voter in the file is of a different process, for example in a copy of a file.
  * - `opened-again`: a newer open has the disk, thus this one does not write.
- * - `broken`: the log in the file has a gap, a missing row or a value that is not an entry.
+ * - `broken`: the log or the snapshot in the file has a gap, a missing row or a value that is not an entry.
  */
 export type VoterDiskProblem = "absent" | "present" | "other-process" | "opened-again" | "broken";
 
@@ -54,7 +54,10 @@ export interface NewVoterDiskOptions<E> extends SqliteVoterDiskOptions<E> {
   readonly seed?: readonly E[] | undefined;
 }
 
-/** The steps of the schema. `place` counts the entries of a group from 1. */
+/**
+ * The steps of the schema. `place` counts the entries of a group from 1. After a compaction, `service_voter_entry` has only the
+ * entries behind the snapshot, and `service_voter_kept` has the earlier entries that still have an effect.
+ */
 const STEPS = [
   `CREATE TABLE service_voter (
     "group" TEXT PRIMARY KEY,
@@ -71,6 +74,20 @@ const STEPS = [
     event TEXT NOT NULL,
     PRIMARY KEY ("group", place)
   ) STRICT, WITHOUT ROWID;`,
+  `CREATE TABLE service_voter_snapshot (
+    "group" TEXT PRIMARY KEY REFERENCES service_voter ("group"),
+    place INTEGER NOT NULL,
+    term INTEGER NOT NULL,
+    seed TEXT NOT NULL,
+    voters TEXT NOT NULL
+  ) STRICT, WITHOUT ROWID;
+  CREATE TABLE service_voter_kept (
+    "group" TEXT NOT NULL REFERENCES service_voter ("group"),
+    place INTEGER NOT NULL,
+    term INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    PRIMARY KEY ("group", place)
+  ) STRICT, WITHOUT ROWID;`,
 ];
 
 const count = decoderOf((value) => (Number.isSafeInteger(value) && (value as number) >= 0 ? (value as number) : undefined), "a whole count, 0 or more");
@@ -78,6 +95,16 @@ const text = decoderOf((value) => (typeof value === "string" ? value : undefined
 const textOrNull = decoderOf((value) => (typeof value === "string" ? { vote: value } : value === null ? { vote: undefined } : undefined), "a text or null");
 const voterRow = decodeFields({ process: text, term: count, vote: textOrNull, head: count, opens: count });
 const entryRow = decodeFields({ place: count, term: count, event: text });
+const names = decoderOf((value) => {
+  if (typeof value !== "string") return undefined;
+  try {
+    const list: unknown = JSON.parse(value);
+    return Array.isArray(list) && list.every((each) => typeof each === "string") ? (list as readonly string[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}, "a JSON list of texts");
+const snapshotRow = decodeFields({ place: count, term: count, seed: text, voters: names });
 
 const migrated = (db: SqlConnection): void => void migrate(db, STEPS, { part: "service-voter" });
 
@@ -86,6 +113,15 @@ const voterOf = (db: SqlConnection, group: string) => {
   if (row === undefined) return undefined;
   const read = voterRow(row);
   if (!isOk(read)) throw new VoterDiskError("broken", `the row of the voter of the group ${group} is not a voter`);
+  return read.value;
+};
+
+/** This function gives the snapshot row of a group, or undefined before the first compaction. */
+const snapshotOf = (db: SqlConnection, group: string) => {
+  const row = db.prepare('SELECT place, term, seed, voters FROM service_voter_snapshot WHERE "group" = ?').get(group);
+  if (row === undefined) return undefined;
+  const read = snapshotRow(row);
+  if (!isOk(read)) throw new VoterDiskError("broken", `the row of the snapshot of the group ${group} is not a snapshot`);
   return read.value;
 };
 
@@ -123,30 +159,59 @@ export const openVoterDisk = <E>(db: SqlConnection, options: SqliteVoterDiskOpti
       if (voter?.opens !== mine) throw new VoterDiskError("opened-again", `a newer open has the disk of the voter ${process} of the group ${group}`);
       work(voter.head);
     });
-  const entryOf = (row: unknown, at: number): VoterEntry<E> => {
+  /** This function reads an entry whose place is permitted. `expected` is the text of the place in the error. */
+  const entryOf = (row: unknown, isPlace: (place: number) => boolean, expected: string) => {
     const read = entryRow(row);
-    if (!isOk(read) || read.value.place !== at + 1) throw new VoterDiskError("broken", `the log of the group ${group} has no entry at the place ${at + 1}`);
+    if (!isOk(read) || !isPlace(read.value.place)) throw new VoterDiskError("broken", `the log of the group ${group} has no entry at the place ${expected}`);
+    const { place, term } = read.value;
     try {
-      return { term: read.value.term, event: parse(JSON.parse(read.value.event)) };
+      return { place, term, event: parse(JSON.parse(read.value.event)) };
     } catch (cause) {
-      throw new VoterDiskError("broken", `the entry ${at + 1} of the group ${group} is not an event`, { cause });
+      throw new VoterDiskError("broken", `the entry ${place} of the group ${group} is not an event`, { cause });
     }
+  };
+  const loadSnapshot = (): VoterSnapshot<E> | undefined => {
+    const row = snapshotOf(db, group);
+    if (row === undefined) return undefined;
+    const { place: index, term, seed, voters } = row;
+    const kept = db.prepare('SELECT place, term, event FROM service_voter_kept WHERE "group" = ? ORDER BY place').all(group);
+    return { index, term, seed, voters, entries: kept.map((each) => entryOf(each, (place) => place > 0 && place <= index, `${index} or before it`)) };
   };
   return {
     load: () =>
       readTransaction(db, () => {
         const voter = voterOf(db, group);
-        const entries = db.prepare('SELECT place, term, event FROM service_voter_entry WHERE "group" = ? ORDER BY place').all(group).map(entryOf);
-        if (voter?.head !== entries.length) throw new VoterDiskError("broken", `the log of the group ${group} has ${entries.length} entries, not ${String(voter?.head)}`);
-        return { term: voter.term, vote: voter.vote.vote, entries };
+        const snapshot = loadSnapshot();
+        const base = snapshot?.index ?? 0;
+        const rows = db.prepare('SELECT place, term, event FROM service_voter_entry WHERE "group" = ? ORDER BY place').all(group);
+        const entries = rows.map((row, at): VoterEntry<E> => {
+          const { term, event } = entryOf(row, (place) => place === base + at + 1, String(base + at + 1));
+          return { term, event };
+        });
+        if (voter?.head !== base + entries.length) throw new VoterDiskError("broken", `the log of the group ${group} ends at the place ${base + entries.length}, not ${String(voter?.head)}`);
+        return { term: voter.term, vote: voter.vote.vote, entries, ...(snapshot === undefined ? {} : { snapshot }) };
       }),
     vote: (term, vote) => write(() => void db.prepare('UPDATE service_voter SET term = ?, vote = ? WHERE "group" = ?').run(term, vote ?? null, group)),
     write: (after, entries) =>
       write((head) => {
         if (after > head) throw new RangeError(`the log of the group ${group} has ${head} entries, thus no entry goes behind the place ${after}`);
+        const base = snapshotOf(db, group)?.place ?? 0;
+        if (after < base) throw new RangeError(`the log of the group ${group} has a snapshot up to the place ${base}, thus no entry goes behind the place ${after}`);
         db.prepare('DELETE FROM service_voter_entry WHERE "group" = ? AND place > ?').run(group, after);
         add(db, group, after, entries);
         db.prepare('UPDATE service_voter SET head = ? WHERE "group" = ?').run(after + entries.length, group);
+      }),
+    compact: ({ index, term, seed, voters, entries }, rest) =>
+      write((head) => {
+        if (rest && index > head) throw new RangeError(`the log of the group ${group} has ${head} entries, thus a snapshot up to ${index} has no rest`);
+        db.prepare('DELETE FROM service_voter_entry WHERE "group" = ? AND place <= ?').run(group, rest ? index : head);
+        db.prepare('DELETE FROM service_voter_kept WHERE "group" = ?').run(group);
+        const insert = db.prepare('INSERT INTO service_voter_kept ("group", place, term, event) VALUES (?, ?, ?, ?)');
+        for (const each of entries) insert.run(group, each.place, each.term, JSON.stringify(each.event));
+        db.prepare(
+          'INSERT INTO service_voter_snapshot ("group", place, term, seed, voters) VALUES (?, ?, ?, ?, ?) ON CONFLICT ("group") DO UPDATE SET place = excluded.place, term = excluded.term, seed = excluded.seed, voters = excluded.voters',
+        ).run(group, index, term, seed, JSON.stringify(voters));
+        if (!rest) db.prepare('UPDATE service_voter SET head = ? WHERE "group" = ?').run(index, group);
       }),
   };
 };

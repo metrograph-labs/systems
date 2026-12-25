@@ -886,6 +886,7 @@ describe("the authority entry: a client in a browser can import it", () => {
       "domainOf",
       "grantInbox",
       "leaseProblems",
+      "liveEvents",
       "memoryLog",
       "needsAgreement",
       "openAuthority",

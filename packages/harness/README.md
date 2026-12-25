@@ -865,6 +865,7 @@ await lab.close();
 - **The images.** A node can have its own image. The tools of the lab operate in a second container with the same network namespace. With a resolver, the image also needs `sh`.
 - **The certificate** of the HTTPS hosts comes from `openssl` of the runner, one time for each lab. A client trusts it at the path `NETWORK_CA`.
 - **What is not there:** no route protocol between static routes and BGP, no NAT, no DHCP and no VLAN.
+- **A second tier.** `openKindNetwork` of `@mark1russell7/kind` opens the same network with one pod for each node. `runNetworkCase` does the same cases on it.
 - **The self-test** has nine cases: the control, each kind of fault, and a fabric that moves its routes. The workflow `fabric.yml` starts it.
 
 ## Runs
@@ -894,7 +895,7 @@ await lab.close();
 - **An HTTP client.** A run of an HTTP client in flight ends at the end of its second request, after a new try of the client. The client waits one second after it (`LINGER_MS`), thus its own close comes after the window.
 - **A program with its own detector.** The wait for the detection also ends at a `drop` line of the client, or of a target that writes lines. After the harness removes the fault, the run waits for the tries that the prediction gives: one `dial` line for each.
   - The option `open` gives another function in the place of `openLab`. Thus the caller selects where the parts of a lab operate, and the cell stays the same. `openKindTopology` of `@mark1russell7/kind` opens the lab in a cluster. A cell that opens a lab of its own, for example a group, refuses this option.
-- **`labActs(parts)`** (`acts.ts`) gives the acts of a lab from its places: the sysctls, the faults, netem and the settings of the target. Each place has one function that starts a command there. Thus each tier of the lab has the same code for a fault.
+- **`labActs(parts)`** (`acts.ts`) gives the acts of a lab from its places: the sysctls, the faults, netem and the settings of the target. Each place has one function that starts a command there. Thus each tier of the lab has the same code for a fault. The argument lists of a proxy have the same rule: `toxicArgs` gives the command of a toxic, and `consoleArgs` the query of a console. `readerOver` starts the reader of the resources from the way in of a tier.
 - **`judge(cell, runs)`** (`run.ts`) measures and judges the raw records of a cell with the code at this time. `runCell` uses it during a cell. A holder of raw records can judge them again after a change to `observe.ts` or to the verdict.
 - **Testcontainers loads when a lab first opens.** Code that only measures and judges does not load it.
 

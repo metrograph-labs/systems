@@ -11,13 +11,13 @@
 
 import { type Clock, realClock } from "@mark1russell7/algebra/clock";
 import type { Arbiter, Authority, AuthorityAction, AuthorityEvent, AuthorityLog, AuthorityOptions, AuthorityRecord, AuthorityResult, AuthorityState, BoxState, GrantFrame, JobClaim, Refusal, Resources } from "./authority.ts";
-import { arbiterOf, openAuthority, walkLeases } from "./authority.ts";
+import { arbiterOf, liveEvents, openAuthority, walkLeases } from "./authority.ts";
 import type { Voter, VoterDisk, VoterFrame, VoterOptions } from "./voter.ts";
 import { openVoter } from "./voter.ts";
 
 export type { ClaimHolder, ClaimHolderOptions, HolderRecord, StopReason } from "./claim-holder.ts";
 export { claimHolder } from "./claim-holder.ts";
-export type { Settled, Voter, VoterDisk, VoterEntry, VoterFrame, VoterOptions, VoterPlace, VoterRecord, VoterRole, VotersProblem } from "./voter.ts";
+export type { PlacedEntry, Settled, Voter, VoterCompaction, VoterDisk, VoterEntry, VoterFrame, VoterOptions, VoterPlace, VoterRecord, VoterRole, VoterSnapshot, VotersProblem } from "./voter.ts";
 export { memoryDisk, openVoter, VOTER_ROLES } from "./voter.ts";
 
 /** The life of the claims of an owner. The arbiter and each owner use the same `ttl`. */
@@ -41,6 +41,14 @@ export interface ElectedOptions extends Omit<AuthorityOptions, "log" | "instance
    * then tells if it is a voter. Without it, such a process gives an error at the open.
    */
   readonly joins?: boolean | undefined;
+  /**
+   * This count is the newest decided events that stay in the log. The voter puts a snapshot in the place of the older ones: the
+   * events that still have an effect. It does this when the log has two times this count.
+   *
+   * - Without it, the log grows without an end.
+   * - Set it only when each host has a version with snapshots. An older version does not read the message `snapshot`.
+   */
+  readonly compactAfter?: number | undefined;
   /** This time is the longest wait of an action for the majority, in milliseconds. The default is two times the patience. */
   readonly wait?: number | undefined;
   readonly clock?: Clock | undefined;
@@ -132,6 +140,7 @@ export const openElected = (options: ElectedOptions): Elected => {
     voters: arbiter.voters,
     votersOf: (event) => (event.type === "voters" && event.lease === lease ? event.voters : undefined),
     disk: options.disk,
+    compact: options.compactAfter === undefined ? undefined : { after: options.compactAfter, keep: liveEvents },
     send: options.send,
     heartbeat,
     patience,
@@ -151,7 +160,13 @@ export const openElected = (options: ElectedOptions): Elected => {
   const viewOf = (to: () => number, append: AuthorityLog["append"]): AuthorityLog => ({
     append,
     head: to,
-    entries: (range) => voter.entries(range?.after ?? 0, to()).map(({ event }, at) => ({ seq: (range?.after ?? 0) + at + 1, event })),
+    base: voter.base,
+    entries: (range) => {
+      const after = range?.after ?? 0;
+      const from = Math.max(after, voter.base());
+      const old = after < from ? voter.snapshot()!.entries.flatMap(({ place, event }) => (place > after ? [{ seq: place, event }] : [])) : [];
+      return [...old, ...voter.entries(from, to()).map(({ event }, at) => ({ seq: from + at + 1, event }))];
+    },
   });
   const open = (log: AuthorityLog, own: Partial<AuthorityOptions>): Authority => openAuthority({ tree, lease, process, log, clock, wall: options.wall, interval: options.interval, granted: options.granted, ...own });
   const reader = open(
@@ -209,7 +224,9 @@ export const openElected = (options: ElectedOptions): Elected => {
     if (!result.ok) return result;
     // an answer with no new event is a read, thus a majority must tell that this process is the writer
     const added = voter.head() > head;
-    const kept = added ? await voter.settled({ index: result.seq, term }, wait) : (await voter.settled({ index: result.seq, term: voter.entries(result.seq - 1, result.seq)[0]!.term }, wait)) === "kept" && (await voter.confirm(wait)) ? "kept" : "open";
+    // an event that a majority has can be in the snapshot, and then the log does not have its term
+    const known = !added && (result.seq <= voter.commit() || (await voter.settled({ index: result.seq, term: voter.entries(result.seq - 1, result.seq)[0]!.term }, wait)) === "kept");
+    const kept = added ? await voter.settled({ index: result.seq, term }, wait) : known && (await voter.confirm(wait)) ? "kept" : "open";
     if (kept !== "kept") {
       const now = reader.state();
       return refuse(action, kept === "open" ? { kind: "open", epoch: result.epoch } : { kind: "stale-epoch", epoch: now.epoch, writer: now.writer });

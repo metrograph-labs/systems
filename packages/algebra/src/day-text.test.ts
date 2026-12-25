@@ -40,22 +40,26 @@ describe("dayText", () => {
   it("gives the text of Intl en-US with a plain space, for each shape, zone and instant of a grid", () => {
     const zones = ["UTC", NEW_YORK, "Europe/Berlin", "Asia/Kolkata", "Australia/Lord_Howe", "Pacific/Kiritimati"];
     const shapes = [{}, { year: true }, { weekday: true }, { clock: true }, { weekday: true, clock: true }, { year: true, weekday: true, clock: true }, { clock: true, seconds: true }, { year: true, weekday: true, clock: true, seconds: true }];
+    // one formatter for each zone and shape: with a formatter for each text, a slow runner passed the time limit of the test
+    const cases = zones.flatMap((zone) =>
+      shapes.map((shape) => {
+        const options: Intl.DateTimeFormatOptions = { timeZone: zone, month: "short", day: "numeric" };
+        if ("year" in shape) options.year = "numeric";
+        if ("weekday" in shape) options.weekday = "short";
+        if ("clock" in shape) Object.assign(options, { hour: "numeric", minute: "2-digit", hour12: true });
+        if ("seconds" in shape) options.second = "2-digit";
+        return { zone, shape, format: new Intl.DateTimeFormat("en-US", options) };
+      }),
+    );
     const start = at("1999-12-31T00:00:00Z");
     const bad: string[] = [];
     for (let index = 0; index < 400; index += 1) {
       // a step of 7919 minutes reaches each hour and each day of the week
       const instant = start + index * 7919 * 60_000 + index * 13_000;
-      for (const zone of zones) {
-        for (const shape of shapes) {
-          const options: Intl.DateTimeFormatOptions = { timeZone: zone, month: "short", day: "numeric" };
-          if ("year" in shape) options.year = "numeric";
-          if ("weekday" in shape) options.weekday = "short";
-          if ("clock" in shape) Object.assign(options, { hour: "numeric", minute: "2-digit", hour12: true });
-          if ("seconds" in shape) options.second = "2-digit";
-          const expected = new Intl.DateTimeFormat("en-US", options).format(instant).replace(/[\u202f\u00a0]/g, " ");
-          const got = dayText(instant, { zone, ...shape });
-          if (got !== expected) bad.push(`${new Date(instant).toISOString()} ${zone} ${JSON.stringify(shape)}: ${String(got)} against ${expected}`);
-        }
+      for (const { zone, shape, format } of cases) {
+        const expected = format.format(instant).replace(/[\u202f\u00a0]/g, " ");
+        const got = dayText(instant, { zone, ...shape });
+        if (got !== expected) bad.push(`${new Date(instant).toISOString()} ${zone} ${JSON.stringify(shape)}: ${String(got)} against ${expected}`);
       }
     }
     expect(bad.slice(0, 5)).toEqual([]);

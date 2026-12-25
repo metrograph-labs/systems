@@ -122,14 +122,38 @@ import { openKindTopology } from "@mark1russell7/kind";
 await runCell(cell, console.log, { open: (...world) => openKindTopology(cluster, ...world) });
 ```
 
-- The client, the target and each router are one pod. All the pods are on the last node, in a namespace of their own.
+- The client, the target and each hop are one pod. A hop is a router or a proxy. All the pods are on the last node, in a namespace of their own.
 - Each link is a veth pair between the namespaces of two pods. The path has no bridge of the CNI and no rule of kube-proxy, thus the hops of the topology are its only hops.
 - The injector of the harness applies each fault in the network namespace of a pod, between its two stamps.
 - The client of each run is a process of the pod of the client, thus a lab operates one client at a time. A client image needs `sh`, and the lab does not use its entry point.
-- A topology with a proxy or a fabric does not open. The methods `toxic`, `event`, `sibling`, `resources` and `hostSysctl` give an error that names the method.
-- The files of the target are read-only, because a ConfigMap holds them.
+- The pod of a proxy has a first container, `links`, that holds the network namespace. The proxy starts after its links are up and its next hop serves. The links stay when the proxy stops.
+- `Lab.resources` and `Probe.resources` read the cgroup of a container on the node, with the reader of the harness. Each client is a process of one container, thus a reading of a client holds that container.
+- The files of the target and of a proxy are read-only, because a ConfigMap holds them. Thus an event with a write gives an error.
+- The methods `sibling` and `hostSysctl` give an error that names the method. A topology with a fabric does not open. A network has the two: a fabric, and a sibling as one more host.
 
-The gate of a pull request does one cell of a black hole at a router on the two tiers. The gate fails when the two verdicts are different.
+The gate of a pull request does two cells on the two tiers: a black hole at a router, and a toxic at Toxiproxy. The gate fails when the two verdicts of a cell are different.
+
+### A network in a cluster
+
+`openKindNetwork(cluster, options)` (`network.ts`) opens a network of the harness: its nodes and its links as a graph. The options are the options of `openNetworkLab`, thus `runNetworkCase` does the same cases as on containerlab:
+
+```ts
+import { DIAGNOSIS_NETWORK, DIAGNOSIS_SERVICES, networkCaseProblems, runNetworkCase } from "@mark1russell7/harness";
+import { openKindNetwork } from "@mark1russell7/kind";
+
+const lab = await openKindNetwork(cluster, { network: DIAGNOSIS_NETWORK, services: DIAGNOSIS_SERVICES, code: { commit, dirty: false } });
+const record = await runNetworkCase(lab, { fault: { kind: "blackhole", link: "to-target", at: "r3" } });
+const problems = networkCaseProblems(record);
+await lab.close();
+```
+
+- Each node is one pod. A router is a pod of FRR with IP forwarding on, and it starts after its links.
+- Each link is a veth pair with the devices that the network names. The device `eth0` of each pod is down, thus the links of the network are its only paths.
+- A host uses the resolver of the network, when the network has one.
+- A sibling is one more host: `withHost(network, "leaf2", host, subnet)` puts it behind a router.
+- `kindNetworkProblems(network, services)` gives the reasons for a network that cannot open, for example a link with no address.
+
+The gate of a pull request opens two networks on pods: the network of the diagnosis, and a fabric with a sibling. Each case must have the reach of the law of the network.
 
 ## The stacks
 

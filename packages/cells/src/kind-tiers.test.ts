@@ -37,7 +37,9 @@ const lab = (decisions: { readonly docker: string; readonly kind: string | Error
       say(cell.name);
       const decision = decisions[tier];
       if (decision instanceof Error) throw decision;
-      return { verdict: { decision, counted, voided: 0, outside: [], median: { value: 1500, unit: "ms" }, why: "" } } as unknown as CellResult;
+      // the second run of the false tier has no read of the CPU time
+      const runs = [{ resources: { end: { cpu: { usage: 1 } } } }, { resources: { end: { cpu: null } } }, {}];
+      return { runs, verdict: { decision, counted, voided: 0, outside: [], median: { value: 1500, unit: "ms" }, why: "" } } as unknown as CellResult;
     },
   });
   const compare = async (input: unknown = {}) => (await outputValue(await invokePath(["lab", "tiers", "compare"], input, { registry }))) as Record<string, unknown>;
@@ -45,16 +47,18 @@ const lab = (decisions: { readonly docker: string; readonly kind: string | Error
 };
 
 describe("one cell on two tiers of the lab", () => {
-  it("has a cell with one client, one router and one target, and a black hole at the router", () => {
-    expect(TIER_CELLS).toHaveLength(1);
+  it("has a black hole at a router, and a toxic at a proxy, with the resources of each target", () => {
+    expect(TIER_CELLS).toHaveLength(2);
+    expect(TIER_CELLS[1]).toMatchObject({ fault: "toxic", runs: TIER_RUNS, environments: 1, prediction: { detects: true, errno: "EOF" } });
+    expect(TIER_CELLS.map((cell) => cell.topology!.hops.map((hop) => hop.kind))).toEqual([["router"], ["proxy"]]);
+    expect(TIER_CELLS.every((cell) => cell.resources?.period !== undefined)).toBe(true);
     expect(TIER_CELLS[0]).toMatchObject({ fault: "blackhole", runs: TIER_RUNS, environments: 1, faultAt: { toward: "client" } });
-    expect(TIER_CELLS[0]!.topology!.hops.map((hop) => hop.kind)).toEqual(["router"]);
   });
 
   it("gives the verdict of each tier, in a span for each, and closes the world", async () => {
     const { capture, seen, compare } = lab({ docker: "holds", kind: "holds" });
     const cell = TIER_CELLS[0]!.name;
-    expect(await compare()).toMatchObject({ cell, agree: true, tiers: [{ tier: "docker", decision: "holds", median: { value: 1.5, unit: "s" } }, { tier: "kind", decision: "holds" }] });
+    expect(await compare()).toMatchObject({ cell, agree: true, tiers: [{ tier: "docker", decision: "holds", median: { value: 1.5, unit: "s" }, readings: 1 }, { tier: "kind", decision: "holds" }] });
     expect(seen).toEqual([`docker: ${cell}`, `kind: ${cell}`, "closed"]);
     const spans = await capture.spans();
     const whole = spans.find((span) => span.name === "lab.tiers.compare")!;
@@ -72,7 +76,7 @@ describe("one cell on two tiers of the lab", () => {
   });
 
   it("does not agree when no run counted", () => {
-    const none: TierVerdict = { tier: "docker", decision: "holds", counted: 0, voided: 3, outside: 0, median: null, why: "" };
+    const none: TierVerdict = { tier: "docker", decision: "holds", counted: 0, voided: 3, outside: 0, median: null, readings: 0, why: "" };
     expect(tiersAgree([none, { ...none, tier: "kind" }])).toBe(false);
   });
 
@@ -114,7 +118,7 @@ describe("one cell on two tiers of the lab", () => {
   it("needs no log", async () => {
     const run = async (_: unknown, say: (line: string) => void): Promise<CellResult> => {
       say("a line");
-      return { verdict: { decision: "holds", counted: 1, voided: 0, outside: [], median: null, why: "" } } as unknown as CellResult;
+      return { runs: [], verdict: { decision: "holds", counted: 1, voided: 0, outside: [], median: null, why: "" } } as unknown as CellResult;
     };
     const registry = tierRegistry({ world: (work) => work({ docker, kind }), run });
     expect(await outputValue(await invokePath(["lab", "tiers", "compare"], {}, { registry }))).toMatchObject({ agree: true });

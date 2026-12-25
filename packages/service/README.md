@@ -776,7 +776,7 @@ The entry loads only the clock of `@mark1russell7/algebra`, thus a client in a b
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
+| `@mark1russell7/service/authority` | `leaseProblems`, `defaultArbiter`, `arbiterOf`, `splitterOf`, `domainOf`, `needsAgreement`, `openAuthority`, `grantInbox`, `memoryLog`, `liveEvents`, `AUTHORITY_MACHINES`, `BOX_STATES` and the types `Lease`, `Arbiter`, `AuthorityLog`, `GrantFrame`, `BoxState` |
 | `@mark1russell7/service/authority-sqlite` | `sqliteAuthorityLog`, `parseAuthorityEvent`, `AuthorityLogError` |
 | `@mark1russell7/service/otel` | `authorityMetrics`, `tracedAuthorityLog` |
 
@@ -836,7 +836,7 @@ const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `VotersProblem`, `Settled` |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `VoterSnapshot`, `VoterCompaction`, `VotersProblem`, `Settled` |
 | `@mark1russell7/service/elected-sqlite` | `createVoterDisk`, `openVoterDisk`, `VoterDiskError` |
 | `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
 
@@ -864,11 +864,14 @@ if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
 - **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
 - **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
 - **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
-- **The limits.** The log grows without an end, because the voters make no snapshot.
+- **A short log.** With `compactAfter: 1_000`, a voter keeps the newest 1,000 decided events. A snapshot has the place of the older ones when the log has two times this count. Without the option, the log keeps each event.
+- **What a snapshot keeps.** It has the last epoch, the last voters, the last grant of each child and the claims with an owner. `liveEvents` gives them. Each event keeps its position, thus the `seq` of a claim does not change.
+- **A host that is far behind.** The writer sends its snapshot to a voter that needs a removed event. The state of that host starts again from the snapshot.
+- **Before you set `compactAfter`.** Update each host first, because an earlier version does not read the message of a snapshot. Your own `VoterDisk` needs the method `compact`. Without it, the open throws a `RangeError`.
 - **A change of the voters.** `arbiter.changeVoters(voters)` on the writer adds one host or removes one, and the group operates all the time. The writer first sends the log to a new host. A majority then decides the change, and the log keeps it.
 - **A lost host.** Start the new host with a new name, the option `joins` and the seed of the group. Add it first, and then remove the lost host. The record of the lease keeps the first voters, and `state().voters` gives the current voters.
 - **One change at a time.** Two lists that differ by one host have a voter in common in each two majorities. Thus a change of two hosts gets the refusal `voters` with its reason. A second open change also gets it.
-- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`. The first has the changes of the role, the time of each decision, the dropped messages and the count of the voters. The second has the renewals and the stops. `authorityMetrics` counts the changes of the voters. `tracedElected` gives a span to each action.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`. The first has the changes of the role, the time of each decision, the dropped messages, the count of the voters and the snapshots. The second has the renewals and the stops. `authorityMetrics` counts the changes of the voters. `tracedElected` gives a span to each action.
 
 The next example keeps the disk of a voter in a file of `@mark1russell7/sqlite`, an optional peer.
 
@@ -887,9 +890,10 @@ const disk = isFirstStart ? createVoterDisk(db, { ...voter, seed }) : openVoterD
 - **A lost file.** `openVoterDisk` throws the code `absent` for a file with no voter. Do not call `createVoterDisk` after it: the host lost its votes, thus it needs a new name in the group.
 - **A copy of a file.** A copy does not have the newest vote. Do not start a voter from a backup of its file.
 - **Two programs.** The newest open has the disk. A write of an older open throws the code `opened-again`, thus two programs with one voter give one vote.
+- **The tables of the snapshots.** The next open of a file adds them. After that, an earlier version of this package does not open the file.
 - **A loss of power.** Each write is on the disk before the voter answers, also with `synchronous` NORMAL. A write that throws changes nothing, and the voter sends no answer.
 
-The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts. A fourth host also takes the place of a lost one.
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts. A fourth host also takes the place of a lost one. The sweep also operates with short logs.
 
 ## A lease for each request
 

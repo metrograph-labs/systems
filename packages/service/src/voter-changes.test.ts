@@ -1,93 +1,12 @@
 // The change of the voters of a group while they operate. The laws of the group stay on random cuts, losses, restarts and
 // changes: one leader in each term, and an event that counts stays at its place in the log of each process.
 
-import { replay, type Transition } from "@mark1russell7/algebra/replay";
-import { seedOf } from "@mark1russell7/rigor-generators";
+import { replay } from "@mark1russell7/algebra/replay";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { AUTHORITY_VOTER_MACHINE } from "./authority.ts";
-import { netOf } from "./elected-fixture.ts";
-import { seeded } from "./fakes.ts";
-import type { Voter, VoterDisk, VoterEntry, VoterRecord } from "./voter.ts";
-import { memoryDisk, openVoter } from "./voter.ts";
-
-const HOSTS = ["a", "b", "c", "d", "e"] as const;
-type Host = (typeof HOSTS)[number];
-
-/** The event of a change is the text `=` and the names. Each other text is a usual event. */
-const changeOf = (voters: readonly string[]): string => `=${voters.join("")}`;
-const votersOf = (event: string): readonly string[] | undefined => (event.startsWith("=") ? [...event.slice(1)] : undefined);
-
-/** Five processes on one fake clock. The first voters are `a`, `b` and `c`, and the others join. */
-const groupOf = (seed = "changes", first: readonly Host[] = ["a", "b", "c"]) => {
-  const net = netOf();
-  const records: VoterRecord[] = [];
-  const transitions: Transition[] = [];
-  const disks = new Map<string, VoterDisk<string>>(HOSTS.map((host) => [host, memoryDisk<string>()]));
-  const voters = new Map<string, Voter<string>>();
-  let opens = 0;
-  const open = (host: Host): Voter<string> => {
-    opens += 1;
-    const id = opens;
-    const voter = openVoter<string>({
-      group: "g",
-      process: host,
-      voters: first,
-      votersOf,
-      disk: disks.get(host)!,
-      clock: net.clock,
-      heartbeat: 50,
-      patience: 300,
-      random: seeded(seedOf(`${seed}/${host}/${id}`)),
-      send: net.send(host, (to) => voters.get(to)),
-      record: (record) => records.push(record),
-      onTransition: (each) => transitions.push({ ...each, instance: `${each.instance}/${id}` }),
-    });
-    voters.set(host, voter);
-    voter.start();
-    return voter;
-  };
-  for (const host of HOSTS) open(host);
-  const of = (host: string): Voter<string> => voters.get(host)!;
-  const leaders = (): Host[] => HOSTS.filter((host) => of(host).leads());
-  const until = async (done: () => boolean, ms = 10_000): Promise<void> => {
-    for (let left = ms; left > 0 && !done(); left -= 10) await net.clock.advance(10);
-    expect(done()).toBe(true);
-  };
-  return {
-    net,
-    records,
-    transitions,
-    of,
-    leaders,
-    until,
-    /** This function moves the clock until one process leads and a majority has an event of its term. */
-    leader: async (): Promise<Voter<string>> => {
-      await until(() => leaders().length === 1);
-      const voter = of(leaders()[0]!);
-      const place = voter.propose(`lead ${voter.term()}`)!;
-      await until(() => voter.commit() >= place.index);
-      return voter;
-    },
-    stop: (host: string) => of(host).stop(),
-    restart: (host: Host) => {
-      of(host).stop();
-      open(host);
-    },
-    /** This function teaches a process and proposes the change, and waits until a majority has it. */
-    change: async (voter: Voter<string>, voters_: readonly string[]): Promise<void> => {
-      const fresh = voters_.find((name) => !voter.voters().includes(name));
-      if (fresh !== undefined) {
-        const taught = voter.teach(fresh, 2_000);
-        await net.clock.advance(500);
-        expect(await taught).toBe(true);
-      }
-      const place = voter.propose(changeOf(voters_));
-      expect(place).toBeDefined();
-      await until(() => voter.commit() >= place!.index);
-    },
-  };
-};
+import type { VoterEntry } from "./voter.ts";
+import { groupOf, HOSTS, playSteps, stepArb, votersOf } from "./voter-group-fixture.ts";
 
 describe("a change of the voters", () => {
   it("replaces a lost voter with a new process, and the group then survives the loss of another one", async () => {
@@ -241,22 +160,14 @@ describe("a change of the voters", () => {
   });
 });
 
-/** One step of a random run: an act, the process of the act, and the time to the next step. */
-const stepArb = fc.record({
-  act: fc.constantFrom("propose" as const, "propose" as const, "change" as const, "change" as const, "teach" as const, "cut" as const, "heal" as const, "restart" as const, "lose" as const, "steady" as const),
-  who: fc.constantFrom(...HOSTS),
-  ms: fc.integer({ min: 1, max: 900 }),
-});
-
 describe("the laws of a group that changes", () => {
   it("has one leader in each term, and an event that counts stays at its place", { timeout: 120_000 }, async () => {
     const seen = { kept: 0, changes: 0, terms: 0 };
     await fc.assert(
       fc.asyncProperty(fc.array(stepArb, { minLength: 10, maxLength: 60 }), fc.integer(), async (steps, seed) => {
         const group = groupOf(String(seed));
-        const { net, of } = group;
+        const { of } = group;
         const kept: VoterEntry<string>[] = [];
-        let count = 0;
         const check = (): void => {
           for (const host of HOSTS)
             for (const [at, entry] of of(host).entries(0, of(host).commit()).entries()) {
@@ -264,36 +175,7 @@ describe("the laws of a group that changes", () => {
               expect(entry).toEqual(kept[at]);
             }
         };
-        const run = async (ms: number): Promise<void> => {
-          for (let left = ms; left > 0; left -= 50) {
-            await net.clock.advance(Math.min(50, left));
-            check();
-          }
-        };
-        for (const { act, who, ms } of steps) {
-          if (act === "propose") for (const host of HOSTS) of(host).propose(`${host}${(count += 1)}`);
-          else if (act === "teach") for (const host of HOSTS) void of(host).teach(who, 500);
-          else if (act === "change")
-            for (const host of HOSTS) {
-              const now = of(host).voters();
-              const next = now.includes(who) ? now.filter((name) => name !== who) : [...now, who];
-              if (next.length >= 2) of(host).propose(changeOf(next));
-            }
-          else if (act === "cut") net.apart.add(who);
-          else if (act === "heal") net.apart.clear();
-          else if (act === "restart") group.restart(who);
-          else if (act === "lose") net.link = () => ((count += 1) % 3 === 0 ? null : 1 + ((count * 37) % 120));
-          else net.link = () => 5;
-          await run(ms);
-        }
-        net.apart.clear();
-        net.link = () => 5;
-        await run(4_000);
-        // the group operates again: one voter leads, and a new event counts on each voter
-        let leader = await group.leader();
-        // a process that left can win one more time to decide its removal, and then another voter leads
-        while (!leader.voters().includes(leader.process)) leader = await group.leader();
-        await run(500);
+        const leader = await playSteps(group, steps, check);
         const voters = leader.voters();
         expect(voters).toContain(leader.process);
         for (const name of voters) expect(of(name).commit()).toBe(leader.commit());

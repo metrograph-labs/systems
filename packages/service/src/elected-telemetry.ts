@@ -25,7 +25,11 @@ export interface ElectedMetrics {
  *
  * - `authority.voter.changes` counts the changes of the role, with `authority.voter.role` (the new role). The role `leader` counts the elections.
  * - `authority.voter.decision.duration` is the time from a proposal to its end, with `authority.outcome` (kept, lost or open).
- * - `authority.voter.dropped` counts the messages of another group, of another seed or of a stranger, with `error.type`.
+ * - `authority.voter.dropped` counts the messages of another group, of another seed or of a stranger, with `error.type`. The
+ *   value `snapshot` is a voter whose disk takes no snapshot.
+ * - `authority.voter.compactions` counts the compactions of the log, with `authority.outcome` (ok or failed).
+ * - `authority.voter.snapshots` counts the snapshots between two voters, with `authority.snapshot.way` (sent or installed).
+ * - `authority.voter.snapshot.entries` is the count of the events in the last snapshot of this process. It grows with the jobs that have an owner.
  * - `authority.voter.count` is the count of the voters after the last change that this process knows. Before a change, it has no value.
  * - `authority.holder.renewals` counts the renewals of an owner, with `authority.outcome` (ok or failed).
  * - `authority.holder.stops` counts the jobs that an owner stopped, with `error.type` (silence or lost).
@@ -39,6 +43,9 @@ export const electedMetrics = (meter: Meter = metrics.getMeter("@mark1russell7/s
   });
   const dropped = meter.createCounter("authority.voter.dropped", { unit: "{message}", description: "The messages that a voter did not accept." });
   const voters = meter.createGauge("authority.voter.count", { unit: "{voter}", description: "The voters of a group after the last change of them." });
+  const compactions = meter.createCounter("authority.voter.compactions", { unit: "{compaction}", description: "The compactions of the log of a voter." });
+  const snapshots = meter.createCounter("authority.voter.snapshots", { unit: "{snapshot}", description: "The snapshots that a leader sent and that a voter installed." });
+  const entries = meter.createGauge("authority.voter.snapshot.entries", { unit: "{event}", description: "The events in the last snapshot of a voter." });
   const renewals = meter.createCounter("authority.holder.renewals", { unit: "{renewal}", description: "The renewals of the claims of an owner." });
   const stops = meter.createCounter("authority.holder.stops", { unit: "{job}", description: "The jobs that an owner stopped, because it had no claim." });
   return {
@@ -46,6 +53,10 @@ export const electedMetrics = (meter: Meter = metrics.getMeter("@mark1russell7/s
       if (record.kind === "role") changes.add(1, { "authority.voter.role": record.to });
       else if (record.kind === "settled") decisions.record(record.ms / 1_000, { "authority.outcome": record.outcome });
       else if (record.kind === "voters") voters.record(record.voters.length);
+      else if (record.kind === "compacted") {
+        compactions.add(1, { "authority.outcome": record.ok ? "ok" : "failed" });
+        if (record.ok) entries.record(record.entries);
+      } else if (record.kind === "snapshot") snapshots.add(1, { "authority.snapshot.way": record.way });
       else dropped.add(1, { "error.type": record.why });
     },
     recordHolder: (record) => {

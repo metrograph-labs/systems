@@ -531,6 +531,49 @@ export const withLimits = <T extends Testcontainers.GenericContainer>(container:
 /** This time is how long a new reader waits for the first reading of its series, in milliseconds. */
 const FIRST_READING_MS = 15_000;
 
+/** A sidecar of a reader is a container of the image of the harness, beside the container that it reads. */
+export interface ReaderSidecar {
+  /** This method starts a command in the network namespace of the container. */
+  readonly exec: Exec;
+  stop(): Promise<unknown>;
+}
+
+/**
+ * This function gives a reader of the resources of a container over a sidecar, from the folders where the cgroup of the
+ * container can be. `start` starts the sidecar: with a command when the reader has a series, and with no command otherwise. The
+ * lines of the command go to `consume`. With a period, the series starts before the function gives the reader.
+ */
+export const readerOver = async (
+  what: string,
+  dirs: readonly string[],
+  period: Quantity | undefined,
+  start: (argv: readonly string[] | undefined, consume: (stream: NodeJS.ReadableStream) => void) => Promise<ReaderSidecar>,
+): Promise<ResourceReader> => {
+  const series: ResourceReading[] = [];
+  const events = lines<ProbeEvent>((line) => {
+    const reading = resourceReadingOf(line);
+    if (reading !== null) series.push(reading);
+  });
+  const sidecar = await start(period === undefined ? undefined : resourceArgs(dirs, period), events.consume);
+  const stop = (): Promise<void> =>
+    sidecar
+      .stop()
+      .then(() => undefined)
+      .catch(() => undefined);
+  if (period !== undefined) {
+    // an error line tells why a reader has no series, for example a container with no cgroup folder
+    const first = await events.until([RESOURCES_EVENT, "error"], FIRST_READING_MS, "reader of the resources").catch(async (error: unknown) => {
+      await stop();
+      throw error;
+    });
+    if (first.ev === "error") {
+      await stop();
+      throw new Error(`the reader of the resources of the container ${what}: ${String(first["what"])}`);
+    }
+  }
+  return { series, read: async () => resourceReadingIn(await sidecar.exec(resourceArgs(dirs))), stop };
+};
+
 /**
  * This function starts a reader of the resources of one container, by the full id of the
  * container. The sidecar of the reader is in the network namespace of the container `network`,
@@ -539,41 +582,15 @@ const FIRST_READING_MS = 15_000;
  */
 export const resourceReader = async (id: string, options: ResourceOptions = {}, network: string = id): Promise<ResourceReader> => {
   const { GenericContainer } = await containers();
-  const dirs = cgroupDirs(id);
-  const series: ResourceReading[] = [];
-  const events = lines<ProbeEvent>((line) => {
-    const reading = resourceReadingOf(line);
-    if (reading !== null) series.push(reading);
-  });
   // privileged in the cgroup namespace of the host, as the admin of a cgroup is: it sees the cgroup of each container
   const stock = withLimits(
     withCgroupns(new GenericContainer(await harnessImage()).withNetworkMode(`container:${network}`).withPrivilegedMode(), "host"),
     options.cpuset === undefined ? undefined : { cpuset: options.cpuset },
   );
-  const sidecar = await (
-    options.period === undefined ? stock : stock.withCommand(resourceArgs(dirs, options.period)).withLogConsumer(events.consume)
-  ).start();
-  const stop = (): Promise<void> =>
-    sidecar
-      .stop(STOP)
-      .then(() => undefined)
-      .catch(() => undefined);
-  if (options.period !== undefined) {
-    // an error line tells why a reader has no series, for example a container with no cgroup folder
-    const first = await events.until([RESOURCES_EVENT, "error"], FIRST_READING_MS, "reader of the resources").catch(async (error: unknown) => {
-      await stop();
-      throw error;
-    });
-    if (first.ev === "error") {
-      await stop();
-      throw new Error(`the reader of the resources of the container ${id}: ${String(first["what"])}`);
-    }
-  }
-  return {
-    series,
-    read: async () => resourceReadingIn(await output(sidecar, resourceArgs(dirs))),
-    stop,
-  };
+  return readerOver(id, cgroupDirs(id), options.period, async (argv, consume) => {
+    const sidecar = await (argv === undefined ? stock : stock.withCommand([...argv]).withLogConsumer(consume)).start();
+    return { exec: execIn(sidecar), stop: () => sidecar.stop(STOP) };
+  });
 };
 
 /** This container class can share the process namespace of another container. */
@@ -606,6 +623,18 @@ export const toxicBody = (toxic: Toxic): string =>
     toxicity: 1,
     attributes: toxic.attributes,
   });
+
+/** This function gives the argv that sets the toxic of a proxy through the API of its Toxiproxy, or removes it with null. The command starts in the namespace of the proxy. */
+export const toxicArgs = (api: NonNullable<ProxyHop["api"]>, toxic: Toxic | null): string[] => {
+  const at = `127.0.0.1:${api.port}`;
+  const path = `/proxies/${api.proxy}/toxics`;
+  return toxic === null
+    ? ["/opt/harness/inject", "http", "DELETE", at, `${path}/fault`]
+    : ["/opt/harness/inject", "http", "POST", at, path, toxicBody(toxic)];
+};
+
+/** This function gives the argv that sends a query to a console, from the namespace of its hop. */
+export const consoleArgs = ({ port, user, database }: { readonly port: number; readonly user: string; readonly database: string }, query: string): string[] => ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query];
 
 /**
  * This function gives the routes of a chain: for each router, the networks after it, which the
@@ -1132,14 +1161,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       restoreHost: () => restoreHost(),
       async toxic(toxic) {
         const hop = toxiproxy();
-        const api = `127.0.0.1:${hop.hop.api.port}`;
-        const path = `/proxies/${hop.hop.api.proxy}/toxics`;
-        return stamped(
-          execIn(hop.injector),
-          toxic === null
-            ? ["/opt/harness/inject", "http", "DELETE", api, `${path}/fault`]
-            : ["/opt/harness/inject", "http", "POST", api, path, toxicBody(toxic)],
-        );
+        return stamped(execIn(hop.injector), toxicArgs(hop.hop.api, toxic));
       },
       async sibling(siblingImage, argv, ready) {
         const started = await new GenericContainer(siblingImage)
@@ -1237,8 +1259,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
         }
         const query = undo ? event.console.undo : event.console.query;
         if (query === undefined) return null;
-        const { port, user, database } = event.console;
-        return stamped(execIn(hop.injector), ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query]);
+        return stamped(execIn(hop.injector), consoleArgs(event.console, query));
       },
       async probe(args, files = [], cgroup, limits) {
         const events = lines<ProbeEvent>();

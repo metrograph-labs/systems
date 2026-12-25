@@ -210,3 +210,4 @@ export {
 export type { Tool } from "./tools.ts";
 export { HELM, ISTIOCTL, K3S, KIND, KUBECTL, cacheFolder, ensureTool, platformKey, sha256, tarEntry, toolPath } from "./tools.ts";
 export { kindTopologyProblems, openKindTopology } from "./topology.ts";
+export { kindNetworkProblems, openKindNetwork } from "./network.ts";

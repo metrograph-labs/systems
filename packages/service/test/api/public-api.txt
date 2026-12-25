@@ -1380,6 +1380,7 @@ defaultArbiter: build/authority.d.ts#defaultArbiter
 domainOf: build/authority.d.ts#domainOf
 grantInbox: build/authority.d.ts#grantInbox
 leaseProblems: build/authority.d.ts#leaseProblems
+liveEvents: build/authority.d.ts#liveEvents
 memoryLog: build/authority.d.ts#memoryLog
 needsAgreement: build/authority.d.ts#needsAgreement
 openAuthority: build/authority.d.ts#openAuthority
@@ -1406,10 +1407,12 @@ ClaimLife: build/elected.d.ts#ClaimLife
 Elected: build/elected.d.ts#Elected
 ElectedOptions: build/elected.d.ts#ElectedOptions
 type HolderRecord: build/claim-holder.d.ts#HolderRecord
+type PlacedEntry: build/voter.d.ts#PlacedEntry
 type Settled: build/voter.d.ts#Settled
 type StopReason: build/claim-holder.d.ts#StopReason
 VOTER_ROLES: build/voter.d.ts#VOTER_ROLES
 type Voter: build/voter.d.ts#Voter
+type VoterCompaction: build/voter.d.ts#VoterCompaction
 type VoterDisk: build/voter.d.ts#VoterDisk
 type VoterEntry: build/voter.d.ts#VoterEntry
 type VoterFrame: build/voter.d.ts#VoterFrame
@@ -1417,6 +1420,7 @@ type VoterOptions: build/voter.d.ts#VoterOptions
 type VoterPlace: build/voter.d.ts#VoterPlace
 type VoterRecord: build/voter.d.ts#VoterRecord
 type VoterRole: build/voter.d.ts#VoterRole
+type VoterSnapshot: build/voter.d.ts#VoterSnapshot
 type VotersProblem: build/voter.d.ts#VotersProblem
 claimHolder: build/claim-holder.d.ts#claimHolder
 memoryDisk: build/voter.d.ts#memoryDisk
@@ -1968,6 +1972,7 @@ export interface AuthorityLog {
     readonly event: AuthorityEvent;
   }>;
   head(): number;
+  base?(): number;
 }
 
 ### build/authority.d.ts#AuthorityOptions
@@ -2233,6 +2238,11 @@ export declare const grantInbox: (child: string, onTransition?: (transition: Tra
 
 ### build/authority.d.ts#leaseProblems
 export declare const leaseProblems: (top: Lease) => LeaseFinding[];
+
+### build/authority.d.ts#liveEvents
+export declare const liveEvents: <T extends {
+  readonly event: AuthorityEvent;
+}>(entries: Iterable<T>) => T[];
 
 ### build/authority.d.ts#memoryLog
 export declare const memoryLog: () => AuthorityLog;
@@ -3545,6 +3555,7 @@ export interface ElectedOptions extends Omit<AuthorityOptions, "log" | "instance
   readonly send: (to: string, frame: VoterFrame<AuthorityEvent>) => void;
   readonly claims: ClaimLife;
   readonly joins?: boolean | undefined;
+  readonly compactAfter?: number | undefined;
   readonly wait?: number | undefined;
   readonly clock?: Clock | undefined;
   readonly onEpoch?: ((epoch: number | undefined) => void) | undefined;
@@ -9119,6 +9130,11 @@ export interface VerdictTelemetryOptions {
 ### build/verdict-telemetry.d.ts#verdictTelemetry
 export declare const verdictTelemetry: (options?: VerdictTelemetryOptions) => VerdictTelemetry;
 
+### build/voter.d.ts#PlacedEntry
+export interface PlacedEntry<E> extends VoterEntry<E> {
+  readonly place: number;
+}
+
 ### build/voter.d.ts#Settled
 export type Settled = "kept" | "lost" | "open";
 
@@ -9137,6 +9153,8 @@ export interface Voter<E> {
   leads(): boolean;
   head(): number;
   commit(): number;
+  base(): number;
+  snapshot(): VoterSnapshot<E> | undefined;
   entries(after?: number, to?: number): readonly VoterEntry<E>[];
   voters(): readonly string[];
   votersProblem(voters: readonly string[]): VotersProblem | undefined;
@@ -9146,15 +9164,23 @@ export interface Voter<E> {
   confirm(ms: number): Promise<boolean>;
 }
 
+### build/voter.d.ts#VoterCompaction
+export interface VoterCompaction<E> {
+  readonly after: number;
+  readonly keep: (entries: readonly PlacedEntry<E>[]) => readonly PlacedEntry<E>[];
+}
+
 ### build/voter.d.ts#VoterDisk
 export interface VoterDisk<E> {
   load(): {
     readonly term: number;
     readonly vote: string | undefined;
     readonly entries: readonly VoterEntry<E>[];
+    readonly snapshot?: VoterSnapshot<E> | undefined;
   };
   vote(term: number, vote: string | undefined): void;
   write(after: number, entries: readonly VoterEntry<E>[]): void;
+  compact?(snapshot: VoterSnapshot<E>, rest: boolean): void;
 }
 
 ### build/voter.d.ts#VoterEntry
@@ -9182,6 +9208,14 @@ export type VoterFrame<E> = (FrameBase & {
   readonly round: number;
   readonly sent: number;
 }) | (FrameBase & {
+  readonly kind: "snapshot";
+  readonly index: number;
+  readonly last: number;
+  readonly voters: readonly string[];
+  readonly entries: readonly PlacedEntry<E>[];
+  readonly round: number;
+  readonly sent: number;
+}) | (FrameBase & {
   readonly kind: "kept";
   readonly ok: boolean;
   readonly index: number;
@@ -9196,6 +9230,7 @@ export interface VoterOptions<E> {
   readonly voters: readonly string[];
   readonly votersOf?: ((event: E) => readonly string[] | undefined) | undefined;
   readonly disk: VoterDisk<E>;
+  readonly compact?: VoterCompaction<E> | undefined;
   readonly send: (to: string, frame: VoterFrame<E>) => void;
   readonly heartbeat?: number | undefined;
   readonly patience?: number | undefined;
@@ -9236,14 +9271,38 @@ export type VoterRecord = {
   readonly term: number;
   readonly voters: readonly string[];
 } | {
+  readonly kind: "compacted";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly ok: boolean;
+  readonly index: number;
+  readonly entries: number;
+} | {
+  readonly kind: "snapshot";
+  readonly group: string;
+  readonly process: string;
+  readonly term: number;
+  readonly way: "sent" | "installed";
+  readonly index: number;
+} | {
   readonly kind: "dropped";
   readonly group: string;
   readonly process: string;
-  readonly why: "group" | "seed" | "stranger";
+  readonly why: "group" | "seed" | "stranger" | "snapshot";
 };
 
 ### build/voter.d.ts#VoterRole
 export type VoterRole = (typeof VOTER_ROLES)[number];
+
+### build/voter.d.ts#VoterSnapshot
+export interface VoterSnapshot<E> {
+  readonly index: number;
+  readonly term: number;
+  readonly seed: string;
+  readonly voters: readonly string[];
+  readonly entries: readonly PlacedEntry<E>[];
+}
 
 ### build/voter.d.ts#VotersProblem
 export type VotersProblem = "not-leader" | "not-one" | "open-change" | "no-kept-event" | "behind";

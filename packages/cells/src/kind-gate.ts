@@ -80,11 +80,23 @@ export const gateDecision = (cell: KindCell): GateDecision =>
 /** This function gives the estimate of the cells of a shard in minutes, with one cluster for each group of cells. */
 export const shardMinutes = (cells: readonly KindCell[]): number => cells.reduce((sum, cell) => sum + valueIn(estimatedTime(cell, 1), "s"), 0) / 60;
 
-/** This is the estimate of the comparison of the two tiers (`kind-tiers.ts`), in minutes: the images, a cluster and the runs. */
-export const TIER_MINUTES = 12;
+/** This is the estimate of the comparison of the two tiers (`kind-tiers.ts`), in minutes: the images, and a cluster and the runs of each cell. The run 51709044720 measured 2 minutes for one cell. */
+export const TIER_MINUTES = 8;
+
+/** This is the estimate of the networks on pods (`kind-network.ts`), in minutes: the images, a cluster and the cases. */
+export const NETWORK_MINUTES = 10;
+
+/** This function gives the shard with the lowest estimate, after the work that some shards got before it. */
+const lightest = (gate: readonly KindCell[], of: number, before: readonly number[] = []): number => {
+  const minutes = Array.from({ length: of }, (_, shard) => shardMinutes(shardOf([...gate], shard, of)) + (before[shard] ?? 0));
+  return minutes.indexOf(Math.min(...minutes));
+};
 
 /** This function gives the shard that does the comparison of the two tiers: the shard with the lowest estimate of its cells. */
-export const tierShard = (gate: readonly KindCell[], of: number): number => {
-  const minutes = Array.from({ length: of }, (_, shard) => shardMinutes(shardOf([...gate], shard, of)));
-  return minutes.indexOf(Math.min(...minutes));
+export const tierShard = (gate: readonly KindCell[], of: number): number => lightest(gate, of);
+
+/** This function gives the shard that opens the networks on pods. It is the shard with the lowest estimate, with the comparison of the tiers in its shard. */
+export const networkShard = (gate: readonly KindCell[], of: number): number => {
+  const tiers = tierShard(gate, of);
+  return lightest(gate, of, Array.from({ length: of }, (_, shard) => (shard === tiers ? TIER_MINUTES : 0)));
 };

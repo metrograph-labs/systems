@@ -7,10 +7,11 @@ import { describe, expect, it } from "vitest";
 import { invokePath, outputValue } from "@procedures/client";
 import { codeHere } from "./commit.ts";
 import { DISTRIBUTIONS_NAME, K3S_GATE_CELL, K3S_GATE_SHARD, distributionCells, distributionResult } from "./kind-distributions.ts";
-import { KIND_GATE_NAME, gateDecision, kindGateCells, tierShard } from "./kind-gate.ts";
+import { KIND_GATE_NAME, gateDecision, kindGateCells, networkShard, tierShard } from "./kind-gate.ts";
+import { networkRegistry } from "./kind-network.ts";
 import { KIND_CATALOG } from "./kinds.ts";
 import { kindPhases } from "./kind-runs.ts";
-import { tierRegistry } from "./kind-tiers.ts";
+import { TIER_CELLS, tierRegistry } from "./kind-tiers.ts";
 import { KIND_SELECTIONS } from "./own-refresh.ts";
 
 /**
@@ -136,14 +137,30 @@ describe.skipIf(!RUN || DISTRIBUTED)("the kind catalogs, in kind", () => {
     }
   });
 
-  // one shard of the gate does it: the cell of one router has one code on the two tiers, and the same verdict
-  it.skipIf(!GATE || shard !== tierShard(kindGateCells(CATALOG), of))("gives the same verdict for a black hole at a router on Docker and on pods", async () => {
+  // one shard of the gate does it: the cell of a router and the cell of a proxy have one code on the two tiers, and the same verdict
+  it.skipIf(!GATE || shard !== tierShard(kindGateCells(CATALOG), of))("gives the same verdict for a hop on Docker and on pods", async () => {
     const registry = tierRegistry({ log: (line) => console.log(line) });
-    const answer = (await outputValue(await invokePath(["lab", "tiers", "compare"], {}, { registry }))) as { readonly agree: boolean; readonly tiers: readonly { readonly decision: string }[] };
-    writeFileSync(join(OUT, "tiers.json"), `${JSON.stringify(answer, null, 2)}\n`);
+    const answers: { readonly cell: string; readonly agree: boolean; readonly tiers: readonly { readonly decision: string; readonly readings: number }[] }[] = [];
+    for (const { name } of TIER_CELLS) {
+      const answer = (await outputValue(await invokePath(["lab", "tiers", "compare"], { cell: name }, { registry }))) as (typeof answers)[number];
+      answers.push(answer);
+      console.log(JSON.stringify(answer));
+      writeFileSync(join(OUT, "tiers.json"), `${JSON.stringify(answers, null, 2)}\n`);
+    }
+    expect(answers.map(({ cell, agree, tiers }) => [cell, agree, ...tiers.map((tier) => tier.decision)])).toEqual(TIER_CELLS.map((cell) => [cell.name, true, "holds", "holds"]));
+    // the reader of the resources reads the cgroup of the target on each tier
+    for (const { tiers } of answers) for (const tier of tiers) expect(tier.readings).toBeGreaterThan(0);
+  });
+
+  // one shard of the gate opens each network of the harness on pods, and holds each case against the law of the network
+  it.skipIf(!GATE || shard !== networkShard(kindGateCells(CATALOG), of))("gives the reach of the law for each case of a network on pods", async () => {
+    const records: unknown[] = [];
+    const registry = networkRegistry({ log: (line) => console.log(line), onRecord: (record) => records.push(record) });
+    const answer = (await outputValue(await invokePath(["lab", "network", "cases"], {}, { registry }))) as { readonly agree: boolean; readonly cases: readonly { readonly problems: readonly string[] }[] };
+    writeFileSync(join(OUT, "networks.json"), `${JSON.stringify({ ...answer, records }, null, 2)}\n`);
     console.log(JSON.stringify(answer));
+    expect(answer.cases.flatMap((each) => each.problems)).toEqual([]);
     expect(answer.agree).toBe(true);
-    expect(answer.tiers.map((tier) => tier.decision)).toEqual(["holds", "holds"]);
   });
 });
 
