@@ -4960,7 +4960,7 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
-The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its first run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. The run failed, because WebKit ignored the close that Playwright asked for. Thus another page closes that page, and [the later runs](https://github.com/metrograph-labs/systems/actions/runs/51788122964) pass in the two browsers. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
 
 The state of 2026-12-25: part 1 is the job `browser` of `ci.yml`, in the checks `ci` and `CI OK`. It operates `pnpm test:browser` of the service package:
 
