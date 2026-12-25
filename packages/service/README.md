@@ -1138,6 +1138,33 @@ const logger = consoleLogger({ console: log });
 - **The size.** At 1 MiB the file moves to `<file>.1`. Change the limit with `limitBytes`, and the count of old files with `keep`.
 - **The faults.** A disk that is full does not stop the program. `onFault` gets the first fault of a sequence, and `dropped` counts the lines that went away.
 
+## The shared reads
+
+`@mark1russell7/service/read-keep` shares one read between the calls with the same key. A good answer serves the later calls for a short time. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.
+
+Use it for a caller that waits a short time, for example a gate of a hook. The read goes on after the time limit, and the next try takes its answer.
+
+```ts
+import { within } from "@mark1russell7/service/channel";
+import { readKeepTelemetry } from "@mark1russell7/service/otel";
+import { readKeep } from "@mark1russell7/service/read-keep";
+
+const checks = readKeep<Checks>({
+  name: "checks",
+  keepMs: 60_000,
+  good: (found) => found.complete,
+  telemetry: readKeepTelemetry(),
+});
+const { value, from, ageMs } = checks.read(commit, () => readChecks(commit)); // from: new, joined or kept
+const soon = await within(value, 4000); // a late read goes on
+```
+
+- **The good answers.** A failed read, or an answer that is not `good`, serves only the callers that share it. The next call starts a read.
+- **The time.** An answer serves the calls that come less than `keepMs` after its end. With 0, the calls only share a read that goes on.
+- **The time limit of a read.** The keep has none, and a read with no end holds its key. Give each read a limit of its own.
+- **The changes.** After a write, `drop(key)` forgets the key, and `clear()` forgets each key.
+- **The telemetry.** The metrics are `read_keep.calls` and `read_keep.read.duration` (s). The span `read_keep.read` has the time of each new read. A caller with a shared answer gets the event `read_keep.answer` in its span.
+
 ## The throttle
 
 `@mark1russell7/service/throttle` starts a function one time in each gap at most. The newest value of a gap always gets its turn, so the last state is not lost. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.

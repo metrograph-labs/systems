@@ -62,6 +62,7 @@ export default defineConfig({
     "src/liveness/worker.ts",
     "src/liveness/round.ts",
     "src/file-log.ts",
+    "src/read-keep.ts",
   ],
   // Each module of src/ is a file of build/. A bundle of a caller then drops each module that it
   // does not import. A shared chunk joins modules into one file, and the bundle keeps all of it.
