@@ -1,6 +1,6 @@
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
-import { SpanStatusCode } from "@opentelemetry/api";
-import { invokePath, outputValue } from "@procedures/client";
+import { SpanStatusCode, type Meter } from "@opentelemetry/api";
+import { invokePath, outputValue, tracingInterceptor, type InvocationSpan } from "@procedures/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { mergeRegistry } from "./merge-procedures.ts";
 
@@ -73,14 +73,33 @@ describe("the procedures of the lab of a merge after a partition", () => {
     const { capture, call } = lab();
     await call("law", { sent: { a: 14_000, b: 14_000 } });
     await call("check", { record: RECORD });
-    // an image with no digest and with an empty build record stops the check of the pins
-    await expect(call("check", { record: { ...RECORD, images: { frr: { tag: "frr:1", build: null } } } })).rejects.toThrow();
+    const noCounter = Object.assign(Object.create(capture.meterProvider.getMeter("test")) as Meter, {
+      createCounter: () => ({ add: () => { throw new TypeError("the counter is broken"); } }),
+    });
+    const broken = mergeRegistry({ meter: noCounter, tracer: capture.tracerProvider.getTracer("test") });
+    await expect(invokePath(["lab", "merge", "check"], { record: RECORD }, { registry: broken }).then(outputValue)).rejects.toThrow("the counter is broken");
     const points = (await capture.metricPoints()).filter((point) => point.name === "lab.merge.duration");
     expect(points.map((point) => point.attributes)).toEqual([{ "lab.merge.procedure": "lab.merge.law" }, { "lab.merge.procedure": "lab.merge.check" }, { "lab.merge.procedure": "lab.merge.check", "error.type": "TypeError" }]);
   });
 
   it("refuses a record of another format", async () => {
+    const { capture, call } = lab();
+    const refused = { record: { ...RECORD, format: "harness-sites/1" } };
+    await expect(call("check", refused)).rejects.toThrow(/format/);
+    // the refusal is before the handler, thus the span of it comes from an interceptor of the host
+    expect(await capture.spans()).toEqual([]);
+    const spans: InvocationSpan[] = [];
+    const interceptors = [tracingInterceptor({ onSpan: (span) => void spans.push(span), apiSpans: false })];
+    await expect(invokePath(["lab", "merge", "check"], refused, { registry: mergeRegistry(), interceptors }).then(outputValue)).rejects.toThrow(/format/);
+    expect(spans.map(({ key, status, code }) => [key, status, code])).toEqual([["lab.merge.check", "error", "VALIDATION_ERROR"]]);
+  });
+
+  it("names an image with no pin, and refuses a build record of another shape", async () => {
     const { call } = lab();
-    await expect(call("check", { record: { ...RECORD, format: "harness-sites/1" } })).rejects.toThrow();
+    const withImage = (build: unknown) => ({ ...RECORD, images: { frr: { tag: "frr:1", build } } });
+    expect(((await call("check", { record: withImage(undefined) })) as { problems: string[] }).problems).toEqual([expect.stringContaining("the image frr")]);
+    const build = { tag: "frr:2", bases: [], locks: {}, versions: {} };
+    expect(await call("check", { record: withImage(build) })).toEqual({ problems: ["the image frr: the build record has the tag frr:2, not the tag of the image frr:1"] });
+    await expect(call("check", { record: withImage(null) })).rejects.toThrow(/build/);
   });
 });

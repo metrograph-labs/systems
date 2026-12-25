@@ -826,7 +826,7 @@ await lab.close();
 - **The partition** drops each packet that the router of `a` forwards, on the direct link and on the link to `c`. The router keeps its own packets, thus BGP sees no fault and no route moves. The heal is then one instant.
 - **A run:** each peer ends its dead connection, and it adds the same count of edits to its own branch. Then the partition heals, and the run ends when the two documents are equal.
 - **Two gates.** The time from the new connection (`exchangeLaw`) has a band of 100 ms. The time from the heal also has the wait for a connection, thus its band is 700 ms and the time of the heal command.
-- **The self-test** has the control with 1,000, 10,000 and 100,000 edits in each branch, which need 0, 3 and 6 more round trips. The workflow `fabric.yml` starts it. The record is `harness-merge/1`.
+- **The self-test** has the control with 500, 10,000 and 100,000 edits in each branch, which need 0, 3 and 6 more round trips. The workflow `fabric.yml` starts it. The record is `harness-merge/1`.
 
 ## The LAN lab
 

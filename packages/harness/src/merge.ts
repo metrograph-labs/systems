@@ -126,6 +126,8 @@ export const mergeLaw = (plan: MergePlan): MergeLaw => {
 /**
  * This function gives the time in ms from the open connection to the merge, in each peer. It has no wait for a connection. After
  * its connection, each peer waits one round trip for the first flight of the other one.
+ *
+ * The version of `b` is a packet of the flight of its update. Thus an update that almost fills a flight can need one round trip more.
  */
 export const exchangeLaw = ({ trip, sent, merge }: Pick<MergePlan, "trip" | "sent" | "merge">): Readonly<Record<"a" | "b", number>> => ({
   a: (1 + flightTrips(sent.b)) * trip + merge.a,

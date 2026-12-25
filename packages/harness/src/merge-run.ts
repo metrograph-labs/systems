@@ -219,13 +219,18 @@ export const openMergePair = async ({ wrap, at, timers, document = CONTROL_DOCUM
       const before = { a: peers.a.lines.length, b: peers.b.lines.length };
       const since = (site: MergeSite): readonly MergeLine[] => peers[site].lines.slice(before[site]);
       const cutAt = now();
-      await cut();
       let healAt = 0;
       let healMs = 0;
       const closed = { a: 0, b: 0 };
       let branched = false;
       let early = 0;
+      const heals = async (): Promise<void> => {
+        healAt = now();
+        await heal();
+        healMs = (now() - healAt) / 1e6;
+      };
       try {
+        await cut();
         await until("end of the dead connection", () => PEERS.every((site) => lastOf(since(site), "close") !== undefined));
         for (const site of PEERS) {
           closed[site] = (lastOf(since(site), "close")!.t - cutAt) / 1e6;
@@ -235,11 +240,14 @@ export const openMergePair = async ({ wrap, at, timers, document = CONTROL_DOCUM
         await Promise.all([sleep(holdMs), inside?.()]);
         branched = digestOf("a") !== digestOf("b");
         early = PEERS.reduce((sum, site) => sum + since(site).filter((line) => line.ev === "merged").length, 0);
-      } finally {
-        healAt = now();
-        await heal();
-        healMs = (now() - healAt) / 1e6;
+      } catch (error) {
+        // a cut that failed can have its rules in place, thus it gets a heal too
+        await heals().catch((second: unknown) => {
+          throw new AggregateError([error, second], `the run failed, and then the heal failed: ${String(error)}; ${String(second)}`);
+        });
+        throw error;
       }
+      await heals();
       await until("merge after the heal", equal);
       const ms = (t: number): number => (t - healAt) / 1e6;
       const reading = (site: MergeSite): MergePeerReading => {

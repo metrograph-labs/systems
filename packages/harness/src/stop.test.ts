@@ -47,9 +47,9 @@ describe.skipIf(!existsSync("/proc/self/comm"))("killOf, on a program that chang
   it("finds it by its first argument, and leaves the shell that names it in its script", async () => {
     const folder = mkdtempSync(join(tmpdir(), "kill-of-"));
     const name = `svc${process.pid}`;
-    // Node starts through this link. A release of Node that names its main thread `node-MainThread` hides the name of the link
+    // Node starts through this link, and then the program gives its main thread another name, as some releases of Node do
     symlinkSync(process.execPath, join(folder, name));
-    const script = `require("node:fs").writeFileSync("up", ""); setInterval(() => {}, 1000)`;
+    const script = `const { writeFileSync } = require("node:fs"); writeFileSync("/proc/self/comm", "another-name"); writeFileSync("up", ""); setInterval(() => {}, 1000)`;
     const shell = spawn("/bin/sh", ["-c", `${join(folder, name)} -e '${script}' & wait $!; echo $? > status; exec sleep 60`], { cwd: folder, stdio: "ignore" });
     try {
       await expect.poll(() => existsSync(join(folder, "up")), { timeout: 10_000, interval: 10 }).toBe(true);

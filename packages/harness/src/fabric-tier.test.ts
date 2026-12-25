@@ -614,9 +614,9 @@ describe.skipIf(!RUN)("the stores of three sites on containerlab (HARNESS_FABRIC
 
 /**
  * The sizes of the two branches of the control, in edits. The update of the first one fits in one flight of TCP, and the two others
- * need 3 and 6 more round trips. The law comes before each run, and the control has almost no work of its own.
+ * need 3 and 6 more round trips. The first one leaves place for the packet of the version, which is in the same flight. The law comes before each run, and the control has almost no work of its own.
  */
-const MERGE_CASES = [1_000, 10_000, 100_000] as const;
+const MERGE_CASES = [500, 10_000, 100_000] as const;
 
 // The two peers need the network of the three sites, thus the one job of fabric.yml starts this lab too.
 describe.skipIf(!RUN)("a merge after a partition between two sites (HARNESS_FABRIC=1)", () => {

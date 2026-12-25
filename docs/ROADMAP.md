@@ -3982,13 +3982,23 @@ The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts
 
 **The lab (2026-12-25).** `openMergeLab` puts one peer in the site `a` and one in the site `b` of the sites lab, with no store. The partition cuts the direct route and the route through `c` in one commit of iptables. The routers keep their sessions, thus the heal is one instant and no route must come back. Two pings and the count of the dropped packets show that each route is cut.
 
-The workflow `fabric.yml` reads the law with the control, for branches of 1,000, 10,000 and 100,000 edits. The law comes before the run:
+The workflow `fabric.yml` reads the law with the control, for branches of 500, 10,000 and 100,000 edits. The law comes before the run:
 
 | Edits in each branch | Update | Round trips after the first flight | From the new connection to equal documents |
 | --- | --- | --- | --- |
-| 1,000 | 14 KB | 0 | 40 ms |
+| 500 | 7 KB | 0 | 40 ms |
 | 10,000 | 140 KB | 3 | 160 ms |
 | 100,000 | 1.4 MB | 6 | 280 ms |
+
+**The first run (2026-12-25).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51780837075) held the law in its three cases. Its smallest branch had 1,000 edits. The times are from the new connection to equal documents:
+
+| Edits in each branch | The law | Site `a` | Site `b` |
+| --- | --- | --- | --- |
+| 1,000 | 40 ms | 80.8 ms | 40.9 ms |
+| 10,000 | 161 ms | 162.1 ms | 161.9 ms |
+| 100,000 | 292 ms and 295 ms | 299.4 ms | 304.1 ms |
+
+With 1,000 edits, site `a` needed one more round trip. The update has 10 packets, and the version of `b` is one more packet of the same flight. The first flight of Linux has 10 packets. Thus this size is on a border, and the lab has 500 edits in its place.
 
 The gate adds the measured time of the merge and permits 100 ms for the machine. The procedures `lab.merge.law` and `lab.merge.check` give the law of a plan and the check of a record.
 

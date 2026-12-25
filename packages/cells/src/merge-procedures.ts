@@ -12,11 +12,13 @@ const band = z.object({ least: time, most: time });
 const effects = { reads: [], writes: [], idempotent: true };
 
 const peerSchema = z.object({ closed: z.number(), opens: count, open: z.number(), merged: z.number(), work: time, sent: count });
+/** The build record of an image, whose bases, locks and versions pin it. */
+const buildSchema = z.object({ tag: z.string(), bases: z.array(z.string()), locks: z.record(z.string(), z.string()), versions: z.record(z.string(), z.string()) });
 /** The parts of a record that the law reads. The other parts of `harness-merge/1` pass with no check of their shape. */
 const recordSchema = z.looseObject({
   format: z.literal(MERGE_RECORD_FORMAT),
   code: z.looseObject({ commit: z.string(), dirty: z.boolean() }),
-  images: z.record(z.string(), z.looseObject({ tag: z.string() })),
+  images: z.record(z.string(), z.looseObject({ tag: z.string(), build: buildSchema.optional() })),
   document: z.string().max(256),
   links: z.object({ ab: time, ac: time, bc: time }),
   timers: z.looseObject({ connectMs: time, retryMs: time }),
@@ -40,8 +42,8 @@ export interface MergeLabOptions {
  * - `lab.merge.check` gives each difference between a record of the lab and the law.
  *
  * `lab.merge.records` counts the records with their document (`lab.merge.document`) and `lab.merge.held`. A record that does not hold
- * has a span with the status of an error. `lab.merge.duration` holds the time of each call with its procedure. A call that throws also
- * has `error.type`, thus the histogram gives the rate, the errors and the duration of each procedure.
+ * has a span with the status of an error. `lab.merge.duration` holds the time of each handler with its procedure. A handler that
+ * throws also has `error.type`. The client refuses an input of another shape before the handler, thus an interceptor of the host records that call.
  */
 export const mergeProcedures = (options: MergeLabOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");

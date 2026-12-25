@@ -105,14 +105,16 @@ describe("the hop of the reference service", () => {
       `const { writeFileSync } = require("node:fs");
        process.on("SIGTERM", () => setTimeout(() => { writeFileSync(${JSON.stringify(down)}, ""); process.exit(0); }, 100));
        setInterval(() => {}, 1000);
-       writeFileSync(${JSON.stringify(up)}, "");`,
+       writeFileSync(${JSON.stringify(up)}, String(process.pid));`,
     );
     const [program, ...args] = referenceHop(RUNGS[0]!).command!;
     const local = args.map((arg) => arg.replace("/srv/mongo.env", join(folder, "mongo.env")).replace("node /srv/src/main.ts", `"${process.execPath}" "${join(folder, "main.cjs")}"`));
     const shell = spawn(program!, local, { stdio: "ignore", detached: true });
     try {
       const ended = once(shell, "exit");
-      await expect.poll(() => existsSync(up), { timeout: 10_000, interval: 10 }).toBe(true);
+      await expect.poll(() => existsSync(up) && readFileSync(up, "utf8"), { timeout: 10_000, interval: 10 }).toMatch(/^\d+$/);
+      // the first process of the container is the shell, thus a STOP gets to the service
+      expect(Number(readFileSync(up, "utf8"))).not.toBe(shell.pid);
       shell.kill("SIGTERM");
       await ended;
       expect(existsSync(down)).toBe(true);

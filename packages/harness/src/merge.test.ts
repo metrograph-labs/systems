@@ -227,6 +227,11 @@ describe("a run between two programs", () => {
     try {
       const never = async (): Promise<void> => expect.unreachable("a run with no edit makes no partition");
       for (const edits of [0, -1, 1.5]) await expect(pair.run({ edits, holdMs: 0, cut: never, heal: never })).rejects.toThrow(`${edits} edits make no branch`);
+      const fails = (what: string) => async (): Promise<void> => Promise.reject(new Error(what));
+      let heals = 0;
+      await expect(pair.run({ edits: 1, holdMs: 0, cut: fails("no cut"), heal: async () => void (heals += 1) })).rejects.toThrow("no cut");
+      expect(heals).toBe(1);
+      await expect(pair.run({ edits: 1, holdMs: 0, cut: fails("no cut"), heal: fails("no heal") })).rejects.toThrow(/heal failed: Error: no cut; Error: no heal/);
       for (const edits of [100, 5_000]) {
         let inside = 0;
         const reading = await pair.run({ edits, holdMs: 200, cut: async () => relay.cut(), heal: async () => relay.heal(), inside: async () => (inside += 1) });
@@ -305,14 +310,14 @@ const lawfulRecord = (change: Partial<MergeRecord> = {}): MergeRecord => ({
 
 describe("the gate of a merge record", () => {
   it("takes the record of the law for each size of the branches", () => {
-    for (const edits of [1_000, 10_000, 100_000]) expect(mergeRecordProblems(lawfulRecord({ reading: lawful(edits) }))).toEqual([]);
+    for (const edits of [500, 10_000, 100_000]) expect(mergeRecordProblems(lawfulRecord({ reading: lawful(edits) }))).toEqual([]);
   });
 
   it("the sizes of the lab are far from a border of a flight", () => {
-    // the first flight can have two more segments, and the count of the round trips stays
-    for (const [edits, trips] of [[1_000, 0], [10_000, 3], [100_000, 6]] as const) {
+    // the first flight can have two more segments, or the packet of the version too, and the count of the round trips stays
+    for (const [edits, trips] of [[500, 0], [10_000, 3], [100_000, 6]] as const) {
       const bytes = edits * (editLine("a", 0).length + 3);
-      expect(flightTrips(bytes + 100)).toBe(trips);
+      expect(flightTrips(bytes + 1_460 + 100)).toBe(trips);
       expect(flightTrips((bytes / 12) * 10)).toBe(trips);
     }
   });
