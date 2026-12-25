@@ -1,5 +1,12 @@
 # @mark1russell7/harness
 
+## 0.16.46
+
+### Patch Changes
+
+- 301a804: A lab of a merge after a partition between two sites (`openMergeLab`), with its record `harness-merge/1` and the check of the record against the law (`mergeRecordProblems`). The two peers are two programs, and `openMergePair` also starts them with no lab. `exchangeLaw` gives the time from the new connection to the merge. The control document adds a line with no copy of its branch.
+- 301a804: A signal, a write and a kill find a program that changes the name of its main thread. The injector and `killOf` compared only `/proc/PID/comm`, and Node calls its main thread `node-MainThread`. Now they also compare the file name of the first argument.
+
 ## 0.16.45
 
 ### Patch Changes
