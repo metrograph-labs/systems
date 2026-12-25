@@ -4135,7 +4135,7 @@ The next world of that consumer gives a home router with NAT and DHCP, and two p
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
 
-The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos` with the next release of that package.
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.2, its newest release (2026-12-24). Thus the type goes into the repository of that package first.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
@@ -5222,7 +5222,7 @@ The parts:
    - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
    - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
    - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
-   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
+   - What is left: the network add-on in place of the reference add-on, and cells on real networks. The add-on is on npm: `diagnosisPort` of `@mark1russell7/netdiag` fills the port from version 0.13.6 (2026-12-22). It is not in the lockfile of this repository. `CausePort` of `causes.ts` is the place where the cells take it.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 
