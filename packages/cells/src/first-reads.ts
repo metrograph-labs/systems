@@ -44,7 +44,7 @@ export const FIRST_READS: readonly FirstRead[] = [
   { name: "first-fabric", item: "SYS-77", starts: [cells("^E3[.]", 1)], next: "Compare the times of the three T01 cells with the same cells on E1." },
   { name: "first-retry-storm", item: "SYS-70", starts: [cells("^MS[.]", 2)], next: "Write if the storm continues after its trigger, with its 95 % interval." },
   { name: "first-linearizable-reads", item: "SYS-75", starts: [cells("^LR[.]", 1)], next: "Write the verdict of the checker for each of the four histories." },
-  { name: "first-stream-stall", item: "SYS-87", starts: [cells("^SIO D3", 1)], next: "Write if the session came back after the lull, and the counts of the delivery." },
+  { name: "first-stream-stall", item: "SYS-87", starts: [cells("^SIO (D3|U[45])", 1)], next: "Write if the session came back after the lull, and the lost and the repeated events of each cell." },
   { name: "first-egress", item: "SYS-124", starts: [cells("^EQ[.]", 1)], next: "Start copy.yml with exporter egress and the id of the run." },
   { name: "first-distributions", item: "SYS-86", starts: [{ workflow: "kind.yml", inputs: { only: DISTRIBUTIONS_NAME, shards: "2", minutes: "180" } }], next: "Compare each cell on kind with the same cell on k3s." },
   { name: "first-tick", item: "SYS-82", starts: ["100", "250", "1000"].map((hz) => vm({ hz })), next: "Give the three records to hz-cli.ts." },

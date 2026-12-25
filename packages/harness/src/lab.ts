@@ -414,9 +414,10 @@ export interface Lab {
   /**
    * This method stops a black hole at an instant on the monotonic clock of the VM. The injector
    * waits for that instant in the VM, thus the length of a stall does not include the latency of
-   * a docker exec. Stamps bracket it, as for a fault.
+   * a docker exec. Stamps bracket it, as for a fault. A black hole of one direction needs the same
+   * `direction` here, because the injector removes the rules that it put in.
    */
-  heal(at: FaultPlace, when: number): Promise<{ t0: number; t1: number }>;
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{ t0: number; t1: number }>;
   /**
    * This method removes what the two kernels learned from their earlier connections. These are
    * the TCP metrics that each kernel keeps for a peer address when a connection closes. These metrics set the

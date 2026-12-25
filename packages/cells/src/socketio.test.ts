@@ -147,11 +147,13 @@ describe("the delivery cells of Socket.IO", () => {
   const U1 = "U1 the client streams, no retries, stall 5.6 s";
   const U2 = "U2 the client streams, 3 retries, stall 5.6 s";
   const U3 = "U3 the client streams, 2 retries, stall 5.6 s";
+  const U4 = "U4 the client streams, 3 retries, stall 5.6 s toward the client";
+  const U5 = "U5 the client streams, 2 retries, stall 5.6 s toward the client";
   const spec = (name: string) => DELIVERY_SPECS.find((each) => each.name === name)!;
 
   it("streams across a stall of 5.6 s from the signal, and times the drop from the last pong", () => {
     const [low, high] = dropBand(3);
-    expect(DELIVERY_SPECS).toHaveLength(7);
+    expect(DELIVERY_SPECS).toHaveLength(9);
     for (const each of DELIVERY_SPECS) {
       const c = cell(each.name);
       expect(c).toMatchObject({ fault: "stall", stall: { value: STALL, unit: "s" } });
@@ -204,6 +206,26 @@ describe("the delivery cells of Socket.IO", () => {
     // 2 ack timeouts before the drop, and the drop fails the third try
     expect(delivery(U2).lost).toEqual({ low: 0, high: 0 });
     expect(delivery(U3).lost).toEqual({ low: 1, high: 1 });
+  });
+
+  it("repeats an event at each try when only the acks die, and an event that the client drops is at the server", () => {
+    expect([U2, U3, U4, U5].map((name) => cell(name).drops)).toEqual([undefined, undefined, "to-client", "to-client"]);
+    // 3 tries arrive on the old connection. With 3 retries, one more try arrives on the new connection
+    expect(delivery(U4)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 3, high: 3 } });
+    expect(delivery(U5)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 2, high: 2 } });
+    // the same settings with a stall of the two directions give no repeat
+    for (const name of [U4, U5]) {
+      const { drops: _, ...both } = spec(name);
+      const p = predictSocketIoAt(both, 1);
+      expect(p.detects === true && p.delivery?.duplicates).toEqual({ low: 0, high: 0 });
+    }
+  });
+
+  it("refuses a stall of one direction with no retries, and a try that can come after the drop of the server", () => {
+    expect(() => predictSocketIoAt({ ...spec(U1), drops: "to-client" }, 1)).toThrow(/only for a client with retries/);
+    expect(() => predictSocketIoAt({ ...spec(D1), drops: "to-client" }, 1)).toThrow(/only for a client with retries/);
+    // at a round trip of 400 ms, the third try leaves before the drop of the client and can arrive after the drop of the server
+    expect(() => predictSocketIoAt(spec(U4), 400)).toThrow(/after the server drops/);
   });
 
   it("refuses a stall that ends in the bounds of a SYN, a session that ends at the new connection, and an ack timeout at the drop", () => {

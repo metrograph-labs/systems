@@ -19,7 +19,9 @@ export type { KernelRecord };
  * - `rst` answers the next segment of the client with a reset, from the namespace of the target.
  *   It is the reference for the noise of the harness itself.
  * - `stall` is a black hole that stops by itself, `Cell.stall` after the client sends its
- *   request. The VM times it. It shows what recovers, and when.
+ *   request. The VM times it. It shows what recovers, and when. With `Cell.drops`, it drops the
+ *   segments in one direction only: a stall toward the client lets each request arrive, and each
+ *   answer dies.
  * - `fin` stops the process of the peer with SIGKILL, while its kernel stays up. The kernel closes its sockets
  *   with a FIN, or with a reset when unread data is in the queue.
  * - `unreachable` answers each segment from the observer with an ICMP unreachable (`Cell.icmp`).
@@ -1748,7 +1750,7 @@ export interface Cell {
   readonly stall?: Quantity;
   /** This code is the ICMP unreachable of an `unreachable` fault. */
   readonly icmp?: "host" | "net" | "port" | "admin";
-  /** This direction is the one that a `simplex` fault drops: the segments to the server, or to the client. */
+  /** This direction is the one that a `simplex` fault or a `stall` drops: the segments to the server, or to the client. A stall without it drops the two. */
   readonly drops?: "to-server" | "to-client";
   /** This length is the longest segment, in bytes, that an `mtu-blackhole` fault lets through to the observer. */
   readonly mtu?: number;

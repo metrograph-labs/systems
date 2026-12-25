@@ -1665,7 +1665,7 @@ interface Lab {
   kill(): Promise<void>;
   warm(): Promise<void>;
   setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{
     t0: number;
     t1: number;
   }>;
@@ -1706,7 +1706,7 @@ interface LabActs {
     t1: number;
   }>;
   lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{
     t0: number;
     t1: number;
   }>;

@@ -79,6 +79,8 @@ export interface SocketIoSpec {
   readonly stream?: SocketIoStream;
   /** This time is the length of a `stall` fault from the signal, in seconds. */
   readonly stall?: number;
+  /** This direction is the one that the stall drops. Without it, the stall drops the two. */
+  readonly drops?: "to-client";
   /**
    * This time is a quiet time of the client before `ready`, in milliseconds. The fault then comes
    * that time after the start of a stream of the target.
@@ -190,6 +192,9 @@ const DELIVERY = {
  *   the first event before the fault. Thus the session is kept. But the purge of the adapter removes
  *   the event of the offset before the new connection, thus the session is not restored.
  * - U1, U2 and U3: the client streams to the server, with no retries, 3 retries and 2 retries.
+ * - U4 and U5: U2 and U3 with a stall toward the client only. Each try arrives, and each ack dies.
+ *   Thus the server gets the first event 4 times with 3 retries. With 2 retries, the client drops
+ *   the event as lost, but the server has it 3 times.
  */
 export const DELIVERY_SPECS: readonly SocketIoSpec[] = [
   { ...DELIVERY, name: "D1 the server streams, no recovery, stall 5.6 s", client: CLIENT, server: PING, stream: SERVER_STREAM },
@@ -232,6 +237,24 @@ export const DELIVERY_SPECS: readonly SocketIoSpec[] = [
   {
     ...DELIVERY,
     name: "U3 the client streams, 2 retries, stall 5.6 s",
+    client: RETRYING_CLIENT,
+    server: PING,
+    stream: { count: 2, interval: 100, sender: "client", retries: 2 },
+  },
+  {
+    ...DELIVERY,
+    name: "U4 the client streams, 3 retries, stall 5.6 s toward the client",
+    manifestation: "simplex-to-client",
+    drops: "to-client",
+    client: RETRYING_CLIENT,
+    server: PING,
+    stream: { count: 2, interval: 100, sender: "client", retries: 3 },
+  },
+  {
+    ...DELIVERY,
+    name: "U5 the client streams, 2 retries, stall 5.6 s toward the client",
+    manifestation: "simplex-to-client",
+    drops: "to-client",
     client: RETRYING_CLIENT,
     server: PING,
     stream: { count: 2, interval: 100, sender: "client", retries: 2 },
@@ -504,11 +527,16 @@ const purgeOf = (spec: SocketIoSpec): Band => {
  * - A client with retries sends one event at a time, and the next events wait in its queue. Each
  *   ack timeout before the drop fails a try, and the drop fails the try in flight. The event is lost
  *   when these failed tries are more than `retries`. An ack timeout in the band of the drop throws.
+ * - A stall toward the client only (`drops`) lets each try arrive, and each ack dies. The server
+ *   has no memory of the tries, thus each try past the first one is a repeat. The try on the new
+ *   connection is one more. An event that the client drops is not lost: the server has each try. The
+ *   last try must arrive before the server drops the old connection: else the function throws.
  * - Neither engine reads a packet on a closed connection. Thus the data of the old connection after
  *   the end of the stall gives no repeat.
  */
 export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): DeliveryPrediction => {
   const { stream, stall } = spec;
+  if (spec.drops !== undefined && stream?.retries === undefined) throw new Error(`${spec.name}: a stall of one direction has a law only for a client with retries`);
   if (stream === undefined || stall === undefined || spec.fault !== "stall")
     throw new Error(`${spec.name}: a delivery law needs a stream across a stall (stream, stall, the fault "stall")`);
   const wait = reconnectsOf(spec).reconnects?.waits[0];
@@ -579,6 +607,11 @@ export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): De
   }
   const dropped = failed > stream.retries;
   if (dropped && stream.count === 1) throw new Error(`${spec.name}: the lost event is the last of the stream`);
+  if (spec.drops !== undefined) {
+    if (signal.high + (failed - 1) * timeout.high + rtt >= serverDrop.low) throw new Error(`${spec.name}: the last try can come after the server drops the connection`);
+    const repeats = dropped ? failed - 1 : failed;
+    return { lost: none, duplicates: { low: repeats, high: repeats } };
+  }
   return { lost: dropped ? { low: 1, high: 1 } : none, duplicates: none };
 };
 
@@ -693,6 +726,7 @@ export const socketIoCellOf = (spec: SocketIoSpec): Cell => {
     },
     fault: spec.fault,
     ...(spec.stall === undefined ? {} : { stall: q(spec.stall) }),
+    ...(spec.drops === undefined ? {} : { drops: spec.drops }),
     prediction: predictSocketIo(spec),
     ...(server ? { observer: "server" as const, targetSysctls: namespace } : {}),
     runs: RUNS,

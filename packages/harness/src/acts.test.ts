@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LabParts } from "./acts.ts";
-import { kernelFacts, labActs, lostAtClock } from "./acts.ts";
+import { dropDirection, kernelFacts, labActs, lostAtClock } from "./acts.ts";
 import type { Cell, Target } from "./cell.ts";
 import type { Lab, OpenLab } from "./lab.ts";
 import { runCell } from "./run.ts";
@@ -58,6 +58,28 @@ describe("the acts of a lab over its parts", () => {
       `gw: ${INJECT} clear 10.0.1.2 --at 13 --via wan`,
     ]);
     await expect(acts.fault("rst", { hop: "other", toward: "target" })).rejects.toThrow("no hop other");
+  });
+
+  it("removes a stall of one direction with the direction of its rule, at its instant", async () => {
+    const { acts, log } = partsOf();
+    for (const [drops, at] of [["to-client", "target"], ["to-server", { hop: "gw", toward: "target" }]] as const) {
+      const direction = dropDirection(drops, at);
+      await acts.fault("blackhole", at, { direction: direction! });
+      await acts.heal(at, 12.6, { direction: direction! });
+    }
+    expect(log).toEqual([
+      `injector: ${INJECT} blackhole 10.0.1.3 --direction out`,
+      `injector: ${INJECT} clear 10.0.1.3 --at 13 --direction out`,
+      `gw: ${INJECT} blackhole 10.0.1.2 --direction out --via wan`,
+      `gw: ${INJECT} clear 10.0.1.2 --at 13 --direction out --via wan`,
+    ]);
+  });
+
+  it("gives the direction of a drop relative to the namespace of its rule", () => {
+    const at = { client: "client", target: "target", near: { hop: "gw", toward: "client" }, far: { hop: "gw", toward: "target" } } as const;
+    expect(Object.values(at).map((place) => dropDirection("to-server", place))).toEqual(["out", "in", "in", "out"]);
+    expect(Object.values(at).map((place) => dropDirection("to-client", place))).toEqual(["in", "out", "out", "in"]);
+    expect(dropDirection(undefined, "target")).toBeUndefined();
   });
 
   it("puts netem and the offload on the device of each place", async () => {
