@@ -23,6 +23,26 @@ describe("killOf", () => {
   });
 });
 
+describe.skipIf(!existsSync("/proc/self/comm"))("killOf, on a machine with many processes", () => {
+  it("starts no program to read the processes, thus it finds a process with no program in its path", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "kill-of-"));
+    const name = `lone${process.pid}`;
+    copyFileSync(realpathSync("/bin/sh"), join(folder, name));
+    const server = spawn(join(folder, name), ["-c", "read x"], { stdio: ["pipe", "ignore", "ignore"] });
+    try {
+      const ended = new Promise((resolve) => server.once("exit", (_, signal) => resolve(signal)));
+      const [, ...args] = killOf(name);
+      await expect.poll(() => readFileSync(`/proc/${server.pid}/comm`, "utf8").trim(), { interval: 5 }).toBe(name);
+      execFileSync("/bin/sh", args, { env: { PATH: "/no/such/folder" } });
+      const alive = new Promise((resolve) => setTimeout(resolve, 1_000, "alive"));
+      expect(await Promise.race([ended, alive])).toBe("SIGKILL");
+    } finally {
+      server.kill("SIGKILL");
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
 describe.skipIf(!existsSync("/proc/self/comm"))("killOf, on a program that changes the name of its main thread", () => {
   it("finds it by its first argument, and leaves the shell that names it in its script", async () => {
     const folder = mkdtempSync(join(tmpdir(), "kill-of-"));
