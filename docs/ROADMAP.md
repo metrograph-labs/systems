@@ -5283,6 +5283,8 @@ The first part is in the catalog. The cell `RD.8000.restore` reads the free disk
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
+**The fit of the three sizes (2026-12-25).** A line of least squares through the three medians has a fixed part of 11.9 s and 12.2 s for each GB. The line is 3.0 s above the median at 1 GB, thus one line is not the law. Two lines go through the medians: 15.2 s + 6.2 s/GB up to 1 GB, then 8.4 s + 12.7 s/GB up to 8 GB. The plan of rung 10,000 takes them ([SYS-113](#sys-113--recovery-rung-10000)).
+
 **The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill. A test compares the two, and it fails when one of them loses the drill.
 
 The work:
@@ -5345,14 +5347,14 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 
 - **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
 - **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
-- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The size.** Each shard has 1,000 tenants, the size of `RD.1000.restore`. Five restores on one disk have 5,000 tenants. The largest drill with a record has 8,000 (`RD.8000.restore`), thus the forecast is inside the records.
 - **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
 
 | Loss | The cluster sees it | Restores on one disk | RTO by the law |
 | --- | --- | --- | --- |
-| One shard | 0 s | 1 | 32.5 s |
-| One node | 51.7 s | 5 | 142.5 s |
-| Each disk | 0 s | 5 | 90.8 s |
+| One shard | 0 s | 1 | 31.7 s |
+| One node | 51.7 s | 5 | 136.5 s |
+| Each disk | 0 s | 5 | 84.8 s |
 
 The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
 
