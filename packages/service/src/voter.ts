@@ -7,6 +7,7 @@
 // - A leader counts an event of an older term only together with an event of its own term.
 // - The voters change by one process at a time, and each change is an event of the log. A majority of the voters before the
 //   change and a majority of the voters after it thus have one voter in common.
+// - A snapshot has only events that a majority has. The voter thus never removes an event that another leader can replace.
 //
 // No rule here depends on a clock: a clock that is wrong only makes an election early or late. A voter asks for support
 // before it takes a new term (the pre-vote). Thus a voter that comes back from a cut does not stop a leader that operates.
@@ -29,16 +30,59 @@ export interface VoterEntry<E> {
   readonly event: E;
 }
 
+/** An entry with its place in the log. The first entry of a log has the place 1. */
+export interface PlacedEntry<E> extends VoterEntry<E> {
+  readonly place: number;
+}
+
+/**
+ * The start of a log after a compaction. It has the entries up to `index` that still have an effect, each at its own place.
+ * The voter removed the others.
+ */
+export interface VoterSnapshot<E> {
+  readonly index: number;
+  /** The term of the entry at `index`. */
+  readonly term: number;
+  /** This text names the seed of the group, because the seed can go in the compaction. */
+  readonly seed: string;
+  /** The voters at `index`. */
+  readonly voters: readonly string[];
+  readonly entries: readonly PlacedEntry<E>[];
+}
+
+/** The rule for the compaction of a log. */
+export interface VoterCompaction<E> {
+  /**
+   * This count is the newest decided events that stay in the log. A compaction starts when the log has two times this count.
+   * A voter that is behind by less gets the usual entries, and else the snapshot.
+   */
+  readonly after: number;
+  /**
+   * This function gets the decided entries up to the new index, in the order of the log. It gives the ones that still have an
+   * effect, in the same order. It gives the same result on each voter for the same entries.
+   */
+  readonly keep: (entries: readonly PlacedEntry<E>[]) => readonly PlacedEntry<E>[];
+}
+
 /**
  * The disk of a voter. Each method returns only when the data stays after a loss of power. A voter that loses its disk
  * must not come back with an empty one: it can then give a second vote in a term.
  */
 export interface VoterDisk<E> {
-  load(): { readonly term: number; readonly vote: string | undefined; readonly entries: readonly VoterEntry<E>[] };
+  /** With a snapshot, `entries` are only the entries behind it. */
+  load(): { readonly term: number; readonly vote: string | undefined; readonly entries: readonly VoterEntry<E>[]; readonly snapshot?: VoterSnapshot<E> | undefined };
   /** This method keeps the term and the vote in it. A write that throws keeps the earlier ones, and the voter sends no answer. */
   vote(term: number, vote: string | undefined): void;
-  /** This method keeps the first `after` entries, removes each other entry and puts `entries` behind them. */
+  /**
+   * This method keeps the entries up to the place `after`, removes each other entry and puts `entries` behind them. The
+   * place `after` is not below the index of the snapshot.
+   */
   write(after: number, entries: readonly VoterEntry<E>[]): void;
+  /**
+   * This method puts a snapshot in the place of the entries up to its index, in one write. With `rest`, the entries behind the
+   * index stay. Without it, they go. A disk without this method cannot compact, and it takes no snapshot of a leader.
+   */
+  compact?(snapshot: VoterSnapshot<E>, rest: boolean): void;
 }
 
 /** This function makes a disk in memory. The seed is the log that the group had before it had voters. */
@@ -46,14 +90,21 @@ export const memoryDisk = <E>(seed: readonly E[] = []): VoterDisk<E> => {
   let term = 0;
   let vote: string | undefined;
   let entries: readonly VoterEntry<E>[] = seed.map((event) => ({ term: 0, event }));
+  let snapshot: VoterSnapshot<E> | undefined;
+  const from = (place: number): number => place - (snapshot?.index ?? 0);
   return {
-    load: () => ({ term, vote, entries }),
+    load: () => (snapshot === undefined ? { term, vote, entries } : { term, vote, entries, snapshot }),
     vote: (nextTerm, nextVote) => {
       term = nextTerm;
       vote = nextVote;
     },
     write: (after, more) => {
-      entries = [...entries.slice(0, after), ...more];
+      if (from(after) < 0) throw new RangeError(`the log has a snapshot up to the place ${snapshot?.index}, thus no entry goes behind the place ${after}`);
+      entries = [...entries.slice(0, from(after)), ...more];
+    },
+    compact: (next, rest) => {
+      entries = rest ? entries.slice(from(next.index)) : [];
+      snapshot = next;
     },
   };
 };
@@ -82,6 +133,16 @@ export type VoterFrame<E> =
       readonly round: number;
       readonly sent: number;
     })
+  /** The leader sends its snapshot to a voter that is behind it. `last` is the term of the entry at `index`. */
+  | (FrameBase & {
+      readonly kind: "snapshot";
+      readonly index: number;
+      readonly last: number;
+      readonly voters: readonly string[];
+      readonly entries: readonly PlacedEntry<E>[];
+      readonly round: number;
+      readonly sent: number;
+    })
   /** A voter has the log of the leader up to `index`, or it tells the leader to send from `index` when `ok` is false. */
   | (FrameBase & { readonly kind: "kept"; readonly ok: boolean; readonly index: number; readonly round: number; readonly sent: number });
 
@@ -93,7 +154,7 @@ export interface VoterPlace {
 
 /**
  * The end of a proposal. A majority has the event (`kept`), or another event has its place (`lost`). With `open`, the voter
- * did not learn it in time, and the event can count later.
+ * did not learn it in time, and the event can count later. A place before the snapshot also gives `open`.
  */
 export type Settled = "kept" | "lost" | "open";
 
@@ -104,7 +165,11 @@ export type VoterRecord =
   | { readonly kind: "settled"; readonly group: string; readonly process: string; readonly term: number; readonly outcome: Settled; readonly ms: number }
   /** A majority has a change of the voters, and this process knows it. `voters` is the new list. */
   | { readonly kind: "voters"; readonly group: string; readonly process: string; readonly term: number; readonly voters: readonly string[] }
-  | { readonly kind: "dropped"; readonly group: string; readonly process: string; readonly why: "group" | "seed" | "stranger" };
+  /** The voter compacted its log up to `index`, or the disk threw an error (`ok` is false). `entries` is the count that the snapshot keeps. */
+  | { readonly kind: "compacted"; readonly group: string; readonly process: string; readonly term: number; readonly ok: boolean; readonly index: number; readonly entries: number }
+  /** A leader sent its snapshot to a voter that is behind it, or this voter installed the snapshot of its leader. */
+  | { readonly kind: "snapshot"; readonly group: string; readonly process: string; readonly term: number; readonly way: "sent" | "installed"; readonly index: number }
+  | { readonly kind: "dropped"; readonly group: string; readonly process: string; readonly why: "group" | "seed" | "stranger" | "snapshot" };
 
 /**
  * The reasons that a leader does not change its voters:
@@ -135,6 +200,11 @@ export interface VoterOptions<E> {
    */
   readonly votersOf?: ((event: E) => readonly string[] | undefined) | undefined;
   readonly disk: VoterDisk<E>;
+  /**
+   * This rule compacts the log. Without it, the log grows without an end. Before you set it, give each voter a version with
+   * snapshots: an older version does not read the message `snapshot`.
+   */
+  readonly compact?: VoterCompaction<E> | undefined;
   /**
    * This function sends a message to a voter. It does not wait, and a lost message is permitted. A program that receives a
    * message gives it to `receive` in a later task, not in this call.
@@ -178,7 +248,14 @@ export interface Voter<E> {
   head(): number;
   /** This method gives the count of the events that a majority has. These events stay. */
   commit(): number;
-  /** This method gives the entries from the position `after`, up to the position `to`. */
+  /** This method gives the index of the snapshot: the count of the events that `entries` does not have. Without a snapshot, it is 0. */
+  base(): number;
+  /** This method gives the snapshot of the log. */
+  snapshot(): VoterSnapshot<E> | undefined;
+  /**
+   * This method gives the entries from the position `after`, up to the position `to`. The default of `after` is `base()`. It
+   * throws a `RangeError` for a position before it.
+   */
   entries(after?: number, to?: number): readonly VoterEntry<E>[];
   /** This method gives the voters: the list of the last change in the log, or the first list. */
   voters(): readonly string[];
@@ -203,39 +280,47 @@ export interface Voter<E> {
   confirm(ms: number): Promise<boolean>;
 }
 
-/** The most entries in one message. A voter that is far behind gets the rest in the next messages. */
+/** The most entries in one message. A voter that is far behind gets the rest in the next messages. A snapshot is one message. */
 const BATCH = 512;
 
 /**
  * This function opens a voter of a group. It throws a `RangeError` when a name is there two times. Without the option
- * `votersOf`, a process that is not one of the voters gives one. A time that is not above 0 also gives one.
+ * `votersOf`, a process that is not one of the voters gives one. A time that is not above 0 also gives one. The option
+ * `compact` gives one with a disk that cannot compact, or with a count that is not whole and above 0.
  */
 export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
-  const { group, process, voters, votersOf, disk, send, heartbeat = 100, patience = heartbeat * 10, clock = realClock, random = Math.random, logger } = options;
+  const { group, process, voters, votersOf, disk, compact, send, heartbeat = 100, patience = heartbeat * 10, clock = realClock, random = Math.random, logger } = options;
   if ((votersOf === undefined && !voters.includes(process)) || new Set(voters).size !== voters.length) throw new RangeError(`the process ${process} is not one time in the voters ${voters.join(", ")}`);
   if (!(heartbeat > 0 && patience > heartbeat && Number.isFinite(patience))) throw new RangeError(`the patience is a finite time above the heartbeat, and the heartbeat is above 0, not ${patience} and ${heartbeat}`);
+  if (compact !== undefined && !(Number.isSafeInteger(compact.after) && compact.after > 0)) throw new RangeError(`a compaction keeps a whole count of events above 0, not ${compact.after}`);
+  if (compact !== undefined && disk.compact === undefined) throw new RangeError("the disk has no method compact, thus the voter cannot compact its log");
 
   const loaded = disk.load();
   let { term, vote } = loaded;
+  /** The log starts behind the snapshot: `log[0]` has the place `base() + 1`. */
+  let snapshot = loaded.snapshot;
   const log = [...loaded.entries];
-  const old = log.findIndex((entry) => entry.term > 0);
+  const base = (): number => snapshot?.index ?? 0;
+  const head = (): number => base() + log.length;
+  const later = log.findIndex((entry) => entry.term > 0);
   // each voter has the seed, thus each event of the seed counts from the start
-  const seeded = old === -1 ? log.length : old;
-  const seed = JSON.stringify([seeded, log[seeded - 1]?.event ?? null]);
-  let commit = seeded;
+  const seeded = later === -1 ? log.length : later;
+  const seed = snapshot?.seed ?? JSON.stringify([seeded, log[seeded - 1]?.event ?? null]);
+  // a snapshot has only events that a majority has, and events of the seed can be behind it
+  let commit = base() + seeded;
 
   // the first voters, and each change of them in the log, also a change that no majority has yet
-  const changes: { readonly at: number; readonly voters: readonly string[] }[] = [{ at: 0, voters }];
+  let changes: { readonly at: number; readonly voters: readonly string[] }[] = [{ at: base(), voters: snapshot?.voters ?? voters }];
   /** This function reads the changes of the voters again behind the position `after`. */
   const readChanges = (after: number): void => {
     while (changes.at(-1)!.at > after) changes.pop();
     if (votersOf === undefined) return;
-    for (let at = after; at < log.length; at += 1) {
-      const next = votersOf(log[at]!.event);
+    for (let at = after; at < head(); at += 1) {
+      const next = votersOf(log[at - base()]!.event);
       if (next !== undefined) changes.push({ at: at + 1, voters: next });
     }
   };
-  readChanges(0);
+  readChanges(base());
   const members = (): readonly string[] => changes.at(-1)!.voters;
   /** This function gives the voters that a majority decided. A process that leaves can be necessary until a majority has its removal. */
   const decided = (): readonly string[] => changes.findLast((each) => each.at <= commit)!.voters;
@@ -249,18 +334,22 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
   let cancel: (() => void) | undefined;
   let supporters = new Set<string>();
   let round = 0;
+  /** The index of the last compaction that failed. */
+  let tried = 0;
   interface Peer {
     match: number;
     next: number;
     round: number;
     sent: number;
+    /** Before this time, the voter waits for the answer to a snapshot, and it sends no second copy. */
+    copy?: number | undefined;
     /** A process that is no voter yet: the length of the log that it must have first. */
     goal?: number | undefined;
     /** A process that left the voters gets the log until this time. Thus it learns that a majority has its removal. */
     until?: number | undefined;
   }
   let peersOf = new Map<string, Peer>();
-  const newPeer = (): Peer => ({ match: 0, next: log.length + 1, round: 0, sent: clock.now() });
+  const newPeer = (): Peer => ({ match: 0, next: head() + 1, round: 0, sent: clock.now() });
   const waiting = new Set<{ readonly check: () => boolean; readonly end: () => void }>();
 
   /** The disk has the term and the vote before the voter does. A write that throws thus changes neither, and no message leaves. */
@@ -270,8 +359,9 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     vote = nextVote;
   };
 
-  const termAt = (index: number): number => (index === 0 ? 0 : (log[index - 1]?.term ?? -1));
-  const base = () => ({ group, seed, from: process, term });
+  /** The term of the entry at a place: 0 for the place 0, and -1 for a place that the log does not have. */
+  const termAt = (index: number): number => (index === base() ? (snapshot?.term ?? 0) : (log[index - base() - 1]?.term ?? -1));
+  const fields = () => ({ group, seed, from: process, term });
   const arm = (ms: number, run: () => void): void => {
     cancel?.();
     cancel = on ? clock.after(ms, run) : undefined;
@@ -304,6 +394,41 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     options.onCommit?.(commit);
     const { at, voters: now } = changes.at(-1)!;
     if (at > before && at <= commit) changed(now);
+    shorten();
+  };
+  /** This function removes the old decided entries that have no effect. An error of the disk changes nothing, and a later event tries again. */
+  const shorten = (): void => {
+    if (compact === undefined || commit - Math.max(base(), tried) < compact.after * 2) return;
+    const index = commit - compact.after;
+    const old = log.slice(0, index - base()).map((entry, at): PlacedEntry<E> => ({ place: base() + at + 1, ...entry }));
+    const at = changes.findLastIndex((each) => each.at <= index);
+    const next: VoterSnapshot<E> = { index, term: termAt(index), seed, voters: changes[at]!.voters, entries: compact.keep([...(snapshot?.entries ?? []), ...old]) };
+    try {
+      disk.compact!(next, true);
+    } catch (error) {
+      tried = commit - compact.after;
+      options.record?.({ kind: "compacted", group, process, term, ok: false, index, entries: next.entries.length });
+      logger?.log("warn", "the voter did not compact its log", { group, process, term, index, error });
+      return;
+    }
+    log.splice(0, index - base());
+    snapshot = next;
+    changes = [{ at: index, voters: next.voters }, ...changes.slice(at + 1)];
+    options.record?.({ kind: "compacted", group, process, term, ok: true, index, entries: next.entries.length });
+  };
+  /** The voter takes the snapshot of its leader in the place of its log. */
+  const install = (next: VoterSnapshot<E>): void => {
+    disk.compact!(next, false);
+    const before = members();
+    snapshot = next;
+    log.length = 0;
+    changes = [{ at: next.index, voters: next.voters }];
+    commit = next.index;
+    options.record?.({ kind: "snapshot", group, process, term, way: "installed", index: next.index });
+    logger?.log("info", "the voter took the snapshot of its leader", { group, process, term, index: next.index });
+    settle();
+    options.onCommit?.(commit);
+    if (before.join("\n") !== next.voters.join("\n")) changed(next.voters);
   };
   /** A majority has the last change of the voters. A leader that left the voters tells it to the others, and stops. */
   const changed = (now: readonly string[]): void => {
@@ -324,7 +449,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     change("asking", "timeout");
     supporters = new Set([process]);
     armElection();
-    for (const to of members()) if (to !== process) send(to, { ...base(), kind: "ask", term: term + 1, pre: true, index: log.length, last: termAt(log.length) });
+    for (const to of members()) if (to !== process) send(to, { ...fields(), kind: "ask", term: term + 1, pre: true, index: head(), last: termAt(head()) });
     if (isElected()) stand();
   };
   /** The voter takes a new term and asks for the votes. */
@@ -333,7 +458,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     change("candidate", "support");
     supporters = new Set([process]);
     armElection();
-    for (const to of members()) if (to !== process) send(to, { ...base(), kind: "ask", pre: false, index: log.length, last: termAt(log.length) });
+    for (const to of members()) if (to !== process) send(to, { ...fields(), kind: "ask", pre: false, index: head(), last: termAt(head()) });
     if (isElected()) lead();
   };
   const lead = (): void => {
@@ -346,9 +471,20 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
 
   const append = (to: string): void => {
     const peer = peersOf.get(to)!;
-    const index = peer.next - 1;
-    send(to, { ...base(), kind: "append", index, last: termAt(index), entries: log.slice(index, index + BATCH), commit, round, sent: clock.now() });
+    const now = clock.now();
+    if (snapshot !== undefined && isBehind(peer) && !waits(peer)) {
+      peer.copy = now + patience;
+      options.record?.({ kind: "snapshot", group, process, term, way: "sent", index: snapshot.index });
+      send(to, { ...fields(), kind: "snapshot", index: snapshot.index, last: snapshot.term, voters: snapshot.voters, entries: snapshot.entries, round, sent: now });
+      return;
+    }
+    // while the snapshot is on its way, the message has no entries and only tells that this process leads
+    const index = Math.max(peer.next - 1, base());
+    send(to, { ...fields(), kind: "append", index, last: termAt(index), entries: isBehind(peer) ? [] : log.slice(index - base(), index - base() + BATCH), commit, round, sent: now });
   };
+  /** The log does not have the next entry of this process any more, thus the process needs the snapshot. */
+  const isBehind = (peer: Peer): boolean => peer.next <= base();
+  const waits = (peer: Peer): boolean => peer.copy !== undefined && clock.now() < peer.copy;
   const broadcast = (): void => {
     round += 1;
     for (const to of peersOf.keys()) append(to);
@@ -370,7 +506,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     broadcast();
   };
   const advance = (): void => {
-    const index = byMajority(log.length, (peer) => peer.match);
+    const index = byMajority(head(), (peer) => peer.match);
     // an event of an older term counts only with an event of this term behind it
     if (termAt(index) === term) setCommit(index);
   };
@@ -385,12 +521,12 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     const { from } = frame;
     switch (frame.kind) {
       case "ask": {
-        const last = termAt(log.length);
-        const fresh = frame.last > last || (frame.last === last && frame.index >= log.length);
+        const last = termAt(head());
+        const fresh = frame.last > last || (frame.last === last && frame.index >= head());
         if (frame.pre) {
           // a voter with a leader supports no election, thus a voter that comes back does not stop that leader
           const granted = fresh && frame.term > term && role !== "leader" && clock.now() - heard >= patience;
-          send(from, { ...base(), kind: "vote", pre: true, granted, term: granted ? frame.term : term });
+          send(from, { ...fields(), kind: "vote", pre: true, granted, term: granted ? frame.term : term });
           return;
         }
         if (frame.term > term) follow(frame.term, undefined, "yield");
@@ -399,7 +535,7 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
           keep(term, from);
           armElection();
         }
-        send(from, { ...base(), kind: "vote", pre: false, granted });
+        send(from, { ...fields(), kind: "vote", pre: false, granted });
         return;
       }
       case "vote":
@@ -415,33 +551,50 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
           if (isElected()) lead();
         }
         return;
-      case "append": {
+      case "append":
+      case "snapshot": {
         const { round: asked, sent } = frame;
+        const answer = (ok: boolean, index: number): void => send(from, { ...fields(), kind: "kept", ok, index, round: asked, sent });
         if (frame.term < term) {
-          send(from, { ...base(), kind: "kept", ok: false, index: 0, round: asked, sent });
+          answer(false, 0);
           return;
         }
         heard = clock.now();
         follow(frame.term, from, "yield");
-        if (termAt(frame.index) !== frame.last) {
-          // the leader sends again from a position that the two can share: before the term that does not agree
-          let index = Math.min(log.length, frame.index - 1);
-          const wrong = termAt(frame.index);
-          while (index > commit && termAt(index) === wrong) index -= 1;
-          send(from, { ...base(), kind: "kept", ok: false, index, round: asked, sent });
+        if (frame.kind === "snapshot") {
+          // a log that has the entry at the index has each entry before it too
+          if (frame.index <= commit || termAt(frame.index) === frame.last) setCommit(frame.index);
+          else if (disk.compact === undefined) {
+            options.record?.({ kind: "dropped", group, process, why: "snapshot" });
+            logger?.log("warn", "the disk of the voter takes no snapshot, thus the voter stays behind", { group, process, term, index: frame.index });
+            return;
+          } else install({ index: frame.index, term: frame.last, seed, voters: frame.voters, entries: frame.entries });
+          answer(true, frame.index);
           return;
         }
-        const known = frame.entries.findIndex((entry, at) => termAt(frame.index + at + 1) !== entry.term);
+        // the snapshot has each entry up to its index, and a majority has these entries
+        const skip = Math.max(0, base() - frame.index);
+        const start = frame.index + skip;
+        const entries = frame.entries.slice(skip);
+        if (skip === 0 && termAt(start) !== frame.last) {
+          // the leader sends again from a position that the two can share: before the term that does not agree
+          let index = Math.min(head(), start - 1);
+          const wrong = termAt(start);
+          while (index > commit && termAt(index) === wrong) index -= 1;
+          answer(false, index);
+          return;
+        }
+        const known = entries.findIndex((entry, at) => termAt(start + at + 1) !== entry.term);
         if (known !== -1) {
-          const after = frame.index + known;
-          const more = frame.entries.slice(known);
+          const after = start + known;
+          const more = entries.slice(known);
           disk.write(after, more);
-          log.splice(after, log.length, ...more);
+          log.splice(after - base(), log.length, ...more);
           readChanges(after);
         }
-        const index = frame.index + frame.entries.length;
+        const index = start + entries.length;
         setCommit(Math.min(frame.commit, index));
-        send(from, { ...base(), kind: "kept", ok: true, index, round: asked, sent });
+        answer(true, index);
         return;
       }
       case "kept": {
@@ -456,10 +609,12 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
         if (frame.ok) {
           peer.match = Math.max(peer.match, frame.index);
           peer.next = Math.max(peer.next, peer.match + 1);
+          if (!isBehind(peer)) peer.copy = undefined;
           advance();
         } else peer.next = Math.max(peer.match, Math.min(peer.next - 1, frame.index)) + 1;
         settle();
-        if (role === "leader" && peer.next <= log.length && (!frame.ok || peer.match === frame.index)) append(from);
+        // a process that waits for its snapshot gets the next message at the next heartbeat
+        if (role === "leader" && peer.next <= head() && !(isBehind(peer) && waits(peer)) && (!frame.ok || peer.match === frame.index)) append(from);
       }
     }
   };
@@ -525,9 +680,14 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
     term: () => term,
     leader: () => leader,
     leads,
-    head: () => log.length,
+    head,
     commit: () => commit,
-    entries: (after = 0, to = log.length) => log.slice(after, to),
+    base,
+    snapshot: () => snapshot,
+    entries: (after = base(), to = head()) => {
+      if (after < base()) throw new RangeError(`the log has a snapshot up to the place ${base()}, thus it does not have each entry behind ${after}`);
+      return log.slice(after - base(), Math.max(0, to - base()));
+    },
     voters: members,
     votersProblem,
     teach: (name, ms) => {
@@ -540,11 +700,11 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
       }
       const learner = peer;
       if (!members().includes(name)) {
-        learner.goal ??= log.length;
+        learner.goal ??= head();
         learner.until = undefined;
       }
       append(name);
-      const goal = learner.goal ?? log.length;
+      const goal = learner.goal ?? head();
       return wait(ms, false, () => (role !== "leader" || term !== at ? false : learner.match >= goal ? true : undefined));
     },
     propose: (event) => {
@@ -552,20 +712,20 @@ export const openVoter = <E>(options: VoterOptions<E>): Voter<E> => {
       const next = votersOf?.(event);
       if (next !== undefined && votersProblem(next) !== undefined) return undefined;
       const entry = { term, event };
-      disk.write(log.length, [entry]);
+      disk.write(head(), [entry]);
       log.push(entry);
       if (next !== undefined) {
-        changes.push({ at: log.length, voters: next });
+        changes.push({ at: head(), voters: next });
         for (const name of next) if (peersOf.has(name)) peersOf.get(name)!.goal = undefined;
       }
-      const place = { index: log.length, term };
-      for (const [to, peer] of peersOf) if (peer.next === log.length) append(to);
+      const place = { index: head(), term };
+      for (const [to, peer] of peersOf) if (peer.next === head()) append(to);
       advance();
       return place;
     },
     settled: async (place, ms) => {
       const began = clock.now();
-      const outcome = await wait<Settled>(ms, "open", () => (commit < place.index ? undefined : termAt(place.index) === place.term ? "kept" : "lost"));
+      const outcome = await wait<Settled>(ms, "open", () => (commit < place.index ? undefined : place.index < base() ? "open" : termAt(place.index) === place.term ? "kept" : "lost"));
       options.record?.({ kind: "settled", group, process, term: place.term, outcome, ms: clock.now() - began });
       return outcome;
     },

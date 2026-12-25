@@ -13,6 +13,7 @@ const host = z.enum(ELECTION_GROUP);
 const target = z.enum([...ELECTION_GROUP, "leader", "follower"]);
 const broken = z.array(z.enum(ELECTION_RULES)).max(ELECTION_RULES.length).default([]);
 const text = z.string().max(256);
+const compactAfter = z.number().int().positive().max(100_000).optional();
 
 const actSchema: z.ZodType<ElectionAct> = z.discriminatedUnion("act", [
   z.object({ at: time, act: z.enum(["stop", "cut"]), host: target }),
@@ -24,7 +25,7 @@ const eventSchema = z.discriminatedUnion("ev", [
   z.object({ ev: z.literal("epoch"), at: time, host, epoch: count }),
   z.object({ ev: z.literal("kept"), at: time, host, seq: count, what: text }),
   z.object({ ev: z.literal("job"), at: time, host, job: count, act: z.enum(["start", "end", "stop"]) }),
-  z.object({ ev: z.literal("log"), at: time, host, events: z.array(text) }),
+  z.object({ ev: z.literal("log"), at: time, host, events: z.array(text), base: count.optional(), old: z.array(z.object({ seq: count, what: text })).optional() }),
 ]);
 const findingSchema = z.object({ check: z.enum(ELECTION_CHECKS), at: time, why: z.string() });
 const effects = { reads: [], writes: [], idempotent: true };
@@ -55,13 +56,14 @@ export const electionProcedures = (options: ElectionLabOptions = {}) => {
   return [
     defineProcedure({
       path: ["lab", "elections", "sweep"],
-      input: z.object({ broken, drawn: z.number().int().min(0).max(20).default(2), seed: z.string().max(128).default("elections") }),
+      input: z.object({ broken, drawn: z.number().int().min(0).max(20).default(2), seed: z.string().max(128).default("elections"), compactAfter }),
       output: z.object({
         runs: count,
         broken: z.object({ leader: count, decision: count, owner: count }),
         moved: count,
         halted: count,
         stuck: count,
+        shortened: count,
         first: z.object({ acts: z.array(actSchema), plan: z.unknown(), findings: z.array(findingSchema) }).nullable(),
       }),
       metadata: {
@@ -70,9 +72,9 @@ export const electionProcedures = (options: ElectionLabOptions = {}) => {
       },
       handler: (input) =>
         spanned("lab.elections.sweep", async (span) => {
-          const sweep = await sweepElections(input.broken, { drawn: input.drawn, seed: input.seed });
+          const sweep = await sweepElections(input.broken, { drawn: input.drawn, seed: input.seed, compactAfter: input.compactAfter });
           const which = { "lab.elections.rules": ELECTION_RULES.filter((rule) => !input.broken.includes(rule)).join(",") };
-          span.setAttributes({ ...which, "lab.elections.runs": sweep.runs, "lab.elections.moved": sweep.moved, "lab.elections.halted": sweep.halted, "lab.elections.stuck": sweep.stuck });
+          span.setAttributes({ ...which, "lab.elections.runs": sweep.runs, "lab.elections.moved": sweep.moved, "lab.elections.halted": sweep.halted, "lab.elections.stuck": sweep.stuck, "lab.elections.shortened": sweep.shortened });
           runs.add(sweep.runs, which);
           for (const check of ELECTION_CHECKS) if (sweep.broken[check] > 0) breaks.add(sweep.broken[check], { ...which, "lab.elections.check": check });
           return { answer: { ...sweep, first: sweep.first === null ? null : { ...sweep.first, acts: [...sweep.first.acts], findings: [...sweep.first.findings] } }, counts: sweep.broken };
@@ -80,12 +82,12 @@ export const electionProcedures = (options: ElectionLabOptions = {}) => {
     }),
     defineProcedure({
       path: ["lab", "elections", "trace"],
-      input: z.object({ broken, acts: z.array(actSchema).max(64).default([...ELECTIONS_ACTS]) }),
+      input: z.object({ broken, acts: z.array(actSchema).max(64).default([...ELECTIONS_ACTS]), compactAfter }),
       output: z.object({ format: z.literal(ELECTIONS_TRACE_FORMAT), events: z.array(eventSchema), waiting: z.array(count) }),
       metadata: { description: "This procedure gives the trace of one run of three voters, with no fault of a message.", effects },
       handler: async (input) => {
-        const { format, events, waiting } = await electionsTrace({ ...ELECTIONS_RUN, acts: input.acts, plan: NO_FAULTS }, input.broken);
-        return { format, events: events.map((event) => (event.ev === "log" ? { ...event, events: [...event.events] } : event)), waiting: [...waiting] };
+        const { format, events, waiting } = await electionsTrace({ ...ELECTIONS_RUN, acts: input.acts, plan: NO_FAULTS, compactAfter: input.compactAfter }, input.broken);
+        return { format, events: events.map((event) => (event.ev === "log" ? { ...event, events: [...event.events], old: event.old && [...event.old] } : event)), waiting: [...waiting] };
       },
     }),
     defineProcedure({

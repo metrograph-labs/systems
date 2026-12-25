@@ -295,7 +295,29 @@ export interface AuthorityLog {
   append<P = never>(event: AuthorityEvent, accept?: (event: AuthorityEvent) => P | undefined): Appended<AuthorityEvent, P>;
   entries(options?: { readonly after?: number | undefined }): Iterable<{ readonly seq: number; readonly event: AuthorityEvent }>;
   head(): number;
+  /**
+   * This method gives the position up to which the log removed events that have no effect. A reader that is behind it reads the
+   * log again from the start. A log without this method, or with 0, has all its events.
+   */
+  base?(): number;
 }
+
+/**
+ * This function gives the events of a log that still have an effect on the state of an arbiter, in the same order. For each lease they are
+ * the last epoch, the last change of the voters and the claim of each job that has an owner. For each child, it is the last
+ * grant of each lease that split it. The state from these events is the state from all the events.
+ */
+export const liveEvents = <T extends { readonly event: AuthorityEvent }>(entries: Iterable<T>): T[] => {
+  const last = new Map<string, T>();
+  for (const entry of entries) {
+    const { event } = entry;
+    const key = idOf(...(event.type === "grant" ? ["grant", event.split, event.child] : event.type === "claim" || event.type === "release" ? ["job", event.lease, event.job] : [event.type, event.lease]));
+    // the entry goes to the end, thus the order stays the order of the log
+    last.delete(key);
+    if (event.type !== "release") last.set(key, entry);
+  }
+  return [...last.values()];
+};
 
 /** This function makes a log in memory. An event with a known id and the same JSON text is a duplicate. */
 export const memoryLog = (): AuthorityLog => {
@@ -562,10 +584,20 @@ export const openAuthority = (options: AuthorityOptions): Authority => {
     if (box !== undefined) box.refused = false;
   };
   const sync = (): void => {
+    const base = log.base?.() ?? 0;
+    if (head < base) {
+      // the log removed events that this process did not read, thus the state starts again from the events that stay
+      head = 0;
+      epoch = 0;
+      writer = undefined;
+      voters = undefined;
+      for (const each of [splits, held, claims]) each.clear();
+    }
     for (const entry of log.entries({ after: head })) {
       fold(entry.event, entry.seq);
       head = entry.seq;
     }
+    head = Math.max(head, base);
   };
   /** This function calculates the state of a box, and reports a change. The caller reads the log first. */
   const observe = (child: string): BoxState | undefined => {

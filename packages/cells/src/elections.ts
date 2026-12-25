@@ -73,6 +73,8 @@ export interface ElectionRun {
   readonly grace: number;
   /** The seed of the election times. */
   readonly seed: string;
+  /** The newest events that stay in each log. A snapshot has the place of the older ones. Without it, a log keeps each event. */
+  readonly compactAfter?: number | undefined;
 }
 
 /** This value is the format of a trace. */
@@ -87,8 +89,14 @@ export type ElectionEvent =
   | { readonly ev: "kept"; readonly at: number; readonly host: ElectionHost; readonly seq: number; readonly what: string }
   /** A job started, came to its end, or stopped before its end. */
   | { readonly ev: "job"; readonly at: number; readonly host: ElectionHost; readonly job: number; readonly act: "start" | "end" | "stop" }
-  /** The events that count on a host at the end of the run. */
-  | { readonly ev: "log"; readonly at: number; readonly host: ElectionHost; readonly events: readonly string[] };
+  /** The events that count on a host at the end of the run. With a snapshot, they start behind the position `base`, and `old` is the events of the snapshot. */
+  | { readonly ev: "log"; readonly at: number; readonly host: ElectionHost; readonly events: readonly string[]; readonly base?: number | undefined; readonly old?: readonly PlacedText[] | undefined };
+
+/** This record is an event of a snapshot: its position in the log, and its text. */
+export interface PlacedText {
+  readonly seq: number;
+  readonly what: string;
+}
 
 /** This record is one break of a check. */
 export interface ElectionFinding {
@@ -101,7 +109,8 @@ export interface ElectionFinding {
  * This function gives each break of the three checks in a trace.
  *
  * - `leader`: no epoch has two leaders.
- * - `decision`: each event that counted is in the log of each host at its position, and one or more logs have it.
+ * - `decision`: each event that counted is in the log of each host at its position, and one or more logs have it. A snapshot can have
+ *   no event at a position, but it has no different one.
  * - `owner`: no job operates on two hosts at the same time.
  */
 export const electionFindings = (events: readonly ElectionEvent[]): readonly ElectionFinding[] => {
@@ -112,7 +121,7 @@ export const electionFindings = (events: readonly ElectionEvent[]): readonly Ele
   const lost = (at: number, seq: number, before: string, now: string | undefined): void => {
     findings.push({ check: "decision", at, why: `the event ${seq} was "${before}", and it is ${now === undefined ? "in no log" : `"${now}"`}` });
   };
-  let longest: Extract<ElectionEvent, { readonly ev: "log" }> | undefined;
+  let longest: { readonly at: number; readonly head: number } | undefined;
   for (const event of events) {
     const { at } = event;
     if (event.ev === "epoch") {
@@ -133,15 +142,17 @@ export const electionFindings = (events: readonly ElectionEvent[]): readonly Ele
         on.add(event.host);
       }
     } else if (event.ev === "log") {
-      for (const [index, what] of event.events.entries()) {
-        const before = kept.get(index + 1);
-        if (before !== undefined && before !== what) lost(at, index + 1, before, what);
-        kept.set(index + 1, what);
+      const { base = 0, old = [] } = event;
+      for (const { seq, what } of [...old, ...event.events.map((each, index) => ({ seq: base + index + 1, what: each }))]) {
+        const before = kept.get(seq);
+        if (before !== undefined && before !== what) lost(at, seq, before, what);
+        kept.set(seq, what);
       }
-      if (longest === undefined || event.events.length > longest.events.length) longest = event;
+      const head = base + event.events.length;
+      if (longest === undefined || head > longest.head) longest = { at, head };
     }
   }
-  if (longest !== undefined) for (const [seq, what] of kept) if (seq > longest.events.length) lost(longest.at, seq, what, undefined);
+  if (longest !== undefined) for (const [seq, what] of kept) if (seq > longest.head) lost(longest.at, seq, what, undefined);
   return findings;
 };
 
@@ -219,7 +230,12 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
     const owner = `${self}#${life}`;
     if (!keeps("disk")) disk = memoryDisk();
     let on = true;
-    const tell = (seq: number, event: AuthorityEvent): void => world.tell({ ev: "kept", at: clock.now(), host: self, seq, what: eventText(event) });
+    const tell = (seq: number): void => {
+      const { voter } = elected;
+      // a second claim of one owner gives its first event, and that event can be in the snapshot
+      const event = seq > voter.base() ? voter.entries(seq - 1, seq)[0]?.event : voter.snapshot()?.entries.find((entry) => entry.place === seq)?.event;
+      if (event !== undefined) world.tell({ ev: "kept", at: clock.now(), host: self, seq, what: eventText(event) });
+    };
     const elected = openElected({
       tree: TREE,
       lease: "group",
@@ -229,6 +245,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
       claims: { ttl: run.ttl, grace: run.grace },
       heartbeat: run.heartbeat,
       patience: run.patience,
+      compactAfter: run.compactAfter,
       clock,
       wall: world.wall(self),
       random: mulberry32(seedOf(`${run.seed}/${owner}`)),
@@ -244,7 +261,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
         world.tell({ ev: "epoch", at: clock.now(), host: self, epoch });
         const entries = elected.voter.entries();
         const seq = entries.findLastIndex(({ event }) => event.type === "epoch" && event.epoch === epoch);
-        tell(seq + 1, entries[seq]!.event);
+        tell(elected.voter.base() + seq + 1);
       },
     });
 
@@ -269,11 +286,11 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
       if (frame.does === "renew") return { held: (await elected.renew(frame.owner)) ?? null, gone: false };
       if (frame.does === "claim") {
         const result = await elected.claim(frame.job, frame.owner);
-        if (result.ok && on) tell(result.claim.seq, elected.voter.entries(result.claim.seq - 1, result.claim.seq)[0]!.event);
+        if (result.ok && on) tell(result.claim.seq);
         return { held: result.ok ? [result.claim] : null, gone: false };
       }
       const result = await elected.release(frame.job, frame.owner, frame.seq);
-      if (result.ok && on) tell(result.seq, elected.voter.entries(result.seq - 1, result.seq)[0]!.event);
+      if (result.ok && on) tell(result.seq);
       return { held: null, gone: result.ok || result.refusal.kind === "claimed" };
     };
 
@@ -342,7 +359,7 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
       changing = true;
       const result = await elected.changeVoters(next);
       changing = false;
-      if (result.ok && on) tell(result.seq, elected.voter.entries(result.seq - 1, result.seq)[0]!.event);
+      if (result.ok && on) tell(result.seq);
     };
     const tick = (): void => {
       if (!on) return;
@@ -386,7 +403,15 @@ const openHost = (self: ElectionHost, world: World, broken: readonly ElectionRul
     stop: () => stopLife?.(),
     up: () => current !== undefined,
     receive: (from: ElectionHost, frame: Frame) => current?.receive(from, frame),
-    log: () => current?.elected.voter.entries(0, current.elected.voter.commit()).map(({ event }) => eventText(event)),
+    log: () => {
+      if (current === undefined) return undefined;
+      const { voter } = current.elected;
+      const snapshot = voter.snapshot();
+      return {
+        events: voter.entries(voter.base(), voter.commit()).map(({ event }) => eventText(event)),
+        ...(snapshot === undefined ? {} : { base: snapshot.index, old: snapshot.entries.map(({ place: seq, event }) => ({ seq, what: eventText(event) })) }),
+      };
+    },
   };
 };
 
@@ -461,7 +486,7 @@ export const electionsTrace = async (run: ElectionRun, broken: readonly Election
   for (let at = 0; at < run.end; at += 500) await clock.advance(500);
   for (const host of hosts) {
     const log = host.log();
-    if (log !== undefined) events.push({ ev: "log", at: clock.now(), host: host.self, events: log });
+    if (log !== undefined) events.push({ ev: "log", at: clock.now(), host: host.self, ...log });
     host.stop();
   }
   return { format: ELECTIONS_TRACE_FORMAT, events, waiting: run.jobs.map((_, job) => job).filter((job) => !done.has(job)) };
@@ -551,14 +576,23 @@ export interface ElectionSweep {
   readonly halted: number;
   /** This count is the runs in which a job did not come to its end. */
   readonly stuck: number;
+  /** This count is the runs in which each host that is up at the end has a snapshot in the place of its old events. */
+  readonly shortened: number;
   readonly first: { readonly acts: readonly ElectionAct[]; readonly plan: FaultPlan; readonly findings: readonly ElectionFinding[] } | null;
 }
 
+/** These options are the faults of a sweep, their seed, and the length of the logs. */
+export interface ElectionSweepOptions {
+  readonly drawn?: number;
+  readonly seed?: string;
+  readonly compactAfter?: number | undefined;
+}
+
 /** This function operates the lab with each set of acts, one time with no other fault and `drawn` times with faults of the messages. */
-export const sweepElections = async (broken: readonly ElectionRule[] = [], options: { readonly drawn?: number; readonly seed?: string } = {}): Promise<ElectionSweep> => {
-  const { drawn = 2, seed = "elections" } = options;
+export const sweepElections = async (broken: readonly ElectionRule[] = [], options: ElectionSweepOptions = {}): Promise<ElectionSweep> => {
+  const { drawn = 2, seed = "elections", compactAfter } = options;
   const counts: Record<ElectionCheck, number> = { leader: 0, decision: 0, owner: 0 };
-  let [runs, moved, halted, stuck] = [0, 0, 0, 0];
+  let [runs, moved, halted, stuck, shortened] = [0, 0, 0, 0, 0];
   let first: ElectionSweep["first"] = null;
   for (const [index, acts] of electionActs().entries()) {
     const plans = Array.from({ length: drawn }, (_, draw) =>
@@ -574,15 +608,16 @@ export const sweepElections = async (broken: readonly ElectionRule[] = [], optio
       ),
     );
     for (const [draw, plan] of [NO_FAULTS, ...plans].entries()) {
-      const { events, waiting } = await electionsTrace({ ...ELECTIONS_RUN, acts, plan, seed: `${seed}/${index}/${draw}` }, broken);
+      const { events, waiting } = await electionsTrace({ ...ELECTIONS_RUN, acts, plan, compactAfter, seed: `${seed}/${index}/${draw}` }, broken);
       const findings = electionFindings(events);
       runs += 1;
       for (const check of ELECTION_CHECKS) if (findings.some((finding) => finding.check === check)) counts[check] += 1;
       if (events.filter((event) => event.ev === "epoch").length > 1) moved += 1;
       if (events.some((event, at) => event.ev === "job" && event.act === "stop" && events[at - 1]?.ev !== "act")) halted += 1;
       if (waiting.length > 0) stuck += 1;
+      if (events.every((event) => event.ev !== "log" || event.base !== undefined)) shortened += 1;
       if (findings.length > 0) first ??= { acts, plan, findings };
     }
   }
-  return { runs, broken: counts, moved, halted, stuck, first };
+  return { runs, broken: counts, moved, halted, stuck, shortened, first };
 };

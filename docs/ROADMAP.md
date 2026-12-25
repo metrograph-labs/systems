@@ -5889,7 +5889,10 @@ In the lab, a follower stops for ever and a fourth host takes its place. Then th
 The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
 
 - The group on three real hosts. The third host is not ready.
-- Snapshots of a long log.
+
+**Snapshots of a long log (2026-12-25).** With the option `compactAfter`, a voter puts a snapshot in the place of its old events. The snapshot has the events that still have an effect, each at its own position. A voter that needs a removed event gets the snapshot of the writer. The disk in a file keeps the snapshot and removes the old events in one transaction.
+
+A property test of 400 random runs has 3,807 compactions, 283 copied snapshots and 994 changes of the voters. No event that counts moves. The sweep of the lab also operates its 48 sets of acts with five events in each log. In each of these 144 runs, no check breaks, and each host ends with a snapshot.
 
 ## The service as a graph
 

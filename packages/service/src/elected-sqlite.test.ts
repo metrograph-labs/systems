@@ -55,8 +55,11 @@ describe("the disk of a voter in SQLite", () => {
       fc.record({ op: fc.constant("vote" as const), term: fc.nat({ max: 9 }), vote: fc.option(fc.constantFrom(...NAMES), { nil: undefined }) }),
       fc.record({ op: fc.constant("write" as const), back: fc.nat({ max: 4 }), events: fc.array(fc.string(), { maxLength: 4 }), term: fc.nat({ max: 9 }) }),
       fc.record({ op: fc.constant("open" as const) }),
+      fc.record({ op: fc.constant("compact" as const), rest: fc.boolean(), by: fc.nat({ max: 6 }), term: fc.nat({ max: 9 }), seed: fc.string(), voters: fc.uniqueArray(fc.string(), { maxLength: 3 }), kept: fc.array(fc.string(), { maxLength: 3 }) }),
     );
     let cut = 0;
+    let short = 0;
+    let early = 0;
     fc.assert(
       fc.property(fc.array(fc.string(), { maxLength: 3 }), fc.array(act, { minLength: 5, maxLength: 30 }), (seed, acts) => {
         const db = openDatabase(":memory:");
@@ -69,11 +72,23 @@ describe("the disk of a voter in SQLite", () => {
             if (each.op === "open") disk = openVoterDisk(db, A);
             else
               for (const to of [model, disk]) {
+                const { entries, snapshot } = to.load();
+                const base = snapshot?.index ?? 0;
+                const head = base + entries.length;
                 if (each.op === "vote") to.vote(each.term, each.vote);
-                else {
-                  const { length } = to.load().entries;
-                  cut += each.back > 0 && length > 0 ? 1 : 0;
-                  to.write(Math.max(0, length - each.back), each.events.map((event) => ({ term: each.term, event })));
+                else if (each.op === "compact") {
+                  // with a rest, the snapshot ends in the log. Without one, it can end behind the log
+                  const index = each.rest ? Math.min(head, base + each.by) : base + each.by;
+                  short += index > base ? 1 : 0;
+                  const { term, voters } = each;
+                  to.compact!({ index, term, seed: each.seed, voters, entries: each.kept.slice(0, index).map((event, at) => ({ place: at + 1, term, event })) }, each.rest);
+                } else {
+                  const events = each.events.map((event) => ({ term: each.term, event }));
+                  cut += each.back > 0 && entries.length > 0 ? 1 : 0;
+                  to.write(Math.max(base, head - each.back), events);
+                  if (base === 0) continue;
+                  early += 1;
+                  expect(() => to.write(base - 1, events)).toThrow(RangeError);
                 }
               }
             expect(disk.load()).toEqual(model.load());
@@ -86,6 +101,8 @@ describe("the disk of a voter in SQLite", () => {
       { numRuns: 80, seed: seedOf("elected-sqlite-model") },
     );
     expect(cut).toBeGreaterThan(100);
+    expect(short).toBeGreaterThan(200);
+    expect(early).toBeGreaterThan(200);
   });
 
   it("commits each write to the disk, also on a connection with synchronous NORMAL", () => {
@@ -160,6 +177,36 @@ describe("the disk of a voter in SQLite", () => {
     loads("UPDATE service_voter_entry SET event = '7' WHERE place = 1");
     loads("UPDATE service_voter_entry SET event = '{' WHERE place = 1");
     loads("UPDATE service_voter SET term = -1");
+    const shortened = (sql: string): void =>
+      loads(
+        `DELETE FROM service_voter_entry WHERE place < 3;
+         INSERT INTO service_voter_snapshot VALUES ('g', 2, 1, 'seed', '["a"]');
+         INSERT INTO service_voter_kept VALUES ('g', 2, 1, '"two"');
+         ${sql}`,
+      );
+    shortened("DELETE FROM service_voter_snapshot");
+    shortened("UPDATE service_voter_snapshot SET place = 1");
+    shortened("UPDATE service_voter_snapshot SET term = -1");
+    shortened("UPDATE service_voter_snapshot SET voters = '[7]'");
+    shortened("UPDATE service_voter_snapshot SET voters = '['");
+    shortened("UPDATE service_voter_kept SET place = 3");
+    shortened("UPDATE service_voter_kept SET place = 0");
+    shortened("UPDATE service_voter_kept SET event = '7'");
+  });
+
+  it("adds the tables of the snapshots to a file of an earlier version, and refuses a snapshot past its log", () => {
+    const db = files().open("a");
+    const disk = createVoterDisk(db, { ...A, seed: ["one", "two"] });
+    disk.vote(3, "b");
+    // the file as the earlier version left it: the first step of the schema only
+    db.exec("DROP TABLE service_voter_snapshot; DROP TABLE service_voter_kept; UPDATE schema_versions SET version = 1");
+    const next = openVoterDisk(db, A);
+    expect(next.load()).toEqual({ term: 3, vote: "b", entries: [{ term: 0, event: "one" }, { term: 0, event: "two" }] });
+    const snapshot = { index: 3, term: 1, seed: "s", voters: ["a"], entries: [{ place: 2, term: 0, event: "two" }] };
+    expect(() => next.compact!(snapshot, true)).toThrow(RangeError);
+    expect(next.load().snapshot).toBe(undefined);
+    next.compact!(snapshot, false);
+    expect(next.load()).toEqual({ term: 3, vote: "b", entries: [], snapshot });
   });
 });
 
