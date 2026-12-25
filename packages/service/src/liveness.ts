@@ -18,6 +18,7 @@
 import { Worker } from "node:worker_threads";
 import { type Clock, realClock } from "./clock.ts";
 import { durationWords, endFileOf, heartbeatLine, LIVENESS_RULES, livenessDetectionMs, type LivenessRules, type LivenessWorkerData, readLastEnd, startLine } from "./liveness/probe.ts";
+import { ROUND_LIMIT_MS, type RoundWorkerData } from "./liveness/rounds.ts";
 import { loop, type LoopOptions, pollSchedule, type Round, type Schedule } from "./loop.ts";
 
 export type { HeartbeatFacts, LivenessEnd, LivenessEndReason, LivenessRules, LivenessWorkerData, Probe, ProbeParts } from "./liveness/probe.ts";
@@ -34,6 +35,7 @@ export {
   startProbe,
   writeLastEnd,
 } from "./liveness/probe.ts";
+export { ROUND_LIMIT_MS, roundLine } from "./liveness/rounds.ts";
 
 /** This number is the default interval of the heartbeat line in the log, in ms. */
 export const HEARTBEAT_LINE_MS = 60_000;
@@ -81,7 +83,7 @@ const each = (ms: number): Schedule => {
 };
 
 // the worker is a file of its own: TypeScript in the source of the package, and JavaScript in its build
-const workerModule = (): URL => new URL(`./liveness/worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url);
+const workerModule = (file: "worker" | "round"): URL => new URL(`./liveness/${file}${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url);
 
 /**
  * This function starts the liveness check. The check has the worker of the probe, the write of the lifecycle state and the
@@ -95,7 +97,7 @@ export const startLiveness = (options: LivenessOptions): Liveness => {
   const write = (): void => void Atomics.store(flag, 0, running() ? 1 : 0);
   write();
   const data: LivenessWorkerData = { url, logFile, state, rules, owner };
-  const worker = new Worker(workerModule(), { workerData: data });
+  const worker = new Worker(workerModule("worker"), { workerData: data });
   worker.unref();
   worker.on("error", (error) => log(`liveness: the worker of the probe stopped: ${error instanceof Error ? error.message : String(error)}`));
   const stateLoop = loop(each(stateMs), write, { ...options.metrics, name: `${owner} liveness state`, clock });
@@ -122,5 +124,54 @@ export const startLiveness = (options: LivenessOptions): Liveness => {
       Atomics.store(flag, 0, 0);
       await worker.terminate();
     },
+  };
+};
+
+/** These options watch the rounds of a program. */
+export interface RoundWatchOptions {
+  /** This name starts the line, for example `sweep`. */
+  readonly name: string;
+  /** This time is the limit of one round, in ms. The default is `ROUND_LIMIT_MS`. Give a time far above a normal round. */
+  readonly limitMs?: number | undefined;
+  /** This time is the interval of the reads of the worker, in ms. The default is 5000. */
+  readonly checkMs?: number | undefined;
+  /** This path is the file of the line. With no path, the line goes to `fd`. */
+  readonly logFile?: string | undefined;
+  /** This number is the file descriptor of the line: 1 is the standard output, and 2 is the standard error. The default is 2. */
+  readonly fd?: 1 | 2 | undefined;
+}
+
+/** This handle limits the time of each round. */
+export interface RoundWatch {
+  /** This method does one round. The limit counts from its start to its end, also when the round fails. */
+  readonly round: <T>(work: () => T | PromiseLike<T>) => Promise<T>;
+  /** This method ends the worker. */
+  readonly stop: () => Promise<void>;
+}
+
+/**
+ * This function limits the time of each round of a program that has no liveness address, for example a watch on a terminal.
+ * A timer of the main thread cannot fire while a synchronous call blocks that thread. Thus a worker thread keeps the time.
+ *
+ * A round past its limit ends the process with SIGKILL, after one line. Use it only when something starts the program
+ * again. Rounds do not overlap: a second round in a round is an error. The worker does not keep the process alive.
+ */
+export const watchRounds = ({ name, limitMs = ROUND_LIMIT_MS, checkMs = 5000, logFile, fd = 2 }: RoundWatchOptions): RoundWatch => {
+  if (!(limitMs > 0) || !(checkMs > 0)) throw new Error("the limit of a round and the interval of its check are above 0");
+  const state = new SharedArrayBuffer(BigInt64Array.BYTES_PER_ELEMENT);
+  const start = new BigInt64Array(state);
+  const data: RoundWorkerData = { state, limitMs, checkMs, name, logFile: logFile ?? null, fd };
+  const worker = new Worker(workerModule("round"), { workerData: data });
+  worker.unref();
+  return {
+    round: async (work) => {
+      if (Atomics.compareExchange(start, 0, 0n, process.hrtime.bigint()) !== 0n) throw new Error(`${name}: a round started in a round`);
+      try {
+        return await work();
+      } finally {
+        Atomics.store(start, 0, 0n);
+      }
+    },
+    stop: async () => void (await worker.terminate()),
   };
 };

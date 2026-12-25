@@ -272,8 +272,15 @@ CronOptions: build/cron.d.ts#CronOptions
 CronParsed: build/cron.d.ts#CronParsed
 CronRefused: build/cron.d.ts#CronRefused
 CronResult: build/cron.d.ts#CronResult
+CronSchedule: build/cron.d.ts#CronSchedule
+DueFire: build/cron.d.ts#DueFire
+DueFireOptions: build/cron.d.ts#DueFireOptions
+FireOf: build/cron.d.ts#FireOf
 FireTimesOptions: build/cron.d.ts#FireTimesOptions
+dueFire: build/cron.d.ts#dueFire
 fireTimes: build/cron.d.ts#fireTimes
+firstFire: build/cron.d.ts#firstFire
+lastFire: build/cron.d.ts#lastFire
 nextFire: build/cron.d.ts#nextFire
 parseCron: build/cron.d.ts#parseCron
 
@@ -678,13 +685,43 @@ export interface CronRefused {
 ### build/cron.d.ts#CronResult
 export type CronResult = CronParsed | CronRefused;
 
+### build/cron.d.ts#CronSchedule
+export interface CronSchedule extends CronOptions {
+  readonly cron: Cron;
+}
+
+### build/cron.d.ts#DueFire
+export interface DueFire extends FireOf {
+  readonly missed: number;
+}
+
+### build/cron.d.ts#DueFireOptions
+export interface DueFireOptions {
+  readonly limit?: number | undefined;
+}
+
+### build/cron.d.ts#FireOf
+export interface FireOf {
+  readonly at: number;
+  readonly index: number;
+}
+
 ### build/cron.d.ts#FireTimesOptions
 export interface FireTimesOptions extends CronOptions {
   readonly limit?: number | undefined;
 }
 
+### build/cron.d.ts#dueFire
+export declare function dueFire(schedules: readonly CronSchedule[], since: number, now: number, options?: DueFireOptions): DueFire | undefined;
+
 ### build/cron.d.ts#fireTimes
 export declare function fireTimes(cron: Cron, from: number, until: number, options?: FireTimesOptions): number[];
+
+### build/cron.d.ts#firstFire
+export declare function firstFire(schedules: readonly CronSchedule[], after: number): FireOf | undefined;
+
+### build/cron.d.ts#lastFire
+export declare function lastFire(cron: Cron, at: number, options?: CronOptions): number | undefined;
 
 ### build/cron.d.ts#nextFire
 export declare function nextFire(cron: Cron, after: number, options?: CronOptions): number | undefined;

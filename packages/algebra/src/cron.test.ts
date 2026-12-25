@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { firstInstantOf, instantsOf, localTime, offsetChanges } from "./clock.ts";
-import { fireTimes, nextFire, parseCron } from "./cron.ts";
+import { dueFire, fireTimes, firstFire, lastFire, nextFire, parseCron } from "./cron.ts";
 import type { Cron, CronFieldName } from "./cron.ts";
 
 const MINUTE = 60_000;
@@ -691,5 +691,74 @@ describe("fireTimes in a zone against a scan of each minute", () => {
         }
       }
     }
+  });
+});
+
+describe("lastFire", () => {
+  const texts = ["* * * * *", "*/20 * * * *", "30 2 * * *", "45 1 * * 0", "0 0 1,15 * 5", "7,37 */5 * * *", "@monthly"];
+  const zones = [undefined, NEW_YORK, "Europe/London", "Australia/Lord_Howe"];
+
+  it.each(texts)("%s: it is a fire time with no later one up to the instant, also at a change of the clock", (text) => {
+    const cron = cronOf(text);
+    for (const zone of zones)
+      for (const middle of ["2026-03-08T07:00:00Z", "2026-03-29T01:00:00Z", "2026-04-04T15:00:00Z", "2026-10-25T01:00:00Z", "2026-11-01T06:00:00Z"]) {
+        for (let step = -9; step <= 9; step += 1) {
+          const instant = at(middle) + step * 23 * MINUTE + step;
+          const last = lastFire(cron, instant, { zone }) as number;
+          expect(fireTimes(cron, last, instant + 1, { zone }), `${zone} ${iso(instant)}`).toEqual([last]);
+        }
+      }
+  });
+
+  it("has the instant itself, and agrees with nextFire", () => {
+    const cron = cronOf("15 9 * * 1-5");
+    const fire = nextFire(cron, at("2026-12-25T00:00:00Z")) as number;
+    expect(lastFire(cron, fire)).toBe(fire);
+    expect(lastFire(cron, fire + 0.5)).toBe(fire);
+    expect(iso(lastFire(cron, fire - 1))).toBe("2026-12-24T09:15:00.000Z");
+  });
+
+  it("finds a leap day 8 years back", () => {
+    expect(iso(lastFire(cronOf("0 0 29 2 *"), at("2104-02-28T00:00:00Z")))).toBe("2096-02-29T00:00:00.000Z");
+  });
+
+  it("gives undefined for no date, a bad zone and an instant that is not a date", () => {
+    expect(lastFire(cronOf("0 0 30 2 *"), at("2026-01-01T00:00:00Z"))).toBeUndefined();
+    expect(lastFire(cronOf("@daily"), at("2026-01-01T00:00:00Z"), { zone: "No/Where" })).toBeUndefined();
+    expect(lastFire(cronOf("@daily"), Number.NaN)).toBeUndefined();
+    expect(lastFire(cronOf("@daily"), Number.POSITIVE_INFINITY)).toBeUndefined();
+  });
+});
+
+describe("firstFire and dueFire", () => {
+  const morning = { cron: cronOf("0 9 * * *"), zone: NEW_YORK };
+  const noon = { cron: cronOf("0 12 * * *") };
+
+  it("gives the first fire time of the list and its schedule", () => {
+    expect(firstFire([morning, noon], at("2026-12-25T11:00:00Z"))).toEqual({ at: at("2026-12-25T12:00:00Z"), index: 1 });
+    expect(firstFire([morning, noon], at("2026-12-25T12:00:00Z"))).toEqual({ at: at("2026-12-25T14:00:00Z"), index: 0 });
+    // the first schedule of the list wins a tie
+    expect(firstFire([noon, noon], at("2026-12-25T11:00:00Z"))?.index).toBe(0);
+    expect(firstFire([], 0)).toBeUndefined();
+  });
+
+  it("gives one start for a week of missed fire times, and counts them", () => {
+    expect(dueFire([noon], at("2026-12-18T12:00:00Z"), at("2026-12-25T12:00:00Z"))).toEqual({ at: at("2026-12-25T12:00:00Z"), index: 0, missed: 6 });
+    expect(dueFire([noon], at("2026-12-18T12:00:00Z"), at("2026-12-25T11:59:59Z"))).toEqual({ at: at("2026-12-24T12:00:00Z"), index: 0, missed: 5 });
+  });
+
+  it("gives nothing when no fire time passed since the last start", () => {
+    expect(dueFire([noon], at("2026-12-25T12:00:00Z"), at("2026-12-26T11:59:00Z"))).toBeUndefined();
+    expect(dueFire([noon], at("2026-12-26T00:00:00Z"), at("2026-12-25T00:00:00Z"))).toBeUndefined();
+    expect(dueFire([], 0, at("2026-12-25T00:00:00Z"))).toBeUndefined();
+  });
+
+  it("counts an instant of two schedules one time, and stops the count at the limit", () => {
+    const since = at("2026-12-20T12:00:00Z");
+    const now = at("2026-12-25T13:00:00Z");
+    expect(dueFire([noon, noon], since, now)).toEqual({ at: at("2026-12-25T12:00:00Z"), index: 0, missed: 4 });
+    expect(dueFire([morning, noon], since, now)?.missed).toBe(9);
+    expect(dueFire([noon], since, now, { limit: 2 })?.missed).toBe(2);
+    expect(dueFire([noon], since, now, { limit: 0.5 })?.missed).toBe(0);
   });
 });

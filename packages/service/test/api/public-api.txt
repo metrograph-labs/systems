@@ -838,6 +838,7 @@ PreemptedError: build/channel.d.ts#PreemptedError
 PreemptivePool: build/channel.d.ts#PreemptivePool
 SelectCase: build/channel.d.ts#SelectCase
 Ticker: build/channel.d.ts#Ticker
+Turns: build/channel.d.ts#Turns
 Wait: build/channel.d.ts#Wait
 Within: build/channel.d.ts#Within
 WithinWork: build/channel.d.ts#WithinWork
@@ -846,12 +847,14 @@ buffered: build/channel.d.ts#buffered
 channel: build/channel.d.ts#channel
 fanIn: build/channel.d.ts#fanIn
 fanOut: build/channel.d.ts#fanOut
+mapOrdered: build/channel.d.ts#mapOrdered
 merge: build/channel.d.ts#merge
 pipeline: build/channel.d.ts#pipeline
 preemptivePool: build/channel.d.ts#preemptivePool
 select: build/channel.d.ts#select
 ticker: build/channel.d.ts#ticker
 timeout: build/channel.d.ts#timeout
+turns: build/channel.d.ts#turns
 unbuffered: build/channel.d.ts#unbuffered
 within: build/channel.d.ts#within
 workerPool: build/channel.d.ts#workerPool
@@ -1698,6 +1701,9 @@ type LivenessRules: build/liveness/probe.d.ts#LivenessRules
 type LivenessWorkerData: build/liveness/probe.d.ts#LivenessWorkerData
 type Probe: build/liveness/probe.d.ts#Probe
 type ProbeParts: build/liveness/probe.d.ts#ProbeParts
+ROUND_LIMIT_MS: build/liveness/rounds.d.ts#ROUND_LIMIT_MS
+RoundWatch: build/liveness.d.ts#RoundWatch
+RoundWatchOptions: build/liveness.d.ts#RoundWatchOptions
 STATE_WRITE_MS: build/liveness.d.ts#STATE_WRITE_MS
 durationWords: build/liveness/probe.d.ts#durationWords
 endFileOf: build/liveness/probe.d.ts#endFileOf
@@ -1706,10 +1712,19 @@ livenessDetectionMs: build/liveness/probe.d.ts#livenessDetectionMs
 livenessUrl: build/liveness/probe.d.ts#livenessUrl
 pingLiveness: build/liveness/probe.d.ts#pingLiveness
 readLastEnd: build/liveness/probe.d.ts#readLastEnd
+roundLine: build/liveness/rounds.d.ts#roundLine
 startLine: build/liveness/probe.d.ts#startLine
 startLiveness: build/liveness.d.ts#startLiveness
 startProbe: build/liveness/probe.d.ts#startProbe
+watchRounds: build/liveness.d.ts#watchRounds
 writeLastEnd: build/liveness/probe.d.ts#writeLastEnd
+
+## ./file-log (build/file-log.d.ts): names
+
+FILE_LOG_LIMIT: build/file-log.d.ts#FILE_LOG_LIMIT
+FileLog: build/file-log.d.ts#FileLog
+FileLogOptions: build/file-log.d.ts#FileLogOptions
+fileLog: build/file-log.d.ts#fileLog
 
 ## Declarations
 
@@ -2724,6 +2739,12 @@ export type Ticker = Channel<number> & {
   readonly stop: () => void;
 };
 
+### build/channel.d.ts#Turns
+export interface Turns {
+  readonly run: <T>(work: () => T | PromiseLike<T>) => Promise<T>;
+  readonly pending: number;
+}
+
 ### build/channel.d.ts#Wait
 export type Wait = (onValue: (value: unknown) => void, onClosed: (error: Error) => void) => () => boolean;
 
@@ -2765,6 +2786,9 @@ export declare const fanIn: <T>(inputs: readonly Channel<T>[], options?: FlowOpt
 ### build/channel.d.ts#fanOut
 export declare const fanOut: <T>(input: Channel<T>, count: number, options?: FlowOptions) => Channel<T>[];
 
+### build/channel.d.ts#mapOrdered
+export declare const mapOrdered: <T, R>(items: readonly T[], workers: number, work: (item: T, index: number) => Promise<R>, options?: Pick<WorkerPoolOptions<number>, "name" | "clock" | "metrics">) => Promise<R[]>;
+
 ### build/channel.d.ts#merge
 export declare const merge: <T>(inputs: readonly Channel<T>[]) => Channel<T>;
 
@@ -2782,6 +2806,9 @@ export declare const ticker: (ms: number, clock?: Clock) => Ticker;
 
 ### build/channel.d.ts#timeout
 export declare const timeout: (ms: number, clock?: Clock) => Channel<void>;
+
+### build/channel.d.ts#turns
+export declare const turns: (options?: Pick<WorkerPoolOptions<never>, "name" | "clock" | "metrics">) => Turns;
 
 ### build/channel.d.ts#unbuffered
 export declare const unbuffered: <T>() => Channel<T>;
@@ -3638,6 +3665,26 @@ export type TryEnd = "confirmed" | "late" | "refused" | "dropped";
 
 ### build/fallback.d.ts#fallback
 export declare const fallback: (options: FallbackOptions) => Promise<FallbackResult>;
+
+### build/file-log.d.ts#FILE_LOG_LIMIT
+export declare const FILE_LOG_LIMIT: number;
+
+### build/file-log.d.ts#FileLog
+export interface FileLog extends ConsoleTarget {
+  readonly line: (text: string) => void;
+  readonly dropped: number;
+}
+
+### build/file-log.d.ts#FileLogOptions
+export interface FileLogOptions {
+  readonly limitBytes?: number | undefined;
+  readonly keep?: number | undefined;
+  readonly now?: (() => number) | undefined;
+  readonly onFault?: ((error: unknown) => void) | undefined;
+}
+
+### build/file-log.d.ts#fileLog
+export declare const fileLog: (file: string, options?: FileLogOptions) => FileLog;
 
 ### build/graph-live-telemetry.d.ts#GraphTelemetry
 export interface GraphTelemetry {
@@ -6730,11 +6777,29 @@ export interface LivenessOptions {
   readonly traced?: ((round: Round) => Round) | undefined;
 }
 
+### build/liveness.d.ts#RoundWatch
+export interface RoundWatch {
+  readonly round: <T>(work: () => T | PromiseLike<T>) => Promise<T>;
+  readonly stop: () => Promise<void>;
+}
+
+### build/liveness.d.ts#RoundWatchOptions
+export interface RoundWatchOptions {
+  readonly name: string;
+  readonly limitMs?: number | undefined;
+  readonly checkMs?: number | undefined;
+  readonly logFile?: string | undefined;
+  readonly fd?: 1 | 2 | undefined;
+}
+
 ### build/liveness.d.ts#STATE_WRITE_MS
 export declare const STATE_WRITE_MS = 1e3;
 
 ### build/liveness.d.ts#startLiveness
 export declare const startLiveness: (options: LivenessOptions) => Liveness;
+
+### build/liveness.d.ts#watchRounds
+export declare const watchRounds: ({ name, limitMs, checkMs, logFile, fd }: RoundWatchOptions) => RoundWatch;
 
 ### build/liveness/probe.d.ts#HeartbeatFacts
 export interface HeartbeatFacts {
@@ -6830,6 +6895,12 @@ export declare const startProbe: (parts: ProbeParts) => Probe;
 
 ### build/liveness/probe.d.ts#writeLastEnd
 export declare const writeLastEnd: (file: string, end: LivenessEnd) => void;
+
+### build/liveness/rounds.d.ts#ROUND_LIMIT_MS
+export declare const ROUND_LIMIT_MS = 6e5;
+
+### build/liveness/rounds.d.ts#roundLine
+export declare const roundLine: (name: string, startedAt: Date, limitMs: number, pid: number) => string;
 
 ### build/logger.d.ts#ConsoleLoggerOptions
 export interface ConsoleLoggerOptions {

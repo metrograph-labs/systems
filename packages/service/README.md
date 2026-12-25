@@ -1038,6 +1038,8 @@ The outcome is `done`, `refused`, `stuck` (an undo failed) or `stopped` (the own
 | `timeout(ms, clock)` | It makes a channel that gets one value after `ms`, on the clock. |
 | `ticker(ms, clock)` | It makes a channel of ticks. Tick k comes due at the start plus (k + 1) periods, so the ticks do not drift. |
 | `pipeline`, `fanOut`, `fanIn`, `merge`, `workerPool` | They start work between channels. Each failure goes to `onError`, and the output closes. |
+| `mapOrdered(items, workers, work)` | It gives the result of each item, in the order of the items, with at most `workers` calls at a time. The first fault stops the start of more calls. |
+| `turns()` | `run(work)` does one work at a time, in the order of the calls. A failure goes to its caller, and the next work starts. |
 | `preemptivePool(max)` | It operates at most `max` tasks at a time. A new task stops the oldest task with a `PreemptedError`, and `stop` stops each task. |
 
 - **The clock.** `timeout` and `ticker` take a clock. The default is `realClock`. A test gives `fakeClock()` of `./testing`, and the time of each channel is then exact.
@@ -1115,6 +1117,22 @@ const liveness = startLiveness({
 - **The start.** Before the first answer, a miss counts only after 5 min (`startGraceMs`).
 - **The record.** The worker writes the reason into `<log>.liveness-end.json`. The next process names it in its start line.
 - **The heartbeat line.** The main thread writes a line each minute with its memory, its requests in flight and its delay. A hang shows as a gap.
+- **A program with no address.** `watchRounds({ name, limitMs })` limits the time of each round of a loop. `round(work)` does one round. A round past its limit gives one line, and then the process ends with SIGKILL. The default limit is 10 min.
+
+## The log file
+
+`@mark1russell7/service/file-log` writes the lines of a program to a file, for a computer with no log collector. The entry loads only `node:fs` and `node:util`. The root of the package does not give its functions.
+
+```ts
+import { consoleLogger } from "@mark1russell7/service";
+import { fileLog } from "@mark1russell7/service/file-log";
+
+const log = fileLog("/var/log/shop.log", { onFault: (error) => process.emitWarning(String(error)) });
+const logger = consoleLogger({ console: log });
+```
+
+- **The size.** At 1 MiB the file moves to `<file>.1`. Change the limit with `limitBytes`, and the count of old files with `keep`.
+- **The faults.** A disk that is full does not stop the program. `onFault` gets the first fault of a sequence, and `dropped` counts the lines that went away.
 
 ## The throttle
 

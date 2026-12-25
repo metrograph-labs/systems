@@ -512,6 +512,94 @@ export const workerPool = <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R
 };
 
 /**
+ * This function gives `work` of each item, in the order of `items`. At most `workers` calls operate at one time, on a
+ * `workerPool`. Thus the calls have the metrics of a pool, with the name `mapOrdered` or the option `name`.
+ *
+ * The first fault stops the start of more calls. The function waits for the calls that operate, and then it throws
+ * that fault.
+ */
+export const mapOrdered = async <T, R>(items: readonly T[], workers: number, work: (item: T, index: number) => Promise<R>, options: Pick<WorkerPoolOptions<number>, "name" | "clock" | "metrics"> = {}): Promise<R[]> => {
+  if (!(workers >= 1)) throw new Error("mapOrdered needs one worker or more");
+  const jobs = channel<number>(items.length);
+  for (const index of items.keys()) await jobs.send(index);
+  jobs.close();
+  const results = new Array<R>(items.length);
+  const faults: unknown[] = [];
+  const done = workerPool(
+    jobs,
+    async (index) => {
+      try {
+        results[index] = await work(items[index]!, index);
+      } catch (error) {
+        faults.push(error);
+        // the items that did not start leave the queue, thus the pool ends after the calls that operate
+        while (jobs.tryReceive() !== undefined);
+        throw error;
+      }
+    },
+    { ...options, name: options.name ?? "mapOrdered", workers: Math.max(1, Math.min(workers, items.length)) },
+  );
+  // the results of the pool close after the end of each call
+  for await (const result of done) void result;
+  if (faults.length > 0) throw faults[0];
+  return results;
+};
+
+/** Turns do one work at a time, in the order of the calls. */
+export interface Turns {
+  /** This method starts `work` after the end of the work before it, and gives its result. */
+  readonly run: <T>(work: () => T | PromiseLike<T>) => Promise<T>;
+  /** This count is the number of works that did not end. */
+  readonly pending: number;
+}
+
+/**
+ * This function makes turns. A read, its checks and its writes in one turn are one step for each other turn. A failure
+ * goes to the caller of its work, and the next work starts.
+ *
+ * Do not wait for a turn in a turn of the same turns: the two then wait for each other. The turns have the metrics of a
+ * pool of one worker, with the name `turns` or the option `name`.
+ */
+export const turns = (options: Pick<WorkerPoolOptions<never>, "name" | "clock" | "metrics"> = {}): Turns => {
+  const { name = "turns", clock = realClock } = options;
+  let last: Promise<unknown> = Promise.resolve();
+  let pending = 0;
+  let active = 0;
+  const watched = watchPool(name, () => ({ waiting: pending - active, active, size: 1 }));
+  const turn = async <T>(work: () => T | PromiseLike<T>, asked: number): Promise<T> => {
+    const began = clock.now();
+    active = 1;
+    const end = (outcome: "done" | "failed", failure?: { readonly error: unknown }): void => {
+      active = 0;
+      pending -= 1;
+      (options.metrics ?? runnerMetrics())?.job(name, { waited: began - asked, took: clock.now() - began, outcome, ...(failure === undefined ? {} : { errorType: errorTypeOf(failure.error) }) });
+    };
+    try {
+      const result = await work();
+      end("done");
+      return result;
+    } catch (error) {
+      end("failed", { error });
+      throw error;
+    }
+  };
+  return {
+    run: (work) => {
+      // the list of the pools does not keep a pool alive, thus this closure holds it
+      void watched;
+      pending += 1;
+      const asked = clock.now();
+      const result = last.then(() => turn(work, asked));
+      last = result.catch(() => undefined);
+      return result;
+    },
+    get pending() {
+      return pending;
+    },
+  };
+};
+
+/**
  * This error is the reason of a task that a `preemptivePool` stopped: a newer task took its place,
  * or `stop` stopped it. A caller tells it from a failure of the task with `instanceof`.
  */

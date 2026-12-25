@@ -72,6 +72,7 @@
     "./rollout": "./src/rollout.ts",
     "./thread": "./src/thread.ts",
     "./liveness": "./src/liveness.ts",
+    "./file-log": "./src/file-log.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -351,6 +352,10 @@
       "./liveness": {
         "types": "./build/liveness.d.ts",
         "default": "./build/liveness.js"
+      },
+      "./file-log": {
+        "types": "./build/file-log.d.ts",
+        "default": "./build/file-log.js"
       },
       "./package.json": "./package.json"
     }

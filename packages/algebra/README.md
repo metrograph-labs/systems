@@ -359,6 +359,11 @@ The entry `@mark1russell7/algebra/cron` reads a cron expression, and gives the f
 | `Cron` | A schedule as data: the lists `minutes`, `hours`, `days`, `months` and `weekdays`, and `stars`, the fields that start with `*`. |
 | `nextFire(cron, after, { zone }?)` | It gives the first fire time after the instant, in milliseconds from 1970. A schedule with no date gives `undefined`. |
 | `fireTimes(cron, from, until, { zone, limit }?)` | It gives the fire times from `from` to `until`, without `until`. It gives at most `limit` instants, 1,000 by default. |
+| `lastFire(cron, at, { zone }?)` | It gives the last fire time at or before the instant. |
+| `firstFire(schedules, after)` | It gives the first fire time of a list of schedules, each with its zone, and the index of its schedule. |
+| `dueFire(schedules, since, now, { limit }?)` | It gives the newest fire time after the last start `since`, and `missed`, the count of the older ones. |
+
+A program that was down starts its work one time for all the fire times that it missed. `dueFire` gives that rule.
 
 These rules apply to an expression:
 

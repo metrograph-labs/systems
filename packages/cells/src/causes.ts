@@ -86,7 +86,7 @@ const HARMLESS: Partial<Readonly<Record<ActionKind, readonly CauseClass[]>>> = {
   stop: ["name", "certificate"],
 };
 
-/** This function tells if an action is harmful for a fault: a park of a live source, or a change away from a healthy path or copy. */
+/** This function tells if an action is harmful for a fault. Examples are a park of a live source and a change away from a healthy copy. */
 export const isHarmful = (cause: CauseClass, action: ActionKind): boolean => HARMLESS[action]?.includes(cause) === false;
 
 /** This table is the cost of a wrong action and the gain of a correct one. The unit is the cost of one backoff of the loop. */
