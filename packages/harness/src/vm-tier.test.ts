@@ -600,6 +600,18 @@ describe("the gate of the VM tier", () => {
     expect(problemsWith({ nics: [{ ...nic!, moves: [] }, ...nics] })).toEqual(["the switch of the round 0 learned the ports of no move, not the standby and then the card"]);
     expect(problemsWith({ nics: [{ ...nic!, moves: nic!.moves!.slice(0, 1) }, ...nics] })).toEqual(["the switch of the round 0 learned the ports standby, not the standby and then the card"]);
     expect(problemsWith({ nics: [{ ...nic!, moves: [moveOf("peer", "card", 10, VM_NIC_MACS.peer), ...nic!.moves!] }, ...nics] })).toEqual([`the address ${VM_NIC_MACS.peer} changed its port in the round 0, and its NIC did not`]);
+    // a neighbor message of the standby as the last frame of the round is a good round, and the traffic is in `host-path`
+    expect(problemsWith({ nics: [{ ...nic!, moves: [...nic!.moves!, moveOf("card", "standby", 9_990)] }, ...nics] })).toEqual([]);
+    // a frame that the switch dropped is not a fault of the guest
+    expect(problemsWith({ nics: [{ ...nic!, faults: [{ port: "standby", why: "a full queue", frames: 7, at: 4_000 }] }, ...nics] })).toEqual(["the port standby of the switch dropped 7 frames in the round 0: a full queue"]);
+    // the round of a function that lost its link keeps its measures
+    expect(problemsWith({ nics: [{ ...nic!, link: { noLinkMs: 1_790, afterMs: null } }, ...nics] })).toEqual(["the function of the round 0 had no link at the end"]);
+    // A long pause does not hide behind a long time with no link: the limit of the pause holds at 4 s for each cause. And a
+    // pause below that limit needs the time with no link as its cause.
+    const slow = (back: number, noLinkMs: number) => ({ nics: [{ ...nic!, gapsMs: { ...nic!.gapsMs, back }, link: { noLinkMs, afterMs: 24 } }, ...nics] });
+    expect(problemsWith(slow(4_100, 4_050))).toEqual(["the round 0 had no echo for 4100 ms, not 4000 ms or less"]);
+    expect(problemsWith(slow(3_600, 1_900))).toEqual(["the round 0 had no echo for 3600 ms, and the function had no link for 1900 ms"]);
+    expect(problemsWith(slow(4_100, 1_900))).toHaveLength(2);
     // a pause that the link does not explain, and a pause after the link
     expect(problemsWith({ nics: [{ ...nic!, link: { noLinkMs: 200, afterMs: 24 } }, ...nics] })).toEqual(["the round 0 had no echo for 1826 ms, and the function had no link for 200 ms"]);
     expect(problemsWith({ nics: [{ ...nic!, link: { noLinkMs: 1_790, afterMs: 1_001 } }, ...nics] })).toEqual(["the round 0 had no echo for 1001 ms after the link was up, not 1000 ms or less"]);

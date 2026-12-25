@@ -24,6 +24,17 @@ export interface VmPortMove {
   readonly at: number;
 }
 
+/** Something that a port of the switch did wrong: it dropped frames, or its connection ended with an error. */
+export interface VmPortFault {
+  readonly port: string;
+  /** This text is `a full queue`, `no NIC`, or the error of the connection. */
+  readonly why: string;
+  /** This number is the count of the frames that the port dropped, or 0 for an error. */
+  readonly frames: number;
+  /** This number is the wall time of the runner, in ms. */
+  readonly at: number;
+}
+
 /** The part of a switch that decides: the ports that a frame goes to. */
 export interface VmSwitch {
   /**
@@ -87,29 +98,63 @@ export const switchSocket = (out: string, port: string): string => join(out, `sw
 /** The file with one line for each move, in the folder of the tier. */
 const movesFile = (out: string): string => join(out, "switch-moves.ndjson");
 
-/** This function gives each move that the switch of a folder wrote, the oldest first. */
-export const switchMoves = (out: string): readonly VmPortMove[] => {
-  const file = movesFile(out);
+/** The file with one line for each fault, in the folder of the tier. */
+const faultsFile = (out: string): string => join(out, "switch-faults.ndjson");
+
+/** The switch can write a line at this time. Thus the text after the last end of a line is not a line yet, and the next read gets it. */
+const linesOf = <T>(file: string): readonly T[] => {
   if (!existsSync(file)) return [];
   return readFileSync(file, "utf8")
     .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => JSON.parse(line) as VmPortMove);
+    .slice(0, -1)
+    .map((line) => JSON.parse(line) as T);
 };
+
+/** This function gives each move that the switch of a folder wrote, the oldest first. */
+export const switchMoves = (out: string): readonly VmPortMove[] => linesOf(movesFile(out));
+/** This function gives each fault of a port that the switch of a folder wrote, the oldest first. */
+export const switchFaults = (out: string): readonly VmPortFault[] => linesOf(faultsFile(out));
 
 /** A port drops a frame when this count of bytes waits for its NIC, as a switch with a full queue does. */
 const QUEUE_BYTES = 4 * 1024 * 1024;
+/** A port counts the frames that it drops for this time, in ms, and then writes one line. A line for each frame makes a full port slower. */
+const COUNT_MS = 100;
+
+/** This function gives the counter of the dropped frames of each port. It calls `write` one time for each port and reason in `COUNT_MS`. */
+const dropCounter = (write: (fault: Omit<VmPortFault, "at">) => void): ((port: string, why: string) => void) => {
+  const counts = new Map<string, { readonly port: string; readonly why: string; frames: number }>();
+  return (port, why) => {
+    const key = JSON.stringify([port, why]);
+    const count = counts.get(key);
+    if (count !== undefined) {
+      count.frames++;
+      return;
+    }
+    counts.set(key, { port, why, frames: 1 });
+    setTimeout(() => {
+      const ended = counts.get(key)!;
+      counts.delete(key);
+      write(ended);
+    }, COUNT_MS);
+  };
+};
 
 /**
- * This function opens the switch of a folder: one Unix socket for each port, and the file of the moves. It returns when each
- * port listens. Start it before QEMU, because QEMU connects one time. The returned function closes the ports.
+ * This function opens the switch of a folder: one Unix socket for each port, the file of the moves and the file of the faults.
+ * It returns when each port listens. Start it before QEMU, because QEMU connects one time. The returned function closes the ports.
  */
 export const openVmSwitch = async (out: string, ports: readonly string[]): Promise<() => void> => {
-  const file = movesFile(out);
-  writeFileSync(file, "");
+  for (const file of [movesFile(out), faultsFile(out)]) writeFileSync(file, "");
+  const writeLine = (file: string, value: VmPortMove | VmPortFault): void => appendFileSync(file, `${JSON.stringify(value)}\n`);
+  let open = true;
+  // the folder can be gone after the close, and the end of a connection is then no fault
+  const fault = (value: Omit<VmPortFault, "at">): void => {
+    if (open) writeLine(faultsFile(out), { ...value, at: Date.now() });
+  };
+  const drop = dropCounter(fault);
   const nics = new Map<string, Socket>();
   // the line is in the file before the frame goes on, thus a reader that saw the reply also sees the move
-  const table = vmSwitch(ports, (move) => appendFileSync(file, `${JSON.stringify({ ...move, at: Date.now() } satisfies VmPortMove)}\n`));
+  const table = vmSwitch(ports, (move) => writeLine(movesFile(out), { ...move, at: Date.now() }));
   const servers = ports.map((port): Server => {
     rmSync(switchSocket(out, port), { force: true });
     return createServer((nic) => {
@@ -122,7 +167,9 @@ export const openVmSwitch = async (out: string, ports: readonly string[]): Promi
         const packet = Buffer.concat([head, frame]);
         for (const to of table.forward(port, frame)) {
           const other = nics.get(to);
-          if (other !== undefined && other.writableLength < QUEUE_BYTES) other.write(packet);
+          if (other === undefined) drop(to, "no NIC");
+          else if (other.writableLength >= QUEUE_BYTES) drop(to, "a full queue");
+          else other.write(packet);
         }
       });
       nic.on("data", (chunk: Buffer) => {
@@ -133,7 +180,7 @@ export const openVmSwitch = async (out: string, ports: readonly string[]): Promi
         }
       });
       // the close comes after each error, and it takes the port down
-      nic.on("error", (error) => void process.stderr.write(`port ${port}: ${error.message}\n`));
+      nic.on("error", (error) => fault({ port, why: error.message, frames: 0 }));
       nic.on("close", () => {
         if (nics.get(port) !== nic) return;
         nics.delete(port);
@@ -151,6 +198,7 @@ export const openVmSwitch = async (out: string, ports: readonly string[]): Promi
     ),
   );
   return () => {
+    open = false;
     for (const nic of nics.values()) nic.destroy();
     for (const server of servers) server.close();
   };

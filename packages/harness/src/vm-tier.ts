@@ -407,7 +407,7 @@ const hostProblems = (host: VmHost, expected: VmHostCase): string[] => {
           const limit = link.noLinkMs + expected.moreMs;
           return [
             ...(gapsMs.back <= limit ? [] : [`the round ${index} had no echo for ${gapsMs.back} ms, and the function had no link for ${link.noLinkMs} ms`]),
-            ...(link.afterMs <= expected.afterMs ? [] : [`the round ${index} had no echo for ${link.afterMs} ms after the link was up, not ${expected.afterMs} ms or less`]),
+            ...(link.afterMs === null ? [`the function of the round ${index} had no link at the end`] : link.afterMs <= expected.afterMs ? [] : [`the round ${index} had no echo for ${link.afterMs} ms after the link was up, not ${expected.afterMs} ms or less`]),
           ];
         }),
       ];
@@ -421,13 +421,15 @@ const hostProblems = (host: VmHost, expected: VmHostCase): string[] => {
     case "host-switch":
       return [
         ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
-        ...host.nics.flatMap(({ index, moves = [] }) => {
+        ...host.nics.flatMap(({ index, moves = [], faults = [] }) => {
           const path = moves.filter((move) => move.mac === VM_NIC_MACS.failover).map((move) => move.to);
           const others = [...new Set(moves.filter((move) => move.mac !== VM_NIC_MACS.failover).map((move) => move.mac))];
           return [
-            // a neighbor message of the standby can move the address for one packet, thus the count of the moves has no limit
-            ...(path.includes("standby") && path.at(-1) === "card" ? [] : [`the switch of the round ${index} learned the ports ${path.join(", ") || "of no move"}, not the standby and then the card`]),
+            // A neighbor message of the standby can move the address for one packet, also as the last frame of the round. Thus
+            // the count of the moves has no limit, and the last port is not in this case: `host-path` has the port of the traffic.
+            ...(path.includes("standby") && path.lastIndexOf("card") > path.indexOf("standby") ? [] : [`the switch of the round ${index} learned the ports ${path.join(", ") || "of no move"}, not the standby and then the card`]),
             ...others.map((mac) => `the address ${mac} changed its port in the round ${index}, and its NIC did not`),
+            ...faults.map(({ port, why, frames }) => `the port ${port} of the switch dropped ${frames} frames in the round ${index}: ${why}`),
           ];
         }),
       ];

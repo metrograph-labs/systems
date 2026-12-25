@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runVmFaults } from "./vm-faults.ts";
 import { runVmGroup, type VmMember } from "./vm-group.ts";
 import { VM_NIC_MACS, VM_STORE_MIB, runVmHost, type VmHostGuest } from "./vm-host.ts";
-import { switchMoves, switchSocket } from "./vm-switch.ts";
+import { switchFaults, switchMoves, switchSocket } from "./vm-switch.ts";
 
 /**
  * This file operates the VM tier of layer E4 (SYS-81, docs/S7.md). QEMU boots a pinned kernel with no
@@ -884,6 +884,7 @@ const runHost = async (out: string, file: string): Promise<number> => {
       },
       cut: (guest) => cutPower(out, HOST_NODES[guest]),
       moves: () => switchMoves(out),
+      faults: () => switchFaults(out),
       openStore: async () => void (store = await openStore(out)),
       holdStore: (held) => {
         if (store?.kill(held ? "SIGSTOP" : "SIGCONT") !== true) throw new Error("the store has no process");

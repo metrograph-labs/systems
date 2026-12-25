@@ -85,7 +85,7 @@ The two rows with one member need a second guest. `src/vm-group.ts` applies them
 The last four rows are the parts of a host. `src/vm-host.ts` applies them at the end of the arm, and `vm/host-guest.ts` is its side in three more guests. The record is `<arm>.host.json` (format `harness-vm-host/1`):
 
 - **The NIC** is the emulated card `igb` of QEMU, with SR-IOV. Linux makes a virtual function, and `net_failover` joins it to a virtio NIC with the same MAC address. The function sends the packets until its removal.
-- **The switch** is `src/vm-switch.ts`, one process on the runner. The backend `stream` of QEMU joins each NIC to one port. The switch learns the port of a MAC address from the source of each frame, and the record has each move (`moves`).
+- **The switch** is `src/vm-switch.ts`, one process on the runner. The backend `stream` of QEMU joins each NIC to one port. The switch learns the port of a MAC address from the source of each frame, and the record has each move (`moves`). A port that drops frames, or whose connection ends with an error, is also in the record (`faults`), and the gate fails on it.
 - **The store** is one `qemu-nbd` process on the runner. Two guests have it as their second disk. The fault `disk-slow` stops this process, thus each flush waits.
 - **The failover** is SIGKILL to the QEMU of one host. The other host mounts the volume of the lost host, and starts its servers.
 

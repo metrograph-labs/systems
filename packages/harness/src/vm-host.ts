@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Command, VmBoot } from "./vm.ts";
-import { askGuest, lossOf, startWriters, type VmCommand, type VmLoss, type VmPresent, type VmWriters } from "./vm-faults.ts";
+import { askGuest, lossOf, startWriters, type VmAck, type VmCommand, type VmLoss, type VmPresent, type VmWriters } from "./vm-faults.ts";
 import { stallOf, type VmMember } from "./vm-group.ts";
-import type { VmPortMove } from "./vm-switch.ts";
+import type { VmPortFault, VmPortMove } from "./vm-switch.ts";
 
 /**
  * This file tests the parts of a host: its NIC, its block storage and the fate that its members share. The command `arm`
@@ -113,8 +113,8 @@ export interface VmLinkLook {
 export interface VmNicLink {
   /** This number is the longest time that the function was the primary device with no link, in ms. */
   readonly noLinkMs: number;
-  /** This number is the longest time with no echo after the link was up, in ms. */
-  readonly afterMs: number;
+  /** This number is the longest time with no echo after the link was up, in ms. It is null when the last look showed no link. */
+  readonly afterMs: number | null;
 }
 
 /** This function gives the longest time with no link, and the time when the last link came up. A look holds until the next look. */
@@ -130,6 +130,13 @@ export const linkTimes = (looks: readonly VmLinkLook[]): { readonly noLinkMs: nu
   return { noLinkMs, upAt };
 };
 
+/** This function gives the link of a new function from its looks, and from the echoes of the round until `endAt`. */
+export const linkOf = (looks: readonly VmLinkLook[], echoes: readonly VmAck[], endAt: number): VmNicLink => {
+  const { noLinkMs, upAt } = linkTimes(looks);
+  // the pause before the link is in the gap `back`, thus this one starts at the link
+  return { noLinkMs, afterMs: upAt === null ? null : stallOf(echoes.filter((each) => each.at >= upAt), upAt, endAt) };
+};
+
 /** One round of the NIC, as the guest gives it. Each gap is the longest time with no echo, in ms. */
 export interface VmNicRun {
   readonly index: number;
@@ -142,6 +149,8 @@ export interface VmNicRun {
   readonly stream: { readonly sent: number; readonly echoed: number; readonly error: string | null };
   /** The addresses that changed their port of the switch in the round. A record of the hub before the switch does not have it. */
   readonly moves?: readonly VmPortMove[];
+  /** The faults of the switch from the end of the round before. The first round also has those of the start. */
+  readonly faults?: readonly VmPortFault[];
 }
 
 /** One failover of the service from the guest `fault` to the guest `base`. */
@@ -188,6 +197,8 @@ export interface VmHostRig {
   readonly cut: (guest: VmHostGuest) => Promise<void>;
   /** This function gives each move of an address that the switch learned, the oldest first. */
   readonly moves: () => readonly VmPortMove[];
+  /** This function gives each fault of a port of the switch, the oldest first. */
+  readonly faults: () => readonly VmPortFault[];
   /** This function starts the store on new files. */
   readonly openStore: () => Promise<void>;
   /** This function stops the process of the store with SIGSTOP, or lets it go on with SIGCONT. */
@@ -210,10 +221,10 @@ const whileWriting = async <T>(rig: VmHostRig, guest: VmHostGuest, kind: "servic
   }
 };
 
-const nicRun = async (rig: VmHostRig, index: number): Promise<VmNicRun> => {
+const nicRun = async (rig: VmHostRig, index: number, faultsBefore: number): Promise<VmNicRun> => {
   const before = rig.moves().length;
-  const run = (await ask(rig, "nic", "nic-round")) as Omit<VmNicRun, "index" | "moves">;
-  return { index, ...run, moves: rig.moves().slice(before) };
+  const run = (await ask(rig, "nic", "nic-round")) as Omit<VmNicRun, "index" | "moves" | "faults">;
+  return { index, ...run, moves: rig.moves().slice(before), faults: rig.faults().slice(faultsBefore) };
 };
 
 const takeover = async (rig: VmHostRig, plan: VmHostPlan, index: number): Promise<VmTakeover> => {
@@ -297,7 +308,7 @@ export const runVmHost = async (rig: VmHostRig, plan: VmHostPlan = VM_HOST_PLAN)
     await rig.boot("nic");
     await ask(rig, "nic", "nic-up");
     for (let index = 0; index < plan.nicRounds; index++) {
-      nics.push(await nicRun(rig, index));
+      nics.push(await nicRun(rig, index, nics.reduce((sum, run) => sum + (run.faults?.length ?? 0), 0)));
       note("failover of the NIC", nics.at(-1));
     }
   });

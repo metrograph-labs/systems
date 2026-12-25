@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { openSwitch, withSockets } from "./vm.ts";
 import { VM_NIC_MACS } from "./vm-host.ts";
-import { frameReader, openVmSwitch, switchMoves, switchSocket, vmSwitch } from "./vm-switch.ts";
+import { frameReader, openVmSwitch, switchFaults, switchMoves, switchSocket, vmSwitch } from "./vm-switch.ts";
 
 const PORTS = ["card", "standby", "peer"] as const;
 const EVERYONE = "ff:ff:ff:ff:ff:ff";
@@ -132,6 +132,34 @@ describe("the switch on its sockets", () => {
     await closed;
     standby.send(frameOf(EVERYONE, failover, "hello"));
     await expect.poll(() => other.got).toEqual(["hello"]);
+    expect(switchFaults(dir)).toMatchObject([{ port: "card", why: "a frame has 4294967295 bytes, more than 69632", frames: 0 }]);
+  });
+
+  it("counts the frames that a full port drops, and writes one line for many of them", async () => {
+    const dir = folder();
+    ends.push(await openVmSwitch(dir, PORTS));
+    const [card, standby] = [await nicAt(dir, "card"), await nicAt(dir, "standby")];
+    // this NIC reads nothing: its queue of 4 MiB is full after some frames
+    standby.socket.pause();
+    const body = "x".repeat(60_000);
+    for (let sent = 0; sent < 200; sent++) card.send(frameOf(EVERYONE, failover, body));
+    const dropped = () => switchFaults(dir).filter((fault) => fault.port === "standby").reduce((sum, fault) => sum + fault.frames, 0);
+    await expect.poll(dropped, { timeout: 5_000 }).toBeGreaterThan(50);
+    expect(switchFaults(dir).filter((fault) => fault.port === "standby").every((fault) => fault.why === "a full queue")).toBe(true);
+    expect(switchFaults(dir).length).toBeLessThan(20);
+    // the port of the peer has no NIC: the broadcasts to it are in the record too
+    expect(switchFaults(dir).some((fault) => fault.port === "peer" && fault.why === "no NIC")).toBe(true);
+  });
+
+  it("reads the full lines while the switch writes one", async () => {
+    const dir = folder();
+    ends.push(await openVmSwitch(dir, PORTS));
+    const move = { mac: failover, from: "card", to: "standby", at: 1 };
+    const text = `${JSON.stringify(move)}\n`;
+    appendFileSync(join(dir, "switch-moves.ndjson"), text + text.slice(0, 12));
+    expect(switchMoves(dir)).toEqual([move]);
+    appendFileSync(join(dir, "switch-moves.ndjson"), text.slice(12));
+    expect(switchMoves(dir)).toEqual([move, move]);
   });
 
   it("starts with no move of an earlier switch, and names a program that made no socket", async () => {

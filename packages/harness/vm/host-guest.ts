@@ -8,7 +8,7 @@ import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { VM_SUBJECTS, type VmAck, type VmPresent, type VmSubject } from "../src/vm-faults.ts";
 import { VM_GROUP_ADDRESS, stallOf, type VmMember } from "../src/vm-group.ts";
-import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, linkTimes, type VmLinkLook, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume, vmNicsOf } from "../src/vm-host.ts";
+import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, linkOf, type VmLinkLook, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume, vmNicsOf } from "../src/vm-host.ts";
 import { HOST, IMAGES, READY_MS, etcdKeys, etcdPut, line, mapperNode, must, pull, readAgain, redisClient, removeBoxes, reply, retry, run, start, startAgain } from "./guest-kit.ts";
 
 /**
@@ -203,16 +203,19 @@ const startTraffic = async (): Promise<Traffic> => {
   };
 };
 
-/** This function looks at the function of the card one time. Its reads do not stop the probe, because the kernel can hold them. */
-const lookAt = async (card: string, failover: string): Promise<VmLinkLook["state"]> => {
+/**
+ * This function looks at the function of the card one time. Its reads do not stop the probe, because the kernel can hold them.
+ * A path that is absent tells that the card has no function with a master. Each other failure tells nothing: it gives null.
+ */
+const lookAt = async (card: string, failover: string): Promise<VmLinkLook["state"] | null> => {
   try {
     const bus = basename(await readlink(`${NET}/${card}/device/virtfn0`));
     const name = (await readdir(`/sys/bus/pci/devices/${bus}/net`))[0];
     if (name === undefined || basename(await readlink(`${NET}/${name}/master`)) !== failover) return "none";
     // a device that is not up gives an error in the place of its carrier
     return (await readFile(`${NET}/${name}/carrier`, "utf8").catch(() => "0")).trim() === "1" ? "up" : "down";
-  } catch {
-    return "none";
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? "none" : null;
   }
 };
 
@@ -222,7 +225,7 @@ const watchLink = ({ card, failover }: Nics): (() => Promise<readonly VmLinkLook
   let on = true;
   const look = async (): Promise<void> => {
     const state = await lookAt(card, failover);
-    looks.push({ at: performance.now(), state });
+    if (state !== null) looks.push({ at: performance.now(), state });
   };
   const watching = (async () => {
     while (on) {
@@ -240,7 +243,7 @@ const watchLink = ({ card, failover }: Nics): (() => Promise<readonly VmLinkLook
 
 const packetsOf = (name: string | undefined): number => (name === undefined ? 0 : Number(sysfs(`${NET}/${name}/statistics/tx_packets`)));
 
-const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves">> => {
+const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves" | "faults">> => {
   const nics = nicsOf();
   const { card, standby } = nics;
   const traffic = await startTraffic();
@@ -262,12 +265,10 @@ const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves">> => {
   const back = await phase("back");
   const endAt = performance.now();
   const { echoes } = traffic;
-  const { noLinkMs, upAt } = linkTimes(await looksOf());
-  if (upAt === null) throw new Error("the virtual function lost its link");
+  // a function with no link at the end is a fault that the gate names: the round keeps its other measures
+  const link = linkOf(await looksOf(), echoes, endAt);
   const gapsMs = { control: stallOf(echoes, startAt, goneAt), gone: stallOf(echoes, goneAt, backAt), back: stallOf(echoes, backAt, endAt) };
-  // the pause before the link is in `back`, thus this one starts at the link
-  const afterMs = stallOf(echoes.filter((each) => each.at >= upAt), upAt, endAt);
-  return { phases: [primary, without, back], gapsMs, link: { noLinkMs, afterMs }, stream: await traffic.end() };
+  return { phases: [primary, without, back], gapsMs, link, stream: await traffic.end() };
 };
 
 // The store.

@@ -483,6 +483,7 @@ type VmNicLink: build/index.d.ts#VmNicLink
 type VmNicPhase: build/index.d.ts#VmNicPhase
 type VmNicPhaseName: build/index.d.ts#VmNicPhaseName
 type VmNicRun: build/index.d.ts#VmNicRun
+type VmPortFault: build/index.d.ts#VmPortFault
 type VmPortMove: build/index.d.ts#VmPortMove
 type VmPowerOff: build/index.d.ts#VmPowerOff
 type VmServiceSubject: build/index.d.ts#VmServiceSubject
@@ -5160,7 +5161,7 @@ interface VmLossCase {
 ### build/index.d.ts#VmNicLink
 interface VmNicLink {
   readonly noLinkMs: number;
-  readonly afterMs: number;
+  readonly afterMs: number | null;
 }
 
 ### build/index.d.ts#VmNicPhase
@@ -5186,6 +5187,15 @@ interface VmNicRun {
     readonly error: string | null;
   };
   readonly moves?: readonly VmPortMove[];
+  readonly faults?: readonly VmPortFault[];
+}
+
+### build/index.d.ts#VmPortFault
+interface VmPortFault {
+  readonly port: string;
+  readonly why: string;
+  readonly frames: number;
+  readonly at: number;
 }
 
 ### build/index.d.ts#VmPortMove
