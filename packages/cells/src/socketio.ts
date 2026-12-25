@@ -192,9 +192,10 @@ const DELIVERY = {
  *   the first event before the fault. Thus the session is kept. But the purge of the adapter removes
  *   the event of the offset before the new connection, thus the session is not restored.
  * - U1, U2 and U3: the client streams to the server, with no retries, 3 retries and 2 retries.
- * - U4 and U5: U2 and U3 with a stall toward the client only. Each try arrives, and each ack dies.
- *   Thus the server gets the first event 4 times with 3 retries. With 2 retries, the client drops
- *   the event as lost, but the server has it 3 times.
+ * - U4 and U5: U2 and U3 with a stall toward the client only. The first try arrives, and its ack
+ *   dies. TCP keeps the later tries in its send buffer. With 3 retries, the server gets the event
+ *   again on the new connection. With 2 retries, the client drops the event as lost, but the server
+ *   has it one time.
  */
 export const DELIVERY_SPECS: readonly SocketIoSpec[] = [
   { ...DELIVERY, name: "D1 the server streams, no recovery, stall 5.6 s", client: CLIENT, server: PING, stream: SERVER_STREAM },
@@ -527,10 +528,12 @@ const purgeOf = (spec: SocketIoSpec): Band => {
  * - A client with retries sends one event at a time, and the next events wait in its queue. Each
  *   ack timeout before the drop fails a try, and the drop fails the try in flight. The event is lost
  *   when these failed tries are more than `retries`. An ack timeout in the band of the drop throws.
- * - A stall toward the client only (`drops`) lets each try arrive, and each ack dies. The server
- *   has no memory of the tries, thus each try past the first one is a repeat. The try on the new
- *   connection is one more. An event that the client drops is not lost: the server has each try. The
- *   last try must arrive before the server drops the old connection: else the function throws.
+ * - A stall toward the client only (`drops`) lets the first try arrive, and its ack dies. The ACK of
+ *   TCP dies too. The first RTO is the firing after the tail loss probe. There, the window of the
+ *   client goes to one segment, and the retransmission of the first try fills it. Thus TCP keeps
+ *   each later try in its send buffer. An ack timeout in or before the band of that RTO throws. The server has
+ *   no memory of the tries, thus the try on the new connection is one repeat. An event that the
+ *   client drops is not lost: the server has its first try.
  * - Neither engine reads a packet on a closed connection. Thus the data of the old connection after
  *   the end of the stall gives no repeat.
  */
@@ -600,6 +603,12 @@ export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): De
     return { lost: eventsIn({ low: detection.low - signal.high, high: detection.high - signal.low }, interval, late), duplicates: none };
   }
   const timeout = nodeTimerOf(spec, spec.client.requestTimeout);
+  if (spec.drops !== undefined) {
+    // firing 0 is the tail loss probe, and firing 1 is the first RTO
+    const linux = given(linuxValues(spec, rtt * 1000));
+    const rto = [0, 1].map((fired) => timerOf(LINUX_TCP, "retransmit", linux, fired)).reduce((sum, wait) => sum + seconds(wait.duration, "the RTO") + seconds(wait.lateness, "the RTO's lateness"), 0);
+    if (timeout.low <= rto) throw new Error(`${spec.name}: the second try can leave before the first RTO`);
+  }
   let failed = 1;
   for (let k = 1; signal.low + k * timeout.low <= detection.high; k += 1) {
     if (signal.high + k * timeout.high >= detection.low) throw new Error(`${spec.name}: ack timeout ${k} can fall in the band of the drop`);
@@ -608,8 +617,7 @@ export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): De
   const dropped = failed > stream.retries;
   if (dropped && stream.count === 1) throw new Error(`${spec.name}: the lost event is the last of the stream`);
   if (spec.drops !== undefined) {
-    if (signal.high + (failed - 1) * timeout.high + rtt >= serverDrop.low) throw new Error(`${spec.name}: the last try can come after the server drops the connection`);
-    const repeats = dropped ? failed - 1 : failed;
+    const repeats = dropped ? 0 : 1;
     return { lost: none, duplicates: { low: repeats, high: repeats } };
   }
   return { lost: dropped ? { low: 1, high: 1 } : none, duplicates: none };

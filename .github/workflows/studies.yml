@@ -10,7 +10,7 @@
 # each turn that brought no copy to main (packages/cells/src/late-refresh.ts). The selection late does it by hand.
 #
 # Some cells have no record in CI, thus no refresh starts them. Each day this workflow starts one such first read
-# (packages/cells/src/first-reads.ts), until a person writes the id of the run in its entry.
+# (packages/cells/src/first-reads.ts), two times at most, or until a person writes the id of the run in its entry.
 #
 # Start one study or one first read by hand with one of these commands.
 #   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh

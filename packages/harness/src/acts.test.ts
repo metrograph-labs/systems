@@ -163,6 +163,62 @@ describe("a cell on the lab of its caller", () => {
     expect(closed).toBe(1);
   });
 
+  it("puts in, ends and lifts a stall with the direction of its cell", async () => {
+    const calls: unknown[] = [];
+    let healed = true;
+    const stamp = { t0: 2e9, t1: 2e9 };
+    const nothing = async () => ({});
+    const lab = {
+      ...Object.fromEntries(["configure", "targetSysctl", "warm", "sysctl", "namespaceSetup", "hostSysctl", "forget", "close"].map((name) => [name, nothing])),
+      manifest: async () => ({ hz: null }),
+      restoreHost: async () => [],
+      settle: async () => 0,
+      fault: async (...args: unknown[]) => {
+        calls.push(["fault", ...args]);
+        return stamp;
+      },
+      heal: async (...args: unknown[]) => {
+        calls.push(["heal", ...args]);
+        if (!healed) throw new Error("no heal");
+        return stamp;
+      },
+      lift: async (...args: unknown[]) => void calls.push(["lift", ...args]),
+      probe: async () => {
+        const events = [
+          { ev: "connected", t: 1e9, local: "10.0.0.2:40000" },
+          { ev: "ready", t: 1.1e9 },
+          { ev: "sent", t: 1.5e9 },
+          { ev: "sent", t: 3e9 },
+          { ev: "data", t: 5e9 },
+        ];
+        return { events, go: nothing, stop: nothing, until: async (kinds: readonly string[]) => events.find((event) => kinds.includes(event.ev)) };
+      },
+      kernel: [],
+      netns: { client: 1, target: 2 },
+      middlebox: [],
+      server: [],
+      topology: null,
+    } as unknown as Lab;
+    const stall = { ...cell, fault: "stall", stall: { value: 1, unit: "s" }, probe: { mode: "inflight" } } as unknown as Cell;
+    const oneWay = { direction: "out" };
+    // a warm-up run and one counted run
+    const twice = (...acts: unknown[]) => [...acts, ...acts];
+
+    await runCell({ ...stall, drops: "to-client" }, () => {}, { open: async () => lab });
+    expect(calls).toEqual(twice(["fault", "blackhole", "target", oneWay], ["heal", "target", 4e9, oneWay]));
+
+    // with no heal, the lift removes the rules of the same direction
+    calls.length = 0;
+    healed = false;
+    await runCell({ ...stall, drops: "to-client" }, () => {}, { open: async () => lab }).catch(() => undefined);
+    expect(calls).toContainEqual(["lift", "blackhole", "target", oneWay]);
+
+    calls.length = 0;
+    healed = true;
+    await runCell(stall, () => {}, { open: async () => lab });
+    expect(calls).toEqual(twice(["fault", "blackhole", "target", {}], ["heal", "target", 4e9, {}]));
+  }, 30_000);
+
   it("refuses a cell that opens a lab of its own", async () => {
     const open: OpenLab = () => Promise.reject(new Error("opened"));
     const group = { ...cell, group: {} } as unknown as Cell;

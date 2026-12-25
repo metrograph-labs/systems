@@ -208,11 +208,13 @@ describe("the delivery cells of Socket.IO", () => {
     expect(delivery(U3).lost).toEqual({ low: 1, high: 1 });
   });
 
-  it("repeats an event at each try when only the acks die, and an event that the client drops is at the server", () => {
+  it("repeats an event only on the new connection when the acks die, and an event that the client drops is at the server", () => {
     expect([U2, U3, U4, U5].map((name) => cell(name).drops)).toEqual([undefined, undefined, "to-client", "to-client"]);
-    // 3 tries arrive on the old connection. With 3 retries, one more try arrives on the new connection
-    expect(delivery(U4)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 3, high: 3 } });
-    expect(delivery(U5)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 2, high: 2 } });
+    // the ACKs of TCP die too: the first try arrives, and the later tries wait in the send buffer of the client
+    expect(delivery(U4)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 1, high: 1 } });
+    expect(delivery(U5)).toEqual({ lost: { low: 0, high: 0 }, duplicates: { low: 0, high: 0 } });
+    // the difference from U3: the client tells the same loss, but the server has the event
+    expect(delivery(U3).lost).toEqual({ low: 1, high: 1 });
     // the same settings with a stall of the two directions give no repeat
     for (const name of [U4, U5]) {
       const { drops: _, ...both } = spec(name);
@@ -221,11 +223,13 @@ describe("the delivery cells of Socket.IO", () => {
     }
   });
 
-  it("refuses a stall of one direction with no retries, and a try that can come after the drop of the server", () => {
+  it("refuses a stall of one direction with no retries, and a second try that can leave before the first RTO", () => {
     expect(() => predictSocketIoAt({ ...spec(U1), drops: "to-client" }, 1)).toThrow(/only for a client with retries/);
     expect(() => predictSocketIoAt({ ...spec(D1), drops: "to-client" }, 1)).toThrow(/only for a client with retries/);
-    // at a round trip of 400 ms, the third try leaves before the drop of the client and can arrive after the drop of the server
-    expect(() => predictSocketIoAt(spec(U4), 400)).toThrow(/after the server drops/);
+    // the tail loss probe fires at about 0.2 s and the first RTO at about 0.4 s: before it, the window has room for more tries
+    const quick = (requestTimeout: number) => ({ ...spec(U4), client: { ...spec(U4).client, requestTimeout } });
+    expect(() => predictSocketIoAt(quick(390), 1)).toThrow(/before the first RTO/);
+    expect(() => predictSocketIoAt(quick(600), 1)).not.toThrow(/before the first RTO/);
   });
 
   it("refuses a stall that ends in the bounds of a SYN, a session that ends at the new connection, and an ack timeout at the drop", () => {

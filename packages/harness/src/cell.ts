@@ -20,8 +20,8 @@ export type { KernelRecord };
  *   It is the reference for the noise of the harness itself.
  * - `stall` is a black hole that stops by itself, `Cell.stall` after the client sends its
  *   request. The VM times it. It shows what recovers, and when. With `Cell.drops`, it drops the
- *   segments in one direction only: a stall toward the client lets each request arrive, and each
- *   answer dies.
+ *   segments in one direction only. A stall toward the client lets the first request arrive, but
+ *   its answer dies. With no ACK, TCP keeps the later requests in its send buffer.
  * - `fin` stops the process of the peer with SIGKILL, while its kernel stays up. The kernel closes its sockets
  *   with a FIN, or with a reset when unread data is in the queue.
  * - `unreachable` answers each segment from the observer with an ICMP unreachable (`Cell.icmp`).

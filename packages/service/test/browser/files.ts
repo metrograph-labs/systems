@@ -159,6 +159,25 @@ const loads = (file: string): readonly string[] => {
   return next;
 };
 
+/** This function gives the files of the package that its entries on npm reach. Each other file of the package is a helper of the tests. */
+const shipped = (): ReadonlySet<string> => {
+  const targets = Object.values((manifestIn(PACKAGE).exports ?? {}) as Readonly<Record<string, Target>>).map(targetOf);
+  const found = new Set(targets.flatMap((file) => (file?.endsWith(".ts") === true ? [resolve(PACKAGE, file)] : [])));
+  for (const at of found)
+    for (const specifier of specifiers(code(readFileSync(at, "utf8")), [...STATIC, LAZY])) {
+      const next = specifier.startsWith(".") ? fileOf(resolve(dirname(at), specifier)) : undefined;
+      if (next?.endsWith(".ts") === true) found.add(next);
+    }
+  return found;
+};
+let entries: ReadonlySet<string> | undefined;
+
+/** This function gives the first global of Node in a test or in a helper of the tests, or nothing for each other file. */
+const globalOf = (file: string): string | undefined => {
+  if (!file.startsWith(PACKAGE) || file.includes("node_modules") || (entries ??= shipped()).has(file)) return undefined;
+  return GLOBAL.exec(code(readFileSync(file, "utf8")).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""'))?.[1];
+};
+
 /** This function gives the nearest cause that keeps a file out of the browser, or nothing. The search is breadth-first. */
 export const stopOf = (file: string): Stop | undefined => {
   const from = new Map<string, string | undefined>([[file, undefined]]);
@@ -167,11 +186,11 @@ export const stopOf = (file: string): Stop | undefined => {
     for (let now: string | undefined = at; now !== undefined; now = from.get(now)) path.unshift(now.startsWith(PACKAGE) ? now.slice(PACKAGE.length + 1) : now);
     return path;
   };
-  // the globals count in the tests and in their helpers: the code of the package looks for a global before it uses it
-  const own = GLOBAL.exec(code(readFileSync(file, "utf8")).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""'));
-  if (own !== null) return { what: own[1]!, path: pathTo(file) };
   const queue = [file];
-  for (const at of queue)
+  for (const at of queue) {
+    // the globals count in the tests and in their helpers: the code of the package looks for a global before it uses it
+    const own = globalOf(at);
+    if (own !== undefined) return { what: own, path: pathTo(at) };
     for (const specifier of loads(at)) {
       if (ofNode(specifier)) return { what: specifier, path: pathTo(at) };
       if (RUNNER.has(specifier)) continue;
@@ -182,6 +201,7 @@ export const stopOf = (file: string): Stop | undefined => {
       from.set(next, at);
       queue.push(next);
     }
+  }
   return undefined;
 };
 

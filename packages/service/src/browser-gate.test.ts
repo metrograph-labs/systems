@@ -63,6 +63,13 @@ describe("the query of the browser gate", () => {
     expect(example("global.ts")).toEqual({ what: "Buffer", path: ["test/browser/examples/global.ts"] });
   });
 
+  it("finds such a global in a helper of a test, with the path to it", () => {
+    expect(example("through-global.ts")).toEqual({
+      what: "Buffer",
+      path: ["test/browser/examples/through-global.ts", "test/browser/examples/global.ts"],
+    });
+  });
+
   it("does not stop at a type, a comment, a text, a read of process.env or a package that a browser can load", () => {
     expect(example("clean.ts")).toBeUndefined();
   });
