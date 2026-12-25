@@ -1,5 +1,11 @@
 # @mark1russell7/algebra
 
+## 0.9.24
+
+### Patch Changes
+
+- f4eea70: The entry `/cron` has three new functions. `lastFire` gives the last fire time at or before an instant. `firstFire` gives the first fire time of a list of schedules. `dueFire` gives the one start that replaces all missed fire times, with their count.
+
 ## 0.9.23
 
 ### Patch Changes
