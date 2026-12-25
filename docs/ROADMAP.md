@@ -13,7 +13,6 @@ At most three items are in progress at one time. A score puts the items in order
 
 SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for the test runner of the browser.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
@@ -4873,11 +4872,11 @@ The parts:
 
 ### SYS-135 · The service package in a browser
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** engines
 - **Depends on:** SYS-134
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:**
 
 Mark said go on 2026-11-18. The front ends of the program move onto the service package, one at a time. Each front end starts after the browser gate of this item is green.
@@ -4899,7 +4898,7 @@ The scope in a browser:
 
 The parts:
 
-1. **The browser gate.** The package gets a second project of Vitest in browser mode, with the Playwright provider. Chromium starts headless with `--disable-gpu`. Playwright is 1.64.0, the version of the site shots.
+1. **The browser gate.** The package gets a second project of Vitest in browser mode, with the Playwright provider. Chromium starts headless with `--disable-gpu`. Playwright is 1.66.1, from the lockfile.
    - The list of its test files is a query: each test file of the package whose imports reach no `node:` module. A new test of a browser entry thus joins the gate with no change to a list.
    - A floor holds the scope laws and the tests of the clock, the heartbeat, the backoff, the channel and the limiter in the list. A test that gets a `node:` import leaves the list, and the floor then fails.
    - The job operates in the CI workflow, in the check `CI OK`. This part needs no change to the code of the package.
@@ -4926,7 +4925,14 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
-The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+
+The state of 2026-12-25: part 1 is the job `browser` of `ci.yml`, in the checks `ci` and `CI OK`. It operates `pnpm test:browser` of the service package:
+
+- The query is `packages/service/test/browser/files.ts`. It follows each import that loads code, into the packages of npm too, with the exports that a browser gets. A test file that uses a global of Node, for example `Buffer`, also stays out. The list has 49 files.
+- The floor is `packages/service/src/browser-gate.test.ts`. It names 18 files, and a failure gives the module of Node and the path to it.
+- The tests of the browser entries take the fake clock from `fakes.ts`. The file `testing.ts` also has the quiet server, and that server imports `node:net`.
+- The code of the package has no change.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 

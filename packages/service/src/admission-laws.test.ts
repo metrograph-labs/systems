@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import type { Admitted, Resources, Shed } from "./admission.ts";
 import { openAdmission } from "./admission.ts";
 import { totalOf } from "./authority.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 /** This function lets the answers that are ready arrive. */
 const settle = async (): Promise<void> => {

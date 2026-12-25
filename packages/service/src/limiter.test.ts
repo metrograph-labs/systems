@@ -15,8 +15,8 @@ import {
   retryAfterSeconds,
   service,
 } from "./index.ts";
-import { limitedResponse } from "./http.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { limitedResponse } from "./http/outcome.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const count = (value: number) => ({ value, unit: "count" });

@@ -3,7 +3,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DialPath, PathAddress } from "./path.ts";
-import { addressPath, nextAddress, nodeResolve } from "./path.ts";
+import { addressPath, nextAddress } from "./path.ts";
 
 const A = { address: "192.0.2.1", family: 4 };
 const B = { address: "2001:db8::2", family: 6 };
@@ -109,9 +109,5 @@ describe("the path of a client", () => {
       expect(path.transport.take({ kind: "change-path" })).toBe(false);
       expect(path.current()).toBeUndefined();
     }
-  });
-
-  it("reads the addresses of a host from the resolver of the platform", async () => {
-    expect((await nodeResolve("localhost")).map((one) => one.address)).toEqual(expect.arrayContaining([expect.stringMatching(/^(127\.0\.0\.1|::1)$/)]));
   });
 });

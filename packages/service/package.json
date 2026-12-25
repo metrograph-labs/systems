@@ -86,6 +86,7 @@
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit --emitDeclarationOnly false && tsc -p tsconfig.test.json",
     "prepublishOnly": "node ../../scripts/publish-guard.mjs && pnpm build"
@@ -171,9 +172,11 @@
     "@opentelemetry/sdk-trace": "^3.1.1",
     "@opentelemetry/semantic-conventions": "^1.40.0",
     "@types/node": "^26.6.4",
+    "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.0.3",
     "fast-check": "^4.10.2",
     "ioredis": "6.1.0",
+    "playwright": "1.66.1",
     "testcontainers": "12.2.3",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",

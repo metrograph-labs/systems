@@ -23,7 +23,7 @@ import {
   workerPool,
   type Channel,
 } from "./channel.ts";
-import { fakeClock, seeded, type FakeClock } from "./testing.ts";
+import { fakeClock, seeded, type FakeClock } from "./fakes.ts";
 
 /** This function lets the ready promises continue, `turns` times. */
 const flush = async (turns = 100): Promise<void> => {

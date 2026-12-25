@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapOrdered, turns } from "./channel.ts";
 import type { PoolJob } from "./runner-metrics.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 /** This function makes a work that a test ends by hand. */
 const gate = <T>() => Promise.withResolvers<T>();

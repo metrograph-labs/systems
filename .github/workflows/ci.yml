@@ -9,6 +9,7 @@
 #   checker The format, the vet and the tests of the checker of linearizability, in Go, and the build
 #           of the client of the etcd read cells: etcd-kv, with the checker and etcdctl.
 #   native  The build and the tests of the native programs of the harness, in Rust.
+#   browser The tests of the entries of the service package that a browser can load, in a real Chromium.
 #   ci      The required check of main. It fails when a different job of this file fails.
 name: CI
 
@@ -157,11 +158,34 @@ jobs:
           echo "kernel: $(uname -r)"
           docker build --target bpf -f packages/prober/image/Dockerfile packages/prober
 
+  # The browser gate of the service package (SYS-135): each test file whose imports reach no module of Node, in a
+  # headless Chromium (packages/service/vitest.browser.config.ts). The Playwright of the lockfile gives the browser.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/setup-playwright@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+        with:
+          browsers: chromium
+          command: pnpm --filter @mark1russell7/service exec playwright
+      - run: pnpm --filter @mark1russell7/service run test:browser
+
   # The required check of main (the ruleset ci-required). Its name stays "ci". It fails when a job
   # fails or stops. The job pack can be skipped only in a release run.
   ci:
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native, bpf]
+    needs: [checks, pack, site, checker, native, bpf, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}
@@ -174,14 +198,16 @@ jobs:
           CHECKER: ${{ needs.checker.result }}
           NATIVE: ${{ needs.native.result }}
           BPF: ${{ needs.bpf.result }}
+          BROWSER: ${{ needs.browser.result }}
           WORKFLOW: ${{ github.workflow }}
         run: |
-          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF"
+          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF, browser: $BROWSER"
           test "$CHECKS" = success
           test "$SITE" = success
           test "$CHECKER" = success
           test "$NATIVE" = success
           test "$BPF" = success
+          test "$BROWSER" = success
           if [ "$WORKFLOW" = CI ]; then test "$PACK" = success; else test "$PACK" = skipped; fi
 
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
@@ -196,7 +222,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ !cancelled() }}
-    needs: [checks, pack, site, checker, native, bpf, ci, site-check]
+    needs: [checks, pack, site, checker, native, bpf, browser, ci, site-check]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}

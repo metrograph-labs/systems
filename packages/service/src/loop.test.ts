@@ -13,7 +13,7 @@ import { NO_JITTER, base, fail, ms, pass, rig, s } from "./loop-rig.ts";
 import type { LoopRecord, RoundEnd } from "./loop.ts";
 import { LOOP_MACHINE, loop, pollSchedule, scheduleProblems, streamSchedule, workerSchedule } from "./loop.ts";
 import { rootScope } from "./scope.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 import type { WorkerKnobs } from "./worker.ts";
 
 const count = (value: number): Quantity => ({ value, unit: "count" });

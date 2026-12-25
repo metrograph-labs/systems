@@ -3,7 +3,7 @@ import { machineSchema } from "@mark1russell7/algebra/schema";
 import { describe, expect, it } from "vitest";
 import type { LifecycleEvent } from "../index.ts";
 import { replay, service } from "../index.ts";
-import { fakeClock } from "../testing.ts";
+import { fakeClock } from "../fakes.ts";
 import type { PgClientSpec, PgKnobs, PgPoolOptions } from "../pg.ts";
 import {
   PG_CLIENT_MACHINE,

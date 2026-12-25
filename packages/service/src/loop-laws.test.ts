@@ -10,7 +10,7 @@ import type { Call, Case, Shape } from "./loop-rig.ts";
 import { caseOf, HORIZON, rig } from "./loop-rig.ts";
 import type { LoopRecord, RoundEnd, RoundStart, Schedule } from "./loop.ts";
 import { LOOP_MACHINE } from "./loop.ts";
-import { seeded } from "./testing.ts";
+import { seeded } from "./fakes.ts";
 
 /** The runs of each law. A deeper run sets LOOP_LAW_RUNS. */
 const RUNS = Number(process.env["LOOP_LAW_RUNS"] ?? 100);

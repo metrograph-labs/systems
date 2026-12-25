@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Clock } from "./clock.ts";
 import type { Heartbeat, HeartbeatOptions } from "./heartbeat.ts";
 import { detectionTime, heartbeat } from "./heartbeat.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 /** A peer on a fake clock: it answers each ping after a delay, until it goes silent. */
 const peer = (clock: Clock, delay: () => number, silentAt = Number.POSITIVE_INFINITY) => {

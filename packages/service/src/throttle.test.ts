@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 import { throttle, type ThrottleOutcome } from "./throttle.ts";
 
 type Lane = "error" | "routine";
