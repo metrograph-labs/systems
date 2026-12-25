@@ -5,7 +5,7 @@ import type { Manifest } from "./lab.ts";
 import { measure, type Outcome } from "./observe.ts";
 import type { VmFaults, VmLeaseSystem, VmLoss } from "./vm-faults.ts";
 import type { VmGroup, VmGroupLeaseSystem, VmGroupSubject } from "./vm-group.ts";
-import type { VmHost, VmNicPhaseName, VmServiceSubject, VmSharedFault } from "./vm-host.ts";
+import { VM_NIC_MACS, type VmHost, type VmNicPhaseName, type VmServiceSubject, type VmSharedFault } from "./vm-host.ts";
 import type { VmBoot } from "./vm.ts";
 
 /**
@@ -178,9 +178,27 @@ export interface VmHostGapCase {
   readonly gapMaxMs: number;
 }
 
+/** A link case: the pause of a new function is the time that the function has no link, with no other wait. */
+export interface VmHostLinkCase {
+  readonly kind: "host-link";
+  readonly name: string;
+  readonly runsMin: number;
+  /** The pause has this time or less more than the time with no link, in ms. */
+  readonly moreMs: number;
+  /** After the link is up, no pause is longer than this time, in ms. */
+  readonly afterMs: number;
+}
+
 /** A stream case: one TCP connection stays open in the full round, and it gives an echo of each line. */
 export interface VmHostStreamCase {
   readonly kind: "host-stream";
+  readonly name: string;
+  readonly runsMin: number;
+}
+
+/** A switch case: the switch learns the new port of the shared MAC address when the function goes, and again when it returns. */
+export interface VmHostSwitchCase {
+  readonly kind: "host-switch";
   readonly name: string;
   readonly runsMin: number;
 }
@@ -211,7 +229,7 @@ export interface VmHostSharedCase {
 }
 
 /** The cases of the parts of a host. */
-export type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+export type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostLinkCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
 
 /** One case of the self-test of the VM tier. */
 export type VmCase = VmControlCase | VmFaultCase | VmLossCase | VmLeaseCase | VmGroupLossCase | VmGroupStallCase | VmGroupLeaseCase | VmHostCase;
@@ -381,12 +399,39 @@ const hostProblems = (host: VmHost, expected: VmHostCase): string[] => {
         ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
         ...host.nics.flatMap((run) => (run.gapsMs[expected.at] <= expected.gapMaxMs ? [] : [`the round ${run.index} had no echo for ${run.gapsMs[expected.at]} ms, not ${expected.gapMaxMs} ms or less`])),
       ];
+    case "host-link":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap(({ index, gapsMs, link }) => {
+          if (link === undefined) return [`the round ${index} has no times of the link`];
+          const limit = link.noLinkMs + expected.moreMs;
+          return [
+            ...(gapsMs.back <= limit ? [] : [`the round ${index} had no echo for ${gapsMs.back} ms, and the function had no link for ${link.noLinkMs} ms`]),
+            ...(link.afterMs === null ? [`the function of the round ${index} had no link at the end`] : link.afterMs <= expected.afterMs ? [] : [`the round ${index} had no echo for ${link.afterMs} ms after the link was up, not ${expected.afterMs} ms or less`]),
+          ];
+        }),
+      ];
     case "host-stream":
       return [
         ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
         ...host.nics.flatMap(({ index, stream }) =>
           stream.error === null && stream.sent > 0 && stream.echoed === stream.sent ? [] : [`the connection of the round ${index} gave ${stream.echoed} echoes of ${stream.sent} lines${stream.error === null ? "" : `: ${stream.error}`}`],
         ),
+      ];
+    case "host-switch":
+      return [
+        ...fewProblems(host.nics.length, expected.runsMin, "rounds of the NIC"),
+        ...host.nics.flatMap(({ index, moves = [], faults = [] }) => {
+          const path = moves.filter((move) => move.mac === VM_NIC_MACS.failover).map((move) => move.to);
+          const others = [...new Set(moves.filter((move) => move.mac !== VM_NIC_MACS.failover).map((move) => move.mac))];
+          return [
+            // A neighbor message of the standby can move the address for one packet, also as the last frame of the round. Thus
+            // the count of the moves has no limit, and the last port is not in this case: `host-path` has the port of the traffic.
+            ...(path.includes("standby") && path.lastIndexOf("card") > path.indexOf("standby") ? [] : [`the switch of the round ${index} learned the ports ${path.join(", ") || "of no move"}, not the standby and then the card`]),
+            ...others.map((mac) => `the address ${mac} changed its port in the round ${index}, and its NIC did not`),
+            ...faults.map(({ port, why, frames }) => `the port ${port} of the switch dropped ${frames} frames in the round ${index}: ${why}`),
+          ];
+        }),
       ];
     case "host-loss":
       return [
@@ -435,7 +480,9 @@ const problemsOf = (arm: VmArm, expected: VmCase): string[] => {
       return arm.group == null ? ["the arm has no record of the faults of a group"] : groupProblems(arm.group, expected);
     case "host-path":
     case "host-gap":
+    case "host-link":
     case "host-stream":
+    case "host-switch":
     case "host-loss":
     case "host-outage":
     case "host-shared":

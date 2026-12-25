@@ -49,6 +49,7 @@ on:
       - "packages/harness/src/vm-faults.ts"
       - "packages/harness/src/vm-group.ts"
       - "packages/harness/src/vm-host.ts"
+      - "packages/harness/src/vm-switch.ts"
       - "packages/harness/src/vm-tier.ts"
       - "packages/harness/src/vm-tier.test.ts"
       - "packages/harness/vm/**"
@@ -89,6 +90,7 @@ jobs:
             packages/harness/src/vm-faults.ts
             packages/harness/src/vm-group.ts
             packages/harness/src/vm-host.ts
+            packages/harness/src/vm-switch.ts
             packages/harness/src/vm-tier.ts
             packages/harness/src/vm-tier.test.ts
             packages/harness/vm/**

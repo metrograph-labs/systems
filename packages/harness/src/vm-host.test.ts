@@ -3,9 +3,36 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GROUP_NODES, HOST_NODES, STORE_SOCKET, VM_BOOT_FORMAT, qemuArgs, storeArgs } from "./vm.ts";
-import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, runVmHost, vmNicsOf, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
+import { switchSocket, type VmPortFault, type VmPortMove } from "./vm-switch.ts";
+import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, linkOf, linkTimes, runVmHost, vmNicsOf, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
 
 const after = (args: readonly string[], word: string): readonly string[] => args.filter((_, index) => args[index - 1] === word);
+
+describe("the link of a new function", () => {
+  const looks = (...states: readonly ("none" | "down" | "up")[]) => states.map((state, index) => ({ at: index * 10, state }));
+
+  it("gives the time as the primary device with no link, and the time of the link", () => {
+    expect(linkTimes(looks("none", "down", "down", "down", "up", "up"))).toEqual({ noLinkMs: 30, upAt: 40 });
+    expect(linkTimes(looks("up", "up"))).toEqual({ noLinkMs: 0, upAt: 0 });
+  });
+
+  it("keeps the longest time when the function binds again, and the last link", () => {
+    expect(linkTimes(looks("down", "down", "down", "none", "down", "up", "down", "up"))).toEqual({ noLinkMs: 30, upAt: 70 });
+  });
+
+  it("gives no time of a link that is not there at the end", () => {
+    expect(linkTimes(looks("down", "up", "none"))).toEqual({ noLinkMs: 10, upAt: null });
+    expect(linkTimes(looks("none", "down"))).toEqual({ noLinkMs: 0, upAt: null });
+    expect(linkTimes([])).toEqual({ noLinkMs: 0, upAt: null });
+  });
+
+  it("measures the pause from the link on, and gives a record also with no link at the end", () => {
+    const echoes = [5, 45, 60].map((at, seq) => ({ seq, at }));
+    // the pause of 40 ms before the link is not in the time after it
+    expect(linkOf(looks("down", "down", "down", "down", "up"), echoes, 70)).toEqual({ noLinkMs: 40, afterMs: 15 });
+    expect(linkOf(looks("down", "up", "none"), echoes, 70)).toEqual({ noLinkMs: 10, afterMs: null });
+  });
+});
 
 describe("the guests of the parts of a host", () => {
   it("have their own files, ports and MAC addresses, also next to the guests of a group", () => {
@@ -26,12 +53,13 @@ describe("the guests of the parts of a host", () => {
     // the network of ssh is the first device, and the root port comes before its card
     expect(devices[0]).toBe("virtio-net-pci,netdev=net0");
     expect(devices[1]).toBe("pcie-root-port,id=slot1,chassis=1,slot=1");
-    expect(devices[2]).toBe(`igb,bus=slot1,netdev=hub-card,mac=${VM_NIC_MACS.card}`);
+    expect(devices[2]).toBe(`igb,bus=slot1,netdev=port-card,mac=${VM_NIC_MACS.card}`);
     expect(devices[3]).toContain(`mac=${VM_NIC_MACS.failover},failover=on`);
     expect(new Set(Object.values(VM_NIC_MACS)).size).toBe(3);
-    // each port of the hub has a device, thus each frame of the card gets to the peer
-    const ports = after(args, "-netdev").filter((text) => text.startsWith("hubport,hubid=1,"));
-    expect(ports.map((text) => text.split("id=").at(-1))).toEqual(devices.slice(2).map((text) => /netdev=([^,]+)/.exec(text)![1]));
+    // each port of the switch has a device and a socket of its own
+    const ports = after(args, "-netdev").filter((text) => text.startsWith("stream,"));
+    expect(ports).toEqual(HOST_NODES.nic.ports!.map((port) => `stream,id=port-${port},server=off,addr.type=unix,addr.path=${switchSocket("/vm", port)}`));
+    expect(ports.map((text) => /id=([^,]+)/.exec(text)![1])).toEqual(devices.slice(2).map((text) => /netdev=([^,]+)/.exec(text)![1]));
   });
 
   it("share one store as their second disk, with no cache that a power-off can lose", () => {
@@ -100,6 +128,8 @@ const TAKE = ["fault serve", "fault write service", "fault cut", "base take", "b
 const withoutStarts = (log: readonly string[]): readonly string[] => log.filter((line) => !/ members (store|majority)-/.test(line));
 
 describe("the order of the parts of a host", () => {
+  const moveAt = (at: number): VmPortMove => ({ mac: VM_NIC_MACS.failover, from: "card", to: "standby", at });
+  const faultAt = (at: number): VmPortFault => ({ port: "card", why: "a full queue", frames: 3, at });
   const rigOf = (log: string[], broken = "none", storeFault?: string, pids = ""): VmHostRig => ({
     command: (guest, words) => {
       log.push([guest, ...words].join(" "));
@@ -118,6 +148,9 @@ describe("the order of the parts of a host", () => {
       return storeFault === undefined ? Promise.resolve() : Promise.reject(new Error(storeFault));
     },
     holdStore: (held) => void log.push(held ? "store held" : "store free"),
+    // the first command and each round of the test move the address one time
+    moves: () => log.filter((line) => /^nic nic-(up|round)/.test(line)).map((_, at) => moveAt(at)),
+    faults: () => log.filter((line) => /^nic nic-(up|round)/.test(line)).map((_, at) => faultAt(at)),
   });
 
   it("tests the card alone, then the store, the majority and the failover of the host", async () => {
@@ -128,6 +161,10 @@ describe("the order of the parts of a host", () => {
     expect(log.filter((line) => / members (store|majority)-/.test(line)).sort()).toEqual(["base members majority-0", "base members store-0", "fault members majority-0", "fault members store-0"]);
     expect(host).toMatchObject({ format: VM_HOST_FORMAT, error: null });
     expect(host.nics.map((run) => [run.index, run.gapsMs.gone, run.stream.echoed])).toEqual([[0, 2, 4], [1, 2, 4]]);
+    // each round holds its own moves, with no move of an earlier round or of the start
+    expect(host.nics.map((run) => run.moves)).toEqual([[moveAt(1)], [moveAt(2)]]);
+    // a fault of the switch before the first round is in the first round, thus no fault is lost
+    expect(host.nics.map((run) => run.faults)).toEqual([[faultAt(0), faultAt(1)], [faultAt(2)]]);
     const [take] = host.takeovers;
     // the base reads the writes that the fault acknowledged, and two are not there
     expect(take!.losses.map((loss) => [loss.subject, loss.acked, loss.lost, loss.tail])).toEqual(VM_SERVICE_SUBJECTS.map((id) => [id, 10, 2, true]));
