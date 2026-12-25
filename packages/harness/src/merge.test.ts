@@ -284,7 +284,7 @@ const lawful = (edits: number): MergeReading => {
   return { edits, healMs: 120, branched: true, early: 0, peers: { a: peer("a", 340), b: peer("b", 360) } };
 };
 
-const recordOf = (change: Partial<MergeRecord> = {}): MergeRecord => ({
+const lawfulRecord = (change: Partial<MergeRecord> = {}): MergeRecord => ({
   format: MERGE_RECORD_FORMAT,
   at: "2026-12-25T00:00:00.000Z",
   code: { commit: "0123456789abcdef0123456789abcdef01234567", dirty: false },
@@ -305,7 +305,7 @@ const recordOf = (change: Partial<MergeRecord> = {}): MergeRecord => ({
 
 describe("the gate of a merge record", () => {
   it("takes the record of the law for each size of the branches", () => {
-    for (const edits of [1_000, 10_000, 100_000]) expect(mergeRecordProblems(recordOf({ reading: lawful(edits) }))).toEqual([]);
+    for (const edits of [1_000, 10_000, 100_000]) expect(mergeRecordProblems(lawfulRecord({ reading: lawful(edits) }))).toEqual([]);
   });
 
   it("the sizes of the lab are far from a border of a flight", () => {
@@ -318,25 +318,25 @@ describe("the gate of a merge record", () => {
   });
 
   it("refuses a partition that does not cut each route", () => {
-    expect(mergeRecordProblems(recordOf({ reached: { b: false, c: true } }))).toEqual(["site a got an echo from c in the partition"]);
-    expect(mergeRecordProblems(recordOf({ drops: { direct: 9, detour: 0 } }))).toEqual(["the partition dropped no packet on the detour link"]);
-    expect(mergeRecordProblems(recordOf({ moved: true }))).toEqual(["a route moved, thus the heal of the partition is not one instant"]);
-    expect(mergeRecordProblems(recordOf({ trip: 140 }))).toEqual(["the round trip to b is 140 ms, not 40 ms"]);
+    expect(mergeRecordProblems(lawfulRecord({ reached: { b: false, c: true } }))).toEqual(["site a got an echo from c in the partition"]);
+    expect(mergeRecordProblems(lawfulRecord({ drops: { direct: 9, detour: 0 } }))).toEqual(["the partition dropped no packet on the detour link"]);
+    expect(mergeRecordProblems(lawfulRecord({ moved: true }))).toEqual(["a route moved, thus the heal of the partition is not one instant"]);
+    expect(mergeRecordProblems(lawfulRecord({ trip: 140 }))).toEqual(["the round trip to b is 140 ms, not 40 ms"]);
   });
 
   it("refuses a run with no branches, with a merge in the partition or with two connections", () => {
     const reading = lawful(1_000);
-    expect(mergeRecordProblems(recordOf({ reading: { ...reading, branched: false, early: 1 } }))).toEqual([
+    expect(mergeRecordProblems(lawfulRecord({ reading: { ...reading, branched: false, early: 1 } }))).toEqual([
       "the two documents were equal before the heal, thus the run has no merge",
       "1 merges came in the partition",
     ]);
     const two = { ...reading, peers: { ...reading.peers, a: { ...reading.peers.a, opens: 2 } } };
-    expect(mergeRecordProblems(recordOf({ reading: two }))).toEqual(["a: 2 connections after the heal, not 1"]);
+    expect(mergeRecordProblems(lawfulRecord({ reading: two }))).toEqual(["a: 2 connections after the heal, not 1"]);
   });
 
   it("refuses an exchange or a wait that the law does not give", () => {
     const reading = lawful(1_000);
-    const withB = (change: Partial<MergeReading["peers"]["b"]>): MergeRecord => recordOf({ reading: { ...reading, peers: { ...reading.peers, b: { ...reading.peers.b, ...change } } } });
+    const withB = (change: Partial<MergeReading["peers"]["b"]>): MergeRecord => lawfulRecord({ reading: { ...reading, peers: { ...reading.peers, b: { ...reading.peers.b, ...change } } } });
     expect(mergeRecordProblems(withB({ open: 367 }))).toEqual(["b: the exchange took 40 ms, not 42 ms to 142 ms"]);
     expect(mergeRecordProblems(withB({ open: 200 }))).toEqual(["b: the exchange took 207 ms, not 42 ms to 142 ms"]);
     expect(mergeRecordProblems(withB({ open: 1_000, merged: 1_050 }))).toEqual(["b: the documents were equal 1050 ms after the heal, not 102 ms to 922 ms"]);
