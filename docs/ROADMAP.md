@@ -4394,6 +4394,8 @@ The law has no term from a measurement. An arrival in a freeze waits for the end
 
 The night does this cell after the rungs, and its flip also puts the fault into it. The first record comes from the next nightly run, or from a dispatch of `cells.yml` with `only` = `^CHAOS[.]`. The procedure `lab.chaos.law` gives the freezes and the law of each plan, before a run.
 
+**The first chaos night (2026-12-25).** The Cells run [51769305103](https://github.com/metrograph-labs/systems/actions/runs/51769305103) gave no chaos record. The injector found no process with the name `node`, because Node calls its main thread `node-MainThread`. Now the injector also compares the file name of the first argument. A second fault was behind the first one: `exec` made the service the first process of its container, and the kernel drops a STOP to that process. The service is now the child of a shell. A test holds this for each program that a pulse stops.
+
 Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
 
 ### SYS-104 · Remove the override of the service when the client release ships

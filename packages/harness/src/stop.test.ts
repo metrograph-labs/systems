@@ -4,7 +4,7 @@
  * parent, and a child that writes a line when its parent dies.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -20,6 +20,30 @@ describe("killOf", () => {
   it("ends well when no process has the name", () => {
     const [file, ...args] = killOf("no-such-program");
     expect(() => execFileSync(file!, args)).not.toThrow();
+  });
+});
+
+describe.skipIf(!existsSync("/proc/self/comm"))("killOf, on a program that changes the name of its main thread", () => {
+  it("finds it by its first argument, and leaves the shell that names it in its script", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "kill-of-"));
+    const name = `svc${process.pid}`;
+    // Node starts through this link, and it calls its main thread `node-MainThread`
+    symlinkSync(process.execPath, join(folder, name));
+    const script = `require("node:fs").writeFileSync("up", ""); setInterval(() => {}, 1000)`;
+    const shell = spawn("/bin/sh", ["-c", `${join(folder, name)} -e '${script}' & echo $! > pid; wait $!; echo $? > status; exec sleep 60`], { cwd: folder, stdio: "ignore" });
+    try {
+      await expect.poll(() => existsSync(join(folder, "up")), { timeout: 10_000, interval: 10 }).toBe(true);
+      const pid = readFileSync(join(folder, "pid"), "utf8").trim();
+      expect(readFileSync(`/proc/${pid}/comm`, "utf8").trim()).not.toBe(name);
+      const [file, ...args] = killOf(name);
+      execFileSync(file!, args);
+      // 128 and the number of SIGKILL
+      await expect.poll(() => existsSync(join(folder, "status")) && readFileSync(join(folder, "status"), "utf8").trim(), { timeout: 5_000, interval: 10 }).toBe("137");
+      expect(shell.exitCode).toBeNull();
+    } finally {
+      shell.kill("SIGKILL");
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

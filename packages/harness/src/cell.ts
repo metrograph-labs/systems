@@ -166,7 +166,10 @@ export interface ProxyHop {
   readonly sysctls?: Readonly<Record<string, string>>;
   /** These are the settings of the proxy, for the manifest: for example its idle timeouts. */
   readonly settings?: Readonly<Record<string, string>>;
-  /** This name is the process of the proxy, as /proc/PID/comm holds it, for a signal of a `hop-event`. */
+  /**
+   * This name is the process of the proxy, for a signal of a `hop-event` or of a pulse. /proc/PID/comm holds it, or it is
+   * the file name of the first argument. Do not start the program with `exec`: a STOP does not reach the first process.
+   */
   readonly program?: string;
 }
 
@@ -1371,7 +1374,7 @@ export interface Target {
    */
   readonly lines?: true;
   /**
-   * This name is the server process, as /proc/PID/comm holds it. With it, a freeze of the target
+   * This name is the server process, as /proc/PID/comm or its first argument holds it. With it, a freeze of the target
    * stops this process with SIGSTOP from a sidecar in its process namespace, and the injector
    * stamps it. SIGCONT then thaws it. Without it, the freeze is the cgroup freezer, with no stamps.
    */
