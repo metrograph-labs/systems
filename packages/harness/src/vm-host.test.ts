@@ -4,9 +4,28 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GROUP_NODES, HOST_NODES, STORE_SOCKET, VM_BOOT_FORMAT, qemuArgs, storeArgs } from "./vm.ts";
 import { switchSocket, type VmPortMove } from "./vm-switch.ts";
-import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, runVmHost, vmNicsOf, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
+import { VM_HOST_FORMAT, VM_NIC_MACS, VM_NIC_PHASES, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, linkTimes, runVmHost, vmNicsOf, type VmHostPlan, type VmHostRig } from "./vm-host.ts";
 
 const after = (args: readonly string[], word: string): readonly string[] => args.filter((_, index) => args[index - 1] === word);
+
+describe("the link of a new function", () => {
+  const looks = (...states: readonly ("none" | "down" | "up")[]) => states.map((state, index) => ({ at: index * 10, state }));
+
+  it("gives the time as the primary device with no link, and the time of the link", () => {
+    expect(linkTimes(looks("none", "down", "down", "down", "up", "up"))).toEqual({ noLinkMs: 30, upAt: 40 });
+    expect(linkTimes(looks("up", "up"))).toEqual({ noLinkMs: 0, upAt: 0 });
+  });
+
+  it("keeps the longest time when the function binds again, and the last link", () => {
+    expect(linkTimes(looks("down", "down", "down", "none", "down", "up", "down", "up"))).toEqual({ noLinkMs: 30, upAt: 70 });
+  });
+
+  it("gives no time of a link that is not there at the end", () => {
+    expect(linkTimes(looks("down", "up", "none"))).toEqual({ noLinkMs: 10, upAt: null });
+    expect(linkTimes(looks("none", "down"))).toEqual({ noLinkMs: 0, upAt: null });
+    expect(linkTimes([])).toEqual({ noLinkMs: 0, upAt: null });
+  });
+});
 
 describe("the guests of the parts of a host", () => {
   it("have their own files, ports and MAC addresses, also next to the guests of a group", () => {

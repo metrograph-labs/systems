@@ -147,6 +147,7 @@ The VM tier starts in S7, as [SYS-81](#sys-81--the-vm-tier-qemu-on-a-runner-and-
 
 - **The NIC.** Linux makes a virtual function of the card `igb`. `net_failover` moves the traffic to the virtio NIC when the function goes, and back when it returns.
 - **The switch (2026-12-25).** The NICs of that guest join on a switch that learns (`packages/harness/src/vm-switch.ts`), in the place of the hub of QEMU. The record has each address that changed its port. In each round, the gate needs the move to the standby and the move back to the function.
+- **The pause when a function returns.** The first run with the switch (51737692008) had no echo for 1.8 s to 2.8 s. The hub gave 0.22 s to 0.28 s in 9 rounds, because it gave each reply to the function too. The prediction: `net_failover` makes the function its primary device before the function has a link, and the kernel then drops the replies at the standby. Each round measures the time with no link, and the case `host-link` compares it with the pause.
 - **The block storage and the failover of a host.** Two guests share one store. The power of one host goes off, and the other host mounts its volume and starts its servers.
 - **The shared fate.** Three members of etcd are on two hosts and one store. One fault stops the store, and one fault stops the host of two members.
 

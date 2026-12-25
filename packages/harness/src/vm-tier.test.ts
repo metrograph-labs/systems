@@ -155,8 +155,12 @@ const HOST_CASES: readonly VmHostCase[] = [
   { kind: "host-gap", name: "the control of the NIC: no pause of 0.2 s or more", ...NIC_ROUNDS, at: "control", gapMaxMs: 200 },
   // The kernel moves the traffic when the device leaves its list. Each wait of the driver in its removal is some ms.
   { kind: "host-gap", name: "a lost virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "gone", gapMaxMs: 1_000 },
-  // The standby carries the traffic until the link of the function is up.
-  { kind: "host-gap", name: "a new virtual function: a pause of 1 s or less", ...NIC_ROUNDS, at: "back", gapMaxMs: 1_000 },
+  // The prediction: `net_failover` makes the function its primary device before the link of the function is up. The standby
+  // then sends, and the kernel drops the replies that it receives. The driver looks for the link each 2 s, on a full second: 3 s or less.
+  // Run 51737692008 gave 1.8 s to 2.8 s. The hub before the switch gave each reply to the function too, thus it hid the
+  // pause: 0.22 s to 0.28 s in 9 rounds.
+  { kind: "host-gap", name: "a new virtual function: a pause of 4 s or less", ...NIC_ROUNDS, at: "back", gapMaxMs: 4_000 },
+  { kind: "host-link", name: "a new virtual function: the pause is the time with no link, and 0.5 s or less more", ...NIC_ROUNDS, moreMs: 500, afterMs: 1_000 },
   { kind: "host-stream", name: "a failover of the NIC: one TCP connection stays open and loses no line", ...NIC_ROUNDS },
   // The standby and the function have one address and two ports. With no learned move, each reply goes to the lost function.
   { kind: "host-switch", name: "a failover of the NIC: the switch learns the port of the standby, and then the port of the new function", ...NIC_ROUNDS },
@@ -426,7 +430,8 @@ const HOST_RECORD: VmHost = {
   nics: times(VM_HOST_PLAN.nicRounds, (index) => ({
     index,
     phases: VM_NIC_PHASES.map((name) => ({ name, sent: 590, primaryTx: name === "standby" ? 0 : 735, standbyTx: name === "standby" ? 736 : 1 })),
-    gapsMs: { control: 11, gone: 60, back: 24 },
+    gapsMs: { control: 11, gone: 60, back: 1_826 },
+    link: { noLinkMs: 1_790, afterMs: 24 },
     stream: { sent: 640, echoed: 640, error: null },
     moves: [moveOf("card", "standby", 3_004), moveOf("standby", "card", 7_100)],
   })),
@@ -595,9 +600,12 @@ describe("the gate of the VM tier", () => {
     expect(problemsWith({ nics: [{ ...nic!, moves: [] }, ...nics] })).toEqual(["the switch of the round 0 learned the ports of no move, not the standby and then the card"]);
     expect(problemsWith({ nics: [{ ...nic!, moves: nic!.moves!.slice(0, 1) }, ...nics] })).toEqual(["the switch of the round 0 learned the ports standby, not the standby and then the card"]);
     expect(problemsWith({ nics: [{ ...nic!, moves: [moveOf("peer", "card", 10, VM_NIC_MACS.peer), ...nic!.moves!] }, ...nics] })).toEqual([`the address ${VM_NIC_MACS.peer} changed its port in the round 0, and its NIC did not`]);
-    // a record of the hub has no moves, thus it does not pass
-    const { moves: _, ...hub } = nic!;
-    expect(problemsWith({ nics: [hub, ...nics] })).toHaveLength(1);
+    // a pause that the link does not explain, and a pause after the link
+    expect(problemsWith({ nics: [{ ...nic!, link: { noLinkMs: 200, afterMs: 24 } }, ...nics] })).toEqual(["the round 0 had no echo for 1826 ms, and the function had no link for 200 ms"]);
+    expect(problemsWith({ nics: [{ ...nic!, link: { noLinkMs: 1_790, afterMs: 1_001 } }, ...nics] })).toEqual(["the round 0 had no echo for 1001 ms after the link was up, not 1000 ms or less"]);
+    // a record of the hub has no moves and no times of the link, thus it does not pass
+    const { moves: _, link: __, ...hub } = nic!;
+    expect(problemsWith({ nics: [hub, ...nics] })).toEqual(["the round 0 has no times of the link", "the switch of the round 0 learned the ports of no move, not the standby and then the card"]);
     // a group that goes on while its store stops did not share the store, and a group that stays down did not return
     expect(problemsWith({ shared: [{ ...run!, stallMs: 1_800 }, ...shared] })).toEqual(["the run 0 had no acknowledgement for 1800 ms, not 9901 ms to 20001 ms"]);
     expect(problemsWith({ shared: [{ ...run!, ackedAfter: 0 }, ...shared] })).toEqual(["the run 0 has no acknowledged write after the fault"]);
@@ -686,7 +694,7 @@ describe.skipIf(!RUN)("the gate of the VM tier on the records of the arm (HARNES
         console.log(`${each.name}: ${(arm.host?.takeovers ?? []).map((run) => `${run.outageMs} ms`).join(", ")}`);
       } else if (each.kind === "host-shared") {
         console.log(`${each.name}: ${JSON.stringify((arm.host?.shared ?? []).filter((run) => run.kind === each.fault))}`);
-      } else if (each.kind === "host-path" || each.kind === "host-gap" || each.kind === "host-stream" || each.kind === "host-switch") {
+      } else if (each.kind === "host-path" || each.kind === "host-gap" || each.kind === "host-link" || each.kind === "host-stream" || each.kind === "host-switch") {
         console.log(`${each.name}: ${JSON.stringify(arm.host?.nics ?? [])}`);
       } else {
         const record = arm.records.find((candidate) => candidate.cell.name === each.cell);

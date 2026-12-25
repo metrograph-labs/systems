@@ -479,6 +479,7 @@ type VmLeaseCase: build/index.d.ts#VmLeaseCase
 type VmLeaseSystem: build/index.d.ts#VmLeaseSystem
 type VmLoss: build/index.d.ts#VmLoss
 type VmLossCase: build/index.d.ts#VmLossCase
+type VmNicLink: build/index.d.ts#VmNicLink
 type VmNicPhase: build/index.d.ts#VmNicPhase
 type VmNicPhaseName: build/index.d.ts#VmNicPhaseName
 type VmNicRun: build/index.d.ts#VmNicRun
@@ -5107,7 +5108,7 @@ interface VmHost {
 }
 
 ### build/index.d.ts#VmHostCase
-type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostLinkCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
 
 ### build/index.d.ts#VmHostFaultKind
 type VmHostFaultKind = "disk-slow" | "node-loss";
@@ -5156,6 +5157,12 @@ interface VmLossCase {
   readonly lastAckMaxMs?: number;
 }
 
+### build/index.d.ts#VmNicLink
+interface VmNicLink {
+  readonly noLinkMs: number;
+  readonly afterMs: number;
+}
+
 ### build/index.d.ts#VmNicPhase
 interface VmNicPhase {
   readonly name: VmNicPhaseName;
@@ -5172,6 +5179,7 @@ interface VmNicRun {
   readonly index: number;
   readonly phases: readonly VmNicPhase[];
   readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
+  readonly link?: VmNicLink;
   readonly stream: {
     readonly sent: number;
     readonly echoed: number;

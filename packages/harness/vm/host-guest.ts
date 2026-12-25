@@ -1,14 +1,14 @@
 import { spawn } from "node:child_process";
 import { createSocket } from "node:dgram";
 import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { readFile, readdir, readlink, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { basename } from "node:path";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { VM_SUBJECTS, type VmAck, type VmPresent, type VmSubject } from "../src/vm-faults.ts";
 import { VM_GROUP_ADDRESS, stallOf, type VmMember } from "../src/vm-group.ts";
-import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume, vmNicsOf } from "../src/vm-host.ts";
+import { VM_NIC_MACS, VM_SERVICE_SUBJECTS, VM_SHARED_SUBJECT, VM_VOLUMES, linkTimes, type VmLinkLook, type VmNicPhase, type VmNicPhaseName, type VmNicRun, type VmVolume, vmNicsOf } from "../src/vm-host.ts";
 import { HOST, IMAGES, READY_MS, etcdKeys, etcdPut, line, mapperNode, must, pull, readAgain, redisClient, removeBoxes, reply, retry, run, start, startAgain } from "./guest-kit.ts";
 
 /**
@@ -46,6 +46,8 @@ const TCP_PORT = 7008;
 /** The probe sends one packet in this time, in ms, and one line of the stream in the time after it. */
 const PACKET_GAP_MS = 5;
 const LINE_GAP_MS = 20;
+/** The guest looks at the link of the new function in this time after each look, in ms. */
+const LOOK_GAP_MS = 10;
 /** Each phase of a round counts its packets for this time, in ms. */
 const PHASE_MS = 3_000;
 /** A virtual function has its link in this time after its start, in ms. The driver looks for the link each 2 s. */
@@ -201,10 +203,46 @@ const startTraffic = async (): Promise<Traffic> => {
   };
 };
 
+/** This function looks at the function of the card one time. Its reads do not stop the probe, because the kernel can hold them. */
+const lookAt = async (card: string, failover: string): Promise<VmLinkLook["state"]> => {
+  try {
+    const bus = basename(await readlink(`${NET}/${card}/device/virtfn0`));
+    const name = (await readdir(`/sys/bus/pci/devices/${bus}/net`))[0];
+    if (name === undefined || basename(await readlink(`${NET}/${name}/master`)) !== failover) return "none";
+    // a device that is not up gives an error in the place of its carrier
+    return (await readFile(`${NET}/${name}/carrier`, "utf8").catch(() => "0")).trim() === "1" ? "up" : "down";
+  } catch {
+    return "none";
+  }
+};
+
+/** This function looks at the function until the end, and then gives each look. */
+const watchLink = ({ card, failover }: Nics): (() => Promise<readonly VmLinkLook[]>) => {
+  const looks: VmLinkLook[] = [];
+  let on = true;
+  const look = async (): Promise<void> => {
+    const state = await lookAt(card, failover);
+    looks.push({ at: performance.now(), state });
+  };
+  const watching = (async () => {
+    while (on) {
+      await look();
+      await sleep(LOOK_GAP_MS);
+    }
+  })();
+  return async () => {
+    on = false;
+    await watching;
+    await look();
+    return looks;
+  };
+};
+
 const packetsOf = (name: string | undefined): number => (name === undefined ? 0 : Number(sysfs(`${NET}/${name}/statistics/tx_packets`)));
 
 const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves">> => {
-  const { card, standby } = nicsOf();
+  const nics = nicsOf();
+  const { card, standby } = nics;
   const traffic = await startTraffic();
   const phase = async (name: VmNicPhaseName): Promise<VmNicPhase> => {
     const device = nicsOf().primary?.name;
@@ -219,12 +257,17 @@ const nicRound = async (): Promise<Omit<VmNicRun, "index" | "moves">> => {
   await writeFile(`${NET}/${card}/device/sriov_numvfs`, "0");
   const without = await phase("standby");
   const backAt = performance.now();
+  const looksOf = watchLink(nics);
   await attach(card);
   const back = await phase("back");
   const endAt = performance.now();
   const { echoes } = traffic;
+  const { noLinkMs, upAt } = linkTimes(await looksOf());
+  if (upAt === null) throw new Error("the virtual function lost its link");
   const gapsMs = { control: stallOf(echoes, startAt, goneAt), gone: stallOf(echoes, goneAt, backAt), back: stallOf(echoes, backAt, endAt) };
-  return { phases: [primary, without, back], gapsMs, stream: await traffic.end() };
+  // the pause before the link is in `back`, thus this one starts at the link
+  const afterMs = stallOf(echoes.filter((each) => each.at >= upAt), upAt, endAt);
+  return { phases: [primary, without, back], gapsMs, link: { noLinkMs, afterMs }, stream: await traffic.end() };
 };
 
 // The store.

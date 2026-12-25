@@ -100,12 +100,44 @@ export interface VmNicPhase {
   readonly standbyTx: number;
 }
 
+/** One look at the virtual function: it is not the primary device, or it is the primary device with no link or with its link. */
+export interface VmLinkLook {
+  readonly at: number;
+  readonly state: "none" | "down" | "up";
+}
+
+/**
+ * The link of the new function. The prediction: `net_failover` makes the function its primary device before the function has
+ * a link. In that time the standby sends the packets, and the kernel drops each frame that the standby receives.
+ */
+export interface VmNicLink {
+  /** This number is the longest time that the function was the primary device with no link, in ms. */
+  readonly noLinkMs: number;
+  /** This number is the longest time with no echo after the link was up, in ms. */
+  readonly afterMs: number;
+}
+
+/** This function gives the longest time with no link, and the time when the last link came up. A look holds until the next look. */
+export const linkTimes = (looks: readonly VmLinkLook[]): { readonly noLinkMs: number; readonly upAt: number | null } => {
+  let [noLinkMs, since, upAt]: [number, number | null, number | null] = [0, null, null];
+  for (const [index, { at, state }] of looks.entries()) {
+    if (since !== null) noLinkMs = Math.max(noLinkMs, at - since);
+    if (state === "down") since ??= at;
+    else since = null;
+    if (state !== "up") upAt = null;
+    else if (looks[index - 1]?.state !== "up") upAt = at;
+  }
+  return { noLinkMs, upAt };
+};
+
 /** One round of the NIC, as the guest gives it. Each gap is the longest time with no echo, in ms. */
 export interface VmNicRun {
   readonly index: number;
   readonly phases: readonly VmNicPhase[];
   /** `control` is the first phase, with no fault. `gone` starts at the removal, and `back` starts when the function returns. */
   readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
+  /** The link of the function that returned. A record before the switch does not have it. */
+  readonly link?: VmNicLink;
   /** One TCP connection stays open in the full round. It has the count of its lines, the count of their echoes, and its error. */
   readonly stream: { readonly sent: number; readonly echoed: number; readonly error: string | null };
   /** The addresses that changed their port of the switch in the round. A record of the hub before the switch does not have it. */
