@@ -167,8 +167,8 @@ export interface ProxyHop {
   /** These are the settings of the proxy, for the manifest: for example its idle timeouts. */
   readonly settings?: Readonly<Record<string, string>>;
   /**
-   * This name is the process of the proxy, for a signal of a `hop-event` or of a pulse. /proc/PID/comm holds it, or it is
-   * the file name of the first argument. Do not start the program with `exec`: a STOP does not reach the first process.
+   * This name is the process of the proxy, for a signal of a `hop-event` or of a pulse. It is the name in /proc/PID/comm,
+   * or the file name of the first argument. Do not start the program with `exec`: a STOP does not reach the first process.
    */
   readonly program?: string;
 }
