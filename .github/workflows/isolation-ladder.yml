@@ -31,7 +31,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
+        uses: mark1russell7/template/.github/actions/changes@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
         with:
           paths: |
             .github/workflows/isolation-ladder.yml
@@ -49,12 +49,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@70f126c78c99415b9d00c3b2a0f1e7dac8d3eb5d # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@1cb892c0df07b7907424c270be8de2a1bc6a191d # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
       - name: The inotify limits of the nodes
         run: sudo sysctl -w fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
       - name: The cost of each rung
@@ -72,6 +72,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
         with:
           needs: ${{ toJSON(needs) }}
