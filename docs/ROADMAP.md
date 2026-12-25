@@ -16,7 +16,6 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for the test runner of the browser.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
-- **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-75** and **SYS-87:** their cells wait for free CI slots.
@@ -3789,7 +3788,7 @@ The hold saves the new connections, and it saves no open response. The law tells
 
 - The law stays. Four of the five runs with `Cluster` lost no new connection.
 - In the second read, two connections of a `Local` drain waited 1.06 s and then connected. That is a lost SYN that Linux sent again, not a path with no end.
-- The three failures of the third run have no such record, thus their cause has no proof. The client now keeps the record for a later one.
+- The three failures of the third run have no such record, thus their cause has no proof. The client keeps the record for a later one.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -4148,11 +4147,11 @@ A new command and a new workflow are a feature, thus the release of the harness 
 
 ### SYS-137 · A lab of the kind tier with the interface of the harness
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** harness
 - **Depends on:** SYS-92
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [#825](https://github.com/metrograph-labs/systems/pull/825)
 
 The kind tier holds the cells of connection timers in a cluster. Its lab has its own interface, `KindLab`. Thus a world that a consumer writes for `openLab` of the harness cannot operate in a cluster. This item gives a lab of the kind tier with the interface `Lab` of the harness.
@@ -4164,7 +4163,14 @@ The kind tier holds the cells of connection timers in a cluster. Its lab has its
 
 **The first part.** `openKindTopology` takes the arguments of `openLab`, with a chain of routers as the topology. `runCell` has the option `open`, thus each cell with no lab of its own can operate in a cluster. The two tiers have one code for each fault (`labActs` of the harness). The procedure `lab.tiers.compare` does the test on the two tiers, and the gate of a pull request in `kind.yml` calls it.
 
-**What is left.** The graph of SYS-92 as the input, and with it the siblings. The proxies of a chain, and the reader of the resources of a container.
+**The second part.** The kind tier has the other inputs of the harness:
+
+- **The graph.** `openKindNetwork(cluster, options)` opens a network of SYS-92 with one pod for each node. `runNetworkCase` of the harness does each case, with the code of the tier of containerlab. The procedure `lab.network.cases` does the cases of two networks.
+- **The siblings.** A sibling is one more host of a network (`withHost`). `Lab.sibling` of a chain gives an error that names this path, because the links of a chain have two ends.
+- **The proxies.** A hop of a chain can be a proxy, with its files, its toxics, its signals and the queries of its console. The write of an event has no meaning in a cluster, because a ConfigMap holds the files.
+- **The resources.** `Lab.resources` and `Probe.resources` use the reader of the harness on the cgroup of the pod.
+
+The gate of a pull request in `kind.yml` does the cases of the networks. It also compares the two tiers for a black hole at a router and for a toxic at a proxy.
 
 A new export is a feature, thus the release of kind is a PATCH before 1.0.
 
@@ -5277,7 +5283,7 @@ The first part is in the catalog. The cell `RD.8000.restore` reads the free disk
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
-**The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill now. A test compares the two, and it fails when one of them loses the drill.
+**The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill. A test compares the two, and it fails when one of them loses the drill.
 
 The work:
 

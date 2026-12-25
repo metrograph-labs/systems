@@ -6,6 +6,8 @@ import type {
   ClientImage,
   clientOf,
   Exec,
+  Hop,
+  HopEvent,
   HopParts,
   KernelRecord,
   Lab,
@@ -16,12 +18,14 @@ import type {
   MiddleboxEvent,
   Probe,
   ProbeEvent,
+  ProxyHop,
   ReaderSidecar,
   ResourceOptions,
   ResourceReader,
   RouterHop,
   Target,
   harnessImage,
+  imageOf,
   routerImage,
   targetImageOf,
   Topology,
@@ -30,6 +34,8 @@ import {
   LISTING,
   PUMP,
   buildOf,
+  consoleArgs,
+  endpointAfter,
   harnessRecord,
   kernelFacts,
   labActs,
@@ -41,6 +47,8 @@ import {
   stamped,
   substrateHere,
   targetSourceOf,
+  templated,
+  toxicArgs,
 } from "@mark1russell7/harness";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Cluster } from "./cluster.ts";
@@ -78,6 +86,8 @@ export interface LabImages {
   readonly target: typeof targetImageOf;
   readonly harness: typeof harnessImage;
   readonly router: typeof routerImage;
+  /** This function gives the image of a proxy. */
+  readonly proxy: typeof imageOf;
 }
 
 /**
@@ -141,23 +151,40 @@ export const linkCommands = (at: number, near: number, far: number): string[][] 
 ];
 
 /**
- * This function gives the problems of a world for a lab in a cluster. A hop is a router, because the lab
- * holds no proxy. A fabric and the limits of a container are parts of the tier of Docker only.
+ * This function gives the problems of a world for a lab in a cluster. A hop is a router or a proxy.
+ * A fabric and the limits of a container are parts of the tier of Docker only.
  */
 export const kindTopologyProblems = (target: Target, topology?: Topology): string[] => {
   const hops = topology?.hops ?? [];
   const names = new Set(hops.map((hop) => hop.name));
   return [
-    ...hops.filter((hop) => hop.kind !== "router").map((hop) => `the hop ${hop.name} is a ${hop.kind}, and a lab in a cluster has routers only`),
     ...(names.size === hops.length ? [] : ["two hops have the same name"]),
     ...(hops.length < MOST_LINKS ? [] : [`${hops.length} hops are more than ${MOST_LINKS - 1}`]),
-    ...(topology?.fabric === undefined ? [] : ["a fabric needs the tier of Docker"]),
+    ...(topology?.fabric === undefined ? [] : ["a fabric needs the tier of Docker, or a network of links (openKindNetwork)"]),
     ...(target.limits === undefined ? [] : ["the limits of the target need the tier of Docker"]),
   ];
 };
 
 /** This name is the volume and the ConfigMap of the files of the target. */
 const FILES = "target-files";
+
+/**
+ * This function gives the files of a container as Kubernetes holds them: a ConfigMap, its volume, and a mount for each path. A path
+ * is no key of a ConfigMap, thus the key of a file is its place in the list.
+ */
+export const filesObjects = (
+  namespace: string,
+  name: string,
+  files: Readonly<Record<string, string>> = {},
+): { readonly objects: readonly unknown[]; readonly volumes: readonly unknown[]; readonly mounts: Readonly<Record<string, unknown>> } => {
+  const each = Object.entries(files);
+  if (each.length === 0) return { objects: [], volumes: [], mounts: {} };
+  return {
+    objects: [{ apiVersion: "v1", kind: "ConfigMap", metadata: { name, namespace }, data: Object.fromEntries(each.map(([, content], at) => [`file-${at}`, content])) }],
+    volumes: [{ name, configMap: { name } }],
+    mounts: { volumeMounts: each.map(([mountPath], at) => ({ name, mountPath, subPath: `file-${at}` })) },
+  };
+};
 
 /** These are the inputs of the objects of the two ends. The images are the names in the nodes. */
 export interface EndsOf {
@@ -172,12 +199,9 @@ export interface EndsOf {
 
 /** This function gives the objects of the two ends: the client that holds its namespaces, and the target with its files. */
 export const endObjects = ({ namespace, node, target, targetImage, clientImage, capabilities }: EndsOf): unknown[] => {
-  const files = Object.entries(target.files ?? {});
-  const mounts = files.map(([mountPath], at) => ({ name: FILES, mountPath, subPath: `file-${at}` }));
+  const files = filesObjects(namespace, FILES, target.files);
   return [
-    ...(files.length === 0
-      ? []
-      : [{ apiVersion: "v1", kind: "ConfigMap", metadata: { name: FILES, namespace }, data: Object.fromEntries(files.map(([, content], at) => [`file-${at}`, content])) }]),
+    ...files.objects,
     podOf(namespace, node, "client", {
       image: clientImage,
       // the client of each run is a process of this container
@@ -189,8 +213,8 @@ export const endObjects = ({ namespace, node, target, targetImage, clientImage, 
       node,
       "target",
       // the command of a target is the command of Docker: the entry point of the image stays
-      { image: targetImage, ...(target.command === undefined ? {} : { args: [...target.command] }), ...(files.length === 0 ? {} : { volumeMounts: mounts }) },
-      files.length === 0 ? [] : [{ name: FILES, configMap: { name: FILES } }],
+      { image: targetImage, ...(target.command === undefined ? {} : { args: [...target.command] }), ...files.mounts },
+      files.volumes,
     ),
   ];
 };
@@ -213,6 +237,44 @@ export const routerObject = (namespace: string, node: string, pod: string, image
     securityContext: { privileged: true },
   });
 
+/** This name is the container that holds the network namespace of a proxy. */
+export const LINKS = "links";
+/** This path is the file that tells that the links of a proxy are up. */
+const LINKED = "/tmp/linked";
+
+/**
+ * This function gives the objects of a proxy: its files, and a pod of two containers. The kubelet starts the
+ * containers in their order, and it starts the next one only after the hook `postStart` of the one before it. The hook of the first container
+ * waits for the links. Thus the proxy starts when it can reach its next hop, as on the tier of Docker.
+ *
+ * The first container continues after a proxy that stops. Thus the network namespace and its links stay, and a peer of the proxy sees
+ * the end of the program only.
+ */
+export const proxyObjects = (namespace: string, node: string, pod: string, images: { readonly proxy: string; readonly harness: string }, hop: ProxyHop, next: string): unknown[] => {
+  const files = filesObjects(namespace, `${pod}-files`, Object.fromEntries(Object.entries(hop.files ?? {}).map(([path, content]) => [path, templated(content, next)])));
+  const env = Object.entries(hop.environment ?? {}).map(([name, value]) => ({ name, value }));
+  const wait = ["sh", "-c", `until [ -e ${LINKED} ]; do sleep 0.1; done`];
+  return [
+    ...files.objects,
+    podOf(namespace, node, pod, {}, files.volumes, {
+      // a program with no privileges binds a low port in a container of Docker, thus it can here too
+      securityContext: { sysctls: [{ name: "net.ipv4.ip_unprivileged_port_start", value: "0" }] },
+      containers: [
+        { name: LINKS, image: images.harness, imagePullPolicy: "Never", command: ["sleep", "infinity"], lifecycle: { postStart: { exec: { command: wait } } } },
+        {
+          name: pod,
+          image: images.proxy,
+          imagePullPolicy: "Never",
+          // the command of a hop is the command of Docker: the entry point of the image stays
+          ...(hop.command === undefined ? {} : { args: [...hop.command] }),
+          ...(env.length === 0 ? {} : { env }),
+          ...files.mounts,
+        },
+      ],
+    }),
+  ];
+};
+
 /** This function gives an act that a lab in a cluster cannot do. Its error names the method. */
 const refused = (method: string, why: string) => (): Promise<never> => Promise.reject(new Error(`${method} has no meaning in a lab in a cluster: ${why}`));
 
@@ -233,7 +295,7 @@ export const openRigTopology = async (
   options: LabOptions = {},
 ): Promise<Lab> => {
   const problems = kindTopologyProblems(target, topology);
-  const hops = (topology?.hops ?? []).filter((hop): hop is RouterHop => hop.kind === "router");
+  const hops: readonly Hop[] = topology?.hops ?? [];
   const space = labSpace(rig, "topology");
   const { namespace, kubectl, ready } = space;
   const followers: Follower[] = [];
@@ -248,7 +310,7 @@ export const openRigTopology = async (
     const targetImage = await rig.images.target(target);
     const harness = await rig.images.harness();
     const images = { target: await rig.load(targetImage), client: await rig.load(clientImage), harness: await rig.load(harness), router: "" };
-    if (hops.length > 0) images.router = await rig.load(await rig.images.router());
+    if (hops.some((hop) => hop.kind === "router")) images.router = await rig.load(await rig.images.router());
 
     /** This function gives the exec of a container of a pod. */
     const execOf =
@@ -268,23 +330,6 @@ export const openRigTopology = async (
 
     // the target serves when its log has the line, as the tier of Docker waits for it
     const serverLines = lines<ProbeEvent>();
-    let serves = false;
-    let tail = "";
-    followers.push(
-      rig.follow(
-        ["-n", namespace, "logs", "-f", "target"],
-        (stream) => {
-          if (target.lines === true) serverLines.consume(stream);
-          stream.on("data", (chunk: Buffer | string) => {
-            if (serves) return;
-            const split = (tail + chunk.toString()).split("\n");
-            tail = split.at(-1)!;
-            serves = split.some((line) => line.includes(target.ready));
-          });
-        },
-        () => undefined,
-      ),
-    );
     const until = async (what: string, within: number, done: () => boolean | Promise<boolean>): Promise<void> => {
       const started = Date.now();
       while (!(await done())) {
@@ -292,22 +337,69 @@ export const openRigTopology = async (
         await sleep(100);
       }
     };
-    await until(`the target wrote no line with ${JSON.stringify(target.ready)}`, READY_MS, () => serves);
+    /** This function waits for the first line of the log of a pod with a text. A program that serves writes that line. */
+    const serves = async (pod: string, what: string, text: string, consume: (stream: NodeJS.ReadableStream) => void = () => undefined): Promise<void> => {
+      let found = false;
+      let tail = "";
+      followers.push(
+        rig.follow(
+          ["-n", namespace, "logs", "-f", pod, "-c", pod],
+          (stream) => {
+            consume(stream);
+            stream.on("data", (chunk: Buffer | string) => {
+              if (found) return;
+              const split = (tail + chunk.toString()).split("\n");
+              tail = split.at(-1)!;
+              found = split.some((line) => line.includes(text));
+            });
+          },
+          () => undefined,
+        ),
+      );
+      await until(`${what} wrote no line with ${JSON.stringify(text)}`, READY_MS, () => found);
+    };
+    await serves("target", "the target", target.ready, target.lines === true ? serverLines.consume : undefined);
     const server = execOf("target");
     for (const argv of setup) await server(argv);
 
-    // the routers start before their links, and each one waits for its device toward the target
-    const podAt = (element: number): string => (element === 0 ? "client" : element === hops.length + 1 ? "target" : `router-${element}`);
+    const last = hops.length;
+    const serverIp = linkAddress(last, "far");
+    const podAt = (element: number): string => (element === 0 ? "client" : element === last + 1 ? "target" : `${hops[element - 1]!.kind}-${element}`);
+    /** This function gives the address and the port that an element connects to: the first proxy after it, or the target. */
+    const endpointOf = (element: number): { readonly host: string; readonly port: number } => {
+      const at = endpointAfter(hops, element);
+      return at === last + 1 ? { host: serverIp, port: target.port } : { host: linkAddress(at - 1, "far"), port: (hops[at - 1] as ProxyHop).port };
+    };
+    const upstreamAt = ({ host, port }: { readonly host: string; readonly port: number }): string => `${host}:${port}`;
+
+    // the pods of the hops start before their links. A router waits for its device toward the target, and a proxy waits for the hook of its pod
     const middlebox: MiddleboxEvent[] = [];
-    const boxes = hops.map((hop, at) => ({ hop, pod: podAt(at + 1), seen: lines<MiddleboxEvent>((line) => middlebox.push({ ...line, hop: hop.name })) }));
-    if (boxes.length > 0) {
-      await rig.apply(boxes.map(({ hop, pod }) => routerObject(namespace, rig.node, pod, images.router, hop)));
-      await ready(...boxes.map(({ pod }) => pod));
+    const routers = hops.flatMap((hop, at) => (hop.kind === "router" ? [{ hop, pod: podAt(at + 1), seen: lines<MiddleboxEvent>((line) => middlebox.push({ ...line, hop: hop.name })) }] : []));
+    const proxies: { readonly hop: ProxyHop; readonly element: number; readonly pod: string; readonly source: string; readonly image: string }[] = [];
+    for (const [at, hop] of hops.entries()) {
+      if (hop.kind !== "proxy") continue;
+      const wanted = await rig.images.proxy(hop.image);
+      proxies.push({ hop, element: at + 1, pod: podAt(at + 1), source: wanted, image: await rig.load(wanted) });
     }
+    if (hops.length > 0)
+      await rig.apply([
+        ...routers.map(({ hop, pod }) => routerObject(namespace, rig.node, pod, images.router, hop)),
+        ...proxies.flatMap(({ hop, element, pod, image }) => proxyObjects(namespace, rig.node, pod, { proxy: image, harness: images.harness }, hop, upstreamAt(endpointOf(element)))),
+      ]);
+    if (routers.length > 0) await ready(...routers.map(({ pod }) => pod));
     const pids: number[] = [];
     for (let element = 0; element <= hops.length + 1; element += 1) {
       const pod = podAt(element);
-      pids.push(await pidOn(rig.onNode, await containerOn(rig.onNode, { namespace, pod, container: pod })));
+      const proxy = proxies.some((each) => each.pod === pod);
+      const which = { namespace, pod, container: proxy ? LINKS : pod };
+      // no condition of a pod tells that its first container operates while the hook of that container waits
+      let id = "";
+      if (proxy)
+        await until(`the container ${LINKS} of ${pod} did not start`, READY_MS, async () => {
+          id = await containerOn(rig.onNode, which).catch(() => "");
+          return id !== "";
+        });
+      pids.push(await pidOn(rig.onNode, proxy ? id : await containerOn(rig.onNode, which)));
     }
     for (let at = 0; at <= hops.length; at += 1) for (const argv of linkCommands(at, pids[at]!, pids[at + 1]!)) await rig.inject(argv);
     for (const route of routesOf(hops))
@@ -315,23 +407,34 @@ export const openRigTopology = async (
         await rig.inject(inNetns(pids[route.from]!, ["ip", "route", "replace", linkNetwork(network), "via", linkAddress(route.via - 1, "far")]));
     const inside = (element: number): Exec => (argv) => rig.inject(inNetns(pids[element]!, argv));
 
-    const last = hops.length;
-    const serverIp = linkAddress(last, "far");
     const clientIp = linkAddress(0, "near");
     const targetPeer = linkAddress(last, "near");
     const sysctls = new Map<string, Record<string, string>>();
-    for (const { hop, pod, seen } of boxes) {
+    for (const { hop, pod, seen } of routers) {
       logOf(pod, pod, seen);
       const begun = await seen.until(["mbx-ready"], 60_000, `router ${hop.name}`);
       await seen.until(hop.form === "reset-both" ? ["resetter"] : ["ct-watch"], 30_000, `router ${hop.name}`);
       sysctls.set(hop.name, { "net.netfilter.nf_conntrack_tcp_timeout_established": String(begun["idle"]) });
     }
+    // from the target to the client, thus the next hop of a proxy serves before the proxy starts
+    for (const { hop, element, pod } of [...proxies].reverse()) {
+      sysctls.set(hop.name, {});
+      // the node writes the file, because the API gives no command in a container whose hook waits
+      await rig.onNode(["touch", `/proc/${pids[element]!}/root${LINKED}`]);
+      try {
+        await ready(pod);
+        if (hop.ready !== undefined) await serves(pod, `the hop ${hop.name}`, hop.ready);
+      } catch (error) {
+        const said = await kubectl(["logs", pod, "-c", pod, "--tail=30"]).catch(() => "no log");
+        throw new Error(`the hop ${hop.name} did not start: ${error instanceof Error ? error.message : String(error)}. Its last lines:\n${said.trim()}`);
+      }
+    }
     const inChain = hops.map((hop, at) => ({
       hop,
       netns: 0,
       ip: { client: linkAddress(at, "far"), target: linkAddress(at + 1, "near") },
-      // a router ends no connection: its peer toward the target is the target
-      peer: { client: linkAddress(at, "near"), target: `${serverIp}:${target.port}` },
+      // a router ends no connection: its peer toward the target is the next proxy or the target
+      peer: { client: linkAddress(at, "near"), target: upstreamAt(endpointOf(at + 1)) },
     }));
     const parts: HopParts[] = inChain.map(({ hop, peer }, at) => ({
       name: hop.name,
@@ -381,33 +484,53 @@ export const openRigTopology = async (
     };
 
     let agents = 0;
-    /** This function adds a container to the pod of the target. It is a debug container of Kubernetes, thus it stays in the record of the pod after its end. */
-    const join = async (image: string, argv: readonly string[], pid: boolean): Promise<Agent> => {
+    /** This function adds a container to a pod. It is a debug container of Kubernetes, thus it stays in the record of the pod after its end. */
+    const join = async (pod: string, image: string, argv: readonly string[], pid: boolean): Promise<Agent> => {
       agents += 1;
       const name = `agent-${agents}`;
       const local = await rig.load(image);
-      const how = [`--image=${local}`, "--image-pull-policy=Never", `--container=${name}`, "--profile=general", "--arguments-only=true", ...(pid ? ["--target=target"] : [])];
-      await kubectl(["debug", "target", ...how, "--", ...argv]);
+      const how = [`--image=${local}`, "--image-pull-policy=Never", `--container=${name}`, "--profile=general", "--arguments-only=true", ...(pid ? [`--target=${pod}`] : [])];
+      await kubectl(["debug", pod, ...how, "--", ...argv]);
       await until(`the container ${name} did not start`, JOIN_MS, async () => {
-        const pod = JSON.parse(await kubectl(["get", "pod", "target", "-o", "json"])) as {
+        const record = JSON.parse(await kubectl(["get", "pod", pod, "-o", "json"])) as {
           status?: { ephemeralContainerStatuses?: ReadonlyArray<{ name: string; state?: { running?: object; terminated?: { reason?: string } } }> };
         };
-        const state = pod.status?.ephemeralContainerStatuses?.find((each) => each.name === name)?.state;
+        const state = record.status?.ephemeralContainerStatuses?.find((each) => each.name === name)?.state;
         if (state?.terminated !== undefined) throw new Error(`the container ${name} ended at its start: ${state.terminated.reason ?? "no reason"}`);
         return state?.running !== undefined;
       });
       const seen = lines<{ readonly ev: string }>();
-      logOf("target", name, seen);
+      logOf(pod, name, seen);
       return {
         lines: seen,
-        exec: execOf("target", name),
+        exec: execOf(pod, name),
         stop: async () => {
-          const id = await containerOn(rig.onNode, { namespace, pod: "target", container: name }).catch(() => null);
+          const id = await containerOn(rig.onNode, { namespace, pod, container: name }).catch(() => null);
           if (id !== null) await rig.onNode(["crictl", "stop", "--timeout", "0", id]).catch(() => undefined);
         },
       };
     };
-    let signaller: Agent | undefined;
+    // the containers that share the processes of the target or of a proxy, by pod. A cell that sends no signal has none
+    const signallers = new Map<string, Agent>();
+    const signalIn = async (pod: string, program: string, signal: string, at?: number): Promise<{ t0: number; t1: number }> => {
+      let signaller = signallers.get(pod);
+      if (signaller === undefined) signallers.set(pod, (signaller = await join(pod, harness, ["sleep", "infinity"], true)));
+      const when = at === undefined ? [] : ["--at", String(Math.round(at))];
+      return stamped(signaller.exec, ["/opt/harness/inject", "signal", program, signal, ...when]);
+    };
+    const event = async (what: HopEvent, undo = false, at?: number): Promise<{ t0: number; t1: number } | null> => {
+      if (!hops.some((hop) => hop.name === what.hop)) throw new Error(`the topology has no hop ${what.hop}`);
+      const proxy = proxies.find(({ hop }) => hop.name === what.hop);
+      if (proxy === undefined) throw new Error(`the hop ${what.hop} is a router: an event goes to a proxy`);
+      if ("write" in what) return refused("The write of Lab.event", "a ConfigMap holds the files of a proxy, and they are read-only")();
+      if ("signal" in what) {
+        if (undo) return null;
+        if (proxy.hop.program === undefined) throw new Error(`the hop ${what.hop} names no program to signal`);
+        return signalIn(proxy.pod, proxy.hop.program, what.signal, at);
+      }
+      const query = undo ? what.console.undo : what.console.query;
+      return query === undefined ? null : stamped(inside(proxy.element), consoleArgs(what.console, query));
+    };
 
     const inClient = execOf("client");
     let running: Probe | null = null;
@@ -470,7 +593,7 @@ export const openRigTopology = async (
       client: inside(0),
       injector: inside(last + 1),
       targetAdmin: () => Promise.resolve(inside(last + 1)),
-      targetIp: serverIp,
+      targetIp: endpointOf(0).host,
       targetPeer,
       devices: { client: TARGET_SIDE, target: CLIENT_SIDE },
       hops: parts,
@@ -478,14 +601,19 @@ export const openRigTopology = async (
     const manifest = async (read: Readonly<Record<string, string>>, settings: Readonly<Record<string, string>> = {}, targetSysctls: Readonly<Record<string, string>> = {}): Promise<Manifest> => {
       const packages = async (exec: Exec): Promise<string[]> => (await exec(["apk", "info", "-v"])).split("\n").sort();
       const hopsRead: ManifestHop[] = [];
-      for (const { hop, pod } of boxes) {
+      for (const [at, hop] of hops.entries()) {
+        const proxy = proxies.find((each) => each.element === at + 1);
+        if (hop.kind === "proxy") {
+          hopsRead.push({ name: hop.name, kind: hop.kind, image: proxy!.source, id: await rig.imageId(proxy!.image), settings: { ...hop.settings, ...hop.files }, sysctls: sysctls.get(hop.name)! });
+          continue;
+        }
         const { FORM, IDLE, PUMP: pump, SLOW } = routerEnvironment(hop);
         hopsRead.push({
           name: hop.name,
           kind: hop.kind,
           image: await rig.images.router(),
           id: await rig.imageId(images.router),
-          settings: { form: FORM!, idle: IDLE!, pump: pump!, slow: SLOW!, packages: (await packages(execOf(pod))).join(" ") },
+          settings: { form: FORM!, idle: IDLE!, pump: pump!, slow: SLOW!, packages: (await packages(execOf(podAt(at + 1)))).join(" ") },
           sysctls: sysctls.get(hop.name)!,
         });
       }
@@ -520,18 +648,22 @@ export const openRigTopology = async (
     return {
       ...acts,
       serverIp,
-      targetIp: serverIp,
-      targetPort: target.port,
+      targetIp: endpointOf(0).host,
+      targetPort: endpointOf(0).port,
       clientIp,
       netns,
       topology: runTopologyOf(targetPeer, inChain),
       middlebox,
       server: serverLines.seen,
       kernel: records.seen,
-      agent: (image, argv, { pid = false } = {}) => join(image, argv, pid),
-      sibling: refused("Lab.sibling", "a sibling needs a link of its own, and a topology is a chain"),
-      toxic: refused("Lab.toxic", "it needs a hop of Toxiproxy, and each hop is a router"),
-      event: refused("Lab.event", "an event goes to a proxy, and each hop is a router"),
+      agent: (image, argv, { pid = false } = {}) => join("target", image, argv, pid),
+      sibling: refused("Lab.sibling", "a sibling needs a link of its own, and a topology is a chain. A host of a network has one (openKindNetwork)"),
+      async toxic(toxic) {
+        const proxy = proxies.find(({ hop }) => hop.api !== undefined);
+        if (proxy === undefined) throw new Error("the topology has no hop with the API of Toxiproxy");
+        return stamped(inside(proxy.element), toxicArgs(proxy.hop.api!, toxic));
+      },
+      event,
       resources: (more) => readerOf(last + 1, more),
       async hostSysctl(settings) {
         // a cell with no setting of the host still calls this method
@@ -542,10 +674,7 @@ export const openRigTopology = async (
       thaw: () => freezer(held("target"), "resume"),
       async signal(signal, at) {
         if (target.program === undefined) throw new Error(`${target.image} names no server process to signal`);
-        // only when a cell asks for it: otherwise no container shares the process namespace of the target
-        signaller ??= await join(harness, ["sleep", "infinity"], true);
-        const when = at === undefined ? [] : ["--at", String(Math.round(at))];
-        return stamped(signaller.exec, ["/opt/harness/inject", "signal", target.program, signal, ...when]);
+        return signalIn("target", target.program, signal, at);
       },
       probe,
       async settle() {
@@ -565,14 +694,15 @@ export const openRigTopology = async (
  * The arguments after the cluster are the arguments of `openLab`. Thus one cell operates on the two tiers with
  * the same code: `runCell(cell, say, { open: (...args) => openKindTopology(cluster, ...args) })`.
  *
- * - The client, the target and each router are one pod, on the last node of the cluster.
+ * - The client, the target and each hop are one pod, on the last node of the cluster.
  * - Each link is a veth pair between the namespaces of two pods (`linkCommands`). The path of the client has the hops
  *   of the topology only: no bridge of the CNI and no rule of kube-proxy.
  * - The injector of the harness applies each fault in the network namespace of a pod, with its stamps.
  * - The client of each run is a process of the pod of the client.
  *
- * A method with no meaning in a cluster gives an error that names the method. A topology with a proxy or a
- * fabric does not open. The files of the target are read-only, because a ConfigMap holds them.
+ * A method with no meaning in a cluster gives an error that names the method. A topology with a fabric does not open: `openKindNetwork`
+ * opens the network of a fabric. The files of the target and of a proxy are read-only, because a ConfigMap holds them. Thus a write to a
+ * proxy gives an error.
  */
 export const openKindTopology = async (
   cluster: Cluster,

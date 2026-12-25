@@ -1,11 +1,14 @@
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { execFile, execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { Resolver } from "node:dns/promises";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DIAGNOSIS_SERVICES, NETWORK_DNS_SCRIPT, NETWORK_HTTPS_SCRIPT, echoCount, networkCaseProblems, networkNames, openNetworkLab, serviceProblems, withServices } from "./network-lab.ts";
+import { DIAGNOSIS_SERVICES, NETWORK_DNS_SCRIPT, NETWORK_HTTPS_SCRIPT, echoCount, networkAskArgv, networkCaseProblems, networkNames, openNetworkLab, serviceProblems, withServices, type NetworkAnswer } from "./network-lab.ts";
 import { DIAGNOSIS_NETWORK, networkTopology } from "./network.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "network-lab-"));
@@ -55,6 +58,29 @@ describe("the HTTPS host", () => {
     const port = await start("https.mjs", NETWORK_HTTPS_SCRIPT, ["target", "0", dir]);
     const client = `const text = async (path) => (await fetch("https://127.0.0.1:${port}" + path)).text(); process.stdout.write((await text("/x")) + (await text("/bytes/3")))`;
     expect(execFileSync(process.execPath, ["--input-type=module", "-e", client], { env: { ...process.env, NODE_EXTRA_CA_CERTS: join(dir, "ca.pem") }, encoding: "utf8" })).toBe("target GET /x\nxxx");
+  });
+});
+
+describe("the client of a network", () => {
+  it("prints an answer for each URL, and asks again after an error until its patience ends", async () => {
+    let refused = 0;
+    const server = createServer((request, response) => {
+      // the first two requests of /late lose their connection
+      if (request.url === "/late" && refused++ < 2) return void request.socket.destroy();
+      response.end("ok");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const ask = async (patienceMs: number, ...paths: readonly string[]): Promise<NetworkAnswer[]> => {
+      const [program, ...args] = networkAskArgv(patienceMs, ...paths.map((path) => at + path));
+      return JSON.parse((await promisify(execFile)(program!, args)).stdout) as NetworkAnswer[];
+    };
+    try {
+      expect(await ask(0, "/", "/late")).toMatchObject([{ ok: true, asks: 1 }, { ok: false, asks: 1, error: expect.any(String) }]);
+      expect(await ask(20_000, "/late")).toMatchObject([{ ok: true, asks: 2 }]);
+    } finally {
+      server.close();
+    }
   });
 });
 

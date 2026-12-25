@@ -624,6 +624,18 @@ export const toxicBody = (toxic: Toxic): string =>
     attributes: toxic.attributes,
   });
 
+/** This function gives the argv that sets the toxic of a proxy through the API of its Toxiproxy, or removes it with null. The command starts in the namespace of the proxy. */
+export const toxicArgs = (api: NonNullable<ProxyHop["api"]>, toxic: Toxic | null): string[] => {
+  const at = `127.0.0.1:${api.port}`;
+  const path = `/proxies/${api.proxy}/toxics`;
+  return toxic === null
+    ? ["/opt/harness/inject", "http", "DELETE", at, `${path}/fault`]
+    : ["/opt/harness/inject", "http", "POST", at, path, toxicBody(toxic)];
+};
+
+/** This function gives the argv that sends a query to a console, from the namespace of its hop. */
+export const consoleArgs = ({ port, user, database }: { readonly port: number; readonly user: string; readonly database: string }, query: string): string[] => ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query];
+
 /**
  * This function gives the routes of a chain: for each router, the networks after it, which the
  * element before it reaches through it. Element 0 is the client, and element k is hop k - 1. Network
@@ -1149,14 +1161,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       restoreHost: () => restoreHost(),
       async toxic(toxic) {
         const hop = toxiproxy();
-        const api = `127.0.0.1:${hop.hop.api.port}`;
-        const path = `/proxies/${hop.hop.api.proxy}/toxics`;
-        return stamped(
-          execIn(hop.injector),
-          toxic === null
-            ? ["/opt/harness/inject", "http", "DELETE", api, `${path}/fault`]
-            : ["/opt/harness/inject", "http", "POST", api, path, toxicBody(toxic)],
-        );
+        return stamped(execIn(hop.injector), toxicArgs(hop.hop.api, toxic));
       },
       async sibling(siblingImage, argv, ready) {
         const started = await new GenericContainer(siblingImage)
@@ -1254,8 +1259,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
         }
         const query = undo ? event.console.undo : event.console.query;
         if (query === undefined) return null;
-        const { port, user, database } = event.console;
-        return stamped(execIn(hop.injector), ["/opt/harness/inject", "query", `127.0.0.1:${port}`, user, database, query]);
+        return stamped(execIn(hop.injector), consoleArgs(event.console, query));
       },
       async probe(args, files = [], cgroup, limits) {
         const events = lines<ProbeEvent>();

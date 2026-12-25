@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { join } from "node:path";
-import { clientOf, execIn, harnessImage, routerImage, targetImageOf, withLimits, withPid } from "@mark1russell7/harness";
+import { clientOf, execIn, harnessImage, imageOf, routerImage, targetImageOf, withLimits, withPid } from "@mark1russell7/harness";
 import type { StartedTestContainer } from "testcontainers";
 import type { Cluster } from "./cluster.ts";
 import { command } from "./cluster.ts";
@@ -73,7 +73,7 @@ export const clusterRig = async (cluster: Cluster): Promise<TopologyRig> => {
   const access = ["--kubeconfig", cluster.kubeconfig, "--cache-dir", join(cluster.dir, "kubectl-cache")];
   return {
     node,
-    images: { client: clientOf, target: targetImageOf, harness: harnessImage, router: routerImage },
+    images: { client: clientOf, target: targetImageOf, harness: harnessImage, router: routerImage, proxy: imageOf },
     async load(wanted) {
       const local = wanted.includes("@sha256:") ? await localPin(wanted) : wanted;
       await cluster.load(local);

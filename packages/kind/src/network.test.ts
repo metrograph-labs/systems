@@ -48,7 +48,7 @@ const fakeRig = (network: Network, over: { readonly deaf?: string; readonly deny
   };
   const rig: TopologyRig = {
     node: "worker",
-    images: { client: undefined as never, target: undefined as never, router: undefined as never, harness: async () => "mark1russell7/harness:1" },
+    images: { client: undefined as never, target: undefined as never, router: undefined as never, proxy: undefined as never, harness: async () => "mark1russell7/harness:1" },
     load: async (image) => {
       log.push(`load ${image.split("@")[0]}`);
       return `local/${image.split(/[:@]/)[0]}`;

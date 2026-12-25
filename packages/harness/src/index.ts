@@ -260,7 +260,7 @@ export {
 export type { Exec, HopParts, KernelFacts, LabActs, LabParts } from "./acts.ts";
 export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
 export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, ReaderSidecar, Sibling } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicBody, withLimits, withPid } from "./lab.ts";
+export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, consoleArgs, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicArgs, toxicBody, withLimits, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, Router, SilenceDrops, Spine } from "./fabric.ts";
 export {

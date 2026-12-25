@@ -10,22 +10,25 @@ import type { Cell, CellResult, OpenLab, RunCellOptions } from "@mark1russell7/h
 import { openLab, runCell } from "@mark1russell7/harness";
 import type { Cluster } from "@mark1russell7/kind";
 import { createCluster, openKindTopology, scenario } from "@mark1russell7/kind";
-import { valueIn } from "@mark1russell7/quantity";
+import { quantity, valueIn } from "@mark1russell7/quantity";
 import type { Attributes, Context, Meter, Span, Tracer } from "@opentelemetry/api";
 import { SpanStatusCode, context, metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, ServerError, defineProcedure } from "@procedures/client";
 import { z } from "zod";
 import { T03_CELLS } from "./t03.ts";
+import { TOX_CELLS } from "./toxiproxy.ts";
 
 /** This count is the runs of a cell on each tier. The two verdicts then come in some minutes. */
 export const TIER_RUNS = 3;
 
-/** These are the cells that a comparison can name, each with one environment on each tier. The first one has a black hole at a router. */
-export const TIER_CELLS: readonly Cell[] = T03_CELLS.filter((cell) => cell.name === "T03 client in flight, blackhole at the router, tcp_retries2 = 3, none").map((cell) => ({
-  ...cell,
-  runs: TIER_RUNS,
-  environments: 1,
-}));
+/**
+ * These are the cells that a comparison can name, each with one environment on each tier. The first one has a black hole at a router.
+ * The second one has a proxy, Toxiproxy, that closes an idle connection 2 s after its toxic. Each run reads the resources of its target.
+ */
+export const TIER_CELLS: readonly Cell[] = [
+  ["T03 client in flight, blackhole at the router, tcp_retries2 = 3, none", T03_CELLS] as const,
+  ["TOX client idle, toxic timeout 2000 ms downstream", TOX_CELLS] as const,
+].map(([name, cells]) => ({ ...cells.find((cell) => cell.name === name)!, runs: TIER_RUNS, environments: 1, resources: { period: quantity(1, "s") } }));
 
 /** This function gives the opener of the lab of each tier to some work, and closes what the tiers share after it. */
 export type TierWorld = <T>(work: (tiers: Readonly<Record<string, OpenLab>>) => Promise<T>) => Promise<T>;
@@ -89,6 +92,8 @@ const tierSchema = z.object({
   voided: count,
   outside: count,
   median: z.object({ value: z.number(), unit: z.literal("s") }).nullable(),
+  /** This count is the runs whose last reading of the resources has the CPU time of the target. */
+  readings: count,
   why: z.string(),
 });
 /** This record is the verdict of a cell on one tier. */
@@ -122,13 +127,14 @@ export const tierProcedures = (options: TierOptions = {}) => {
   const verdictOn = (cell: Cell, tier: string, open: OpenLab, parent: Context): Promise<TierVerdict> =>
     spanned(tracer, "lab.tiers.run", { "lab.tiers.cell": cell.name, "lab.tiers.tier": tier }, parent, async (span) => {
       const started = performance.now();
-      const { verdict } = await run(cell, (line) => log(`${tier}: ${line}`), { open });
+      const { verdict, runs } = await run(cell, (line) => log(`${tier}: ${line}`), { open });
       const { decision, counted, voided, why, median } = verdict;
       const outcome = { "lab.tiers.tier": tier, "lab.tiers.decision": decision };
-      span.setAttributes({ ...outcome, "lab.tiers.counted": counted });
+      const readings = runs.filter((each) => (each.resources?.end.cpu ?? null) !== null).length;
+      span.setAttributes({ ...outcome, "lab.tiers.counted": counted, "lab.tiers.readings": readings });
       verdictCount.add(1, outcome);
       duration.record((performance.now() - started) / 1000, outcome);
-      return { tier, decision, counted, voided, outside: verdict.outside.length, median: median === null ? null : { value: valueIn(median, "s"), unit: "s" }, why };
+      return { tier, decision, counted, voided, outside: verdict.outside.length, median: median === null ? null : { value: valueIn(median, "s"), unit: "s" }, readings, why };
     });
   return [
     defineProcedure({

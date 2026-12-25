@@ -13,7 +13,7 @@ import { z } from "zod";
 import { codeHere } from "./commit.ts";
 import { spanned, withCluster } from "./kind-tiers.ts";
 
-/** A case of a network: one fault, and whether the target and the reference answer the client under it. */
+/** A case of a network: one fault, and the answer of the target and of the reference to the client under it. */
 export interface NetworkTierCase {
   readonly fault: LinkFault | NetworkControl;
   /** The answers that the client must get, in the order of the URLs: the target, then the reference. */
@@ -104,7 +104,7 @@ const answersOf = (record: NetworkCaseRecord): boolean[] | null => {
  *
  * The span `lab.network.cases` has a span `lab.network.case` for each case. A case with a problem gives the two spans the status
  * of an error. `lab.network.results` counts the cases, and `lab.network.duration` holds the time of a case. The two have the network, the
- * kind of the fault and whether the case agrees with the law.
+ * kind of the fault and if the case agrees with the law.
  */
 export const networkProcedures = (options: NetworkTierOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");

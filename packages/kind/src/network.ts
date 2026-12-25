@@ -213,7 +213,7 @@ export const openRigNetwork = async (rig: TopologyRig, { network, services = {},
 
 /**
  * This function opens a network of the harness as pods on the last node of a cluster, and gives the same `NetworkLab` as
- * `openNetworkLab`. It rejects with a `RangeError` for a network with problems (`kindNetworkProblems`), and with an error
+ * `openNetworkLab`. It rejects with a `RangeError` for a network with problems (`kindNetworkProblems`). It rejects with an error
  * when the lab does not have the reach of the law with no fault.
  *
  * - Each router is a pod of FRRouting with the configuration of `networkFrrConf`, and each host is a pod of its image.

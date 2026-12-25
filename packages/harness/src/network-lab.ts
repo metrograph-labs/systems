@@ -107,8 +107,8 @@ socket.bind(Number(port), "0.0.0.0", () => process.stdout.write(JSON.stringify({
 `;
 
 /**
- * This client asks each URL for a response, and prints for each one whether it came, its time in ms and the code of its
- * error. It asks again after an error until the time `PATIENCE_MS`, thus a client with a patience of 0 asks one time.
+ * This client asks each URL for a response, and prints one line for each one. The line tells if it came, its time in ms and
+ * the code of its error. It asks again after an error until the time `PATIENCE_MS`, thus a client with a patience of 0 asks one time.
  */
 const ASK = `const patience = Number(process.env.PATIENCE_MS);
 const once = (url) => fetch(url, { signal: AbortSignal.timeout(20000) }).then(async (r) => ({ ok: (await r.text()).length > 0 }), (e) => ({ ok: false, error: e.cause?.code ?? e.name }));
@@ -121,7 +121,7 @@ const ask = async (url) => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 };
-console.log(JSON.stringify(await Promise.all(process.argv.slice(1).map(ask))));`;
+process.stdout.write(JSON.stringify(await Promise.all(process.argv.slice(1).map(ask))));`;
 
 /** The answer to one URL of the client of `networkAskArgv`. */
 export interface NetworkAnswer {
