@@ -5,7 +5,7 @@ import { output } from "./lab.ts";
 import type { MergeTimers } from "./merge-peer.ts";
 import { MERGE_SLACK_MS, mergeReadingProblems, openMergePair, type DocumentModule, type MergeReading } from "./merge-run.ts";
 import type { RecordCode } from "./pins.ts";
-import { cutSite, detourAt, linkDrops, openSitesNetwork, restoreRules, shippedImage, until } from "./sites-lab.ts";
+import { cutSite, detourAt, echoReplies, linkDrops, openSitesNetwork, restoreRules, shippedImage, until } from "./sites-lab.ts";
 import { DETOUR_DEVICE, DIRECT_DEVICE, SITE_ADDRESS, SITE_LINKS, sitesPinProblems, type ReplicaSite } from "./sites.ts";
 import { substrateHere, type Substrate } from "./substrate.ts";
 
@@ -60,6 +60,7 @@ const ECHO_SLACK_MS = 10;
 export const mergeRecordProblems = (record: MergeRecord): string[] => {
   const problems = sitesPinProblems(record);
   const trip = SITE_LINKS.ab;
+  for (const link of ["ab", "ac", "bc"] as const) if (record.links[link] !== SITE_LINKS[link]) problems.push(`the link ${link} has a delay of ${record.links[link]} ms, not ${SITE_LINKS[link]} ms`);
   if (record.trip < trip || record.trip > trip + ECHO_SLACK_MS) problems.push(`the round trip to b is ${record.trip} ms, not ${trip} ms`);
   for (const site of ["b", "c"] as const) if (record.reached[site]) problems.push(`site a got an echo from ${site} in the partition`);
   for (const [link, count] of Object.entries(record.drops)) if (count === 0) problems.push(`the partition dropped no packet on the ${link} link`);
@@ -96,11 +97,9 @@ export const openMergeLab = async (options: { readonly code: RecordCode; readonl
       await pair.close();
       await network.close();
     };
-    const reaches = (site: ReplicaSite): Promise<boolean> =>
-      host("docker", ["exec", node("a"), "ping", "-c", "2", "-W", "1", SITE_ADDRESS[site]]).then(
-        () => true,
-        () => false,
-      );
+    // ping also ends with an error when no reply comes, thus the count of the replies gives the answer
+    const reaches = async (site: ReplicaSite): Promise<boolean> =>
+      echoReplies(await host("docker", ["exec", node("a"), "sh", "-c", `ping -c 2 -W 1 ${SITE_ADDRESS[site]} 2>&1 || true`])) > 0;
     const substrate = substrateHere("E3");
     return {
       async run(edits) {

@@ -1,9 +1,9 @@
 import { MERGE_RECORD_FORMAT, MERGE_TIMERS, SITE_LINKS, exchangeLaw, mergeLaw, mergeRecordProblems, type MergeRecord } from "@mark1russell7/harness";
-import type { Meter, Tracer } from "@opentelemetry/api";
+import type { Meter, Span, Tracer } from "@opentelemetry/api";
 import { metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, defineProcedure } from "@procedures/client";
 import { z } from "zod";
-import { labSpans } from "./lab-span.ts";
+import { labSpans, type LabWork } from "./lab-span.ts";
 
 const time = z.number().nonnegative();
 const count = z.number().int().nonnegative();
@@ -18,6 +18,7 @@ const recordSchema = z.looseObject({
   code: z.looseObject({ commit: z.string(), dirty: z.boolean() }),
   images: z.record(z.string(), z.looseObject({ tag: z.string() })),
   document: z.string().max(256),
+  links: z.object({ ab: time, ac: time, bc: time }),
   timers: z.looseObject({ connectMs: time, retryMs: time }),
   trip: time,
   reached: z.object({ b: z.boolean(), c: z.boolean() }),
@@ -39,11 +40,32 @@ export interface MergeLabOptions {
  * - `lab.merge.check` gives each difference between a record of the lab and the law.
  *
  * `lab.merge.records` counts the records with their document (`lab.merge.document`) and `lab.merge.held`. A record that does not hold
- * has a span with the status of an error.
+ * has a span with the status of an error. `lab.merge.duration` holds the time of each call with its procedure. A call that throws also
+ * has `error.type`, thus the histogram gives the rate, the errors and the duration of each procedure.
  */
 export const mergeProcedures = (options: MergeLabOptions = {}) => {
-  const records = (options.meter ?? metrics.getMeter("@systems/cells")).createCounter("lab.merge.records", { unit: "{record}", description: "The records of the lab of a merge that got a check." });
-  const spanned = labSpans(options.tracer ?? trace.getTracer("@systems/cells"), "lab.merge", ["law"], "the record does not obey the law of the merge");
+  const meter = options.meter ?? metrics.getMeter("@systems/cells");
+  const records = meter.createCounter("lab.merge.records", { unit: "{record}", description: "The records of the lab of a merge that got a check." });
+  const duration = meter.createHistogram("lab.merge.duration", {
+    unit: "s",
+    description: "The time of a call of a procedure of the lab of a merge.",
+    advice: { explicitBucketBoundaries: [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1] },
+  });
+  const inSpan = labSpans(options.tracer ?? trace.getTracer("@systems/cells"), "lab.merge", ["law"], "the record does not obey the law of the merge");
+  /** This function does the work of a procedure in its span, and records its time inside the span. */
+  const spanned = <Answer>(title: string, work: (span: Span) => LabWork<Answer, "law">): Answer =>
+    inSpan(title, (span) => {
+      const started = performance.now();
+      const record = (error: { readonly "error.type"?: string }): void => duration.record((performance.now() - started) / 1000, { "lab.merge.procedure": title, ...error });
+      try {
+        const done = work(span);
+        record({});
+        return done;
+      } catch (error) {
+        record({ "error.type": error instanceof Error ? error.name : "_OTHER" });
+        throw error;
+      }
+    });
   return [
     defineProcedure({
       path: ["lab", "merge", "law"],

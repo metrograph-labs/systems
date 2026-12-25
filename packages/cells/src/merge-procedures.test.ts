@@ -24,6 +24,7 @@ const RECORD = {
   code: { commit: "0123456789abcdef0123456789abcdef01234567", dirty: false },
   images: { frr: { tag: `frr:1@sha256:${"a".repeat(64)}` } },
   document: "logDocument",
+  links: { ab: 40, ac: 80, bc: 60 },
   timers: { connectMs: 500, retryMs: 100, beatMs: 200, silenceMs: 1_000 },
   trip: 40.3,
   reached: { b: false, c: false },
@@ -66,6 +67,16 @@ describe("the procedures of the lab of a merge after a partition", () => {
       { "lab.merge.document": "logDocument", "lab.merge.held": true },
       { "lab.merge.document": "logDocument", "lab.merge.held": false },
     ]);
+  });
+
+  it("gives the time of each call, and the type of the error of a call that throws", async () => {
+    const { capture, call } = lab();
+    await call("law", { sent: { a: 14_000, b: 14_000 } });
+    await call("check", { record: RECORD });
+    // an image with no digest and with an empty build record stops the check of the pins
+    await expect(call("check", { record: { ...RECORD, images: { frr: { tag: "frr:1", build: null } } } })).rejects.toThrow();
+    const points = (await capture.metricPoints()).filter((point) => point.name === "lab.merge.duration");
+    expect(points.map((point) => point.attributes)).toEqual([{ "lab.merge.procedure": "lab.merge.law" }, { "lab.merge.procedure": "lab.merge.check" }, { "lab.merge.procedure": "lab.merge.check", "error.type": "TypeError" }]);
   });
 
   it("refuses a record of another format", async () => {

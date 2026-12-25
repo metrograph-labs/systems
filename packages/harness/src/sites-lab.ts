@@ -146,6 +146,13 @@ export const echoTrip = (text: string): number => {
   return Number(found[1]);
 };
 
+/** This function reads the count of the replies from the output of `ping`. An output with no count is an error of the probe, not a silence. */
+export const echoReplies = (text: string): number => {
+  const found = /transmitted, (\d+) (?:packets )?received/.exec(text);
+  if (found === null) throw new Error(`the echo has no count of replies: ${text.trim().slice(-200)}`);
+  return Number(found[1]);
+};
+
 /** This function gives the drops on a device from the output of `iptables-save -c`: each packet of the rules that drop all of it. */
 export const linkDrops = (text: string, device: string = DIRECT_DEVICE): number =>
   [...text.matchAll(/^\[(\d+):\d+\] -A (?:INPUT|OUTPUT|FORWARD) -[io] (\S+) -j DROP$/gm)].filter((each) => each[2] === device).reduce((sum, each) => sum + Number(each[1]), 0);

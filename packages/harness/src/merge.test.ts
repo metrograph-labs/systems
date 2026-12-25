@@ -322,6 +322,8 @@ describe("the gate of a merge record", () => {
     expect(mergeRecordProblems(lawfulRecord({ drops: { direct: 9, detour: 0 } }))).toEqual(["the partition dropped no packet on the detour link"]);
     expect(mergeRecordProblems(lawfulRecord({ moved: true }))).toEqual(["a route moved, thus the heal of the partition is not one instant"]);
     expect(mergeRecordProblems(lawfulRecord({ trip: 140 }))).toEqual(["the round trip to b is 140 ms, not 40 ms"]);
+    const slow = { ab: 40, ac: 80, bc: 90 } as unknown as MergeRecord["links"];
+    expect(mergeRecordProblems(lawfulRecord({ links: slow }))).toEqual(["the link bc has a delay of 90 ms, not 60 ms"]);
   });
 
   it("refuses a run with no branches, with a merge in the partition or with two connections", () => {

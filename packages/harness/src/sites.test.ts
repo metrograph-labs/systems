@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { frrConf } from "./fabric.ts";
-import { SITES_CLIENT_SCRIPT, SITES_IMAGES, cutSite, detourAt, echoTrip, failedLink, linkDrops } from "./sites-lab.ts";
+import { SITES_CLIENT_SCRIPT, SITES_IMAGES, cutSite, detourAt, echoReplies, echoTrip, failedLink, linkDrops } from "./sites-lab.ts";
 import {
   MEMORY_LIMIT_MB,
   SITES,
@@ -258,6 +258,9 @@ describe("the parts of the lab", () => {
     expect(echoTrip("rtt min/avg/max/mdev = 40.1/40.25/40.9/0.2 ms")).toBe(40.25);
     expect(echoTrip("round-trip min/avg/max = 80.100/80.300/81.000 ms")).toBe(80.3);
     expect(() => echoTrip("5 packets transmitted, 0 received")).toThrow(/no round trip/);
+    expect(echoReplies("2 packets transmitted, 0 received, 100% packet loss, time 1001ms")).toBe(0);
+    expect(echoReplies("2 packets transmitted, 1 packets received, 50% packet loss")).toBe(1);
+    for (const text of ["", "sh: ping: not found"]) expect(() => echoReplies(text)).toThrow(/no count of replies/);
   });
 
   it("drops the packets of the direct link alone, and heals with the same rules", () => {
