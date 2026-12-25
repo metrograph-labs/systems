@@ -17,7 +17,6 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
-- **SYS-97:** the restore of 8 GB. Its drill holds in 4 of 4 runs, from 2026-12-23. What is left is its place in the Sunday run.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
 - **SYS-75** and **SYS-87:** their cells wait for free CI slots.
@@ -3741,11 +3740,11 @@ The second read ([51066178436](https://github.com/metrograph-labs/systems/action
 
 ### SYS-79 · MetalLB and kube-vip in BGP mode
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-77
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:**
 
 containerlab wires kind nodes to FRR through `ext-container` links. The cells ask for the order of the route withdraw and the drain of a service. A law from these cells can become a rule of `lint()`.
@@ -3780,19 +3779,25 @@ The two announcers withdraw the route at the end of `serving`, not at the deleti
 
 The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
 
-**What is left: the losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
+**The losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
 
 - No event of the drain is at those times: the two pods serve at 0.33 s, and the drained pod gets no new connection after 7 s.
 - Each failure is a request with no answer in 1 s. Linux sends a lost SYN again after 1 s, thus one lost packet gives the same record as a path with no end.
 - From this day, the client keeps such a request for 2 s more, and the record has the time of its connect and of its answer. The next failure thus tells which of the two it was. The law does not change before that read.
 
+**The two reads after it (2026-12-25).** The runs [51637876661](https://github.com/metrograph-labs/systems/actions/runs/51637876661) and [51705542391](https://github.com/metrograph-labs/systems/actions/runs/51705542391) did 16 drains, and each one agreed with the law. With `Cluster`, no new connection failed and no response broke, on the two announcers. With a hold of 5 s, no new connection failed.
+
+- The law stays. Four of the five runs with `Cluster` lost no new connection.
+- In the second read, two connections of a `Local` drain waited 1.06 s and then connected. That is a lost SYN that Linux sent again, not a path with no end.
+- The three failures of the third run have no such record, thus their cause has no proof. The client now keeps the record for a later one.
+
 ### SYS-80 · Three sites: the writes when a route fails
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-92
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:**
 
 The replication of PostgreSQL, Valkey, Kafka and etcd crosses routed links with a real delay. A route between sites fails or moves. The cells reuse the laws of S3, with the delay and the convergence as new terms. The systems must fit in 16 GB on one runner.
@@ -3817,7 +3822,20 @@ The read refused two parts of the first law:
 - `WAIT 2` took 185 ms and not 140 ms. The two streams of Valkey share one connection from each replica, and Nagle holds a reply behind an earlier one. A model of that hold, with a report of each replica each second, gives 240 of 249 writes within 5 ms. The round trip alone gives 178. The phase of the reports is a fit. No capture of the packets proves the cause.
 - One write of etcd in the control counted 754 ms. Its client had stopped 38 ms after the start of that write. A write with no reply counts to the stop of its own client.
 
-The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law. What is left is a run that is not the source of that repair.
+The law gives a stream of Valkey one more round trip, and its fastest write has the round trip alone. The three records of the read hold the repaired law.
+
+**Three runs that are not the source of the repair (2026-12-25).** The runs [51637876605](https://github.com/metrograph-labs/systems/actions/runs/51637876605), [51654033420](https://github.com/metrograph-labs/systems/actions/runs/51654033420) and [51713785073](https://github.com/metrograph-labs/systems/actions/runs/51713785073) hold the law, the control and the gate of the memory. The host used at most 2.77 GB. BFD moved the routes in 1.10 s to 1.57 s, and the command moved them in 112 ms to 134 ms. Each time is the median after the failure in ms, one for each run:
+
+| Stream | Median after the failure | Longest write of the failure |
+| --- | --- | --- |
+| Valkey, `WAIT 1` | 81, 81, 100 | |
+| Valkey, `WAIT 2` | 179, 192, 141 | 2,122 |
+| etcd | 83, 83, 82 | |
+| PostgreSQL, `FIRST 1 (b)` | 141, 141, 141 | 2,126 |
+| PostgreSQL, `ANY 1 (b, c)` | 81, 81, 81 | |
+| Kafka, `acks=all` | 146, 146, 145 | 2,107 |
+
+The fastest run of `WAIT 2` has almost the round trip alone, and the law holds it. The workflow starts the lab again on each change of the fabric.
 
 ### SYS-81 · The VM tier: QEMU on a runner, and its bridge
 
@@ -3967,11 +3985,11 @@ Three parts stay. The first is the adapter of Loro, with the package `loro-crdt`
 
 ### SYS-89 · Shadow: an agreement test
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** harness
 - **Depends on:** 
 - **Started:** 2026-12-22
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [the comparison](../packages/cells/src/shadow.ts), [the arms](../packages/cells/targets/etcd-shadow/arms.ts)
 
 Shadow runs real binaries on its own TCP, thus it says nothing of Linux timers. Its use is an exact replay of application timers at scale. This item runs one etcd cell on Shadow and on E1. It records what agrees, and it decides what Shadow can claim.
@@ -3992,7 +4010,7 @@ The time of a grant has no claim. A grant writes to a disk, and Shadow has no co
 
 **The workflow.** `shadow.yml` builds the programs, operates the three arms and gives their lines to the test. A pull request that changes the test or its arms starts it after its draft.
 
-**What is left.** The first run in CI. The claims have no result yet.
+**The result (2026-12-25).** The three claims hold in each of three runs: [51646096004](https://github.com/metrograph-labs/systems/actions/runs/51646096004), [51654033496](https://github.com/metrograph-labs/systems/actions/runs/51654033496) and [51705542600](https://github.com/metrograph-labs/systems/actions/runs/51705542600). The first of them decides. Each arm did its 60 leases on real binaries. The table of [S7](S7.md) keeps the timer of an application and the replay, and it keeps its four refusals. The probabilities before the run were 0.8, 0.8 and 0.75.
 
 ### SYS-90 · A vendor router on E5
 
@@ -5244,22 +5262,22 @@ A hash of the data comes before the service starts, because a service writes. Th
 
 ### SYS-97 · A third size of a restore
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-08
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service)
 
 The restores of 100 MB and 1 GB differ by a ratio of 1.44, and the forecast was 3 to 12. A fixed part is large at these sizes. Two sizes give no law for a far larger store. Thus no claim on the page goes past 1 GB until a third size has a record.
 
 The prediction came before the first run. A linear fit of the two sizes of three members gives 14.5 s + 7.09 s/GB, thus 74 s at 8 GB. A fit of all three sizes gives 7.9 s + 13.9 s/GB, thus 125 s. The band is 60 to 180 s, a ratio of 2.7 to 8.2 to the 1 GB restore.
 
-The first part is in the catalog. The cell `RD.8000.restore` reads the free disk and the memory of the runner before its seed. When the disk is less than the need, the run is void and its record gives the two sizes. The step "Room on the disk for the drills" of the workflow removes unused tools of the runner image when a shard needs more disk. The Sunday run does not hold the cell until one dispatch of `^RD[.]` measures the time of the job.
+The first part is in the catalog. The cell `RD.8000.restore` reads the free disk and the memory of the runner before its seed. When the disk is less than the need, the run is void and its record gives the two sizes. The step "Room on the disk for the drills" of the workflow removes unused tools of the runner image when a shard needs more disk. The Sunday run did not hold the cell until one dispatch of `^RD[.]` measured the time of the job.
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
-**What is left.** The decision to add the drill to the Sunday run.
+**The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill now. A test compares the two, and it fails when one of them loses the drill.
 
 The work:
 
