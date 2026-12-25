@@ -11,16 +11,15 @@ At most three items are in progress at one time. A score puts the items in order
 1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
 2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
-SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
+SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). It waits for the release of part 2 of SYS-134.
-- **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
+- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for the test runner of the browser.
+- **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its first read starts by itself, from the schedule of `studies.yml`.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-137:** a lab of the kind tier with the interface of the harness, after SYS-92.
-- **SYS-69:** the two cells `SB`. They wait for free CI slots.
+- **SYS-69:** the two cells `SB`. Their first read starts by itself, from the schedule of `studies.yml`.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
-- **SYS-101:** SYS-99 shipped on 2026-11-16, thus it can start when a place opens.
-- **SYS-75**, **SYS-87** and **SYS-102:** their cells wait for free CI slots.
+- **SYS-75** and **SYS-87:** their first reads start by themselves, one each day, from the schedule of `studies.yml`.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S3:** its items hold the work. S2 is done.
@@ -5944,12 +5943,12 @@ The builder of today stays as a typed front end, and a v1 description converts t
 
 ### SYS-172 · The node record and the format `mark1russell7.service/2`
 
-- **Status:** later
+- **Status:** done
 - **Area:** server stack
 - **Depends on:**
-- **Started:**
-- **Shipped:**
-- **Links:**
+- **Started:** 2026-12-22
+- **Shipped:** 2026-12-22
+- **Links:** [#806](https://github.com/metrograph-labs/systems/pull/806)
 
 A node has an id, a type, its dependencies and the config of its type. The dependencies are a list of ids or a map of named slots. Each edge is `hard`, `soft` or `after`:
 
