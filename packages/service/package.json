@@ -73,6 +73,7 @@
     "./thread": "./src/thread.ts",
     "./liveness": "./src/liveness.ts",
     "./file-log": "./src/file-log.ts",
+    "./read-keep": "./src/read-keep.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -359,6 +360,10 @@
       "./file-log": {
         "types": "./build/file-log.d.ts",
         "default": "./build/file-log.js"
+      },
+      "./read-keep": {
+        "types": "./build/read-keep.d.ts",
+        "default": "./build/read-keep.js"
       },
       "./package.json": "./package.json"
     }

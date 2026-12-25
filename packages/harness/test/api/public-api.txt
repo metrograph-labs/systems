@@ -20,6 +20,7 @@ CLIENT_NAMES: build/cell.chunk.d.ts#CLIENT_NAMES
 CLOSED_TOLERANCE: build/index.d.ts#CLOSED_TOLERANCE
 CLOUDS: build/cell.chunk.d.ts#CLOUDS
 CLUSTER_STAGES: build/index.d.ts#CLUSTER_STAGES
+CONTROL_DOCUMENT: build/index.d.ts#CONTROL_DOCUMENT
 CONVERGE_MS: build/index.d.ts#CONVERGE_MS
 CPU_STATES: build/cell.chunk.d.ts#CPU_STATES
 type CallReading: build/index.d.ts#CallReading
@@ -71,6 +72,7 @@ type DiskRecord: build/index.d.ts#DiskRecord
 type DiskSubject: build/index.d.ts#DiskSubject
 type DiskTornRecord: build/index.d.ts#DiskTornRecord
 type DiskWriterRecord: build/index.d.ts#DiskWriterRecord
+type DocumentModule: build/index.d.ts#DocumentModule
 type Drill: build/cell.chunk.d.ts#Drill
 type DrillRoom: build/cell.chunk.d.ts#DrillRoom
 type DriverBand: build/cell.chunk.d.ts#DriverBand
@@ -249,6 +251,9 @@ type LoadVerdict: build/index.d.ts#LoadVerdict
 type LoadWindow: build/cell.chunk.d.ts#LoadWindow
 type LogDocument: build/index.d.ts#LogDocument
 MEMBER_MARKS: build/index.d.ts#MEMBER_MARKS
+MERGE_RECORD_FORMAT: build/index.d.ts#MERGE_RECORD_FORMAT
+MERGE_SLACK_MS: build/index.d.ts#MERGE_SLACK_MS
+MERGE_TIMERS: build/index.d.ts#MERGE_TIMERS
 MONITOR_DOWN: build/index.d.ts#MONITOR_DOWN
 type Manifest: build/cell.chunk.d.ts#Manifest
 type ManifestHop: build/cell.chunk.d.ts#ManifestHop
@@ -264,10 +269,21 @@ type MemoryStepReading: build/index.d.ts#MemoryStepReading
 type MemoryTaskReading: build/index.d.ts#MemoryTaskReading
 type MemoryThrottlePrediction: build/cell.chunk.d.ts#MemoryThrottlePrediction
 type MergeEvent: build/index.d.ts#MergeEvent
+type MergeExpectation: build/index.d.ts#MergeExpectation
+type MergeLab: build/index.d.ts#MergeLab
 type MergeLaw: build/index.d.ts#MergeLaw
+type MergeLine: build/index.d.ts#MergeLine
+type MergePair: build/index.d.ts#MergePair
+type MergePairOptions: build/index.d.ts#MergePairOptions
 type MergePeer: build/index.d.ts#MergePeer
 type MergePeerOptions: build/index.d.ts#MergePeerOptions
+type MergePeerReading: build/index.d.ts#MergePeerReading
 type MergePlan: build/index.d.ts#MergePlan
+type MergeProgramConfig: build/index.d.ts#MergeProgramConfig
+type MergeReading: build/index.d.ts#MergeReading
+type MergeRecord: build/index.d.ts#MergeRecord
+type MergeRun: build/index.d.ts#MergeRun
+type MergeSite: build/index.d.ts#MergeSite
 type MergeTimers: build/index.d.ts#MergeTimers
 type MiddleboxEvent: build/cell.chunk.d.ts#MiddleboxEvent
 type MiddleboxExpectation: build/cell.chunk.d.ts#MiddleboxExpectation
@@ -545,6 +561,7 @@ drillSpan: build/index.d.ts#drillSpan
 dropFinding: build/index.d.ts#dropFinding
 dropOf: build/index.d.ts#dropOf
 echoCount: build/index.d.ts#echoCount
+editLine: build/index.d.ts#editLine
 encodeFrame: build/index.d.ts#encodeFrame
 endAt: build/index.d.ts#endAt
 endpointAfter: build/cell.chunk.d.ts#endpointAfter
@@ -560,6 +577,7 @@ etcdLineOf: build/index.d.ts#etcdLineOf
 etcdOnMonotonic: build/index.d.ts#etcdOnMonotonic
 etcdOnce: build/index.d.ts#etcdOnce
 etcdViewOf: build/index.d.ts#etcdViewOf
+exchangeLaw: build/index.d.ts#exchangeLaw
 execIn: build/cell.chunk.d.ts#execIn
 exitOf: build/index.d.ts#exitOf
 fabricFaultProblems: build/index.d.ts#fabricFaultProblems
@@ -668,6 +686,9 @@ memberConfig: build/index.d.ts#memberConfig
 memberLineOf: build/index.d.ts#memberLineOf
 memoryStatOf: build/cell.chunk.d.ts#memoryStatOf
 mergeLaw: build/index.d.ts#mergeLaw
+mergeProgram: build/index.d.ts#mergeProgram
+mergeReadingProblems: build/index.d.ts#mergeReadingProblems
+mergeRecordProblems: build/index.d.ts#mergeRecordProblems
 mongoClientImage: build/cell.chunk.d.ts#mongoClientImage
 monitorRoutes: build/cell.chunk.d.ts#monitorRoutes
 monotonicAt: build/cell.chunk.d.ts#monotonicAt
@@ -709,6 +730,8 @@ openGroupLab: build/index.d.ts#openGroupLab
 openKafkaLab: build/index.d.ts#openKafkaLab
 openLab: build/cell.chunk.d.ts#openLab
 openLanLab: build/index.d.ts#openLanLab
+openMergeLab: build/index.d.ts#openMergeLab
+openMergePair: build/index.d.ts#openMergePair
 openMergePeer: build/index.d.ts#openMergePeer
 openNetworkLab: build/index.d.ts#openNetworkLab
 openPathLab: build/index.d.ts#openPathLab
@@ -3077,6 +3100,9 @@ export declare const CLOSED_TOLERANCE = 5;
 ### build/index.d.ts#CLUSTER_STAGES
 export declare const CLUSTER_STAGES: readonly ClusterStage[];
 
+### build/index.d.ts#CONTROL_DOCUMENT
+export declare const CONTROL_DOCUMENT: DocumentModule;
+
 ### build/index.d.ts#CONVERGE_MS
 export declare const CONVERGE_MS = 24e4;
 
@@ -3310,6 +3336,12 @@ interface DiskWriterRecord {
   readonly lastLabel: string | null;
   readonly ms: number;
   readonly output: string;
+}
+
+### build/index.d.ts#DocumentModule
+interface DocumentModule {
+  readonly module: string;
+  readonly factory: string;
 }
 
 ### build/index.d.ts#DriverSocket
@@ -4114,6 +4146,15 @@ interface LogDocument extends BranchDocument {
 ### build/index.d.ts#MEMBER_MARKS
 export declare const MEMBER_MARKS: Readonly<Record<Exclude<ReplicaSetStage, "discovered" | "written-off" | "first-write">, MemberMark>>;
 
+### build/index.d.ts#MERGE_RECORD_FORMAT
+export declare const MERGE_RECORD_FORMAT = "harness-merge/1";
+
+### build/index.d.ts#MERGE_SLACK_MS
+export declare const MERGE_SLACK_MS = 100;
+
+### build/index.d.ts#MERGE_TIMERS
+export declare const MERGE_TIMERS: MergeTimers;
+
 ### build/index.d.ts#MONITOR_DOWN
 export declare const MONITOR_DOWN: RegExp;
 
@@ -4209,11 +4250,45 @@ interface MergeEvent {
   readonly why?: string;
 }
 
+### build/index.d.ts#MergeExpectation
+interface MergeExpectation {
+  readonly trip: number;
+  readonly timers: Pick<MergeTimers, "connectMs" | "retryMs">;
+  readonly slackMs: number;
+}
+
+### build/index.d.ts#MergeLab
+interface MergeLab {
+  run(edits: number): Promise<MergeRecord>;
+  close(): Promise<void>;
+}
+
 ### build/index.d.ts#MergeLaw
 type MergeLaw = Readonly<Record<"a" | "b", {
   readonly least: number;
   readonly most: number;
 }>>;
+
+### build/index.d.ts#MergeLine
+type MergeLine = MergeEvent | {
+  readonly ev: "edited";
+  readonly t: number;
+  readonly digest: string;
+};
+
+### build/index.d.ts#MergePair
+interface MergePair {
+  run(run: MergeRun): Promise<MergeReading>;
+  close(): Promise<void>;
+}
+
+### build/index.d.ts#MergePairOptions
+interface MergePairOptions {
+  readonly wrap: Readonly<Record<MergeSite, readonly string[]>>;
+  readonly at: Readonly<Record<MergeSite, MergePeerOptions["at"]>>;
+  readonly timers: MergeTimers;
+  readonly document?: DocumentModule;
+}
 
 ### build/index.d.ts#MergePeer
 interface MergePeer {
@@ -4236,6 +4311,16 @@ interface MergePeerOptions {
   readonly emit: (event: MergeEvent) => void;
 }
 
+### build/index.d.ts#MergePeerReading
+interface MergePeerReading {
+  readonly closed: number;
+  readonly opens: number;
+  readonly open: number;
+  readonly merged: number;
+  readonly work: number;
+  readonly sent: number;
+}
+
 ### build/index.d.ts#MergePlan
 interface MergePlan {
   readonly trip: number;
@@ -4244,6 +4329,54 @@ interface MergePlan {
   readonly sent: Readonly<Record<"a" | "b", number>>;
   readonly merge: Readonly<Record<"a" | "b", number>>;
 }
+
+### build/index.d.ts#MergeProgramConfig
+interface MergeProgramConfig {
+  readonly author: MergeSite;
+  readonly at: MergePeerOptions["at"];
+  readonly timers: MergeTimers;
+  readonly document: DocumentModule;
+}
+
+### build/index.d.ts#MergeReading
+interface MergeReading {
+  readonly edits: number;
+  readonly healMs: number;
+  readonly branched: boolean;
+  readonly early: number;
+  readonly peers: Readonly<Record<MergeSite, MergePeerReading>>;
+}
+
+### build/index.d.ts#MergeRecord
+interface MergeRecord {
+  readonly format: typeof MERGE_RECORD_FORMAT;
+  readonly at: string;
+  readonly code: RecordCode;
+  readonly substrate: Substrate;
+  readonly images: Readonly<Record<string, FabricImage>>;
+  readonly containerlab: string;
+  readonly node: string;
+  readonly document: string;
+  readonly links: typeof SITE_LINKS;
+  readonly timers: MergeTimers;
+  readonly trip: number;
+  readonly reached: Readonly<Record<ReplicaSite, boolean>>;
+  readonly drops: Readonly<Record<"direct" | "detour", number>>;
+  readonly moved: boolean;
+  readonly reading: MergeReading;
+}
+
+### build/index.d.ts#MergeRun
+interface MergeRun {
+  readonly edits: number;
+  readonly holdMs: number;
+  cut(): Promise<unknown>;
+  heal(): Promise<unknown>;
+  readonly inside?: () => Promise<unknown>;
+}
+
+### build/index.d.ts#MergeSite
+type MergeSite = "a" | "b";
 
 ### build/index.d.ts#MergeTimers
 interface MergeTimers {
@@ -5347,6 +5480,9 @@ export declare const dropOf: (lines: readonly ProbeEvent[], socket: readonly Ker
 ### build/index.d.ts#echoCount
 export declare const echoCount: (fault: LinkFault | NetworkControl) => number;
 
+### build/index.d.ts#editLine
+export declare const editLine: (author: MergeSite, index: number) => string;
+
 ### build/index.d.ts#encodeFrame
 export declare const encodeFrame: ({ kind, body }: Frame) => Uint8Array;
 
@@ -5388,6 +5524,9 @@ export declare const etcdOnce: (lab: EtcdLab, cell: Cell, environment: number, i
 
 ### build/index.d.ts#etcdViewOf
 export declare const etcdViewOf: (endpoints: Readonly<Record<string, string>>, rows: readonly StatusRow[]) => GroupView;
+
+### build/index.d.ts#exchangeLaw
+export declare const exchangeLaw: ({ trip, sent, merge }: Pick<MergePlan, "trip" | "sent" | "merge">) => Readonly<Record<"a" | "b", number>>;
 
 ### build/index.d.ts#exitOf
 export declare const exitOf: (run: Run, cookie: number | undefined) => number | undefined;
@@ -5634,6 +5773,15 @@ export declare const memberLineOf: (member: string, text: string) => MemberLine 
 ### build/index.d.ts#mergeLaw
 export declare const mergeLaw: (plan: MergePlan) => MergeLaw;
 
+### build/index.d.ts#mergeProgram
+export declare const mergeProgram: (config: MergeProgramConfig, input: Readable, out: Writable) => Promise<void>;
+
+### build/index.d.ts#mergeReadingProblems
+export declare const mergeReadingProblems: (reading: MergeReading, { trip, timers, slackMs }: MergeExpectation) => string[];
+
+### build/index.d.ts#mergeRecordProblems
+export declare const mergeRecordProblems: (record: MergeRecord) => string[];
+
 ### build/index.d.ts#monotonicOf
 export declare const monotonicOf: (stamp: WallStamp, events: readonly ProbeEvent[]) => Stamp | null;
 
@@ -5738,6 +5886,15 @@ export declare const openKafkaLab: (kafka: Kafka) => Promise<KafkaLab>;
 
 ### build/index.d.ts#openLanLab
 export declare const openLanLab: (options: LanLabOptions) => Promise<LanLab>;
+
+### build/index.d.ts#openMergeLab
+export declare const openMergeLab: (options: {
+  readonly code: RecordCode;
+  readonly document?: DocumentModule;
+}) => Promise<MergeLab>;
+
+### build/index.d.ts#openMergePair
+export declare const openMergePair: ({ wrap, at, timers, document }: MergePairOptions) => Promise<MergePair>;
 
 ### build/index.d.ts#openMergePeer
 export declare const openMergePeer: ({ document, at, timers, emit }: MergePeerOptions) => Promise<MergePeer>;

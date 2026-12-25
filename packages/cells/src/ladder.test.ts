@@ -1,4 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -92,6 +94,39 @@ describe("the hop of the reference service", () => {
     const tenants = JSON.parse(hop.files!["/srv/tenants.json"]!) as Record<string, string>;
     expect(Object.keys(tenants)).toHaveLength(10);
     expect(tenants[tokenOf("t0001")]).toBe("t0001");
+  });
+
+  it.skipIf(process.platform === "win32")("gives the stop of the container to the service, and waits for its end", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "reference-hop-"));
+    const [up, down] = [join(folder, "up"), join(folder, "down")];
+    writeFileSync(join(folder, "mongo.env"), "");
+    writeFileSync(
+      join(folder, "main.cjs"),
+      `const { writeFileSync } = require("node:fs");
+       process.on("SIGTERM", () => setTimeout(() => { writeFileSync(${JSON.stringify(down)}, ""); process.exit(0); }, 100));
+       setInterval(() => {}, 1000);
+       writeFileSync(${JSON.stringify(up)}, String(process.pid));`,
+    );
+    const [program, ...args] = referenceHop(RUNGS[0]!).command!;
+    const local = args.map((arg) => arg.replace("/srv/mongo.env", join(folder, "mongo.env")).replace("node /srv/src/main.ts", `"${process.execPath}" "${join(folder, "main.cjs")}"`));
+    const shell = spawn(program!, local, { stdio: "ignore", detached: true });
+    try {
+      const ended = once(shell, "exit");
+      await expect.poll(() => existsSync(up) && readFileSync(up, "utf8"), { timeout: 10_000, interval: 10 }).toMatch(/^\d+$/);
+      // the first process of the container is the shell, thus a STOP gets to the service
+      expect(Number(readFileSync(up, "utf8"))).not.toBe(shell.pid);
+      shell.kill("SIGTERM");
+      await ended;
+      expect(existsSync(down)).toBe(true);
+    } finally {
+      // the group holds the service too, also when the shell ended before it
+      try {
+        process.kill(-shell.pid!, "SIGKILL");
+      } catch {
+        // each process of the group ended
+      }
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("frames each request with the length of its body in bytes", () => {

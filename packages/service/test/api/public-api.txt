@@ -1175,6 +1175,7 @@ POOL_BOUNDS: build/runner-metrics.d.ts#POOL_BOUNDS
 type PartRestart: build/runner-metrics.d.ts#PartRestart
 type PoolJob: build/runner-metrics.d.ts#PoolJob
 type PoolReading: build/runner-metrics.d.ts#PoolReading
+READ_KEEP_BOUNDS: build/read-keep-telemetry.d.ts#READ_KEEP_BOUNDS
 type RunnerMetrics: build/runner-metrics.d.ts#RunnerMetrics
 SERVICE_METER: build/otel.d.ts#SERVICE_METER
 SERVICE_TRACER: build/otel.d.ts#SERVICE_TRACER
@@ -1203,6 +1204,7 @@ graphRunnerTelemetry: build/graph-runner/telemetry.d.ts#graphRunnerTelemetry
 graphTelemetry: build/graph-live-telemetry.d.ts#graphTelemetry
 loopErrorType: build/loop-metrics.d.ts#loopErrorType
 loopMetrics: build/otel.d.ts#loopMetrics
+readKeepTelemetry: build/read-keep-telemetry.d.ts#readKeepTelemetry
 rolloutTelemetry: build/rollout-telemetry.d.ts#rolloutTelemetry
 runScope: build/otel.d.ts#runScope
 runnerInstruments: build/runner-metrics.d.ts#runnerInstruments
@@ -1729,6 +1731,16 @@ FILE_LOG_LIMIT: build/file-log.d.ts#FILE_LOG_LIMIT
 FileLog: build/file-log.d.ts#FileLog
 FileLogOptions: build/file-log.d.ts#FileLogOptions
 fileLog: build/file-log.d.ts#fileLog
+
+## ./read-keep (build/read-keep.d.ts): names
+
+KeptFrom: build/read-keep.d.ts#KeptFrom
+KeptRead: build/read-keep.d.ts#KeptRead
+ReadEnd: build/read-keep.d.ts#ReadEnd
+ReadKeep: build/read-keep.d.ts#ReadKeep
+ReadKeepOptions: build/read-keep.d.ts#ReadKeepOptions
+ReadKeepTelemetry: build/read-keep.d.ts#ReadKeepTelemetry
+readKeep: build/read-keep.d.ts#readKeep
 
 ## Declarations
 
@@ -8261,6 +8273,54 @@ export declare const RABBIT_STARTING_KNOBS: RabbitKnobs;
 
 ### build/rabbitmq/starting.d.ts#RABBIT_STARTING_POLL
 export declare const RABBIT_STARTING_POLL: Poll;
+
+### build/read-keep-telemetry.d.ts#READ_KEEP_BOUNDS
+export declare const READ_KEEP_BOUNDS: readonly number[];
+
+### build/read-keep-telemetry.d.ts#readKeepTelemetry
+export declare const readKeepTelemetry: () => ReadKeepTelemetry;
+
+### build/read-keep.d.ts#KeptFrom
+export type KeptFrom = "new" | "joined" | "kept";
+
+### build/read-keep.d.ts#KeptRead
+export interface KeptRead<T> {
+  readonly value: Promise<T>;
+  readonly from: KeptFrom;
+  readonly ageMs: number;
+}
+
+### build/read-keep.d.ts#ReadEnd
+export interface ReadEnd<T> {
+  readonly value: T;
+  readonly good: boolean;
+}
+
+### build/read-keep.d.ts#ReadKeep
+export interface ReadKeep<T> {
+  read(key: string, start: () => PromiseLike<T> | T): KeptRead<T>;
+  drop(key: string): void;
+  clear(): void;
+  readonly size: number;
+}
+
+### build/read-keep.d.ts#ReadKeepOptions
+export interface ReadKeepOptions<T> {
+  readonly name: string;
+  readonly keepMs: number;
+  readonly good?: ((value: T) => boolean) | undefined;
+  readonly clock?: Pick<Clock, "now"> | undefined;
+  readonly telemetry?: ReadKeepTelemetry | undefined;
+}
+
+### build/read-keep.d.ts#ReadKeepTelemetry
+export interface ReadKeepTelemetry {
+  readonly called: (name: string, read: Pick<KeptRead<unknown>, "from" | "ageMs">) => void;
+  readonly load: <T>(name: string, read: () => Promise<ReadEnd<T>>) => Promise<ReadEnd<T>>;
+}
+
+### build/read-keep.d.ts#readKeep
+export declare const readKeep: <T>(options: ReadKeepOptions<T>) => ReadKeep<T>;
 
 ### build/redis/client.d.ts#Join
 export interface Join extends ClientJoin {

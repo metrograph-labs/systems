@@ -40,6 +40,8 @@
 // `graphRunnerTelemetry` gives the sweeps and the steps of `@mark1russell7/service/graph-runner` as spans and metrics.
 //
 // `threadTelemetry` gives the jobs of a worker thread of `@mark1russell7/service/thread` as metrics and spans.
+//
+// `readKeepTelemetry` gives the reads of a keep of `@mark1russell7/service/read-keep` as metrics and spans.
 
 import { incomingContext } from "@mark1russell7/otel-ts/context";
 import {
@@ -98,6 +100,7 @@ export type { GraphTelemetry, GraphTelemetryOptions } from "./graph-live-telemet
 export { graphTelemetry } from "./graph-live-telemetry.ts";
 export type { GraphRunnerTelemetryOptions } from "./graph-runner/telemetry.ts";
 export { graphRunnerTelemetry, NODE_STEP_BOUNDS } from "./graph-runner/telemetry.ts";
+export { READ_KEEP_BOUNDS, readKeepTelemetry } from "./read-keep-telemetry.ts";
 export type { ThreadTelemetryOptions } from "./thread-telemetry.ts";
 export { THREAD_BOUNDS, threadTelemetry } from "./thread-telemetry.ts";
 export type { VerdictTelemetry, VerdictTelemetryOptions } from "./verdict-telemetry.ts";
