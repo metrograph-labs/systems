@@ -17,7 +17,7 @@ import { openVoter } from "./voter.ts";
 
 export type { ClaimHolder, ClaimHolderOptions, HolderRecord, StopReason } from "./claim-holder.ts";
 export { claimHolder } from "./claim-holder.ts";
-export type { Settled, Voter, VoterDisk, VoterEntry, VoterFrame, VoterOptions, VoterPlace, VoterRecord, VoterRole } from "./voter.ts";
+export type { Settled, Voter, VoterDisk, VoterEntry, VoterFrame, VoterOptions, VoterPlace, VoterRecord, VoterRole, VotersProblem } from "./voter.ts";
 export { memoryDisk, openVoter, VOTER_ROLES } from "./voter.ts";
 
 /** The life of the claims of an owner. The arbiter and each owner use the same `ttl`. */
@@ -36,6 +36,11 @@ export interface ElectedOptions extends Omit<AuthorityOptions, "log" | "instance
   readonly disk: VoterDisk<AuthorityEvent>;
   readonly send: (to: string, frame: VoterFrame<AuthorityEvent>) => void;
   readonly claims: ClaimLife;
+  /**
+   * This value permits a process that is not in the record of the lease. A new host sets it to `true` at each start: its log
+   * then tells if it is a voter. Without it, such a process gives an error at the open.
+   */
+  readonly joins?: boolean | undefined;
   /** This time is the longest wait of an action for the majority, in milliseconds. The default is two times the patience. */
   readonly wait?: number | undefined;
   readonly clock?: Clock | undefined;
@@ -73,6 +78,16 @@ export interface Elected {
    * The writer asks a majority first, thus an old writer renews nothing.
    */
   renew(owner: string): Promise<readonly JobClaim[] | undefined>;
+  /**
+   * This method changes the voters by one process: it adds one or removes one. The writer first sends the log to a new
+   * process, and then a majority decides the change. The voters operate all the time.
+   *
+   * - A new process operates with the option `joins` and with the seed of the group on its disk.
+   * - To replace a lost host, add the new host first. Then remove the lost one.
+   * - A writer that removes itself stops after the change. The other voters pick the next one.
+   * - After the refusal `open`, call the method again with the same list. The answer tells if the change counts.
+   */
+  changeVoters(voters: readonly string[]): Promise<AuthorityResult<{ readonly voters: readonly string[] }>>;
   /** This method gives each owner that did not renew its claims in `ttl + grace`. The arbiter has no timer: call it at an interval. */
   expired(): readonly string[];
   /** This method ends each claim of an owner in `expired`. It gives the jobs, and another owner can then claim them. */
@@ -81,13 +96,15 @@ export interface Elected {
 
 /**
  * This function opens one process of an elected arbiter. It throws a `RangeError` for a lease whose arbiter is not
- * `elected`, and for a process that is not one of its voters. A tree with problems also gives one.
+ * `elected`. A process that is not one of its voters also gives one, but not with the option `joins`. A tree with
+ * problems also gives one.
  */
 export const openElected = (options: ElectedOptions): Elected => {
   const { tree, lease, process, claims: life, clock = realClock, logger, heartbeat = 100, patience = heartbeat * 10, wait = patience * 2 } = options;
   const placed = walkLeases(tree).find((each) => each.lease.id === lease);
   const arbiter = placed === undefined ? undefined : arbiterOf(placed.lease, placed.parent);
   if (arbiter?.kind !== "elected") throw new RangeError(`the arbiter of the lease ${lease} is not elected`);
+  if (options.joins !== true && !arbiter.voters.includes(process)) throw new RangeError(`the process ${process} is not one of the voters ${arbiter.voters.join(", ")}`);
   if (!(life.ttl > 0 && life.grace >= 0 && Number.isFinite(life.ttl + life.grace))) throw new RangeError(`the life of a claim is a finite time above 0, not ${life.ttl} and ${life.grace}`);
 
   /** The writer of the epoch that this process took. It is there from the win of the election to its loss. */
@@ -113,6 +130,7 @@ export const openElected = (options: ElectedOptions): Elected => {
     group: lease,
     process,
     voters: arbiter.voters,
+    votersOf: (event) => (event.type === "voters" && event.lease === lease ? event.voters : undefined),
     disk: options.disk,
     send: options.send,
     heartbeat,
@@ -232,6 +250,22 @@ export const openElected = (options: ElectedOptions): Elected => {
       seen.set(owner, clock.now());
       // the view of the writer has no job with a release that waits for its majority
       return [...at.writer.state().claims.values()].filter((claim) => claim.owner === owner && claim.seq <= voter.commit());
+    },
+    changeVoters: async (voters) => {
+      if (mine === undefined || !voter.leads()) return refuse("voters", noWriter());
+      const now = voter.voters();
+      const fresh = voters.filter((name) => !now.includes(name));
+      // an equal list is a question for the last change, for example after the refusal `open`
+      if (fresh.length > 0 || voters.length !== now.length) {
+        let why = voter.votersProblem(voters);
+        if (why === "behind" && voters.length >= 3) {
+          await voter.teach(fresh[0]!, wait);
+          why = voter.votersProblem(voters);
+        }
+        if (why === "not-leader") return refuse("voters", noWriter());
+        if (why !== undefined && voters.length >= 3) return refuse("voters", { kind: "voters", why });
+      } else if (mine.writer.state().voters === undefined) return refuse("voters", { kind: "voters", why: "not-one" });
+      return decide("voters", (writer) => writer.changeVoters(voters));
     },
     expired: () => (epoch() === undefined ? [] : [...new Set([...mine!.writer.state().claims.values()].map((claim) => claim.owner))].filter(isExpired)),
     takeBack: async (owner) => {

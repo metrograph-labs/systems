@@ -4,23 +4,23 @@ import { metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, defineProcedure } from "@procedures/client";
 import { z } from "zod";
 import type { ElectionAct } from "./elections.ts";
-import { ELECTIONS_ACTS, ELECTIONS_RUN, ELECTIONS_TRACE_FORMAT, ELECTION_CHECKS, ELECTION_HOSTS, ELECTION_RULES, electionFindings, electionsTrace, sweepElections } from "./elections.ts";
+import { ELECTIONS_ACTS, ELECTIONS_RUN, ELECTIONS_TRACE_FORMAT, ELECTION_CHECKS, ELECTION_GROUP, ELECTION_RULES, electionFindings, electionsTrace, sweepElections } from "./elections.ts";
 import { asyncLabSpans, countsOf } from "./lab-span.ts";
 
 const count = z.number().int().nonnegative();
 const time = z.number().nonnegative();
-const host = z.enum(ELECTION_HOSTS);
-const target = z.enum([...ELECTION_HOSTS, "leader", "follower"]);
+const host = z.enum(ELECTION_GROUP);
+const target = z.enum([...ELECTION_GROUP, "leader", "follower"]);
 const broken = z.array(z.enum(ELECTION_RULES)).max(ELECTION_RULES.length).default([]);
 const text = z.string().max(256);
 
 const actSchema: z.ZodType<ElectionAct> = z.discriminatedUnion("act", [
   z.object({ at: time, act: z.enum(["stop", "cut"]), host: target }),
   z.object({ at: time, act: z.literal("step"), host: target, by: z.number() }),
-  z.object({ at: time, act: z.enum(["heal", "wake"]) }),
+  z.object({ at: time, act: z.enum(["heal", "wake", "add", "remove"]) }),
 ]);
 const eventSchema = z.discriminatedUnion("ev", [
-  z.object({ ev: z.literal("act"), at: time, act: z.enum(["stop", "cut", "step", "heal", "wake"]), host: host.optional(), by: z.number().optional() }),
+  z.object({ ev: z.literal("act"), at: time, act: z.enum(["stop", "cut", "step", "heal", "wake", "add", "remove"]), host: host.optional(), by: z.number().optional() }),
   z.object({ ev: z.literal("epoch"), at: time, host, epoch: count }),
   z.object({ ev: z.literal("kept"), at: time, host, seq: count, what: text }),
   z.object({ ev: z.literal("job"), at: time, host, job: count, act: z.enum(["start", "end", "stop"]) }),
@@ -38,7 +38,7 @@ export interface ElectionLabOptions {
 /**
  * This function gives the procedures of the lab of an elected arbiter.
  *
- * - `lab.elections.sweep` operates the three hosts with each set of acts, and counts the runs that break a check.
+ * - `lab.elections.sweep` operates the hosts with each set of acts, and counts the runs that break a check.
  * - `lab.elections.trace` gives the trace of the run with the acts of the input and no other fault.
  * - `lab.elections.check` gives the findings of a trace, for example from a lab of real hosts.
  *
@@ -65,7 +65,7 @@ export const electionProcedures = (options: ElectionLabOptions = {}) => {
         first: z.object({ acts: z.array(actSchema), plan: z.unknown(), findings: z.array(findingSchema) }).nullable(),
       }),
       metadata: {
-        description: "This procedure stops the leader of three voters, cuts links and steps clocks, and counts the runs that break a check.",
+        description: "This procedure stops the leader of three voters, cuts links, steps clocks and replaces a lost voter. It counts the runs that break a check.",
         effects,
       },
       handler: (input) =>

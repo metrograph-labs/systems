@@ -21,7 +21,7 @@ const lab = () => {
 describe("the procedures of the lab of an elected arbiter", () => {
   it("passes the group with all the rules, and fails the hosts that do not stop their jobs", async () => {
     const { capture, call } = lab();
-    expect(await call("sweep", { drawn: 0 })).toMatchObject({ runs: 40, broken: { leader: 0, decision: 0, owner: 0 }, stuck: 0, first: null });
+    expect(await call("sweep", { drawn: 0 })).toMatchObject({ runs: 48, broken: { leader: 0, decision: 0, owner: 0 }, stuck: 0, first: null });
     const control = (await call("sweep", { broken: ["stop"], drawn: 0 })) as { readonly broken: Readonly<Record<string, number>> };
     expect(control.broken["owner"]).toBeGreaterThan(0);
 

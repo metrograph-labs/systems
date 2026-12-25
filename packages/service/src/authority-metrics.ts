@@ -17,6 +17,7 @@ export interface AuthorityMetrics {
  * - `authority.epochs` counts the new epochs, with `authority.kind` and `authority.reason` (start, restart, promote or elected).
  * - `authority.grants` counts the grants that the log keeps, with `authority.kind`.
  * - `authority.claims` counts the claims and the releases of a job that the log keeps, with `authority.kind` and `authority.action`.
+ * - `authority.voters.changes` counts the changes of the voters that the log keeps, with `authority.kind`.
  * - `authority.refusals` counts the refusals, with `authority.kind`, `authority.action` and `error.type` (the kind of the refusal).
  * - `authority.box.changes` counts the changes of the state of a box, with `authority.kind` and `authority.box.state` (the new state).
  */
@@ -24,6 +25,7 @@ export const authorityMetrics = (meter: Meter = metrics.getMeter("@mark1russell7
   const epochs = meter.createCounter("authority.epochs", { unit: "{epoch}", description: "The epochs that a process of an arbiter took." });
   const grants = meter.createCounter("authority.grants", { unit: "{grant}", description: "The grants that the log of an arbiter kept." });
   const claims = meter.createCounter("authority.claims", { unit: "{claim}", description: "The claims and the releases of a job that the log of an arbiter kept." });
+  const voters = meter.createCounter("authority.voters.changes", { unit: "{change}", description: "The changes of the voters that the log of an arbiter kept." });
   const refusals = meter.createCounter("authority.refusals", { unit: "{refusal}", description: "The actions that an arbiter refused." });
   const changes = meter.createCounter("authority.box.changes", { unit: "{change}", description: "The changes of the state of a box: live, frozen or silent." });
   return {
@@ -39,6 +41,9 @@ export const authorityMetrics = (meter: Meter = metrics.getMeter("@mark1russell7
         case "claim":
         case "release":
           claims.add(1, { ...on, "authority.action": record.kind });
+          return;
+        case "voters":
+          voters.add(1, on);
           return;
         case "refused":
           refusals.add(1, { ...on, "authority.action": record.action, "error.type": record.refusal.kind });

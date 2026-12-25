@@ -834,7 +834,7 @@ const log = tracedAuthorityLog(sqliteAuthorityLog(db), { system: "sqlite" });
 
 | Entry | Exports |
 | --- | --- |
-| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `Settled` |
+| `@mark1russell7/service/elected` | `openElected`, `claimHolder`, `openVoter`, `memoryDisk`, `VOTER_ROLES` and the types `Elected`, `ElectedOptions`, `ClaimHolder`, `StopReason`, `Voter`, `VoterDisk`, `VoterFrame`, `VotersProblem`, `Settled` |
 | `@mark1russell7/service/elected-sqlite` | `createVoterDisk`, `openVoterDisk`, `VoterDiskError` |
 | `@mark1russell7/service/otel` | `electedMetrics`, `tracedElected` |
 
@@ -862,8 +862,11 @@ if (claimed.ok && holder.add("job-7", asked)) startJob("job-7");
 - **A pause of a machine.** A pause of a VM can stop its monotonic clock. Thus send the `seq` of the claim with each write of a job, and let the target refuse a lower one.
 - **A new owner at each start.** A host that starts again uses a new owner name. Then an old message ends no claim of the new owner.
 - **A release over a network.** Give the `seq` of the claim to `release`. Do not claim the same job again before the answer.
-- **The limits.** The log grows without an end, because the voters make no snapshot. The set of the voters does not change while they operate.
-- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`: the changes of the role, the time of each decision, the dropped messages, the renewals and the stops. `tracedElected` gives a span to each action.
+- **The limits.** The log grows without an end, because the voters make no snapshot.
+- **A change of the voters.** `arbiter.changeVoters(voters)` on the writer adds one host or removes one, and the group operates all the time. The writer first sends the log to a new host. A majority then decides the change, and the log keeps it.
+- **A lost host.** Start the new host with a new name, the option `joins` and the seed of the group. Add it first, and then remove the lost host. The record of the lease keeps the first voters, and `state().voters` gives the current voters.
+- **One change at a time.** Two lists that differ by one host have a voter in common in each two majorities. Thus a change of two hosts gets the refusal `voters` with its reason. A second open change also gets it.
+- **Telemetry.** `electedMetrics()` gives `recordVoter` and `recordHolder`. The first has the changes of the role, the time of each decision, the dropped messages and the count of the voters. The second has the renewals and the stops. `authorityMetrics` counts the changes of the voters. `tracedElected` gives a span to each action.
 
 The next example keeps the disk of a voter in a file of `@mark1russell7/sqlite`, an optional peer.
 
@@ -884,7 +887,7 @@ const disk = isFirstStart ? createVoterDisk(db, { ...voter, seed }) : openVoterD
 - **Two programs.** The newest open has the disk. A write of an older open throws the code `opened-again`, thus two programs with one voter give one vote.
 - **A loss of power.** Each write is on the disk before the voter answers, also with `synchronous` NORMAL. A write that throws changes nothing, and the voter sends no answer.
 
-The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts.
+The lab in `packages/cells/src/elections.ts` stops the writer, cuts links and steps the clocks of three hosts. A fourth host also takes the place of a lost one.
 
 ## A lease for each request
 

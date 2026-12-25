@@ -50,6 +50,25 @@ describe("the lab of an elected arbiter", () => {
     expect((await electionsTrace(run)).events).toEqual(events);
   });
 
+  it("gives the place of a lost host to a fourth host, and the group survives a second loss", async () => {
+    const acts = electionActs().find((each) => each.some((act) => act.act === "add"))!;
+    const { events, waiting } = await electionsTrace({ ...ELECTIONS_RUN, acts, plan: NO_FAULTS });
+    expect(electionFindings(events)).toEqual([]);
+    expect(waiting).toEqual([]);
+    const lost = events.find((event) => event.ev === "act" && event.act === "stop");
+    const down = lost?.ev === "act" ? lost.host! : "host-d";
+    const voters = events.flatMap((event) => (event.ev === "kept" && event.what.startsWith("voters") ? [event.what] : []));
+    expect(voters).toEqual(["voters host-a host-b host-c host-d", `voters ${["host-a", "host-b", "host-c", "host-d"].filter((host) => host !== down).join(" ")}`]);
+    // two hosts are up at the end: the fourth host is one of them, and it has the same log
+    const logs = events.filter((event) => event.ev === "log");
+    expect(logs.map((event) => event.host)).toContain("host-d");
+    expect(logs).toHaveLength(2);
+    expect(logs[1]!.events).toEqual(logs[0]!.events);
+    // without the change of the voters, the second loss stops the group
+    const same = await electionsTrace({ ...ELECTIONS_RUN, acts: acts.filter((act) => act.act === "stop"), plan: NO_FAULTS });
+    expect(same.waiting.length).toBeGreaterThan(0);
+  });
+
   it(
     "breaks no check with all the rules, with faults of the messages too",
     async () => {

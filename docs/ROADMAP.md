@@ -5910,15 +5910,18 @@ The code is the entry `/elected` of the service package: `voter.ts` (the voters)
 - **`clock`:** a host counts the life of a claim on its monotonic clock.
 - **`release`:** a release names its claim, and the host does not claim the job again before the answer.
 
-The sweep has 40 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 280 runs, and each job comes to its end. With one rule less, the sweep finds a break.
+The sweep has 48 sets of acts. Each set operates one time alone and six times with lost, late, double and reordered messages. The six rules pass all the 336 runs, and each job comes to its end. With one rule less, the sweep finds a break.
 
 **The disk in a file (2026-12-24).** The entry `/elected-sqlite` keeps the term, the vote and the log of a voter in a file of `@mark1russell7/sqlite`. Each write is on the disk before the voter answers. The first disk and the later opens are two functions, thus a host with a lost disk gives no second vote. The newest open has the disk. A voter changes its term and its vote only after the write to the disk. Before this change, a failed write left a term in the memory that the disk did not have.
+
+**A change of the voters (2026-12-25).** `changeVoters` adds one voter or removes one while the group operates. The change is an event of the log, and the last one in the log gives the voters. A new host gets the log before it is a voter. A property test with five hosts makes 400 random runs of cuts, losses, restarts and changes. No term has two leaders, and no event that counts moves.
+
+In the lab, a follower stops for ever and a fourth host takes its place. Then the writer also stops for ever, and each job comes to its end. Without the change, the second loss stops the group.
 
 The procedures `lab.elections.sweep`, `lab.elections.trace` and `lab.elections.check` operate the lab. What is left:
 
 - The group on three real hosts. The third host is not ready.
 - Snapshots of a long log.
-- A change of the voters while they operate.
 
 ## The service as a graph
 
