@@ -6,6 +6,8 @@ import { browserFiles } from "./test/browser/files.ts";
 // `pnpm test:browser` starts it. `pnpm test` does not: it operates the same files in Node. The query of
 // test/browser/files.ts gives the files, and src/browser-gate.test.ts holds its floor.
 export default defineConfig({
+  // rules.test.ts mocks this package of the container tests. Its native parts have no bundle for a browser.
+  optimizeDeps: { exclude: ["testcontainers"] },
   test: {
     name: "browser",
     include: browserFiles(),

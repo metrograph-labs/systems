@@ -6,7 +6,7 @@ import { portCases } from "@mark1russell7/service/diagnosis";
 import { rootScope } from "@mark1russell7/service/scope";
 import { invokePath, outputValue } from "@procedures/client";
 import { describe, expect, it } from "vitest";
-import { NETDIAG_LIMITS, NETDIAG_OPEN, NETDIAG_OPTIONS, netdiagPort } from "./cause-netdiag.ts";
+import { NETDIAG_LIMITS, NETDIAG_OPEN, NETDIAG_OPTIONS, NO_HOST, netdiagPort } from "./cause-netdiag.ts";
 import { causeRegistry } from "./cause-procedures.ts";
 import type { CauseClass, CauseWorld } from "./causes.ts";
 import { CAUSE_CLASSES, CAUSE_TARGET, LIMIT_SEEDS, NO_ADD_ON, causeFindings, causeSweep, limitsOf } from "./causes.ts";
@@ -75,6 +75,10 @@ describe("netdiag in the lab of the causes", () => {
   });
 
   it.each(portCases(() => netdiagPort()({ ...still("blip"), clock: realClock }), [failure]).map((one) => [one.name, one] as const))("passes the case of a port: %s", async (_, one) => one.run());
+
+  it("has a host that starts no program, thus a probe that asks for one fails", async () => {
+    await expect(NO_HOST.run("ping", ["192.0.2.10"], {} as never)).rejects.toThrow("no programs");
+  });
 
   it("is a port of the procedures, with its own limits and its name in the telemetry", async () => {
     const capture = captureTelemetry();

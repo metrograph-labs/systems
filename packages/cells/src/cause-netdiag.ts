@@ -48,7 +48,7 @@ const echoesOf = (address: string): Signs<Echo> => ({ link: "none", ...(address 
 const CERTIFICATE = { subject: "shop.test", issuer: "Example Issuing CA", names: ["*.shop.test"], validFrom: "2026-01-01T00:00:00.000Z", validTo: "2026-04-01T00:00:00.000Z", fingerprint256: "00", selfSigned: false, chain: 3, trust: "public" } as const;
 
 /** This host starts no program: the run of the probe takes its place. */
-const NO_HOST: ToolHost = { platform: "linux", run: () => Promise.reject(new Error("The world has no programs.")) };
+export const NO_HOST: ToolHost = { platform: "linux", run: () => Promise.reject(new Error("The world has no programs.")) };
 
 const available = () => Promise.resolve({ available: true } as const);
 

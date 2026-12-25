@@ -138,10 +138,15 @@ describe("the procedures of the lab of the causes", () => {
       expect(wrong.findings).toMatchObject([{ check: "correct", cause: "path" }, { check: "harm", cause: "path" }]);
       expect((await call("check", { rows: JSON.parse(JSON.stringify(wrong.rows)) })).findings).toEqual(wrong.findings);
 
+      // with no add-on, no first action is correct, and nothing harmful occurs
+      const none = await call("sweep", { runs: 50, causes: ["path"], port: "none" });
+      expect(none).toMatchObject({ rows: [{ correct: { count: 0 }, harm: { count: 0 } }], findings: [{ check: "correct", cause: "path" }] });
+
       expect((await capture.spans()).map((span) => [span.name, span.status.code])).toEqual([
         ["lab.causes.sweep", SpanStatusCode.UNSET],
         ["lab.causes.sweep", SpanStatusCode.ERROR],
         ["lab.causes.check", SpanStatusCode.ERROR],
+        ["lab.causes.sweep", SpanStatusCode.ERROR],
       ]);
       const names = (await capture.metricPoints()).map((point) => [point.name, point.attributes["lab.causes.cause"]]);
       expect(names).toEqual(expect.arrayContaining([["lab.causes.runs", "path"], ["lab.causes.correct", "path"], ["lab.causes.harmful", "path"]]));
