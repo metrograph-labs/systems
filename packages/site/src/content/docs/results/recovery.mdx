@@ -60,7 +60,7 @@ The prediction gave the restore of 1 GB 3 to 12 times the time of the restore of
 
 The time has a large fixed part at these sizes. At each size, three members start, the set starts again and an election follows. The records do not split that part. The data adds 5.8 s for 944 MB more.
 
-The drill of 8 GB is in no rung. It measures the growth at a third size. Its median is 114.69 s, 5.29 times the time of the restore of 1 GB. The prediction was a ratio of 2.7 to 8.2, thus it holds. A line through the two smaller sizes gives 67 s at 8 GB, thus the time grows faster than that line. A line of least squares through the three sizes has a fixed part of 11.9 s and 12.2 s for each GB. Three sizes give no law for a store of 100 GB. Only a larger drill can measure that.
+The drill of 8 GB is in no rung. It measures the growth at a third size. Its median is 114.69 s, 5.29 times the time of the restore of 1 GB. The prediction was a ratio of 2.7 to 8.2, thus it holds. A line through the two smaller sizes gives 67 s at 8 GB, thus the time grows faster than that line. Three sizes give no law for a store of 100 GB. Only a larger drill can measure that.
 
 A store of one node has no election. Its restore takes 2.68 s at 1 MB and 2.75 s at 10 MB.
 
@@ -68,7 +68,7 @@ An election takes 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79 s at 1 GB. 
 
 ## The lock
 
-A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs and the drill of 8 GB. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A run that selects only the drills also fails when one drill does not hold. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
+A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. A run that selects only the drills also fails when one drill does not hold. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
 
 The export of the records comes from this command:
 

@@ -67,8 +67,8 @@ export const drillEntries = (found: FoundCells): ReadonlyArray<Found<CellRecord,
 };
 
 /**
- * This function gives the entry of each drill of the size of a restore that the folders hold. No rung reads these
- * drills. Thus a drill with no record is not an error here. The step of the Sunday drills (`held.ts`) fails for it.
+ * This function gives the entry of each drill of the size of a restore that the folders hold. The Sunday run does not
+ * hold these drills, and no rung reads them. Thus a drill with no record is not an error here.
  */
 export const sizeEntries = (found: FoundCells): ReadonlyArray<Found<CellRecord, Summary>> =>
   RECOVERY_SIZE_CELLS.flatMap((cell) => {

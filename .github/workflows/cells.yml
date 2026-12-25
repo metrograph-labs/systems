@@ -27,8 +27,8 @@
 # under real faults, and the LADDER cells, the rungs of the reference service (SYS-93).
 # Each Sunday, the schedule runs the RD cells on one shard: the drills of the ladder of recovery.
 # The step of the locked rungs fails that run when a rung is not within its budgets. A drill that does
-# not hold fails the run too. The run 51321103240 did each drill, also the drill of 8 GB (SYS-97), in
-# 101 minutes. Start the run of the Sunday by hand with this command.
+# not hold fails the run too. The Sunday run does not hold the drill of 8 GB (SYS-97) until a run of
+# '^RD[.]' on one shard measures its time. Start the run of the Sunday by hand with this command.
 #   gh workflow run cells.yml -R metrograph-labs/systems -f selection=drills -f shards=1
 # Each Wednesday, the schedule runs one round of the refresh of the studies of the site (SYS-101).
 # There are 4 rounds, thus each study operates again each 28 days, inside its age limit of 30 days.
@@ -247,7 +247,7 @@ jobs:
           # first day of round 0, modulo the 4 rounds (roundAt in packages/cells/src/refresh.ts).
           case "$SCHEDULE" in
             "6 3 * * *") ONLY='.'; SHARDS=4; SELECTION=night ;;
-            "6 9 * * 0") ONLY='^RD[.]'; SHARDS=1; SELECTION='' ;;
+            "6 9 * * 0") ONLY='^RD[.](?!8000[.])'; SHARDS=1; SELECTION='' ;;
             "6 12 * * 3")
               days=$(( ($(date -u +%s) - $(date -u -d "$REFRESH_EPOCH" +%s)) / 86400 ))
               if [ "$days" -lt 0 ]; then echo "::error::no round operates before $REFRESH_EPOCH"; exit 1; fi
@@ -467,7 +467,8 @@ jobs:
         run: pnpm exec tsx packages/site/scripts/recovery.ts --flip --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" "$RUNNER_TEMP/cells"
       # The Sunday claims that its drills hold, as the night claims for its cells. This step judges each
       # record again, with the same flip test, and it fails on a record that does not pin its programs.
-      # A manual run of this step takes the selection drills on one shard.
+      # A run of '^RD[.]' also starts the drill of 8 GB, which the selection drills does not hold. Thus
+      # a manual run of this step takes the selection drills on one shard.
       - name: The drills of the Sunday hold
         if: ${{ !cancelled() && (github.event.schedule == '6 9 * * 0' || (inputs.selection == 'drills' && inputs.shards == '1')) }}
         run: pnpm exec tsx packages/site/scripts/held.ts --flip --cells drills --shard 0/1 "$RUNNER_TEMP/cells"
