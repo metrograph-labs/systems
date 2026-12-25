@@ -1,5 +1,14 @@
 # @mark1russell7/service
 
+## 0.15.4
+
+### Patch Changes
+
+- f4eea70: An elected arbiter can change its voters while it operates. `changeVoters` of the entry `/elected` adds one voter or removes one, and a new host opens with the option `joins`. The voter has the option `votersOf` and the methods `voters`, `votersProblem` and `teach`. The state of an arbiter has the field `voters`, and the log has the event `voters`.
+- f4eea70: The entry `/channel` has `mapOrdered` and `turns`. The entry `/liveness` has `watchRounds`, which ends a program whose round passes its limit. The new entry `/file-log` writes a log file with a size limit.
+- Updated dependencies [f4eea70]
+  - @mark1russell7/algebra@0.9.24
+
 ## 0.15.3
 
 ### Patch Changes
