@@ -146,53 +146,75 @@ export const echoTrip = (text: string): number => {
   return Number(found[1]);
 };
 
-/** This function gives the drops of a failed link from the output of `iptables-save -c`: each packet of the four rules. */
-export const linkDrops = (text: string): number =>
-  [...text.matchAll(/^\[(\d+):\d+\] -A (?:INPUT|OUTPUT|FORWARD) -[io] eth1 -j DROP$/gm)].reduce((sum, each) => sum + Number(each[1]), 0);
+/** This function gives the drops on a device from the output of `iptables-save -c`: each packet of the rules that drop all of it. */
+export const linkDrops = (text: string, device: string = DIRECT_DEVICE): number =>
+  [...text.matchAll(/^\[(\d+):\d+\] -A (?:INPUT|OUTPUT|FORWARD) -[io] (\S+) -j DROP$/gm)].filter((each) => each[2] === device).reduce((sum, each) => sum + Number(each[1]), 0);
 
 /** This function gives the time of the first route of a router through `c` to its far site, after an instant, or null. */
 export const detourAt = (routes: readonly RunRoute[], site: "a" | "b", after: number): number | null =>
   routes.find((route) => route.leaf === site && route.prefix === SITE_ROUTERS[site].remote && route.t > after && !route.deleted && route.dev === DETOUR_DEVICE)?.t ?? null;
 
+/** This function gives the input of `iptables-restore` that puts or removes some rules in one commit. Each rule drops its packets. */
+const dropRules = (action: "fail" | "heal", rules: readonly string[]): string =>
+  ["*filter", ...rules.map((rule) => `${action === "fail" ? "-I" : "-D"} ${rule} -j DROP`), "COMMIT", ""].join("\n");
+
+const forwardOf = (device: string): readonly string[] => [`FORWARD -i ${device}`, `FORWARD -o ${device}`];
+
 /** This text is the input of `iptables-restore` that drops each packet of the direct link at the router of `a`, in one commit. */
-export const failedLink = (action: "fail" | "heal"): string => {
-  const flag = action === "fail" ? "-I" : "-D";
-  const rules = [`INPUT -i ${DIRECT_DEVICE}`, `OUTPUT -o ${DIRECT_DEVICE}`, `FORWARD -i ${DIRECT_DEVICE}`, `FORWARD -o ${DIRECT_DEVICE}`];
-  return ["*filter", ...rules.map((rule) => `${flag} ${rule} -j DROP`), "COMMIT", ""].join("\n");
+export const failedLink = (action: "fail" | "heal"): string => dropRules(action, [`INPUT -i ${DIRECT_DEVICE}`, `OUTPUT -o ${DIRECT_DEVICE}`, ...forwardOf(DIRECT_DEVICE)]);
+
+/**
+ * This text is the input of `iptables-restore` that cuts site `a` from the two other sites, in one commit. The router of `a`
+ * drops each packet that it forwards, on the direct link and on the link to `c`. It keeps its own packets, thus BGP and BFD see
+ * no fault and each route stays. The heal of the partition is then one instant, with no wait for a route.
+ */
+export const cutSite = (action: "fail" | "heal"): string => dropRules(action, [DIRECT_DEVICE, DETOUR_DEVICE].flatMap(forwardOf));
+
+/** This function gives an image that the harness ships, with its build record. */
+export const shippedImage = (name: Shipped, tag: string): FabricImage => {
+  const build = buildRecordOf(shippedSource(name));
+  return { tag, ...(build === undefined ? {} : { build }) };
 };
 
-/** An open lab of three sites. */
-export interface SitesLab {
-  /** This method waits until each route is direct, each store has its replicas, and each leader is in site `a`. */
-  ready(): Promise<void>;
-  /** This method does one run, and gives its record. It ends the fault before it gives the record. */
-  run(fault: SitesFault): Promise<SitesRecord>;
+/** This function gives the rules of a router to `iptables-restore`, in its sidecar. */
+export const restoreRules = (sidecar: StartedTestContainer, rules: string): Promise<string> =>
+  output(sidecar, ["sh", "-c", `printf '%s' "$1" | iptables-restore --noflush`, "sh", rules]);
+
+/** This function waits until a question has no lack. A question that throws has a lack. */
+export const until = async (what: string, lack: () => Promise<string | null>): Promise<void> => {
+  const deadline = Date.now() + READY_MS;
+  for (;;) {
+    const lacking = await lack().catch((error: unknown) => String(error));
+    if (lacking === null) return;
+    if (Date.now() > deadline) throw new Error(`${what} is not ready after ${READY_MS} ms: ${lacking}`);
+    await sleep(POLL_MS);
+  }
+};
+
+/** The network of the three sites, with no store: the routers with their delays, and one host for each site. */
+export interface SitesNetwork {
+  readonly containerlab: string;
+  /** The sidecar of each router, with the tools of the harness and the right to change the network of that router. */
+  readonly sidecars: Readonly<Record<Site, StartedTestContainer>>;
+  /** Each change of a route in the routers of `a` and `b`, from the start of the network. */
+  readonly routes: readonly RunRoute[];
+  /** This method gives the name of the container of a site or of a router. */
+  node(part: string): string;
+  /** This method keeps a container, and `close` stops it. */
+  keep(starting: Promise<StartedTestContainer>): Promise<StartedTestContainer>;
+  vtysh(site: Site, ...commands: string[]): Promise<string>;
+  /** This method gives what the routes lack: each session, and the direct route in the routers of `a` and `b`. */
+  routesLack(): Promise<string | null>;
+  /** This method gives the round trip in ms of an echo from site `a`. */
+  echo(site: ReplicaSite): Promise<number>;
   close(): Promise<void>;
 }
 
-/** This function opens the lab: the routers with their delays, then the stores with their replicas, then the clients. */
-export const openSitesLab = async (options: { readonly code: RecordCode }): Promise<SitesLab> => {
-  const image = await harnessImage();
-  const built = {
-    etcd: await imageOf(ETCD.image),
-    "pg-client": await pgClientImage(),
-    "kafka-client": await kafkaClientImage(),
-  };
-  const fabricImage = (name: Shipped, tag: string): FabricImage => {
-    const build = buildRecordOf(shippedSource(name));
-    return { tag, ...(build === undefined ? {} : { build }) };
-  };
-  const images: Record<string, FabricImage> = {
-    harness: fabricImage("harness", image),
-    etcd: fabricImage("etcd", built.etcd),
-    "pg-client": fabricImage("pg", built["pg-client"]),
-    "kafka-client": fabricImage("kafka", built["kafka-client"]),
-    ...Object.fromEntries(Object.entries(SITES_IMAGES).map(([name, tag]) => [name, { tag }])),
-  };
-  const { GenericContainer, Wait } = await containers();
-  const substrate: Substrate = substrateHere("E3");
-  const name = `sites-${randomBytes(4).toString("hex")}`;
-  const dir = await mkdtemp(join(tmpdir(), "sites-"));
+/** This function opens the network of the three sites, and waits until each route is direct. `image` is the image of the harness. */
+export const openSitesNetwork = async (prefix: string, image: string): Promise<SitesNetwork> => {
+  const { GenericContainer } = await containers();
+  const name = `${prefix}-${randomBytes(4).toString("hex")}`;
+  const dir = await mkdtemp(join(tmpdir(), `${prefix}-`));
   const file = join(dir, "lab.clab.yml");
   const node = (part: string): string => `clab-${name}-${part}`;
   const opened: StartedTestContainer[] = [];
@@ -207,20 +229,7 @@ export const openSitesLab = async (options: { readonly code: RecordCode }): Prom
     opened.push(container);
     return container;
   };
-  /** This function gives a container of an image in the network namespace of a site. */
-  const inSite = (site: Site, from: string) => new GenericContainer(from).withNetworkMode(`container:${node(site)}`).withStartupTimeout(180_000);
   const vtysh = (site: Site, ...commands: string[]): Promise<string> => host("docker", ["exec", node(SITE_ROUTERS[site].name), "vtysh", ...commands.flatMap((command) => ["-c", command])]);
-  const now = (): number => Number(process.hrtime.bigint());
-  /** This function waits until a question has no lack. A question that throws has a lack. */
-  const until = async (what: string, lack: () => Promise<string | null>): Promise<void> => {
-    const deadline = Date.now() + READY_MS;
-    for (;;) {
-      const lacking = await lack().catch((error: unknown) => String(error));
-      if (lacking === null) return;
-      if (Date.now() > deadline) throw new Error(`${what} is not ready after ${READY_MS} ms: ${lacking}`);
-      await sleep(POLL_MS);
-    }
-  };
 
   try {
     await writeFile(join(dir, "daemons"), DAEMONS);
@@ -257,7 +266,46 @@ export const openSitesLab = async (options: { readonly code: RecordCode }): Prom
       return null;
     };
     await until("the network of the sites", routesLack);
+    const echo = async (site: ReplicaSite): Promise<number> => echoTrip(await host("docker", ["exec", node("a"), "ping", "-c", "5", SITE_ADDRESS[site]]));
+    return { containerlab, sidecars, routes, node, keep, vtysh, routesLack, echo, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+};
 
+/** An open lab of three sites. */
+export interface SitesLab {
+  /** This method waits until each route is direct, each store has its replicas, and each leader is in site `a`. */
+  ready(): Promise<void>;
+  /** This method does one run, and gives its record. It ends the fault before it gives the record. */
+  run(fault: SitesFault): Promise<SitesRecord>;
+  close(): Promise<void>;
+}
+
+/** This function opens the lab: the routers with their delays, then the stores with their replicas, then the clients. */
+export const openSitesLab = async (options: { readonly code: RecordCode }): Promise<SitesLab> => {
+  const image = await harnessImage();
+  const built = {
+    etcd: await imageOf(ETCD.image),
+    "pg-client": await pgClientImage(),
+    "kafka-client": await kafkaClientImage(),
+  };
+  const images: Record<string, FabricImage> = {
+    harness: shippedImage("harness", image),
+    etcd: shippedImage("etcd", built.etcd),
+    "pg-client": shippedImage("pg", built["pg-client"]),
+    "kafka-client": shippedImage("kafka", built["kafka-client"]),
+    ...Object.fromEntries(Object.entries(SITES_IMAGES).map(([name, tag]) => [name, { tag }])),
+  };
+  const { GenericContainer, Wait } = await containers();
+  const substrate: Substrate = substrateHere("E3");
+  const { containerlab, sidecars, routes, node, keep, vtysh, routesLack, echo, close } = await openSitesNetwork("sites", image);
+  /** This function gives a container of an image in the network namespace of a site. */
+  const inSite = (site: Site, from: string) => new GenericContainer(from).withNetworkMode(`container:${node(site)}`).withStartupTimeout(180_000);
+  const now = (): number => Number(process.hrtime.bigint());
+
+  try {
     // the leader of each store starts first, in site a, and each replica copies it over the routes
     const etcd: StartedTestContainer[] = [];
     for (const site of SITES) etcd.push(await keep(inSite(site, built.etcd).withCommand(["sh", "-c", etcdCommand(ETCD, SITE_ADDRESS[site])]).start()));
@@ -341,7 +389,6 @@ export const openSitesLab = async (options: { readonly code: RecordCode }): Prom
     };
     await ready();
 
-    const echo = async (site: ReplicaSite): Promise<number> => echoTrip(await host("docker", ["exec", node("a"), "ping", "-c", "5", SITE_ADDRESS[site]]));
     const trips = async (): Promise<Record<ReplicaSite, number>> => {
       const [b, c] = await Promise.all([echo("b"), echo("c")]);
       return { b, c };
@@ -370,7 +417,7 @@ export const openSitesLab = async (options: { readonly code: RecordCode }): Prom
       return { etcd: first, "valkey-wait-1": one, "valkey-wait-2": two, "postgres-first-b": firstB, "postgres-any-1": any, "kafka-acks-all": all };
     };
 
-    const restore = (action: "fail" | "heal"): Promise<string> => output(sidecars.a, ["sh", "-c", `printf '%s' "$1" | iptables-restore --noflush`, "sh", failedLink(action)]);
+    const restore = (action: "fail" | "heal"): Promise<string> => restoreRules(sidecars.a, failedLink(action));
     const session = (state: "shutdown" | "no shutdown"): Promise<string> => {
       const words = `neighbor ${SITE_ROUTERS.a.neighbors[0]!.address} shutdown`;
       return vtysh("a", "configure terminal", `router bgp ${SITE_ROUTERS.a.as}`, state === "shutdown" ? words : `no ${words}`);

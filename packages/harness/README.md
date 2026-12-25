@@ -810,7 +810,23 @@ await peer.close();
 - **The partition:** a beat goes out at a fixed interval. A connection with no byte for `silenceMs` is dead, and the peer that connects tries again.
 - **The law** (`mergeLaw`) gives the time from the heal to equal documents. It adds the wait for a connection, the round trips, the slow start of TCP and the merge of the library.
 - **The control** (`logDocument`) does almost no work in a merge. Thus its time is the time of the transport, and the difference to a library is the cost of the library.
-- **What is not there:** no run between the three sites and no adapter of a library. The law comes from the protocol, and no lab has measured it.
+- **What is not there:** an adapter of a library. A library gives its document with `document: { module, factory }`.
+
+The lab puts the two peers into the sites `a` and `b` of the three sites, with no store (`merge-run.ts`, `merge-lab.ts`). It needs Docker, containerlab and sudo:
+
+```ts
+import { mergeRecordProblems, openMergeLab } from "@mark1russell7/harness";
+
+const lab = await openMergeLab({ code: { commit, dirty: false } });
+const record = await lab.run(10_000);
+console.log(record.reading, mergeRecordProblems(record));
+await lab.close();
+```
+
+- **The partition** drops each packet that the router of `a` forwards, on the direct link and on the link to `c`. The router keeps its own packets, thus BGP sees no fault and no route moves. The heal is then one instant.
+- **A run:** each peer ends its dead connection, and it adds the same count of edits to its own branch. Then the partition heals, and the run ends when the two documents are equal.
+- **Two gates.** The time from the new connection (`exchangeLaw`) has a band of 100 ms. The time from the heal also has the wait for a connection, thus its band is 700 ms and the time of the heal command.
+- **The self-test** has the control with 1,000, 10,000 and 100,000 edits in each branch, which need 0, 3 and 6 more round trips. The workflow `fabric.yml` starts it. The record is `harness-merge/1`.
 
 ## The LAN lab
 

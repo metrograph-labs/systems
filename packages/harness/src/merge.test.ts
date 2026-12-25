@@ -1,8 +1,12 @@
 import { connect, createServer, type AddressInfo, type Socket } from "node:net";
+import { PassThrough } from "node:stream";
+import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
+import { MERGE_RECORD_FORMAT, MERGE_TIMERS, mergeRecordProblems, type MergeRecord } from "./merge-lab.ts";
 import { openMergePeer, type MergeEvent, type MergePeer, type MergeTimers } from "./merge-peer.ts";
-import { FIRST_FLIGHT, FRAME_KINDS, encodeFrame, flightTrips, frameReader, logDocument, mergeLaw, type Frame, type LogDocument } from "./merge.ts";
+import { CONTROL_DOCUMENT, editLine, mergeProgram, mergeReadingProblems, openMergePair, type MergeLine, type MergeReading } from "./merge-run.ts";
+import { FIRST_FLIGHT, FRAME_KINDS, encodeFrame, exchangeLaw, flightTrips, frameReader, logDocument, mergeLaw, type Frame, type LogDocument } from "./merge.ts";
 
 const bytes = (length: number, seed = 0): Uint8Array => Uint8Array.from({ length }, (_, index) => (index * 31 + seed) % 256);
 
@@ -200,5 +204,138 @@ describe("two peers with a partition between them", () => {
     open.push(await openMergePeer({ document: good, at: { connect: peer.port!, host: "127.0.0.1" }, timers: TIMERS, emit: () => undefined }));
     for (let left = 400; document.digest() !== good.digest() && left > 0; left -= 1) await sleep(5);
     expect(document.digest()).toBe(good.digest());
+  });
+});
+
+/** A port that no program has at this instant. */
+const freePort = async (): Promise<number> => {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+};
+
+describe("a run between two programs", () => {
+  const TIMERS: MergeTimers = { connectMs: 200, retryMs: 20, beatMs: 50, silenceMs: 400 };
+  const FAST = { trip: 0, timers: TIMERS, slackMs: 5_000 };
+
+  it("makes two branches in the partition and merges them after the heal, for a second run too", async () => {
+    const port = await freePort();
+    const relay = await relayTo(port);
+    const pair = await openMergePair({ wrap: { a: [], b: [] }, at: { a: { connect: relay.port, host: "127.0.0.1" }, b: { listen: port, host: "127.0.0.1" } }, timers: TIMERS });
+    try {
+      for (const edits of [100, 5_000]) {
+        let inside = 0;
+        const reading = await pair.run({ edits, holdMs: 200, cut: async () => relay.cut(), heal: async () => relay.heal(), inside: async () => (inside += 1) });
+        expect(mergeReadingProblems(reading, FAST)).toEqual([]);
+        expect(inside).toBe(1);
+        expect(reading).toMatchObject({ edits, branched: true, early: 0 });
+        for (const { sent, closed } of Object.values(reading.peers)) {
+          // each edit has 14 bytes in the update: 11 of its text, two quotes and a comma
+          expect(sent).toBeGreaterThanOrEqual(edits * 14);
+          expect(sent).toBeLessThan(edits * 14 + 100);
+          expect(closed).toBeGreaterThan(0);
+        }
+      }
+    } finally {
+      await pair.close();
+      relay.close();
+    }
+  }, 60_000);
+
+  it("names the peer that ends and its cause", async () => {
+    const at = { a: { connect: await freePort(), host: "127.0.0.1" }, b: { listen: 0, host: "127.0.0.1" } };
+    const document = { ...CONTROL_DOCUMENT, factory: "noDocument" };
+    await expect(openMergePair({ wrap: { a: [], b: [] }, at, timers: TIMERS, document })).rejects.toThrow(/the peer [ab] ended with the exit code 1: [^]*has no function noDocument/);
+    await expect(openMergePair({ wrap: { a: ["/no/such/program"], b: ["/no/such/program"] }, at, timers: TIMERS })).rejects.toThrow(/ENOENT/);
+  }, 60_000);
+
+  it("writes a line for each group of edits, and ends with its input", async () => {
+    const [input, out] = [new PassThrough(), new PassThrough()];
+    const document = { module: new URL("./merge.ts", import.meta.url).href, factory: "logDocument" };
+    const ended = mergeProgram({ author: "b", at: { listen: 0, host: "127.0.0.1" }, timers: TIMERS, document }, input, out);
+    input.end("2\n0\n");
+    await ended;
+    out.end();
+    const lines = (await text(out)).trim().split("\n").map((line) => JSON.parse(line) as MergeLine);
+    expect(lines.map((line) => line.ev)).toEqual(["listen", "edited", "edited"]);
+    expect(lines[1]!.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(lines[2]!.digest).toBe(lines[1]!.digest);
+  });
+
+  it("refuses an input that is not a count, and closes its peer", async () => {
+    const input = new PassThrough();
+    const document = { module: new URL("./merge.ts", import.meta.url).href, factory: "logDocument" };
+    input.end("-1\n");
+    await expect(mergeProgram({ author: "b", at: { listen: 0, host: "127.0.0.1" }, timers: TIMERS, document }, input, new PassThrough())).rejects.toThrow("-1 is not a count of edits");
+  });
+});
+
+/** A reading that the law gives, with a wait of 300 ms for a connection and 5 ms of the machine. */
+const lawful = (edits: number): MergeReading => {
+  const sent = { a: edits * 14 + 30, b: edits * 14 + 30 };
+  const exchange = exchangeLaw({ trip: 40, sent, merge: { a: 2, b: 2 } });
+  const peer = (site: "a" | "b", open: number) => ({ closed: 1_100, opens: 1, open, merged: open + exchange[site] + 5, work: 2, sent: sent[site] });
+  return { edits, healMs: 120, branched: true, early: 0, peers: { a: peer("a", 340), b: peer("b", 360) } };
+};
+
+const recordOf = (change: Partial<MergeRecord> = {}): MergeRecord => ({
+  format: MERGE_RECORD_FORMAT,
+  at: "2026-12-25T00:00:00.000Z",
+  code: { commit: "0123456789abcdef0123456789abcdef01234567", dirty: false },
+  substrate: {} as MergeRecord["substrate"],
+  images: { frr: { tag: `frr:1@sha256:${"a".repeat(64)}` } },
+  containerlab: "0.82.0",
+  node: "v26.0.0",
+  document: "logDocument",
+  links: { ab: 40, ac: 80, bc: 60 },
+  timers: MERGE_TIMERS,
+  trip: 40.3,
+  reached: { b: false, c: false },
+  drops: { direct: 9, detour: 2 },
+  moved: false,
+  reading: lawful(1_000),
+  ...change,
+});
+
+describe("the gate of a merge record", () => {
+  it("takes the record of the law for each size of the branches", () => {
+    for (const edits of [1_000, 10_000, 100_000]) expect(mergeRecordProblems(recordOf({ reading: lawful(edits) }))).toEqual([]);
+  });
+
+  it("the sizes of the lab are far from a border of a flight", () => {
+    // the first flight can have two more segments, and the count of the round trips stays
+    for (const [edits, trips] of [[1_000, 0], [10_000, 3], [100_000, 6]] as const) {
+      const bytes = edits * (editLine("a", 0).length + 3);
+      expect(flightTrips(bytes + 100)).toBe(trips);
+      expect(flightTrips((bytes / 12) * 10)).toBe(trips);
+    }
+  });
+
+  it("refuses a partition that does not cut each route", () => {
+    expect(mergeRecordProblems(recordOf({ reached: { b: false, c: true } }))).toEqual(["site a got an echo from c in the partition"]);
+    expect(mergeRecordProblems(recordOf({ drops: { direct: 9, detour: 0 } }))).toEqual(["the partition dropped no packet on the detour link"]);
+    expect(mergeRecordProblems(recordOf({ moved: true }))).toEqual(["a route moved, thus the heal of the partition is not one instant"]);
+    expect(mergeRecordProblems(recordOf({ trip: 140 }))).toEqual(["the round trip to b is 140 ms, not 40 ms"]);
+  });
+
+  it("refuses a run with no branches, with a merge in the partition or with two connections", () => {
+    const reading = lawful(1_000);
+    expect(mergeRecordProblems(recordOf({ reading: { ...reading, branched: false, early: 1 } }))).toEqual([
+      "the two documents were equal before the heal, thus the run has no merge",
+      "1 merges came in the partition",
+    ]);
+    const two = { ...reading, peers: { ...reading.peers, a: { ...reading.peers.a, opens: 2 } } };
+    expect(mergeRecordProblems(recordOf({ reading: two }))).toEqual(["a: 2 connections after the heal, not 1"]);
+  });
+
+  it("refuses an exchange or a wait that the law does not give", () => {
+    const reading = lawful(1_000);
+    const withB = (change: Partial<MergeReading["peers"]["b"]>): MergeRecord => recordOf({ reading: { ...reading, peers: { ...reading.peers, b: { ...reading.peers.b, ...change } } } });
+    expect(mergeRecordProblems(withB({ open: 367 }))).toEqual(["b: the exchange took 40 ms, not 42 ms to 142 ms"]);
+    expect(mergeRecordProblems(withB({ open: 200 }))).toEqual(["b: the exchange took 207 ms, not 42 ms to 142 ms"]);
+    expect(mergeRecordProblems(withB({ open: 1_000, merged: 1_050 }))).toEqual(["b: the documents were equal 1050 ms after the heal, not 102 ms to 922 ms"]);
+    expect(mergeRecordProblems(withB({ open: 40, merged: 85 }))).toEqual(["b: the documents were equal 85 ms after the heal, not 102 ms to 922 ms"]);
   });
 });

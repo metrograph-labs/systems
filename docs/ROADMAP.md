@@ -3980,7 +3980,22 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 
 The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts`), and the document is a parameter of it. At a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. The function `mergeLaw` gives the time from the heal to two equal documents. The document `logDocument` does almost no work in a merge, thus a run with it measures the transport alone. Tests over the loopback cut the route, also in the middle of an update.
 
-Three parts stay. The first is the adapter of Loro, with the package `loro-crdt` pinned in the lockfile. The second is a peer in the sites `a` and `b` of the sites lab, with a fault that also cuts the route through `c`. The third is the read of the law: first with the control, then with branches of 1,000, 10,000 and 100,000 edits.
+**The lab (2026-12-25).** `openMergeLab` puts one peer in the site `a` and one in the site `b` of the sites lab, with no store. The partition cuts the direct route and the route through `c` in one commit of iptables. The routers keep their sessions, thus the heal is one instant and no route must come back. Two pings and the count of the dropped packets show that each route is cut.
+
+The workflow `fabric.yml` reads the law with the control, for branches of 1,000, 10,000 and 100,000 edits. The law comes before the run:
+
+| Edits in each branch | Update | Round trips after the first flight | From the new connection to equal documents |
+| --- | --- | --- | --- |
+| 1,000 | 14 KB | 0 | 40 ms |
+| 10,000 | 140 KB | 3 | 160 ms |
+| 100,000 | 1.4 MB | 6 | 280 ms |
+
+The gate adds the measured time of the merge and permits 100 ms for the machine. The procedures `lab.merge.law` and `lab.merge.check` give the law of a plan and the check of a record.
+
+What is left:
+
+- The adapter of Loro, with the package `loro-crdt` pinned in the lockfile. A document is the name of a module and its factory, thus the lab needs no change for it.
+- The read of the law with Loro, for the same three sizes.
 
 ### SYS-89 · Shadow: an agreement test
 
