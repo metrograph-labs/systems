@@ -1,0 +1,1502 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness. A re-run replaces the first run of its cell",
+  "ranAt": "2026-12-25",
+  "commit": "b9acc2066fa1bc9e51c124c2b0927dea98dc886f",
+  "workflowRuns": [
+    "51831062544"
+  ],
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "node:24.21.0-alpine",
+  "cells": [
+    {
+      "plan": "T01.defaults.77",
+      "catalog": "T01",
+      "name": "go, a GET 3 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 3.2,
+        "text": "The algebra predicts that nothing closes the connection in a window of 3.2 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 3.2 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.77",
+      "catalog": "T01",
+      "name": "go, a GET 5.95 s after the reply, 100 ms latency",
+      "group": "race",
+      "client": "go",
+      "ordering": "crossed",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.998,
+        "high": 6.008,
+        "window": null,
+        "text": "The algebra predicts that the client reads the end of file from the keep-alive timer of the server. The band is 5.998 s to 6.008 s after the last segment of the reply. The second request fails on the same connection. The client sends it again on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.994,
+        "high": 6.012
+      },
+      "median": 6.000955,
+      "why": "11 of the 11 counted runs are in the band of 5.994 s to 6.012 s. The median is 6.001 s, and its interval is 6 s to 6.001 s.",
+      "runs": [
+        [5.999898, 6.000006, 6.000141, 6.001169, 6.000955, 6.000838],
+        [6.000975, 6.000878, 6.001023, 6.001023, 6.000988]
+      ],
+      "warmups": [6.003878, 6.003106],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.77",
+      "catalog": "T01",
+      "name": "go, a POST 5.95 s after the reply, 100 ms latency",
+      "group": "race",
+      "client": "go",
+      "ordering": "crossed",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.998,
+        "high": 6.008,
+        "window": null,
+        "text": "The algebra predicts that the client reads the end of file from the keep-alive timer of the server. The band is 5.998 s to 6.008 s after the last segment of the reply. The second request fails with EOF on the same connection."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.994,
+        "high": 6.012
+      },
+      "median": 6.001819,
+      "why": "11 of the 11 counted runs are in the band of 5.994 s to 6.012 s. The median is 6.0018 s, and its interval is 5.9997 s to 6.0053 s.",
+      "runs": [
+        [5.999707, 5.999372, 5.99996, 6.001819, 6.003797, 6.003688],
+        [6.00085, 6.004627, 5.999892, 6.005702, 6.005277]
+      ],
+      "warmups": [6.003405, 6.003134],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, EOF",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.77",
+      "catalog": "T01",
+      "name": "go, a GET 6.5 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "fin-first",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.998,
+        "high": 6.008,
+        "window": null,
+        "text": "The algebra predicts that the client reads the end of file from the keep-alive timer of the server. The band is 5.998 s to 6.008 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.994,
+        "high": 6.012
+      },
+      "median": 6.001011,
+      "why": "11 of the 11 counted runs are in the band of 5.994 s to 6.012 s. The median is 6.001 s, and its interval is 5.9998 s to 6.0019 s.",
+      "runs": [
+        [6.001907, 6.001011, 6.002434, 6.000049, 5.999764, 5.99984],
+        [6.001691, 5.999973, 6.00126, 6.000223, 6.001114]
+      ],
+      "warmups": [6.003663, 6.003948],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.77",
+      "catalog": "T01",
+      "name": "go, a GET 6 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 8,
+        "text": "This cell has no band. The gap of 6 s to 6.008 s and a round trip of 0 s to 1 ms meet the close of the server at 5.998 s to 6.008 s. Thus the order of the two is a distribution. The harness measures the time from the last segment of the reply to the close of the connection."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 6.000829,
+      "why": "The median is 6.0008 s from the last segment that the client received, and the counted runs measured 5.9998 s to 6.0012 s.",
+      "runs": [
+        [6.000242, 6.000555, 5.999807, 6.000829, 6.00069, 6.001109],
+        [5.99988, 6.001168, 6.001041, 6.001208, 6.000996]
+      ],
+      "warmups": [6.001393, 6.001733],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 10
+        },
+        {
+          "outcome": "reused, a retry, a reply",
+          "count": 1
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.129",
+      "catalog": "T01",
+      "name": "go, IdleConnTimeout 5.5 s (inside O01), a GET 5.45 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 5.65,
+        "text": "The algebra predicts that nothing closes the connection in a window of 5.65 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 5.65 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.129",
+      "catalog": "T01",
+      "name": "go, IdleConnTimeout 5.5 s (inside O01), a GET 5.55 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.5,
+        "high": 5.5065,
+        "window": null,
+        "text": "The algebra predicts that the IdleConnTimeout of Go closes the idle connection. The band is 5.5 s to 5.5065 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.496,
+        "high": 5.5105
+      },
+      "median": 5.505125,
+      "why": "11 of the 11 counted runs are in the band of 5.496 s to 5.5105 s. The median is 5.5051 s, and its interval is 5.5008 s to 5.5054 s.",
+      "runs": [
+        [5.504568, 5.500788, 5.50534, 5.505418, 5.50528, 5.505125],
+        [5.505215, 5.505818, 5.500771, 5.504407, 5.504922]
+      ],
+      "warmups": [5.504372, 5.504963],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.130",
+      "catalog": "T01",
+      "name": "go, IdleConnTimeout 5.9 s (outside O01), a GET 5.85 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 6.05,
+        "text": "The algebra predicts that nothing closes the connection in a window of 6.05 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 6.05 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.130",
+      "catalog": "T01",
+      "name": "go, IdleConnTimeout 5.9 s (outside O01), a GET 5.95 s after the reply",
+      "group": "race",
+      "client": "go",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.9,
+        "high": 5.9069,
+        "window": null,
+        "text": "The algebra predicts that the IdleConnTimeout of Go closes the idle connection. The band is 5.9 s to 5.9069 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.896,
+        "high": 5.9109
+      },
+      "median": 5.905352,
+      "why": "11 of the 11 counted runs are in the band of 5.896 s to 5.9109 s. The median is 5.9054 s, and its interval is 5.9019 s to 5.9057 s.",
+      "runs": [
+        [5.901904, 5.905205, 5.90574, 5.903278, 5.900411, 5.905237],
+        [5.905505, 5.905629, 5.905807, 5.905359, 5.905352]
+      ],
+      "warmups": [5.903931, 5.900484],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.121",
+      "catalog": "T01",
+      "name": "agent, agentKeepAliveTimeoutBuffer 500 ms against a hint of 6 (inside O01), a GET 5.45 s after the reply",
+      "group": "race",
+      "client": "agent",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 5.65,
+        "text": "The algebra predicts that nothing closes the connection in a window of 5.65 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 5.65 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.121",
+      "catalog": "T01",
+      "name": "agent, agentKeepAliveTimeoutBuffer 500 ms against a hint of 6 (inside O01), a GET 5.55 s after the reply",
+      "group": "race",
+      "client": "agent",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.498,
+        "high": 5.51423,
+        "window": null,
+        "text": "The algebra predicts that the agent closes its free socket. The band is 5.498 s to 5.5142 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.494,
+        "high": 5.51823
+      },
+      "median": 5.509607,
+      "why": "11 of the 11 counted runs are in the band of 5.494 s to 5.5182 s. The median is 5.5096 s, and its interval is 5.5079 s to 5.5099 s.",
+      "runs": [
+        [5.510429, 5.509466, 5.509644, 5.509607, 5.509478, 5.509866],
+        [5.507557, 5.507881, 5.509816, 5.508648, 5.509722]
+      ],
+      "warmups": [5.509715, 5.509292],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.122",
+      "catalog": "T01",
+      "name": "agent, agentKeepAliveTimeoutBuffer 100 ms against a hint of 6 (outside O01), a GET 5.85 s after the reply",
+      "group": "race",
+      "client": "agent",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 6.05,
+        "text": "The algebra predicts that nothing closes the connection in a window of 6.05 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 6.05 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.122",
+      "catalog": "T01",
+      "name": "agent, agentKeepAliveTimeoutBuffer 100 ms against a hint of 6 (outside O01), a GET 5.95 s after the reply",
+      "group": "race",
+      "client": "agent",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.898,
+        "high": 5.91463,
+        "window": null,
+        "text": "The algebra predicts that the agent closes its free socket. The band is 5.898 s to 5.9146 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.894,
+        "high": 5.91863
+      },
+      "median": 5.908202,
+      "why": "11 of the 11 counted runs are in the band of 5.894 s to 5.9186 s. The median is 5.9082 s, and its interval is 5.9071 s to 5.9093 s.",
+      "runs": [
+        [5.909327, 5.90826, 5.907143, 5.909398, 5.908099, 5.908202],
+        [5.908017, 5.90335, 5.90803, 5.908402, 5.908384]
+      ],
+      "warmups": [5.909676, 5.909235],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.123",
+      "catalog": "T01",
+      "name": "undici, keepAliveTimeoutThreshold 500 ms against a hint of 6 (inside O01), a GET 5.45 s after the reply",
+      "group": "race",
+      "client": "undici",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 5.65,
+        "text": "The algebra predicts that nothing closes the connection in a window of 5.65 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 5.65 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.123",
+      "catalog": "T01",
+      "name": "undici, keepAliveTimeoutThreshold 500 ms against a hint of 6 (inside O01), a GET 5.55 s after the reply",
+      "group": "race",
+      "client": "undici",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.498,
+        "high": 5.518682,
+        "window": null,
+        "text": "The algebra predicts that the pool of undici closes the idle connection. The band is 5.498 s to 5.5187 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.494,
+        "high": 5.522682
+      },
+      "median": 5.514302,
+      "why": "11 of the 11 counted runs are in the band of 5.494 s to 5.5227 s. The median is 5.5143 s, and its interval is 5.5131 s to 5.5152 s.",
+      "runs": [
+        [5.510251, 5.515056, 5.513168, 5.515231, 5.515301, 5.514408],
+        [5.514156, 5.514377, 5.514302, 5.513053, 5.513687]
+      ],
+      "warmups": [5.513855, 5.515934],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.124",
+      "catalog": "T01",
+      "name": "undici, keepAliveTimeoutThreshold 100 ms against a hint of 6 (outside O01), a GET 5.85 s after the reply",
+      "group": "race",
+      "client": "undici",
+      "ordering": "kept",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 6.05,
+        "text": "The algebra predicts that nothing closes the connection in a window of 6.05 s. The second request goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 6.05 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.border-off.124",
+      "catalog": "T01",
+      "name": "undici, keepAliveTimeoutThreshold 100 ms against a hint of 6 (outside O01), a GET 5.95 s after the reply",
+      "group": "race",
+      "client": "undici",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 5.898,
+        "high": 5.919082,
+        "window": null,
+        "text": "The algebra predicts that the pool of undici closes the idle connection. The band is 5.898 s to 5.9191 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 5.894,
+        "high": 5.923082
+      },
+      "median": 5.912197,
+      "why": "11 of the 11 counted runs are in the band of 5.894 s to 5.9231 s. The median is 5.9122 s, and its interval is 5.9116 s to 5.9127 s.",
+      "runs": [
+        [5.910332, 5.914043, 5.9118, 5.911968, 5.912197, 5.9126],
+        [5.911985, 5.911609, 5.912749, 5.912711, 5.912694]
+      ],
+      "warmups": [5.914229, 5.910675],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": null,
+      "catalog": "T01",
+      "name": "agent, a GET 5 s after the reply, between C (4 s) and S (6 s)",
+      "group": "race",
+      "client": "agent",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 3.998,
+        "high": 4.01273,
+        "window": null,
+        "text": "The algebra predicts that the agent closes its free socket. The band is 3.998 s to 4.0127 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 3.994,
+        "high": 4.01673
+      },
+      "median": 4.00744,
+      "why": "11 of the 11 counted runs are in the band of 3.994 s to 4.0167 s. The median is 4.0074 s, and its interval is 4.0063 s to 4.0075 s.",
+      "runs": [
+        [4.007346, 4.007505, 4.007373, 4.007636, 4.007512, 4.00744],
+        [4.006337, 4.005314, 4.007483, 4.007496, 4.007365]
+      ],
+      "warmups": [4.007536, 4.00456],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": null,
+      "catalog": "T01",
+      "name": "undici, a GET 4 s after the reply, between C (3 s) and S (6 s)",
+      "group": "race",
+      "client": "undici",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 2.998,
+        "high": 3.016182,
+        "window": null,
+        "text": "The algebra predicts that the pool of undici closes the idle connection. The band is 2.998 s to 3.0162 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.994,
+        "high": 3.020182
+      },
+      "median": 3.011294,
+      "why": "11 of the 11 counted runs are in the band of 2.994 s to 3.0202 s. The median is 3.0113 s, and its interval is 3.0101 s to 3.012 s.",
+      "runs": [
+        [3.011527, 3.011934, 3.011034, 3.010246, 3.008536, 3.010847],
+        [3.01203, 3.011294, 3.012921, 3.010105, 3.011986]
+      ],
+      "warmups": [3.01134, 3.01419],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": null,
+      "catalog": "T01",
+      "name": "agent, keepAliveTimeout 1500 ms (a hint of 1), a GET 1 s after the reply",
+      "group": "race",
+      "client": "agent",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.00673,
+        "window": null,
+        "text": "The algebra predicts that the agent closes its free socket. The band is 0 s to 6.73 ms after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.01073
+      },
+      "median": 0.004049,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 10.7 ms. The median is 4.05 ms, and its interval is 3.94 ms to 4.24 ms.",
+      "runs": [
+        [0.004076, 0.004281, 0.003936, 0.00395, 0.003767, 0.003937],
+        [0.004049, 0.004244, 0.00417, 0.004136, 0.003935]
+      ],
+      "warmups": [0.004071, 0.004931],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": null,
+      "catalog": "T01",
+      "name": "undici, keepAliveTimeout 2500 ms (a hint of 2), a GET 1 s after the reply",
+      "group": "race",
+      "client": "undici",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.011182,
+        "window": null,
+        "text": "The algebra predicts that the pool of undici closes the idle connection. The band is 0 s to 11.2 ms after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.015182
+      },
+      "median": 0.004342,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 15.2 ms. The median is 4.34 ms, and its interval is 3.74 ms to 5.07 ms.",
+      "runs": [
+        [0.003736, 0.004342, 0.004136, 0.004675, 0.004735, 0.004967],
+        [0.004191, 0.005074, 0.003685, 0.005541, 0.004198]
+      ],
+      "warmups": [0.004824, 0.003815],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.4",
+      "catalog": "T01",
+      "name": "go, a GET in flight, unreachable-host, tcp_retries2 = 3",
+      "group": "faults",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer. The request in flight fails on the same connection. The client sends it again, and the new try gets EHOSTUNREACH."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119999,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120002, 3.120002, 3.120003, 3.119992, 3.120003, 3.120013],
+        [3.119998, 3.119966, 3.119971, 3.119999, 3.119976]
+      ],
+      "warmups": [3.119981, 3.119982],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, EHOSTUNREACH",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.30",
+      "catalog": "T01",
+      "name": "agent idle, fin",
+      "group": "faults",
+      "client": "agent",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the server reaches the client as an end of file. The band is 0 s to 1 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000038,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 38 µs, and its interval is 32 µs to 39 µs.",
+      "runs": [
+        [0.000038],
+        [0.000039],
+        [0.000038],
+        [0.000029],
+        [0.00005],
+        [0.000037],
+        [0.000038],
+        [0.000039],
+        [0.000039],
+        [0.000038],
+        [0.000032]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "no second request",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.30",
+      "catalog": "T01",
+      "name": "agent, a held reply in flight, fin",
+      "group": "faults",
+      "client": "agent",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the server reaches the client as an end of file. The band is 0 s to 1 ms after the close of the socket of the server. The request in flight fails with ECONNRESET on the same connection."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000041,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 41 µs, and its interval is 38 µs to 48 µs.",
+      "runs": [
+        [0.000039],
+        [0.000031],
+        [0.00004],
+        [0.000041],
+        [0.000041],
+        [0.000038],
+        [0.000041],
+        [0.000048],
+        [0.000041],
+        [0.000043],
+        [0.000063]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, ECONNRESET",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.34",
+      "catalog": "T01",
+      "name": "undici, a GET in flight, freeze-process, headersTimeout 10 s",
+      "group": "faults",
+      "client": "undici",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 9.978,
+        "high": 10.531479,
+        "window": null,
+        "text": "The algebra predicts that the headersTimeout of undici gives UND_ERR_HEADERS_TIMEOUT. The band is 9.978 s to 10.5315 s after the send of the request. The request in flight fails with UND_ERR_HEADERS_TIMEOUT on the same connection."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 9.974,
+        "high": 10.535479
+      },
+      "median": 10.193628,
+      "why": "11 of the 11 counted runs are in the band of 9.974 s to 10.5355 s. The median is 10.1936 s, and its interval is 10.1828 s to 10.1954 s.",
+      "runs": [
+        [10.182785, 10.19363, 10.194707, 10.195391, 10.195972, 10.185926],
+        [10.184586, 10.195288, 10.193628, 10.193042, 10.182388]
+      ],
+      "warmups": [10.178498, 10.190378],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, UND_ERR_HEADERS_TIMEOUT",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.76",
+      "catalog": "T01",
+      "name": "go, a GET in flight, a 1 s stall",
+      "group": "faults",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back 1.604 s to 1.697 s after the send of the request. The request in flight goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.675487,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.6755 s, and its interval is 1.6616 s to 1.6818 s.",
+      "runs": [
+        [1.678215, 1.661635, 1.688232, 1.65864, 1.678572, 1.680743],
+        [1.681778, 1.668914, 1.674427, 1.675487, 1.674092]
+      ],
+      "warmups": [1.667945, 1.632488],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.79",
+      "catalog": "T01",
+      "name": "go, a GET in flight, rst",
+      "group": "faults",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The algebra predicts that a reset reaches the client as ECONNRESET. The band is 0 s to 1 ms after the send of the request. The request in flight fails on the same connection. The client sends it again, and the new try gets ECONNREFUSED."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000219,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 219 µs, and its interval is 200 µs to 438 µs.",
+      "runs": [
+        [0.000266, 0.0002, 0.000282, 0.000533, 0.000219, 0.000202],
+        [0.000202, 0.000237, 0.000165, 0.000438, 0.000208]
+      ],
+      "warmups": [0.000178, 0.000236],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, ECONNREFUSED",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.80",
+      "catalog": "T01",
+      "name": "go, app-stall: a reply that the server holds for 60 s",
+      "group": "faults",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 20,
+        "text": "The algebra predicts that nothing closes the connection in a window of 20 s. The request in flight waits for its reply until the end of the window."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing closed the connection in the 11 counted runs, each of 20 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, pending",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T01.defaults.146",
+      "catalog": "T01",
+      "name": "agent, a GET in flight, unreachable-host, tcp_retries2 = 3",
+      "group": "faults",
+      "client": "agent",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer. The request in flight fails with EHOSTUNREACH on the same connection."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119987,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.1198 s to 3.1202 s.",
+      "runs": [
+        [3.11979, 3.119973, 3.119804, 3.119987, 3.119805, 3.120206],
+        [3.120151, 3.119783, 3.120008, 3.120209, 3.120188]
+      ],
+      "warmups": [3.120308, 3.119887],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, EHOSTUNREACH",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.12",
+      "catalog": "T03",
+      "name": "server, a long reply to a go GET, mtu-blackhole at the router toward the client, tcp_retries2 = 3",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer. The request in flight waits for its reply until the end of the window."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.176021,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.176 s, and its interval is 6.152 s to 6.184 s.",
+      "runs": [
+        [6.160017, 6.184022, 6.144004, 6.152006, 6.176021, 6.191024],
+        [6.151991, 6.176039, 6.184025, 6.152019, 6.176023]
+      ],
+      "warmups": [6.176025, 6.18402],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, pending",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.24",
+      "catalog": "T03",
+      "name": "agent, a GET 14 s after the reply, the router idle 12 s",
+      "group": "router",
+      "client": "agent",
+      "ordering": "dropped",
+      "prediction": {
+        "kind": "detects",
+        "low": 3.998,
+        "high": 4.01273,
+        "window": null,
+        "text": "The algebra predicts that the agent closes its free socket. The band is 3.998 s to 4.0127 s after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 3.994,
+        "high": 4.01673
+      },
+      "median": 4.008617,
+      "why": "11 of the 11 counted runs are in the band of 3.994 s to 4.0167 s. The median is 4.0086 s, and its interval is 4.0083 s to 4.0091 s.",
+      "runs": [
+        [4.008576, 4.007181, 4.008778, 4.008322, 4.008419, 4.008617],
+        [4.009167, 4.009132, 4.00841, 4.008984, 4.009124]
+      ],
+      "warmups": [4.008716, 4.009078],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.30",
+      "catalog": "T03",
+      "name": "go, a GET in flight, rst at the router toward the client",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The algebra predicts that a reset reaches the client as ECONNRESET. The band is 0 s to 1 ms after the send of the request. The request in flight fails on the same connection. The client sends it again, and the new try gets ECONNREFUSED."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000327,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 327 µs, and its interval is 259 µs to 426 µs.",
+      "runs": [
+        [0.000351, 0.000321, 0.00053, 0.000327, 0.000239, 0.000294],
+        [0.000259, 0.000426, 0.000274, 0.000421, 0.000407]
+      ],
+      "warmups": [0.000437, 0.000664],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, ECONNREFUSED",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.33",
+      "catalog": "T03",
+      "name": "go, a GET in flight, a 1 s stall at the router toward the client",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.697,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back 1.604 s to 1.697 s after the send of the request. The request in flight goes on the same connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.701
+      },
+      "median": 1.677377,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.701 s. The median is 1.6774 s, and its interval is 1.6441 s to 1.6841 s.",
+      "runs": [
+        [1.677377, 1.682463, 1.658587, 1.626354, 1.677844, 1.67953],
+        [1.644067, 1.684144, 1.688794, 1.662616, 1.650267]
+      ],
+      "warmups": [1.684519, 1.658498],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.37",
+      "catalog": "T03",
+      "name": "undici, a GET in flight, unreachable-host at the router toward the client, tcp_retries2 = 3",
+      "group": "router",
+      "client": "undici",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer. The request in flight fails with EHOSTUNREACH on the same connection."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119997,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120975, 3.120006, 3.119994, 3.119989, 3.120022, 3.119992],
+        [3.119988, 3.119999, 3.119962, 3.119998, 3.119997]
+      ],
+      "warmups": [3.120026, 3.119991],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, EHOSTUNREACH",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.62",
+      "catalog": "T03",
+      "name": "go, a GET 25 s after the reply, all timers scaled by 15",
+      "group": "router",
+      "client": "go",
+      "ordering": "fin-first",
+      "prediction": {
+        "kind": "detects",
+        "low": 0.398,
+        "high": 0.4024,
+        "window": null,
+        "text": "The algebra predicts that the client reads the end of file from the keep-alive timer of the server. The band is 398 ms to 402.4 ms after the last segment of the reply. The second request goes on a new connection, and it gets a reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 0.394,
+        "high": 0.4064
+      },
+      "median": 0.400579,
+      "why": "11 of the 11 counted runs are in the band of 394 ms to 406.4 ms. The median is 400.6 ms, and its interval is 400 ms to 401.1 ms.",
+      "runs": [
+        [0.400242, 0.400753, 0.400936, 0.401207, 0.400936, 0.39996],
+        [0.400287, 0.401084, 0.40009, 0.400579, 0.399971]
+      ],
+      "warmups": [0.402136, 0.402417],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "new, a reply",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.63",
+      "catalog": "T03",
+      "name": "go idle, blackhole at the router toward the client, Go timers scaled by 10",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 9,
+        "high": 9.01,
+        "window": null,
+        "text": "The algebra predicts that the IdleConnTimeout of Go closes the idle connection. The band is 9 s to 9.01 s after the last segment of the reply."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 8.996,
+        "high": 9.014
+      },
+      "median": 9.008204,
+      "why": "11 of the 11 counted runs are in the band of 8.996 s to 9.014 s. The median is 9.0082 s, and its interval is 9.001 s to 9.0086 s.",
+      "runs": [
+        [9.000972, 9.00851, 9.008182, 9.009714, 9.008588, 9.007823],
+        [9.006215, 9.000845, 9.008532, 9.008532, 9.008204]
+      ],
+      "warmups": [9.00896, 9.006956],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "no second request",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.63",
+      "catalog": "T03",
+      "name": "go, a GET in flight, blackhole at the router toward the client, tcp_retries2 = 3, DialTimeout 3 s",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer. The request in flight fails on the same connection. The client sends it again, and the new try gets TIMEOUT."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.183862,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.1839 s, and its interval is 6.144 s to 6.192 s.",
+      "runs": [
+        [6.144136, 6.144013, 6.183862, 6.191848, 6.143872, 6.184152],
+        [6.200221, 6.192008, 6.168146, 6.183882, 6.175997]
+      ],
+      "warmups": [6.184208, 6.184013],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, TIMEOUT",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.64",
+      "catalog": "T03",
+      "name": "go, a GET in flight, simplex-to-server at the router toward the client, tcp_retries2 = 3, DialTimeout 3 s",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 6.416,
+        "window": null,
+        "text": "The algebra predicts that the give-up of the retransmissions gives ETIMEDOUT. The band is 3 s to 6.416 s after the first retransmission of the RTO timer. The request in flight fails on the same connection. The client sends it again, and the new try gets TIMEOUT."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 6.42
+      },
+      "median": 6.175994,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 6.42 s. The median is 6.176 s, and its interval is 6.144 s to 6.192 s.",
+      "runs": [
+        [6.184007, 6.175994, 6.144006, 6.159995, 6.191992, 6.152002],
+        [6.159992, 6.191998, 6.19299, 6.192007, 6.143985]
+      ],
+      "warmups": [6.183985, 6.183991],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "reused, a retry, TIMEOUT",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    },
+    {
+      "plan": "T03.defaults.65",
+      "catalog": "T03",
+      "name": "go idle, fin",
+      "group": "router",
+      "client": "go",
+      "ordering": null,
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.001,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the server reaches the client as an end of file. The band is 0 s to 1 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.005
+      },
+      "median": 0.000073,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 5 ms. The median is 73 µs, and its interval is 68 µs to 91 µs.",
+      "runs": [
+        [0.000074],
+        [0.000075],
+        [0.000072],
+        [0.000068],
+        [0.000069],
+        [0.000063],
+        [0.000091],
+        [0.000075],
+        [0.000091],
+        [0.000072],
+        [0.000073]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null,
+      "requests": [
+        {
+          "outcome": "no second request",
+          "count": 11
+        }
+      ],
+      "first": null,
+      "repeated": null
+    }
+  ]
+}
