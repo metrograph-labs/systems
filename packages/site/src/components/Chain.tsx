@@ -5,7 +5,7 @@
  * its real width in pixels, so its text stays at its real size on a narrow page.
  */
 import type { ReactElement, ReactNode } from "react";
-import topologies from "../data/topologies-2026-12-12.json";
+import topologies from "../data/topologies-2026-12-25.json";
 import { code, joined } from "./CellFrame.tsx";
 import { useWidth } from "./Strip.tsx";
 

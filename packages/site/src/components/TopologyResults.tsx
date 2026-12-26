@@ -7,7 +7,7 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { median } from "@mark1russell7/rigor-statistics";
-import topologies from "../data/topologies-2026-12-12.json";
+import topologies from "../data/topologies-2026-12-25.json";
 import { duration } from "../lib/format.ts";
 import CellFrame, { code, joined, setting, sysctl } from "./CellFrame.tsx";
 import { hopName } from "./Chain.tsx";
