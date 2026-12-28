@@ -5,7 +5,7 @@
  * These components have no state. The site renders them to HTML when it builds, and they need no script.
  */
 import type { ReactElement } from "react";
-import { copyNumberAt, dayOf, isFromCi, linuxOf, outcomeOf, readOf, workflowRunsOf, type Stat, type StudyName } from "../lib/figures.ts";
+import { copyNumberAt, dayOf, isFromCi, linuxOf, outcomeOf, readOf, workflowRunsOf, type DatedName, type Stat, type StudyName } from "../lib/figures.ts";
 
 /** The page of a run of CI, by its id. */
 const RUN = "https://github.com/metrograph-labs/systems/actions/runs/";
@@ -19,7 +19,7 @@ export function Read(props: { readonly of: StudyName } & ({ readonly cell: strin
 }
 
 /** This component shows the day of the runs of a page. */
-export function Day(props: { readonly of: StudyName }): ReactElement {
+export function Day(props: { readonly of: DatedName }): ReactElement {
   return <>{dayOf(props.of)}</>;
 }
 

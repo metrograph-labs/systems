@@ -1,6 +1,6 @@
 // The export of the recovery drills for the site: src/data/recovery-<date>.json.
 //
-//   pnpm exec tsx packages/site/scripts/recovery.ts [--check | --flip] --run <id> --commit <sha> <folder>...
+//   pnpm exec tsx packages/site/scripts/recovery.ts [--check | --flip] [--run <id>] [--commit <sha>] <folder>...
 //
 // Each folder is the output of one shard of the workflow Cells (SYS-94). The script reads each record
 // again with the code of the harness, and it stops when that verdict disagrees with summary.ndjson,
@@ -9,6 +9,9 @@
 //
 // A drill of the size of a restore (SYS-97) is in no rung. When
 // the folders have its record, the script judges and exports that drill too, after the drills of the rungs.
+//
+// A round of the refresh starts this script with folders only (copies.ts). Then the run comes from the environment, as
+// for each copy of a round (WORKFLOW_RUNS or GITHUB_RUN_ID), and the commit comes from the records.
 //
 // With --check the script writes no file. It prints each rung, and it exits with 1 when a locked rung
 // is not within its budgets. This is the lock of the rungs: the workflow Cells does not fail on a
@@ -32,16 +35,18 @@ import { measureGroup } from "../../harness/src/index.ts";
 import { FAULT_FACTOR } from "../../cells/src/held.ts";
 import { RECOVERY_LADDER, recoveryFlip, recoveryVerdict } from "../../cells/src/recovery.ts";
 import type { Read } from "./flip.ts";
+import { workflowRunsOf } from "./copies.ts";
 import { byTag, changed, dirty, readOf, rightFor, withoutOne } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read, resultOf } from "./judged.ts";
-import { dateOf, readFolders, runnerOf, stringify } from "./records.ts";
+import { commitOf, dateOf, readFolders, runnerOf, stringify } from "./records.ts";
 import { drillEntries, drillRecords, lastOf, sizeEntries, unpinnedOf } from "./tenant-records.ts";
 
 const args = process.argv.slice(2);
-const option = (name: string): string => {
+const option = (name: string): string | undefined => {
   const at = args.indexOf(name);
-  const value = at < 0 ? undefined : args[at + 1];
+  if (at < 0) return undefined;
+  const value = args[at + 1];
   if (value === undefined) throw new Error(`the script needs ${name} <value>`);
   args.splice(at, 2);
   return value;
@@ -54,11 +59,13 @@ const flag = (name: string): boolean => {
 };
 const check = flag("--check");
 const flip = flag("--flip");
-const runText = option("--run");
-const run = Number(runText);
-const commit = option("--commit");
+const givenRun = option("--run");
+const givenCommit = option("--commit");
 const folders = args;
 if (folders.length === 0) throw new Error("the script needs the folder of each shard");
+
+const runText = givenRun ?? workflowRunsOf(process.env).at(-1)!;
+const run = Number(runText);
 
 const found = readFolders<CellRecord, Summary>(folders);
 
@@ -68,6 +75,8 @@ const exported = [...entries, ...sizeEntries(found)];
 const readings = exported.map((entry) => read(entry));
 const cells = readings.map((reading) => ({ name: reading.cell.name, ...resultOf(reading, { findings: [[/^.*$/, (match) => match[0]]] }) }));
 
+const commit = givenCommit ?? commitOf(entries.map((entry) => entry.record)).commit;
+if (commit === undefined) throw new Error("the records name no commit: give it with --commit <sha>");
 const date = dateOf(entries.map((entry) => entry.record.at.ended));
 const at = lastOf(entries);
 const records = drillRecords(entries, commit);

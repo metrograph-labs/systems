@@ -4,6 +4,7 @@
 
 import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { datedName } from "../src/lib/newest-copy.ts";
 import { fullNameOf, judgedOf, type StudyCell } from "../src/lib/study.ts";
 
 /** One copy of a refresh: the series of its study and the day of its run, from its name. */
@@ -52,13 +53,11 @@ export function turnsOf(old: string, copy: string): Turn[] {
     .filter((turn) => turn.from !== turn.to);
 }
 
-const DATED = /^([a-z0-9][a-z0-9-]*?)-(\d{4}-\d{2}-\d{2})\.json$/;
-
 /** This function gives the series and the day of a copy from its name. A name with no day stops the move. */
 export function copyOf(name: string): Copy {
-  const match = DATED.exec(name);
-  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`The copy ${name} has no day in its name.`);
-  return { name, series: match[1], date: match[2] };
+  const dated = datedName(name);
+  if (dated === null) throw new Error(`The copy ${name} has no day in its name.`);
+  return { name, ...dated };
 }
 
 /** The kinds of source file that can name a data file of a page. */
@@ -97,7 +96,7 @@ export const isGlobbed = (texts: readonly string[], series: string): boolean => 
 };
 
 /** This function gives the data files of a series in a folder. */
-const filesOf = (data: string, series: string): string[] => readdirSync(data).filter((name) => DATED.test(name) && copyOf(name).series === series);
+const filesOf = (data: string, series: string): string[] => readdirSync(data).filter((name) => datedName(name)?.series === series);
 
 /** This function gives the old data files of a series that the sources name, oldest first. */
 export function namedFiles(texts: readonly string[], series: string): string[] {

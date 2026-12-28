@@ -7,13 +7,33 @@
  * A pointer over a dot, a tap or the focus shows the run. The table view gives the same runs as rows.
  */
 import type { ReactElement } from "react";
-import recovery from "../data/recovery-2026-12-23.json";
+import copy from "../data/recovery-2026-12-23.json";
 import { count } from "../lib/format.ts";
 import { RowsFigure, timeText, type ChartRow } from "./RowsChart.tsx";
 import Verdict from "./Verdict.tsx";
 
-/** The CI run of the drills. */
-export const RECOVERY_RUN = recovery.workflow;
+/** One run of a drill in the copy. A void run can have no number, thus the page shows the counted runs only. */
+interface RunOfCopy {
+  readonly index: number;
+  readonly void: unknown;
+  readonly rto: { readonly value: number } | null;
+  readonly lost: number | null;
+  readonly afterBackup: number | null;
+  readonly excess: { readonly value: number } | null;
+  readonly holes: number | null;
+  readonly sameData: boolean | null;
+}
+
+/** The copy of the drills. A copy of a round names each run of CI in `workflowRuns`, and an older copy has only `workflow`. */
+export type DrillCopy = Omit<typeof copy, "drills"> & {
+  readonly workflowRuns?: readonly string[];
+  readonly drills: readonly { readonly id: string; readonly runs: readonly RunOfCopy[] }[];
+};
+
+const recovery = copy as unknown as DrillCopy;
+
+/** The runs of CI that made the records of the drills. */
+export const runsOfCopy = (from: DrillCopy): readonly string[] => from.workflowRuns ?? [String(from.workflow)];
 
 /** A budget of a rung, in seconds, and the worst value of the drills against it. */
 export interface Budgeted {
@@ -78,23 +98,23 @@ const ROWS: readonly (readonly [string, string])[] = [
   ["RD.1000.failover", "1 GB, election"],
 ];
 
-/** This function gives the drills in the sequence of the chart. */
-export const drillRows = (): DrillRow[] =>
+/** This function gives the drills in the sequence of the chart, each with its counted runs. */
+export const drillRows = (from: DrillCopy = recovery): DrillRow[] =>
   ROWS.map(([id, label]) => {
-    const drill = recovery.drills.find((each) => each.id === id)!;
-    const cell = recovery.cells.find((each) => each.name.startsWith(`${id} `))!;
+    const drill = from.drills.find((each) => each.id === id)!;
+    const cell = from.cells.find((each) => each.name.startsWith(`${id} `))!;
     return {
       id,
       label,
       median: cell.median,
-      runs: drill.runs.map((run) => ({
+      runs: drill.runs.filter((run) => run.void === null).map((run) => ({
         index: run.index,
-        rto: run.rto.value,
-        lost: run.lost,
+        rto: run.rto!.value,
+        lost: run.lost!,
         afterBackup: run.afterBackup,
         excess: run.excess?.value ?? null,
-        holes: run.holes,
-        sameData: run.sameData,
+        holes: run.holes!,
+        sameData: run.sameData!,
       })),
     };
   });
@@ -157,8 +177,14 @@ export function RecoveryRungs(): ReactElement {
         </table>
       </div>
       <figcaption>
-        The worst value of 4 counted runs of each drill, and the part of the budget that it uses. The RPO is the backup schedule of the rung plus the excess that the drill measured, thus the schedule gives most of it. Each RTO starts at the fault, thus it has no detection time and no human time. Each rung has{" "}
-        <a href={`https://github.com/mark1russell7/systems/actions/runs/${RECOVERY_RUN}`}>the same CI run</a> as its record.
+        The worst value of the counted runs of each drill, and the part of the budget that it uses. The RPO is the backup schedule of the rung plus the excess that the drill measured, thus the schedule gives most of it. Each RTO starts at the fault, thus it has no detection time and no human time. The records of the rungs are from CI, run{" "}
+        {runsOfCopy(recovery).map((run, at) => (
+          <span key={run}>
+            {at === 0 ? "" : ", "}
+            <a href={`https://github.com/metrograph-labs/systems/actions/runs/${run}`}>{run}</a>
+          </span>
+        ))}
+        .
       </figcaption>
     </figure>
   );

@@ -46,6 +46,15 @@ describe("the rounds with no new copy", () => {
     }
   });
 
+  it("start the turn with the oldest copy first, because its page reaches the limit first", () => {
+    const failed = (selection: string, week: number): boolean => (selection === "refresh-1" && week === 5) || (selection === "refresh-2" && week === 6);
+    const names = copiesBefore(7, failed).map((name) => (name === "pg-2026-11-26.json" ? "pg-2026-11-18.json" : name));
+    expect(lateOf(friday(6), names, []).map(({ selection, due }) => [selection, due])).toEqual([
+      ["refresh-2", "2026-12-23"],
+      ["refresh-1", "2026-12-16"],
+    ]);
+  });
+
   it("wait for a person when the pull request of the copies is open", () => {
     const names = copiesBefore(7, (selection, week) => selection === "refresh-2" && week === 6);
     expect(lateOf(friday(6), names, ["refresh/refresh-2-51412584680"])).toEqual([]);

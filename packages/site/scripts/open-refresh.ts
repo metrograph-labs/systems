@@ -2,8 +2,8 @@
 //
 //   pnpm exec tsx packages/site/scripts/open-refresh.ts <selection> <copies folder>
 //
-// The script takes the newest main, moves each page to its new copy (moves.ts), commits the site on a branch of its own,
-// pushes the branch and opens the pull request with the report of the moves. Each run has its own branch, thus a new round does not change
+// The script takes the newest main, moves each page to its new copy (moves.ts), and writes the atlas again from the new
+// copies (atlas-cells-write.ts). Then it commits the site on a branch of its own, pushes the branch and opens the pull request with the report of the moves. Each run has its own branch, thus a new round does not change
 // the pull request of an earlier one. A second attempt of the same run updates its open pull request.
 //
 // The job gives the token of the version App to the script, because the token of a workflow opens a pull request that
@@ -31,6 +31,9 @@ const SITE = fileURLToPath(new URL("..", import.meta.url));
 /** The folders that a move can change. The commit has no other file. */
 export const MOVED = "packages/site/src";
 
+/** The script that writes the cells of the atlas again from the copies of the site. */
+export const DERIVE = "packages/site/scripts/atlas-cells-write.ts";
+
 /** The inputs of the script. */
 export interface OpenInputs {
   /** The selection of the refresh, for example refresh-2 or refresh-mesh. */
@@ -49,6 +52,8 @@ export interface OpenTools {
   readonly gh: (args: readonly string[]) => string;
   /** The move of the pages to the copies. */
   readonly move: () => readonly Move[];
+  /** The files that a script makes from the copies, for example the cells of the atlas. It starts after the move. */
+  readonly derive: () => void;
 }
 
 /** What the script did. */
@@ -81,7 +86,7 @@ export const bodyOf = (inputs: OpenInputs, moves: readonly Move[]): string =>
   ].join("\n");
 
 /** This function moves the pages, commits them, pushes the branch, and opens or updates the pull request. */
-export const openRefresh = (inputs: OpenInputs, { git, gh, move }: OpenTools): Opened => {
+export const openRefresh = (inputs: OpenInputs, { git, gh, move, derive }: OpenTools): Opened => {
   const branch = branchOf(inputs);
   // A round takes hours, and main can change in that time. The push of a commit on the old main gives the old workflow
   // files again, and GitHub refuses that for a token with no permission for workflows. The checkout has one commit, thus
@@ -90,6 +95,8 @@ export const openRefresh = (inputs: OpenInputs, { git, gh, move }: OpenTools): O
   git(["fetch", "--depth", "1", "origin", "main"]);
   git(["switch", "--discard-changes", "-C", branch, "FETCH_HEAD"]);
   const moves = move();
+  // a test holds each derived file to the copies, thus a move with no new atlas gives a red pull request
+  derive();
   if (git(["status", "--porcelain", "--", MOVED]).trim() === "") return { action: "none", line: "No copy changed, thus the job opens no pull request." };
   const bot = `${inputs.appSlug}[bot]`;
   const user = gh(["api", `users/${bot}`, "--jq", ".id"]).trim();
@@ -128,10 +135,12 @@ const main = (): number => {
     process.stdout.write("The refresh wrote no copy, thus the job opens no pull request.\n");
     return 0;
   }
+  // the script has a process of its own, because this process can have the modules of the old copies
+  const derive = (): void => void execFileSync("pnpm", ["exec", "tsx", DERIVE], { cwd: ROOT, stdio: "inherit" });
   const start = (program: string) => (args: readonly string[]) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8" });
   const { line } = openRefresh(
     { selection, repository: required("GITHUB_REPOSITORY"), runId: required("GITHUB_RUN_ID"), appSlug: required("APP_SLUG") },
-    { git: start("git"), gh: start("gh"), move: () => moveCopies(SITE, copies, pagesOf([...REFRESHES, ...OWN_REFRESHES])) },
+    { git: start("git"), gh: start("gh"), move: () => moveCopies(SITE, copies, pagesOf([...REFRESHES, ...OWN_REFRESHES])), derive },
   );
   process.stdout.write(`${line}\n`);
   const summary = process.env["GITHUB_STEP_SUMMARY"];

@@ -7,7 +7,8 @@
   39319194195,
   39356655803,
   39384829327,
-  44177444372
+  44177444372,
+  52134077816
  ],
  "seconds": {
   "CAL agent, the handling of the first reply: a free socket timer of 1 ms (1 of 4)": 35,
@@ -395,7 +396,16 @@
   "WST client idle, router reset-both at 5 s, heartbeat 4 s and 1 s": 221,
   "WST client idle, router reset-both at 5 s, heartbeat 6 s and 1 s": 102,
   "WST client idle, router reset-next at 5 s, heartbeat 6 s and 1 s": 104,
-  "WST client idle, router silent-drop at 5 s, heartbeat 6 s and 1 s": 128
+  "WST client idle, router silent-drop at 5 s, heartbeat 6 s and 1 s": 128,
+  "RD.1 one node, disk lost, a dump with its oplog: each write after the dump goes, and no other": 444,
+  "RD.10.control one node, 10 MB, disk lost after the dump with no later write: no write goes": 120,
+  "RD.10.restore one node, 10 MB, disk lost, a dump with its oplog: each write after the dump goes, and no other": 450,
+  "RD.100.failover three members, the disk of the primary lost: an election loses no accepted write": 241,
+  "RD.100.restore three members, each disk lost, a dump and slices of the oplog: each write after the last slice goes, and no other": 466,
+  "RD.1000.failover three members, 1 GB, the disk of the primary lost: an election loses no accepted write at this size": 413,
+  "RD.1000.restore three members, each disk lost, 1 GB, a dump and slices of the oplog: the time at a large size, and the same law": 667,
+  "RD.control one node, disk lost after the dump with no later write: no write goes": 122,
+  "RD.8000.restore three members, each disk lost, 8 GB, a dump and slices of the oplog: the third size of the time of a restore": 2844
  },
  "estimated": {
   "runs": [
