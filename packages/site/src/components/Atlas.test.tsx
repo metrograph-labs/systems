@@ -6,14 +6,18 @@ import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
 import { FAILOVER_DEFAULTS, failoverTimes } from "../atlas/failover.ts";
 import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
-import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
+import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
-import { withFault } from "../atlas/scene.ts";
+import { sceneProblems, withFault } from "../atlas/scene.ts";
+import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
+import { LEVEL_DEFAULTS, LEVEL_VIEWS, LEVEL_VISUALS, levelLanes } from "../atlas/levels.ts";
+import { LEVELS } from "../atlas/part.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
 import AtlasCellsStage, { AtlasIdeas, CellRecord, medianText, plotOf } from "./AtlasCells.tsx";
 import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
+import { LevelsTable } from "./AtlasLevels.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasReal, { RealCluster, RealHost } from "./AtlasReal.tsx";
@@ -84,7 +88,38 @@ describe("the pages of the atlas", () => {
 
   it("show the catalog by level, and the gauge with its gaps", () => {
     expect(count(renderToStaticMarkup(<AtlasCatalog />), "<tr>")).toBeGreaterThan(9);
-    expect(renderToStaticMarkup(<AtlasGauge />)).toContain("Concepts of the glossary");
+    const gauge = renderToStaticMarkup(<AtlasGauge />);
+    expect(gauge).toContain("Concepts of the glossary");
+    expect(gauge).toContain(`Levels with a visual: <strong>${LEVELS.length}</strong> of ${LEVELS.length}`);
+    expect(gauge).toContain("The atlas has no gap.");
+  });
+
+  it("show each level: a lane with a band, a card with its record, its sources and a knob, and a scene with a part of it", () => {
+    const html = renderToStaticMarkup(<AtlasIndex records={LEVEL_RECORDS} />);
+    const levels = html.slice(html.indexOf('aria-label="The time of each level"'));
+    for (const { title } of LEVELS) {
+      expect(levels).toContain(`<title>${title}: `);
+      const card = levels.slice(levels.indexOf(`class="rp-card"`)).split("<section").find((part) => part.includes(`aria-label="${title}"`))!;
+      expect(card, title).toMatch(/Record: .+ Sources: .+ More: /);
+      expect(card, title).toMatch(/<input type="range"|aria-pressed/);
+      expect(card, title).toContain("Show the parts: ");
+    }
+    for (const { label, scene } of LEVEL_VIEWS) {
+      expect(html).toContain(`>${label}</button>`);
+      expect(sceneProblems(scene, CATALOG)).toEqual([]);
+    }
+    const table = renderToStaticMarkup(<LevelsTable lanes={levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS)} />);
+    expect(count(table, "<tr>")).toBe(LEVELS.length + 1);
+    expect(table).toContain("10.194 s (median of 11 runs)");
+  });
+
+  it("have each knob of the levels once", () => {
+    const knobs = LEVEL_VISUALS.flatMap(({ lens }) => lens.knobs);
+    expect(new Set(knobs).size).toBe(knobs.length);
+  });
+
+  it("stop at a cell of a level that the file does not have", () => {
+    expect(() => levelRecordsOf({ shapes: [], cells: [] })).toThrow(/has no median/);
   });
 
   it("show one frame on a wire, with the knobs of each medium", () => {
