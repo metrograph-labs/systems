@@ -4957,7 +4957,7 @@ The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is
 
 The state of 2026-12-28:
 
-- **The gate of part 1** is `pnpm test:browser` of the service package. The query of `test/browser/files.ts` gives its 64 test files, and the floor of `browser-gate.test.ts` names 23 of them. Its job is `browser` of `ci.yml`, and the required check needs it.
+- **The gate of part 1** is `pnpm test:browser` of the service package. The query of `test/browser/files.ts` gives its 64 test files, and the floor of `browser-gate.test.ts` names 23 of them. Its job is `browser` of `ci.yml`, and the check `CI OK` needs it.
 - **The entries.** The same query gives the entries that a browser can load. The README of the package has the lists, and a test holds them equal to the query. The entry `/grpc` reads `Buffer` at its load, thus it is an entry for Node only.
 - **The bytes.** `browser-bytes.test.ts` builds the entry `/browser` and a page with a service. It fails above the limits of the README.
 - **The ways to close a page** are cases in `test/page/ways.ts`, each with its event. The page gate makes each one that the browser has.
