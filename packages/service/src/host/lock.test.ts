@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testLogger } from "../testing.ts";
+import { testLogger } from "../fakes.ts";
 import { fakeHost } from "./fakes.ts";
 import { acquireInstanceLock, inspectInstanceLock, lockText, parseLockOwner } from "./lock.ts";
 import type { HostPorts } from "./ports.ts";

@@ -1,6 +1,6 @@
 import { delay } from "@mark1russell7/algebra/clock";
 import { describe, expect, it } from "vitest";
-import { testLogger } from "../testing.ts";
+import { testLogger } from "../fakes.ts";
 import type { Discovery } from "./discovery.ts";
 import type { FakeHostOptions } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";

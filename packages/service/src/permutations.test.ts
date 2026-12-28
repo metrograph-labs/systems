@@ -2,7 +2,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import type { FailsBy, Gate, Poll, Timing } from "./index.ts";
 import { failSpan, recoverSpan, service } from "./index.ts";
-import { fakeClock, scriptedCheck, seeded } from "./testing.ts";
+import { fakeClock, scriptedCheck, seeded } from "./fakes.ts";
 
 /**
  * The runtime held to the algebra of its own declaration. For every permutation of policy, timing,

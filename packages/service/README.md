@@ -1755,6 +1755,16 @@ pageRuns(lifecycle, async () => {
 });
 ```
 
+A query over the imports tells which entries a browser can load. A test holds these three lists equal to the query, and the browser gate loads each entry of the first two lists in Chromium:
+
+- **They operate as they are:** `.`, `/admission`, `/authority`, `/authority-sqlite`, `/backoff`, `/canary`, `/channel`, `/clock`, `/diagnosis`, `/elected`, `/elected-sqlite`, `/fallback`, `/graph`, `/graph-live`, `/graph-runner`. Also `/heartbeat`, `/limiter`, `/loop`, `/otel`, `/read-keep`, `/removal`, `/rollout`, `/rules`, `/schedule`, `/scope`, `/slices`, `/throttle`.
+- **They load, and a client loads its driver at the connect:** `/browser`, `/http-client`, `/mongodb`, `/pg`, `/rabbitmq`, `/redis`, `/websocket`.
+- **They do not load, because they need a module or a global of Node:** `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
+
+A browser has none of the drivers of the second list. The clients of `/browser` use `fetch` and the WebSocket of the browser, thus they load no driver.
+
+The facts of the entry:
+
 - **The knobs of a page.** `browserHttpClient` takes `request_timeout` and `close_bound`. `browserWsClient` takes `connect_bound`, `request_timeout`, `retry_base`, `retry_cap` and `close_bound`. A browser holds each other knob: the timers and the counts of its pool, and the ping frames. A declaration with such a knob throws, and the error names the knob.
 - **The checks.** A page opens no socket of its own, thus no client has a `dial`. The HTTP client has `local-state` and `round-trip`. The WebSocket client has `local-state`. A check of another step throws.
 - **The check request.** `fetch` cannot send `OPTIONS *`, thus `check` is necessary for the HTTP client.

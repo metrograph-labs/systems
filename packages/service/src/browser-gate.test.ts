@@ -1,17 +1,22 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { browserFiles, PACKAGE, stopOf, testFiles } from "../test/browser/files.ts";
+import { browserEntries, browserFiles, entryFiles, PACKAGE, stopOf, testFiles } from "../test/browser/files.ts";
 
 // The floor of the browser gate. The gate operates each test file that reaches no module of Node.
 // A test that gets such an import leaves the list with no error in the gate, and then this floor fails.
 
-/** These files must be in the gate: the tests of the scope, the clock, the heartbeat, the backoff, the channel, the limiter and the loops. */
+/** These files must be in the gate: the tests of the scope, the clock, the heartbeat, the backoff, the channel, the limiter, the loops, the lifecycle and the ports of a page. */
 const FLOOR = [
   "src/backoff.test.ts",
+  "src/browser-entries.test.ts",
+  "src/browser/browser.test.ts",
   "src/channel-turns.test.ts",
   "src/channel.test.ts",
   "src/clock.test.ts",
   "src/heartbeat.test.ts",
+  "src/lifecycle-permutations.test.ts",
+  "src/lifecycle.test.ts",
   "src/limiter-in-flight.test.ts",
   "src/limiter-machine.test.ts",
   "src/limiter-quota.test.ts",
@@ -40,8 +45,41 @@ describe("the list of the browser gate", () => {
 
   it("holds no file that takes a module of Node itself, for example this one", () => {
     const files = testFiles();
-    expect(files.get("src/browser-gate.test.ts")).toEqual({ what: "node:path", path: ["src/browser-gate.test.ts"] });
+    expect(files.get("src/browser-gate.test.ts")).toEqual({ what: "node:fs", path: ["src/browser-gate.test.ts"] });
     expect(browserFiles()).not.toContain("src/browser-gate.test.ts");
+  });
+});
+
+describe("the entries that a browser can load", () => {
+  /** This function reads a file of the package. */
+  const read = (name: string): string => readFileSync(join(PACKAGE, name), "utf8");
+
+  it("are the entries that browser-entries.test.ts loads", () => {
+    const loaded = [...read("src/browser-entries.test.ts").matchAll(/^ {2}"([^"]+)": \(\) => import\("\.\/([^"]+)"\),$/gm)].map((match) => [match[1], `./src/${match[2]}`]);
+    const { exports } = JSON.parse(read("package.json")) as { readonly exports: Readonly<Record<string, string>> };
+    expect(loaded).toEqual(browserEntries().map((name) => [name, exports[name]]));
+  });
+
+  it("are the entries that the README names, in three lists", () => {
+    const lines = read("README.md").split("\n");
+    const starts = ["- **They operate as they are:** ", "- **They load, and a client loads its driver at the connect:** ", "- **They do not load, because they need a module or a global of Node:** "];
+    const lists = starts.map((start) => lines.find((line) => line.startsWith(start))?.slice(start.length) ?? "");
+    const named = lists.map((list) => [...list.matchAll(/`([^`]+)`/g)].map((match) => (match[1] === "." ? "." : `.${match[1]}`)));
+    const facts = [...entryFiles()];
+    expect(named).toEqual([
+      facts.filter(([, { stop, atCall }]) => stop === undefined && atCall.length === 0).map(([name]) => name),
+      facts.filter(([, { stop, atCall }]) => stop === undefined && atCall.length > 0).map(([name]) => name),
+      facts.filter(([, { stop }]) => stop !== undefined).map(([name]) => name),
+    ]);
+  });
+
+  it("have a cause when they do not load, and a list of the drivers that load at a call", () => {
+    const facts = entryFiles();
+    expect(facts.get("./thread")?.stop).toEqual({ what: "node:worker_threads", path: ["src/thread.ts"] });
+    // this entry imports no module of Node, but it makes a `Buffer` at its load
+    expect(facts.get("./grpc")?.stop).toEqual({ what: "Buffer", path: ["src/grpc.ts", "src/grpc/client.ts"] });
+    expect(facts.get("./websocket")).toEqual({ stop: undefined, atCall: ["node:dns/promises", "node:net", "ws"] });
+    expect(facts.get("./clock")).toEqual({ stop: undefined, atCall: [] });
   });
 });
 
