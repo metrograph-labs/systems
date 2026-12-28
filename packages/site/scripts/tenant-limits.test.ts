@@ -14,7 +14,7 @@ describe("the script of the latency limits", () => {
     try {
       const logs = [1, 2, 3, 4, 5].map((day) => {
         const file = join(folder, `${day}.log`);
-        writeFileSync(file, [1, 10, 100, 1_000].map((tenants) => `2026-12-0${day}T07:00:00Z ${nightLine({ tenants, commit: "abc", at: `2026-12-0${day}T07:00:00.000Z`, replies: 600, p95: day, p99: 10 * day })}`).join("\n"));
+        writeFileSync(file, [1, 10, 100, 1_000].map((tenants) => `2026-12-0${day}T07:00:00Z ${nightLine({ tenants, commit: "abc", at: `2026-12-0${day}T07:00:00.000Z`, replies: 600, p95: day, p99: 10 * day, processor: null })}`).join("\n"));
         return file;
       });
       const five = readOf(SCRIPT, logs);

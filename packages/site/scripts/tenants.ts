@@ -10,7 +10,7 @@
 // night has no drills. It also holds the p95 and the p99 of the latency of each rung. With --flip, it puts one fault
 // at a time into the runs of each rung, one for each budget. It fails when a budget stays green under its own fault.
 //
-// It also writes the top of the p95 and of the p99 of each rung, one line for each. The script
+// It also writes the top of the p95 and of the p99 of each rung, with the processor of its runner, one line for each. The script
 // tenant-limits.ts reads these lines from the logs of 5 nights and gives the limits of the latency.
 //
 // The second form is the gate of a release. --drills names the output of the Sunday drills, and the
@@ -24,7 +24,7 @@ import { nightLatencies, nightLine } from "../../cells/src/tenant-latency.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read } from "./judged.ts";
 import { only, readFolders } from "./records.ts";
-import { drillEntries, drillRecords, nightOf, unpinnedOf } from "./tenant-records.ts";
+import { drillEntries, drillRecords, nightOf, processorsOf, unpinnedOf } from "./tenant-records.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -61,7 +61,7 @@ const faults = values.flip ? loadFaults(night.runs, night.commit, night.at) : []
 const stayed = loadFlip(faults);
 
 for (const rung of verdict.rungs) say(`rung ${rung.rung}: ${rung.outcome}, ${rung.reason}`);
-for (const reading of nightLatencies(night.runs, night.commit, night.at)) say(nightLine(reading));
+for (const reading of nightLatencies(night.runs, night.commit, night.at, processorsOf(positionals))) say(nightLine(reading));
 for (const line of bad) say(line);
 for (const { rung, measure, outcome } of faults) say(`the fault in "${measure}" at rung ${rung}: ${outcome ?? "the ladder has no such budget"}`);
 if (values.flip) say(stayed.length === 0 ? "each fault turns its budget and the ladder red, at each rung" : `the fault left these budgets green: ${stayed.join(", ")}`);

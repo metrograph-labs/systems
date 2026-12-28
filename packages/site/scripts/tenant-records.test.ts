@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { loadRecords, loadVerdictOf } from "../../cells/src/tenant-ladder.ts";
 import { readOf } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import type { Found } from "./records.ts";
-import { commitOfDrills, drillEntries, nightOf, sizeEntries } from "./tenant-records.ts";
+import { commitOfDrills, drillEntries, nightOf, processorsOf, sizeEntries } from "./tenant-records.ts";
 
 const COMMIT = "a".repeat(40);
 const SCRIPT = fileURLToPath(new URL("tenants.ts", import.meta.url));
@@ -66,6 +66,23 @@ describe("the night of some folders", () => {
     const two = new Map([...each([1, 10, 100]), entryOf(1_000, { code: { commit: "b".repeat(40), dirty: false } })]);
     expect(() => nightOf(two, clean)).toThrow("the records disagree on the commit of the night");
     expect(() => nightOf(new Map(), clean)).toThrow("the folders have no record of a rung: no record: LADDER.1, ");
+  });
+
+  it("has the processor of the last folder with the cell of each rung", () => {
+    const top = mkdtempSync(join(tmpdir(), "tenant-processors-"));
+    try {
+      const folderOf = (name: string, tenants: readonly number[], runner?: string): string => {
+        const folder = join(top, name);
+        mkdirSync(folder);
+        writeFileSync(join(folder, "summary.ndjson"), tenants.map((count) => `${JSON.stringify({ name: ladderCell(RUNGS.find((rung) => rung.tenants === count)!).name })}\n`).join(""));
+        if (runner !== undefined) writeFileSync(join(folder, "runner.txt"), runner);
+        return folder;
+      };
+      const folders = [folderOf("a", [1, 10], "cpus: 4\ncpu: Model A\nmemory: 1\n"), folderOf("b", [100]), folderOf("c", [10], "cpu: Model B\n")];
+      expect([...processorsOf(folders)]).toEqual([[1, "Model A"], [10, "Model B"]]);
+    } finally {
+      rmSync(top, { recursive: true, force: true });
+    }
   });
 
   it("stops when a drill has no record", () => {

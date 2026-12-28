@@ -4432,7 +4432,7 @@ The night does this cell after the rungs, and its flip also puts the fault into 
 
 The rung of 10 tenants has no reading on 2026-12-09, and the rung of 100 tenants has none on 2026-12-11. The registry gave HTTP 500 for an image, thus the rung had no run.
 
-The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to 189 ms on different nights. The file `runner.txt` of each shard names its processor. This table has the range of the nights at 1,000 tenants for each model:
+The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to 189 ms on different nights. Each reading in the file has the processor of its runner, and from this change the line of a night has it too. This table has the range of the nights at 1,000 tenants for each model:
 
 | Processor | Nights | p95 | p99 |
 | --- | --- | --- | --- |
@@ -4445,9 +4445,9 @@ The limits are wide, because the runners differ. At 1,000 tenants, one commit of
 
 After 2026-12-14, no night had one of the two fast models. That is the step in the readings between 2026-12-14 and 2026-12-15, inside one commit.
 
-The commit changed again from 2026-12-22. Two models have nights before and after that day. The p95 of the Xeon 8573C was 8.8 to 9.9 ms before, and 7.5 to 12.6 ms after. The p95 of the EPYC 7763 was 13.6 to 24.9 ms before, and 18.9 to 28.2 ms after.
+The nights from 2026-12-22 have a new commit. Two models have nights before that day and nights from that day. The p95 of the Xeon 8573C was 8.8 to 9.9 ms before that day, and 7.5 to 12.6 ms from that day. The p95 of the EPYC 7763 was 13.6 to 24.9 ms before it, and 18.9 to 28.2 ms from it.
 
-The three nights of the EPYC 9V74 all come after that day. Thus the readings alone do not separate that model from a change of the code. Its night of 2026-12-24 sets the two limits at 1,000 tenants.
+The three nights of the EPYC 9V74 are the nights of 2026-12-22, 2026-12-24 and 2026-12-28. Thus the readings alone do not separate that model from a change of the code. Its night of 2026-12-24 sets the two limits at 1,000 tenants.
 
 Thus the limits see only a very large loss of speed on a fast runner. At 1,000 tenants, a service with a p95 200 times slower stays within its limit. A limit for each processor model with 5 nights or more is the repair. On the Xeon 6975P-C, the same rule gives a limit of approximately 4 ms for the p95.
 

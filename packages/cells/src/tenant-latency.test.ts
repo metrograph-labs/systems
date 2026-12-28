@@ -136,6 +136,10 @@ describe("the locked limits", () => {
     for (const { nights: count } of latencyLimits(nights)) expect(count).toBeGreaterThanOrEqual(LATENCY_NIGHTS);
   });
 
+  it("name the processor of each reading, because the latency depends on it", () => {
+    for (const { at, tenants, processor } of nights) expect(processor, `${at} ${tenants}`).not.toBeNull();
+  });
+
   it("miss only two readings: the registry gave HTTP 500 for an image, thus the rung had no run", () => {
     const days = [...new Set(nights.map(({ at }) => at))];
     const missing = days.flatMap((at) => RUNGS.filter(({ tenants }) => !nights.some((night) => night.at === at && night.tenants === tenants)).map(({ tenants }) => `${at.slice(0, 10)} ${tenants}`));
