@@ -9,6 +9,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@mark1russell7/service": "0.6.5",
+        "@opentelemetry/api": "1.10.0",
         "@procedures/client": "0.49.1",
         "@procedures/peer": "0.49.1",
         "mongodb": "7.9.0",
@@ -141,6 +142,15 @@
       "license": "MIT",
       "dependencies": {
         "sparse-bitfield": "^3.0.3"
+      }
+    },
+    "node_modules/@opentelemetry/api": {
+      "version": "1.10.0",
+      "resolved": "https://registry.npmjs.org/@opentelemetry/api/-/api-1.10.0.tgz",
+      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==",
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=8.0.0"
       }
     },
     "node_modules/@procedures/client": {

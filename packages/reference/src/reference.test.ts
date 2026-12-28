@@ -1,8 +1,10 @@
+import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import type { MongoClient } from "@mark1russell7/service/mongodb";
 import { Client, HttpTransport } from "@procedures/client";
 import { WebSocketTransport } from "@procedures/client/node";
 import { createPeer, type Peer } from "@procedures/peer";
 import { afterEach, describe, expect, it } from "vitest";
+import { CALL_DURATION } from "./call-telemetry.ts";
 import { DOCS, StoreError, mongoStore } from "./mongo-store.ts";
 import { portOf } from "./peer-port.ts";
 import { reference } from "./procedures.ts";
@@ -163,6 +165,26 @@ describe("the reference service", () => {
     const { http } = await started();
     await expect(get(http(), "x")).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(get(http("token-c"), "x")).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("records the error of a call in its span and in its duration", async () => {
+    const capture = captureTelemetry();
+    const unregister = capture.register();
+    try {
+      const { http } = await started();
+      await put(http("token-a"), "x", { n: 1 });
+      const refused = http("token-a").call({ service: "doc", operation: "list" }, { after: null, limit: 0 });
+      await expect(refused).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+      const SERVER = 1;
+      const ERROR = 2;
+      const served = (await capture.spans()).filter((span) => span.kind === SERVER);
+      expect(served.map((span) => [span.name, span.status.code === ERROR])).toEqual([["doc.put", false], ["doc.list", true]]);
+      const points = (await capture.metricPoints()).filter((point) => point.name === CALL_DURATION);
+      expect(points.map((point) => point.attributes)).toEqual([{ "rpc.method": "doc.put" }, { "rpc.method": "doc.list", "error.type": "VALIDATION_ERROR" }]);
+    } finally {
+      unregister();
+      await capture.shutdown();
+    }
   });
 
   it("publishes each put to the subscribers of its own tenant, and refuses the topic of another tenant", async () => {

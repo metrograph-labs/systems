@@ -42,7 +42,7 @@ the rule, each caller gets `FORBIDDEN`. A change of the graph and its difference
 that stops one of them gets `CONFLICT`, because it waits for its own call.
 
 `callTelemetry()` of `src/call-telemetry.ts` is an interceptor for `hostPolicy`. It gives each call one server span and one
-point of the histogram `rpc.server.call.duration`.
+point of the histogram `rpc.server.call.duration`. The policy of the reference service has it.
 
 ## The procedures of a rollout
 
@@ -60,6 +60,10 @@ two start nothing. The program that has the credentials of the cells does the ro
 | `TENANTS` | The path of a JSON file that maps each token to its tenant. | None: the start fails. |
 | `MONGO_HOST`, `MONGO_PORT` | The seed of the replica set. Without `MONGO_HOST`, the documents stay in memory. | None, `27017` |
 | `MONGO_REPLICA_SET`, `MONGO_DATABASE` | The name of the replica set and of the database. | None, `reference` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector of the spans and the metrics. `run()` of `@mark1russell7/service` starts the exporters. | None: nothing leaves the process. |
+
+The image of `image/` pins `@mark1russell7/service` 0.6.5, which starts no telemetry. Thus the service sends no telemetry from that image. An
+update of its packages changes the subject of the cells of the ladder, thus it needs a new run of these cells.
 
 ## The store
 
