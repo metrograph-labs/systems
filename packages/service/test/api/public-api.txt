@@ -326,7 +326,7 @@ workerLoop: build/worker.d.ts#workerLoop
 
 ## ./testing (build/testing.d.ts): names
 
-Behavior: build/testing.d.ts#Behavior
+type Behavior: build/fakes.d.ts#Behavior
 type CallerView: build/conformance.d.ts#CallerView
 type ConformanceOptions: build/conformance.d.ts#ConformanceOptions
 type ConformanceRecord: build/conformance.d.ts#ConformanceRecord
@@ -342,11 +342,11 @@ type HeldWork: build/conformance.d.ts#HeldWork
 QuietServer: build/testing.d.ts#QuietServer
 type RecordedCommand: build/host/fakes.d.ts#RecordedCommand
 type RecordedSignal: build/host/fakes.d.ts#RecordedSignal
-ScriptedCheck: build/testing.d.ts#ScriptedCheck
+type ScriptedCheck: build/fakes.d.ts#ScriptedCheck
 type SeenEnd: build/conformance.d.ts#SeenEnd
 type StreamCall: build/conformance.d.ts#StreamCall
 type SubjectFactory: build/conformance.d.ts#SubjectFactory
-TestLogger: build/testing.d.ts#TestLogger
+type TestLogger: build/fakes.d.ts#TestLogger
 type TransportSubject: build/conformance.d.ts#TransportSubject
 contractCases: build/contract.d.ts#contractCases
 detachedLifecycle: build/conformance.d.ts#detachedLifecycle
@@ -354,9 +354,9 @@ fakeClock: @mark1russell7/algebra/clock#fakeClock (external)
 fakeHost: build/host/fakes.d.ts#fakeHost
 fakeProcess: build/fakes.d.ts#fakeProcess
 quietServer: build/testing.d.ts#quietServer
-scriptedCheck: build/testing.d.ts#scriptedCheck
+scriptedCheck: build/fakes.d.ts#scriptedCheck
 seeded: build/fakes.d.ts#seeded
-testLogger: build/testing.d.ts#testLogger
+testLogger: build/fakes.d.ts#testLogger
 transportConformance: build/conformance.d.ts#transportConformance
 
 ## ./redis (build/redis.d.ts): names
@@ -3594,6 +3594,9 @@ export type MachineName = "gate" | "latch" | "window" | "poller" | "drain" | "ex
 ### build/events.d.ts#Recorder
 export type Recorder = (event: LifecycleEvent) => void;
 
+### build/fakes.d.ts#Behavior
+export type Behavior = Outcome | "throw" | "timeout" | "hang";
+
 ### build/fakes.d.ts#FakeProcess
 export interface FakeProcess extends ProcessPort {
   signal(name: ExitSignal): void;
@@ -3615,11 +3618,33 @@ export interface FakeProcessOptions {
   readonly clock?: Clock$1 | undefined;
 }
 
+### build/fakes.d.ts#ScriptedCheck
+export interface ScriptedCheck {
+  readonly run: CheckFn;
+  behavior: Behavior;
+  readonly calls: number;
+  readonly hung: number;
+  heal(): void;
+}
+
+### build/fakes.d.ts#TestLogger
+export interface TestLogger extends Logger {
+  readonly entries: readonly LogEntry[];
+  messages(level?: LogLevel): string[];
+  clear(): void;
+}
+
 ### build/fakes.d.ts#fakeProcess
 export declare const fakeProcess: (options?: FakeProcessOptions) => FakeProcess;
 
+### build/fakes.d.ts#scriptedCheck
+export declare const scriptedCheck: (behavior?: Behavior) => ScriptedCheck;
+
 ### build/fakes.d.ts#seeded
 export declare const seeded: (seed: number) => (() => number);
+
+### build/fakes.d.ts#testLogger
+export declare const testLogger: () => TestLogger;
 
 ### build/fallback-telemetry.d.ts#FALLBACK_BOUNDS
 export declare const FALLBACK_BOUNDS: readonly number[];
@@ -8950,9 +8975,6 @@ export interface TelemetryOptions {
   readonly propagateTo?: ((call: ClientCallFacts) => boolean) | undefined;
 }
 
-### build/testing.d.ts#Behavior
-export type Behavior = Outcome | "throw" | "timeout" | "hang";
-
 ### build/testing.d.ts#QuietServer
 export interface QuietServer {
   readonly port: number;
@@ -8962,30 +8984,8 @@ export interface QuietServer {
   close(): Promise<void>;
 }
 
-### build/testing.d.ts#ScriptedCheck
-export interface ScriptedCheck {
-  readonly run: CheckFn;
-  behavior: Behavior;
-  readonly calls: number;
-  readonly hung: number;
-  heal(): void;
-}
-
-### build/testing.d.ts#TestLogger
-export interface TestLogger extends Logger {
-  readonly entries: readonly LogEntry[];
-  messages(level?: LogLevel): string[];
-  clear(): void;
-}
-
 ### build/testing.d.ts#quietServer
 export declare const quietServer: () => Promise<QuietServer>;
-
-### build/testing.d.ts#scriptedCheck
-export declare const scriptedCheck: (behavior?: Behavior) => ScriptedCheck;
-
-### build/testing.d.ts#testLogger
-export declare const testLogger: () => TestLogger;
 
 ### build/thread-telemetry.d.ts#THREAD_BOUNDS
 export declare const THREAD_BOUNDS: readonly number[];
