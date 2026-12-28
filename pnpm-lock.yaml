@@ -542,6 +542,9 @@ importers:
 
   packages/reference:
     dependencies:
+      '@mark1russell7/otel-ts':
+        specifier: ^0.16.9
+        version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@mark1russell7/service':
         specifier: workspace:*
         version: link:../service
@@ -564,9 +567,6 @@ importers:
       '@mark1russell7/cue':
         specifier: ^7.0.0
         version: 7.0.0
-      '@mark1russell7/otel-ts':
-        specifier: ^0.16.9
-        version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.2.10)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)

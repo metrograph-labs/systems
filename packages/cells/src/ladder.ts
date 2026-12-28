@@ -35,6 +35,7 @@ export const REFERENCE_FILES: readonly string[] = [
   "src/procedures.ts",
   "src/store.ts",
   "src/mongo-store.ts",
+  "src/call-telemetry.ts",
 ];
 
 /** This build is the image of the reference service: Node, the sources, and the packages of its lockfile. */
