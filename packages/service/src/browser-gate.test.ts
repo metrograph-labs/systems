@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { browserEntries, browserFiles, entryFiles, PACKAGE, stopOf, testFiles } from "../test/browser/files.ts";
+import type { PageMove } from "../test/page/ways.ts";
+import { WAYS } from "../test/page/ways.ts";
 
 // The floor of the browser gate. The gate operates each test file that reaches no module of Node.
 // A test that gets such an import leaves the list with no error in the gate, and then this floor fails.
@@ -11,6 +13,7 @@ const FLOOR = [
   "src/backoff.test.ts",
   "src/browser-entries.test.ts",
   "src/browser/browser.test.ts",
+  "src/browser/ways.test.ts",
   "src/channel-turns.test.ts",
   "src/channel.test.ts",
   "src/clock.test.ts",
@@ -71,6 +74,12 @@ describe("the entries that a browser can load", () => {
       facts.filter(([, { stop, atCall }]) => stop === undefined && atCall.length > 0).map(([name]) => name),
       facts.filter(([, { stop }]) => stop !== undefined).map(([name]) => name),
     ]);
+  });
+
+  it("have the ways to close a page in the README, each with its event", () => {
+    const cells = (move: PageMove): string => `\`${move.type}\`, \`persisted: ${move.persisted}\``;
+    const rows = WAYS.map(({ name, closes, returns }) => `| ${name} | ${cells(closes)} | \`${closes.to}\` | ${returns === null ? "none" : cells(returns)} |`);
+    expect(read("README.md").split("\n")).toEqual(expect.arrayContaining(rows));
   });
 
   it("have a cause when they do not load, and a list of the drivers that load at a call", () => {
