@@ -6,7 +6,7 @@ import type { Case, Rig, Script } from "./loop-rig.ts";
 import { HORIZON, ms, rig, s } from "./loop-rig.ts";
 import type { Scope } from "./scope.ts";
 import { rootScope } from "./scope.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 export const FLOOR = 0.6;
 export const OPTIONS: PortOptions = {

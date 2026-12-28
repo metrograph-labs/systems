@@ -6,8 +6,8 @@ import type { LifecycleEvent } from "./events.ts";
 import type { FakeClock, FakeProcess } from "./fakes.ts";
 import { fakeClock, fakeProcess, seeded } from "./fakes.ts";
 import type { DependencyHandle, HealthServer, Lifecycle, RunOptions, Stage, TransportImpl } from "./lifecycle.ts";
-import type { ScriptedCheck, TestLogger } from "./testing.ts";
-import { scriptedCheck, testLogger } from "./testing.ts";
+import type { ScriptedCheck, TestLogger } from "./fakes.ts";
+import { scriptedCheck, testLogger } from "./fakes.ts";
 
 /**
  * The rig of the lifecycle tests: one service with two dependencies, one server and a health

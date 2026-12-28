@@ -6,6 +6,8 @@
 //   3. Each resource closes one time, in the reverse order of its open.
 //   4. After a return to the page, the new run has a new id, and no old resource closes again.
 //   5. A request with a deadline sends `timeout-ms`, and its fetch aborts at the deadline.
+//   6. The page gets the event of the way that closes it (ways.ts), and the event of its return.
+//   7. Each way that the browser has operated.
 // A browser holds a WebSocket and a request open in its own time, thus the gate is timing-sensitive: it runs in CI.
 //
 // usage: PW_DIR=<a directory with playwright in its node_modules> node gate.ts [chromium] [webkit]
@@ -19,8 +21,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "tsdown";
+import type { PageMove, Way } from "./ways.ts";
+import { CLOSE, KEEP, LEAVE, WAYS } from "./ways.ts";
 
-/** These types are the part of Playwright that the gate uses. Playwright is not in the lockfile: the job installs it. */
+/** These types are the part of Playwright that the gate uses. The job installs its own Playwright, with WebKit, and the browser gate of Vitest has the one of the lockfile. */
 interface Page {
   goto(url: string): Promise<unknown>;
   goBack(options: { waitUntil: "commit" }): Promise<unknown>;
@@ -55,7 +59,7 @@ interface FeedServer {
 /** This type is one event of a run, as the server saw it. */
 interface Seen {
   readonly at: number;
-  readonly what: "tick" | "long" | "long-aborted" | "late" | "late-aborted" | "open" | "close" | "closed" | "ready";
+  readonly what: "tick" | "long" | "long-aborted" | "late" | "late-aborted" | "open" | "close" | "closed" | "ready" | "moved";
   readonly detail: string;
 }
 
@@ -121,9 +125,10 @@ const server = createServer((req, res) => {
       return void res.on("close", () => see(run, `${what}-aborted`));
     }
     case "/closed":
+    case "/moved":
     case "/ready":
       return void bodyOf(req).then((body) => {
-        see(run, url.pathname === "/closed" ? "closed" : "ready", body);
+        see(run, url.pathname.slice(1) as "closed" | "moved" | "ready", body);
         res.end("ok");
       });
     default:
@@ -181,6 +186,18 @@ const known = new Set<string>();
 /** The gate left the page of these runs. */
 const left = new Set<string>();
 
+/**
+ * These browsers keep a page in the back/forward cache after a navigation. The WebKit of Playwright does not (2026-12-28).
+ * Laws 4 and 6 fail when a browser changes this, and then this list changes.
+ */
+const KEEPS: ReadonlySet<string> = new Set(["chromium"]);
+
+/** This function examines law 6: the events that the page of a run got, in their order. */
+const moved = (label: string, run: string, moves: readonly PageMove[]): void => {
+  const seen = eventsOf(run, "moved").map((each) => each.detail);
+  law(label, 6, seen.join() === moves.map((move) => JSON.stringify(move)).join(), { seen });
+};
+
 /** This function closes the page of one browser in each way, and examines each record. */
 const operate = async (name: string, browser: Browser): Promise<void> => {
   // `browser.newPage()` gives a page that owns its context. Its `close()` then ends the context and ignores `runBeforeUnload`,
@@ -203,25 +220,29 @@ const operate = async (name: string, browser: Browser): Promise<void> => {
     await page.goto(`${origin}/page`);
     return page;
   };
-  /** This function opens the page from another page, and gives the function that closes it from there. */
-  const openChild = async (): Promise<() => Promise<unknown>> => {
+  /** This function opens the page from another page. It gives the page, and the function that closes it from there. */
+  const openChild = async (): Promise<{ readonly child: Page; readonly close: () => Promise<unknown> }> => {
     const opener = await context.newPage();
     await opener.goto(`${origin}/other`);
     const [child] = await Promise.all([opener.waitForEvent("popup"), opener.evaluate('window.child = window.open("/page"); undefined')]);
     watch(child);
-    return () => opener.evaluate("window.child.close()");
+    return { child, close: () => opener.evaluate("window.child.close()") };
   };
-  const leave = async (label: string, run: string, act: () => Promise<unknown>): Promise<void> => {
+  const operated = new Set<Way>();
+  const leave = async (way: Way, run: string, act: () => Promise<unknown>, when = ""): Promise<void> => {
     const at = performance.now();
     left.add(run);
     await act();
     await wait(1500);
-    examine(`${name}, ${label}`, run, at);
+    examine(`${name}, ${way.name}${when}`, run, at);
+    moved(`${name}, ${way.name}${when}`, run, [way.closes]);
+    operated.add(way);
   };
 
+  const navigation = KEEPS.has(name) ? KEEP : LEAVE;
   const page = await open();
   const first = await next();
-  await leave("a navigation", first, () => page.goto(`${origin}/other`));
+  await leave(navigation, first, () => page.goto(`${origin}/other`));
   // the page comes from the back/forward cache, or from a new load when the browser did not keep it
   await page.goBack({ waitUntil: "commit" });
   const second = await next();
@@ -229,18 +250,29 @@ const operate = async (name: string, browser: Browser): Promise<void> => {
   const old = eventsOf(first, "closed").length;
   // a count above 1 tells that the same page started a second run
   const { count } = JSON.parse(eventsOf(second, "ready")[0]!.detail) as { count: number };
-  law(`${name}, a return`, 4, second !== first && old === 3 && eventsOf(second, "closed").length === 0, { old, "from the cache": count > 1 });
-  await leave("a navigation after the return", second, () => page.goto(`${origin}/other`));
+  const back = count > 1;
+  law(`${name}, a return`, 4, second !== first && old === 3 && eventsOf(second, "closed").length === 0 && back === (navigation.returns !== null), { old, "from the cache": back });
+  moved(`${name}, a return`, first, navigation.returns === null ? [navigation.closes] : [navigation.closes, navigation.returns]);
+  await leave(navigation, second, () => page.goto(`${origin}/other`), ", after the return");
   await page.close();
+
+  // a browser that keeps pages does not keep a page that its opener holds, thus this navigation ends the page
+  if (navigation !== LEAVE) {
+    const { child } = await openChild();
+    await leave(LEAVE, await next(), () => child.goto(`${origin}/other`));
+    await child.close();
+  }
 
   // WebKit does nothing at a `close()` with `runBeforeUnload`: its page operates after it. Thus the opener closes that page.
   let close: () => Promise<unknown>;
-  if (name === "webkit") close = await openChild();
+  if (name === "webkit") ({ close } = await openChild());
   else {
     const closing = await open();
     close = () => closing.close({ runBeforeUnload: true });
   }
-  await leave("a close of the page", await next(), close);
+  await leave(CLOSE, await next(), close);
+  const ways = WAYS.filter((way) => way !== KEEP || KEEPS.has(name));
+  law(name, 7, ways.every((way) => operated.has(way)), { ways: [...operated].map((way) => way.name) });
   await context.close();
 };
 

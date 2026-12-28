@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Backoff } from "./backoff.ts";
 import { backoffBand, backoffDelay, backoffProblems } from "./backoff.ts";
-import { seeded } from "./testing.ts";
+import { seeded } from "./fakes.ts";
 
 /** The same random numbers twice: one sequence for the formula, one for the function. */
 const twice = (seed: number): [() => number, () => number] => [seeded(seed), seeded(seed)];

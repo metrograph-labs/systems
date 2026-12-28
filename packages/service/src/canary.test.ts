@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Arm, CanarySpec, CanaryVerdict } from "./canary.ts";
 import { CANARY_MACHINE, canary, canaryProblems, runCanary } from "./canary.ts";
 import type { Outcome } from "./latch.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" }) as const;
 /** 40 trials with no failure have an interval up to 0.088. */

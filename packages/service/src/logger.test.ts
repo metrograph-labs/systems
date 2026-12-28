@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConsoleTarget, LogFields, LogLevel, Logger } from "./index.ts";
 import { LOG_LEVELS, atLeast, consoleLogger, logEvents } from "./index.ts";
 import { exited, rig, run } from "./rig.ts";
-import { testLogger } from "./testing.ts";
+import { testLogger } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 

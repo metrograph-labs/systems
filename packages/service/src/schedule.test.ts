@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { loop, scheduleProblems } from "./loop.ts";
 import type { CronTime } from "./schedule.ts";
 import { cronCalendar, cronProblems, cronSchedule } from "./schedule.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 const HOUR = 3_600_000;
 const at = (iso: string): number => Date.parse(iso);

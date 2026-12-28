@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Decision, KeyState, LimiterSpec, LimitRule } from "./index.ts";
 import { capacityOf, decide, keyedLimiter, memoryStore, overCapacity, unitsOf } from "./index.ts";
-import { limitedResponse } from "./http.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { limitedResponse } from "./http/outcome.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 // The units of a take (service 0.7.0): a take of n units is one atomic step of the policy. These
 // tests hold the laws of the step for seeded runs of each policy.
