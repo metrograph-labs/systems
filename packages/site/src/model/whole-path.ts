@@ -2,8 +2,8 @@
  * The whole path of one connection: the model behind the page `lab/path`. A client touches its memory and
  * takes a local port, and its handshake meets the accept queue of the target. Its request waits behind a
  * burst in front of the NIC, and then it meets a fault. Each part is a stage (`./lens.ts`) with the lenses
- * of its own page: the memory, the port range, the accept queue, the egress queue and the path of one
- * request. Each stage starts at the exit of the stage before it.
+ * of its own page. The pages are the memory, the port range, the accept queue, the egress queue and the path
+ * of one request. Each stage starts at the exit of the stage before it.
  *
  * The page follows one connection:
  *
@@ -46,8 +46,8 @@ export const linked = memo((settings: WholeSettings): WholeSettings => ({ ...set
  * with a deadline behind a black hole. The client connects each 10 ms. At the 1 ms of the page of the port range,
  * the range runs out in 28 s, before TIME_WAIT frees the first port.
  *
- * The client fits in its container, because the kernel takes page cache back. The burst in front of its request is
- * the burst of the page of the egress queue: 40 full frames into a pfifo, with a link of 1 Gbit/s.
+ * The client fits in its container, because the kernel takes page cache back. The burst in front of its request
+ * comes from the page of the egress queue. It is 40 full frames into a pfifo, with a link of 1 Gbit/s.
  */
 export const WHOLE_DEFAULTS: WholeSettings = {
   ...MEMORY_DEFAULTS,

@@ -1,6 +1,6 @@
 /**
- * The gauge of the coverage of the atlas. A row is one thing that needs a visual: a level, a concept of the glossary, a
- * fault of the labs, a cell or a part. A row with no visual is a gap. Each known gap has a reason, and a test holds the list. A
+ * The gauge of the coverage of the atlas. A row is one thing that needs a visual. It is a level, a concept of the glossary,
+ * a fault of the labs, a cell or a part. A row with no visual is a gap. Each known gap has a reason, and a test holds the list. A
  * new thing with no visual fails the test. A gap that is closed must leave the list.
  */
 import { TERMS } from "../components/Term.tsx";

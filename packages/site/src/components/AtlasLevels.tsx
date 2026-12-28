@@ -1,7 +1,7 @@
 /**
  * The levels of a system on one timeline. An event starts on each level at 0 s, and each lane tells when its level acts.
  * The lanes, their records and their sources are in `../atlas/levels.ts`. The timeline, the player and the cards are the
- * parts of each page of lenses (`./Lens.tsx`), and each knob has one control, on the first card that shows it.
+ * parts of each page of lenses (`./Lens.tsx`). Each knob has one control, on the first card that shows it.
  */
 import { useMemo, useState, type ReactElement } from "react";
 import { quantity, valueIn } from "@mark1russell7/quantity";
@@ -23,7 +23,7 @@ const visualOf = (id: string): LevelVisual => VISUALS.get(id as LevelId)!;
 const namesOf = (id: string): LaneNames => visualOf(id).lens.names;
 const CONTROLS = controlsOf(LEVEL_VISUALS.map(({ lens }) => lens));
 
-/** This function gives the control of each knob of the levels: the knobs of the pages of the lab, and the knobs of the levels alone. */
+/** This function gives the control of each knob of the levels. Most knobs come from the pages of the lab, and some are of the levels alone. */
 const levelKnobs = (settings: LevelSettings): KnobRegistry<LevelSettings> => ({
   ...PATH_KNOBS,
   ...MEMORY_KNOBS,
@@ -101,7 +101,7 @@ export default function AtlasLevels(props: { readonly records: readonly LevelRec
   const headline =
     first === undefined || last === undefined
       ? "No level acts."
-      : `The fastest is ${namesOf(first.id).label.toLowerCase()}, at ${sayBand(first.band!)}. The slowest is ${namesOf(last.id).label.toLowerCase()}, at ${sayBand(last.band!)}.`;
+      : `${namesOf(first.id).title} acts first, at ${sayBand(first.band!)}. ${namesOf(last.id).title} acts last, at ${sayBand(last.band!)}.`;
   return (
     <div className="rp not-content">
       <section className="sy-frame rp-stage" aria-label="The time of each level">
@@ -124,7 +124,7 @@ export default function AtlasLevels(props: { readonly records: readonly LevelRec
           <Timeline lanes={lanes} names={namesOf} fault={null} scale={scale} progress={player.progress} least={LEAST} label={`${headline} The timeline has one lane for each level, from the guest to the path.`} />
           <ul className="rp-legend" aria-label="Legend">
             <li>
-              <span className="rp-key rp-key-band" /> the level knows, in this band
+              <span className="rp-key rp-key-band" /> the level acts, in this band
             </li>
             <li>
               <span className="rp-key rp-key-recover" /> the level operates again
@@ -153,12 +153,16 @@ export default function AtlasLevels(props: { readonly records: readonly LevelRec
             <li key={lane.id}>
               <LaneCard lane={lane} names={visual.lens.names} lit={isLit(lane, axis, player.progress)} first={first?.id === lane.id}>
                 <LensKnobs registry={registry} knobs={CONTROLS.get(lane.id) ?? []} settings={settings} change={change} />
-                <p className="sy-muted">
-                  At 0 s: {visual.event} Record: {visual.record} Sources: <Sources sources={visual.sources} />. More: <a href={link(visual.page.href)}>{visual.page.text}</a>.
-                </p>
-                <button type="button" className="sy-button" onClick={() => props.open(visual.view)}>
-                  Show the parts: {view.label.toLowerCase()}
-                </button>
+                <div className="rp-source">
+                  <p>At 0 s: {visual.event}</p>
+                  <p>Record: {visual.record}</p>
+                  <p>
+                    Sources: <Sources sources={visual.sources} />. More: <a href={link(visual.page.href)}>{visual.page.text}</a>.
+                  </p>
+                  <button type="button" className="sy-button" onClick={() => props.open(visual.view)}>
+                    Show the parts: {view.label.toLowerCase()}
+                  </button>
+                </div>
               </LaneCard>
             </li>
           );

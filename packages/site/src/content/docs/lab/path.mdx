@@ -17,7 +17,7 @@ A connection goes through five stages before its reply comes. The client gets it
 - **The trail** has one step for each stage. A green step passes, a red step ends the connection, and a dashed step is a stage that the connection does not reach.
 - **The timeline** has a group of lanes for each stage. A dashed line is the start of a stage. Press **Play** to see the story.
 - **The stages** below the timeline give the cards of each stage, with their knobs. A stage that the connection does not reach shows only its knobs.
-- **The presets** set the knobs for eight stories: the defaults, an OOM kill, no port, a SYN drop, a reset, a drain, a slow NIC, and a drain with a partition.
+- **The presets** set the knobs for eight stories. Four of them end the connection before its request: an OOM kill, no port, a SYN drop and a reset. In the other four, the request goes to the wire.
 
 ## How the stages join
 

@@ -4,9 +4,9 @@
  * The page computes, in the browser, where the story of the connection ends, and when. The reader sets the
  * knobs of each stage.
  *
- * Each stage is the lenses of its own page: the memory (`./MemoryGrowth.tsx`), the port range
- * (`./PortRange.tsx`), the accept queue (`./AcceptQueue.tsx`), the egress queue (`./EgressQueue.tsx`) and
- * the path of one request (`./RequestPath.tsx`). The model
+ * Each stage is the lenses of its own page. The first pages are the memory (`./MemoryGrowth.tsx`), the port
+ * range (`./PortRange.tsx`) and the accept queue (`./AcceptQueue.tsx`). Then come the egress queue
+ * (`./EgressQueue.tsx`) and the path of one request (`./RequestPath.tsx`). The model
  * `../model/whole-path.ts` puts each stage after the exit of the stage before it. The timeline, the
  * player and the cards are the parts of each page of lenses (`./Lens.tsx`). Each knob has one control,
  * on the first lens that shows it.

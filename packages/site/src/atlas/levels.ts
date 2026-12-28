@@ -2,8 +2,8 @@
  * The visual of each level of the atlas. Each level of `LEVELS` has one lens (`../model/lens.ts`) and one scene. The lens
  * gives one lane on a shared timeline: an event starts on the level at 0 s, and the lane tells when the level acts.
  *
- * Each lane draws a record: a law of `@mark1russell7/algebra` with the settings of a cell, a default of real software or a
- * setting of a page of this site. The visual names the record and its sources, and the page prints them. A lane that a page
+ * Each lane draws a record, which is a law of `@mark1russell7/algebra` with its settings. The settings come from a cell,
+ * from a default of real software or from a page of this site. The visual names the record and its sources, and the page prints them. A lane that a page
  * of the lab has comes from the lens of that page, thus the two pages show one law.
  */
 import { bgpHold, ethernetWireTime, failoverSpans, propagationTime, silenceDetection, timerOf } from "@mark1russell7/algebra";
@@ -210,6 +210,7 @@ const lensOf = (id: LevelId, knobs: Lens<LevelSettings, LevelId>["knobs"], lane:
 };
 
 const ALGEBRA = "@mark1russell7/algebra";
+const MACHINES = "@mark1russell7/machines";
 
 /** The visual of each level, in the order of `LEVELS`. The gauge counts a level with no visual here as a gap. */
 export const LEVEL_VISUALS: readonly LevelVisual[] = [
@@ -225,7 +226,7 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     lens: lensOf("program", ["timeout", "retries"], programLane),
     view: "request",
     event: "The path drops each packet of a request.",
-    record: `The machine DEADLINE_CALL of ${ALGEBRA}. The deadline of 10 s is the setting of the cell T01.defaults.34. The client of that cell reads its timer late, thus its median is above 10 s.`,
+    record: `The machine DEADLINE_CALL of ${MACHINES}, with the laws of ${ALGEBRA}. The deadline of 10 s is the setting of the cell T01.defaults.34. The prediction of that cell also has the lateness of its client, thus its median is above 10 s.`,
     sources: [{ text: "The cells of HTTP clients", href: "results/http/" }],
     page: { text: "The request path", href: "lab/request/" },
   },
@@ -233,7 +234,7 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     lens: lensOf("socket", ["retries2", "rtt", "hz"], (settings) => tcpModel(settings).layer),
     view: "request",
     event: "The path drops each packet of a request.",
-    record: `The machine LINUX_TCP of ${ALGEBRA}. The settings are those of the cell Q2, with tcp_retries2 = 3.`,
+    record: `The machine LINUX_TCP of ${MACHINES}, with the laws of ${ALGEBRA}. The settings are those of the cell Q2, with tcp_retries2 = 3.`,
     sources: [rfc(6298), kernelDoc("networking/ip-sysctl")],
     page: { text: "The request path", href: "lab/request/" },
   },
@@ -241,7 +242,7 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     lens: lensOf("stack", ["ctEstablished"], stackLane),
     view: "request",
     event: "A connection sends its last packet.",
-    record: `The machine NF_CONNTRACK_TCP of ${ALGEBRA}. The time-out of 5 s is the setting of the cell T03, and the default of Linux is 5 days. The router of the cell lists its table, thus it removes the entry before the worker does.`,
+    record: `The machine NF_CONNTRACK_TCP of ${MACHINES}, with the laws of ${ALGEBRA}. The time-out of 5 s is the setting of the cell T03, and the default of Linux is 5 days. The router of the cell lists its table, thus it removes the entry before the worker does.`,
     sources: [kernelDoc("networking/nf_conntrack-sysctl"), { text: "The cells of topologies", href: "results/topologies/" }],
     page: { text: "The kernel path", href: "atlas/kernel/" },
   },

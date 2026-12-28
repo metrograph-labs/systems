@@ -100,7 +100,7 @@ describe("the pages of the atlas", () => {
     for (const { title } of LEVELS) {
       expect(levels).toContain(`<title>${title}: `);
       const card = levels.slice(levels.indexOf(`class="rp-card"`)).split("<section").find((part) => part.includes(`aria-label="${title}"`))!;
-      expect(card, title).toMatch(/Record: .+ Sources: .+ More: /);
+      expect(card, title).toMatch(/Record: .+Sources: .+ More: /);
       expect(card, title).toMatch(/<input type="range"|aria-pressed/);
       expect(card, title).toContain("Show the parts: ");
     }
