@@ -1,5 +1,5 @@
 import type { Measured } from "@mark1russell7/harness";
-import { LADDER_FORMAT, ladderVerdict, type Ladder, type LadderOptions, type LadderVerdict, type RungRecord } from "@mark1russell7/rigor-bench";
+import { LADDER_FORMAT, ladderVerdict, type Ladder, type LadderOptions, type LadderVerdict, type RungRecord, type RungVerdict } from "@mark1russell7/rigor-bench";
 import { FAULT_FACTOR, faulted } from "./held.ts";
 import { type Rung, RUNGS, activeOf, ladderCell, TENANT_RATE } from "./ladder.ts";
 import { RECOVERY_LADDER } from "./recovery.ts";
@@ -126,20 +126,48 @@ export const loadRecords = (runs: LoadRuns, commit: string, at: string, limits: 
 const slowed = (runs: readonly Measured[], ms: number): readonly Measured[] =>
   runs.map((run) => (run.load === undefined ? run : { ...run, load: { ...run.load, latency: run.load.latency.map(() => ms) } }));
 
+/** One fault of the flip: the rung, the budget that the fault goes into, and the outcome of that budget under the fault. */
+export interface LoadFault {
+  readonly rung: string;
+  readonly measure: string;
+  /** The outcome is null when the ladder has no such budget. Then no fault can turn it red. */
+  readonly outcome: RungVerdict["outcome"] | null;
+  /** The value is true when the verdict of the ladder fails under this fault. */
+  readonly failed: boolean;
+}
+
 /**
- * This function names each rung that stays `within` when the runs of that rung get the injected
- * fault of the night. A rung with latency limits also gets a second fault, alone: each latency at 1.5
- * times its largest limit. An empty list shows that the gate sees each fault at each rung.
+ * This function puts one fault at a time into the runs of each rung that has runs, one for each budget of the night.
+ * The share of failed requests gets the injected fault of the night. A quantile gets each latency at
+ * `FAULT_FACTOR` times its own limit. The result has the outcome of the budget with the fault, and not of the rung. Thus a
+ * red p99 does not hide a p95 that the ladder lost.
  */
-export const loadFlip = (runs: LoadRuns, commit: string, at: string, limits: LatencyLimits = LATENCY_LIMITS): readonly string[] =>
+export const loadFaults = (runs: LoadRuns, commit: string, at: string, limits: LatencyLimits = LATENCY_LIMITS, ladder: Ladder = loadLadder(limits)): readonly LoadFault[] =>
   RUNGS.flatMap((rung) => {
     const found = runs.get(rung.tenants);
     if (found === undefined) return [];
     const limit = limits.get(rung.tenants);
-    const faults = [faulted(ladderCell(rung), found), ...(limit === undefined ? [] : [slowed(found, FAULT_FACTOR * Math.max(limit.p95, limit.p99))])];
-    const seen = faults.every((fault) => {
-      const verdict = loadVerdictOf(loadRecords(new Map([...runs, [rung.tenants, fault]]), commit, at, limits), { now: at }, limits);
-      return verdict.failed && verdict.rungs.find((each) => each.rung === String(rung.tenants))?.outcome !== "within";
+    const faults = [
+      { measure: FAILED_REQUESTS, fault: faulted(ladderCell(rung), found) },
+      ...(limit === undefined ? [] : LATENCY_MEASURES.map(({ key, measure }) => ({ measure, fault: slowed(found, FAULT_FACTOR * limit[key]) }))),
+    ];
+    return faults.map(({ measure, fault }) => {
+      const verdict = ladderVerdict(ladder, loadRecords(new Map([...runs, [rung.tenants, fault]]), commit, at, limits), { now: at });
+      const name = String(rung.tenants);
+      const budget = verdict.rungs.find((each) => each.rung === name)?.budgets.find((each) => each.measure === measure);
+      return { rung: name, measure, outcome: budget?.outcome ?? null, failed: verdict.failed };
     });
-    return seen ? [] : [String(rung.tenants)];
   });
+
+/**
+ * This function tells if the gate saw a fault: the verdict fails, and the ladder has the budget, which is not `within`. The
+ * outcome `cannot decide` is red too. The rung of 1 tenant gives it for the failed requests. Its 638 arrivals are too few to
+ * put a share of 1.5 % above its limit of 1 %.
+ */
+export const seen = (fault: LoadFault): boolean => fault.failed && fault.outcome !== null && fault.outcome !== "within";
+
+/**
+ * This function names each budget of a rung that does not turn red under its own fault. An empty list
+ * shows that the gate sees each fault at each rung.
+ */
+export const loadFlip = (faults: readonly LoadFault[]): readonly string[] => faults.filter((fault) => !seen(fault)).map(({ rung, measure }) => `${rung} ${measure}`);

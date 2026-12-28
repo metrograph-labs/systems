@@ -1,6 +1,8 @@
 // The records of the ladder of tenants, from the folders of the workflow Cells: the load of a night and
 // the drills of a Sunday (SYS-93). The scripts tenants.ts and recovery.ts read them.
 
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { RungRecord } from "@mark1russell7/rigor-bench";
 import { measureGroup, recordProblems } from "../../harness/src/index.ts";
 import { ladderCell, RUNGS } from "../../cells/src/ladder.ts";
@@ -64,6 +66,25 @@ export const nightOf = (found: FoundCells, reader: (entry: Found<CellRecord, Sum
     at: lastOf(entries),
     problems: [...lost, ...unpinnedOf(entries)],
   };
+};
+
+/**
+ * This function gives the model of the processor of the runner for each rung, from the `runner.txt` of the folder with the
+ * cell. A later folder replaces an earlier one, as in `readFolders`. A rung is not in the map when its folder does not name a processor.
+ */
+export const processorsOf = (folders: readonly string[]): ReadonlyMap<number, string> => {
+  const out = new Map<number, string>();
+  for (const folder of folders) {
+    const file = join(folder, "runner.txt");
+    const model = existsSync(file) ? /^cpu: (.+)$/m.exec(readFileSync(file, "utf8"))?.[1]?.trim() : undefined;
+    const names = new Set(readFileSync(join(folder, "summary.ndjson"), "utf8").split("\n").flatMap((line) => (line.trim() === "" ? [] : [(JSON.parse(line) as Summary).name])));
+    for (const rung of RUNGS) {
+      if (!names.has(ladderCell(rung).name)) continue;
+      if (model === undefined) out.delete(rung.tenants);
+      else out.set(rung.tenants, model);
+    }
+  }
+  return out;
 };
 
 /** This function gives the entry of each drill of the ladder of recovery, or it stops and names each drill with no record. */

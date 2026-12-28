@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/cells.yml b/.github/workflows/cells.yml
+index 7d5ead6..7cd1ac0 100644
+--- a/.github/workflows/cells.yml
++++ b/.github/workflows/cells.yml
+@@ -544,7 +544,8 @@ jobs:
+ 
+   # The gate of the ladder of tenants (SYS-93). The rungs of the ladder are on different shards, thus one job reads the
+   # records of each shard. It calls ladderVerdict, and it fails when a locked rung has no record or is not within its
+-  # budget of failed requests. Its flip puts the fault of the night into each rung, and each rung must turn red.
++  # budgets: the failed requests, the p95 and the p99 of the latency. Its flip puts one fault for each budget into each
++  # rung, and each budget must turn red under its own fault.
+   tenants:
+     needs: [plan, cells]
+     if: ${{ !cancelled() && needs.cells.result != 'skipped' && needs.plan.outputs.selection == 'night' }}
