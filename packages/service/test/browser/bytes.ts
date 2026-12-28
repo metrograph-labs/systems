@@ -17,7 +17,7 @@ export interface Budget {
 }
 
 /**
- * These are the budgets of a page. Each limit is about 5% above the measured bytes of 2026-12-28: 25,272 and 42,596.
+ * These are the budgets of a page. Each limit is about 5% above the measured bytes of 2026-12-28: 25,272 and 42,679.
  * A change that needs more raises the limit in the same pull request, with its reason.
  */
 export const BUDGETS: readonly Budget[] = [

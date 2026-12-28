@@ -1768,7 +1768,7 @@ A page downloads this code, in bytes after the minifier and gzip (measured on 20
 | Code | Bytes | Limit |
 | --- | --- | --- |
 | The entry `/browser` | 25,272 | 26,500 |
-| A page with a service, its two clients and a loop | 42,596 | 44,700 |
+| A page with a service, its two clients and a loop | 42,679 | 44,700 |
 
 A page closes in three ways. Each way has its last event, and the stop of the service is in the task of that event:
 
