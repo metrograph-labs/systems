@@ -45,7 +45,8 @@ const start = async (exporters: Readonly<Record<string, string>>): Promise<Child
   });
 };
 
-it("sends the span and the duration of each call to the collector before it ends, also of a call that fails", async () => {
+// reference.test.ts examines the error in the span and in the duration. The collector gives only names.
+it("sends the span and the duration of each call to the collector before it ends", async () => {
   const otlp = (collector = await startOtlpCollector());
   const service = (server = await start({ OTEL_EXPORTER_OTLP_ENDPOINT: otlp.endpoint, OTEL_EXPORTER_OTLP_PROTOCOL: "http/json" }));
   const call = (name: string, input: unknown): Promise<Response> =>

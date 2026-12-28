@@ -62,7 +62,8 @@ two start nothing. The program that has the credentials of the cells does the ro
 | `MONGO_REPLICA_SET`, `MONGO_DATABASE` | The name of the replica set and of the database. | None, `reference` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector of the spans and the metrics. `run()` of `@mark1russell7/service` starts the exporters. | None: nothing leaves the process. |
 
-The image of `image/` has no `@mark1russell7/otel-ts`. Thus the service sends no telemetry from that image.
+The image of `image/` pins `@mark1russell7/service` 0.6.5, which starts no telemetry. Thus the service sends no telemetry from that image. An
+update of its packages changes the subject of the cells of the ladder, thus it needs a new run of these cells.
 
 ## The store
 
