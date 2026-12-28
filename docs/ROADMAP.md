@@ -2654,8 +2654,16 @@ Each step is an item, in this order:
 The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
 
 - The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The timeline of the lenses moves to the lanes view of `@mark1russell7/visuals`. That view first needs a server render and groups of lanes (`notes/visuals-lens-lanes.md`).
 - The site draws the marks of its two charts of counted runs (`RowsChart` and `StallBand`), at the places of the dot plot of `@mark1russell7/visuals` (2026-12-23). They move when that chart has a server render, a link for each dot, and a sign for a run out of its band.
 - The egress cells of SYS-124 have no CI record.
+
+**The levels and the whole path (2026-12-28).**
+
+- The page of the whole path has five stages: the memory of the client, its port, the accept queue, its NIC and the request. An OOM kill ends the story at the first stage, and a slow queue in front of the NIC delays the request.
+- The page of the parts has one lane for each level, from the guest to the path. Each lane names its record and its sources. Three levels have a measured value of a cell: the program, the socket and the stack.
+- The gauge of the atlas counts the levels with a visual, and it shows no gap.
+- A test reads each band from the drawing of the two pages. It compares the band and its place with the laws of `@mark1russell7/algebra`, and it fails for a changed number.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2773,7 +2781,7 @@ One page shows all lenses on one timeline, with one control for each shared knob
 
 The page is [the whole path](https://metrograph-labs.github.io/systems/lab/path/). The contract gets a stage: a set of lenses and an exit, which passes at a band or ends the story. The function `sequence` puts the stages on one timeline. Each stage starts at the pass of the stage before it, and the stages after an end get no lanes.
 
-- The three stages are the port, the accept queue and the request. Each stage has the lenses of its own page.
+- The five stages are the memory of the client, the port, the accept queue, the NIC and the request. Each stage has the lenses of its own page. The page had three stages until 2026-12-28.
 - The fault starts at the start of the request. Thus a drain of the queue moves the fault and each time of the request.
 - The send of the client comes from the request, thus the page shows no knob for it.
 
@@ -2878,7 +2886,7 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - A part has one record in `packages/site/src/atlas/`. A scene is a composition of parts, and a story moves the tokens on its links with the player of SYS-119.
 - The flat view and the stacked view read the same records. A card opens the parts inside a part.
 - Each level names its words of the network diagnosis and of the rig map. A test shows that each word of the rig map is on one level only.
-- The gauge counts the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
+- The gauge counts the levels, the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
 
 **What is left.** The marks, the tokens and the zoom move to `@mark1russell7/visuals` when this repository can use its version with the shared marks. The stacked view then moves to the 3D stage of that package.
 
