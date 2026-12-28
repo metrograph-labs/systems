@@ -9,7 +9,7 @@ import type { LoadRuns } from "../../cells/src/tenant-ladder.ts";
 import type { CellRecord, Reading, Summary } from "./judged.ts";
 import { read } from "./judged.ts";
 import type { Found } from "./records.ts";
-import { only } from "./records.ts";
+import { commitOf, only } from "./records.ts";
 
 /** This type has the raw records of some folders, by the name of each cell. */
 export type FoundCells = ReadonlyMap<string, Found<CellRecord, Summary>>;
@@ -20,6 +20,13 @@ export const unpinnedOf = (entries: ReadonlyArray<Found<CellRecord, Summary>>): 
     const problems = recordProblems(record);
     return problems.length === 0 ? [] : [`not a record: ${record.cell.name}: ${problems.join("; ")}`];
   });
+
+/** This function gives the commit of the drills: the given one, or the commit that the records name. It stops when there is none. */
+export function commitOfDrills(records: readonly object[], given?: string): string {
+  const commit = given ?? commitOf(records).commit;
+  if (commit === undefined) throw new Error("the records name no commit: give it with --commit <sha>");
+  return commit;
+}
 
 /** This function gives the time of the last record of some cells, or it stops when there is none. */
 export const lastOf = (entries: ReadonlyArray<Found<CellRecord, Summary>>): string => {

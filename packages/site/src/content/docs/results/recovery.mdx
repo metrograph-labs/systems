@@ -71,7 +71,7 @@ In that run, an election took 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79
 
 ## The lock
 
-A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs and the drill of 8 GB. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. The Sunday run writes no copy for this page. A [round of the refresh](../refresh/) operates the same drills again each 28 days, and its copy replaces the numbers of this page. A run that selects only the drills also fails when one drill does not hold. A test on each pull request reads the record of 2026-12-23 against the budgets, thus a tighter budget cannot pass with an old result.
+A number in a document is not a rung. Each Sunday, a run of the workflow Cells repeats the 8 drills of the rungs and the drill of 8 GB. A step then reads the records with the verdict of `rigor-bench`. It fails the run if a rung is not within its budgets, or if a drill has no record. The Sunday run writes no copy for this page. A [round of the refresh](../refresh/) operates the same drills again each 28 days, and its copy replaces the numbers of this page. A run that selects only the drills also fails when one drill does not hold. A test on each pull request reads the last record against the budgets, thus a tighter budget cannot pass with an old result.
 
 The export of the records comes from this command:
 

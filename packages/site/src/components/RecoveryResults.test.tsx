@@ -15,7 +15,7 @@ describe("the results of the recovery drills of SYS-94", () => {
       ["100", 300, 1_800, true],
       ["1000", 60, 900, true],
     ]);
-    for (const row of rungRows()) for (const each of [row.rpo, row.rto]) expect(each.worst, row.rung).toBeGreaterThan(0);
+    for (const row of rungRows()) for (const each of [row.rpo, row.rto]) expect(each.worst ?? 1, row.rung).toBeGreaterThan(0);
   });
 
   it("writes the part of a budget in two digits", () => {
@@ -36,7 +36,7 @@ describe("the results of the recovery drills of SYS-94", () => {
       ["RD.1000.failover", 4],
     ]);
     for (const row of rows) {
-      const times = row.runs.map((run) => run.rto);
+      const times = row.runs.map((run) => run.rto!);
       expect(row.median, row.id).toBeGreaterThanOrEqual(Math.min(...times));
       expect(row.median, row.id).toBeLessThanOrEqual(Math.max(...times));
     }
@@ -52,6 +52,22 @@ describe("the results of the recovery drills of SYS-94", () => {
     };
     expect(drillRows(copy).map((row) => row.runs.length)).toEqual([4, 3, 4, 4, 4, 4, 4, 4, 4]);
     expect(drillRows(copy)[1]!.runs).toEqual(drillRows(fixed)[1]!.runs.slice(1));
+  });
+
+  it("shows a drill with no number, thus a store that did not recover does not stop the build", () => {
+    const none = { void: null, rto: null, lost: null, afterBackup: null, excess: null, holes: null, sameData: null };
+    const copy = {
+      ...fixed,
+      records: fixed.records.map((record) => (record.rung === "1000" ? { ...record, evidence: record.evidence.map((each) => ({ ...each, values: [] })) } : record)),
+      cells: fixed.cells.map((cell) => (cell.name.startsWith("RD.1000.restore ") ? { ...cell, median: null } : cell)),
+      drills: fixed.drills.map((drill) => (drill.id === "RD.1000.restore" ? { ...drill, runs: drill.runs.map((run) => ({ ...run, ...none })) } : drill)),
+    } as unknown as DrillCopy;
+    const row = drillRows(copy).find((each) => each.id === "RD.1000.restore")!;
+    expect(row.median).toBeNull();
+    expect(runText(row, row.runs[0]!)).toBe("RD.1000.restore, run 1 of 4. The drill did not measure each number of this run.");
+    expect(rungRows(copy).at(-1)!.rto.worst).toBeNull();
+    expect(renderToString(<RecoveryRungs from={copy} />)).toContain("–");
+    expect(renderToString(<RecoveryTimes from={copy} />).match(/class="sy-run"/g)).toHaveLength(32);
   });
 
   it("names each run of CI of a copy", () => {
@@ -72,7 +88,7 @@ describe("the results of the recovery drills of SYS-94", () => {
     expect(rungs.match(/class="sy-recovery-budget"/g)).toHaveLength(8);
     expect(rungs).toMatch(/actions\/runs\/\d+"/);
     const chart = renderToString(<RecoveryTimes />);
-    expect(chart.match(/class="sy-run"/g)).toHaveLength(drillRows().reduce((sum, row) => sum + row.runs.length, 0));
-    expect(chart.match(/class="sy-median"/g)).toHaveLength(9);
+    expect(chart.match(/class="sy-run"/g)).toHaveLength(drillRows().flatMap((row) => row.runs.filter((run) => run.rto !== null)).length);
+    expect(chart.match(/class="sy-median"/g)).toHaveLength(drillRows().filter((row) => row.median !== null).length);
   });
 });

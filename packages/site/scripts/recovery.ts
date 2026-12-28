@@ -39,8 +39,8 @@ import { workflowRunsOf } from "./copies.ts";
 import { byTag, changed, dirty, readOf, rightFor, withoutOne } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read, resultOf } from "./judged.ts";
-import { commitOf, dateOf, readFolders, runnerOf, stringify } from "./records.ts";
-import { drillEntries, drillRecords, lastOf, sizeEntries, unpinnedOf } from "./tenant-records.ts";
+import { dateOf, readFolders, runnerOf, stringify } from "./records.ts";
+import { commitOfDrills, drillEntries, drillRecords, lastOf, sizeEntries, unpinnedOf } from "./tenant-records.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string): string | undefined => {
@@ -75,8 +75,7 @@ const exported = [...entries, ...sizeEntries(found)];
 const readings = exported.map((entry) => read(entry));
 const cells = readings.map((reading) => ({ name: reading.cell.name, ...resultOf(reading, { findings: [[/^.*$/, (match) => match[0]]] }) }));
 
-const commit = givenCommit ?? commitOf(entries.map((entry) => entry.record)).commit;
-if (commit === undefined) throw new Error("the records name no commit: give it with --commit <sha>");
+const commit = commitOfDrills(exported.map((entry) => entry.record), givenCommit);
 const date = dateOf(entries.map((entry) => entry.record.at.ended));
 const at = lastOf(entries);
 const records = drillRecords(entries, commit);

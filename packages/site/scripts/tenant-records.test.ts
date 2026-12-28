@@ -10,7 +10,7 @@ import { loadRecords, loadVerdictOf } from "../../cells/src/tenant-ladder.ts";
 import { readOf } from "./flip.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import type { Found } from "./records.ts";
-import { drillEntries, nightOf, sizeEntries } from "./tenant-records.ts";
+import { commitOfDrills, drillEntries, nightOf, sizeEntries } from "./tenant-records.ts";
 
 const COMMIT = "a".repeat(40);
 const SCRIPT = fileURLToPath(new URL("tenants.ts", import.meta.url));
@@ -26,6 +26,21 @@ const each = (tenants: readonly number[] = RUNGS.map((rung) => rung.tenants)) =>
 
 /** This reader gives 11 runs with no failed arrival for each cell. */
 const clean = () => ({ measured: Array.from({ length: 11 }, () => ({ void: null, load: { planned: 6_000, unsent: 0, unfinished: 0, latency: [], service: [], lag: [], censored: [] } }) as unknown as Measured) });
+
+describe("the commit of the drills", () => {
+  const code = (commit: string, dirty = false) => ({ code: { commit, dirty } });
+
+  it("is the given commit, or the one commit of the records", () => {
+    expect(commitOfDrills([{ cell: "old" }], "abc")).toBe("abc");
+    expect(commitOfDrills([code(COMMIT), code(COMMIT)])).toBe(COMMIT);
+  });
+
+  it("stops at records with no commit, with two commits and from a checkout with changes", () => {
+    expect(() => commitOfDrills([{ cell: "old" }])).toThrow("the records name no commit");
+    expect(() => commitOfDrills([code(COMMIT), code("b".repeat(40))])).toThrow("the records disagree on the commit of the code");
+    expect(() => commitOfDrills([code(COMMIT, true)])).toThrow("the checkout has changes to tracked files");
+  });
+});
 
 describe("the night of some folders", () => {
   it("has the runs of each rung, the commit and the time of the last record", () => {
