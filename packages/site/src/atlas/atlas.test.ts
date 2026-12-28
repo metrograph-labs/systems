@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import { CATALOG, PARTS } from "./catalog.ts";
 import { GAUGE, KNOWN_GAPS, gaugeProblems, gaugeRows, gaugeTotals } from "./gauge.ts";
+import { LEVEL_VISUALS, levelScenes } from "./levels.ts";
 import { LEVELS, catalogProblems, type Part } from "./part.ts";
 import { curveOf, insideOf, layoutOf, pointAt, sceneProblems, stackOf, stateOf, trailOf, withFault, type Scene } from "./scene.ts";
-import { REQUEST_SCENE, REQUEST_STORY, SCENES } from "./scenes.ts";
+import { REQUEST_SCENE, REQUEST_STORY } from "./request.ts";
+import { SCENES } from "./scenes.ts";
 import { endOf, inSequence, spansOf, storyProblems, tokensAt, totalsOf, type Hop, type Story } from "./story.ts";
 
 const part = (id: string, more: Partial<Part> = {}): Part => ({ id, level: "device", title: id, short: id, shape: "device", what: "", ports: [], states: [{ id: "up", label: "up", tone: "good" }], facts: [], ...more });
@@ -179,9 +181,19 @@ describe("the gauge", () => {
     expect(gaugeProblems(gaugeRows(GAUGE), KNOWN_GAPS)).toEqual([]);
   });
 
+  it.each(LEVELS.map(({ id }) => id))("finds the level %s when its visual goes", (id) => {
+    const rows = gaugeRows({ ...GAUGE, levels: levelScenes(LEVEL_VISUALS.filter(({ lens }) => lens.id !== id)) });
+    expect(gaugeProblems(rows, KNOWN_GAPS)).toEqual([`level ${id} has no visual`]);
+  });
+
+  it("does not count a level whose scene has no part of it, or whose visual has no source", () => {
+    const changed = LEVEL_VISUALS.map((visual) => (visual.lens.id === "guest" ? { ...visual, view: "request" as const } : visual.lens.id === "wire" ? { ...visual, sources: [] } : visual));
+    expect(gaugeProblems(gaugeRows({ ...GAUGE, levels: levelScenes(changed) }), KNOWN_GAPS)).toEqual(["level guest has no visual", "level wire has no visual"]);
+  });
+
   it("finds a new concept, a part in no scene, and a gap that is closed", () => {
-    const rows = gaugeRows({ parts: [part("a", { terms: ["RTO"] })], scenes: [], concepts: ["RTO", "MTU"], faults: new Map([["cut", []]]), cells: new Map([["C1", ["a"]]]) });
-    expect(gaugeProblems(rows, { "fault cut": "a reason", "concept RTO": "an old reason" })).toEqual(["concept MTU has no visual", "part a has no visual", "concept RTO is not a gap now: remove it from KNOWN_GAPS"]);
-    expect(gaugeTotals(rows)).toEqual([{ group: "concept", shown: 1, all: 2 }, { group: "fault", shown: 0, all: 1 }, { group: "cell", shown: 1, all: 1 }, { group: "part", shown: 0, all: 1 }]);
+    const rows = gaugeRows({ levels: new Map([["wire", ["request"]], ["guest", []]]), parts: [part("a", { terms: ["RTO"] })], scenes: [], concepts: ["RTO", "MTU"], faults: new Map([["cut", []]]), cells: new Map([["C1", ["a"]]]) });
+    expect(gaugeProblems(rows, { "fault cut": "a reason", "concept RTO": "an old reason" })).toEqual(["level guest has no visual", "concept MTU has no visual", "part a has no visual", "concept RTO is not a gap now: remove it from KNOWN_GAPS"]);
+    expect(gaugeTotals(rows)).toEqual([{ group: "level", shown: 1, all: 2 }, { group: "concept", shown: 1, all: 2 }, { group: "fault", shown: 0, all: 1 }, { group: "cell", shown: 1, all: 1 }, { group: "part", shown: 0, all: 1 }]);
   });
 });

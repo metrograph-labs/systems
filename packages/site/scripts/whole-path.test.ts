@@ -3,14 +3,16 @@
  * combinator of the stages, the exit of each preset, the times of each stage on the whole timeline, and
  * the knobs of the page. Each stage has the lenses of its own page, thus its lanes are the lanes of that page.
  */
-import { valueIn, type Quantity } from "@mark1russell7/quantity";
+import { quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import { bandOf, controlsOf, lanesOf, sequence, shiftBand, shiftExit, shiftLane, type Band, type Lane, type Stage } from "../src/model/lens.ts";
 import { QUEUE_LENSES } from "../src/model/lenses/accept-queue.ts";
+import { EGRESS_LENSES } from "../src/model/lenses/egress.ts";
+import { MEMORY_LENSES } from "../src/model/lenses/memory.ts";
 import { PORT_LENSES } from "../src/model/lenses/ports.ts";
 import { s } from "../src/model/path.ts";
 import { LENSES } from "../src/model/request.ts";
-import { LINKED_KNOBS, STAGES, WHOLE_DEFAULTS, WHOLE_PRESETS, linked, wholePath, type WholeSettings } from "../src/model/whole-path.ts";
+import { LINKED_KNOBS, STAGES, WHOLE_DEFAULTS, WHOLE_PRESETS, cardKnobs, linked, wholePath, type WholeSettings } from "../src/model/whole-path.ts";
 
 const sec = (q: Quantity): number => valueIn(q, "s");
 const ends = (band: Band | null): [number, number] | null => (band === null ? null : [sec(band.low), sec(band.high)]);
@@ -76,22 +78,46 @@ describe("the combinator of the stages", () => {
 describe("the exits of the presets", () => {
   it("defaults: the connection reaches the request, and the fault starts at its start", () => {
     const result = wholePath(preset("defaults"));
-    const [ports, queue, request] = result.stages;
-    expect(ports!.exit?.kind).toBe("pass");
-    expect(queue!.exit?.kind).toBe("pass");
+    const [memory, ports, queue, nic, request] = result.stages;
+    for (const stage of [memory, ports, queue, nic]) expect(stage!.exit?.kind).toBe("pass");
     expect(request!.start).not.toBeNull();
     expect(result.fault).not.toBeNull();
     expect(sec(result.fault!.start)).toBe(sec(request!.start!.low));
   });
 
+  it("oom: the OOM killer takes the client after its sleeps, and the client opens no connection", () => {
+    const result = wholePath(preset("oom"));
+    const [memory, ports, , nic, request] = result.stages;
+    expect(memory!.exit).toMatchObject({ kind: "end", label: expect.stringContaining("OOM killer") });
+    expect(memory!.own.map((own) => [own.id, own.verdict])).toEqual([["programs", "silent"], ["cache", "detects"], ["throttle", "detects"], ["pressure", "detects"], ["oom", "detects"]]);
+    for (const later of [ports, nic, request]) expect(later).toMatchObject({ start: null, lanes: [] });
+    expect(result.headline).toContain("opens no connection");
+  });
+
+  it("goes on when the OOM killer takes a different program of the cgroup", () => {
+    const result = wholePath({ ...WHOLE_DEFAULTS, programs: [...WHOLE_DEFAULTS.programs, { name: "a job", size: quantity(180, "MiB"), adj: 1000 }] });
+    expect(result.stages[0]!.own.find((own) => own.id === "oom")!.verdict).toBe("detects");
+    expect(result.stages[0]!.exit?.kind).toBe("pass");
+  });
+
+  it("nic: the request waits behind the ten frames that the qdisc keeps", () => {
+    const result = wholePath(preset("nic"));
+    const [, , queue, nic, request] = result.stages;
+    // ten frames of 1,514 bytes at 1 Mbit/s, as in the cell EQ.2
+    expect(sec(request!.start!.low) - sec(nic!.start!.low)).toBeCloseTo(0.12112, 9);
+    expect(nic!.start).toEqual((queue!.exit as { at: Band }).at);
+    expect(nic!.own.map((own) => own.id)).toEqual(["program", "qdisc", "device"]);
+    expect(result.first.nic).toBe("qdisc");
+  });
+
   it("ports: the connect gets EADDRNOTAVAIL, and the later stages have no lanes", () => {
     const result = wholePath(preset("ports"));
-    const [ports, queue, request] = result.stages;
+    const [memory, ports, queue, , request] = result.stages;
     expect(ports!.exit).toMatchObject({ kind: "end", label: expect.stringContaining("EADDRNOTAVAIL") });
     expect(queue!.start).toBeNull();
     expect(request!.start).toBeNull();
     expect(result.fault).toBeNull();
-    expect(result.lanes).toEqual(ports!.lanes);
+    expect(result.lanes).toEqual([...memory!.lanes, ...ports!.lanes]);
     expect(result.headline).toContain("never reaches the target");
   });
 
@@ -100,7 +126,7 @@ describe("the exits of the presets", () => {
     ["abort", "ECONNRESET"],
   ])("%s: the queue ends the connect with %s", (id, error) => {
     const result = wholePath(preset(id));
-    const [, queue, request] = result.stages;
+    const [, , queue, , request] = result.stages;
     expect(queue!.exit).toMatchObject({ kind: "end", label: expect.stringContaining(error) });
     expect(request!.start).toBeNull();
     expect(result.headline).toContain("The request never starts");
@@ -108,15 +134,20 @@ describe("the exits of the presets", () => {
 
   it("drain: the queue passes after the accept at 2.5 s, and the request starts then", () => {
     const result = wholePath(preset("drain"));
-    const [, queue, request] = result.stages;
+    const [, , queue, , request] = result.stages;
     expect(queue!.exit?.kind).toBe("pass");
     expect(sec(request!.start!.low)).toBeGreaterThanOrEqual(2.5);
     expect(result.headline).toContain("the fault starts then");
+    expect(result.headline).toContain("The request goes to the wire");
+    // an idle connection sends no request
+    const idle = wholePath({ ...WHOLE_DEFAULTS, inFlight: false }).headline;
+    expect(idle).toContain("The connection is ready at");
+    expect(idle).not.toContain("goes to the wire");
   });
 
   it("partition: the reply comes after the partition heals", () => {
     const result = wholePath(preset("partition"));
-    const [, , request] = result.stages;
+    const request = result.stages[4];
     expect(request!.exit?.kind).toBe("pass");
     expect(sec(result.fault!.end!) - sec(result.fault!.start)).toBeCloseTo(3.5, 9);
   });
@@ -124,7 +155,7 @@ describe("the exits of the presets", () => {
 
 describe("each stage on the whole timeline", () => {
   it.each(WHOLE_PRESETS.map((p) => [p.id, p.settings] as const))("%s: the lanes of each stage are the lanes of its page, moved by its start", (_, settings) => {
-    const pages = [Object.values(PORT_LENSES), Object.values(QUEUE_LENSES), LENSES];
+    const pages = [Object.values(MEMORY_LENSES), Object.values(PORT_LENSES), Object.values(QUEUE_LENSES), Object.values(EGRESS_LENSES), LENSES];
     const result = wholePath(settings);
     result.stages.forEach((staged, n) => {
       expect(staged.stage.lenses).toEqual(pages[n]);
@@ -151,5 +182,19 @@ describe("the knobs of the page", () => {
 
   it("names each linked setting as a knob of a lens, thus the page has a knob to hide", () => {
     for (const name of LINKED_KNOBS) expect(knobs).toContain(name);
+  });
+
+  it.each(WHOLE_PRESETS.map((p) => [p.id, p.settings] as const))("%s: each knob is on one card, and no card has a linked knob", (_, settings) => {
+    const result = wholePath(settings);
+    const shown = [...cardKnobs(result).values()].flat();
+    // a qdisc with no ring behind it has no card of the ring, thus the knobs of the ring alone go
+    const gone = result.stages[3]!.start !== null && settings.qdisc !== "pfifo" ? ["ringSize", "bql", "interruptGap"] : [];
+    expect([...shown].sort()).toEqual(knobs.filter((name) => !LINKED_KNOBS.has(name) && !gone.includes(name)).sort());
+  });
+
+  it("gives the rate of the link to the card of the ring, or to the card of the NIC when the qdisc has no ring", () => {
+    const cardOf = (id: string): string | undefined => [...cardKnobs(wholePath(preset(id)))].find(([, names]) => names.includes("rate"))?.[0];
+    expect(cardOf("defaults")).toBe("ring");
+    expect(cardOf("nic")).toBe("nic");
   });
 });
