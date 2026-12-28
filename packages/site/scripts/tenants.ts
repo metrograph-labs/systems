@@ -7,8 +7,8 @@
 // the cell LADDER of each rung. The script reads each raw record again with the code of the harness.
 //
 // The first form is the gate of a night. It holds the share of failed requests of each rung, because a
-// night has no drills. With --flip, it also puts the fault of the night into the runs of each rung, one
-// rung at a time. It fails when a rung stays within its budget under that fault.
+// night has no drills. It also holds the p95 and the p99 of the latency of each rung. With --flip, it puts one fault
+// at a time into the runs of each rung, one for each budget. It fails when a budget stays green under its own fault.
 //
 // It also writes the top of the p95 and of the p99 of each rung, one line for each. The script
 // tenant-limits.ts reads these lines from the logs of 5 nights and gives the limits of the latency.
@@ -19,7 +19,7 @@
 
 import { parseArgs } from "node:util";
 import type { LadderVerdict } from "@mark1russell7/rigor-bench";
-import { loadFlip, loadRecords, loadVerdictOf, tenantRecords, tenantVerdict } from "../../cells/src/tenant-ladder.ts";
+import { loadFaults, loadFlip, loadRecords, loadVerdictOf, tenantRecords, tenantVerdict } from "../../cells/src/tenant-ladder.ts";
 import { nightLatencies, nightLine } from "../../cells/src/tenant-latency.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import { read } from "./judged.ts";
@@ -57,11 +57,13 @@ const { verdict, problems } =
     ? { verdict: loadVerdictOf(records, Number.isNaN(maxAgeDays) ? { now: night.at } : { now: new Date().toISOString(), maxAgeDays }), problems: [] }
     : releaseOf(values.drills);
 const bad = [...night.problems, ...problems];
-const stayed = values.flip ? loadFlip(night.runs, night.commit, night.at) : [];
+const faults = values.flip ? loadFaults(night.runs, night.commit, night.at) : [];
+const stayed = loadFlip(faults);
 
 for (const rung of verdict.rungs) say(`rung ${rung.rung}: ${rung.outcome}, ${rung.reason}`);
 for (const reading of nightLatencies(night.runs, night.commit, night.at)) say(nightLine(reading));
 for (const line of bad) say(line);
-if (values.flip) say(stayed.length === 0 ? "the fault turns each rung red" : `the fault left these rungs green: ${stayed.join(", ")}`);
+for (const { rung, measure, outcome } of faults) say(`the fault in "${measure}" at rung ${rung}: ${outcome ?? "the ladder has no such budget"}`);
+if (values.flip) say(stayed.length === 0 ? "each fault turns its budget and the ladder red, at each rung" : `the fault left these budgets green: ${stayed.join(", ")}`);
 say(`held ${verdict.held ?? "none"}, failed ${verdict.failed}: ${verdict.reason}`);
 process.exitCode = verdict.failed || bad.length > 0 || stayed.length > 0 ? 1 : 0;

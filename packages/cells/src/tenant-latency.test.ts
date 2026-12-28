@@ -1,10 +1,11 @@
+import { readFileSync } from "node:fs";
 import type { Measured, RunLoad } from "@mark1russell7/harness";
 import { checkLadder } from "@mark1russell7/rigor-bench";
 import { quantile } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { durationOf, plannedOf, type Rung, RUNGS } from "./ladder.ts";
-import { FAILED_REQUESTS, loadFlip, loadLadder, loadRecords, loadVerdictOf, tenantLadder } from "./tenant-ladder.ts";
-import { LATENCY_LIMITS, type LatencyLimits, latencyLimits, limitsText, type NightLatency, nightLatencies, nightLine, readNights } from "./tenant-latency.ts";
+import { FAILED_REQUESTS, loadFaults, loadFlip, loadLadder, loadRecords, loadVerdictOf, seen, tenantLadder } from "./tenant-ladder.ts";
+import { LATENCY_LIMITS, type LatencyLimits, LATENCY_NIGHTS, latencyLimits, limitsText, type NightLatency, nightLatencies, nightLine, readNights } from "./tenant-latency.ts";
 
 const dayAt = (day: number): string => `2026-12-${String(day).padStart(2, "0")}T07:00:00.000Z`;
 const AT = dayAt(20);
@@ -105,13 +106,44 @@ describe("the ladder with limits of the latency", () => {
   });
 
   it("sees the two faults of the flip at each rung", () => {
-    expect(loadFlip(nightOf(1), "abc", AT, limits)).toEqual([]);
+    expect(loadFlip(loadFaults(nightOf(1), "abc", AT, limits))).toEqual([]);
   });
 
-  it("has no locked limit for a rung that the ladder does not have", () => {
-    for (const [tenants, limit] of LATENCY_LIMITS) {
-      expect(RUNGS.map((rung) => rung.tenants)).toContain(tenants);
-      expect(limit.p99).toBeGreaterThanOrEqual(limit.p95);
-    }
+  it("turns each budget of each rung red under its own fault", () => {
+    const faults = loadFaults(nightOf(1), "abc", AT, limits);
+    expect(faults.map(({ rung, measure }) => `${rung} ${measure}`)).toEqual(RUNGS.flatMap(({ tenants }) => [FAILED_REQUESTS, "latency p95", "latency p99"].map((measure) => `${tenants} ${measure}`)));
+    for (const fault of faults) expect(seen(fault), `${fault.rung} ${fault.measure}`).toBe(true);
+    expect(new Set(faults.filter(({ measure }) => measure !== FAILED_REQUESTS).map(({ outcome }) => outcome))).toEqual(new Set(["beyond"]));
+  });
+
+  it("names a budget that the ladder lost, thus the red of the p99 does not hide a lost p95", () => {
+    const whole = loadLadder(limits);
+    const lost = { ...whole, rungs: whole.rungs.map((rung) => (rung.name === "100" ? { ...rung, budgets: rung.budgets.filter((budget) => budget.measure !== "latency p95") } : rung)) };
+    expect(loadFlip(loadFaults(nightOf(1), "abc", AT, limits, lost))).toEqual(["100 latency p95"]);
+  });
+});
+
+describe("the locked limits", () => {
+  /** These readings are the nights of CI that gave the limits. */
+  const nights = readNights((JSON.parse(readFileSync(new URL("tenant-nights.json", import.meta.url), "utf8")) as readonly NightLatency[]).map(nightLine).join("\n"));
+
+  it("are the limits of the nights in tenant-nights.json, thus no hand changes one", () => {
+    expect([...LATENCY_LIMITS]).toEqual([...limitsOf(nights)]);
+  });
+
+  it("are there for each rung, and each one comes from 5 nights or more", () => {
+    expect([...LATENCY_LIMITS.keys()]).toEqual(RUNGS.map((rung) => rung.tenants));
+    for (const { nights: count } of latencyLimits(nights)) expect(count).toBeGreaterThanOrEqual(LATENCY_NIGHTS);
+  });
+
+  it("miss only two readings: the registry gave HTTP 500 for an image, thus the rung had no run", () => {
+    const days = [...new Set(nights.map(({ at }) => at))];
+    const missing = days.flatMap((at) => RUNGS.filter(({ tenants }) => !nights.some((night) => night.at === at && night.tenants === tenants)).map(({ tenants }) => `${at.slice(0, 10)} ${tenants}`));
+    expect(missing).toEqual(["2026-12-09 10", "2026-12-11 100"]);
+  });
+
+  it("go red at each rung, each budget under its own fault", () => {
+    expect(loadFaults(nightOf(1), "abc", AT).map(({ rung, measure }) => `${rung} ${measure}`)).toHaveLength(3 * RUNGS.length);
+    expect(loadFlip(loadFaults(nightOf(1), "abc", AT))).toEqual([]);
   });
 });

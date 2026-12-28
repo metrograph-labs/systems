@@ -24,8 +24,8 @@ const entryOf = (tenants: number, over: Partial<CellRecord> = {}): readonly [str
 
 const each = (tenants: readonly number[] = RUNGS.map((rung) => rung.tenants)) => new Map(tenants.map((count) => entryOf(count)));
 
-/** This reader gives 11 runs with no failed arrival for each cell. */
-const clean = () => ({ measured: Array.from({ length: 11 }, () => ({ void: null, load: { planned: 6_000, unsent: 0, unfinished: 0, latency: [], service: [], lag: [], censored: [] } }) as unknown as Measured) });
+/** This reader gives 11 runs with no failed arrival for each cell. Each reply comes after 1 ms. */
+const clean = () => ({ measured: Array.from({ length: 11 }, () => ({ void: null, load: { planned: 6_000, unsent: 0, unfinished: 0, latency: Array.from({ length: 6_000 }, () => 1), service: [], lag: [], censored: [] } }) as unknown as Measured) });
 
 describe("the commit of the drills", () => {
   const code = (commit: string, dirty = false) => ({ code: { commit, dirty } });

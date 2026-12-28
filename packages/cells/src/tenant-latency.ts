@@ -36,10 +36,18 @@ export type LatencyLimit = Readonly<Record<LatencyMeasure["key"], number>>;
 export type LatencyLimits = ReadonlyMap<number, LatencyLimit>;
 
 /**
- * The locked limits. The map is empty until 5 nights have a reading. `pnpm exec tsx
- * packages/site/scripts/tenant-limits.ts` gives its entries from the logs of the nights.
+ * The locked limits, from the 29 nights of 2026-11-29 to 2026-12-28 in `tenant-nights.json`. `pnpm exec tsx
+ * packages/site/scripts/tenant-limits.ts` gives the entries and the file from the logs of the nights. A test compares the two.
+ *
+ * The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to
+ * 189 ms on different nights.
  */
-export const LATENCY_LIMITS: LatencyLimits = new Map();
+export const LATENCY_LIMITS: LatencyLimits = new Map([
+  [1, { p95: 53.2, p99: 438.5 }],
+  [10, { p95: 89.3, p99: 337.9 }],
+  [100, { p95: 202.1, p99: 902.4 }],
+  [1000, { p95: 938.3, p99: 1233.4 }],
+]);
 
 /** The latencies of the counted runs of a rung in ms, and the age of each arrival with no reply. */
 const latenciesOf = (runs: readonly Measured[]): { readonly values: readonly number[]; readonly censored: readonly number[] } => {

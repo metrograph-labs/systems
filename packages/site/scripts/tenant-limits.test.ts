@@ -21,6 +21,7 @@ describe("the script of the latency limits", () => {
       expect(five.output).toContain("rung 1: p95 9 ms, p99 90 ms, the worst of 5 nights plus their spread");
       expect(five.output).toContain("  [1000, { p95: 9, p99: 90 }],");
       expect(five.status).toBe(0);
+      expect((JSON.parse(readOf(SCRIPT, ["--json", ...logs]).output) as readonly unknown[]).length).toBe(20);
       const four = readOf(SCRIPT, logs.slice(0, 4));
       expect(four.output).toContain("rung 1: no limit, 4 nights, and a limit needs 5");
       expect(four.status).toBe(1);
