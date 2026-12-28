@@ -5512,9 +5512,9 @@ The order of the work:
 | Round | Studies | Runner hours |
 | --- | --- | --- |
 | 0 | `results/mongodb`, `results/faults`, `results/calibration` | 16 |
-| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http` | 13 |
+| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery` | 15 |
 | 2 | `results/pg` | 17 |
-| 3 | `results/grpc` | 19 |
+| 3 | `results/grpc`, `lab/memory` | 19 |
 
 - The runner hours come from the seconds of each cell in the original runs (`refresh-cost.json`). A test simulates each shard of each round with these seconds, and each shard stays below 300 minutes.
 - The job `export` starts the exporter of each study of the round on the records of all its shards. It uploads the new data files as the artifact `refresh`. A pull request then moves each page to its new copy.
@@ -5522,10 +5522,13 @@ The order of the work:
   - A page reads each number of its study from its copy (`packages/site/src/lib/figures.ts`). These are the medians, the bands, the day, the kernel, the runs of CI and the counts. A test refuses a typed number that the copy gives.
   - A sentence about an earlier run keeps its numbers and its day as text.
   - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
+  - The script also writes the cells of the atlas from the new copies (`packages/site/scripts/atlas-cells-write.ts`). Before 2026-12-28 it did not, thus the pull requests of rounds 1 and 2 were red and their copies did not land.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
   - The job `export` of `cells.yml` and of `kind.yml` starts `open-refresh.ts` only on main. When the repository has no version App, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
+- **The recovery drills.** The page `results/recovery` had no stamp and no limit, because no run wrote its copy again. The Sunday run is a lock on the budgets, and it writes no copy. Since 2026-12-28, round 1 operates the 9 drills and writes the copy, and the page has the limit of 30 days. The drills add 1.6 runner hours to the round.
+- **The age of each study.** The page `results/refresh` has a table from the stamps: each copy, its lab, its commit, its runs and the last day of its limit. The oldest copy is the first row. Each page with a limit names its lab under its stamp.
 - Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
   - The home page and `lab/detection` show the runs of four T01 cells, from the copy of `results/faults`. Thus they have the limit of 30 days.

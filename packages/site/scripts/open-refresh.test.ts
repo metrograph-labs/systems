@@ -2,9 +2,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Move } from "./moves.ts";
-import { bodyOf, branchOf, MOVED, openRefresh, titleOf, type OpenInputs } from "./open-refresh.ts";
+import { bodyOf, branchOf, DERIVE, MOVED, openRefresh, titleOf, type OpenInputs } from "./open-refresh.ts";
 
 const INPUTS: OpenInputs = { selection: "refresh-2", repository: "owner/name", runId: "77", appSlug: "robot" };
 const MOVES: readonly Move[] = [
@@ -33,7 +34,11 @@ const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "" }
       if (args[1] === "list") return open;
       return args[1] === "create" ? "https://github.com/owner/name/pull/9\n" : "";
     },
-    move: () => MOVES,
+    move: () => {
+      calls.push("move");
+      return MOVES;
+    },
+    derive: (): void => void calls.push("derive"),
   };
 };
 
@@ -44,6 +49,8 @@ describe("the pull request of a refresh", () => {
     expect(tools.calls).toEqual([
       "git fetch --depth 1 origin main",
       "git switch --discard-changes -C refresh/refresh-2-77 FETCH_HEAD",
+      "move",
+      "derive",
       `git status --porcelain -- ${MOVED}`,
       "gh api users/robot[bot]",
       "git config user.name robot[bot]",
@@ -83,13 +90,13 @@ describe("the pull request of a refresh", () => {
       write(runner, `${MOVED}/data/pg-2026-12-24.json`, "{}\n");
       write(runner, `${MOVED}/page.ts`, "a text of the old main\n");
 
-      const { gh } = toolsOf();
+      const { gh, derive } = toolsOf();
       const move = (): readonly Move[] => {
         expect(readFileSync(join(runner, MOVED, "page.ts"), "utf8")).toBe("pg-2026-12-07.json\n");
         write(runner, `${MOVED}/page.ts`, "pg-2026-12-24.json\n");
         return MOVES;
       };
-      expect(openRefresh(INPUTS, { git: gitIn(runner), gh, move }).action).toBe("opened");
+      expect(openRefresh(INPUTS, { git: gitIn(runner), gh, move, derive }).action).toBe("opened");
       const changed = gitIn(origin)(["diff", "--name-only", "main", branchOf(INPUTS)]).trim().split("\n");
       expect(changed).toEqual([`${MOVED}/data/pg-2026-12-24.json`, `${MOVED}/page.ts`]);
       expect(gitIn(origin)(["rev-parse", `${branchOf(INPUTS)}^`])).toBe(gitIn(origin)(["rev-parse", "main"]));
@@ -97,6 +104,19 @@ describe("the pull request of a refresh", () => {
       rmSync(folder, { recursive: true, force: true });
     }
   });
+
+  it("writes the cells of the atlas from the copies of the site, as the site has them", () => {
+    // on 2026-12-26 two rounds moved their pages and not the atlas, and each pull request was red on that file
+    const folder = mkdtempSync(join(tmpdir(), "atlas-cells-"));
+    const root = fileURLToPath(new URL("../../..", import.meta.url));
+    try {
+      const out = join(folder, "cells.json");
+      execFileSync("pnpm", ["exec", "tsx", DERIVE, out], { cwd: root, stdio: "pipe" });
+      expect(readFileSync(out, "utf8") === readFileSync(join(root, MOVED, "atlas/cells.json"), "utf8")).toBe(true);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   it("updates the open pull request at a second attempt of the run", () => {
     const tools = toolsOf({ open: "9\n" });

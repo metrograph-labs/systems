@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_STAMP_SCHEMA, renderDataStamp } from "@mark1russell7/site-pages";
 import type { DataLimit, DataRun, DataStamps, NoAgeLimit, PageStamp } from "@mark1russell7/site-pages";
-import { newestCopy } from "./newest-copy.ts";
+import { newestName } from "./newest-copy.ts";
 import { hasTiming } from "./timing.ts";
 
 const DATA_URL = "https://github.com/metrograph-labs/systems/blob/main/packages/site/src/data";
@@ -89,10 +89,7 @@ const FAULTS = "faults-2026-12-10.json";
 const LAB_RUNS = lab("harness-2026-10-13.json", LAB_TARGET);
 
 /** This function gives the newest copy of a series in the folder, or null before its first copy. */
-const newestOf = (folder: string, series: string): string | null => {
-  const copies = readdirSync(folder).filter((name) => name.startsWith(`${series}-`) && /^-\d{4}-\d{2}-\d{2}\.json$/.test(name.slice(series.length)));
-  return newestCopy(Object.fromEntries(copies.map((name) => [name, name])));
-};
+const newestOf = (folder: string, series: string): string | null => newestName(readdirSync(folder), series);
 
 /** This function gives the study of the calibration: the newest copy of stage 0 in the folder, else the runs of the lab machine. */
 const calibrationOf = (folder: string): Study => {
@@ -121,16 +118,17 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
   "results/cells": study(HISTORY, LAB_RUNS),
   "results/timers": timersOf(folder),
   "results/faults": study(OWN_CODE, file(FAULTS)),
-  "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
-  "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
-  "results/http": study(PINNED, file("http-2026-12-12.json")),
+  "results/topologies": study(OWN_CODE, file("topologies-2026-12-25.json")),
+  "results/sentinel": study(PINNED, file("sentinel-2026-12-25.json")),
+  "results/http": study(PINNED, file("http-2026-12-25.json")),
   "results/r3": study({ ...OWN_CODE, workflow: OWN_WORKFLOW }, file("r3-2026-12-18.json")),
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
-  "results/pg": study(PINNED, file("pg-2026-12-07.json")),
-  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-12.json")),
+  "results/pg": study(PINNED, file("pg-2026-12-26.json")),
+  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-26.json")),
   "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
   "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
-  "results/port-range": study(KERNEL, file("port-range-2026-12-12.json")),
+  "results/recovery": study(PINNED, file("recovery-2026-12-23.json")),
+  "results/port-range": study(KERNEL, file("port-range-2026-12-26.json")),
 });
 
 /**
@@ -155,7 +153,6 @@ const KIND_FIRST = "kind-2026-12-18.json";
 
 /** The pages of results with no stamp, each with its reason. */
 export const NOT_STAMPED: Readonly<Record<string, string>> = {
-  "results/recovery": "A scheduled run replaces its data each Sunday, and its first scheduled run is on 2026-11-08. The limit of this page follows that run.",
   "results/ci": "The ledger counts the runs of the workflows, and it names no engine. The page says the period of its runs.",
   "results/refresh": "The page gives the schedule of the refresh of the studies, and it names no engine.",
 };
@@ -178,6 +175,8 @@ interface StudyData {
   readonly client?: string;
   readonly clients?: Readonly<Record<string, string>>;
   readonly kernel?: string;
+  /** The export of the recovery drills puts the kernel here, and not in `kernel`. */
+  readonly runner?: { readonly kernel: string };
   readonly kubernetes?: string;
   readonly kind?: string;
   /** The commit of the code that operated. An export writes it from the records, and a copy of old records has none. */
@@ -199,7 +198,7 @@ export function enginesOf(data: StudyData): Record<string, string> {
     const version = data[name];
     if (version !== undefined) engines[name] = version.replace(/^v/, "");
   }
-  const kernels = data.kernel?.split(" and ") ?? [];
+  const kernels = (data.kernel ?? data.runner?.kernel)?.split(" and ") ?? [];
   if (kernels.length === 1 && kernels[0] !== undefined) engines["kernel"] = kernels[0];
   for (const [index, kernel] of kernels.length > 1 ? kernels.entries() : []) engines[`runner-${index + 1}/kernel`] = kernel;
   return engines;

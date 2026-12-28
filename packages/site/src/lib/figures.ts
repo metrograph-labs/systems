@@ -8,16 +8,17 @@
  */
 import faults from "../data/faults-2026-12-10.json";
 import grpc from "../data/grpc-2026-12-07.json";
-import http from "../data/http-2026-12-12.json";
+import http from "../data/http-2026-12-25.json";
 import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
-import pg from "../data/pg-2026-12-07.json";
-import portRange from "../data/port-range-2026-12-12.json";
+import pg from "../data/pg-2026-12-26.json";
+import portRange from "../data/port-range-2026-12-26.json";
 import r3 from "../data/r3-2026-12-18.json";
-import rabbitmq from "../data/rabbitmq-2026-12-12.json";
-import sentinel from "../data/sentinel-2026-12-12.json";
+import rabbitmq from "../data/rabbitmq-2026-12-26.json";
+import recovery from "../data/recovery-2026-12-23.json";
+import sentinel from "../data/sentinel-2026-12-25.json";
 import t15 from "../data/t15-2026-12-18.json";
-import topologies from "../data/topologies-2026-12-12.json";
+import topologies from "../data/topologies-2026-12-25.json";
 import { count, duration } from "./format.ts";
 import { STAGE_0 } from "./stage0.ts";
 import { fullNameOf, judgedOf, type StudyCell } from "./study.ts";
@@ -138,8 +139,11 @@ export const copyNumberAt = (of: StudyName, path: string): string => {
 /** This function gives the cells of the copy of a page. */
 export const cellsOf = (of: StudyName): readonly StudyCell[] => studyOf(of).cells;
 
+/** The pages with a copy that has a day. The copy of the recovery drills has the verdicts of its rungs in place of the figures of a study. */
+export type DatedName = StudyName | "recovery";
+
 /** This function gives the day of the copy of a page. */
-export const dayOf = (of: StudyName): string => studyOf(of).ranAt;
+export const dayOf = (of: DatedName): string => (of === "recovery" ? recovery.date : studyOf(of).ranAt);
 
 /** This function gives each kernel of the runs of a page and its clock: "Linux 7.0, with HZ 1000". */
 export const linuxOf = (of: StudyName): string => `Linux ${studyOf(of).kernel.replace(/(\d+\.\d+)[\d.]*/g, "$1")}, with HZ ${studyOf(of).hz}`;
