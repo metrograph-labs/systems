@@ -48,7 +48,9 @@ export const LEVEL_DEFAULTS: LevelSettings = {
   // the settings of the cells MEM.1 and EQ.1
   ...presetOf(MEMORY_PRESETS, "mem1").settings,
   ...presetOf(EGRESS_PRESETS, "eq1").settings,
-  // the settings of the cell Q2
+  // the deadline of the cell T01.border-off.180
+  timeout: quantity(10.5, "s"),
+  // the settings of the cell Q2. The host has the same clock
   retries2: 3,
   hz: 250,
   // the setting of the cell T03
@@ -226,8 +228,8 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     lens: lensOf("program", ["timeout", "retries"], programLane),
     view: "request",
     event: "The path drops each packet of a request.",
-    record: `The machine DEADLINE_CALL of ${MACHINES}, with the laws of ${ALGEBRA}. The deadline of 10 s is the setting of the cell T01.defaults.34. The prediction of that cell also has the lateness of its client, thus its median is above 10 s.`,
-    sources: [{ text: "The cells of HTTP clients", href: "results/http/" }],
+    record: `The machine DEADLINE_CALL of ${MACHINES}, with the laws of ${ALGEBRA}. The deadline of 10.5 s is the setting of the cell T01.border-off.180, a query behind a black hole.`,
+    sources: [{ text: "The cells of PostgreSQL", href: "results/pg/" }],
     page: { text: "The request path", href: "lab/request/" },
   },
   {
@@ -255,15 +257,15 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     page: { text: "The egress queue", href: "lab/egress/" },
   },
   {
-    lens: lensOf("host", ["memoryHigh", "pace"], (settings) => MEMORY_LENSES.throttle.lanes(settings)[0]!),
+    lens: lensOf("host", ["memoryHigh", "pace", "hz"], (settings) => MEMORY_LENSES.throttle.lanes(settings)[0]!),
     view: "host",
     event: "A program starts to touch new memory.",
-    record: `memcgThrottle of ${ALGEBRA}. The settings are those of the cell MEM.1, and that cell has no record yet.`,
+    record: `memcgThrottle of ${ALGEBRA}. The settings are those of the cell MEM.1, but the clock is the 250 Hz of the cell Q2. The cell MEM.1 has no record yet.`,
     sources: [{ text: "Linux v7.0, mm/memcontrol.c" }, kernelDoc("admin-guide/cgroup-v2")],
     page: { text: "The memory of a cgroup", href: "lab/memory/" },
   },
   {
-    lens: lensOf("card", ["rate", "ringSize", "bql", "interruptGap"], cardLane),
+    lens: lensOf("card", ["train", "rate", "ringSize", "bql", "interruptGap"], cardLane),
     view: "request",
     event: "The driver gives the burst of the device to the card, with no netem.",
     record: `ringSchedule of ${ALGEBRA}. The ring and the interval of the interrupts are the constants of the driver igb. No cell measures them.`,

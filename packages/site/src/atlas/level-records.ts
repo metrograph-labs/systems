@@ -7,7 +7,7 @@ import type { LevelRecord } from "./levels.ts";
 
 /** The cell of each level that has one, and the setting that the cell had. */
 const CHOSEN: ReadonlyArray<Pick<LevelRecord, "level" | "setting" | "cell">> = [
-  { level: "program", setting: { knob: "timeout", seconds: 10 }, cell: "T01.defaults.34 undici, a GET in flight, freeze-process, headersTimeout 10 s" },
+  { level: "program", setting: { knob: "timeout", seconds: 10.5 }, cell: "T01.border-off.180 pg-8.23 to postgresql, blackhole, a query in flight, query_timeout 10.5 s: outside O13 against a poll of 10 s" },
   { level: "stack", setting: { knob: "ctEstablished", seconds: 5 }, cell: "T03 client idle, reset-both, keepidle 6 s" },
 ];
 

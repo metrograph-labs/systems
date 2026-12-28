@@ -12,6 +12,7 @@ import { sceneProblems, withFault } from "../atlas/scene.ts";
 import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
 import { LEVEL_DEFAULTS, LEVEL_VIEWS, LEVEL_VISUALS, levelLanes } from "../atlas/levels.ts";
 import { LEVELS } from "../atlas/part.ts";
+import { controlsOf } from "../model/lens.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
 import AtlasCellsStage, { AtlasIdeas, CellRecord, medianText, plotOf } from "./AtlasCells.tsx";
@@ -110,12 +111,13 @@ describe("the pages of the atlas", () => {
     }
     const table = renderToStaticMarkup(<LevelsTable lanes={levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS)} />);
     expect(count(table, "<tr>")).toBe(LEVELS.length + 1);
-    expect(table).toContain("10.194 s (median of 11 runs)");
+    expect(table).toContain("10.502 s (median of 11 runs)");
   });
 
-  it("have each knob of the levels once", () => {
-    const knobs = LEVEL_VISUALS.flatMap(({ lens }) => lens.knobs);
-    expect(new Set(knobs).size).toBe(knobs.length);
+  it("have one control for each knob of the levels", () => {
+    const lenses = LEVEL_VISUALS.map(({ lens }) => lens);
+    const controls = [...controlsOf(lenses).values()].flat();
+    expect(controls.toSorted()).toEqual([...new Set(lenses.flatMap(({ knobs }) => knobs))].toSorted());
   });
 
   it("stop at a cell of a level that the file does not have", () => {

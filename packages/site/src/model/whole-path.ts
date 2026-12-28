@@ -163,7 +163,9 @@ export const wholePath = memo((settings: WholeSettings): WholeResult => {
   } else if (queue.exit?.kind === "end") {
     headline = `${queue.exit.label}${queue.exit.at === null ? "" : ` at ${sayBand(queue.exit.at)}`}. The request never starts.`;
   } else {
-    headline = `The request goes to the wire at ${request.start === null ? "an unknown time" : sayBand(request.start)}, and the fault starts then. From the fault: ${path.headline}`;
+    // an idle connection sends no request, thus only its connection is ready
+    const ready = settings.inFlight ? "The request goes to the wire" : "The connection is ready";
+    headline = `${ready} at ${request.start === null ? "an unknown time" : sayBand(request.start)}, and the fault starts then. From the fault: ${path.headline}`;
   }
   return { stages, lanes: stages.flatMap((staged) => staged.lanes), fault, first, headline };
 });

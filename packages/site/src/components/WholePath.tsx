@@ -53,9 +53,10 @@ const clockText = (staged: Staged<WholeSettings, WholeLaneId>): string => {
   return staged.stage.id === "request" ? `The times of these cards count from the fault, at ${from} on the timeline.` : `The times of these cards count from the start of this stage, at ${from}.`;
 };
 
-export default function WholePath(): ReactElement {
-  const [settings, setSettings] = useState<WholeSettings>(WHOLE_DEFAULTS);
-  const [preset, setPreset] = useState<string | null>("defaults");
+/** The page of the whole path. `start` is the id of the preset at the start. */
+export default function WholePath(props: { readonly start?: string }): ReactElement {
+  const [preset, setPreset] = useState<string | null>(props.start ?? "defaults");
+  const [settings, setSettings] = useState<WholeSettings>(() => WHOLE_PRESETS.find((p) => p.id === preset)?.settings ?? WHOLE_DEFAULTS);
   const [scale, setScale] = useState<Scale>("log");
   const [table, setTable] = useState(false);
   const result = useMemo(() => wholePath(settings), [settings]);

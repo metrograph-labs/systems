@@ -138,6 +138,11 @@ describe("the exits of the presets", () => {
     expect(queue!.exit?.kind).toBe("pass");
     expect(sec(request!.start!.low)).toBeGreaterThanOrEqual(2.5);
     expect(result.headline).toContain("the fault starts then");
+    expect(result.headline).toContain("The request goes to the wire");
+    // an idle connection sends no request
+    const idle = wholePath({ ...WHOLE_DEFAULTS, inFlight: false }).headline;
+    expect(idle).toContain("The connection is ready at");
+    expect(idle).not.toContain("goes to the wire");
   });
 
   it("partition: the reply comes after the partition heals", () => {

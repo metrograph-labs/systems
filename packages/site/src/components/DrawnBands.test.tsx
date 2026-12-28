@@ -1,6 +1,6 @@
 /**
  * Each drawn band of the page of the levels and of the whole path is the result of `@mark1russell7/algebra`. The test reads
- * the bands from the drawing: the text of each band, and its place on the axis. It computes the same bands from the laws and
+ * the bands from the HTML of the two components: the text of each band, and its place on the axis. It computes the same bands from the laws and
  * the machine documents, and it does not use the models of the site. Thus a changed number in a model, in a setting or in
  * the drawing fails here.
  */
@@ -32,7 +32,9 @@ import { LEVEL_DEFAULTS, levelLanes } from "../atlas/levels.ts";
 import { LEVELS, type LevelId } from "../atlas/part.ts";
 import { bandOf, finite, sayBand, type Band, type Lane } from "../model/lens.ts";
 import { STAGES, WHOLE_PRESETS, wholePath, type WholeSettings } from "../model/whole-path.ts";
-import { Timeline, axisOf } from "./Lens.tsx";
+import AtlasLevels from "./AtlasLevels.tsx";
+import { Timeline, axisOf, type FaultSpan } from "./Lens.tsx";
+import WholePath from "./WholePath.tsx";
 
 // ---------------------------------------------------------------------------------------------
 // the bands of the drawing
@@ -46,12 +48,17 @@ interface Drawn {
   readonly width: number;
 }
 
-/** the least end of the axis of each page, in seconds */
-const LEAST = 0.0001;
+/** The axis of a page: its lanes, its fault and its least end. */
+interface Page {
+  readonly lanes: readonly Lane[];
+  readonly fault: FaultSpan | null;
+  readonly least?: Quantity;
+}
 
-const drawingOf = (lanes: readonly Lane[], titleOf: (id: string) => string): string =>
+/** This function draws lanes that are not the lanes of the page, to show that a wrong band fails. */
+const drawingOf = (page: Page, titleOf: (id: string) => string): string =>
   renderToStaticMarkup(
-    <Timeline lanes={lanes} names={(id) => ({ title: titleOf(id), label: "", short: "", term: null })} fault={null} scale="log" progress={1} least={quantity(LEAST, "s")} label="the bands" />,
+    <Timeline lanes={page.lanes} names={(id) => ({ title: titleOf(id), label: "", short: "", term: null })} fault={page.fault} scale="log" progress={1} {...(page.least === undefined ? {} : { least: page.least })} label="the bands" />,
   );
 
 /** This function reads each band of a drawing, in the order of the lanes. */
@@ -61,21 +68,20 @@ const drawnBands = (html: string): Drawn[] =>
 type Expected = readonly [title: string, band: Band];
 
 /** This function gives the bands that the drawing must have. The axis comes from the lanes, and the places come from the expected bands. */
-const placed = (expected: readonly Expected[], lanes: readonly Lane[], html: string): Drawn[] => {
+const placed = (expected: readonly Expected[], page: Page, html: string): Drawn[] => {
   const width = Number(/<svg width="([^"]+)"/.exec(html)![1]);
   const [gutter, right] = [width < 560 ? 64 : 104, 14];
-  const axis = axisOf(lanes, null, "log", quantity(LEAST, "s"));
+  const axis = axisOf(page.lanes, page.fault?.end ?? null, "log", page.least);
   const X = (time: Quantity): number => gutter + (width - gutter - right) * axis.x(valueIn(time, "s"));
   return expected.map(([title, band]) => ({ title, band: sayBand(band), x: X(band.low), width: Math.max(X(band.high) - X(band.low), 3) }));
 };
 
-/** This function compares the drawing of the lanes with the expected bands. */
-const compare = (lanes: readonly Lane[], titleOf: (id: string) => string, expected: readonly Expected[]): void => {
-  const html = drawingOf(lanes, titleOf);
+/** This function compares the bands in the HTML of a page with the expected bands. */
+const compare = (html: string, page: Page, expected: readonly Expected[]): void => {
   const drawn = drawnBands(html);
   // the reader of the drawing finds each band
   expect(drawn).toHaveLength(html.split('class="rp-band').length - 1 - html.split('class="rp-band-label"').length + 1);
-  const wanted = placed(expected, lanes, html);
+  const wanted = placed(expected, page, html);
   expect(drawn.map(({ title, band }) => [title, band])).toEqual(wanted.map(({ title, band }) => [title, band]));
   drawn.forEach((each, n) => {
     expect(each.x, `the start of ${each.title}`).toBeCloseTo(wanted[n]!.x, 3);
@@ -168,7 +174,7 @@ const levelBands = (): Record<LevelId, Band> => {
   const silence = silenceDetection(bgpHold(60, 180))!;
   return {
     guest: bandAt(lost.to / 1e9),
-    program: timer(timerOf(DEADLINE_CALL, "deadline", valuesOf({ timeout: S(10) }, DEADLINE_CALL.knobs))),
+    program: timer(timerOf(DEADLINE_CALL, "deadline", valuesOf({ timeout: S(10.5) }, DEADLINE_CALL.knobs))),
     socket: giveUp(tcp({ tcp_retries2: quantity(3, "count"), rtt: S(0.001), hz: quantity(250, "Hz") })),
     stack: timer(timerOf(NF_CONNTRACK_TCP, "expire_established", valuesOf({ nf_conntrack_tcp_timeout_established: S(5) }, NF_CONNTRACK_TCP.knobs))),
     device: bandAt(Math.max(...netem) / 1e9),
@@ -184,14 +190,18 @@ const expectedLevels = (): Expected[] => {
   return LEVELS.map(({ id, title }) => [title, bands[id]]);
 };
 
+const levelsPage = (lanes: readonly Lane[]): Page => ({ lanes, fault: null, least: S(0.0001) });
+
 describe("the bands of the levels", () => {
   it("are the results of the algebra, one for each level", () => {
-    compare(levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS), titleOfLevel, expectedLevels());
+    const html = renderToStaticMarkup(<AtlasLevels records={LEVEL_RECORDS} open={() => undefined} />);
+    compare(html, levelsPage(levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS)), expectedLevels());
   });
 
   it.each(LEVELS.map(({ id }) => id))("fail the comparison for a changed number of the level %s", (id) => {
     const lanes = levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS).map((lane) => (lane.id !== id || lane.band === null ? lane : { ...lane, band: plus(lane.band, 0, valueIn(lane.band.high, "s") * 0.1) }));
-    expect(() => compare(lanes, titleOfLevel, expectedLevels())).toThrow();
+    const page = levelsPage(lanes);
+    expect(() => compare(drawingOf(page, titleOfLevel), page, expectedLevels())).toThrow();
   });
 
   it("have the measured median of a cell in the band of its prediction, and the band of the stack holds its median", () => {
@@ -209,7 +219,7 @@ describe("the bands of the levels", () => {
   it("have a measured dot only at the settings of the cell", () => {
     const measured = (settings: typeof LEVEL_DEFAULTS): string[] => levelLanes(settings, LEVEL_RECORDS).flatMap((lane) => (lane.measured.length === 0 ? [] : [lane.id]));
     expect(measured(LEVEL_DEFAULTS)).toEqual(["program", "socket", "stack"]);
-    expect(measured({ ...LEVEL_DEFAULTS, timeout: S(9), retries2: 4, ctEstablished: S(6) })).toEqual([]);
+    expect(measured({ ...LEVEL_DEFAULTS, timeout: S(10), retries2: 4, ctEstablished: S(6) })).toEqual([]);
   });
 });
 
@@ -226,6 +236,8 @@ const client = growthOf({ pages: (150 * MIB) / 4096, high: Number.POSITIVE_INFIN
 const MEMORY: readonly Expected[] = [["The page cache", client.reclaim!]];
 const HOLD: Expected = ["The held port", plus(timer(timerOf(LINUX_TCP, "time_wait", tcp(KNOBS))), client.end)];
 const HALF = 0.0005;
+/** the first accept of the target, and the end of the partition, in seconds. Their notes on the page have the same numbers */
+const [ACCEPT_AT, HEAL] = [2.5, 3.5];
 
 /** This function gives the bands of the request behind a black hole, from its start. The deadline is 10 s, and Linux has its defaults. */
 const blackHole = (start: Band): Expected[] => {
@@ -282,7 +294,7 @@ const expectedOf: Record<string, () => Expected[]> = {
   },
   partition: () => {
     const { ready, bands } = drain();
-    const back = recovery(LINUX_TCP, "retransmit", tcp(KNOBS), settingsOf("partition").heal);
+    const back = recovery(LINUX_TCP, "retransmit", tcp(KNOBS), S(HEAL));
     if ("unknown" in back) throw new Error("the recovery is not known");
     const reply = bandAt(secondsOf(back.low) + valueIn(ready.low, "s"), secondsOf(back.high) + valueIn(ready.high, "s"));
     return [...bands, ["The program", reply], ["The socket", reply], ["TCP", reply]];
@@ -291,7 +303,7 @@ const expectedOf: Record<string, () => Expected[]> = {
 
 /** This function gives the bands of a queue that drains: the target sends its SYN-ACK again after the accept, and the answer of the client finds a place. */
 const drain = (): { readonly ready: Band; readonly bands: Expected[] } => {
-  const open = valueIn(settingsOf("drain").acceptAt, "s");
+  const open = ACCEPT_AT;
   const synAck = plus(firstAfter("synack_retransmit", tcp(KNOBS), HALF, open - 2 * HALF), 2 * HALF);
   // the client also sends its data again, and the first segment after the accept wins
   const data = plus(firstAfter("retransmit", tcp(KNOBS), 2 * HALF, open - HALF), HALF);
@@ -302,23 +314,36 @@ const drain = (): { readonly ready: Band; readonly bands: Expected[] } => {
 };
 
 const TITLES = new Map(STAGES.flatMap((stage) => stage.lenses.map((lens) => [`${stage.id} ${lens.id}`, lens.names.title])));
-/** This function gives the lanes of a story, with an id for each stage. Two stages have a lane of the program. */
-const lanesOfStory = (settings: WholeSettings): Lane[] => wholePath(settings).stages.flatMap(({ stage, lanes }) => lanes.map((lane) => ({ ...lane, id: `${stage.id} ${lane.id}` })));
+/** This function gives the lanes and the fault of a story, with an id for each stage. Two stages have a lane of the program. */
+const pageOfStory = (settings: WholeSettings): Page => {
+  const { stages, fault } = wholePath(settings);
+  return { lanes: stages.flatMap(({ stage, lanes }) => lanes.map((lane) => ({ ...lane, id: `${stage.id} ${lane.id}` }))), fault: fault === null ? null : { label: "", start: fault.start, end: fault.end } };
+};
 
 describe("the bands of the whole path", () => {
   it("has an expectation for each preset", () => {
     expect(Object.keys(expectedOf).sort()).toEqual(WHOLE_PRESETS.map(({ id }) => id).sort());
   });
 
+  // the ladder fires at the same time after an accept at 2.5 s and at 2.6 s, thus the bands do not hold the accept
+  it("has the accept and the partition of the notes", () => {
+    for (const id of ["drain", "partition"]) expect(valueIn(settingsOf(id).acceptAt, "s")).toBe(ACCEPT_AT);
+    expect(valueIn(settingsOf("partition").heal, "s")).toBe(HEAL);
+    const noteOf = (id: string): string => WHOLE_PRESETS.find((preset) => preset.id === id)!.note;
+    expect(noteOf("drain")).toContain(`accepts at ${ACCEPT_AT} s`);
+    expect(noteOf("partition")).toContain(`a partition of ${HEAL} s`);
+  });
+
   it.each(WHOLE_PRESETS.map(({ id }) => id))("%s: are the results of the algebra", (id) => {
-    compare(lanesOfStory(settingsOf(id)), (lane) => TITLES.get(lane)!, expectedOf[id]!());
+    compare(renderToStaticMarkup(<WholePath start={id} />), pageOfStory(settingsOf(id)), expectedOf[id]!());
   });
 
   it.each(WHOLE_PRESETS.map(({ id }) => id))("%s: fail the comparison for a changed number of each band", (id) => {
-    const lanes = lanesOfStory(settingsOf(id));
+    const { lanes, fault } = pageOfStory(settingsOf(id));
     for (const changed of lanes.filter((lane) => lane.band !== null)) {
       const wrong = lanes.map((lane) => (lane !== changed ? lane : { ...lane, band: plus(lane.band!, 0, 0.1 * valueIn(lane.band!.high, "s")) }));
-      expect(() => compare(wrong, (lane) => TITLES.get(lane)!, expectedOf[id]!()), changed.id).toThrow();
+      const page = { lanes: wrong, fault };
+      expect(() => compare(drawingOf(page, (lane) => TITLES.get(lane)!), page, expectedOf[id]!()), changed.id).toThrow();
     }
   });
 });
