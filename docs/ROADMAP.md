@@ -4405,9 +4405,9 @@ From this change, the line of an open-loop cell has the load verdict. Its latenc
 
 **The ladder as a file.** `ladders/tenants.json` is the ladder of the reference service in the format `rigor-ladder/1`. Each rung has its limit of failed requests, and each rung with recovery drills also has their budgets. The value comes from `packages/cells/src/tenant-ladder.ts`, and a test holds the file equal to it. Thus a reader outside of this repository knows the rungs and the cells that hold them, with no code.
 
-**The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budget of failed requests. Its flip puts the fault of the night into each rung, one rung at a time.
+**The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budgets of failed requests and latency. Its flip puts one fault for each budget into each rung, one at a time.
 
-With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also puts the fault into each rung.
+With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also does the flip.
 
 **The latency budgets (2026-12-24).** The code of the p95 and p99 budgets is in `packages/cells/src/tenant-latency.ts`, and its limits come after 5 nights. The job `tenants` writes one line for each rung: the top of the interval of the p95 and of the p99. The script `tenant-limits.ts` reads these lines from the logs of the nights. It gives each limit: the worst night plus the spread of the nights. A person puts its output in `LATENCY_LIMITS`, and from then the night and the ladder file hold the two budgets.
 
@@ -4421,7 +4421,49 @@ The night does this cell after the rungs, and its flip also puts the fault into 
 
 **The first chaos night (2026-12-25).** The Cells run [51769305103](https://github.com/metrograph-labs/systems/actions/runs/51769305103) gave no chaos record. The injector found no process with the name `node`, because Node calls its main thread `node-MainThread`. The injector also compares the file name of the first argument since this correction. A second fault was behind the first one. `exec` made the service the first process of its container, and the kernel drops a STOP to that process. The service is thus the child of a shell. A test holds this for each program that a pulse stops.
 
-Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
+**The locked latency limits (2026-12-28).** The limits of the p95 and the p99 come from the 29 nights of 2026-11-29 to 2026-12-28. The records of the nights before the job `tenants` went through the same script. The readings are in `packages/cells/src/tenant-nights.json`, and a test holds the limits equal to them.
+
+| Tenants | Nights | Limit of the p95 | Limit of the p99 |
+| --- | --- | --- | --- |
+| 1 | 29 | 53.2 ms | 438.5 ms |
+| 10 | 28 | 89.3 ms | 337.9 ms |
+| 100 | 28 | 202.1 ms | 902.4 ms |
+| 1,000 | 29 | 938.3 ms | 1,233.4 ms |
+
+The rung of 10 tenants has no reading on 2026-12-09, and the rung of 100 tenants has none on 2026-12-11. The registry gave HTTP 500 for an image, thus the rung had no run.
+
+The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to 189 ms on different nights. Each reading in the file has the processor of its runner, and from this change the line of a night has it too. This table has the range of the nights at 1,000 tenants for each model:
+
+| Processor | Nights | p95 | p99 |
+| --- | --- | --- | --- |
+| Intel Xeon 6975P-C | 9 | 3.2 to 3.6 ms | 7.9 to 9.5 ms |
+| AMD EPYC 9V45 | 3 | 2.8 ms | 6.7 to 7.9 ms |
+| Intel Xeon 8573C | 5 | 7.5 to 12.6 ms | 20.1 to 62.2 ms |
+| Intel Xeon 8370C | 2 | 10.9 to 11.3 ms | 51.8 to 72.9 ms |
+| AMD EPYC 7763 | 7 | 13.6 to 28.2 ms | 40.1 to 188.9 ms |
+| AMD EPYC 9V74 | 3 | 54.3 to 470.5 ms | 235.7 to 620.0 ms |
+
+After 2026-12-14, no night had one of the two fast models. That is the step in the readings between 2026-12-14 and 2026-12-15, inside one commit.
+
+The nights from 2026-12-22 have a new commit. Two models have nights before that day and nights from that day. The p95 of the Xeon 8573C was 8.8 to 9.9 ms before that day, and 7.5 to 12.6 ms from that day. The p95 of the EPYC 7763 was 13.6 to 24.9 ms before it, and 18.9 to 28.2 ms from it.
+
+The three nights of the EPYC 9V74 are the nights of 2026-12-22, 2026-12-24 and 2026-12-28. Thus the readings alone do not separate that model from a change of the code. Its night of 2026-12-24 sets the two limits at 1,000 tenants.
+
+Thus the limits see only a very large loss of speed on a fast runner. At 1,000 tenants, a service with a p95 200 times slower stays within its limit. A limit for each processor model with 5 nights or more is the repair. On the Xeon 6975P-C, the same rule gives a limit of approximately 4 ms for the p95.
+
+The limits hold the 29 nights by their rule, thus those nights are no proof of them. With each night left out in turn, 4 of the 29 nights are over the limits of the other 28. Limits from the last ten nights only make 4 of the 19 older nights red.
+
+**The flip of each budget (2026-12-28).** Before this change, the flip saw only that a rung turned red. A lost p95 budget was thus hidden behind the p99. From this change, the flip puts one fault for each budget into each rung, and each budget must see its own fault. At 1 tenant, the fault of the failed requests gives "cannot decide", because the rung has only 638 arrivals. The ladder is red for that verdict too.
+
+**The chaos nights.** `CHAOS.100` held its bands on the nights of 2026-12-26, 2026-12-27 and 2026-12-28, for example in the run [52283048428](https://github.com/metrograph-labs/systems/actions/runs/52283048428). Each night had 11 counted runs and no void run.
+
+Three parts of the item stay open:
+
+- the first green night with the locked limits
+- a limit for each processor model
+- the step of the release workflow
+
+Since #885, the image of the service has an interceptor on each call. All 29 nights are older than that change, thus the next night is the first reading with it.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 

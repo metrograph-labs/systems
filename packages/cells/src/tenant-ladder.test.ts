@@ -4,20 +4,22 @@ import { checkLadder, type RungRecord } from "@mark1russell7/rigor-bench";
 import { SCHEDULED_CELLS } from "./all.ts";
 import { durationOf, LADDER_CELLS, plannedOf, type Rung, RUNGS } from "./ladder.ts";
 import { RECOVERY_CELLS, RECOVERY_LADDER, RECOVERY_RUNGS, RTO } from "./recovery.ts";
-import { FAILED_REQUESTS, loadFlip, LOAD_LADDER, loadRecord, loadRecords, loadVerdictOf, TENANT_LADDER, tenantRecords, tenantVerdict } from "./tenant-ladder.ts";
+import { FAILED_REQUESTS, loadFaults, loadFlip, LOAD_LADDER, loadRecord, loadRecords, loadVerdictOf, TENANT_LADDER, tenantRecords, tenantVerdict } from "./tenant-ladder.ts";
 
 const AT = "2026-12-20T07:00:00.000Z";
 const DAY = 86_400_000;
 
-/** This function gives a run of a rung with its planned arrivals, less those that the change fails. */
-const runOf = (rung: Rung, over: Partial<RunLoad> = {}, voided: string | null = null): Measured =>
-  ({
+/** This function gives a run of a rung with its planned arrivals, less those that the change fails. Each reply comes after 1 ms. */
+const runOf = (rung: Rung, over: Partial<RunLoad> = {}, voided: string | null = null): Measured => {
+  const planned = plannedOf(rung, durationOf(rung));
+  return {
     outcome: { kind: "answered" },
     elapsed: null,
     void: voided,
     finding: null,
-    load: { planned: plannedOf(rung, durationOf(rung)), unsent: 0, unfinished: 0, latency: [], service: [], lag: [], censored: [], ...over },
-  }) as unknown as Measured;
+    load: { planned, unsent: 0, unfinished: 0, latency: Array.from({ length: planned }, () => 1), service: [], lag: [], censored: [], ...over },
+  } as unknown as Measured;
+};
 
 /** This function gives a night of 11 clean runs of each rung, less the rungs that the change replaces. */
 const nightOf = (over: ReadonlyMap<number, readonly Measured[]> = new Map()): ReadonlyMap<number, readonly Measured[]> =>
@@ -75,10 +77,10 @@ describe("the gate of a night", () => {
     expect(verdict.rungs.map((rung) => rung.commit)).toEqual(["abc", "abc", "abc", "abc"]);
   });
 
-  it("has only the budget that a night can decide, and each rung is locked", () => {
+  it("has only the budgets that a night can decide, and each rung is locked", () => {
     expect(checkLadder(LOAD_LADDER)).toEqual([]);
     for (const rung of LOAD_LADDER.rungs) {
-      expect(rung.budgets.map((budget) => budget.measure)).toEqual([FAILED_REQUESTS]);
+      expect(rung.budgets.map((budget) => budget.measure)).toEqual([FAILED_REQUESTS, "latency p95", "latency p99"]);
       expect(rung.locked).toBe(true);
     }
   });
@@ -86,7 +88,7 @@ describe("the gate of a night", () => {
   it("counts an unsent arrival, an arrival with no reply and a reply with a failure, over the counted runs", () => {
     const rung = RUNGS[0]!;
     const runs = [runOf(rung, { planned: 100, unsent: 1, unfinished: 2, failed: 3 }), runOf(rung, { planned: 50 }), runOf(rung, { planned: 900, unsent: 900 }, "the prober dropped 1 records")];
-    expect(loadRecord(rung, runs, "abc", AT).evidence).toEqual([{ kind: "rate", measure: FAILED_REQUESTS, failures: 6, trials: 150 }]);
+    expect(loadRecord(rung, runs, "abc", AT).evidence).toContainEqual({ kind: "rate", measure: FAILED_REQUESTS, failures: 6, trials: 150 });
   });
 
   it("fails and names the rung that lost its budget", () => {
@@ -105,7 +107,7 @@ describe("the gate of a night", () => {
   });
 
   it("sees the injected fault at each rung", () => {
-    expect(loadFlip(nightOf(), "abc", AT)).toEqual([]);
+    expect(loadFlip(loadFaults(nightOf(), "abc", AT))).toEqual([]);
   });
 });
 
