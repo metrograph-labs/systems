@@ -1755,6 +1755,31 @@ pageRuns(lifecycle, async () => {
 });
 ```
 
+A query over the imports tells which entries a browser can load. A test holds these three lists equal to the query. The command `pnpm test:browser` loads each entry of the first two lists in Chromium:
+
+- **They operate as they are:** `.`, `/admission`, `/authority`, `/authority-sqlite`, `/backoff`, `/canary`, `/channel`, `/clock`, `/diagnosis`, `/elected`, `/elected-sqlite`, `/fallback`, `/graph`, `/graph-live`, `/graph-runner`. Also `/heartbeat`, `/limiter`, `/loop`, `/otel`, `/read-keep`, `/removal`, `/rollout`, `/rules`, `/schedule`, `/scope`, `/slices`, `/throttle`.
+- **They load, and a client loads its driver at the connect:** `/browser`, `/http-client`, `/mongodb`, `/pg`, `/rabbitmq`, `/redis`, `/websocket`.
+- **They do not load, because they need a module or a global of Node:** `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
+
+A browser has none of the drivers of the second list. The clients of `/browser` use `fetch` and the WebSocket of the browser, thus they load no driver.
+
+A page downloads this code, in bytes after the minifier and gzip (measured on 2026-12-28). A test builds each one, and it fails above the limit:
+
+| Code | Bytes | Limit |
+| --- | --- | --- |
+| The entry `/browser` | 25,272 | 26,500 |
+| A page with a service, its two clients and a loop | 42,679 | 44,700 |
+
+A page closes in three ways. Each way has its last event, and the stop of the service is in the task of that event:
+
+| Way | Last event | State | Return |
+| --- | --- | --- | --- |
+| a close of the page | `pagehide`, `persisted: false` | `terminated` | none |
+| a navigation that ends the page | `pagehide`, `persisted: false` | `terminated` | none |
+| a navigation that keeps the page in the back/forward cache | `pagehide`, `persisted: true` | `frozen` | `pageshow`, `persisted: true` |
+
+The facts of the entry:
+
 - **The knobs of a page.** `browserHttpClient` takes `request_timeout` and `close_bound`. `browserWsClient` takes `connect_bound`, `request_timeout`, `retry_base`, `retry_cap` and `close_bound`. A browser holds each other knob: the timers and the counts of its pool, and the ping frames. A declaration with such a knob throws, and the error names the knob.
 - **The checks.** A page opens no socket of its own, thus no client has a `dial`. The HTTP client has `local-state` and `round-trip`. The WebSocket client has `local-state`. A check of another step throws.
 - **The check request.** `fetch` cannot send `OPTIONS *`, thus `check` is necessary for the HTTP client.
@@ -1765,7 +1790,7 @@ pageRuns(lifecycle, async () => {
 - **The last record.** `beacon(url, data)` sends the last record of a resource with `navigator.sendBeacon`. A browser holds 64 KiB of beacons (`BEACON_LIMIT`). A record past the limit throws, and a record that the browser does not take throws too.
 - **The lifecycle.** The parameter `lifecycle` has `getState()` and `subscribe(listener)`. This is the shape of `page-lifecycle-tracker`. The package does not import it.
 - **The telemetry.** Use `telemetry: false`, because the start of the telemetry of `run()` is for Node only. The option `callContext` of the HTTP client gives the spans and the `traceparent`, as with `run()` in Node.
-- **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in three ways. It then examines the record of a server. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
+- **The gate.** `test/page/gate.ts` operates a service in a real page, and it closes the page in the three ways. It then examines the record of a server, with the events that the page got. No request is late, and the WebSocket sends one close frame. Each resource closes one time, and a return starts a new run.
 
 ## The gRPC client
 

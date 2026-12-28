@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { latch } from "./latch.ts";
 import { loop, pollSchedule, type Schedule } from "./loop.ts";
 import { ms } from "./loop-rig.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 import { failSpan, recoverSpan, type FailsBy, type Poll, type Timing } from "./timing.ts";
 
 /** The runs of the law. A deeper run sets LOOP_LAW_RUNS. */

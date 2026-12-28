@@ -3,7 +3,7 @@ import type { LifecycleEvent } from "./events.ts";
 import { STAGES, cooperativeAbortAt, embeddedProcess, service } from "./index.ts";
 import { CAPS, exited, rig, run } from "./rig.ts";
 import { rootScope, type Scope } from "./scope.ts";
-import { seeded } from "./testing.ts";
+import { seeded } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const drainSteps = (events: readonly LifecycleEvent[]) =>

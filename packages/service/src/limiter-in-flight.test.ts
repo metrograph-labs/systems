@@ -11,7 +11,7 @@ import {
   memoryStore,
   releaseLease,
 } from "./index.ts";
-import { fakeClock, seeded } from "./testing.ts";
+import { fakeClock, seeded } from "./fakes.ts";
 
 // The in-flight bound (service 0.10.0): a key holds at most `limit` units at one time. A permitted
 // take holds its units until its release, or until its lease ends. These tests hold the laws of

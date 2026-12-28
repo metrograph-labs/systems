@@ -1,8 +1,12 @@
-// The fakes of the runtime for tests: a fake clock gives exact, repeatable timing, a seeded random
-// gives the same jitter on each run, and a fake process takes signals and keeps the exit codes.
+// The fakes of the runtime for tests: a fake clock gives exact, repeatable timing, a seeded random gives the same
+// jitter on each run, a fake process takes signals and keeps the exit codes, a scripted check does what a test sets,
+// and a test logger keeps each entry. This file loads no module of Node, thus a test in a browser can take it.
 
 import { mulberry32 } from "@mark1russell7/rigor-generators";
 import type { Clock } from "./clock.ts";
+import type { Outcome } from "./latch.ts";
+import type { LogEntry, LogLevel, Logger } from "./logger.ts";
+import type { CheckFn } from "./poller.ts";
 import type { ExitSignal, ExitTrigger, ProcessPort, UncaughtOrigin } from "./process.ts";
 
 // the fake clock lives beside the clock, in @mark1russell7/algebra/clock
@@ -132,3 +136,87 @@ export const fakeProcess = (options: FakeProcessOptions = {}): FakeProcess => {
  * `mulberry32` of @mark1russell7/rigor-generators.
  */
 export const seeded = (seed: number): (() => number) => mulberry32(seed);
+
+/**
+ * A behavior is what a scripted check does when the runtime starts it:
+ * - `"ok"`, `"error"` and `"indeterminate"` give that outcome at once.
+ * - `"throw"` throws at once.
+ * - `"timeout"` gives no answer until the runtime aborts the use at the timeout of the poll.
+ * - `"hang"` gives no answer, and it ignores the abort, until `heal()`.
+ */
+export type Behavior = Outcome | "throw" | "timeout" | "hang";
+
+/** A scripted check is a check function whose behavior a test sets. */
+export interface ScriptedCheck {
+  readonly run: CheckFn;
+  /** This behavior applies to each later call. */
+  behavior: Behavior;
+  /** This count is the number of calls of the check. */
+  readonly calls: number;
+  /** This count is the number of calls that are pending. */
+  readonly hung: number;
+  /** This method ends each hung call with a pass, as when a driver gets its answer late. */
+  heal(): void;
+}
+
+/** This function makes a scripted check with a behavior at the start. */
+export const scriptedCheck = (behavior: Behavior = "ok"): ScriptedCheck => {
+  let calls = 0;
+  const hung = new Set<() => void>();
+  const script: ScriptedCheck = {
+    behavior,
+    get calls() {
+      return calls;
+    },
+    get hung() {
+      return hung.size;
+    },
+    heal() {
+      for (const end of [...hung]) end();
+    },
+    run: (signal) => {
+      calls += 1;
+      const now = script.behavior;
+      if (now === "throw") throw new Error("the scripted check threw");
+      if (now === "timeout")
+        return new Promise<Outcome>((_, reject) =>
+          signal.addEventListener("abort", () => reject(new Error("aborted at the timeout"))),
+        );
+      if (now === "hang")
+        return new Promise<Outcome>((resolve) => {
+          const end = (): void => {
+            hung.delete(end);
+            resolve("ok");
+          };
+          hung.add(end);
+        });
+      return now;
+    },
+  };
+  return script;
+};
+
+/** A test logger is a logger that keeps each entry, thus a test can examine the log of the runtime. */
+export interface TestLogger extends Logger {
+  /** These are the entries, in the sequence of their calls. */
+  readonly entries: readonly LogEntry[];
+  /** This method gives the message of each entry, or of each entry at one level. */
+  messages(level?: LogLevel): string[];
+  /** This method removes each entry. */
+  clear(): void;
+}
+
+/** This function makes a test logger with no entries. */
+export const testLogger = (): TestLogger => {
+  const entries: LogEntry[] = [];
+  return {
+    entries,
+    log(level, message, fields) {
+      entries.push({ level, message, fields });
+    },
+    messages: (level) => entries.filter((entry) => level === undefined || entry.level === level).map((entry) => entry.message),
+    clear() {
+      entries.length = 0;
+    },
+  };
+};

@@ -1,15 +1,16 @@
-import type { PageLifecycleSource, WsReplies } from "../../src/browser.ts";
+import type { WsReplies } from "../../src/browser.ts";
 import { beacon, browserHttpClient, browserWsClient, pageProcess, pageRuns } from "../../src/browser.ts";
 import type { CallContext } from "../../src/call-context.ts";
 import type { Lifecycle } from "../../src/index.ts";
 import { service } from "../../src/index.ts";
 import { loop, pollSchedule } from "../../src/loop.ts";
 import type { Scope } from "../../src/scope.ts";
+import type { PageWindow } from "./ways.ts";
+import { tracker } from "./ways.ts";
 
 /** These types are the part of the DOM that the page uses. The package has no `dom` library. */
 declare const document: { readonly visibilityState: string };
 declare const location: { readonly origin: string };
-declare const addEventListener: (type: "pagehide" | "pageshow", listener: (event: { readonly persisted: boolean }) => void) => void;
 
 /**
  * This page is the subject of the gate `gate.ts`: a service with a loop of requests, one WebSocket, one long request and
@@ -18,28 +19,6 @@ declare const addEventListener: (type: "pagehide" | "pageshow", listener: (event
 
 const s = (value: number) => ({ value, unit: "s" });
 const ms = (value: number) => ({ value, unit: "ms" });
-
-/** This tracker has the shape and the states of `page-lifecycle-tracker`, for the events that the gate makes. */
-const tracker = (): PageLifecycleSource => {
-  let state = document.visibilityState === "visible" ? "active" : "hidden";
-  const listeners = new Set<(transition: { readonly to: string }) => void>();
-  const move = (to: string): void => {
-    if (to === state) return;
-    state = to;
-    for (const listener of [...listeners]) listener({ to });
-  };
-  addEventListener("pagehide", (event) => move(event.persisted ? "frozen" : "terminated"));
-  addEventListener("pageshow", (event) => {
-    if (event.persisted) move("active");
-  });
-  return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-};
 
 /** This call context keeps the scope for the synchronous part of a call, and it writes no trace. */
 const calls = (): CallContext => {
@@ -61,11 +40,14 @@ const calls = (): CallContext => {
 };
 
 const replies: WsReplies<Uint8Array> = { reply: () => null };
-const page = tracker();
+/** This text is the id of the current run. The page reports each event of its lifecycle with it, thus the server knows the way of each close. */
+let current = "";
+const page = tracker(globalThis as unknown as PageWindow, document.visibilityState === "visible" ? "active" : "hidden", (move) => beacon(`/moved?run=${current}`, JSON.stringify(move)));
 
 /** This function makes and starts the service of one run. Each run has its own id, and each resource has an id of the run. */
 const start = async (): Promise<Lifecycle> => {
   const id = crypto.randomUUID();
+  current = id;
   const context = calls();
   const api = browserHttpClient(
     "api",

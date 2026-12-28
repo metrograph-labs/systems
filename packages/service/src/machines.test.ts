@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { LifecycleEvent, MachineName, Rule } from "./index.ts";
 import { MACHINES, STAGES, capKnob, drainMachine, lint, replay, service } from "./index.ts";
 import { CAPS, exited, rig, run } from "./rig.ts";
-import { fakeClock, scriptedCheck, seeded } from "./testing.ts";
+import { fakeClock, scriptedCheck, seeded } from "./fakes.ts";
 
 /**
  * E8: the machines of the runtime are documents. Each document is valid for the algebra. The

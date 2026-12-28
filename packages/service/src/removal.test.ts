@@ -8,7 +8,7 @@ import type { Outcome } from "./latch.ts";
 import { service } from "./index.ts";
 import type { RemovalDecision, RemovalSpec, Signal } from "./removal.ts";
 import { REMOVAL_MACHINE, removalGuard } from "./removal.ts";
-import { fakeClock, scriptedCheck } from "./testing.ts";
+import { fakeClock, scriptedCheck } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" }) as const;
 const SPEC: RemovalSpec = { name: "api", places: 1, fresh: s(30), silence: "indeterminate" };
