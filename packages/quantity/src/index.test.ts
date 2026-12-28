@@ -276,6 +276,12 @@ describe("schemas", () => {
     expect(positive.safeParse({ value: 30, unit: "min" }).success).toBe(true);
   });
 
+  it("reads the unit 1 of UCUM and OpenTelemetry as a ratio, which converts to a percentage", () => {
+    expect(convert(quantity(0.02, "1"), "%")).toEqual({ value: 2, unit: "%" });
+    expect(quantity(0.02, "1")).toEqual({ value: 0.02, unit: "ratio" });
+    expect(convert(quantity(2, "%"), "1")).toEqual({ value: 0.02, unit: "ratio" });
+  });
+
   it("reads a value in the unit a reader computes in", () => {
     expect(valueIn(quantity(2, "h"), "min")).toBe(120);
   });
