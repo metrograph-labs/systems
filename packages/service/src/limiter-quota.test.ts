@@ -3,7 +3,7 @@ import type { Quantity } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import type { KeyedQuota, QuotaChange, QuotaRecord, QuotaSpec, QuotaStore, QuotaVerdict } from "./index.ts";
 import { keyedQuota, memoryQuotaStore, quotaProblems, quotaRule, quotaStep, takeQuotas } from "./index.ts";
-import { seeded } from "./testing.ts";
+import { seeded } from "./fakes.ts";
 
 // The quota of a key (SYS-115): a limit in each window of a calendar or of a rolling span. The
 // cases of the calendar come from the zones of real providers, and each change of their clocks in 2026.

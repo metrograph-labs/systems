@@ -3,8 +3,8 @@ import { machineSchema } from "@mark1russell7/algebra/schema";
 import { describe, expect, it } from "vitest";
 import type { LifecycleEvent } from "../index.ts";
 import { replay } from "../index.ts";
-import type { FakeClock } from "../testing.ts";
-import { fakeClock } from "../testing.ts";
+import type { FakeClock } from "../fakes.ts";
+import { fakeClock } from "../fakes.ts";
 import type { RedisClientSpec, RedisConnectionOptions, RedisKnobs } from "../redis.ts";
 import {
   REDIS_CLIENT_MACHINE,
