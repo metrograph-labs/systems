@@ -1,6 +1,6 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { UnitError, canonicalUnit, convert, convertible, divide, format, kindOf, quantity, ratio, valueIn } from "./index.ts";
+import { UnitError, canonicalUnit, convert, convertible, divide, format, isCanonicalUnit, kindOf, quantity, ratio, valueIn } from "./index.ts";
 import { quantitySchema } from "./schema.ts";
 import * as time from "./time.ts";
 
@@ -67,8 +67,37 @@ describe("the unit ratio", () => {
   it("has the spelling 1 of UCUM, and the entry of the times has it too", () => {
     expect(canonicalUnit("1")).toBe("ratio");
     expect(() => canonicalUnit("1/s")).toThrow(UnitError);
-    expect(() => quantity(1, "1")).toThrow(/write ratio/);
+    // an amount never keeps the spelling 1, and stored data does not have it
+    expect(quantity(1, "1")).toEqual({ value: 1, unit: "ratio" });
+    expect(isCanonicalUnit("1")).toBe(false);
+    expect(quantitySchema("ratio").safeParse({ value: 1, unit: "1" }).success).toBe(false);
+    // each other alias stays an error
+    expect(() => quantity(1, "hr")).toThrow(/write h/);
+    expect(() => quantity(Number.NaN, "1")).toThrow(RangeError);
     expect(time.canonicalUnit("1")).toBe("ratio");
     expect(time.kindOf("ratio")).toBe("ratio");
+  });
+
+  it("converts from the unit 1 to each unit of a share and back, with no change of a decimal value", () => {
+    const draw = random("quantity/unit-one");
+    const shares = [["%", 100], ["ppm", 1e6], ["ppb", 1e9]] as const;
+    for (let index = 0; index < 500; index += 1) {
+      const count = draw.int(-1e6, 1e6);
+      const value = count / 1e6;
+      const [unit, size] = draw.pick(shares);
+      const share = convert(quantity(value, "1"), unit);
+      // the exact product of the decimal value, as one division of whole numbers
+      expect(share).toEqual({ value: (count * size) / 1e6, unit });
+      expect(convert(share, "1")).toEqual({ value, unit: "ratio" });
+    }
+  });
+
+  it("converts a double of any size to a percentage and back within the last digit", () => {
+    const draw = random("quantity/unit-one/doubles");
+    for (let index = 0; index < 500; index += 1) {
+      const value = draw.next() * 10 ** draw.int(-12, 12);
+      const back = convert(convert(quantity(value, "1"), "%"), "1").value;
+      expect(Math.abs(back - value)).toBeLessThanOrEqual(2 * Number.EPSILON * Math.abs(value));
+    }
   });
 });
