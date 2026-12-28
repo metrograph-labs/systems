@@ -41,8 +41,8 @@ const DRIVER = /\bconst specifier(?:\s*:\s*string)?\s*=\s*["']([^"'\n]+)["']/g;
 /** The globals that only Node has. The setup file of the gate gives an empty `process.env`, thus a read of it is no stop. */
 const GLOBAL = /(?<![\w$.."'`/-])(Buffer|setImmediate|clearImmediate|__dirname|process(?!\.env\b))(?=[.(])/;
 
-/** A constant that takes such a global at the load of its file, for example `export const NONE = Buffer.alloc(0)`. A function takes it only at a call. */
-const AT_LOAD = /^(?:export )?const [^=\n]*=(?![^\n]*=>)[^\n]*?(?<![\w$."'`/-])(Buffer|setImmediate|process(?!\.env\b))(?=[.(])/m;
+/** A constant that takes such a global at the load of its file, for example `export const NONE = Buffer.alloc(0)`. A function takes it only at a call. A page has no `process`, thus a read of `process.env` counts here too: the setup file of the gate hides it. */
+export const AT_LOAD: RegExp = /^(?:export )?const [^=\n]*=(?![^\n]*=>)[^\n]*?(?<![\w$."'`/-])(Buffer|setImmediate|process)(?=[.(])/m;
 
 const specifiers = (source: string, forms: readonly RegExp[]): string[] => forms.flatMap((form) => [...source.matchAll(form)].map((match) => match[1]!));
 

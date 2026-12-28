@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { browserEntries, browserFiles, entryFiles, PACKAGE, stopOf, testFiles } from "../test/browser/files.ts";
+import { AT_LOAD, browserEntries, browserFiles, entryFiles, PACKAGE, stopOf, testFiles } from "../test/browser/files.ts";
 import type { PageMove } from "../test/page/ways.ts";
 import { WAYS } from "../test/page/ways.ts";
 
@@ -115,6 +115,14 @@ describe("the query of the browser gate", () => {
       what: "Buffer",
       path: ["test/browser/examples/through-global.ts", "test/browser/examples/global.ts"],
     });
+  });
+
+  it("finds a global that shipped code reads at its load, also \`process.env\`, and not one that a function reads", () => {
+    const found = (source: string): string | undefined => AT_LOAD.exec(source)?.[1];
+    expect(found('export const LEVEL = process.env["LEVEL"] ?? "info";')).toBe("process");
+    expect(found("const NONE = Buffer.alloc(0);")).toBe("Buffer");
+    expect(found("export const level = () => process.env.LEVEL;")).toBeUndefined();
+    expect(found("const host = globalThis.process.env;")).toBeUndefined();
   });
 
   it("does not stop at a type, a comment, a text, a read of process.env or a package that a browser can load", () => {

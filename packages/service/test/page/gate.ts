@@ -24,7 +24,7 @@ import { build } from "tsdown";
 import type { PageMove, Way } from "./ways.ts";
 import { CLOSE, KEEP, LEAVE, WAYS } from "./ways.ts";
 
-/** These types are the part of Playwright that the gate uses. Playwright is not in the lockfile: the job installs it. */
+/** These types are the part of Playwright that the gate uses. The job installs its own Playwright, with WebKit, and the browser gate of Vitest has the one of the lockfile. */
 interface Page {
   goto(url: string): Promise<unknown>;
   goBack(options: { waitUntil: "commit" }): Promise<unknown>;

@@ -44,10 +44,15 @@ export const tracker = (window: PageWindow, first: string, told: (move: PageMove
   let state = first;
   const listeners = new Set<(transition: { readonly to: string }) => void>();
   const move = (one: PageMove): void => {
-    told(one);
-    if (one.to === state) return;
-    state = one.to;
-    for (const listener of [...listeners]) listener({ to: one.to });
+    try {
+      told(one);
+    } finally {
+      // a report that throws does not stop the stop of the page
+      if (one.to !== state) {
+        state = one.to;
+        for (const listener of [...listeners]) listener({ to: one.to });
+      }
+    }
   };
   window.addEventListener("pagehide", ({ persisted }) => move({ type: "pagehide", persisted, to: persisted ? "frozen" : "terminated" }));
   // the first load of a page gives a `pageshow` too, and it is not a return

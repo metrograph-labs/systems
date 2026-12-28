@@ -1755,7 +1755,7 @@ pageRuns(lifecycle, async () => {
 });
 ```
 
-A query over the imports tells which entries a browser can load. A test holds these three lists equal to the query, and the browser gate loads each entry of the first two lists in Chromium:
+A query over the imports tells which entries a browser can load. A test holds these three lists equal to the query. The command `pnpm test:browser` loads each entry of the first two lists in Chromium:
 
 - **They operate as they are:** `.`, `/admission`, `/authority`, `/authority-sqlite`, `/backoff`, `/canary`, `/channel`, `/clock`, `/diagnosis`, `/elected`, `/elected-sqlite`, `/fallback`, `/graph`, `/graph-live`, `/graph-runner`. Also `/heartbeat`, `/limiter`, `/loop`, `/otel`, `/read-keep`, `/removal`, `/rollout`, `/rules`, `/schedule`, `/scope`, `/slices`, `/throttle`.
 - **They load, and a client loads its driver at the connect:** `/browser`, `/http-client`, `/mongodb`, `/pg`, `/rabbitmq`, `/redis`, `/websocket`.

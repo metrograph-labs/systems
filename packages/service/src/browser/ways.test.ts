@@ -61,6 +61,18 @@ describe("the ways to close a page", () => {
     expect(runs.count).toBe(1);
   });
 
+  it("stop the service also when the report of the event throws", () => {
+    const { window, fire } = fakeWindow();
+    const page = tracker(window, "active", () => {
+      throw new Error("the queue of the beacons is full");
+    });
+    let stops = 0;
+    pageProcess(page).on("SIGTERM", () => void (stops += 1));
+    expect(() => fire("pagehide", false)).toThrow("the queue of the beacons is full");
+    expect(page.getState()).toBe("terminated");
+    expect(stops).toBe(1);
+  });
+
   it.each(WAYS.filter((way) => way.returns !== null))("$name: the return starts one new run, and the old one stays closed", async ({ closes: end, returns }) => {
     const { fire, moves, runs, lives, closes } = await open();
     fire(end.type, end.persisted);
