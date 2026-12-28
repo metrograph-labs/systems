@@ -6,746 +6,361 @@
 
 ## . (build/index.d.ts): names
 
-type Band: build/run.chunk.d.ts#Band
-CONNTRACK_PRIORITY: build/index.d.ts#CONNTRACK_PRIORITY
-type ConntrackState: build/index.d.ts#ConntrackState
-DQL_MAX_LIMIT: build/index.d.ts#DQL_MAX_LIMIT
-type Detection: build/run.chunk.d.ts#Detection
-type Detector: build/run.chunk.d.ts#Detector
-type DqlSettings: build/index.d.ts#DqlSettings
-type DqlState: build/index.d.ts#DqlState
-type Duplex: build/index.d.ts#Duplex
-type EgressOutcome: build/index.d.ts#EgressOutcome
-type EgressPacket: build/index.d.ts#EgressPacket
-type EventKind: build/replay.chunk.d.ts#EventKind
-type Expr: build/machine.chunk.d.ts#Expr
-FIRED: build/machine.chunk.d.ts#FIRED
-type Firing: build/run.chunk.d.ts#Firing
-type FlowOutcome: build/index.d.ts#FlowOutcome
-type FlowPacket: build/index.d.ts#FlowPacket
-type FlowReason: build/index.d.ts#FlowReason
-type FlowTableSchedule: build/index.d.ts#FlowTableSchedule
-type FlowTableSettings: build/index.d.ts#FlowTableSettings
-type HostCosts: build/index.d.ts#HostCosts
-type HostPath: build/index.d.ts#HostPath
-type HostPlaces: build/index.d.ts#HostPlaces
-type HostStep: build/index.d.ts#HostStep
-IGB_RING: build/index.d.ts#IGB_RING
-type KnobValues: build/run.chunk.d.ts#KnobValues
-LIGHT: build/index.d.ts#LIGHT
-LINE_CODES: build/index.d.ts#LINE_CODES
-type LineCode: build/index.d.ts#LineCode
-type LineCodeName: build/index.d.ts#LineCodeName
-type LinkEnd: build/index.d.ts#LinkEnd
-type LinkMode: build/index.d.ts#LinkMode
-type LinkResult: build/index.d.ts#LinkResult
-type Machine: build/machine.chunk.d.ts#Machine
-type MachineRun: build/run.chunk.d.ts#MachineRun
-type Manifestation: build/run.chunk.d.ts#Manifestation
-type MemcgLevel: build/index.d.ts#MemcgLevel
-type MemcgSleepBounds: build/index.d.ts#MemcgSleepBounds
-type MemcgThrottle: build/index.d.ts#MemcgThrottle
-NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
-type NetemQueue: build/index.d.ts#NetemQueue
-type NetemRate: build/index.d.ts#NetemRate
-type NetfilterChain: build/index.d.ts#NetfilterChain
-type NetfilterChange: build/index.d.ts#NetfilterChange
-type NetfilterField: build/index.d.ts#NetfilterField
-type NetfilterHook: build/index.d.ts#NetfilterHook
-type NetfilterHost: build/index.d.ts#NetfilterHost
-type NetfilterPacket: build/index.d.ts#NetfilterPacket
-type NetfilterPath: build/index.d.ts#NetfilterPath
-type NetfilterPattern: build/index.d.ts#NetfilterPattern
-type NetfilterResult: build/index.d.ts#NetfilterResult
-type NetfilterRule: build/index.d.ts#NetfilterRule
-type NetfilterStatement: build/index.d.ts#NetfilterStatement
-type NetfilterStoredChanges: build/index.d.ts#NetfilterStoredChanges
-type NetfilterVerdict: build/index.d.ts#NetfilterVerdict
-type NetfilterVisit: build/index.d.ts#NetfilterVisit
-type NetfilterWalk: build/index.d.ts#NetfilterWalk
-type NicQueue: build/index.d.ts#NicQueue
-type Node: build/run.chunk.d.ts#Node
-type OomTask: build/index.d.ts#OomTask
-type Over: build/machine.chunk.d.ts#Over
-PORT_SEARCH_CHAIN_LARGEST: build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
-type PathChange: build/index.d.ts#PathChange
-type PathSpan: build/index.d.ts#PathSpan
-type PcieLink: build/index.d.ts#PcieLink
-type PschedFactor: build/index.d.ts#PschedFactor
-type PschedRate: build/index.d.ts#PschedRate
-type Realization: build/machine.chunk.d.ts#Realization
-type ReceiveOutcome: build/index.d.ts#ReceiveOutcome
-type ReceiveRing: build/index.d.ts#ReceiveRing
-type ReceiveSchedule: build/index.d.ts#ReceiveSchedule
-type ReceiveStepId: build/index.d.ts#ReceiveStepId
-type Recovery: build/run.chunk.d.ts#Recovery
-type ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
-type Replayable: build/replay.chunk.d.ts#Replayable
-type RingCompletion: build/index.d.ts#RingCompletion
-type RingOutcome: build/index.d.ts#RingOutcome
-type RingSchedule: build/index.d.ts#RingSchedule
-type Route: build/index.d.ts#Route
-type RouteConvergence: build/index.d.ts#RouteConvergence
-type RouteDetector: build/index.d.ts#RouteDetector
-type RouteFailure: build/index.d.ts#RouteFailure
-type RouteInterval: build/index.d.ts#RouteInterval
-type RouteTerms: build/index.d.ts#RouteTerms
-type RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
-type ScheduleOptions: build/run.chunk.d.ts#ScheduleOptions
-type Scheduled: build/run.chunk.d.ts#Scheduled
-type SendStepId: build/index.d.ts#SendStepId
-type Situation: build/run.chunk.d.ts#Situation
-type TbfBuckets: build/index.d.ts#TbfBuckets
-type TbfPeak: build/index.d.ts#TbfPeak
-type TbfQueue: build/index.d.ts#TbfQueue
-type Timer: build/machine.chunk.d.ts#Timer
-type TimerBounds: build/run.chunk.d.ts#TimerBounds
-type TraceOptions: build/replay.chunk.d.ts#TraceOptions
-type TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
-type Transition: build/replay.chunk.d.ts#Transition
-type TransitionDef: build/machine.chunk.d.ts#TransitionDef
-type Unit: build/machine.chunk.d.ts#Unit
-type Vantage: build/machine.chunk.d.ts#Vantage
-acceptQueueHeld: build/index.d.ts#acceptQueueHeld
-acceptQueueLimit: build/index.d.ts#acceptQueueLimit
-algebraProblems: build/run.chunk.d.ts#algebraProblems
-arr: build/index.d.ts#arr
-bfdDetector: build/index.d.ts#bfdDetector
-bgpHold: build/index.d.ts#bgpHold
-chainsAt: build/index.d.ts#chainsAt
-chooseRoute: build/index.d.ts#chooseRoute
-conntrackFloor: build/index.d.ts#conntrackFloor
-detection: build/run.chunk.d.ts#detection
-dqlCompleted: build/index.d.ts#dqlCompleted
-dqlFree: build/index.d.ts#dqlFree
-dqlQueued: build/index.d.ts#dqlQueued
-dqlStart: build/index.d.ts#dqlStart
-errnoOf: build/run.chunk.d.ts#errnoOf
-ethernetWireTime: build/index.d.ts#ethernetWireTime
-evaluate: build/run.chunk.d.ts#evaluate
-exprKnobs: build/machine.chunk.d.ts#exprKnobs
-failoverSpans: build/index.d.ts#failoverSpans
-fifoDefaultLimit: build/index.d.ts#fifoDefaultLimit
-firings: build/run.chunk.d.ts#firings
-flowOutage: build/index.d.ts#flowOutage
-flowTableSchedule: build/index.d.ts#flowTableSchedule
-frameErrorChance: build/index.d.ts#frameErrorChance
-frameSymbols: build/index.d.ts#frameSymbols
-fromStates: build/index.d.ts#fromStates
-gsoQdiscLength: build/index.d.ts#gsoQdiscLength
-hostReceive: build/index.d.ts#hostReceive
-hostSend: build/index.d.ts#hostSend
-machineProblems: build/machine.chunk.d.ts#machineProblems
-memcgHighDelay: build/index.d.ts#memcgHighDelay
-memcgHighSleep: build/index.d.ts#memcgHighSleep
-memcgSleepBounds: build/index.d.ts#memcgSleepBounds
-memcgThrottle: build/index.d.ts#memcgThrottle
-modelSource: build/run.chunk.d.ts#modelSource
-negotiateLink: build/index.d.ts#negotiateLink
-netemPacketTime: build/index.d.ts#netemPacketTime
-netemSchedule: build/index.d.ts#netemSchedule
-netfilterPath: build/index.d.ts#netfilterPath
-oomBadness: build/index.d.ts#oomBadness
-oomVictim: build/index.d.ts#oomVictim
-ospfDead: build/index.d.ts#ospfDead
-overValues: build/run.chunk.d.ts#overValues
-parseExpr: build/run.chunk.d.ts#parseExpr
-pcieRate: build/index.d.ts#pcieRate
-pcieTime: build/index.d.ts#pcieTime
-portSearchChain: build/index.d.ts#portSearchChain
-portSearchShares: build/index.d.ts#portSearchShares
-portSearchSpan: build/index.d.ts#portSearchSpan
-probeTrain: build/run.chunk.d.ts#probeTrain
-propagationTime: build/index.d.ts#propagationTime
-pschedFactor: build/index.d.ts#pschedFactor
-pschedLengthTime: build/index.d.ts#pschedLengthTime
-readsFired: build/machine.chunk.d.ts#readsFired
-realizationKnobs: build/run.chunk.d.ts#realizationKnobs
-realizationOf: build/run.chunk.d.ts#realizationOf
-receiveSchedule: build/index.d.ts#receiveSchedule
-recordTrace: build/replay.chunk.d.ts#recordTrace
-recovery: build/run.chunk.d.ts#recovery
-replay: build/replay.chunk.d.ts#replay
-ringSchedule: build/index.d.ts#ringSchedule
-routeConvergence: build/index.d.ts#routeConvergence
-runMachine: build/run.chunk.d.ts#runMachine
-silenceDetection: build/index.d.ts#silenceDetection
-stackedDetection: build/run.chunk.d.ts#stackedDetection
-storedChanges: build/index.d.ts#storedChanges
-synGiveUpSends: build/run.chunk.d.ts#synGiveUpSends
-tbfBuckets: build/index.d.ts#tbfBuckets
-tbfSchedule: build/index.d.ts#tbfSchedule
-timerBand: build/run.chunk.d.ts#timerBand
-timerOf: build/run.chunk.d.ts#timerOf
-timerUnder: build/run.chunk.d.ts#timerUnder
-transitionOn: build/run.chunk.d.ts#transitionOn
-udpFrameLength: build/index.d.ts#udpFrameLength
-walkHook: build/index.d.ts#walkHook
-watchFields: build/replay.chunk.d.ts#watchFields
+type Band: .#Band
+CONNTRACK_PRIORITY: .#CONNTRACK_PRIORITY
+type ConntrackState: .#ConntrackState
+DQL_MAX_LIMIT: .#DQL_MAX_LIMIT
+type Detection: .#Detection
+type Detector: .#Detector
+type DqlSettings: .#DqlSettings
+type DqlState: .#DqlState
+type Duplex: .#Duplex
+type EgressOutcome: .#EgressOutcome
+type EgressPacket: .#EgressPacket
+type EventKind: .#EventKind
+type Expr: .#Expr
+FIRED: .#FIRED
+type Firing: .#Firing
+type FlowOutcome: .#FlowOutcome
+type FlowPacket: .#FlowPacket
+type FlowReason: .#FlowReason
+type FlowTableSchedule: .#FlowTableSchedule
+type FlowTableSettings: .#FlowTableSettings
+type HostCosts: .#HostCosts
+type HostPath: .#HostPath
+type HostPlaces: .#HostPlaces
+type HostStep: .#HostStep
+IGB_RING: .#IGB_RING
+type KnobValues: .#KnobValues
+LIGHT: .#LIGHT
+LINE_CODES: .#LINE_CODES
+type LineCode: .#LineCode
+type LineCodeName: .#LineCodeName
+type LinkEnd: .#LinkEnd
+type LinkMode: .#LinkMode
+type LinkResult: .#LinkResult
+type Machine: .#Machine
+type MachineRun: .#MachineRun
+type Manifestation: .#Manifestation
+type MemcgLevel: .#MemcgLevel
+type MemcgSleepBounds: .#MemcgSleepBounds
+type MemcgThrottle: .#MemcgThrottle
+NO_EVENT: .#NO_EVENT
+type NetemQueue: .#NetemQueue
+type NetemRate: .#NetemRate
+type NetfilterChain: .#NetfilterChain
+type NetfilterChange: .#NetfilterChange
+type NetfilterField: .#NetfilterField
+type NetfilterHook: .#NetfilterHook
+type NetfilterHost: .#NetfilterHost
+type NetfilterPacket: .#NetfilterPacket
+type NetfilterPath: .#NetfilterPath
+type NetfilterPattern: .#NetfilterPattern
+type NetfilterResult: .#NetfilterResult
+type NetfilterRule: .#NetfilterRule
+type NetfilterStatement: .#NetfilterStatement
+type NetfilterStoredChanges: .#NetfilterStoredChanges
+type NetfilterVerdict: .#NetfilterVerdict
+type NetfilterVisit: .#NetfilterVisit
+type NetfilterWalk: .#NetfilterWalk
+type NicQueue: .#NicQueue
+type Node: .#Node
+type OomTask: .#OomTask
+type Over: .#Over
+PORT_SEARCH_CHAIN_LARGEST: .#PORT_SEARCH_CHAIN_LARGEST
+type PathChange: .#PathChange
+type PathSpan: .#PathSpan
+type PcieLink: .#PcieLink
+type PschedFactor: .#PschedFactor
+type PschedRate: .#PschedRate
+type Realization: .#Realization
+type ReceiveOutcome: .#ReceiveOutcome
+type ReceiveRing: .#ReceiveRing
+type ReceiveSchedule: .#ReceiveSchedule
+type ReceiveStepId: .#ReceiveStepId
+type Recovery: .#Recovery
+type ReplayOptions: .#ReplayOptions
+type Replayable: .#Replayable
+type RingCompletion: .#RingCompletion
+type RingOutcome: .#RingOutcome
+type RingSchedule: .#RingSchedule
+type Route: .#Route
+type RouteConvergence: .#RouteConvergence
+type RouteDetector: .#RouteDetector
+type RouteFailure: .#RouteFailure
+type RouteInterval: .#RouteInterval
+type RouteTerms: .#RouteTerms
+type RunMachineOptions: .#RunMachineOptions
+type ScheduleOptions: .#ScheduleOptions
+type Scheduled: .#Scheduled
+type SendStepId: .#SendStepId
+type Situation: .#Situation
+type TbfBuckets: .#TbfBuckets
+type TbfPeak: .#TbfPeak
+type TbfQueue: .#TbfQueue
+type Timer: .#Timer
+type TimerBounds: .#TimerBounds
+type TraceOptions: .#TraceOptions
+type TraceRecorder: .#TraceRecorder
+type Transition: .#Transition
+type TransitionDef: .#TransitionDef
+type Unit: .#Unit
+type Vantage: .#Vantage
+acceptQueueHeld: .#acceptQueueHeld
+acceptQueueLimit: .#acceptQueueLimit
+algebraProblems: .#algebraProblems
+arr: .#arr
+bfdDetector: .#bfdDetector
+bgpHold: .#bgpHold
+chainsAt: .#chainsAt
+chooseRoute: .#chooseRoute
+conntrackFloor: .#conntrackFloor
+detection: .#detection
+dqlCompleted: .#dqlCompleted
+dqlFree: .#dqlFree
+dqlQueued: .#dqlQueued
+dqlStart: .#dqlStart
+errnoOf: .#errnoOf
+ethernetWireTime: .#ethernetWireTime
+evaluate: .#evaluate
+exprKnobs: .#exprKnobs
+failoverSpans: .#failoverSpans
+fifoDefaultLimit: .#fifoDefaultLimit
+firings: .#firings
+flowOutage: .#flowOutage
+flowTableSchedule: .#flowTableSchedule
+frameErrorChance: .#frameErrorChance
+frameSymbols: .#frameSymbols
+fromStates: .#fromStates
+gsoQdiscLength: .#gsoQdiscLength
+hostReceive: .#hostReceive
+hostSend: .#hostSend
+machineProblems: .#machineProblems
+memcgHighDelay: .#memcgHighDelay
+memcgHighSleep: .#memcgHighSleep
+memcgSleepBounds: .#memcgSleepBounds
+memcgThrottle: .#memcgThrottle
+modelSource: .#modelSource
+negotiateLink: .#negotiateLink
+netemPacketTime: .#netemPacketTime
+netemSchedule: .#netemSchedule
+netfilterPath: .#netfilterPath
+oomBadness: .#oomBadness
+oomVictim: .#oomVictim
+ospfDead: .#ospfDead
+overValues: .#overValues
+parseExpr: .#parseExpr
+pcieRate: .#pcieRate
+pcieTime: .#pcieTime
+portSearchChain: .#portSearchChain
+portSearchShares: .#portSearchShares
+portSearchSpan: .#portSearchSpan
+probeTrain: .#probeTrain
+propagationTime: .#propagationTime
+pschedFactor: .#pschedFactor
+pschedLengthTime: .#pschedLengthTime
+readsFired: .#readsFired
+realizationKnobs: .#realizationKnobs
+realizationOf: .#realizationOf
+receiveSchedule: .#receiveSchedule
+recordTrace: .#recordTrace
+recovery: .#recovery
+replay: .#replay
+ringSchedule: .#ringSchedule
+routeConvergence: .#routeConvergence
+runMachine: .#runMachine
+silenceDetection: .#silenceDetection
+stackedDetection: .#stackedDetection
+storedChanges: .#storedChanges
+synGiveUpSends: .#synGiveUpSends
+tbfBuckets: .#tbfBuckets
+tbfSchedule: .#tbfSchedule
+timerBand: .#timerBand
+timerOf: .#timerOf
+timerUnder: .#timerUnder
+transitionOn: .#transitionOn
+udpFrameLength: .#udpFrameLength
+walkHook: .#walkHook
+watchFields: .#watchFields
 
 ## ./availability (build/availability.d.ts): names
 
-Cause: build/availability.d.ts#Cause
-Chance: build/availability.d.ts#Chance
-ChanceInterval: build/availability.d.ts#ChanceInterval
-Copy: build/availability.d.ts#Copy
-DelayPoint: build/availability.d.ts#DelayPoint
-NeverDown: build/availability.d.ts#NeverDown
-Placement: build/availability.d.ts#Placement
-SendQuery: build/availability.d.ts#SendQuery
-neverDownChances: build/availability.d.ts#neverDownChances
-placementProblems: build/availability.d.ts#placementProblems
-sendChance: build/availability.d.ts#sendChance
+Cause: ./availability#Cause
+Chance: ./availability#Chance
+ChanceInterval: ./availability#ChanceInterval
+Copy: ./availability#Copy
+DelayPoint: ./availability#DelayPoint
+NeverDown: ./availability#NeverDown
+Placement: ./availability#Placement
+SendQuery: ./availability#SendQuery
+neverDownChances: ./availability#neverDownChances
+placementProblems: ./availability#placementProblems
+sendChance: ./availability#sendChance
 
 ## ./clock (build/clock.d.ts): names
 
-Calendars: build/clock.chunk.d.ts#Calendars
-Cancel: build/clock.chunk.d.ts#Cancel
-CivilDate: build/clock.chunk.d.ts#CivilDate
-Clock: build/clock.chunk.d.ts#Clock
-DateRange: build/clock.chunk.d.ts#DateRange
-DayTextOptions: build/clock.chunk.d.ts#DayTextOptions
-FRAME_DRIFT_LIMIT: build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
-FakeClock: build/clock.chunk.d.ts#FakeClock
-FakeWallClock: build/clock.chunk.d.ts#FakeWallClock
-FrameClock: build/clock.chunk.d.ts#FrameClock
-FrameClockOptions: build/clock.chunk.d.ts#FrameClockOptions
-LocalMonth: build/clock.chunk.d.ts#LocalMonth
-LocalTime: build/clock.chunk.d.ts#LocalTime
-OpenSpan: build/clock.chunk.d.ts#OpenSpan
-PlatformClockOptions: build/clock.chunk.d.ts#PlatformClockOptions
-Recurrence: build/clock.chunk.d.ts#Recurrence
-SCHEDULE_DAYS_MAX: build/clock.chunk.d.ts#SCHEDULE_DAYS_MAX
-Schedule: build/clock.chunk.d.ts#Schedule
-ScheduleRule: build/clock.chunk.d.ts#ScheduleRule
-SyncFakeClock: build/clock.chunk.d.ts#SyncFakeClock
-TimeSpan: build/clock.chunk.d.ts#TimeSpan
-TimeWindow: build/clock.chunk.d.ts#TimeWindow
-UtcForm: build/clock.chunk.d.ts#UtcForm
-WallClock: build/clock.chunk.d.ts#WallClock
-WallPrecision: build/clock.chunk.d.ts#WallPrecision
-WindowBoundary: build/clock.chunk.d.ts#WindowBoundary
-addDays: build/clock.chunk.d.ts#addDays
-addMonths: build/clock.chunk.d.ts#addMonths
-dateOf: build/clock.chunk.d.ts#dateOf
-dateOfDay: build/clock.chunk.d.ts#dateOfDay
-dayNumber: build/clock.chunk.d.ts#dayNumber
-dayText: build/clock.chunk.d.ts#dayText
-daysBetween: build/clock.chunk.d.ts#daysBetween
-delay: build/clock.chunk.d.ts#delay
-fakeClock: build/clock.chunk.d.ts#fakeClock
-fakeWallClock: build/clock.chunk.d.ts#fakeWallClock
-firstInstantOf: build/clock.chunk.d.ts#firstInstantOf
-frameClock: build/clock.chunk.d.ts#frameClock
-inSchedule: build/clock.chunk.d.ts#inSchedule
-inWindow: build/clock.chunk.d.ts#inWindow
-instantNanos: build/clock.chunk.d.ts#instantNanos
-instantText: build/clock.chunk.d.ts#instantText
-instantsOf: build/clock.chunk.d.ts#instantsOf
-isFrameClock: build/clock.chunk.d.ts#isFrameClock
-localTime: build/clock.chunk.d.ts#localTime
-monthOf: build/clock.chunk.d.ts#monthOf
-nextBoundary: build/clock.chunk.d.ts#nextBoundary
-nextOccurrence: build/clock.chunk.d.ts#nextOccurrence
-nextScheduleBoundary: build/clock.chunk.d.ts#nextScheduleBoundary
-occurrence: build/clock.chunk.d.ts#occurrence
-occurrencesBetween: build/clock.chunk.d.ts#occurrencesBetween
-offsetChanges: build/clock.chunk.d.ts#offsetChanges
-platformClock: build/clock.chunk.d.ts#platformClock
-realClock: build/clock.chunk.d.ts#realClock
-recurrenceProblems: build/clock.chunk.d.ts#recurrenceProblems
-scheduleProblems: build/clock.chunk.d.ts#scheduleProblems
-scheduleSpans: build/clock.chunk.d.ts#scheduleSpans
-unrefClock: build/clock.chunk.d.ts#unrefClock
-utcText: build/clock.chunk.d.ts#utcText
-wallClock: build/clock.chunk.d.ts#wallClock
-wallInstant: build/clock.chunk.d.ts#wallInstant
-wallText: build/clock.chunk.d.ts#wallText
-weekdayOfDate: build/clock.chunk.d.ts#weekdayOfDate
-windowProblems: build/clock.chunk.d.ts#windowProblems
+Calendars: ./clock#Calendars
+Cancel: ./clock#Cancel
+CivilDate: ./clock#CivilDate
+Clock: ./clock#Clock
+DateRange: ./clock#DateRange
+DayTextOptions: ./clock#DayTextOptions
+FRAME_DRIFT_LIMIT: ./clock#FRAME_DRIFT_LIMIT
+FakeClock: ./clock#FakeClock
+FakeWallClock: ./clock#FakeWallClock
+FrameClock: ./clock#FrameClock
+FrameClockOptions: ./clock#FrameClockOptions
+LocalMonth: ./clock#LocalMonth
+LocalTime: ./clock#LocalTime
+OpenSpan: ./clock#OpenSpan
+PlatformClockOptions: ./clock#PlatformClockOptions
+Recurrence: ./clock#Recurrence
+SCHEDULE_DAYS_MAX: ./clock#SCHEDULE_DAYS_MAX
+Schedule: ./clock#Schedule
+ScheduleRule: ./clock#ScheduleRule
+SyncFakeClock: ./clock#SyncFakeClock
+TimeSpan: ./clock#TimeSpan
+TimeWindow: ./clock#TimeWindow
+UtcForm: ./clock#UtcForm
+WallClock: ./clock#WallClock
+WallPrecision: ./clock#WallPrecision
+WindowBoundary: ./clock#WindowBoundary
+addDays: ./clock#addDays
+addMonths: ./clock#addMonths
+dateOf: ./clock#dateOf
+dateOfDay: ./clock#dateOfDay
+dayNumber: ./clock#dayNumber
+dayText: ./clock#dayText
+daysBetween: ./clock#daysBetween
+delay: ./clock#delay
+fakeClock: ./clock#fakeClock
+fakeWallClock: ./clock#fakeWallClock
+firstInstantOf: ./clock#firstInstantOf
+frameClock: ./clock#frameClock
+inSchedule: ./clock#inSchedule
+inWindow: ./clock#inWindow
+instantNanos: ./clock#instantNanos
+instantText: ./clock#instantText
+instantsOf: ./clock#instantsOf
+isFrameClock: ./clock#isFrameClock
+localTime: ./clock#localTime
+monthOf: ./clock#monthOf
+nextBoundary: ./clock#nextBoundary
+nextOccurrence: ./clock#nextOccurrence
+nextScheduleBoundary: ./clock#nextScheduleBoundary
+occurrence: ./clock#occurrence
+occurrencesBetween: ./clock#occurrencesBetween
+offsetChanges: ./clock#offsetChanges
+platformClock: ./clock#platformClock
+realClock: ./clock#realClock
+recurrenceProblems: ./clock#recurrenceProblems
+scheduleProblems: ./clock#scheduleProblems
+scheduleSpans: ./clock#scheduleSpans
+unrefClock: ./clock#unrefClock
+utcText: ./clock#utcText
+wallClock: ./clock#wallClock
+wallInstant: ./clock#wallInstant
+wallText: ./clock#wallText
+weekdayOfDate: ./clock#weekdayOfDate
+windowProblems: ./clock#windowProblems
 
 ## ./cron (build/cron.d.ts): names
 
-Cron: build/cron.d.ts#Cron
-CronFieldName: build/cron.d.ts#CronFieldName
-CronOptions: build/cron.d.ts#CronOptions
-CronParsed: build/cron.d.ts#CronParsed
-CronRefused: build/cron.d.ts#CronRefused
-CronResult: build/cron.d.ts#CronResult
-CronSchedule: build/cron.d.ts#CronSchedule
-DueFire: build/cron.d.ts#DueFire
-DueFireOptions: build/cron.d.ts#DueFireOptions
-FireOf: build/cron.d.ts#FireOf
-FireTimesOptions: build/cron.d.ts#FireTimesOptions
-dueFire: build/cron.d.ts#dueFire
-fireTimes: build/cron.d.ts#fireTimes
-firstFire: build/cron.d.ts#firstFire
-lastFire: build/cron.d.ts#lastFire
-nextFire: build/cron.d.ts#nextFire
-parseCron: build/cron.d.ts#parseCron
+Cron: ./cron#Cron
+CronFieldName: ./cron#CronFieldName
+CronOptions: ./cron#CronOptions
+CronParsed: ./cron#CronParsed
+CronRefused: ./cron#CronRefused
+CronResult: ./cron#CronResult
+CronSchedule: ./cron#CronSchedule
+DueFire: ./cron#DueFire
+DueFireOptions: ./cron#DueFireOptions
+FireOf: ./cron#FireOf
+FireTimesOptions: ./cron#FireTimesOptions
+dueFire: ./cron#dueFire
+fireTimes: ./cron#fireTimes
+firstFire: ./cron#firstFire
+lastFire: ./cron#lastFire
+nextFire: ./cron#nextFire
+parseCron: ./cron#parseCron
 
 ## ./opening-hours (build/opening-hours.d.ts): names
 
-OpeningHoursResult: build/opening-hours.d.ts#OpeningHoursResult
-parseOpeningHours: build/opening-hours.d.ts#parseOpeningHours
+OpeningHoursResult: ./opening-hours#OpeningHoursResult
+parseOpeningHours: ./opening-hours#parseOpeningHours
 
 ## ./replay (build/replay.d.ts): names
 
-EventKind: build/replay.chunk.d.ts#EventKind
-NO_EVENT: build/replay.chunk.d.ts#NO_EVENT
-ReplayOptions: build/replay.chunk.d.ts#ReplayOptions
-Replayable: build/replay.chunk.d.ts#Replayable
-TraceOptions: build/replay.chunk.d.ts#TraceOptions
-TraceRecorder: build/replay.chunk.d.ts#TraceRecorder
-Transition: build/replay.chunk.d.ts#Transition
-recordTrace: build/replay.chunk.d.ts#recordTrace
-replay: build/replay.chunk.d.ts#replay
-watchFields: build/replay.chunk.d.ts#watchFields
+EventKind: .#EventKind
+NO_EVENT: .#NO_EVENT
+ReplayOptions: .#ReplayOptions
+Replayable: .#Replayable
+TraceOptions: .#TraceOptions
+TraceRecorder: .#TraceRecorder
+Transition: .#Transition
+recordTrace: .#recordTrace
+replay: .#replay
+watchFields: .#watchFields
 
 ## ./run (build/run.d.ts): names
 
-MachineRun: build/run.chunk.d.ts#MachineRun
-RunMachineOptions: build/run.chunk.d.ts#RunMachineOptions
-runMachine: build/run.chunk.d.ts#runMachine
+MachineRun: .#MachineRun
+RunMachineOptions: .#RunMachineOptions
+runMachine: .#runMachine
 
 ## ./schema (build/schema.d.ts): names
 
-machineSchema: build/schema.d.ts#machineSchema
+machineSchema: ./schema#machineSchema
 
 ## Declarations
 
-### build/availability.d.ts#Cause
-export interface Cause {
-  readonly id: string;
-  readonly down: Chance;
-  readonly within?: readonly string[];
+### .#Band
+interface Band {
+  readonly low: Extent;
+  readonly high: Extent;
 }
 
-### build/availability.d.ts#Chance
-export type Chance = number | ChanceInterval;
-
-### build/availability.d.ts#ChanceInterval
-export interface ChanceInterval {
-  readonly lo: number;
-  readonly hi: number;
-}
-
-### build/availability.d.ts#Copy
-export interface Copy {
-  readonly id: string;
-  readonly needs: readonly string[];
-  readonly down: Chance;
-  readonly wait?: number;
-  readonly delay?: readonly DelayPoint[];
-}
-
-### build/availability.d.ts#DelayPoint
-export interface DelayPoint {
-  readonly within: number;
-  readonly chance: Chance;
-}
-
-### build/availability.d.ts#NeverDown
-export interface NeverDown {
-  readonly id: string;
-  readonly of: "cause" | "copy";
-  readonly chance: ChanceInterval;
-}
-
-### build/availability.d.ts#Placement
-export interface Placement {
-  readonly causes: readonly Cause[];
-  readonly copies: readonly Copy[];
-}
-
-### build/availability.d.ts#SendQuery
-export interface SendQuery {
-  readonly atLeast?: number;
-  readonly within?: number;
-}
-
-### build/availability.d.ts#neverDownChances
-export declare const neverDownChances: (placement: Placement, query?: SendQuery) => readonly NeverDown[];
-
-### build/availability.d.ts#placementProblems
-export declare const placementProblems: (placement: Placement) => string[];
-
-### build/availability.d.ts#sendChance
-export declare const sendChance: (placement: Placement, query?: SendQuery) => ChanceInterval;
-
-### build/clock.chunk.d.ts#Calendars
-type Calendars = Readonly<Record<string, readonly CivilDate[]>>;
-
-### build/clock.chunk.d.ts#Cancel
-type Cancel = (() => void) & {
-  readonly unref?: (() => void) | undefined;
-};
-
-### build/clock.chunk.d.ts#CivilDate
-type CivilDate = string;
-
-### build/clock.chunk.d.ts#Clock
-interface Clock {
-  readonly time?: "monotonic" | undefined;
-  now(): number;
-  after(ms: number, run: () => void): Cancel;
-}
-
-### build/clock.chunk.d.ts#DateRange
-interface DateRange {
-  readonly from: string;
-  readonly to: string;
-}
-
-### build/clock.chunk.d.ts#DayTextOptions
-interface DayTextOptions {
-  readonly zone: string;
-  readonly year?: boolean | undefined;
-  readonly weekday?: boolean | undefined;
-  readonly clock?: boolean | undefined;
-  readonly seconds?: boolean | undefined;
-  readonly date?: boolean | undefined;
-  readonly locale?: string | undefined;
-}
-
-### build/clock.chunk.d.ts#FRAME_DRIFT_LIMIT
-declare const FRAME_DRIFT_LIMIT = 1e3;
-
-### build/clock.chunk.d.ts#FakeClock
-interface FakeClock extends Clock {
-  advance(ms: number): Promise<void>;
-  block(ms: number): void;
-  readonly pending: number;
-}
-
-### build/clock.chunk.d.ts#FakeWallClock
-interface FakeWallClock extends WallClock {
-  advance(ms: number): Promise<void>;
-  block(ms: number): void;
-  set(instant: number): void;
-  readonly pending: number;
-}
-
-### build/clock.chunk.d.ts#FrameClock
-interface FrameClock extends WallClock {
-  step(): number;
-  mark(): void;
-}
-
-### build/clock.chunk.d.ts#FrameClockOptions
-interface FrameClockOptions {
-  readonly driftLimit?: number | undefined;
-}
-
-### build/clock.chunk.d.ts#LocalMonth
-interface LocalMonth {
-  readonly start: number;
-  readonly end: number;
-}
-
-### build/clock.chunk.d.ts#LocalTime
-interface LocalTime {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
-  readonly hour: number;
-  readonly minute: number;
-  readonly second: number;
-  readonly weekday: number;
-  readonly offset: number;
-}
-
-### build/clock.chunk.d.ts#OpenSpan
-interface OpenSpan {
-  readonly from: number;
-  readonly to: number;
-}
-
-### build/clock.chunk.d.ts#PlatformClockOptions
-interface PlatformClockOptions {
-  readonly unref?: boolean | undefined;
-  readonly speed?: number | undefined;
-  readonly start?: number | undefined;
-}
-
-### build/clock.chunk.d.ts#Recurrence
-interface Recurrence {
-  readonly start: CivilDate;
-  readonly every: number;
-  readonly unit: "day" | "week" | "month" | "year";
-  readonly until?: CivilDate | undefined;
-  readonly count?: number | undefined;
-}
-
-### build/clock.chunk.d.ts#SCHEDULE_DAYS_MAX
-declare const SCHEDULE_DAYS_MAX = 3660;
-
-### build/clock.chunk.d.ts#Schedule
-interface Schedule {
-  readonly zone: string;
-  readonly rules: readonly ScheduleRule[];
-}
-
-### build/clock.chunk.d.ts#ScheduleRule
-interface ScheduleRule {
-  readonly dates?: readonly DateRange[] | undefined;
-  readonly days?: readonly number[] | undefined;
-  readonly holidays?: readonly string[] | undefined;
-  readonly during?: readonly string[] | undefined;
-  readonly times?: readonly TimeSpan[] | undefined;
-  readonly off?: boolean | undefined;
-  readonly add?: boolean | undefined;
-  readonly comment?: string | undefined;
-}
-
-### build/clock.chunk.d.ts#SyncFakeClock
-interface SyncFakeClock extends FakeClock {
-  tick(ms: number): void;
-}
-
-### build/clock.chunk.d.ts#TimeSpan
-interface TimeSpan {
-  readonly start: string;
-  readonly end: string;
-}
-
-### build/clock.chunk.d.ts#TimeWindow
-interface TimeWindow {
-  readonly zone: string;
-  readonly start: string;
-  readonly end: string;
-  readonly days?: readonly number[] | undefined;
-}
-
-### build/clock.chunk.d.ts#UtcForm
-type UtcForm = "rfc3339" | "rfc3339-ms" | "rfc5322";
-
-### build/clock.chunk.d.ts#WallClock
-interface WallClock {
-  readonly time: "wall";
-  now(): number;
-  after(ms: number, run: () => void): Cancel;
-}
-
-### build/clock.chunk.d.ts#WallPrecision
-type WallPrecision = "minute" | "second" | "ms";
-
-### build/clock.chunk.d.ts#WindowBoundary
-interface WindowBoundary {
-  readonly at: number;
-  readonly opens: boolean;
-}
-
-### build/clock.chunk.d.ts#addDays
-declare function addDays(date: CivilDate, days: number): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#addMonths
-declare function addMonths(date: CivilDate, months: number): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#dateOf
-declare function dateOf(instant: number, zone: string): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#dateOfDay
-declare function dateOfDay(day: number): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#dayNumber
-declare function dayNumber(date: CivilDate): number | undefined;
-
-### build/clock.chunk.d.ts#dayText
-declare function dayText(instant: number, options: DayTextOptions): string | undefined;
-
-### build/clock.chunk.d.ts#daysBetween
-declare function daysBetween(from: CivilDate, to: CivilDate): number | undefined;
-
-### build/clock.chunk.d.ts#delay
-declare const delay: (clock: Pick<Clock, "after">, ms: number, signal?: AbortSignal) => Promise<void>;
-
-### build/clock.chunk.d.ts#fakeClock
-declare const fakeClock: (start?: number) => SyncFakeClock;
-
-### build/clock.chunk.d.ts#fakeWallClock
-declare const fakeWallClock: (start: number, monotonic?: FakeClock) => FakeWallClock;
-
-### build/clock.chunk.d.ts#firstInstantOf
-declare function firstInstantOf(wall: number, zone: string): number | undefined;
-
-### build/clock.chunk.d.ts#frameClock
-declare function frameClock(wall: WallClock, monotonic: Pick<Clock, "now">, options?: FrameClockOptions): FrameClock;
-
-### build/clock.chunk.d.ts#inSchedule
-declare function inSchedule(instant: number, schedule: Schedule, calendars?: Calendars): boolean | undefined;
-
-### build/clock.chunk.d.ts#inWindow
-declare function inWindow(instant: number, window: TimeWindow): boolean;
-
-### build/clock.chunk.d.ts#instantNanos
-declare function instantNanos(text: string): bigint | undefined;
-
-### build/clock.chunk.d.ts#instantText
-declare function instantText(nanos: bigint, offsetMinutes?: number): string | undefined;
-
-### build/clock.chunk.d.ts#instantsOf
-declare function instantsOf(wall: number, zone: string): number[] | undefined;
-
-### build/clock.chunk.d.ts#isFrameClock
-declare function isFrameClock(clock: WallClock): clock is FrameClock;
-
-### build/clock.chunk.d.ts#localTime
-declare function localTime(instant: number, zone: string): LocalTime | undefined;
-
-### build/clock.chunk.d.ts#monthOf
-declare function monthOf(at: number, zone: string): LocalMonth | undefined;
-
-### build/clock.chunk.d.ts#nextBoundary
-declare function nextBoundary(instant: number, window: TimeWindow): WindowBoundary | undefined;
-
-### build/clock.chunk.d.ts#nextOccurrence
-declare function nextOccurrence(rule: Recurrence, date: CivilDate): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#nextScheduleBoundary
-declare function nextScheduleBoundary(instant: number, schedule: Schedule, calendars?: Calendars, days?: number): WindowBoundary | undefined;
-
-### build/clock.chunk.d.ts#occurrence
-declare function occurrence(rule: Recurrence, n: number): CivilDate | undefined;
-
-### build/clock.chunk.d.ts#occurrencesBetween
-declare function occurrencesBetween(rule: Recurrence, from: CivilDate, to: CivilDate, limit?: number): CivilDate[];
-
-### build/clock.chunk.d.ts#offsetChanges
-declare function offsetChanges(from: number, to: number, zone: string): number[] | undefined;
-
-### build/clock.chunk.d.ts#platformClock
-declare const platformClock: (options?: PlatformClockOptions) => Clock;
-
-### build/clock.chunk.d.ts#realClock
-declare const realClock: Clock;
-
-### build/clock.chunk.d.ts#recurrenceProblems
-declare function recurrenceProblems(rule: Recurrence): string[];
-
-### build/clock.chunk.d.ts#scheduleProblems
-declare function scheduleProblems(schedule: Schedule): string[];
-
-### build/clock.chunk.d.ts#scheduleSpans
-declare function scheduleSpans(from: number, to: number, schedule: Schedule, calendars?: Calendars): OpenSpan[] | undefined;
-
-### build/clock.chunk.d.ts#unrefClock
-declare function unrefClock(clock: Clock): Clock;
-declare function unrefClock(clock: WallClock): WallClock;
-
-### build/clock.chunk.d.ts#utcText
-declare function utcText(instant: number, form?: UtcForm): string | undefined;
-
-### build/clock.chunk.d.ts#wallClock
-declare const wallClock: (options?: PlatformClockOptions) => WallClock;
-
-### build/clock.chunk.d.ts#wallInstant
-declare function wallInstant(text: string, zone: string): number | undefined;
-
-### build/clock.chunk.d.ts#wallText
-declare function wallText(instant: number, zone: string, precision?: WallPrecision): string | undefined;
-
-### build/clock.chunk.d.ts#weekdayOfDate
-declare function weekdayOfDate(date: CivilDate): number | undefined;
-
-### build/clock.chunk.d.ts#windowProblems
-declare function windowProblems(window: TimeWindow): string[];
-
-### build/cron.d.ts#Cron
-export interface Cron {
-  readonly minutes: readonly number[];
-  readonly hours: readonly number[];
-  readonly days: readonly number[];
-  readonly months: readonly number[];
-  readonly weekdays: readonly number[];
-  readonly stars: readonly CronFieldName[];
-}
-
-### build/cron.d.ts#CronFieldName
-export type CronFieldName = "minute" | "hour" | "day" | "month" | "weekday";
-
-### build/cron.d.ts#CronOptions
-export interface CronOptions {
-  readonly zone?: string | undefined;
-}
-
-### build/cron.d.ts#CronParsed
-export interface CronParsed {
-  readonly ok: true;
-  readonly cron: Cron;
-}
-
-### build/cron.d.ts#CronRefused
-export interface CronRefused {
-  readonly ok: false;
-  readonly why: string;
-  readonly at?: number | undefined;
-}
-
-### build/cron.d.ts#CronResult
-export type CronResult = CronParsed | CronRefused;
-
-### build/cron.d.ts#CronSchedule
-export interface CronSchedule extends CronOptions {
-  readonly cron: Cron;
-}
-
-### build/cron.d.ts#DueFire
-export interface DueFire extends FireOf {
-  readonly missed: number;
-}
-
-### build/cron.d.ts#DueFireOptions
-export interface DueFireOptions {
-  readonly limit?: number | undefined;
-}
-
-### build/cron.d.ts#FireOf
-export interface FireOf {
-  readonly at: number;
-  readonly index: number;
-}
-
-### build/cron.d.ts#FireTimesOptions
-export interface FireTimesOptions extends CronOptions {
-  readonly limit?: number | undefined;
-}
-
-### build/cron.d.ts#dueFire
-export declare function dueFire(schedules: readonly CronSchedule[], since: number, now: number, options?: DueFireOptions): DueFire | undefined;
-
-### build/cron.d.ts#fireTimes
-export declare function fireTimes(cron: Cron, from: number, until: number, options?: FireTimesOptions): number[];
-
-### build/cron.d.ts#firstFire
-export declare function firstFire(schedules: readonly CronSchedule[], after: number): FireOf | undefined;
-
-### build/cron.d.ts#lastFire
-export declare function lastFire(cron: Cron, at: number, options?: CronOptions): number | undefined;
-
-### build/cron.d.ts#nextFire
-export declare function nextFire(cron: Cron, after: number, options?: CronOptions): number | undefined;
-
-### build/cron.d.ts#parseCron
-export declare function parseCron(text: string): CronResult;
-
-### build/index.d.ts#CONNTRACK_PRIORITY
+### .#CONNTRACK_PRIORITY
 export declare const CONNTRACK_PRIORITY = -200;
 
-### build/index.d.ts#ConntrackState
+### .#ConntrackState
 type ConntrackState = "new" | "established" | "related" | "invalid" | "untracked";
 
-### build/index.d.ts#DQL_MAX_LIMIT
+### .#DQL_MAX_LIMIT
 export declare const DQL_MAX_LIMIT = 1879048192;
 
-### build/index.d.ts#DqlSettings
+### .#Detection
+interface Detection {
+  readonly detectors: readonly Detector[];
+  readonly first: Detector | null;
+  readonly unsettled: readonly string[];
+  readonly held: ReadonlyArray<{
+    readonly timer: string;
+    readonly why: string;
+  }>;
+  readonly delivered: ReadonlyArray<{
+    readonly event: string;
+    readonly to: string;
+    readonly errno: string | null;
+  }>;
+}
+
+### .#Detector
+interface Detector {
+  readonly timer: string;
+  readonly fires: string;
+  readonly duration: Extent | Unknown;
+  readonly beneath?: string | undefined;
+}
+
+### .#DqlSettings
 interface DqlSettings {
   readonly min?: number;
   readonly max?: number;
   readonly hold: number;
 }
 
-### build/index.d.ts#DqlState
+### .#DqlState
 interface DqlState {
   readonly limit: number;
   readonly adjusted: number;
@@ -759,10 +374,10 @@ interface DqlState {
   readonly slackSince: number;
 }
 
-### build/index.d.ts#Duplex
+### .#Duplex
 type Duplex = "full" | "half";
 
-### build/index.d.ts#EgressOutcome
+### .#EgressOutcome
 type EgressOutcome = {
   readonly kind: "sent";
   readonly at: number;
@@ -775,655 +390,16 @@ type EgressOutcome = {
   readonly bytes: number;
 };
 
-### build/index.d.ts#EgressPacket
+### .#EgressPacket
 interface EgressPacket {
   readonly at: number;
   readonly length: number;
 }
 
-### build/index.d.ts#FlowOutcome
-interface FlowOutcome extends FlowPacket {
-  readonly path: "card" | "slow";
-  readonly reason: FlowReason;
-}
+### .#EventKind
+type EventKind = "emit" | "cause";
 
-### build/index.d.ts#FlowPacket
-interface FlowPacket {
-  readonly at: number;
-  readonly flow: string;
-}
-
-### build/index.d.ts#FlowReason
-type FlowReason = "hit" | "first" | "installing" | "full";
-
-### build/index.d.ts#FlowTableSchedule
-interface FlowTableSchedule {
-  readonly outcomes: readonly FlowOutcome[];
-  readonly most: number;
-  readonly installs: number;
-}
-
-### build/index.d.ts#FlowTableSettings
-interface FlowTableSettings {
-  readonly capacity: number;
-  readonly install: number;
-  readonly idle: number;
-}
-
-### build/index.d.ts#HostCosts
-interface HostCosts {
-  readonly call: number;
-  readonly stack: number;
-  readonly cache: number;
-  readonly memory: number;
-  readonly cross: number;
-  readonly mmio: number;
-  readonly dmaRead: number;
-  readonly dmaWrite: number;
-  readonly interrupt: number;
-  readonly wake: number;
-  readonly copyRate: number;
-}
-
-### build/index.d.ts#HostPath
-interface HostPath {
-  readonly bytes: number;
-  readonly costs: HostCosts;
-  readonly places: HostPlaces;
-  readonly link: PcieLink;
-  readonly held: number;
-}
-
-### build/index.d.ts#HostPlaces
-interface HostPlaces {
-  readonly program: number;
-  readonly interrupt: number;
-  readonly card: number;
-}
-
-### build/index.d.ts#HostStep
-interface HostStep<Id extends string> {
-  readonly id: Id;
-  readonly takes: number;
-  readonly copies: number;
-  readonly cross: boolean;
-}
-
-### build/index.d.ts#IGB_RING
-export declare const IGB_RING: {
-  readonly descriptors: 256;
-  readonly least: 64;
-  readonly most: 4096;
-  readonly descriptorsPerFrame: 2;
-  readonly poll: 128;
-};
-
-### build/index.d.ts#LIGHT
-export declare const LIGHT = 299792458;
-
-### build/index.d.ts#LINE_CODES
-export declare const LINE_CODES: Readonly<Record<LineCodeName, LineCode>>;
-
-### build/index.d.ts#LineCode
-interface LineCode {
-  readonly rate: number;
-  readonly lanes: number;
-  readonly symbolRate: number;
-  readonly levels: number;
-  readonly bits: number;
-  readonly symbols: number;
-  readonly code: string;
-  readonly clause: string;
-  readonly shared: boolean;
-}
-
-### build/index.d.ts#LineCodeName
-type LineCodeName = "10BASE-T" | "100BASE-TX" | "1000BASE-T" | "1000BASE-X" | "10GBASE-T" | "10GBASE-R" | "25GBASE-R" | "40GBASE-R4" | "100GBASE-R4" | "50GBASE-R";
-
-### build/index.d.ts#LinkEnd
-type LinkEnd = {
-  readonly auto: true;
-  readonly modes: readonly LinkMode[];
-} | ({
-  readonly auto: false;
-} & LinkMode);
-
-### build/index.d.ts#LinkMode
-interface LinkMode {
-  readonly speed: number;
-  readonly duplex: Duplex;
-}
-
-### build/index.d.ts#LinkResult
-type LinkResult = {
-  readonly up: true;
-  readonly speed: number;
-  readonly a: Duplex;
-  readonly b: Duplex;
-  readonly mismatch: boolean;
-  readonly why: "negotiated" | "sensed" | "fixed";
-} | {
-  readonly up: false;
-  readonly why: "no common mode" | "two speeds" | "the speed needs a negotiation";
-};
-
-### build/index.d.ts#MemcgLevel
-interface MemcgLevel {
-  readonly usage: number;
-  readonly high: number;
-}
-
-### build/index.d.ts#MemcgSleepBounds
-interface MemcgSleepBounds {
-  readonly first: number;
-  readonly capped: number;
-}
-
-### build/index.d.ts#MemcgThrottle
-interface MemcgThrottle {
-  readonly over: number;
-  readonly sleeps: number;
-  readonly jiffies: number;
-  readonly late: number;
-  readonly high: number;
-}
-
-### build/index.d.ts#NetemQueue
-interface NetemQueue extends NetemRate {
-  readonly latency?: number;
-  readonly limit: number;
-}
-
-### build/index.d.ts#NetemRate
-interface NetemRate {
-  readonly rate: number;
-  readonly packetOverhead?: number;
-  readonly cellSize?: number;
-  readonly cellOverhead?: number;
-}
-
-### build/index.d.ts#NetfilterChain
-interface NetfilterChain {
-  readonly family: "ip" | "ip6" | "inet" | "arp" | "bridge" | "netdev";
-  readonly table: string;
-  readonly name: string;
-  readonly base?: {
-    readonly type: "filter" | "nat" | "route";
-    readonly hook: NetfilterHook | (string & {});
-    readonly priority: number;
-    readonly policy: "accept" | "drop";
-  };
-  readonly rules: readonly NetfilterRule[];
-}
-
-### build/index.d.ts#NetfilterChange
-type NetfilterChange = Partial<Pick<NetfilterPacket, "source" | "destination" | "sourcePort" | "destinationPort">>;
-
-### build/index.d.ts#NetfilterField
-type NetfilterField = "protocol" | "family" | "source" | "destination" | "source-port" | "destination-port" | "state" | "in" | "out" | "mark" | "draw";
-
-### build/index.d.ts#NetfilterHook
-type NetfilterHook = "prerouting" | "input" | "forward" | "output" | "postrouting";
-
-### build/index.d.ts#NetfilterHost
-interface NetfilterHost {
-  readonly from: "wire" | "program";
-  readonly routes: readonly Route[];
-  readonly addresses: readonly string[];
-  readonly stored?: Partial<Readonly<Record<NetfilterHook, NetfilterChange>>>;
-}
-
-### build/index.d.ts#NetfilterPacket
-interface NetfilterPacket {
-  readonly protocol: string;
-  readonly source: string;
-  readonly destination: string;
-  readonly sourcePort?: number;
-  readonly destinationPort?: number;
-  readonly state: ConntrackState;
-  readonly in?: string;
-  readonly out?: string;
-  readonly mark?: number;
-  readonly draw?: number;
-}
-
-### build/index.d.ts#NetfilterPath
-interface NetfilterPath {
-  readonly hooks: ReadonlyArray<NetfilterWalk & {
-    readonly hook: NetfilterHook;
-  }>;
-  readonly end: "program" | "wire" | "drop" | "uncertain" | "no route";
-  readonly packet: NetfilterPacket;
-}
-
-### build/index.d.ts#NetfilterPattern
-type NetfilterPattern = string | number | {
-  readonly prefix: string;
-  readonly length: number;
-} | {
-  readonly from: string | number;
-  readonly to: string | number;
-} | {
-  readonly any: readonly NetfilterPattern[];
-} | {
-  readonly all: readonly NetfilterPattern[];
-};
-
-### build/index.d.ts#NetfilterResult
-type NetfilterResult = "accept" | "drop" | "uncertain";
-
-### build/index.d.ts#NetfilterRule
-interface NetfilterRule {
-  readonly statements: readonly NetfilterStatement[];
-  readonly handle?: number;
-  readonly comment?: string;
-}
-
-### build/index.d.ts#NetfilterStatement
-type NetfilterStatement = {
-  readonly kind: "match";
-  readonly mask?: number;
-  readonly fields: readonly NetfilterField[];
-  readonly op: "==" | "!=" | "<" | ">" | "<=" | ">=";
-  readonly pattern: NetfilterPattern;
-} | {
-  readonly kind: "verdict";
-  readonly verdict: NetfilterVerdict;
-} | {
-  readonly kind: "map";
-  readonly fields: readonly NetfilterField[];
-  readonly buckets?: number;
-  readonly entries: ReadonlyArray<readonly [NetfilterPattern, NetfilterVerdict]>;
-} | {
-  readonly kind: "mark";
-  readonly value: number;
-  readonly keep?: number;
-} | {
-  readonly kind: "notrack";
-} | {
-  readonly kind: "note";
-  readonly text: string;
-} | {
-  readonly kind: "unknown";
-  readonly text: string;
-};
-
-### build/index.d.ts#NetfilterStoredChanges
-interface NetfilterStoredChanges {
-  prerouting?: NetfilterChange;
-  input?: NetfilterChange;
-  forward?: NetfilterChange;
-  output?: NetfilterChange;
-  postrouting?: NetfilterChange;
-}
-
-### build/index.d.ts#NetfilterVerdict
-type NetfilterVerdict = {
-  readonly kind: "accept" | "drop" | "reject" | "return" | "continue" | "masquerade";
-} | {
-  readonly kind: "jump" | "goto";
-  readonly chain: string;
-} | {
-  readonly kind: "dnat" | "snat" | "redirect";
-  readonly address?: string;
-  readonly port?: number;
-} | {
-  readonly kind: "unknown";
-  readonly text: string;
-};
-
-### build/index.d.ts#NetfilterVisit
-interface NetfilterVisit {
-  readonly hook: NetfilterHook;
-  readonly priority: number;
-  readonly chain: NetfilterChain;
-  readonly rule: number | null;
-  readonly verdict: NetfilterVerdict | null;
-  readonly matched: boolean | "unknown";
-  readonly packet: NetfilterPacket;
-}
-
-### build/index.d.ts#NetfilterWalk
-interface NetfilterWalk {
-  readonly result: NetfilterResult;
-  readonly visits: readonly NetfilterVisit[];
-  readonly packet: NetfilterPacket;
-}
-
-### build/index.d.ts#NicQueue
-interface NicQueue {
-  readonly limit: number;
-  readonly rate: number;
-  readonly descriptors?: number;
-  readonly descriptorsPerFrame?: number;
-  readonly interval?: number;
-  readonly bql?: {
-    readonly min?: number;
-    readonly max?: number;
-  } | null;
-  readonly hz?: number;
-}
-
-### build/index.d.ts#OomTask
-interface OomTask {
-  readonly rss: number;
-  readonly swap: number;
-  readonly pageTables: number;
-  readonly adj: number;
-}
-
-### build/index.d.ts#PORT_SEARCH_CHAIN_LARGEST
-export declare const PORT_SEARCH_CHAIN_LARGEST = 16;
-
-### build/index.d.ts#PathChange
-interface PathChange {
-  readonly at: number;
-  readonly up: boolean;
-}
-
-### build/index.d.ts#PathSpan
-interface PathSpan {
-  readonly from: number;
-  readonly to: number;
-  readonly path: "primary" | "standby" | "lost";
-}
-
-### build/index.d.ts#PcieLink
-interface PcieLink {
-  readonly generation: 1 | 2 | 3 | 4 | 5;
-  readonly lanes: number;
-  readonly payload: number;
-}
-
-### build/index.d.ts#PschedFactor
-interface PschedFactor {
-  readonly mult: number;
-  readonly shift: number;
-}
-
-### build/index.d.ts#PschedRate
-interface PschedRate {
-  readonly rate: number;
-  readonly overhead?: number;
-  readonly mpu?: number;
-  readonly linklayer?: "ethernet" | "atm";
-}
-
-### build/index.d.ts#ReceiveOutcome
-type ReceiveOutcome = {
-  readonly kind: "received";
-  readonly at: number;
-  readonly done: number;
-  readonly interrupt: number;
-} | {
-  readonly kind: "dropped";
-  readonly at: number;
-};
-
-### build/index.d.ts#ReceiveRing
-interface ReceiveRing {
-  readonly descriptors: number;
-  readonly delay: number;
-  readonly frames: number;
-  readonly interrupt: number;
-  readonly perFrame: number;
-}
-
-### build/index.d.ts#ReceiveSchedule
-interface ReceiveSchedule {
-  readonly outcomes: readonly ReceiveOutcome[];
-  readonly interrupts: readonly number[];
-  readonly most: number;
-}
-
-### build/index.d.ts#ReceiveStepId
-type ReceiveStepId = "write-data" | "write-descriptor" | "held" | "interrupt" | "poll" | "stack" | "wake" | "copy" | "call";
-
-### build/index.d.ts#RingCompletion
-interface RingCompletion {
-  readonly at: number;
-  readonly frames: number;
-  readonly bytes: number;
-  readonly limit: number | null;
-}
-
-### build/index.d.ts#RingOutcome
-type RingOutcome = {
-  readonly kind: "sent";
-  readonly at: number;
-  readonly ahead: number;
-  readonly bytes: number;
-  readonly starts: number;
-  readonly ends: number;
-  readonly freed: number;
-} | {
-  readonly kind: "dropped";
-  readonly why: "limit";
-  readonly ahead: number;
-  readonly bytes: number;
-};
-
-### build/index.d.ts#RingSchedule
-interface RingSchedule {
-  readonly outcomes: readonly RingOutcome[];
-  readonly completions: readonly RingCompletion[];
-}
-
-### build/index.d.ts#Route
-interface Route {
-  readonly prefix: string;
-  readonly length: number;
-  readonly device: string;
-  readonly via?: string;
-  readonly metric?: number;
-}
-
-### build/index.d.ts#RouteConvergence
-interface RouteConvergence extends RouteInterval {
-  readonly by: string;
-}
-
-### build/index.d.ts#RouteDetector
-interface RouteDetector {
-  readonly name: string;
-  readonly interval: number;
-  readonly length: number;
-}
-
-### build/index.d.ts#RouteFailure
-type RouteFailure = "link-down" | "silence";
-
-### build/index.d.ts#RouteInterval
-interface RouteInterval {
-  readonly low: number;
-  readonly high: number;
-}
-
-### build/index.d.ts#RouteTerms
-interface RouteTerms {
-  readonly message?: number | undefined;
-  readonly routers?: number | undefined;
-  readonly compute?: number | undefined;
-  readonly install?: number | undefined;
-}
-
-### build/index.d.ts#SendStepId
-type SendStepId = "call" | "copy" | "stack" | "descriptor" | "doorbell" | "read-descriptor" | "read-data" | "completion" | "held" | "interrupt" | "free";
-
-### build/index.d.ts#TbfBuckets
-interface TbfBuckets {
-  readonly buffer: number;
-  readonly mtu: number;
-  readonly maxSize: number;
-}
-
-### build/index.d.ts#TbfPeak
-interface TbfPeak extends PschedRate {
-  readonly burst: number;
-}
-
-### build/index.d.ts#TbfQueue
-interface TbfQueue {
-  readonly rate: PschedRate;
-  readonly burst: number;
-  readonly limit: number;
-  readonly peak?: TbfPeak;
-}
-
-### build/index.d.ts#acceptQueueHeld
-export declare const acceptQueueHeld: (backlog: number, somaxconn: number) => number;
-
-### build/index.d.ts#acceptQueueLimit
-export declare const acceptQueueLimit: (backlog: number, somaxconn: number) => number;
-
-### build/index.d.ts#arr
-export declare const arr: <T>(value: T | readonly T[]) => readonly T[];
-
-### build/index.d.ts#bfdDetector
-export declare const bfdDetector: (interval: number, multiplier: number) => RouteDetector;
-
-### build/index.d.ts#bgpHold
-export declare const bgpHold: (keepalive: number, hold: number) => RouteDetector;
-
-### build/index.d.ts#chainsAt
-export declare const chainsAt: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket) => NetfilterChain[];
-
-### build/index.d.ts#chooseRoute
-export declare const chooseRoute: <R extends Route>(routes: readonly R[], destination: string) => R | null;
-
-### build/index.d.ts#conntrackFloor
-export declare const conntrackFloor: (max: number, hz: number, expired?: number) => number;
-
-### build/index.d.ts#dqlCompleted
-export declare const dqlCompleted: (state: DqlState, bytes: number, settings: DqlSettings, tick: number) => DqlState;
-
-### build/index.d.ts#dqlFree
-export declare const dqlFree: (state: DqlState) => number;
-
-### build/index.d.ts#dqlQueued
-export declare const dqlQueued: (state: DqlState, bytes: number) => DqlState;
-
-### build/index.d.ts#dqlStart
-export declare const dqlStart: (settings: DqlSettings, tick?: number) => DqlState;
-
-### build/index.d.ts#ethernetWireTime
-export declare const ethernetWireTime: (length: number, rate: number) => number;
-
-### build/index.d.ts#failoverSpans
-export declare const failoverSpans: (changes: readonly PathChange[], delay: number, until: number) => PathSpan[];
-
-### build/index.d.ts#fifoDefaultLimit
-export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
-
-### build/index.d.ts#flowOutage
-export declare const flowOutage: (convergence: RouteInterval, rto: number, cap?: number) => RouteInterval;
-
-### build/index.d.ts#flowTableSchedule
-export declare const flowTableSchedule: (packets: readonly FlowPacket[], settings: FlowTableSettings) => FlowTableSchedule;
-
-### build/index.d.ts#frameErrorChance
-export declare const frameErrorChance: (length: number, bitErrorRate: number) => number;
-
-### build/index.d.ts#frameSymbols
-export declare const frameSymbols: (length: number, line: LineCode) => number;
-
-### build/index.d.ts#fromStates
-export declare const fromStates: (m: Pick<Machine, "states">, from: string | readonly string[]) => string[];
-
-### build/index.d.ts#gsoQdiscLength
-export declare const gsoQdiscLength: (length: number, segments: number, headers: number) => number;
-
-### build/index.d.ts#hostReceive
-export declare const hostReceive: (path: HostPath) => ReadonlyArray<HostStep<ReceiveStepId>>;
-
-### build/index.d.ts#hostSend
-export declare const hostSend: (path: HostPath) => ReadonlyArray<HostStep<SendStepId>>;
-
-### build/index.d.ts#memcgHighDelay
-export declare const memcgHighDelay: (memory: readonly MemcgLevel[], debt: number, hz: number, swap?: readonly MemcgLevel[]) => number;
-
-### build/index.d.ts#memcgHighSleep
-export declare const memcgHighSleep: (memory: readonly MemcgLevel[], debt: number, hz: number, swap?: readonly MemcgLevel[]) => number;
-
-### build/index.d.ts#memcgSleepBounds
-export declare const memcgSleepBounds: (high: number, debt: number, hz: number) => MemcgSleepBounds;
-
-### build/index.d.ts#memcgThrottle
-export declare const memcgThrottle: (levels: readonly MemcgLevel[], charges: number, hz: number, batch?: number) => MemcgThrottle;
-
-### build/index.d.ts#negotiateLink
-export declare const negotiateLink: (a: LinkEnd, b: LinkEnd) => LinkResult;
-
-### build/index.d.ts#netemPacketTime
-export declare const netemPacketTime: (length: number, rate: NetemRate) => number;
-
-### build/index.d.ts#netemSchedule
-export declare const netemSchedule: (packets: readonly EgressPacket[], queue: NetemQueue) => readonly EgressOutcome[];
-
-### build/index.d.ts#netfilterPath
-export declare const netfilterPath: (chains: readonly NetfilterChain[], packet: NetfilterPacket, host: NetfilterHost) => NetfilterPath;
-
-### build/index.d.ts#oomBadness
-export declare const oomBadness: (task: OomTask, totalPages: number, pageSize?: number) => number | undefined;
-
-### build/index.d.ts#oomVictim
-export declare const oomVictim: (tasks: readonly OomTask[], totalPages: number, pageSize?: number) => number | undefined;
-
-### build/index.d.ts#ospfDead
-export declare const ospfDead: (hello: number, dead: number) => RouteDetector;
-
-### build/index.d.ts#pcieRate
-export declare const pcieRate: (link: PcieLink) => number;
-
-### build/index.d.ts#pcieTime
-export declare const pcieTime: (bytes: number, link: PcieLink, kind: "read" | "write") => number;
-
-### build/index.d.ts#portSearchChain
-export declare const portSearchChain: (size: number, rounds?: number) => ReadonlyMap<number, number>;
-
-### build/index.d.ts#portSearchShares
-export declare const portSearchShares: (size: number, rounds?: number) => ReadonlyMap<number, number>;
-
-### build/index.d.ts#portSearchSpan
-export declare const portSearchSpan: (size: number) => number;
-
-### build/index.d.ts#propagationTime
-export declare const propagationTime: (metres: number, velocity: number) => number;
-
-### build/index.d.ts#pschedFactor
-export declare const pschedFactor: (rate: number) => PschedFactor;
-
-### build/index.d.ts#pschedLengthTime
-export declare const pschedLengthTime: (length: number, rate: PschedRate) => number;
-
-### build/index.d.ts#receiveSchedule
-export declare const receiveSchedule: (arrivals: readonly number[], ring: ReceiveRing) => ReceiveSchedule;
-
-### build/index.d.ts#ringSchedule
-export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
-
-### build/index.d.ts#routeConvergence
-export declare const routeConvergence: (failure: RouteFailure, detectors: readonly RouteDetector[], terms?: RouteTerms) => RouteConvergence | null;
-
-### build/index.d.ts#silenceDetection
-export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
-
-### build/index.d.ts#storedChanges
-export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => NetfilterStoredChanges;
-
-### build/index.d.ts#tbfBuckets
-export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;
-
-### build/index.d.ts#tbfSchedule
-export declare const tbfSchedule: (packets: readonly EgressPacket[], queue: TbfQueue) => readonly EgressOutcome[];
-
-### build/index.d.ts#udpFrameLength
-export declare const udpFrameLength: (payload: number, family?: 4 | 6) => number;
-
-### build/index.d.ts#walkHook
-export declare const walkHook: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket, own: string, stored?: NetfilterChange) => NetfilterWalk;
-
-### build/machine.chunk.d.ts#Expr
+### .#Expr
 type Expr = {
   readonly const: number;
   readonly unit: Unit;
@@ -1439,10 +415,146 @@ type Expr = {
   readonly unit: Unit;
 };
 
-### build/machine.chunk.d.ts#FIRED
+### .#FIRED
 declare const FIRED = "fired";
 
-### build/machine.chunk.d.ts#Machine
+### .#Firing
+interface Firing {
+  readonly fired: number;
+  readonly low: Quantity;
+  readonly high: Quantity;
+}
+
+### .#FlowOutcome
+interface FlowOutcome extends FlowPacket {
+  readonly path: "card" | "slow";
+  readonly reason: FlowReason;
+}
+
+### .#FlowPacket
+interface FlowPacket {
+  readonly at: number;
+  readonly flow: string;
+}
+
+### .#FlowReason
+type FlowReason = "hit" | "first" | "installing" | "full";
+
+### .#FlowTableSchedule
+interface FlowTableSchedule {
+  readonly outcomes: readonly FlowOutcome[];
+  readonly most: number;
+  readonly installs: number;
+}
+
+### .#FlowTableSettings
+interface FlowTableSettings {
+  readonly capacity: number;
+  readonly install: number;
+  readonly idle: number;
+}
+
+### .#HostCosts
+interface HostCosts {
+  readonly call: number;
+  readonly stack: number;
+  readonly cache: number;
+  readonly memory: number;
+  readonly cross: number;
+  readonly mmio: number;
+  readonly dmaRead: number;
+  readonly dmaWrite: number;
+  readonly interrupt: number;
+  readonly wake: number;
+  readonly copyRate: number;
+}
+
+### .#HostPath
+interface HostPath {
+  readonly bytes: number;
+  readonly costs: HostCosts;
+  readonly places: HostPlaces;
+  readonly link: PcieLink;
+  readonly held: number;
+}
+
+### .#HostPlaces
+interface HostPlaces {
+  readonly program: number;
+  readonly interrupt: number;
+  readonly card: number;
+}
+
+### .#HostStep
+interface HostStep<Id extends string> {
+  readonly id: Id;
+  readonly takes: number;
+  readonly copies: number;
+  readonly cross: boolean;
+}
+
+### .#IGB_RING
+export declare const IGB_RING: {
+  readonly descriptors: 256;
+  readonly least: 64;
+  readonly most: 4096;
+  readonly descriptorsPerFrame: 2;
+  readonly poll: 128;
+};
+
+### .#KnobValues
+type KnobValues = (name: string) => Extent | Unknown | undefined;
+
+### .#LIGHT
+export declare const LIGHT = 299792458;
+
+### .#LINE_CODES
+export declare const LINE_CODES: Readonly<Record<LineCodeName, LineCode>>;
+
+### .#LineCode
+interface LineCode {
+  readonly rate: number;
+  readonly lanes: number;
+  readonly symbolRate: number;
+  readonly levels: number;
+  readonly bits: number;
+  readonly symbols: number;
+  readonly code: string;
+  readonly clause: string;
+  readonly shared: boolean;
+}
+
+### .#LineCodeName
+type LineCodeName = "10BASE-T" | "100BASE-TX" | "1000BASE-T" | "1000BASE-X" | "10GBASE-T" | "10GBASE-R" | "25GBASE-R" | "40GBASE-R4" | "100GBASE-R4" | "50GBASE-R";
+
+### .#LinkEnd
+type LinkEnd = {
+  readonly auto: true;
+  readonly modes: readonly LinkMode[];
+} | ({
+  readonly auto: false;
+} & LinkMode);
+
+### .#LinkMode
+interface LinkMode {
+  readonly speed: number;
+  readonly duplex: Duplex;
+}
+
+### .#LinkResult
+type LinkResult = {
+  readonly up: true;
+  readonly speed: number;
+  readonly a: Duplex;
+  readonly b: Duplex;
+  readonly mismatch: boolean;
+  readonly why: "negotiated" | "sensed" | "fixed";
+} | {
+  readonly up: false;
+  readonly why: "no common mode" | "two speeds" | "the speed needs a negotiation";
+};
+
+### .#Machine
 interface Machine {
   readonly format: "mark1russell7.machine/1";
   readonly id: string;
@@ -1489,175 +601,14 @@ interface Machine {
   } | undefined;
 }
 
-### build/machine.chunk.d.ts#Over
-interface Over {
-  readonly machine: string;
-  readonly states: Readonly<Record<string, string>>;
-  readonly sets: Readonly<Record<string, Expr>>;
-  readonly ends: string;
-  readonly note?: string | undefined;
-}
-
-### build/machine.chunk.d.ts#Realization
-type Realization = {
-  readonly timer: string;
-} | {
-  readonly duration: Expr;
-  readonly lateness?: Expr | undefined;
-  readonly early?: Expr | undefined;
-  readonly note?: string | undefined;
-};
-
-### build/machine.chunk.d.ts#Timer
-interface Timer {
-  readonly duration: Expr;
-  readonly lateness?: Expr | undefined;
-  readonly early?: Expr | undefined;
-  readonly arms: readonly string[];
-  readonly cancels?: readonly string[] | undefined;
-  readonly fires: string;
-  readonly backoff?: {
-    readonly resets: readonly string[];
-  } | undefined;
-  readonly note?: string | undefined;
-}
-
-### build/machine.chunk.d.ts#TransitionDef
-interface TransitionDef {
-  readonly id: string;
-  readonly from: string | readonly string[];
-  readonly to: string;
-  readonly on: string | readonly string[];
-  readonly guard?: string | undefined;
-  readonly timer?: string | undefined;
-  readonly emits?: readonly string[] | undefined;
-  readonly errno?: string | undefined;
-  readonly note?: string | undefined;
-  readonly source?: string | undefined;
-}
-
-### build/machine.chunk.d.ts#Unit
-type Unit = string;
-
-### build/machine.chunk.d.ts#Vantage
-type Vantage = "wire" | "kernel" | "middlebox" | "proxy" | "driver" | "server" | "canary" | "injector" | "self";
-
-### build/machine.chunk.d.ts#exprKnobs
-declare const exprKnobs: (e: Expr) => string[];
-
-### build/machine.chunk.d.ts#machineProblems
-declare const machineProblems: (m: Machine) => string[];
-
-### build/machine.chunk.d.ts#readsFired
-declare const readsFired: (e: Expr) => boolean;
-
-### build/opening-hours.d.ts#OpeningHoursResult
-export interface OpeningHoursResult {
-  readonly schedule: Schedule;
-  readonly problems: readonly string[];
-}
-
-### build/opening-hours.d.ts#parseOpeningHours
-export declare function parseOpeningHours(text: string, zone: string): OpeningHoursResult;
-
-### build/replay.chunk.d.ts#EventKind
-type EventKind = "emit" | "cause";
-
-### build/replay.chunk.d.ts#NO_EVENT
-declare const NO_EVENT = "(no event)";
-
-### build/replay.chunk.d.ts#ReplayOptions
-interface ReplayOptions {
-  readonly machine?: string | undefined;
-}
-
-### build/replay.chunk.d.ts#Replayable
-type Replayable = Pick<Machine, "id" | "states" | "transitions">;
-
-### build/replay.chunk.d.ts#TraceOptions
-interface TraceOptions {
-  readonly instance: string;
-  readonly machine?: string | undefined;
-  readonly view: Readonly<Record<string, string>>;
-  readonly start: string;
-  readonly now?: (() => number) | undefined;
-  readonly defer?: ((run: () => void) => void) | undefined;
-}
-
-### build/replay.chunk.d.ts#TraceRecorder
-interface TraceRecorder {
-  event(on: string, kind?: EventKind): void;
-  change(value: string): void;
-  transitions(): readonly Transition[];
-}
-
-### build/replay.chunk.d.ts#Transition
-interface Transition {
-  readonly machine?: string | undefined;
-  readonly instance: string;
-  readonly from: string;
-  readonly on: string;
-  readonly to: string;
-  readonly at?: number | undefined;
-}
-
-### build/replay.chunk.d.ts#recordTrace
-declare const recordTrace: (options: TraceOptions) => TraceRecorder;
-
-### build/replay.chunk.d.ts#replay
-declare const replay: (doc: Replayable, transitions: readonly Transition[], options?: ReplayOptions) => string[];
-
-### build/replay.chunk.d.ts#watchFields
-declare const watchFields: (target: object, fields: readonly string[], changed: (value: string) => void) => string;
-
-### build/run.chunk.d.ts#Band
-interface Band {
-  readonly low: Extent;
-  readonly high: Extent;
-}
-
-### build/run.chunk.d.ts#Detection
-interface Detection {
-  readonly detectors: readonly Detector[];
-  readonly first: Detector | null;
-  readonly unsettled: readonly string[];
-  readonly held: ReadonlyArray<{
-    readonly timer: string;
-    readonly why: string;
-  }>;
-  readonly delivered: ReadonlyArray<{
-    readonly event: string;
-    readonly to: string;
-    readonly errno: string | null;
-  }>;
-}
-
-### build/run.chunk.d.ts#Detector
-interface Detector {
-  readonly timer: string;
-  readonly fires: string;
-  readonly duration: Extent | Unknown;
-  readonly beneath?: string | undefined;
-}
-
-### build/run.chunk.d.ts#Firing
-interface Firing {
-  readonly fired: number;
-  readonly low: Quantity;
-  readonly high: Quantity;
-}
-
-### build/run.chunk.d.ts#KnobValues
-type KnobValues = (name: string) => Extent | Unknown | undefined;
-
-### build/run.chunk.d.ts#MachineRun
+### .#MachineRun
 interface MachineRun {
   readonly state: string;
   send(event: string): TransitionDef | undefined;
   stop(): void;
 }
 
-### build/run.chunk.d.ts#Manifestation
+### .#Manifestation
 interface Manifestation {
   readonly name: string;
   readonly passes: readonly string[];
@@ -1673,7 +624,207 @@ interface Manifestation {
   }>> | undefined;
 }
 
-### build/run.chunk.d.ts#Node
+### .#MemcgLevel
+interface MemcgLevel {
+  readonly usage: number;
+  readonly high: number;
+}
+
+### .#MemcgSleepBounds
+interface MemcgSleepBounds {
+  readonly first: number;
+  readonly capped: number;
+}
+
+### .#MemcgThrottle
+interface MemcgThrottle {
+  readonly over: number;
+  readonly sleeps: number;
+  readonly jiffies: number;
+  readonly late: number;
+  readonly high: number;
+}
+
+### .#NO_EVENT
+declare const NO_EVENT = "(no event)";
+
+### .#NetemQueue
+interface NetemQueue extends NetemRate {
+  readonly latency?: number;
+  readonly limit: number;
+}
+
+### .#NetemRate
+interface NetemRate {
+  readonly rate: number;
+  readonly packetOverhead?: number;
+  readonly cellSize?: number;
+  readonly cellOverhead?: number;
+}
+
+### .#NetfilterChain
+interface NetfilterChain {
+  readonly family: "ip" | "ip6" | "inet" | "arp" | "bridge" | "netdev";
+  readonly table: string;
+  readonly name: string;
+  readonly base?: {
+    readonly type: "filter" | "nat" | "route";
+    readonly hook: NetfilterHook | (string & {});
+    readonly priority: number;
+    readonly policy: "accept" | "drop";
+  };
+  readonly rules: readonly NetfilterRule[];
+}
+
+### .#NetfilterChange
+type NetfilterChange = Partial<Pick<NetfilterPacket, "source" | "destination" | "sourcePort" | "destinationPort">>;
+
+### .#NetfilterField
+type NetfilterField = "protocol" | "family" | "source" | "destination" | "source-port" | "destination-port" | "state" | "in" | "out" | "mark" | "draw";
+
+### .#NetfilterHook
+type NetfilterHook = "prerouting" | "input" | "forward" | "output" | "postrouting";
+
+### .#NetfilterHost
+interface NetfilterHost {
+  readonly from: "wire" | "program";
+  readonly routes: readonly Route[];
+  readonly addresses: readonly string[];
+  readonly stored?: Partial<Readonly<Record<NetfilterHook, NetfilterChange>>>;
+}
+
+### .#NetfilterPacket
+interface NetfilterPacket {
+  readonly protocol: string;
+  readonly source: string;
+  readonly destination: string;
+  readonly sourcePort?: number;
+  readonly destinationPort?: number;
+  readonly state: ConntrackState;
+  readonly in?: string;
+  readonly out?: string;
+  readonly mark?: number;
+  readonly draw?: number;
+}
+
+### .#NetfilterPath
+interface NetfilterPath {
+  readonly hooks: ReadonlyArray<NetfilterWalk & {
+    readonly hook: NetfilterHook;
+  }>;
+  readonly end: "program" | "wire" | "drop" | "uncertain" | "no route";
+  readonly packet: NetfilterPacket;
+}
+
+### .#NetfilterPattern
+type NetfilterPattern = string | number | {
+  readonly prefix: string;
+  readonly length: number;
+} | {
+  readonly from: string | number;
+  readonly to: string | number;
+} | {
+  readonly any: readonly NetfilterPattern[];
+} | {
+  readonly all: readonly NetfilterPattern[];
+};
+
+### .#NetfilterResult
+type NetfilterResult = "accept" | "drop" | "uncertain";
+
+### .#NetfilterRule
+interface NetfilterRule {
+  readonly statements: readonly NetfilterStatement[];
+  readonly handle?: number;
+  readonly comment?: string;
+}
+
+### .#NetfilterStatement
+type NetfilterStatement = {
+  readonly kind: "match";
+  readonly mask?: number;
+  readonly fields: readonly NetfilterField[];
+  readonly op: "==" | "!=" | "<" | ">" | "<=" | ">=";
+  readonly pattern: NetfilterPattern;
+} | {
+  readonly kind: "verdict";
+  readonly verdict: NetfilterVerdict;
+} | {
+  readonly kind: "map";
+  readonly fields: readonly NetfilterField[];
+  readonly buckets?: number;
+  readonly entries: ReadonlyArray<readonly [NetfilterPattern, NetfilterVerdict]>;
+} | {
+  readonly kind: "mark";
+  readonly value: number;
+  readonly keep?: number;
+} | {
+  readonly kind: "notrack";
+} | {
+  readonly kind: "note";
+  readonly text: string;
+} | {
+  readonly kind: "unknown";
+  readonly text: string;
+};
+
+### .#NetfilterStoredChanges
+interface NetfilterStoredChanges {
+  prerouting?: NetfilterChange;
+  input?: NetfilterChange;
+  forward?: NetfilterChange;
+  output?: NetfilterChange;
+  postrouting?: NetfilterChange;
+}
+
+### .#NetfilterVerdict
+type NetfilterVerdict = {
+  readonly kind: "accept" | "drop" | "reject" | "return" | "continue" | "masquerade";
+} | {
+  readonly kind: "jump" | "goto";
+  readonly chain: string;
+} | {
+  readonly kind: "dnat" | "snat" | "redirect";
+  readonly address?: string;
+  readonly port?: number;
+} | {
+  readonly kind: "unknown";
+  readonly text: string;
+};
+
+### .#NetfilterVisit
+interface NetfilterVisit {
+  readonly hook: NetfilterHook;
+  readonly priority: number;
+  readonly chain: NetfilterChain;
+  readonly rule: number | null;
+  readonly verdict: NetfilterVerdict | null;
+  readonly matched: boolean | "unknown";
+  readonly packet: NetfilterPacket;
+}
+
+### .#NetfilterWalk
+interface NetfilterWalk {
+  readonly result: NetfilterResult;
+  readonly visits: readonly NetfilterVisit[];
+  readonly packet: NetfilterPacket;
+}
+
+### .#NicQueue
+interface NicQueue {
+  readonly limit: number;
+  readonly rate: number;
+  readonly descriptors?: number;
+  readonly descriptorsPerFrame?: number;
+  readonly interval?: number;
+  readonly bql?: {
+    readonly min?: number;
+    readonly max?: number;
+  } | null;
+  readonly hz?: number;
+}
+
+### .#Node
 type Node = {
   readonly op: "num";
   readonly n: Rational;
@@ -1692,7 +843,101 @@ type Node = {
   readonly args: readonly Node[];
 };
 
-### build/run.chunk.d.ts#Recovery
+### .#OomTask
+interface OomTask {
+  readonly rss: number;
+  readonly swap: number;
+  readonly pageTables: number;
+  readonly adj: number;
+}
+
+### .#Over
+interface Over {
+  readonly machine: string;
+  readonly states: Readonly<Record<string, string>>;
+  readonly sets: Readonly<Record<string, Expr>>;
+  readonly ends: string;
+  readonly note?: string | undefined;
+}
+
+### .#PORT_SEARCH_CHAIN_LARGEST
+export declare const PORT_SEARCH_CHAIN_LARGEST = 16;
+
+### .#PathChange
+interface PathChange {
+  readonly at: number;
+  readonly up: boolean;
+}
+
+### .#PathSpan
+interface PathSpan {
+  readonly from: number;
+  readonly to: number;
+  readonly path: "primary" | "standby" | "lost";
+}
+
+### .#PcieLink
+interface PcieLink {
+  readonly generation: 1 | 2 | 3 | 4 | 5;
+  readonly lanes: number;
+  readonly payload: number;
+}
+
+### .#PschedFactor
+interface PschedFactor {
+  readonly mult: number;
+  readonly shift: number;
+}
+
+### .#PschedRate
+interface PschedRate {
+  readonly rate: number;
+  readonly overhead?: number;
+  readonly mpu?: number;
+  readonly linklayer?: "ethernet" | "atm";
+}
+
+### .#Realization
+type Realization = {
+  readonly timer: string;
+} | {
+  readonly duration: Expr;
+  readonly lateness?: Expr | undefined;
+  readonly early?: Expr | undefined;
+  readonly note?: string | undefined;
+};
+
+### .#ReceiveOutcome
+type ReceiveOutcome = {
+  readonly kind: "received";
+  readonly at: number;
+  readonly done: number;
+  readonly interrupt: number;
+} | {
+  readonly kind: "dropped";
+  readonly at: number;
+};
+
+### .#ReceiveRing
+interface ReceiveRing {
+  readonly descriptors: number;
+  readonly delay: number;
+  readonly frames: number;
+  readonly interrupt: number;
+  readonly perFrame: number;
+}
+
+### .#ReceiveSchedule
+interface ReceiveSchedule {
+  readonly outcomes: readonly ReceiveOutcome[];
+  readonly interrupts: readonly number[];
+  readonly most: number;
+}
+
+### .#ReceiveStepId
+type ReceiveStepId = "write-data" | "write-descriptor" | "held" | "interrupt" | "poll" | "stack" | "wake" | "copy" | "call";
+
+### .#Recovery
 interface Recovery {
   readonly firings: readonly Firing[];
   readonly first: readonly number[];
@@ -1700,7 +945,83 @@ interface Recovery {
   readonly high: Quantity;
 }
 
-### build/run.chunk.d.ts#RunMachineOptions
+### .#ReplayOptions
+interface ReplayOptions {
+  readonly machine?: string | undefined;
+}
+
+### .#Replayable
+type Replayable = Pick<Machine, "id" | "states" | "transitions">;
+
+### .#RingCompletion
+interface RingCompletion {
+  readonly at: number;
+  readonly frames: number;
+  readonly bytes: number;
+  readonly limit: number | null;
+}
+
+### .#RingOutcome
+type RingOutcome = {
+  readonly kind: "sent";
+  readonly at: number;
+  readonly ahead: number;
+  readonly bytes: number;
+  readonly starts: number;
+  readonly ends: number;
+  readonly freed: number;
+} | {
+  readonly kind: "dropped";
+  readonly why: "limit";
+  readonly ahead: number;
+  readonly bytes: number;
+};
+
+### .#RingSchedule
+interface RingSchedule {
+  readonly outcomes: readonly RingOutcome[];
+  readonly completions: readonly RingCompletion[];
+}
+
+### .#Route
+interface Route {
+  readonly prefix: string;
+  readonly length: number;
+  readonly device: string;
+  readonly via?: string;
+  readonly metric?: number;
+}
+
+### .#RouteConvergence
+interface RouteConvergence extends RouteInterval {
+  readonly by: string;
+}
+
+### .#RouteDetector
+interface RouteDetector {
+  readonly name: string;
+  readonly interval: number;
+  readonly length: number;
+}
+
+### .#RouteFailure
+type RouteFailure = "link-down" | "silence";
+
+### .#RouteInterval
+interface RouteInterval {
+  readonly low: number;
+  readonly high: number;
+}
+
+### .#RouteTerms
+interface RouteTerms {
+  readonly message?: number | undefined;
+  readonly routers?: number | undefined;
+  readonly compute?: number | undefined;
+  readonly install?: number | undefined;
+}
+
+### .#RunMachineOptions
 interface RunMachineOptions {
   readonly clock: Clock;
   readonly values?: KnobValues | undefined;
@@ -1709,7 +1030,7 @@ interface RunMachineOptions {
   readonly onTransition?: ((transition: Transition) => void) | undefined;
 }
 
-### build/run.chunk.d.ts#ScheduleOptions
+### .#ScheduleOptions
 interface ScheduleOptions {
   readonly from?: number | undefined;
   readonly count?: number | undefined;
@@ -1717,84 +1038,763 @@ interface ScheduleOptions {
   readonly reach?: Extent | undefined;
 }
 
-### build/run.chunk.d.ts#Scheduled
+### .#Scheduled
 interface Scheduled {
   readonly fired: number;
   readonly at: Quantity;
 }
 
-### build/run.chunk.d.ts#Situation
+### .#SendStepId
+type SendStepId = "call" | "copy" | "stack" | "descriptor" | "doorbell" | "read-descriptor" | "read-data" | "completion" | "held" | "interrupt" | "free";
+
+### .#Situation
 interface Situation {
   readonly state: string;
   readonly inFlight: boolean;
 }
 
-### build/run.chunk.d.ts#TimerBounds
+### .#TbfBuckets
+interface TbfBuckets {
+  readonly buffer: number;
+  readonly mtu: number;
+  readonly maxSize: number;
+}
+
+### .#TbfPeak
+interface TbfPeak extends PschedRate {
+  readonly burst: number;
+}
+
+### .#TbfQueue
+interface TbfQueue {
+  readonly rate: PschedRate;
+  readonly burst: number;
+  readonly limit: number;
+  readonly peak?: TbfPeak;
+}
+
+### .#Timer
+interface Timer {
+  readonly duration: Expr;
+  readonly lateness?: Expr | undefined;
+  readonly early?: Expr | undefined;
+  readonly arms: readonly string[];
+  readonly cancels?: readonly string[] | undefined;
+  readonly fires: string;
+  readonly backoff?: {
+    readonly resets: readonly string[];
+  } | undefined;
+  readonly note?: string | undefined;
+}
+
+### .#TimerBounds
 interface TimerBounds {
   readonly duration: Extent | Unknown;
   readonly lateness?: Extent | Unknown | undefined;
   readonly early?: Extent | Unknown | undefined;
 }
 
-### build/run.chunk.d.ts#algebraProblems
+### .#TraceOptions
+interface TraceOptions {
+  readonly instance: string;
+  readonly machine?: string | undefined;
+  readonly view: Readonly<Record<string, string>>;
+  readonly start: string;
+  readonly now?: (() => number) | undefined;
+  readonly defer?: ((run: () => void) => void) | undefined;
+}
+
+### .#TraceRecorder
+interface TraceRecorder {
+  event(on: string, kind?: EventKind): void;
+  change(value: string): void;
+  transitions(): readonly Transition[];
+}
+
+### .#Transition
+interface Transition {
+  readonly machine?: string | undefined;
+  readonly instance: string;
+  readonly from: string;
+  readonly on: string;
+  readonly to: string;
+  readonly at?: number | undefined;
+}
+
+### .#TransitionDef
+interface TransitionDef {
+  readonly id: string;
+  readonly from: string | readonly string[];
+  readonly to: string;
+  readonly on: string | readonly string[];
+  readonly guard?: string | undefined;
+  readonly timer?: string | undefined;
+  readonly emits?: readonly string[] | undefined;
+  readonly errno?: string | undefined;
+  readonly note?: string | undefined;
+  readonly source?: string | undefined;
+}
+
+### .#Unit
+type Unit = string;
+
+### .#Vantage
+type Vantage = "wire" | "kernel" | "middlebox" | "proxy" | "driver" | "server" | "canary" | "injector" | "self";
+
+### .#acceptQueueHeld
+export declare const acceptQueueHeld: (backlog: number, somaxconn: number) => number;
+
+### .#acceptQueueLimit
+export declare const acceptQueueLimit: (backlog: number, somaxconn: number) => number;
+
+### .#algebraProblems
 declare const algebraProblems: (doc: Machine) => string[];
 
-### build/run.chunk.d.ts#detection
+### .#arr
+export declare const arr: <T>(value: T | readonly T[]) => readonly T[];
+
+### .#bfdDetector
+export declare const bfdDetector: (interval: number, multiplier: number) => RouteDetector;
+
+### .#bgpHold
+export declare const bgpHold: (keepalive: number, hold: number) => RouteDetector;
+
+### .#chainsAt
+export declare const chainsAt: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket) => NetfilterChain[];
+
+### .#chooseRoute
+export declare const chooseRoute: <R extends Route>(routes: readonly R[], destination: string) => R | null;
+
+### .#conntrackFloor
+export declare const conntrackFloor: (max: number, hz: number, expired?: number) => number;
+
+### .#detection
 declare const detection: (doc: Machine, situation: Situation, manifestation: Manifestation, values: KnobValues) => Detection;
 
-### build/run.chunk.d.ts#errnoOf
+### .#dqlCompleted
+export declare const dqlCompleted: (state: DqlState, bytes: number, settings: DqlSettings, tick: number) => DqlState;
+
+### .#dqlFree
+export declare const dqlFree: (state: DqlState) => number;
+
+### .#dqlQueued
+export declare const dqlQueued: (state: DqlState, bytes: number) => DqlState;
+
+### .#dqlStart
+export declare const dqlStart: (settings: DqlSettings, tick?: number) => DqlState;
+
+### .#errnoOf
 declare const errnoOf: (doc: Machine, state: string, detector: {
   readonly timer: string;
   readonly fires: string;
 }, manifestation: Manifestation) => string | null;
 
-### build/run.chunk.d.ts#evaluate
+### .#ethernetWireTime
+export declare const ethernetWireTime: (length: number, rate: number) => number;
+
+### .#evaluate
 declare const evaluate: (doc: Machine, expr: Expr, values: KnobValues, fired?: number) => Extent | Unknown;
 
-### build/run.chunk.d.ts#firings
+### .#exprKnobs
+declare const exprKnobs: (e: Expr) => string[];
+
+### .#failoverSpans
+export declare const failoverSpans: (changes: readonly PathChange[], delay: number, until: number) => PathSpan[];
+
+### .#fifoDefaultLimit
+export declare const fifoDefaultLimit: (kind: "pfifo" | "bfifo", txQueueLen: number, mtu: number, hardHeaderLen?: number) => number;
+
+### .#firings
 declare const firings: (doc: Machine, timer: string, values: KnobValues, options: ScheduleOptions) => Scheduled[];
 
-### build/run.chunk.d.ts#modelSource
+### .#flowOutage
+export declare const flowOutage: (convergence: RouteInterval, rto: number, cap?: number) => RouteInterval;
+
+### .#flowTableSchedule
+export declare const flowTableSchedule: (packets: readonly FlowPacket[], settings: FlowTableSettings) => FlowTableSchedule;
+
+### .#frameErrorChance
+export declare const frameErrorChance: (length: number, bitErrorRate: number) => number;
+
+### .#frameSymbols
+export declare const frameSymbols: (length: number, line: LineCode) => number;
+
+### .#fromStates
+export declare const fromStates: (m: Pick<Machine, "states">, from: string | readonly string[]) => string[];
+
+### .#gsoQdiscLength
+export declare const gsoQdiscLength: (length: number, segments: number, headers: number) => number;
+
+### .#hostReceive
+export declare const hostReceive: (path: HostPath) => ReadonlyArray<HostStep<ReceiveStepId>>;
+
+### .#hostSend
+export declare const hostSend: (path: HostPath) => ReadonlyArray<HostStep<SendStepId>>;
+
+### .#machineProblems
+declare const machineProblems: (m: Machine) => string[];
+
+### .#memcgHighDelay
+export declare const memcgHighDelay: (memory: readonly MemcgLevel[], debt: number, hz: number, swap?: readonly MemcgLevel[]) => number;
+
+### .#memcgHighSleep
+export declare const memcgHighSleep: (memory: readonly MemcgLevel[], debt: number, hz: number, swap?: readonly MemcgLevel[]) => number;
+
+### .#memcgSleepBounds
+export declare const memcgSleepBounds: (high: number, debt: number, hz: number) => MemcgSleepBounds;
+
+### .#memcgThrottle
+export declare const memcgThrottle: (levels: readonly MemcgLevel[], charges: number, hz: number, batch?: number) => MemcgThrottle;
+
+### .#modelSource
 declare const modelSource: (name: string) => string | undefined;
 
-### build/run.chunk.d.ts#overValues
+### .#negotiateLink
+export declare const negotiateLink: (a: LinkEnd, b: LinkEnd) => LinkResult;
+
+### .#netemPacketTime
+export declare const netemPacketTime: (length: number, rate: NetemRate) => number;
+
+### .#netemSchedule
+export declare const netemSchedule: (packets: readonly EgressPacket[], queue: NetemQueue) => readonly EgressOutcome[];
+
+### .#netfilterPath
+export declare const netfilterPath: (chains: readonly NetfilterChain[], packet: NetfilterPacket, host: NetfilterHost) => NetfilterPath;
+
+### .#oomBadness
+export declare const oomBadness: (task: OomTask, totalPages: number, pageSize?: number) => number | undefined;
+
+### .#oomVictim
+export declare const oomVictim: (tasks: readonly OomTask[], totalPages: number, pageSize?: number) => number | undefined;
+
+### .#ospfDead
+export declare const ospfDead: (hello: number, dead: number) => RouteDetector;
+
+### .#overValues
 declare const overValues: (upper: Machine, upperValues: KnobValues, lowerValues: KnobValues) => KnobValues;
 
-### build/run.chunk.d.ts#parseExpr
+### .#parseExpr
 declare const parseExpr: (text: string) => Node;
 
-### build/run.chunk.d.ts#probeTrain
+### .#pcieRate
+export declare const pcieRate: (link: PcieLink) => number;
+
+### .#pcieTime
+export declare const pcieTime: (bytes: number, link: PcieLink, kind: "read" | "write") => number;
+
+### .#portSearchChain
+export declare const portSearchChain: (size: number, rounds?: number) => ReadonlyMap<number, number>;
+
+### .#portSearchShares
+export declare const portSearchShares: (size: number, rounds?: number) => ReadonlyMap<number, number>;
+
+### .#portSearchSpan
+export declare const portSearchSpan: (size: number) => number;
+
+### .#probeTrain
 declare const probeTrain: (first: Extent, interval: Extent, count: number) => Quantity[];
 
-### build/run.chunk.d.ts#realizationKnobs
+### .#propagationTime
+export declare const propagationTime: (metres: number, velocity: number) => number;
+
+### .#pschedFactor
+export declare const pschedFactor: (rate: number) => PschedFactor;
+
+### .#pschedLengthTime
+export declare const pschedLengthTime: (length: number, rate: PschedRate) => number;
+
+### .#readsFired
+declare const readsFired: (e: Expr) => boolean;
+
+### .#realizationKnobs
 declare const realizationKnobs: (doc: Machine, mechanism: string) => string[];
 
-### build/run.chunk.d.ts#realizationOf
+### .#realizationOf
 declare const realizationOf: (doc: Machine, mechanism: string, values: KnobValues) => TimerBounds | undefined;
 
-### build/run.chunk.d.ts#recovery
+### .#receiveSchedule
+export declare const receiveSchedule: (arrivals: readonly number[], ring: ReceiveRing) => ReceiveSchedule;
+
+### .#recordTrace
+declare const recordTrace: (options: TraceOptions) => TraceRecorder;
+
+### .#recovery
 declare const recovery: (doc: Machine, timer: string, values: KnobValues, stall: Extent) => Recovery | Unknown;
 
-### build/run.chunk.d.ts#runMachine
+### .#replay
+declare const replay: (doc: Replayable, transitions: readonly Transition[], options?: ReplayOptions) => string[];
+
+### .#ringSchedule
+export declare const ringSchedule: (packets: readonly EgressPacket[], queue: NicQueue) => RingSchedule;
+
+### .#routeConvergence
+export declare const routeConvergence: (failure: RouteFailure, detectors: readonly RouteDetector[], terms?: RouteTerms) => RouteConvergence | null;
+
+### .#runMachine
 declare const runMachine: (doc: Machine, options: RunMachineOptions) => MachineRun;
 
-### build/run.chunk.d.ts#stackedDetection
+### .#silenceDetection
+export declare const silenceDetection: (detector: RouteDetector) => RouteInterval | null;
+
+### .#stackedDetection
 declare const stackedDetection: (upper: Machine, lower: Machine, situation: Situation, manifestation: Manifestation, upperValues: KnobValues, lowerValues: KnobValues) => Detection;
 
-### build/run.chunk.d.ts#synGiveUpSends
+### .#storedChanges
+export declare const storedChanges: (first: NetfilterPacket, path: NetfilterPath) => NetfilterStoredChanges;
+
+### .#synGiveUpSends
 declare const synGiveUpSends: (retries: number, linear: number) => number;
 
-### build/run.chunk.d.ts#timerBand
+### .#tbfBuckets
+export declare const tbfBuckets: (queue: TbfQueue) => TbfBuckets;
+
+### .#tbfSchedule
+export declare const tbfSchedule: (packets: readonly EgressPacket[], queue: TbfQueue) => readonly EgressOutcome[];
+
+### .#timerBand
 declare const timerBand: (bounds: TimerBounds, unit?: string) => Band | Unknown;
 
-### build/run.chunk.d.ts#timerOf
+### .#timerOf
 declare const timerOf: (doc: Machine, timer: string, values: KnobValues, fired?: number) => TimerBounds;
 
-### build/run.chunk.d.ts#timerUnder
+### .#timerUnder
 declare const timerUnder: (doc: Machine, timer: string, values: KnobValues, manifestation: Manifestation, fired?: number) => TimerBounds;
 
-### build/run.chunk.d.ts#transitionOn
+### .#transitionOn
 declare const transitionOn: (doc: Machine, state: string, event: string) => TransitionDef | undefined;
 
-### build/schema.d.ts#machineSchema
+### .#udpFrameLength
+export declare const udpFrameLength: (payload: number, family?: 4 | 6) => number;
+
+### .#walkHook
+export declare const walkHook: (chains: readonly NetfilterChain[], hook: NetfilterHook, packet: NetfilterPacket, own: string, stored?: NetfilterChange) => NetfilterWalk;
+
+### .#watchFields
+declare const watchFields: (target: object, fields: readonly string[], changed: (value: string) => void) => string;
+
+### ./availability#Cause
+export interface Cause {
+  readonly id: string;
+  readonly down: Chance;
+  readonly within?: readonly string[];
+}
+
+### ./availability#Chance
+export type Chance = number | ChanceInterval;
+
+### ./availability#ChanceInterval
+export interface ChanceInterval {
+  readonly lo: number;
+  readonly hi: number;
+}
+
+### ./availability#Copy
+export interface Copy {
+  readonly id: string;
+  readonly needs: readonly string[];
+  readonly down: Chance;
+  readonly wait?: number;
+  readonly delay?: readonly DelayPoint[];
+}
+
+### ./availability#DelayPoint
+export interface DelayPoint {
+  readonly within: number;
+  readonly chance: Chance;
+}
+
+### ./availability#NeverDown
+export interface NeverDown {
+  readonly id: string;
+  readonly of: "cause" | "copy";
+  readonly chance: ChanceInterval;
+}
+
+### ./availability#Placement
+export interface Placement {
+  readonly causes: readonly Cause[];
+  readonly copies: readonly Copy[];
+}
+
+### ./availability#SendQuery
+export interface SendQuery {
+  readonly atLeast?: number;
+  readonly within?: number;
+}
+
+### ./availability#neverDownChances
+export declare const neverDownChances: (placement: Placement, query?: SendQuery) => readonly NeverDown[];
+
+### ./availability#placementProblems
+export declare const placementProblems: (placement: Placement) => string[];
+
+### ./availability#sendChance
+export declare const sendChance: (placement: Placement, query?: SendQuery) => ChanceInterval;
+
+### ./clock#Calendars
+type Calendars = Readonly<Record<string, readonly CivilDate[]>>;
+
+### ./clock#Cancel
+type Cancel = (() => void) & {
+  readonly unref?: (() => void) | undefined;
+};
+
+### ./clock#CivilDate
+type CivilDate = string;
+
+### ./clock#Clock
+interface Clock {
+  readonly time?: "monotonic" | undefined;
+  now(): number;
+  after(ms: number, run: () => void): Cancel;
+}
+
+### ./clock#DateRange
+interface DateRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+### ./clock#DayTextOptions
+interface DayTextOptions {
+  readonly zone: string;
+  readonly year?: boolean | undefined;
+  readonly weekday?: boolean | undefined;
+  readonly clock?: boolean | undefined;
+  readonly seconds?: boolean | undefined;
+  readonly date?: boolean | undefined;
+  readonly locale?: string | undefined;
+}
+
+### ./clock#FRAME_DRIFT_LIMIT
+declare const FRAME_DRIFT_LIMIT = 1e3;
+
+### ./clock#FakeClock
+interface FakeClock extends Clock {
+  advance(ms: number): Promise<void>;
+  block(ms: number): void;
+  readonly pending: number;
+}
+
+### ./clock#FakeWallClock
+interface FakeWallClock extends WallClock {
+  advance(ms: number): Promise<void>;
+  block(ms: number): void;
+  set(instant: number): void;
+  readonly pending: number;
+}
+
+### ./clock#FrameClock
+interface FrameClock extends WallClock {
+  step(): number;
+  mark(): void;
+}
+
+### ./clock#FrameClockOptions
+interface FrameClockOptions {
+  readonly driftLimit?: number | undefined;
+}
+
+### ./clock#LocalMonth
+interface LocalMonth {
+  readonly start: number;
+  readonly end: number;
+}
+
+### ./clock#LocalTime
+interface LocalTime {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly second: number;
+  readonly weekday: number;
+  readonly offset: number;
+}
+
+### ./clock#OpenSpan
+interface OpenSpan {
+  readonly from: number;
+  readonly to: number;
+}
+
+### ./clock#PlatformClockOptions
+interface PlatformClockOptions {
+  readonly unref?: boolean | undefined;
+  readonly speed?: number | undefined;
+  readonly start?: number | undefined;
+}
+
+### ./clock#Recurrence
+interface Recurrence {
+  readonly start: CivilDate;
+  readonly every: number;
+  readonly unit: "day" | "week" | "month" | "year";
+  readonly until?: CivilDate | undefined;
+  readonly count?: number | undefined;
+}
+
+### ./clock#SCHEDULE_DAYS_MAX
+declare const SCHEDULE_DAYS_MAX = 3660;
+
+### ./clock#Schedule
+interface Schedule {
+  readonly zone: string;
+  readonly rules: readonly ScheduleRule[];
+}
+
+### ./clock#ScheduleRule
+interface ScheduleRule {
+  readonly dates?: readonly DateRange[] | undefined;
+  readonly days?: readonly number[] | undefined;
+  readonly holidays?: readonly string[] | undefined;
+  readonly during?: readonly string[] | undefined;
+  readonly times?: readonly TimeSpan[] | undefined;
+  readonly off?: boolean | undefined;
+  readonly add?: boolean | undefined;
+  readonly comment?: string | undefined;
+}
+
+### ./clock#SyncFakeClock
+interface SyncFakeClock extends FakeClock {
+  tick(ms: number): void;
+}
+
+### ./clock#TimeSpan
+interface TimeSpan {
+  readonly start: string;
+  readonly end: string;
+}
+
+### ./clock#TimeWindow
+interface TimeWindow {
+  readonly zone: string;
+  readonly start: string;
+  readonly end: string;
+  readonly days?: readonly number[] | undefined;
+}
+
+### ./clock#UtcForm
+type UtcForm = "rfc3339" | "rfc3339-ms" | "rfc5322";
+
+### ./clock#WallClock
+interface WallClock {
+  readonly time: "wall";
+  now(): number;
+  after(ms: number, run: () => void): Cancel;
+}
+
+### ./clock#WallPrecision
+type WallPrecision = "minute" | "second" | "ms";
+
+### ./clock#WindowBoundary
+interface WindowBoundary {
+  readonly at: number;
+  readonly opens: boolean;
+}
+
+### ./clock#addDays
+declare function addDays(date: CivilDate, days: number): CivilDate | undefined;
+
+### ./clock#addMonths
+declare function addMonths(date: CivilDate, months: number): CivilDate | undefined;
+
+### ./clock#dateOf
+declare function dateOf(instant: number, zone: string): CivilDate | undefined;
+
+### ./clock#dateOfDay
+declare function dateOfDay(day: number): CivilDate | undefined;
+
+### ./clock#dayNumber
+declare function dayNumber(date: CivilDate): number | undefined;
+
+### ./clock#dayText
+declare function dayText(instant: number, options: DayTextOptions): string | undefined;
+
+### ./clock#daysBetween
+declare function daysBetween(from: CivilDate, to: CivilDate): number | undefined;
+
+### ./clock#delay
+declare const delay: (clock: Pick<Clock, "after">, ms: number, signal?: AbortSignal) => Promise<void>;
+
+### ./clock#fakeClock
+declare const fakeClock: (start?: number) => SyncFakeClock;
+
+### ./clock#fakeWallClock
+declare const fakeWallClock: (start: number, monotonic?: FakeClock) => FakeWallClock;
+
+### ./clock#firstInstantOf
+declare function firstInstantOf(wall: number, zone: string): number | undefined;
+
+### ./clock#frameClock
+declare function frameClock(wall: WallClock, monotonic: Pick<Clock, "now">, options?: FrameClockOptions): FrameClock;
+
+### ./clock#inSchedule
+declare function inSchedule(instant: number, schedule: Schedule, calendars?: Calendars): boolean | undefined;
+
+### ./clock#inWindow
+declare function inWindow(instant: number, window: TimeWindow): boolean;
+
+### ./clock#instantNanos
+declare function instantNanos(text: string): bigint | undefined;
+
+### ./clock#instantText
+declare function instantText(nanos: bigint, offsetMinutes?: number): string | undefined;
+
+### ./clock#instantsOf
+declare function instantsOf(wall: number, zone: string): number[] | undefined;
+
+### ./clock#isFrameClock
+declare function isFrameClock(clock: WallClock): clock is FrameClock;
+
+### ./clock#localTime
+declare function localTime(instant: number, zone: string): LocalTime | undefined;
+
+### ./clock#monthOf
+declare function monthOf(at: number, zone: string): LocalMonth | undefined;
+
+### ./clock#nextBoundary
+declare function nextBoundary(instant: number, window: TimeWindow): WindowBoundary | undefined;
+
+### ./clock#nextOccurrence
+declare function nextOccurrence(rule: Recurrence, date: CivilDate): CivilDate | undefined;
+
+### ./clock#nextScheduleBoundary
+declare function nextScheduleBoundary(instant: number, schedule: Schedule, calendars?: Calendars, days?: number): WindowBoundary | undefined;
+
+### ./clock#occurrence
+declare function occurrence(rule: Recurrence, n: number): CivilDate | undefined;
+
+### ./clock#occurrencesBetween
+declare function occurrencesBetween(rule: Recurrence, from: CivilDate, to: CivilDate, limit?: number): CivilDate[];
+
+### ./clock#offsetChanges
+declare function offsetChanges(from: number, to: number, zone: string): number[] | undefined;
+
+### ./clock#platformClock
+declare const platformClock: (options?: PlatformClockOptions) => Clock;
+
+### ./clock#realClock
+declare const realClock: Clock;
+
+### ./clock#recurrenceProblems
+declare function recurrenceProblems(rule: Recurrence): string[];
+
+### ./clock#scheduleProblems
+declare function scheduleProblems(schedule: Schedule): string[];
+
+### ./clock#scheduleSpans
+declare function scheduleSpans(from: number, to: number, schedule: Schedule, calendars?: Calendars): OpenSpan[] | undefined;
+
+### ./clock#unrefClock
+declare function unrefClock(clock: Clock): Clock;
+declare function unrefClock(clock: WallClock): WallClock;
+
+### ./clock#utcText
+declare function utcText(instant: number, form?: UtcForm): string | undefined;
+
+### ./clock#wallClock
+declare const wallClock: (options?: PlatformClockOptions) => WallClock;
+
+### ./clock#wallInstant
+declare function wallInstant(text: string, zone: string): number | undefined;
+
+### ./clock#wallText
+declare function wallText(instant: number, zone: string, precision?: WallPrecision): string | undefined;
+
+### ./clock#weekdayOfDate
+declare function weekdayOfDate(date: CivilDate): number | undefined;
+
+### ./clock#windowProblems
+declare function windowProblems(window: TimeWindow): string[];
+
+### ./cron#Cron
+export interface Cron {
+  readonly minutes: readonly number[];
+  readonly hours: readonly number[];
+  readonly days: readonly number[];
+  readonly months: readonly number[];
+  readonly weekdays: readonly number[];
+  readonly stars: readonly CronFieldName[];
+}
+
+### ./cron#CronFieldName
+export type CronFieldName = "minute" | "hour" | "day" | "month" | "weekday";
+
+### ./cron#CronOptions
+export interface CronOptions {
+  readonly zone?: string | undefined;
+}
+
+### ./cron#CronParsed
+export interface CronParsed {
+  readonly ok: true;
+  readonly cron: Cron;
+}
+
+### ./cron#CronRefused
+export interface CronRefused {
+  readonly ok: false;
+  readonly why: string;
+  readonly at?: number | undefined;
+}
+
+### ./cron#CronResult
+export type CronResult = CronParsed | CronRefused;
+
+### ./cron#CronSchedule
+export interface CronSchedule extends CronOptions {
+  readonly cron: Cron;
+}
+
+### ./cron#DueFire
+export interface DueFire extends FireOf {
+  readonly missed: number;
+}
+
+### ./cron#DueFireOptions
+export interface DueFireOptions {
+  readonly limit?: number | undefined;
+}
+
+### ./cron#FireOf
+export interface FireOf {
+  readonly at: number;
+  readonly index: number;
+}
+
+### ./cron#FireTimesOptions
+export interface FireTimesOptions extends CronOptions {
+  readonly limit?: number | undefined;
+}
+
+### ./cron#dueFire
+export declare function dueFire(schedules: readonly CronSchedule[], since: number, now: number, options?: DueFireOptions): DueFire | undefined;
+
+### ./cron#fireTimes
+export declare function fireTimes(cron: Cron, from: number, until: number, options?: FireTimesOptions): number[];
+
+### ./cron#firstFire
+export declare function firstFire(schedules: readonly CronSchedule[], after: number): FireOf | undefined;
+
+### ./cron#lastFire
+export declare function lastFire(cron: Cron, at: number, options?: CronOptions): number | undefined;
+
+### ./cron#nextFire
+export declare function nextFire(cron: Cron, after: number, options?: CronOptions): number | undefined;
+
+### ./cron#parseCron
+export declare function parseCron(text: string): CronResult;
+
+### ./opening-hours#OpeningHoursResult
+export interface OpeningHoursResult {
+  readonly schedule: Schedule;
+  readonly problems: readonly string[];
+}
+
+### ./opening-hours#parseOpeningHours
+export declare function parseOpeningHours(text: string, zone: string): OpeningHoursResult;
+
+### ./schema#machineSchema
 export declare const machineSchema: z.ZodType<Machine>;
