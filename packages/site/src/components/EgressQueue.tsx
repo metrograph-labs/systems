@@ -94,9 +94,10 @@ const LINKS = [0.1, 1, 2.5, 10];
 
 /**
  * The controls of the knobs for the settings. The tbf has no delay and no limit in packets, and netem has no
- * bucket. The pfifo has no rate and no delay: the link behind its ring has the rate.
+ * bucket. The pfifo has no rate and no delay: the link behind its ring has the rate. The page of the whole path shows
+ * the same controls.
  */
-const knobsOf = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
+export const egressKnobs = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
   const common: KnobRegistry<EgressSettings> = {
     train: (value, set) => <TrainControl value={value} room={bytes(settings.mtu) - UDP_HEADERS} onChange={set} />,
     recverr: (value, set) => (
@@ -379,7 +380,7 @@ export default function EgressQueue(): ReactElement {
   const least = useMemo(() => sec(Math.max(model.end, LEAST_END)), [model.end]);
   const player = usePlayer();
   const axis = useMemo(() => axisOf(lanes, null, scale, least), [lanes, scale, least]);
-  const registry = knobsOf(settings);
+  const registry = egressKnobs(settings);
 
   const change = (next: Partial<EgressSettings>): void => {
     setSettings((now) => ({ ...now, ...next }));

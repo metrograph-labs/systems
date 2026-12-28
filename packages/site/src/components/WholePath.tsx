@@ -1,25 +1,29 @@
 /**
- * The whole path of one connection. A client takes a local port, its handshake meets the accept queue
- * of the target, and its request meets a fault. The page computes, in the browser, where the story of
- * the connection ends, and when. The reader sets the knobs of each stage.
+ * The whole path of one connection. A client touches its memory and takes a local port, and its handshake
+ * meets the accept queue of the target. Its request waits in front of the NIC, and then it meets a fault.
+ * The page computes, in the browser, where the story of the connection ends, and when. The reader sets the
+ * knobs of each stage.
  *
- * Each stage is the lenses of its own page: the port range (`./PortRange.tsx`), the accept queue
- * (`./AcceptQueue.tsx`) and the path of one request (`./RequestPath.tsx`). The model
+ * Each stage is the lenses of its own page: the memory (`./MemoryGrowth.tsx`), the port range
+ * (`./PortRange.tsx`), the accept queue (`./AcceptQueue.tsx`), the egress queue (`./EgressQueue.tsx`) and
+ * the path of one request (`./RequestPath.tsx`). The model
  * `../model/whole-path.ts` puts each stage after the exit of the stage before it. The timeline, the
  * player and the cards are the parts of each page of lenses (`./Lens.tsx`). Each knob has one control,
  * on the first lens that shows it.
  */
 import { useMemo, useState, type ReactElement } from "react";
-import { controlsOf, say, sayBand, type LaneNames, type Lens, type Staged } from "../model/lens.ts";
-import { LINKED_KNOBS, STAGES, WHOLE_DEFAULTS, WHOLE_PRESETS, wholePath, type StageId, type WholeLaneId, type WholeResult, type WholeSettings } from "../model/whole-path.ts";
+import { say, sayBand, type LaneNames, type Lens, type Staged } from "../model/lens.ts";
+import { STAGES, WHOLE_DEFAULTS, WHOLE_PRESETS, cardKnobs, wholePath, type StageId, type WholeLaneId, type WholeResult, type WholeSettings } from "../model/whole-path.ts";
 import { QUEUE_KNOBS } from "./AcceptQueue.tsx";
+import { egressKnobs } from "./EgressQueue.tsx";
 import { LensKnobs, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, scaleCaption, usePlayer, type FaultSpan, type Scale, type TimelineGroup } from "./Lens.tsx";
+import { MEMORY_KNOBS } from "./MemoryGrowth.tsx";
 import { PORT_KNOBS } from "./PortRange.tsx";
 import { FaultControls, PATH_KNOBS } from "./RequestPath.tsx";
 
-/** The control of each knob of the whole path: the knobs of the three pages. A knob with one name in two pages has one control. */
-const WHOLE_KNOBS: KnobRegistry<WholeSettings> = { ...PATH_KNOBS, ...PORT_KNOBS, ...QUEUE_KNOBS };
+/** This function gives the control of each knob of the whole path: the knobs of the five pages. A knob with one name in two pages has one control. */
+const wholeKnobs = (settings: WholeSettings): KnobRegistry<WholeSettings> => ({ ...PATH_KNOBS, ...PORT_KNOBS, ...QUEUE_KNOBS, ...MEMORY_KNOBS, ...egressKnobs(settings) });
 
 const LENSES: ReadonlyArray<Lens<WholeSettings, WholeLaneId>> = STAGES.flatMap((stage) => stage.lenses);
 const LENS_OF = new Map(LENSES.map((lens) => [lens.id, lens]));
@@ -28,10 +32,6 @@ const namesOf = (id: string): LaneNames => {
   if (lens === undefined) throw new Error(`no lens for the lane ${id}`);
   return lens.names;
 };
-
-/** The controls of each lens: each knob once, on the first lens that shows it, and no control for a knob that the path sets. */
-const CONTROLS: ReadonlyMap<string, ReadonlyArray<keyof WholeSettings & string>> = new Map([...controlsOf(LENSES)].map(([id, knobs]) => [id, knobs.filter((knob) => !LINKED_KNOBS.has(knob))]));
-const controls = (id: string): ReadonlyArray<keyof WholeSettings & string> => CONTROLS.get(id) ?? [];
 
 /** This function gives the label of the fault on the timeline. */
 const faultLabel = (settings: WholeSettings, fault: NonNullable<WholeResult["fault"]>): string => {
@@ -59,6 +59,8 @@ export default function WholePath(): ReactElement {
   const [scale, setScale] = useState<Scale>("log");
   const [table, setTable] = useState(false);
   const result = useMemo(() => wholePath(settings), [settings]);
+  const registry = wholeKnobs(settings);
+  const knobs = useMemo(() => cardKnobs(result), [result]);
   const player = usePlayer();
   const faultEnd = result.fault?.end ?? null;
   const axis = useMemo(() => axisOf(result.lanes, faultEnd, scale), [result, faultEnd, scale]);
@@ -128,7 +130,7 @@ export default function WholePath(): ReactElement {
             groups={groups}
             scale={scale}
             progress={player.progress}
-            label={`${result.headline} The timeline shows the port, the accept queue and the request of one connection.`}
+            label={`${result.headline} The timeline shows the memory, the port, the accept queue, the NIC and the request of one connection.`}
           />
           <TimelineLegend band="the lane acts, in this band" />
           <p className="sy-caption">{scaleCaption(scale)} A dashed line is the start of a stage.</p>
@@ -145,7 +147,7 @@ export default function WholePath(): ReactElement {
           {staged.start === null ? (
             <div className="wp-knobs">
               {staged.stage.lenses.map((lens) => (
-                <LensKnobs key={lens.id} registry={WHOLE_KNOBS} knobs={controls(lens.id)} settings={settings} change={change} />
+                <LensKnobs key={lens.id} registry={registry} knobs={knobs.get(lens.id) ?? []} settings={settings} change={change} />
               ))}
             </div>
           ) : (
@@ -155,7 +157,7 @@ export default function WholePath(): ReactElement {
                 return (
                   <li key={lane.id}>
                     <LaneCard lane={lane} names={namesOf(lane.id)} lit={isLit(placed, axis, player.progress)} first={result.first[staged.stage.id as StageId] === lane.id}>
-                      <LensKnobs registry={WHOLE_KNOBS} knobs={controls(lane.id)} settings={settings} change={change} />
+                      <LensKnobs registry={registry} knobs={knobs.get(lane.id) ?? []} settings={settings} change={change} />
                     </LaneCard>
                   </li>
                 );

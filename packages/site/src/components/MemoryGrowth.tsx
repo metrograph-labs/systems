@@ -60,7 +60,8 @@ function ProgramsControl(props: { readonly value: readonly Program[]; readonly o
   );
 }
 
-const KNOBS: KnobRegistry<MemorySettings> = {
+/** The control of each knob of the memory. The page of the whole path shows the same controls. */
+export const MEMORY_KNOBS: KnobRegistry<MemorySettings> = {
   programs: (value, set) => <ProgramsControl value={value} onChange={set} />,
   pace: (value, set) => <AmountKnob label="How fast a program touches memory" value={value} unit="MiB/s" min={1} max={1000} onChange={set} />,
   pageCache: (value, set) => <OptionalAmountKnob label={<Term name="page cache">Page cache at the start</Term>} name="Page cache at the start" value={value} unit="MiB" min={1} max={400} onValue={60} print={sizeText} onChange={set} />,
@@ -412,7 +413,7 @@ export default function MemoryGrowth(): ReactElement {
         {lanes.map((lane) => (
           <li key={lane.id}>
             <LaneCard lane={lane} names={namesOf(lane.id)} lit={isLit(lane, axis, player.progress)} first={first === lane.id}>
-              <LensKnobs registry={KNOBS} knobs={LENSES[lane.id].knobs} settings={settings} change={change} />
+              <LensKnobs registry={MEMORY_KNOBS} knobs={LENSES[lane.id].knobs} settings={settings} change={change} />
             </LaneCard>
           </li>
         ))}
