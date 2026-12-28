@@ -69,10 +69,14 @@ export const isQuantity = (value: unknown): value is Quantity => {
   );
 };
 
-/** This function makes a quantity, and checks that it has a finite value and a canonical unit. */
+/**
+ * This function makes a quantity, and checks that it has a finite value and a canonical unit. The unit `1` of UCUM and
+ * OpenTelemetry is a ratio, thus `quantity(0.02, "1")` has the unit `ratio` and converts to 2 %. Each other alias gives a `UnitError`.
+ */
 export const quantity = (value: number, unit: string): Quantity => {
   if (!Number.isFinite(value))
     throw new RangeError(`not a finite amount: ${String(value)} ${unit}`);
+  if (unit === "1") return { value, unit: "ratio" };
   if (!isCanonicalUnit(unit)) {
     throw new UnitError(`${unit} is not a canonical unit; write ${parseUnit(unit).symbol}`);
   }
