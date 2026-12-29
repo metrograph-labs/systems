@@ -47,19 +47,21 @@ describe.skipIf(process.platform !== "linux")("the stop of a collector in the co
   });
 
   // The stop can come before the collector has its trap, after its trap, or after its end. For a child that a signal ended,
-  // dash writes "Terminated" from `wait`. For a child that is gone, `kill` writes an error.
+  // dash writes "Terminated" from `wait`. For a child that is gone, `kill` writes an error. The first collector ends only after
+  // `start` returned: for a collector that ends before, `start` can give a failure, and that is correct.
   it("writes no message of the shell to stderr at each moment of the stop", () => {
+    // each collector also ends when its folder is gone, thus a run that the limit stopped leaves no process
     const collectors = [
-      `${BEGIN}; exit 0`,
+      `${BEGIN}; while [ -e "$0" ] && ! [ -e "$0.end" ]; do sleep 0.01; done; exit 0`,
       `${BEGIN}; exec sleep 30`,
-      `${BEGIN}; trap 'exit 0' TERM; while :; do sleep 0.01; done`,
-      `trap 'exit 3' TERM; ${BEGIN}; while :; do sleep 0.01; done`,
+      `${BEGIN}; trap 'exit 0' TERM; while [ -e "$0" ]; do sleep 0.01; done`,
+      `trap 'exit 3' TERM; ${BEGIN}; while [ -e "$0" ]; do sleep 0.01; done`,
     ];
     for (const collector of collectors) {
       for (const pause of ["", "sleep 0.01; ", "sleep 0.03; "]) {
         // the moment of the stop is not the same in each round
         for (let round = 0; round < 4; round += 1) {
-          expect(run(collector, `start rust; ${pause}stop "$pid"; echo stopped`), `${collector}, ${pause}round ${round}`).toEqual(CLEAN);
+          expect(run(collector, `start rust; : >"$work/prober-rust.end"; ${pause}stop "$pid"; echo stopped`), `${collector}, ${pause}round ${round}`).toEqual(CLEAN);
         }
       }
     }
@@ -70,7 +72,7 @@ describe.skipIf(process.platform !== "linux")("the stop of a collector in the co
   it("ends the run with no error when the collector stopped itself just after its start", () => {
     const next = "\tpid=$!\n";
     expect(FUNCTIONS.split(next)).toHaveLength(2);
-    const functions = FUNCTIONS.replace(next, () => `\tsleep 0.2\n${next}`);
+    const functions = FUNCTIONS.replace(next, () => `\twhile kill -0 "$!" 2>/dev/null; do sleep 0.01; done\n${next}`);
     expect(run(`${BEGIN}; kill -TERM "$$"`, `start rust; stop "$pid"; echo stopped`, functions)).toEqual(CLEAN);
   });
 
