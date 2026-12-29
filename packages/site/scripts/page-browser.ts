@@ -9,12 +9,12 @@ import { build, type Rolldown } from "vite";
  */
 export const SKIP_BROWSER: boolean = process.env["CI"] === undefined && process.env["BROWSER_PATH"] === undefined;
 
-/** The scripts of a page of a test. */
+/** The scripts and the style sheets of a page of a test. */
 export interface PageBundle {
   /** The address of the first script. */
   readonly entry: string;
-  /** The text of each script, by its address. */
-  readonly files: ReadonlyMap<string, string>;
+  /** Each script and each style sheet, by its address. A script loads the sheets that it imports. */
+  readonly files: ReadonlyMap<string, { readonly type: string; readonly text: string }>;
 }
 
 const ENTRY = "virtual:page";
@@ -32,7 +32,12 @@ export const bundlePage = async (source: string): Promise<PageBundle> => {
   const chunks = result.output.filter((file) => file.type === "chunk");
   const entry = chunks.find((file) => file.isEntry);
   if (entry === undefined) throw new Error("the bundle has no first script");
-  return { entry: `/${entry.fileName}`, files: new Map(chunks.map((file) => [`/${file.fileName}`, file.code])) };
+  return {
+    entry: `/${entry.fileName}`,
+    files: new Map(
+      result.output.map((file) => [`/${file.fileName}`, file.type === "chunk" ? { type: "text/javascript", text: file.code } : { type: file.fileName.endsWith(".css") ? "text/css" : "application/octet-stream", text: String(file.source) }]),
+    ),
+  };
 };
 
 /** This function gives the HTML of a page with an element `<main>` and a first script. */

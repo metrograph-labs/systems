@@ -1,5 +1,6 @@
 // The stacked view of the atlas in a real browser: the 3D stage opens, it draws the tokens, and it gives the part that the reader
 // selects. The test also takes away WebGL 2, the code of the stage and its start, and each time the page keeps the flat view.
+import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import type { Browser, Page } from "playwright";
@@ -28,7 +29,8 @@ const SOURCE = `
     return createElement("div", { "data-selected": selected }, createElement(AtlasStack, { scene: REQUEST_SCENE, marks, tokens, progress, selected, select, label: "the scene", flat: createElement("p", null, "the flat view") }));
   }
   createRoot(document.querySelector("main")).render(createElement(Page));`;
-const STYLE = "<style>.at-stack { position: relative; width: 720px; height: 520px } .at-stack:not([data-state=open]) { height: 0 }</style>";
+/** The real styles of the page. They hide the box until the stage is open, thus the stage starts in a box with no size. */
+const STYLE = `<style>${readFileSync(new URL("../src/styles/atlas.css", import.meta.url), "utf8")}</style>`;
 
 /** Two moments of one token on its way. The same parts are lit at the two, thus only the place of the token changes. */
 const momentsOf = (): readonly [number, number] => {
@@ -50,7 +52,7 @@ beforeAll(async () => {
   const { entry, files } = await bundlePage(SOURCE);
   server = createServer((req, res) => {
     const file = files.get(req.url ?? "/");
-    if (file !== undefined) return void res.writeHead(200, { "content-type": "text/javascript" }).end(file);
+    if (file !== undefined) return void res.writeHead(200, { "content-type": file.type }).end(file.text);
     return void res.writeHead(200, { "content-type": "text/html" }).end(htmlOf(entry, STYLE));
   });
   origin = await listen(server);
@@ -84,6 +86,16 @@ describe.skipIf(SKIP_BROWSER)("the stacked view in a real browser", { timeout: 6
       async (page) => {
         await page.locator('.at-stack[data-state="open"] canvas').waitFor();
         expect(await page.getByText("the flat view", { exact: true }).count()).toBe(0);
+        // the box had no size at the start of the stage, thus the stage must fit its drawing and its labels again
+        const box = (await page.locator(".at-stack").boundingBox())!;
+        expect(await page.locator(".at-stack canvas").boundingBox()).toEqual(box);
+        expect(box.height).toBeGreaterThanOrEqual(360);
+        const places = async (): Promise<number> => {
+          const labels = await Promise.all((await page.locator('.at-stack .visuals-label[data-kind="part"]').all()).map((label) => label.boundingBox()));
+          const inside = labels.filter((label) => label !== null && label.width > 0 && label.x >= box.x && label.y >= box.y && label.x + label.width <= box.x + box.width && label.y + label.height <= box.y + box.height);
+          return new Set(inside.map((label) => `${Math.round(label!.x)} ${Math.round(label!.y)}`)).size;
+        };
+        await expect.poll(places).toBeGreaterThanOrEqual(5);
         const picture = async (progress: number): Promise<string> => {
           await page.evaluate((value) => (window as unknown as { show(value: number): void }).show(value), progress);
           // two pictures of the browser pass, thus the stage drew the new progress

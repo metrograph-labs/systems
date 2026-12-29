@@ -11,6 +11,7 @@ import { service, type Lifecycle } from "@mark1russell7/service";
 import { browserHttpClient, pageProcess, pageRuns, type PageLifecycleSource } from "@mark1russell7/service/browser";
 import { loop, pollSchedule } from "@mark1russell7/service/loop";
 import { reportError, type ErrorRecord } from "@mark1russell7/otel-ts/error";
+import { arrayOf, fieldOf, numberOf, readText, textOf } from "@mark1russell7/optional/read";
 import { logs, SeverityNumber } from "@opentelemetry/api";
 
 /** The name of the logger of the page, and the start of the name of each event. */
@@ -20,10 +21,12 @@ export const LAST_RUN = "systems.page-run";
 /** The resources of a run, in the order of their open. They close in the reverse order. */
 export const RESOURCES = ["the record", "the view"] as const;
 
+const STATES = ["starts", "runs", "stopped", "failed"] as const;
+
 /** The state of one run. A run that did not start has failed. */
 export interface PageRunFacts {
   readonly run: number;
-  readonly state: "starts" | "runs" | "stopped" | "failed";
+  readonly state: (typeof STATES)[number];
   /** the count of the reads of the file that passed */
   readonly reads: number;
   /** the count of the reads that failed */
@@ -65,14 +68,19 @@ const s = (value: number) => ({ value, unit: "s" }) as const;
 const ms = (value: number) => ({ value, unit: "ms" }) as const;
 const CAPS = { "fail readiness": 1, "stop intake": 1, drain: 2, "close transports": 1, "stop the poller": 1, "tear down dependencies": 2 } as const;
 
-const isFacts = (value: unknown): value is PageRunFacts =>
-  typeof value === "object" && value !== null && typeof (value as PageRunFacts).run === "number" && Array.isArray((value as PageRunFacts).closed);
+/** This function reads the record of a run. A record with a field that is not there gives null: a page of a different version wrote it. */
+const factsOf = (value: unknown): PageRunFacts | null => {
+  const [run, reads, failures] = [numberOf(value, "run"), numberOf(value, "reads"), numberOf(value, "failures")];
+  const state = STATES.find((each) => each === fieldOf(value, "state"));
+  const closed = arrayOf(value, "closed", readText);
+  if (run === undefined || reads === undefined || failures === undefined || state === undefined || closed === undefined) return null;
+  return { run, state, reads, failures, took: numberOf(value, "took") ?? null, closed, page: textOf(value, "page") ?? null };
+};
 
 /** This function gives the record of the last run of the load before this one, or null. A storage that throws gives null. */
 export const lastRun = (storage: RunStorage | undefined): PageRunFacts | null => {
   try {
-    const value: unknown = JSON.parse(storage?.getItem(LAST_RUN) ?? "null");
-    return isFacts(value) ? value : null;
+    return factsOf(JSON.parse(storage?.getItem(LAST_RUN) ?? "null"));
   } catch {
     return null;
   }

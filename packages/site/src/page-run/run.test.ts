@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lastRun, startPageRuns, type PageRunStore } from "./run.ts";
+import { LAST_RUN, lastRun, startPageRuns, type PageRunStore } from "./run.ts";
 
 // The runs of the page with a tracker of the test and a `fetch` of the test. The test `scripts/page-run.test.ts` does the same in a real browser.
 
@@ -53,6 +53,14 @@ describe("the runs of the page", () => {
     lifecycle.move("active");
     await vi.waitFor(() => expect(runs.runs()[1]).toMatchObject({ run: 2, state: "runs" }));
     expect(runs.runs()[0]!.closed).toHaveLength(2);
+  });
+
+  it("reads no record of a page of a different version", () => {
+    const read = (value: unknown) => lastRun({ getItem: (key) => (key === LAST_RUN ? JSON.stringify(value) : null), setItem: () => undefined });
+    const whole = { run: 1, state: "stopped", reads: 2, failures: 0, took: null, closed: ["the view"], page: "frozen" };
+    expect(read(whole)).toEqual(whole);
+    for (const key of ["run", "state", "reads", "failures", "closed"]) expect(read({ ...whole, [key]: undefined }), key).toBeNull();
+    expect(read({ ...whole, state: "other" })).toBeNull();
   });
 
   it("keeps the loop after a read that fails, and shows the error until a read passes", async () => {

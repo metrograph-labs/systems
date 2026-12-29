@@ -13,6 +13,7 @@ import { curveOf, layoutOf, sceneProblems, stateOf, withFault, type Scene } from
 import { REQUEST_SCENE, REQUEST_STORY } from "./request.ts";
 import { SCENES } from "./scenes.ts";
 import { endOf, inSequence, spansOf, storyProblems, totalsOf, type Hop, type Pace, type Story } from "./story.ts";
+import { WIRE_DEFAULTS, WIRE_PRESETS, wireOf } from "./wire.ts";
 
 const part = (id: string, more: Partial<Part> = {}): Part => ({ id, level: "device", title: id, short: id, shape: "device", what: "", ports: [], states: [{ id: "up", label: "up", tone: "good" }], facts: [], ...more });
 
@@ -194,8 +195,15 @@ describe("a story", () => {
   });
 
   it("gives tokens that the shared check accepts, at each pace", () => {
-    const marks = marksOf(REQUEST_SCENE, CATALOG, 720);
-    for (const pace of ["steps", "time"] as const) expect(checkTokens(tokensOf(marks, REQUEST_STORY, pace).map(({ mark }) => mark))).toEqual([]);
+    // a story of the wire has a time, and hops that take none of it
+    const wires = WIRE_PRESETS.map(({ settings }) => wireOf({ ...WIRE_DEFAULTS, ...settings }));
+    expect(wires.some((wire) => endOf(wire.story) > 0 && wire.story.hops.some(({ start, end }) => valueIn(start, "ns") === valueIn(end, "ns")))).toBe(true);
+    for (const { scene, story: each } of [{ scene: REQUEST_SCENE, story: REQUEST_STORY }, ...wires])
+      for (const pace of ["steps", "time"] as const) {
+        const tokens = tokensOf(marksOf(scene, CATALOG, 720), each, pace);
+        expect(checkTokens(tokens.map(({ mark }) => mark))).toEqual([]);
+        for (const progress of [0, 0.25, 0.5, 1]) for (const { mark } of movingAt(tokens, progress)) expect(Object.values(tokenPlace(mark, progress)!.at).every(Number.isFinite)).toBe(true);
+      }
   });
 
   it("counts its copies and its crosses", () => {

@@ -13,7 +13,7 @@ import { drawTokens } from "@mark1russell7/visuals/capacity";
 import { levelShape, shapeRing, type Level } from "@mark1russell7/visuals/marks";
 import { zoomPath } from "@mark1russell7/visuals/zoom";
 import { CATALOG } from "../atlas/catalog.ts";
-import { LEVEL_OF, TOKEN_COLORS, litAt, marksOf, movingAt, nodeLabel, tokensOf, zoomOf, type StoryToken } from "../atlas/marks.ts";
+import { LEVEL_OF, LINK_STYLES, TOKEN_COLORS, litAt, marksOf, movingAt, nodeLabel, tokensOf, zoomOf, type StoryToken } from "../atlas/marks.ts";
 import type { Shape } from "../atlas/part.ts";
 import { curveOf, layoutOf, partOf, stateOf, type Box, type Curve, type Layout, type Scene, type SceneNode } from "../atlas/scene.ts";
 import { endOf, nodesOf, spansOf, totalsOf, type Pace, type Story } from "../atlas/story.ts";
@@ -126,7 +126,7 @@ export function SceneDrawing(props: {
         </g>
       ))}
       {scene.links.map((link) => (
-        <path key={`${link.from} ${link.to}`} className="at-link" data-kind={link.kind} data-cut={link.cut === true ? "true" : undefined} d={curveText(curve(link.from, link.to))} />
+        <path key={`${link.from} ${link.to}`} className="at-link" data-kind={link.kind} data-style={LINK_STYLES[link.kind]} data-cut={link.cut === true ? "true" : undefined} d={curveText(curve(link.from, link.to))} />
       ))}
       {scene.nodes.map((node) => (
         <PartMark key={node.id} node={node} box={layout.boxes.get(node.id)!} selected={props.selected === node.id} lit={lit.has(node.id)} select={props.select} />

@@ -33,6 +33,8 @@ let origin = "";
 let browser: Browser;
 /** What the server got since the last page: the times of the reads, the trace headers, and the signals by kind. */
 let reads: { at: number; traceparent: string | undefined }[] = [];
+/** The status of the file that the service reads. */
+let status = 200;
 let got: { traces: Signal[]; metrics: Signal[]; logs: Signal[] } = { traces: [], metrics: [], logs: [] };
 
 const bodyOf = async (req: IncomingMessage): Promise<Buffer> => {
@@ -57,10 +59,10 @@ beforeAll(async () => {
   server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const file = files.get(url.pathname);
-    if (file !== undefined) return void res.writeHead(200, { "content-type": "text/javascript" }).end(file);
+    if (file !== undefined) return void res.writeHead(200, { "content-type": file.type }).end(file.text);
     if (url.pathname === "/file") {
       reads.push({ at: performance.now(), traceparent: req.headers["traceparent"] as string | undefined });
-      return void res.end("{}");
+      return void res.writeHead(status).end("{}");
     }
     if (url.pathname.startsWith("/v1/")) {
       return void bodyOf(req).then((body) => {
@@ -129,7 +131,7 @@ describe.skipIf(SKIP_BROWSER)("the service of the page in a real browser", () =>
         expect(names(got.logs)).toContain("page.run.started");
         const ended = got.logs.filter((log) => log.name === "page.run.ended");
         expect(ended.map((log) => log.attributes)).toEqual([expect.objectContaining({ "page.run": "1", "page.state": way.closes.to })]);
-        expect([...names(got.metrics)]).toEqual(expect.arrayContaining(["http.client.request.duration"]));
+        expect([...names(got.metrics)]).toEqual(expect.arrayContaining(["http.client.request.duration", "loop.rounds", "loop.round.duration"]));
         const spans = new Set(got.traces.map((span) => span.attributes["trace"]));
         expect(reads.length).toBeGreaterThanOrEqual(3);
         expect(reads.slice(0, 3).every((read) => spans.has(read.traceparent?.split("-")[1] ?? ""))).toBe(true);
@@ -147,6 +149,23 @@ describe.skipIf(SKIP_BROWSER)("the service of the page in a real browser", () =>
         await context.close();
       }
     });
+
+  it("sends a log record for a read that failed, with its run and the type of the error", { timeout: 60_000 }, async () => {
+    reads = [];
+    got = { traces: [], metrics: [], logs: [] };
+    status = 500;
+    const context = await browser.newContext();
+    try {
+      const page = await openPage(context, CLOSE, `?collector=${encodeURIComponent(origin)}`);
+      await closePage(page, CLOSE);
+      const failures = (): Signal[] => got.logs.filter((log) => log.attributes["error.type"] !== undefined);
+      await expect.poll(() => failures().length, { timeout: 10_000 }).toBeGreaterThan(0);
+      expect(failures()[0]!.attributes).toMatchObject({ "page.run": "1", "error.type": expect.stringMatching(/./) });
+    } finally {
+      status = 200;
+      await context.close();
+    }
+  });
 
   it("shows the error of a read with no network, and goes on when the network is back", { timeout: 60_000 }, async () => {
     reads = [];

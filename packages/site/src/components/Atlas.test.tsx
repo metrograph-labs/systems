@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
@@ -8,7 +9,7 @@ import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
-import { marksOf, tokensOf } from "../atlas/marks.ts";
+import { LINK_STYLES, marksOf, tokensOf } from "../atlas/marks.ts";
 import { sceneProblems, withFault } from "../atlas/scene.ts";
 import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
 import { LEVEL_DEFAULTS, LEVEL_VIEWS, LEVEL_VISUALS, levelLanes } from "../atlas/levels.ts";
@@ -37,6 +38,10 @@ describe("the drawing of a scene", () => {
     const html = drawing(1);
     expect(count(html, 'class="at-mark"')).toBe(REQUEST_SCENE.nodes.length);
     expect(count(html, 'class="at-link"')).toBe(REQUEST_SCENE.links.length);
+    // the flat view and the 3D stage take the style of a link from one table, and the sheet has a rule for each broken line
+    for (const { kind } of REQUEST_SCENE.links) expect(html).toContain(`data-kind="${kind}" data-style="${LINK_STYLES[kind]}"`);
+    const sheet = readFileSync(new URL("../styles/atlas.css", import.meta.url), "utf8");
+    expect(Object.values(LINK_STYLES).filter((style) => style !== "solid" && !sheet.includes(`.at-link[data-style="${style}"]`))).toEqual([]);
     expect(html.match(/aria-label="[^"]+: [^"]+"/g)?.length).toBeGreaterThanOrEqual(REQUEST_SCENE.nodes.length);
   });
 

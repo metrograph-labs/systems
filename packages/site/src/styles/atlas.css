@@ -32,11 +32,11 @@
   stroke-width: 3;
 }
 
-.at-link[data-kind="bus"] {
+.at-link[data-style="dashed"] {
   stroke-dasharray: 8 3;
 }
 
-.at-link[data-kind="lookup"] {
+.at-link[data-style="dotted"] {
   stroke-dasharray: 2 4;
 }
 
