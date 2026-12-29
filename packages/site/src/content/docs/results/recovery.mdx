@@ -5,7 +5,7 @@ sidebar:
 description: Nine drills stop a MongoDB store, remove its disk and recover it from a real backup. A ladder of four rungs gives the budgets of each size.
 ---
 
-import { Day } from "../../../components/Figures.tsx";
+import { Day, Outcome } from "../../../components/Figures.tsx";
 import { RecoveryRungs, RecoveryTimes } from "../../../components/RecoveryResults.tsx";
 
 These are the results of the recovery drills, from <Day of="recovery" />. The tables and the charts read their numbers from that copy. A sentence with the date of a run keeps the numbers of that run.
@@ -14,7 +14,7 @@ A restore that nobody tested is not a backup. A drill stops a store during write
 
 In the run of 2026-12-23, the four rungs of the ladder held. Each rung is locked. The ladder says what a store of 1, 10, 100 and 1,000 tenants can lose, and how long it can stay down.
 
-In the run of 2026-12-23, 8 of the 9 drills held in 4 of 4 counted runs. The restore of 100 MB held in 3 of 4. In the other run, a different member became the primary after the restore, and [the measure of that run](#the-drill-that-did-not-hold) did not permit it. That run is within each budget of its rung.
+<Outcome of="recovery" law="the catalog" /> In the run of 2026-12-23, the restore of 100 MB held in 3 of 4 counted runs. In the other run, a different member became the primary after the restore, and [the measure of that run](#the-drill-that-did-not-hold) did not permit it. That run is within each budget of its rung.
 
 <RecoveryRungs client:visible />
 
@@ -67,7 +67,7 @@ The drill of 8 GB is in no rung. It measures the growth at a third size. In the 
 
 A store of one node has no election. In the run of 2026-12-23, its restore took 2.68 s at 1 MB and 2.75 s at 10 MB.
 
-In that run, an election took 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79 s at 1 GB. The two ranges overlap, thus these runs show no effect of the size of the data.
+In the run of 2026-12-23, an election took 10.06 s to 10.49 s at 100 MB, and 10.07 s to 10.79 s at 1 GB. The two ranges overlap, thus these runs show no effect of the size of the data.
 
 ## The lock
 

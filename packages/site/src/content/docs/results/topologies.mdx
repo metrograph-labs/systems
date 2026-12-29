@@ -8,11 +8,11 @@ description: The cells of step 3, with a NAT router, HAProxy or Toxiproxy betwee
 import Chain from "../../../components/Chain.tsx";
 import TopologyResults, { Border } from "../../../components/TopologyResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 
 <Summary of="topologies" />
 
-These are the results of step 3 of the testing program, from <Day of="topologies" />. In step 3, the harness puts a chain of hops between the client and a stock Redis 7.4. A hop is a router or a proxy. Three new catalogs use the chain: T03 through a NAT router, T02 through HAProxy, and TOX with Toxiproxy as the subject. Each cell has 11 runs in 2 fresh environments, and each environment starts with one warm-up run that the verdict does not count.
+These are the results of step 3 of the testing program, from <Day of="topologies" />. In step 3, the harness puts a chain of hops between the client and a stock Redis 7.4. A hop is a router or a proxy. Three new catalogs use the chain: T03 through a NAT router, T02 through HAProxy, and TOX with Toxiproxy as the subject. Each cell has <Count of="topologies" what="runs" /> runs in 2 fresh environments, and each environment starts with one warm-up run that the verdict does not count.
 
 CI started the cells on the hosted runners of GitHub. The kernel is <Kernel of="topologies" />. A refresh round at main did the cells, in the run <CiRuns of="topologies" />.
 
