@@ -13,7 +13,7 @@ At most three items are in progress at one time. A score puts the items in order
 
 SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for its job in the CI workflow, and the first front end is open.
+- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 is complete too, and the first front end is the page `lab/page` of the site.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
@@ -5017,7 +5017,13 @@ The state of 2026-12-28:
 - **The entries.** The same query gives the entries that a browser can load. The README of the package has the lists, and a test holds them equal to the query. The entry `/grpc` reads `Buffer` at its load, thus it is an entry for Node only.
 - **The bytes.** `browser-bytes.test.ts` builds the entry `/browser` and a page with a service. It fails above the limits of the README.
 - **The ways to close a page** are cases in `test/page/ways.ts`, each with its event. The page gate makes each one that the browser has.
-- **The first front end** is open. No front end of this repository has a loop of requests or a WebSocket.
+
+The state of 2026-12-29:
+
+- **The first front end** is the page `lab/page` of the site. Its service reads one small file of the site on a loop, and it closes with the page. The module is `packages/site/src/page-run/run.ts`.
+- **The proof** is `packages/site/scripts/page-run.test.ts`. It opens the page in a real browser and closes it in the three ways. After each close, no read comes, and each resource closed one time in the reverse order.
+- **The signals** go through `@mark1russell7/otel-ts` to an OTLP collector that the reader names. The page takes only a collector on the computer of the reader or on the site. With no collector, no signal leaves the page.
+- **Two gaps of the telemetry package.** Its `init` for browsers registers no global meter provider, thus the page registers one. Its last flush is in the task of `pagehide`, before the resources close. Thus the log of the end of a run has no order of the closes, and the page keeps that order in the local storage.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 

@@ -58,7 +58,7 @@ export default defineConfig({
       },
       sidebar: [
         { label: "Thesis", items: ["thesis"] },
-        { label: "Lab", items: ["lab/request", "lab/detection", "lab/ports", "lab/queue", "lab/egress", "lab/memory", "lab/path", "lab/quota"] },
+        { label: "Lab", items: ["lab/request", "lab/detection", "lab/ports", "lab/queue", "lab/egress", "lab/memory", "lab/path", "lab/quota", "lab/page"] },
         { label: "Atlas", items: ["atlas/parts", "atlas/wire", "atlas/host", "atlas/kernel", "atlas/virtual", "atlas/cells", "atlas/real"] },
         {
           label: "Results",
