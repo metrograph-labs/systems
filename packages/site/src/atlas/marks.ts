@@ -22,10 +22,19 @@ export const CHIP_COLORS: PartChipColors = {
   levels: { ok: "var(--status-good)", unknown: "var(--status-neutral)", near: "var(--status-warning)", over: "var(--status-critical)" },
 };
 
+/** The most letters that the shared drawing shows in a box of the flat view. It shows only the start of a longer name, and its `…` takes the space of two letters. */
+const NAME_LETTERS = 14;
+
+/**
+ * This function gives a name that fits in the box of a flat mark. A long name keeps its start and its end: the pods of
+ * one Deployment have the same start, and only their ends are different.
+ */
+export const shortName = (name: string): string => (name.length <= NAME_LETTERS ? name : `${name.slice(0, 7)}…${name.slice(-5)}`);
+
 /** This function gives the record of the flat mark of a node. Its label is the short name, which fits in the box. */
 export const chipOf = (catalog: Catalog, node: SceneNode): PartChipMark => {
   const { tone } = stateOf(catalog, node);
-  return { record: node.id, level: LEVEL_OF[tone], label: node.label ?? partOf(catalog, node).short, state: STATE_OF[tone] };
+  return { record: node.id, level: LEVEL_OF[tone], label: shortName(node.label ?? partOf(catalog, node).short), state: STATE_OF[tone] };
 };
 
 /** The words of a node for a reader who does not see its mark: its name and its state. */

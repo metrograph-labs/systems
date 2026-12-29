@@ -29,13 +29,15 @@ function NodeMark(props: { readonly node: SceneNode; readonly box: Box; readonly
   const { node, box } = props;
   const part = partOf(CATALOG, node);
   const state = stateOf(CATALOG, node);
+  const chip = chipOf(CATALOG, node);
   // the title of the mark has the state of the part and its full name, in the places of the words
-  const { svg } = drawPartChip(chipOf(CATALOG, node), part.shape, CHIP_COLORS, {
+  const title = node.label === undefined || node.label === chip.label ? part.title : `${part.title}, ${node.label}`;
+  const { svg } = drawPartChip(chip, part.shape, CHIP_COLORS, {
     x: box.x,
     y: box.y,
     width: box.w,
     height: box.h,
-    words: { states: { on: state.label, waits: state.label, off: state.label }, levels: { ok: part.title, unknown: part.title, near: part.title, over: part.title } },
+    words: { states: { on: state.label, waits: state.label, off: state.label }, levels: { ok: title, unknown: title, near: title, over: title } },
   });
   const choose = (): void => props.select(node.id);
   return (

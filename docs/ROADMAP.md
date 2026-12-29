@@ -2900,7 +2900,7 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - The code of the stage loads when a reader opens the stacked view. With no WebGL 2, the page keeps the flat view and tells the cause.
 - The build of the site measures the first load of `atlas/parts`, and it fails above 290,000 bytes. The page has 281,288 bytes, and it had 276,660 before.
 
-**The small mark of a part (2026-12-29).** The flat view draws each part with `drawPartChip` of `@mark1russell7/visuals` 0.8.2, and the page has no glyph of its own. An idle part has a ring and a line of dashes, thus a reader needs no color. A mark has one width on a phone and on a wide screen, thus each name is complete. A test holds the names. The gate of the 3D stage is `packages/site/scripts/atlas-stack.test.ts`, in a real browser.
+**The small mark of a part (2026-12-29).** The flat view draws each part with `drawPartChip` of `@mark1russell7/visuals` 0.8.2, and the page has no glyph of its own. An idle part has a ring and a line of dashes, thus a reader needs no color. A mark has one width on a phone and on a wide screen, thus each short name of the catalog is complete. A long name of a record, for example of a pod, keeps its start and its end, and the title has the full name. Tests hold the names. The gate of the 3D stage is `packages/site/scripts/atlas-stack.test.ts`, in a real browser.
 
 ### SYS-157 · The physical layer and the kinds of NIC
 

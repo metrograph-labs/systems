@@ -112,7 +112,7 @@ export interface Layout {
 }
 
 const GAP = 12;
-/** each name of a part fits in this width: the shared drawing makes a longer name shorter */
+/** each short name of the catalog fits in this width. `shortName` of `./marks.ts` makes a longer name of a record fit */
 const MARK_WIDTH = 124;
 const MARK_HEIGHT = 48;
 const BAND_HEAD = 22;

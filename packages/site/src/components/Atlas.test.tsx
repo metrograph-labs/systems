@@ -10,6 +10,7 @@ import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
+import { clusterView, readClusterText } from "../atlas/real.ts";
 import { LINK_STYLES, marksOf, tokensOf } from "../atlas/marks.ts";
 import { partOf, sceneProblems, withFault, type Scene } from "../atlas/scene.ts";
 import { SCENES } from "../atlas/scenes.ts";
@@ -35,6 +36,8 @@ const count = (html: string, text: string): number => html.split(text).length - 
 const drawing = (progress: number, scene = REQUEST_SCENE, story = REQUEST_STORY, width = 640): string =>
   renderToStaticMarkup(<SceneDrawing scene={scene} tokens={tokensOf(marksOf(scene, CATALOG, 720), story, "steps")} progress={progress} width={width} selected="nic" select={() => undefined} label="the scene" />);
 const still = (scene: Scene, width = 640): string => renderToStaticMarkup(<SceneDrawing scene={scene} tokens={[]} progress={0} width={width} selected={null} select={() => undefined} label="the scene" />);
+/** The names that the marks of a drawing show. */
+const namesOf = (html: string): string[] => [...html.matchAll(/ font-size="13">([^<]*)<\/text>/g)].map(([, name]) => name!);
 
 describe("the drawing of a scene", () => {
   it("has one mark for each node and one line for each link", () => {
@@ -92,11 +95,22 @@ describe("the drawing of a scene", () => {
   it.each([288, 358, 640, 1100])("shows the full name of each part at a width of %i px", (width) => {
     // the shared mark makes a long name shorter, and then two parts can show one name
     const cut = [REQUEST_SCENE, ...SCENES].flatMap((scene) => {
-      const names = [...still(scene, width).matchAll(/ font-size="13">([^<]*)<\/text>/g)].map(([, name]) => name!);
+      const names = namesOf(still(scene, width));
       expect(names).toHaveLength(scene.nodes.length);
-      return names.filter((name) => name.endsWith("…"));
+      return names.filter((name) => name.includes("…"));
     });
     expect(cut).toEqual([]);
+  });
+
+  it("shows different names for the pods of one Deployment, and the full name in the title", () => {
+    const pods = ["coredns-7db6d8ff4d-abcde", "coredns-7db6d8ff4d-fghij"];
+    const { cluster } = readClusterText(JSON.stringify({ items: [{ kind: "Node", metadata: { name: "kind-control-plane" } }, ...pods.map((name) => ({ kind: "Pod", metadata: { name, namespace: "kube-system" } }))] }));
+    const { scene } = clusterView(cluster, "kube-system")!;
+    for (const width of [288, 640]) {
+      const html = still(scene, width);
+      expect(namesOf(html)).toEqual(["kind-co…plane", "coredns…abcde", "coredns…fghij"]);
+      for (const name of [...pods, "kind-control-plane"]) expect(html).toContain(`, ${name}.</title>`);
+    }
   });
 });
 
