@@ -122,9 +122,14 @@ const clientLines = (text: string): ClientLine[] =>
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line) as ClientLine);
 
-/** This function reads the lines of the client, with each time in ms from the instant `t0` on the monotonic clock in ns. */
-export const bgpClientLines = (text: string, t0: number): { readonly requests: BgpRequest[]; readonly streams: BgpStream[] } => {
+/**
+ * This function reads the lines of the client, with each time in ms from the instant `t0` on the monotonic clock in ns. It
+ * throws when the client has no line for one of its `count` long responses, because a lost one must not go away in silence.
+ */
+export const bgpClientLines = (text: string, t0: number, count?: number): { readonly requests: BgpRequest[]; readonly streams: BgpStream[] } => {
   const lines = clientLines(text);
+  const got = lines.filter((line) => line.ev === "stream").length;
+  if (count !== undefined && got !== count) throw new Error(`the client has a line for ${got} of its ${count} long responses`);
   const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
   return {
     requests: lines.filter((line) => line.ev === "request").map(({ t, ok, port, pod, message, connected, answered }) => ({
@@ -354,7 +359,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         await kubectl("delete", "pod", pods[0], "--wait=false");
         const lines = await answer;
         const after = await counters();
-        const { requests, streams } = bgpClientLines(lines, t0);
+        const { requests, streams } = bgpClientLines(lines, t0, STREAMS);
         const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
         /** This function gives the packets of a failed connection at each hop. The port has one use from the start, which has a tolerance of 1 ms. */
         const hops = (port: number | null | undefined, start: number): BgpHop[] => hopsOf(packets, port ?? 0, t0 + (start - 1) * 1e6).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));

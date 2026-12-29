@@ -295,6 +295,12 @@ describe("the reading of the lab", () => {
     });
   });
 
+  it("refuses a run whose client has no line for one of its long responses", () => {
+    const line = JSON.stringify({ ev: "stream", t: 1e9, end: 3e9, ok: true, pod: "web-1", message: null });
+    expect(bgpClientLines(`${line}\n${line}\n`, 0, 2).streams).toHaveLength(2);
+    expect(() => bgpClientLines(`${line}\n`, 0, 2)).toThrow("a line for 1 of its 2 long responses");
+  });
+
   it("gives the first change of the route to the VIP after the deletion", () => {
     const routes = [{ t: 5, prefix: BGP_VIP }, { t: 12, prefix: "10.90.0.0/24" }, { t: 15, prefix: `${BGP_VIP}/32` }, { t: 20, prefix: BGP_VIP }];
     expect(withdrawnAt(routes, 10)).toBe(15);
