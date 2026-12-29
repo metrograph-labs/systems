@@ -24,7 +24,7 @@ describe("the cases of the speed gate", () => {
     const { taken } = arm?.run() as { taken: Record<string, number> };
     expect(taken["ping"]).toBeGreaterThan(20);
     expect(taken["timeout"]).toBeGreaterThan(5);
-    expect(taken["pong"]).toBeGreaterThan(5);
+    expect(taken["retry"]).toBeGreaterThan(5);
   });
 
   it("have local times that the package can read", async () => {

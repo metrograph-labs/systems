@@ -63,6 +63,7 @@ export const CONNECTION: Machine = {
     { id: "speed.ping", from: "open", to: "waiting", on: "ping" },
     { id: "speed.pong", from: "waiting", to: "open", on: "pong" },
     { id: "speed.timeout", from: "waiting", to: "closed", on: "timeout" },
+    { id: "speed.retry", from: "closed", to: "closed", on: "retry" },
     { id: "speed.lost", from: "*", to: "closed", on: "lost" },
   ],
 };

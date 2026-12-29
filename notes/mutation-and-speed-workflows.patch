@@ -89,10 +89,10 @@ index 00000000..de71a343
 +          needs: ${{ toJSON(needs) }}
 diff --git a/.github/workflows/speed.yml b/.github/workflows/speed.yml
 new file mode 100644
-index 00000000..0291ce6a
+index 00000000..804ef9f8
 --- /dev/null
 +++ b/.github/workflows/speed.yml
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,95 @@
 +# The speed of the timers, the clocks and the transitions of the algebra package: the head against the base commit of
 +# the pull request, on one runner (packages/algebra/bench/speed-gate.ts).
 +#
@@ -137,10 +137,7 @@ index 00000000..0291ce6a
 +        uses: mark1russell7/template/.github/actions/changes@39524e6593c93fe07035ed2f18caebf990a02a5d # main
 +        with:
 +          paths: |
-+            packages/algebra/src/algebra.ts
-+            packages/algebra/src/clock.ts
-+            packages/algebra/src/machine.ts
-+            packages/algebra/src/run.ts
++            packages/algebra/src/**
 +            packages/algebra/bench/speed-*.ts
 +            packages/quantity/src/**
 +            pnpm-lock.yaml
