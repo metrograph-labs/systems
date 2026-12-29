@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { Move } from "./moves.ts";
-import { bodyOf, branchOf, DERIVE, MOVED, openRefresh, titleOf, type OpenInputs } from "./open-refresh.ts";
+import { moveCopies, type Move } from "./moves.ts";
+import { annotationOf, bodyOf, branchOf, DERIVE, MOVED, openRefresh, summaryOf, titleOf, type OpenInputs } from "./open-refresh.ts";
 
 const INPUTS: OpenInputs = { selection: "refresh-2", repository: "owner/name", runId: "77", appSlug: "robot" };
 const MOVES: readonly Move[] = [
@@ -20,16 +20,20 @@ const MOVES: readonly Move[] = [
 ];
 
 /** These tools record each start of a program, and they give the text that git and gh give. */
-const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "" } = {}) => {
+const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "", faults = [] as readonly string[] } = {}) => {
   const calls: string[] = [];
   return {
     calls,
+    check: (): readonly string[] => {
+      calls.push("check");
+      return faults;
+    },
     git: (args: readonly string[]): string => {
       calls.push(`git ${args.join(" ")}`);
       return args[0] === "status" ? changed : "";
     },
     gh: (args: readonly string[]): string => {
-      calls.push(`gh ${args.slice(0, 2).join(" ")}`);
+      calls.push(`gh ${args.slice(0, args[1] === "create" ? 3 : 2).join(" ")}`);
       if (args[0] === "api") return "42\n";
       if (args[1] === "list") return open;
       return args[1] === "create" ? "https://github.com/owner/name/pull/9\n" : "";
@@ -43,10 +47,11 @@ const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "" }
 };
 
 describe("the pull request of a refresh", () => {
-  it("commits the moved pages on the branch of the run and opens the pull request", () => {
+  it("commits the moved pages on the branch of the run and opens a draft pull request", () => {
     const tools = toolsOf();
     expect(openRefresh(INPUTS, tools)).toEqual({ action: "opened", line: "The job opened https://github.com/owner/name/pull/9." });
     expect(tools.calls).toEqual([
+      "check",
       "git fetch --depth 1 origin main",
       "git switch --discard-changes -C refresh/refresh-2-77 FETCH_HEAD",
       "move",
@@ -60,7 +65,7 @@ describe("the pull request of a refresh", () => {
       "gh auth setup-git",
       "git push --force origin HEAD:refs/heads/refresh/refresh-2-77",
       "gh pr list",
-      "gh pr create",
+      "gh pr create --draft",
     ]);
   });
 
@@ -90,13 +95,13 @@ describe("the pull request of a refresh", () => {
       write(runner, `${MOVED}/data/pg-2026-12-24.json`, "{}\n");
       write(runner, `${MOVED}/page.ts`, "a text of the old main\n");
 
-      const { gh, derive } = toolsOf();
+      const { check, gh, derive } = toolsOf();
       const move = (): readonly Move[] => {
         expect(readFileSync(join(runner, MOVED, "page.ts"), "utf8")).toBe("pg-2026-12-07.json\n");
         write(runner, `${MOVED}/page.ts`, "pg-2026-12-24.json\n");
         return MOVES;
       };
-      expect(openRefresh(INPUTS, { git: gitIn(runner), gh, move, derive }).action).toBe("opened");
+      expect(openRefresh(INPUTS, { check, git: gitIn(runner), gh, move, derive }).action).toBe("opened");
       const changed = gitIn(origin)(["diff", "--name-only", "main", branchOf(INPUTS)]).trim().split("\n");
       expect(changed).toEqual([`${MOVED}/data/pg-2026-12-24.json`, `${MOVED}/page.ts`]);
       expect(gitIn(origin)(["rev-parse", `${branchOf(INPUTS)}^`])).toBe(gitIn(origin)(["rev-parse", "main"]));
@@ -122,6 +127,51 @@ describe("the pull request of a refresh", () => {
     const tools = toolsOf({ open: "9\n" });
     expect(openRefresh(INPUTS, tools).action).toBe("updated");
     expect(tools.calls.at(-1)).toBe("gh pr edit");
+  });
+
+  it("opens nothing for a round that is not whole: it starts no git and no gh, and it names each fault", () => {
+    const fault = 'pg-2027-01-06.json: the cell "T10.defaults.29 a drain of 100% of the pool" is missing';
+    const tools = toolsOf({ faults: [fault] });
+    const line = "The copies of refresh-2 are not a whole round, thus the job opens no pull request.";
+    expect(openRefresh(INPUTS, tools)).toEqual({ action: "refused", line, faults: [fault] });
+    expect(tools.calls).toEqual(["check"]);
+    expect(summaryOf(line, [fault])).toBe(`${line}\n\n- ${fault}\n`);
+    expect(summaryOf("The job opened it.", [])).toBe("The job opened it.\n");
+    // one line for each annotation: a new line in it ends the command of the workflow
+    expect(annotationOf(["a 100%", "b"])).toBe("::error title=The round is not whole::a 100%25%0Ab");
+  });
+
+  it("moves the page of a recorded round to its copy, and the text of the request has the changed decisions", () => {
+    // the artifact of the run 51831065001: round 2 is the study of PostgreSQL
+    const [old, fresh] = ["pg-2026-12-07.json", "pg-2026-12-26.json"];
+    const page = "src/content/docs/results/pg.mdx";
+    const folder = mkdtempSync(join(tmpdir(), "open-refresh-copy-"));
+    const siteOf = (path: string): string => fileURLToPath(new URL(`../${path}`, import.meta.url));
+    const put = (path: string, text: string): void => {
+      mkdirSync(dirname(join(folder, path)), { recursive: true });
+      writeFileSync(join(folder, path), text);
+    };
+    try {
+      for (const path of [page, `src/data/${old}`]) put(`site/${path}`, readFileSync(siteOf(path), "utf8"));
+      put("site/src/lib/figures.ts", `import pg from "../data/${old}";\n`);
+      put(`copies/${fresh}`, readFileSync(siteOf(`src/data/${fresh}`), "utf8"));
+      const bodies: string[] = [];
+      const tools = toolsOf();
+      const gh = (args: readonly string[]): string => {
+        if (args[1] === "create") bodies.push(args.at(-1) ?? "");
+        return tools.gh(args);
+      };
+      const move = (): readonly Move[] => moveCopies(join(folder, "site"), join(folder, "copies"), { pg: page });
+      expect(openRefresh(INPUTS, { ...tools, gh, move }).action).toBe("opened");
+      expect(readFileSync(join(folder, "site/src/lib/figures.ts"), "utf8")).toBe(`import pg from "../data/${fresh}";\n`);
+      expect(readFileSync(join(folder, "site/src/data", fresh), "utf8")).toBe(readFileSync(siteOf(`src/data/${fresh}`), "utf8"));
+      // the page reads its numbers from the copy, thus its text does not change
+      expect(readFileSync(join(folder, "site", page), "utf8")).toBe(readFileSync(siteOf(page), "utf8"));
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toContain(`| \`${fresh}\` | \`${old}\` | 1 |`);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("does not merge, because a person reads the report first", () => {
