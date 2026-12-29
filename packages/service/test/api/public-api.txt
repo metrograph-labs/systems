@@ -1732,6 +1732,11 @@ FileLog: ./file-log#FileLog
 FileLogOptions: ./file-log#FileLogOptions
 fileLog: ./file-log#fileLog
 
+## ./day-log (build/day-log.d.ts): names
+
+DayLog: ./day-log#DayLog
+readOrEmpty: ./day-log#readOrEmpty
+
 ## ./read-keep (build/read-keep.d.ts): names
 
 KeptFrom: ./read-keep#KeptFrom
@@ -4396,6 +4401,19 @@ export declare const within: <T>(work: WithinWork<T>, ms: number, clock?: Clock)
 
 ### ./channel#workerPool
 export declare const workerPool: <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R>, options?: WorkerPoolOptions<T>) => Channel<R>;
+
+### ./day-log#DayLog
+export declare class DayLog<T extends {
+  readonly at: string;
+}> {
+  readonly folder: string;
+  constructor(folder: string, parse: (text: string) => readonly T[], days: number);
+  append(records: readonly T[]): void;
+  read(from: number, to: number): T[];
+}
+
+### ./day-log#readOrEmpty
+export declare function readOrEmpty(file: string): string;
 
 ### ./diagnosis#Action
 export type Action = {
