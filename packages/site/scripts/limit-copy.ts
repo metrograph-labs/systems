@@ -34,8 +34,9 @@ export interface Runner {
 /** A copy of a study with terms, with its source and its seal. */
 export type LimitCopy = QueueCopy & { readonly source: string; readonly seal: string };
 
-/** The first exporter of the memory wrote no seal, and it knew fewer terms. A copy from this day on has the seal and each term. */
+/** The first exporter of the memory wrote no seal, and it did not know the terms of `LATER_TERMS`. A copy from this day on has both. */
 const SEALED_FROM = "2027-01-01";
+const LATER_TERMS: readonly string[] = ["the sleep that memory.pressure does not count"];
 
 /**
  * This function gives the seal of a copy: the SHA-256 of its values as canonical JSON. The values are the day, the
@@ -112,9 +113,8 @@ export const copyProblems = (study: readonly LimitCell[], copy: QueueCopy): stri
   if (!isDeepStrictEqual(names(copy.cells), names(study))) return [...problems, "the cells of the copy are not the cells of the catalog"];
   copy.cells.forEach(({ id, result }, index) => {
     if (result === null) return;
-    // the new terms of a law come last, thus an old copy has the first terms
-    const all = study[index]!.terms([]);
-    const law = old ? all.slice(0, result.terms.length) : all;
+    const shown = new Set(result.terms.map((term) => term.term));
+    const law = study[index]!.terms([]).filter((term) => !old || shown.has(term.term) || !LATER_TERMS.includes(term.term));
     if (result.terms.length !== law.length) problems.push(`${id}: the copy has ${result.terms.length} terms, and the law has ${law.length}`);
     else problems.push(...law.flatMap((term, at) => termProblems(id, result.terms[at]!, term)));
     if (result.terms.some((term) => term.values.length !== result.counted)) problems.push(`${id}: a term does not have one value for each of the ${result.counted} counted runs`);

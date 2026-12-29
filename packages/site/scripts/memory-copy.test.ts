@@ -116,6 +116,9 @@ describe("the page of the memory shows the records of a run", () => {
     // the older exporter also had no term of the pressure
     const fewer = { ...open, cells: open.cells.map((cell) => (cell.result === null ? cell : { ...cell, result: { ...cell.result, terms: cell.result.terms.filter((term) => !term.term.includes("memory.pressure")) } })) };
     expect(copyProblems(STUDY, { ...fewer, ranAt: "2026-12-30" })).toEqual([]);
+    // no other term can be missing from it
+    const none = { ...open, ranAt: "2026-12-30", cells: open.cells.map((cell) => ({ ...cell, result: { ...cell.result!, terms: [] } })) };
+    expect(copyProblems(STUDY, none)).toHaveLength(5);
     expect(copyProblems(STUDY, fewer)).toContain("MEM.1: the copy has 4 terms, and the law has 5");
   });
 

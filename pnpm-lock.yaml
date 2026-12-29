@@ -760,6 +760,9 @@ importers:
       '@mark1russell7/service':
         specifier: workspace:*
         version: link:../service
+      '@mark1russell7/text':
+        specifier: ^0.0.52
+        version: 0.0.52
       '@mark1russell7/visuals':
         specifier: ^0.7.2
         version: 0.7.2(aaa66d2bbbaf46960857fd95bee0ec61)

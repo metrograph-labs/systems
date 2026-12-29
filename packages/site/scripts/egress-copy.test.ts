@@ -5,6 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { valueIn } from "@mark1russell7/quantity";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -14,7 +15,7 @@ import EgressQueue from "../src/components/EgressQueue.tsx";
 import EgressResults from "../src/components/EgressResults.tsx";
 import { runUrl, valueText, type QueueCopy } from "../src/lib/cell-copy.ts";
 import { newestName } from "../src/lib/newest-copy.ts";
-import { EGRESS_PRESETS } from "../src/model/lenses/egress.ts";
+import { EGRESS_PRESETS, egressLenses } from "../src/model/lenses/egress.ts";
 import { withRuns } from "./copies.ts";
 import { egressStudy } from "./egress-study.ts";
 import { copyProblems, limitCopyOf } from "./limit-copy.ts";
@@ -34,7 +35,7 @@ const copyOf = (run: (cell: Cell, index: number) => Run = (cell, index) => egres
   JSON.parse(withRuns(stringify(limitCopyOf(STUDY, foundOf(cells, run), { kernel: "7.0.0", hz: HZ }, [])), [RUN])) as QueueCopy;
 
 const pageOf = (copy: QueueCopy | null, start: string): string => renderToStaticMarkup(createElement(EgressQueue, { copy, start }));
-const medianOf = (copy: QueueCopy, id: string, name: string): number => {
+const shownMedian = (copy: QueueCopy, id: string, name: string): number => {
   const median = copy.cells.find((cell) => cell.id === id)?.result?.terms.find((term) => term.term === name)?.median;
   if (median === undefined || median === null) throw new Error(`${id} has no ${name}`);
   return median;
@@ -56,8 +57,8 @@ describe("the page of the egress queue shows the records of a run", () => {
     const eq2 = pageOf(copy, "eq2");
     expect(eq2).toContain("EQ.2, the datagrams that the qdisc drops");
     expect(eq2).toContain("Measured <strong>10 (median of 4 runs)</strong>");
-    expect(medianOf(copy, "EQ.2", "the last departure")).toBeCloseTo(0.12137, 6);
-    expect(eq2).toContain(`Measured <strong>${valueText("s", medianOf(copy, "EQ.2", "the last departure"))} (median of 4 runs)</strong>`);
+    expect(shownMedian(copy, "EQ.2", "the last departure")).toBeCloseTo(0.12137, 6);
+    expect(eq2).toContain(`Measured <strong>${valueText("s", shownMedian(copy, "EQ.2", "the last departure"))} (median of 4 runs)</strong>`);
     expect(eq2).toContain("EQ.2, the first departure");
   });
 
@@ -66,8 +67,15 @@ describe("the page of the egress queue shows the records of a run", () => {
     const eq3 = pageOf(copy, "eq3");
     for (const name of ["the first departure of burst 1", "the last departure of burst 2"]) {
       expect(eq3).toContain(`EQ.3, ${name}`);
-      expect(eq3).toContain(`Measured <strong>${valueText("s", medianOf(copy, "EQ.3", name))} (median of 4 runs)</strong>`);
+      expect(eq3).toContain(`Measured <strong>${valueText("s", shownMedian(copy, "EQ.3", name))} (median of 4 runs)</strong>`);
     }
+    // the timeline counts from the start of burst 1, and burst 2 starts 30 ms after it
+    const { settings } = EGRESS_PRESETS.find((preset) => preset.id === "eq3")!;
+    const [lane] = egressLenses(copy).device.lanes(settings);
+    const dots = lane!.measured.map((each) => (each.at === null ? Number.NaN : valueIn(each.at, "s")));
+    expect(dots).toHaveLength(2);
+    expect(dots[0]).toBeCloseTo(shownMedian(copy, "EQ.3", "the first departure of burst 1"), 9);
+    expect(dots[1]).toBeCloseTo(shownMedian(copy, "EQ.3", "the last departure of burst 2") + 0.03, 9);
     // EQ.7: a burst of one datagram has one departure
     const eq7 = pageOf(copy, "eq7");
     for (const name of ["the departure of burst 1", "the departure of burst 3"]) expect(eq7).toContain(`EQ.7, ${name}`);
@@ -96,7 +104,7 @@ describe("the page of the egress queue shows the records of a run", () => {
 
   it("finds a number that is not the one of the records", () => {
     const text = JSON.stringify(copy);
-    const last = medianOf(copy, "EQ.1", "the last departure");
+    const last = shownMedian(copy, "EQ.1", "the last departure");
     const changed = JSON.parse(text.replaceAll(String(last), "0.1213")) as QueueCopy;
     expect(copyProblems(STUDY, changed)[0]).toBe("the values of the copy are not the values that the exporter read from the records of the run");
     expect(copyProblems(STUDY, { ...copy, workflowRuns: [] })).toEqual(["the copy names no run of CI"]);

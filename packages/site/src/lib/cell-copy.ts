@@ -3,6 +3,7 @@
  * `QueueResults` shows a copy, and the lenses put its medians beside the values that they compute. The two
  * take each word from here, thus one value has one text on the page.
  */
+import { slugOf } from "@mark1russell7/text/slug";
 import { format, quantity } from "@mark1russell7/quantity";
 
 /** One term of the law of a cell: its band, the value of each counted run, and their median. A count has a band of one value. */
@@ -59,7 +60,7 @@ export const runsOf = (copy: Pick<QueueCopy, "workflowRuns" | "workflows">): rea
 export const runUrl = (run: string): string => `https://github.com/metrograph-labs/systems/actions/runs/${run}`;
 
 /** This function gives the anchor of a cell on the page of its results, for example "mem-1". */
-export const cellAnchor = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+export const cellAnchor = (id: string): string => slugOf(id);
 
 /**
  * This function gives the words of one value of a term, through `format` of the quantity package. A time below
