@@ -1,3 +1,4 @@
+import type { TrafficPolicy } from "./bgp.ts";
 import { BGP_PORT } from "./bgp.ts";
 import { devOf, grownOf, snmpOf, softnetOf, unresolvedOf } from "./drops.ts";
 
@@ -147,4 +148,34 @@ export const hopsOf = (packets: readonly HopPacket[], port: number, t: number): 
   const own = packets.filter((packet) => packet.start === first.start && packet.t >= first.t);
   const ends = new Set(own.map((packet) => [packet.from, packet.to].sort().join(" ")));
   return packets.filter((packet) => packet.t >= first.t && (packet.start === first.start || (packet.kind === "RST" && ends.has([packet.from, packet.to].sort().join(" "))))).sort((a, b) => a.t - b.t);
+};
+
+/** This function gives the worker that got the first SYN of a connection from the router, or null when no worker got one. */
+export const workerOf = (hops: readonly HopPacket[]): string | null => hops.find((hop) => hop.place.startsWith("worker-") && hop.way === "in" && hop.device === "eth1" && hop.kind === "SYN")?.place ?? null;
+
+/** One connection of the check before a run: the worker that got it, the pod that answered, and the result. */
+export interface PathConnection {
+  readonly worker: string | null;
+  readonly pod: string | null;
+  readonly ok: boolean;
+}
+
+/** This function gives the paths of new connections: a worker and a pod. With the policy `Local`, a worker sends only to its own pod. */
+export const pathsOf = (policy: TrafficPolicy): ReadonlyArray<readonly [worker: string, pod: string]> =>
+  ["1", "2"].flatMap((worker) => ["1", "2"].filter((pod) => policy === "Cluster" || pod === worker).map((pod) => [`worker-${worker}`, `web-${pod}`] as const));
+
+/**
+ * This function gives the lack of the paths, or null when each path has `count` good connections in a row at its end. A
+ * connection with no answer starts the row again of each path that it can have. A connection on a path that the policy does
+ * not have starts each row again, because the rules of a worker are then of a different policy.
+ */
+export const pathLack = (connections: readonly PathConnection[], policy: TrafficPolicy, count: number): string | null => {
+  const paths = pathsOf(policy).map(([worker, pod]) => ({ worker, pod, row: 0 }));
+  for (const { worker, pod, ok } of connections) {
+    const own = paths.filter((path) => (worker === null || path.worker === worker) && (pod === null || path.pod === pod));
+    if (ok && own.length === 1) own[0]!.row += 1;
+    else for (const path of ok || own.length === 0 ? paths : own) path.row = 0;
+  }
+  const short = paths.filter((path) => path.row < count);
+  return short.length === 0 ? null : short.map((path) => `${path.row} of ${count} connections in a row through ${path.worker} to ${path.pod}`).join(", ");
 };

@@ -327,6 +327,15 @@ export interface BgpStream {
   readonly hops?: readonly BgpHop[] | undefined;
 }
 
+/** The check of the lab before a run. A run starts after some good connections in a row through each path. */
+export interface BgpCheck {
+  /** The flows of each worker that kept their NAT to a pod of an earlier run. The lab deletes them before the run. */
+  readonly stale: Readonly<Record<string, number>>;
+  /** The new connections of the check, and those of them with no answer in the time limit. */
+  readonly connections: number;
+  readonly lost: number;
+}
+
 /** The format of the record of one run. */
 export const BGP_RECORD_FORMAT: "kind-bgp/1" = "kind-bgp/1";
 
@@ -344,6 +353,8 @@ export interface BgpRecord {
   readonly drained: string;
   /** The time of the first change of the route to the VIP in the router, in ms from the deletion, or null. */
   readonly withdrawn: number | null;
+  /** The state of the lab before the run. A record from before 2026-12-29 has none. */
+  readonly check?: BgpCheck | undefined;
   /** The longest time in ms between the starts of two requests. The client starts one each 50 ms. */
   readonly stallMs?: number | undefined;
   /** The growth of the counters of each place in the run (`bgp-counters.ts`). A counter that did not grow is not in it. */

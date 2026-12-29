@@ -24,9 +24,10 @@ import {
   kubeVipBgpObjects,
   metallbBgpObjects,
 } from "./bgp.ts";
-import type { Counters, HopPacket } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, HOP_SCRIPT, countersOf, growthOf, hopPacketOf, hopsOf } from "./bgp-counters.ts";
+import type { Counters, HopPacket, PathConnection } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, HOP_SCRIPT, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
 import { createCluster } from "./cluster.ts";
+import { entriesOf, staleOf } from "./conntrack.ts";
 import { KUBE_VIP_IMAGE, VIP_LABEL } from "./kubevip.ts";
 import { localPin } from "./lab.ts";
 import { METALLB_IMAGES, installMetallb } from "./metallb.ts";
@@ -47,6 +48,12 @@ const STREAM_TAIL_MS = 10_500;
 /** This count is the long responses of a run. A hash puts each one on a worker, and each pod gets some of them. */
 const STREAMS = 24;
 const READY_MS = 180_000;
+/** The client of the check before a run operates for this time in ms. */
+const CHECK_MS = 3_000;
+/** This count is the new connections in a row that each path needs before a run. */
+const IN_A_ROW = 10;
+/** The packets of a connection come from the reader of a hop in this time in ms, or the reader is broken. */
+const READ_MS = 5_000;
 
 /**
  * The client, for Node.js: `HOST PORT MAX_MS STREAMS STREAM_MS`. It opens the long responses first. Then it sends one request
@@ -56,12 +63,13 @@ const READY_MS = 180_000;
  * a request for 2 s more. Its line has the time of the connect and of the answer, and the request stays a failed one.
  *
  * Each line has the source port, which names the connection at each hop. A long response with no end at the end of the client
- * has a line too, with the message `open`.
+ * has a line too, with the message `open`. The client ends after its last response, and at the latest 3.5 s after its last request.
  */
 export const BGP_CLIENT_SCRIPT: string = String.raw`import { get } from "node:http";
 const [host, port, max, streams, length] = process.argv.slice(2);
 const now = () => Number(process.hrtime.bigint());
 const open = new Set();
+let stopped = false;
 const call = (ev, path, limit) => {
   const t = now();
   let source = null;
@@ -75,6 +83,7 @@ const call = (ev, path, limit) => {
     const at = now();
     process.stdout.write(JSON.stringify({ ev, t, end: at, ok: ok && !late, port: source, pod, message: late ? "timeout" : message, connected, answered: ok ? at : null }) + "\n");
     open.delete(end);
+    if (stopped && open.size === 0) process.exit(0);
   };
   open.add(end);
   const request = get({ host, port, path, agent: false }, (response) => {
@@ -91,7 +100,7 @@ const call = (ev, path, limit) => {
 };
 for (let at = 0; at < Number(streams); at += 1) call("stream", "/?ms=" + length, 0);
 const every = setInterval(() => call("request", "/", 1000), 50);
-setTimeout(() => clearInterval(every), Number(max));
+setTimeout(() => { clearInterval(every); stopped = true; if (open.size === 0) process.exit(0); }, Number(max));
 setTimeout(() => { for (const end of open) end(false, "open"); process.exit(0); }, Number(max) + 3500);
 `;
 
@@ -107,12 +116,15 @@ interface ClientLine {
   readonly answered: number | null;
 }
 
-/** This function reads the lines of the client, with each time in ms from the instant `t0` on the monotonic clock in ns. */
-export const bgpClientLines = (text: string, t0: number): { readonly requests: BgpRequest[]; readonly streams: BgpStream[] } => {
-  const lines = text
+const clientLines = (text: string): ClientLine[] =>
+  text
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line) as ClientLine);
+
+/** This function reads the lines of the client, with each time in ms from the instant `t0` on the monotonic clock in ns. */
+export const bgpClientLines = (text: string, t0: number): { readonly requests: BgpRequest[]; readonly streams: BgpStream[] } => {
+  const lines = clientLines(text);
   const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
   return {
     requests: lines.filter((line) => line.ev === "request").map(({ t, ok, port, pod, message, connected, answered }) => ({
@@ -168,8 +180,6 @@ export const stallOf = (requests: ReadonlyArray<Pick<BgpRequest, "t">>): number 
 export interface BgpLab {
   /** This method sets the policy and starts the two pods. Then it stops the pod of the first worker, and gives the record. */
   run(plan: DrainPlan): Promise<BgpRecord>;
-  /** This method gives the state of each worker as text: the flows of some source ports, the rules, the neighbors and the logs. */
-  state(ports: readonly number[]): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -258,22 +268,47 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       );
     };
 
-    return {
-      async state(ports) {
-        const parts: string[] = [];
-        const add = async (name: string, text: Promise<string>): Promise<void> => void parts.push(`== ${name}\n${(await text.catch(String)).trim()}`);
-        const some = ports.map((port) => `port=${port} `).join("\\|");
+    /** This function starts the client, and gives its lines at its end. */
+    const client = (max: number, streams: number, length: number): Promise<string> =>
+      host("docker", ["exec", node("client"), "node", "/client.mjs", ...[BGP_VIP, BGP_PORT, max, streams, length].map(String)]);
+
+    /**
+     * This function waits until no worker has a flow to the VIP in its conntrack table. It adds the count of the stale flows of
+     * each worker, which keep their NAT to a pod that is gone (`staleOf`).
+     *
+     * A withdraw moves the packets of an open connection to the other worker, thus the first worker never sees its end. Its flow
+     * stays in the state `ESTABLISHED` for minutes, also after the end of its pod. A new connection from the same source port
+     * then goes to that pod, and no SYN of it gets an answer.
+     */
+    const forget = (stale: Record<string, number>): Promise<void> =>
+      until("a conntrack table with no flow to the VIP", async () => {
+        const list = JSON.parse(await kubectl("get", "pods", "-o", "json")) as { items: Array<{ status: { podIP?: string } }> };
+        const backends = list.items.map((pod) => `${pod.status.podIP}:${BGP_PORT}`);
+        const lacks: string[] = [];
         for (const [at, worker] of workers.entries()) {
           const place = `worker-${at + 1}`;
-          await add(`${place}: the flows`, cluster.exec(worker, ["sh", "-c", `conntrack -L -p tcp 2>/dev/null | grep "${some}"`]));
-          await add(`${place}: the neighbors`, cluster.exec(worker, ["ip", "-s", "neigh"]));
-          await add(`${place}: the routes`, cluster.exec(worker, ["sh", "-c", "ip route; ip rule; sysctl -a 2>/dev/null | grep rp_filter"]));
-          await add(`${place}: the rules`, cluster.exec(worker, ["sh", "-c", "nft -s list ruleset 2>/dev/null | head -400"]));
+          const entries = entriesOf(await cluster.exec(worker, ["conntrack", "-L", "-p", "tcp"]), BGP_VIP, BGP_PORT);
+          const old = staleOf(entries, backends).length;
+          stale[place] = Math.max(stale[place] ?? 0, old);
+          if (old > 0) lacks.push(`${place} has ${entries.length} flows, ${old} of them to a pod that is gone`);
         }
-        for (const label of ["k8s-app=kindnet", "k8s-app=kube-proxy"]) await add(`the logs of ${label}`, cluster.kubectl(["-n", "kube-system", "logs", "-l", label, "--prefix", "--tail=40"]));
-        await add("the endpoints", kubectl("get", "endpointslices,pods", "-o", "wide"));
-        return parts.join("\n");
-      },
+        return lacks.length === 0 ? null : lacks.join(", ");
+      });
+
+    /** This function gives the connections of one short run of the client, each one with its worker from the packets of the hops. */
+    const probe = async (): Promise<PathConnection[]> => {
+      const lines = clientLines(await client(CHECK_MS, 0, 0)).sort((a, b) => a.t - b.t);
+      const worker = (line: ClientLine): string | null => workerOf(hopsOf(packets, line.port ?? 0, line.t));
+      // the packets come through the log of the reader, thus some come after the end of the client
+      const deadline = Date.now() + READ_MS;
+      while (lines.some((line) => line.ok && worker(line) === null)) {
+        if (Date.now() > deadline) throw new Error("the reader of a hop has no packet of a connection that had an answer");
+        await sleep(50);
+      }
+      return lines.map((line) => ({ worker: worker(line), pod: line.pod, ok: line.ok }));
+    };
+
+    return {
       async run(plan) {
         await cluster.apply(bgpServiceObjects(plan.policy));
         await kubectl("delete", "pod", "--all", "--wait=true", "--timeout=120s");
@@ -282,11 +317,20 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         await until("the VIP", ready);
         // each rule of kube-proxy is in place before the run
         await sleep(3_000);
+        const stale: Record<string, number> = {};
+        await forget(stale);
+        const connections: PathConnection[] = [];
+        packets.length = 0;
+        await until("each path", async () => {
+          connections.push(...(await probe()));
+          return pathLack(connections, plan.policy, IN_A_ROW);
+        });
+        // the ports of the check have a flow too, and a response that moves to a worker must not find one of them
+        await forget(stale);
         const before = await counters();
         packets.length = 0;
         const at = new Date().toISOString();
-        const args = [BGP_VIP, BGP_PORT, LEAD_MS + TAIL_MS, STREAMS, LEAD_MS + STREAM_TAIL_MS].map(String);
-        const answer = host("docker", ["exec", node("client"), "node", "/client.mjs", ...args]);
+        const answer = client(LEAD_MS + TAIL_MS, STREAMS, LEAD_MS + STREAM_TAIL_MS);
         // a deletion that fails must not leave the answer with no handler
         answer.catch(() => undefined);
         await sleep(LEAD_MS);
@@ -296,8 +340,8 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         const after = await counters();
         const { requests, streams } = bgpClientLines(lines, t0);
         const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
-        /** This function gives the packets of a failed connection at each hop. The port has no second use in one run. */
-        const hops = (port: number | null | undefined): BgpHop[] => hopsOf(packets, port ?? 0, 0).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));
+        /** This function gives the packets of a failed connection at each hop. The port has one use from the start, which has a tolerance of 1 ms. */
+        const hops = (port: number | null | undefined, start: number): BgpHop[] => hopsOf(packets, port ?? 0, t0 + (start - 1) * 1e6).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));
         const withdrawn = withdrawnAt(routes, t0);
         return {
           format: BGP_RECORD_FORMAT,
@@ -309,10 +353,11 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
           holdMs: plan.hold === undefined ? 0 : valueIn(plan.hold, "ms"),
           drained: pods[0],
           withdrawn: withdrawn === null ? null : Math.round((withdrawn - t0) / 1e5) / 10,
+          check: { stale, connections: connections.length, lost: connections.filter((connection) => !connection.ok).length },
           stallMs: stallOf(requests),
           counters: growthOf(before, after),
-          requests: requests.map((request) => (request.ok ? request : { ...request, hops: hops(request.port) })),
-          streams: streams.map((stream) => (stream.ok ? stream : { ...stream, hops: hops(stream.port) })),
+          requests: requests.map((request) => (request.ok ? request : { ...request, hops: hops(request.port, request.t) })),
+          streams: streams.map((stream) => (stream.ok ? stream : { ...stream, hops: hops(stream.port, -Infinity) })),
         };
       },
       close,
