@@ -36,7 +36,10 @@ export interface WriteOptions {
 export interface FilePort {
   /** This method gives the text of a file in UTF-8, or null when the file does not exist. */
   read(path: string): Promise<string | null>;
-  /** This method writes a file. It makes the folders of the path, and it replaces the file in one step. */
+  /**
+   * This method writes a file. It makes the folders of the path, and it replaces the file in one step. A file that exists
+   * keeps its mode, unless `private` is true.
+   */
   write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   /** This method makes a file only when no file has the path, and tells if it made it. It makes the folders of the path. */
   create(path: string, data: string): Promise<boolean>;
