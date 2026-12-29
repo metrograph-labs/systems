@@ -1,7 +1,7 @@
 import { execFileSync, spawn, type ChildProcessByStdio } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
+import { release, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -735,4 +735,33 @@ describe.skipIf(!RUN)("the network lab on containerlab (HARNESS_FABRIC=1)", () =
       expect(answer.ms).toBeGreaterThan(4_000);
     }
   }, 600_000);
+});
+
+/** The root of the repository. The cells are in a package that needs this one, thus the block starts them as a process. */
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+/** The limit in ms for the six cells of the fabric. Without a limit, a cell that stops takes the records of the whole job with it. */
+const CELLS_MS = 960_000;
+
+/** This function starts a program at the root, sends its output to the log, and gives its exit code. Null is a program that the limit stopped. */
+const started = (args: readonly string[], env: Readonly<Record<string, string>>): Promise<number | null> =>
+  new Promise((resolve, reject) => {
+    // a run of Vitest must not get the variables of the run that starts it
+    const own = Object.entries(process.env).filter(([name]) => !name.startsWith("VITEST"));
+    const child = spawn("pnpm", [...args], { cwd: ROOT, env: { ...Object.fromEntries(own), ...env }, stdio: ["ignore", "inherit", "inherit"], timeout: CELLS_MS });
+    child.once("error", reject);
+    child.once("exit", (code) => resolve(code));
+  });
+
+// The cells use the client and the Redis server of the direct pair, on the same four routers. They need the containerlab of
+// the fabric tier too, thus the one job of fabric.yml starts them.
+describe.skipIf(!RUN)("the three clocks of a dead path, between a client and Redis (HARNESS_FABRIC=1)", () => {
+  it("BFD comes first, then the hold timer, and TCP does not give up: the records of the cells obey the prediction", async () => {
+    const folder = OUT === undefined ? mkdtempSync(join(tmpdir(), "fabric-cells-")) : join(OUT, "cells");
+    const hz = /^CONFIG_HZ=(\d+)$/m.exec(readFileSync(`/boot/config-${release()}`, "utf8"))?.[1];
+    expect(hz, "the config of the kernel gives no CONFIG_HZ").toBeDefined();
+    const env = { CELLS: "1", CELLS_ONLY: "^E3[.]", CELLS_OUT: folder, CELLS_HZ: hz! };
+    // the code of the runner tells only that each cell wrote its record. The read of the records is the gate
+    expect(await started(["--filter", "@systems/cells", "exec", "vitest", "run", "src/run.test.ts"], env), "a cell gave no record").toBe(0);
+    expect(await started(["exec", "tsx", "packages/cells/src/fabric-cli.ts", folder], env), "the records do not obey the prediction").toBe(0);
+  }, CELLS_MS + 120_000);
 });
