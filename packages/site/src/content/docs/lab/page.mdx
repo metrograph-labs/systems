@@ -1,0 +1,38 @@
+---
+title: The service in a page
+description: A service of this repository operates in your browser. Leave the page and come back, and read what the service did.
+---
+
+import PageRun from "../../../components/PageRun.tsx";
+
+This page has a service in it: the same service package that operates in a process of Node. It reads one small file of this site each 5 s, and it closes with the page.
+
+<PageRun client:visible />
+
+## What to try
+
+- **Leave and come back.** Most browsers keep the page in a cache. The first run closed when you left, and the return starts run 2.
+- **Load the page again, or close its tab and open it in a new one.** The page then closes for good. The sentence under the table tells what the last run did.
+- **Disconnect the network.** Each read fails, and the page shows the error. The loop goes on, and the next read that passes removes the error.
+
+## The three ways to close a page
+
+A page gets no time after its last event. Thus the service does its stop at that event. It aborts the read in flight. Then it closes each resource, the last one first.
+
+| Way | Last event | What the service does |
+| --- | --- | --- |
+| The reader closes the page | `pagehide` | It stops. |
+| A navigation ends the page | `pagehide` | It stops. |
+| A navigation puts the page in the back/forward cache | `pagehide`, with `persisted` | It stops, and a return starts a new run. |
+
+A test opens this service in a real browser, and it closes the page in each of the three ways.
+
+## The signals
+
+The service makes traces, metrics and logs, with the shared telemetry package of the program. This page sends none of them by default. Give the address of an OTLP collector on your computer to get them:
+
+- **Traces:** a span for each read, and a span for each request in it.
+- **Metrics:** the count and the time of the reads, and the time of each request.
+- **Logs:** the start of each run, its end, and each error.
+
+The collector must permit the origin of this site in its CORS settings. The page takes only a collector on your own computer, because a link can hold the address of a different person.

@@ -1,17 +1,24 @@
 /**
  * The stage of each page of the atlas. It shows a scene (`../atlas/scene.ts`) in a flat view or in a stacked view, and it
- * moves the tokens of a story on the links. The two views read the same records. A chart under the scene has one bar for
+ * moves the tokens of a story on the links. The two views read the same marks (`../atlas/marks.ts`). The stacked view is a
+ * 3D stage, and its code comes only when the reader opens it (`./AtlasStack.tsx`). A chart under the scene has one bar for
  * each hop. A card shows the record of the part that the reader selects, and the parts inside it.
  *
  * The player is the player of the lenses (`./Lens.tsx`), thus the site has one timeline.
  */
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { cubicAt } from "@mark1russell7/layout-contract";
 import { valueIn } from "@mark1russell7/quantity";
+import { drawTokens } from "@mark1russell7/visuals/capacity";
+import { levelShape, shapeRing, type Level } from "@mark1russell7/visuals/marks";
+import { zoomPath } from "@mark1russell7/visuals/zoom";
 import { CATALOG } from "../atlas/catalog.ts";
+import { LEVEL_OF, LINK_STYLES, TOKEN_COLORS, litAt, marksOf, movingAt, nodeLabel, tokensOf, zoomOf, type StoryToken } from "../atlas/marks.ts";
 import type { Shape } from "../atlas/part.ts";
-import { LIFT, curveOf, insideOf, layoutOf, partOf, pointAt, stackOf, stateOf, trailOf, type Box, type Layout, type Point, type Scene, type SceneNode } from "../atlas/scene.ts";
-import { endOf, nodesOf, spansOf, tokensAt, totalsOf, type Pace, type Story } from "../atlas/story.ts";
+import { curveOf, layoutOf, partOf, stateOf, type Box, type Curve, type Layout, type Scene, type SceneNode } from "../atlas/scene.ts";
+import { endOf, nodesOf, spansOf, totalsOf, type Pace, type Story } from "../atlas/story.ts";
 import { say } from "../model/lens.ts";
+import AtlasStack from "./AtlasStack.tsx";
 import AtlasTable from "./AtlasTable.tsx";
 import { usePlayer, type Player } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
@@ -35,29 +42,17 @@ const GLYPHS: Readonly<Record<Shape, string>> = {
   switch: "M2 6h16v8H2z M5 9h7l-2-2 M15 11H8l2 2",
 };
 
-const polygon = (points: readonly Point[]): string => points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-const curveText = ([a, b, c, d]: readonly [Point, Point, Point, Point]): string => `M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${b.x.toFixed(1)} ${b.y.toFixed(1)} ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${d.x.toFixed(1)} ${d.y.toFixed(1)}`;
+const curveText = ([a, b, c, d]: Curve): string => `M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${b.x.toFixed(1)} ${b.y.toFixed(1)} ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${d.x.toFixed(1)} ${d.y.toFixed(1)}`;
 
-/** The words of a mark for a reader who does not see it. */
-const markLabel = (node: SceneNode): string => {
-  const part = partOf(CATALOG, node);
-  return `${node.label ?? part.title}: ${stateOf(CATALOG, node).label}`;
-};
+/** The outline of the sign of a level around a point. The shape and its size come from the shared marks. */
+const signText = (level: Level, x: number, y: number, radius: number): string => `M${shapeRing(levelShape(level), radius).map(([right, up]) => `${(x + right).toFixed(1)} ${(y - up).toFixed(1)}`).join("L")}Z`;
 
-/** A mark is the visual of one node: the glyph of its shape, its name and the tone of its state. */
-function PartMark(props: { readonly node: SceneNode; readonly box: Box; readonly stacked: boolean; readonly selected: boolean; readonly lit: boolean; readonly select: (id: string) => void; readonly place: (point: Point) => Point }): ReactElement {
-  const { node, box, stacked, place } = props;
+/** A mark is the visual of one node: the glyph of its shape, its name and the sign of its state. */
+function PartMark(props: { readonly node: SceneNode; readonly box: Box; readonly selected: boolean; readonly lit: boolean; readonly select: (id: string) => void }): ReactElement {
+  const { node, box } = props;
   const part = partOf(CATALOG, node);
   const { tone } = stateOf(CATALOG, node);
-  const corners = [
-    { x: box.x, y: box.y },
-    { x: box.x + box.w, y: box.y },
-    { x: box.x + box.w, y: box.y + box.h },
-    { x: box.x, y: box.y + box.h },
-  ].map(place);
-  const top = corners.map(({ x, y }) => ({ x, y: y - LIFT }));
-  const name = node.label ?? part.short;
-  const middle = place({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+  const label = nodeLabel(CATALOG, node);
   const choose = (): void => props.select(node.id);
   return (
     <g
@@ -68,7 +63,7 @@ function PartMark(props: { readonly node: SceneNode; readonly box: Box; readonly
       role="button"
       tabIndex={0}
       aria-pressed={props.selected}
-      aria-label={markLabel(node)}
+      aria-label={label}
       onClick={choose}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -76,107 +71,73 @@ function PartMark(props: { readonly node: SceneNode; readonly box: Box; readonly
         choose();
       }}
     >
-      <title>{markLabel(node)}</title>
-      {stacked ? (
-        <>
-          <polygon className="at-side" points={polygon([top[3]!, top[2]!, corners[2]!, corners[3]!])} />
-          <polygon className="at-side" points={polygon([top[1]!, top[2]!, corners[2]!, corners[1]!])} />
-          <polygon className="at-face" points={polygon(top)} />
-          <text className="at-name" x={middle.x} y={middle.y - LIFT + 4} textAnchor="middle">
-            {name}
-          </text>
-        </>
-      ) : (
-        <>
-          <rect className="at-face" x={box.x} y={box.y} width={box.w} height={box.h} rx={4} />
-          <path className="at-glyph" d={GLYPHS[part.shape]} transform={`translate(${box.x + 8} ${box.y + 6})`} />
-          <circle className="at-tone" cx={box.x + box.w - 10} cy={box.y + 11} r={4} />
-          <text className="at-name" x={box.x + 8} y={box.y + box.h - 8}>
-            {name}
-          </text>
-        </>
-      )}
+      <title>{label}</title>
+      <rect className="at-face" x={box.x} y={box.y} width={box.w} height={box.h} rx={4} />
+      <path className="at-glyph" d={GLYPHS[part.shape]} transform={`translate(${box.x + 8} ${box.y + 6})`} />
+      <path className="at-tone" d={signText(LEVEL_OF[tone], box.x + box.w - 10, box.y + 11, 4)} />
+      <text className="at-name" x={box.x + 8} y={box.y + box.h - 8}>
+        {node.label ?? part.short}
+      </text>
     </g>
   );
 }
 
+/** The words of the title of each kind of token. */
+const TOKEN_NAMES: Readonly<Record<string, string>> = { packet: "A packet", descriptor: "A descriptor", interrupt: "An interrupt", symbols: "A run of symbols", call: "A call" };
+
 /** The drawing of a scene at one width, with the tokens of its story at a progress of the player. */
 export function SceneDrawing(props: {
   readonly scene: Scene;
-  readonly story: Story | null;
-  readonly pace: Pace;
+  readonly tokens: readonly StoryToken[];
   readonly progress: number;
-  readonly stacked: boolean;
   readonly width: number;
   readonly selected: string | null;
   readonly select: (id: string) => void;
   readonly label: string;
 }): ReactElement {
-  const { scene, story, stacked, width } = props;
+  const { scene, tokens, progress, width } = props;
   const layout: Layout = useMemo(() => layoutOf(scene, CATALOG, width), [scene, width]);
-  const stack = useMemo(() => stackOf(layout), [layout]);
-  const place = stacked ? stack.place : (point: Point): Point => point;
-  const lift = stacked ? LIFT : 0;
-  const curve = (from: string, to: string): [Point, Point, Point, Point] => {
-    const points = curveOf(layout.boxes.get(from)!, layout.boxes.get(to)!).map((point) => {
-      const { x, y } = place(point);
-      return { x, y: y - lift };
-    });
-    return points as [Point, Point, Point, Point];
-  };
-  const tokens = story === null ? [] : tokensAt(story, props.pace, props.progress);
-  const spans = story === null ? [] : spansOf(story, props.pace);
+  const curve = (from: string, to: string): Curve => curveOf(layout.boxes.get(from)!, layout.boxes.get(to)!);
   // a mark lights when a token was at it
-  const lit = new Set(story === null ? [] : story.hops.flatMap((hop, index) => {
-    const [start, end] = spans[index]!;
-    // the nodes of a hop light one after the other
+  const lit = litAt(tokens, progress);
+  const moving = movingAt(tokens, progress).map(({ hop, mark }) => {
     const way = nodesOf(hop);
-    return way.filter((_, place) => props.progress >= start + ((end - start) * place) / (way.length - 1));
-  }));
-  const height = stacked ? stack.height : layout.height;
+    const color = `var(${TOKEN_COLORS[hop.token]})`;
+    return drawTokens([mark], progress, {
+      // the color tells the kind of the token, and the title says it
+      colors: { levels: { unknown: color, ok: color, near: color, over: color } },
+      radius: 7,
+      words: { levels: { unknown: "", ok: TOKEN_NAMES[hop.token]!, near: "", over: "" }, moves: (_, part) => `${Math.round(part * 100)}%` },
+      to: (_, { hop: step, part }) => {
+        const [from, to] = [way[step]!, way[step + 1]!];
+        const box = layout.boxes.get(from)!;
+        return from === to ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : cubicAt(...curve(from, to), part);
+      },
+    });
+  });
   return (
-    <svg className="at-scene" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={props.label}>
-      {stacked
-        ? stack.plates.map((plate) => (
-            <g key={plate.level}>
-              <polygon className="at-plate" points={polygon(plate.corners)} />
-              <text className="at-level" x={plate.corners[0]!.x} y={plate.corners[0]!.y - 5}>
-                {plate.title}
-              </text>
-            </g>
-          ))
-        : layout.bands.map((band, index) => (
-            <g key={band.level}>
-              <rect className="at-band" data-odd={index % 2 === 1 ? "true" : undefined} x={0} y={band.y} width={width} height={band.h} />
-              <text className="at-level" x={8} y={band.y + 14}>
-                {band.title}
-              </text>
-            </g>
-          ))}
+    <svg className="at-scene" width={width} height={layout.height} viewBox={`0 0 ${width} ${layout.height}`} role="group" aria-label={props.label}>
+      {layout.bands.map((band, index) => (
+        <g key={band.level}>
+          <rect className="at-band" data-odd={index % 2 === 1 ? "true" : undefined} x={0} y={band.y} width={width} height={band.h} />
+          <text className="at-level" x={8} y={band.y + 14}>
+            {band.title}
+          </text>
+        </g>
+      ))}
       {scene.links.map((link) => (
-        <path key={`${link.from} ${link.to}`} className="at-link" data-kind={link.kind} data-cut={link.cut === true ? "true" : undefined} d={curveText(curve(link.from, link.to))} />
+        <path key={`${link.from} ${link.to}`} className="at-link" data-kind={link.kind} data-style={LINK_STYLES[link.kind]} data-cut={link.cut === true ? "true" : undefined} d={curveText(curve(link.from, link.to))} />
       ))}
       {scene.nodes.map((node) => (
-        <PartMark key={node.id} node={node} box={layout.boxes.get(node.id)!} stacked={stacked} selected={props.selected === node.id} lit={lit.has(node.id)} select={props.select} place={place} />
+        <PartMark key={node.id} node={node} box={layout.boxes.get(node.id)!} selected={props.selected === node.id} lit={lit.has(node.id)} select={props.select} />
       ))}
       {scene.links.map((link) => {
         if (link.cut !== true) return null;
-        const { x, y } = pointAt(curve(link.from, link.to), 0.5);
+        const { x, y } = cubicAt(...curve(link.from, link.to), 0.5);
         return <path key={`cut ${link.from} ${link.to}`} className="at-cut" d={`M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`} />;
       })}
-      {tokens.map(({ hop, index, share }) => {
-        const box = layout.boxes.get(hop.from)!;
-        const still = place({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
-        const way = nodesOf(hop);
-        // a hop with nodes between its ends goes along each link, with an equal part of its time
-        const link = Math.min(Math.floor(share * (way.length - 1)), way.length - 2);
-        const { x, y } = hop.from === hop.to ? { x: still.x, y: still.y - lift } : pointAt(curve(way[link]!, way[link + 1]!), share * (way.length - 1) - link);
-        return (
-          <circle key={index} className="at-token" data-token={hop.token} cx={x} cy={y} r={7}>
-            <title>{hop.label}</title>
-          </circle>
-        );
-      })}
+      {/* the shared drawing gives text of an SVG: it escapes each label, and it accepts only a safe color */}
+      <g className="at-tokens" dangerouslySetInnerHTML={{ __html: moving.join("") }} />
     </svg>
   );
 }
@@ -273,13 +234,16 @@ export function HopTable(props: { readonly story: Story; readonly scene: Scene }
 // the card of a part
 // ---------------------------------------------------------------------------------------------
 
+/** the parts of the catalog, each with the parts inside it */
+const ZOOM = zoomOf(CATALOG);
+
 /** The card of one part: its record, its state in the scene, and the parts inside it. A reader opens a part inside, and goes back on the trail. */
 export function PartCard(props: { readonly id: string; readonly node: SceneNode | null; readonly open: (id: string) => void }): ReactElement {
-  const part = CATALOG.get(props.id);
+  const trail = zoomPath(ZOOM, props.id).map((holder) => holder.part);
+  const part = trail.at(-1);
   if (part === undefined) throw new RangeError(`the catalog has no part ${props.id}`);
   const node = props.node?.part === part.id ? props.node : null;
-  const trail = trailOf(CATALOG, part.id);
-  const inside = insideOf(CATALOG, part.id);
+  const inside = zoomPath(ZOOM, props.id).at(-1)!.children;
   const facts = [...(node?.facts ?? []), ...part.facts];
   return (
     <section className="rp-card at-card" aria-label={part.title}>
@@ -329,8 +293,8 @@ export function PartCard(props: { readonly id: string; readonly node: SceneNode 
         <div className="at-inside" role="group" aria-label={`The parts inside: ${part.title}`}>
           <span>Inside:</span>
           {inside.map((each) => (
-            <button key={each.id} type="button" className="sy-button" onClick={() => props.open(each.id)}>
-              {each.short}
+            <button key={each.record} type="button" className="sy-button" onClick={() => props.open(each.record)}>
+              {each.part.short}
             </button>
           ))}
         </div>
@@ -378,6 +342,9 @@ function StageBar(props: { readonly player: Player; readonly story: Story; reado
   );
 }
 
+/** a stage with a smaller width than this one has the narrow plates */
+const NARROW = 560;
+
 /** The stage of one scene and its story. `controls` are the presets and the knobs of the page. */
 export default function AtlasStage(props: { readonly question: string; readonly scene: Scene; readonly story: Story; readonly presets?: ReactNode; readonly controls?: ReactNode; readonly first?: string }): ReactElement {
   const { scene, story } = props;
@@ -391,11 +358,15 @@ export default function AtlasStage(props: { readonly question: string; readonly 
   const node = scene.nodes.find((each) => each.id === selected) ?? scene.nodes[0] ?? null;
   const shown = opened ?? node?.part ?? null;
   const totals = totalsOf(story);
-  const now = tokensAt(story, pace, player.progress).at(-1)?.hop ?? null;
   const select = (id: string): void => {
     setSelected(id);
     setOpened(null);
   };
+  const marks = useMemo(() => marksOf(scene, CATALOG, width < NARROW ? 360 : 720), [scene, width < NARROW]);
+  const tokens = useMemo(() => tokensOf(marks, story, pace), [marks, story, pace]);
+  const now = movingAt(tokens, player.progress).at(-1)?.hop ?? null;
+  const label = `${scene.title}. ${story.headline}`;
+  const flat = <SceneDrawing scene={scene} tokens={tokens} progress={player.progress} width={width} selected={node?.id ?? null} select={select} label={label} />;
   return (
     <div className="rp at not-content">
       <section className="sy-frame rp-stage" aria-label={scene.title}>
@@ -420,7 +391,7 @@ export default function AtlasStage(props: { readonly question: string; readonly 
         </div>
         <StageBar player={player} story={story} pace={pace} setPace={setPace} table={table} setTable={setTable} stacked={stacked} setStacked={setStacked} />
         <div className="sy-body" ref={ref}>
-          <SceneDrawing scene={scene} story={story} pace={pace} progress={player.progress} stacked={stacked} width={width} selected={node?.id ?? null} select={select} label={`${scene.title}. ${story.headline}`} />
+          {stacked ? <AtlasStack scene={scene} marks={marks} tokens={tokens} progress={player.progress} selected={node?.id ?? null} select={select} label={label} flat={flat} /> : flat}
           {story.hops.length === 0 ? null : <HopChart story={story} pace={pace} progress={player.progress} width={width} />}
           {table ? <HopTable story={story} scene={scene} /> : null}
         </div>
