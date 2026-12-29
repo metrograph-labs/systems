@@ -1138,6 +1138,29 @@ const logger = consoleLogger({ console: log });
 - **The size.** At 1 MiB the file moves to `<file>.1`. Change the limit with `limitBytes`, and the count of old files with `keep`.
 - **The faults.** A disk that is full does not stop the program. `onFault` gets the first fault of a sequence, and `dropped` counts the lines that went away.
 
+## The day log
+
+`@mark1russell7/service/day-log` keeps the records of a program in a folder, with one file for each UTC day. The entry loads only `node:fs`, `node:path` and the clock of the algebra. The root of the package does not give its functions.
+
+```ts
+import { DayLog } from "@mark1russell7/service/day-log";
+
+interface Order {
+  readonly at: string;
+  readonly item: string;
+}
+
+const parse = (text: string): Order[] => text.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+const orders = new DayLog<Order>("/var/lib/shop/orders", parse, 30);
+orders.append([{ at: new Date().toISOString(), item: "tea" }]);
+const lastHour = orders.read(Date.now() - 3_600_000, Date.now());
+```
+
+- **The files.** `append` writes each record as a JSON line in the file of its own day, `YYYY-MM-DD.jsonl`, with one write for each day.
+- **The end of a file.** At the first record of each day, the log deletes the files that are older than its count of days.
+- **The parser.** Your parser gets the text of one file. It decides what a broken line gives.
+- **The faults.** An error of the disk throws from `append` and from `read`. A missing file gives no records.
+
 ## The shared reads
 
 `@mark1russell7/service/read-keep` shares one read between the calls with the same key. A good answer serves the later calls for a short time. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.
@@ -1759,7 +1782,7 @@ A query over the imports tells which entries a browser can load. A test holds th
 
 - **They operate as they are:** `.`, `/admission`, `/authority`, `/authority-sqlite`, `/backoff`, `/canary`, `/channel`, `/clock`, `/diagnosis`, `/elected`, `/elected-sqlite`, `/fallback`, `/graph`, `/graph-live`, `/graph-runner`. Also `/heartbeat`, `/limiter`, `/loop`, `/otel`, `/read-keep`, `/removal`, `/rollout`, `/rules`, `/schedule`, `/scope`, `/slices`, `/throttle`.
 - **They load, and a client loads its driver at the connect:** `/browser`, `/http-client`, `/mongodb`, `/pg`, `/rabbitmq`, `/redis`, `/websocket`.
-- **They do not load, because they need a module or a global of Node:** `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
+- **They do not load, because they need a module or a global of Node:** `/day-log`, `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
 
 A browser has none of the drivers of the second list. The clients of `/browser` use `fetch` and the WebSocket of the browser, thus they load no driver.
 
