@@ -2806,6 +2806,8 @@ Part 3 is the lens and its page `lab/memory`. The page has five lanes: the progr
 
 The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
 
+The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records. The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
+
 ### SYS-124 · The NIC: a lens, its law and its cells
 
 - **Status:** in progress

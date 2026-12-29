@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import EgressResults, { newestOf } from "./EgressResults.tsx";
-import { valueText, type QueueCopy } from "./QueueResults.tsx";
+import { valueText, type QueueCopy } from "../lib/cell-copy.ts";
 
 const copy = (ranAt: string): QueueCopy => ({
   ranAt,

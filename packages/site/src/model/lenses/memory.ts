@@ -18,7 +18,9 @@
  */
 import { memcgSleepBounds, memcgThrottle, oomBadness, oomVictim, type OomTask } from "@mark1russell7/algebra";
 import { BYTES_1024, format, formatOnScale, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import type { QueueCellCopy, QueueCopy } from "../../lib/cell-copy.ts";
 import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from "../lens.ts";
+import { cellAt, measuredOf, termAt } from "../measured.ts";
 
 // ---------------------------------------------------------------------------------------------
 // the settings
@@ -306,6 +308,9 @@ export const headlineOf = (settings: MemorySettings): string => {
 // the lanes
 // ---------------------------------------------------------------------------------------------
 
+/** The page with the tables of the cells MEM.1 to MEM.5. */
+const PAGE_OF_CELLS = "lab/memory/";
+
 export type MemoryLaneId = "programs" | "cache" | "throttle" | "pressure" | "oom";
 
 const programsLane = (settings: MemorySettings): Lane<"programs"> => {
@@ -355,9 +360,11 @@ const cacheLane = (settings: MemorySettings): Lane<"cache"> => {
   };
 };
 
-const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
+const throttleLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"throttle"> => {
   const model = memoryModel(settings);
-  const base = { id: "throttle" as const, measured: [], warning: null };
+  const longest = Math.max(0, ...model.sleeps.map((sleep) => sleep.length));
+  const measured = measuredOf(PAGE_OF_CELLS, cell, "the longest step at the cap of the sleep", `a sleep of ${say(sec(longest))}`);
+  const base = { id: "throttle" as const, measured, warning: null };
   if (model.high === null) {
     return { ...base, verdict: "silent", band: null, summary: "memory.high is off, thus no program slows before memory.max.", facts: [{ label: "memory.high", value: limitText(null) }], marks: [] };
   }
@@ -375,7 +382,6 @@ const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
     return { ...base, verdict: "silent", band: null, summary, facts, marks: [] };
   }
   const last = model.sleeps.at(-1)!;
-  const longest = Math.max(...model.sleeps.map((sleep) => sleep.length));
   const marks: Mark[] = [{ t: sec(first.t), label: `The first sleep, ${say(sec(first.length))}`, kind: "detect" }];
   const capped = model.sleeps.find((sleep) => sleep.length === 2);
   if (capped !== undefined) marks.push({ t: sec(capped.t), label: "The first sleep of 2 s", kind: "fire" });
@@ -389,14 +395,14 @@ const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
   };
 };
 
-const pressureLane = (settings: MemorySettings): Lane<"pressure"> => {
+const pressureLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"pressure"> => {
   const model = memoryModel(settings);
   const facts: Fact[] = [
     { label: "Total stall", value: say(sec(model.stall)) },
     { label: "Most stall in 10 s", value: say(sec(model.worst)) },
     ...(model.end > 0 ? [{ label: "Share of the growth", value: format(quantity((100 * model.stall) / model.end, "%"), { digits: 1 }) }] : []),
   ];
-  const base = { id: "pressure" as const, facts, measured: [], warning: null };
+  const base = { id: "pressure" as const, facts, measured: measuredOf(PAGE_OF_CELLS, cell, "the sleep that memory.pressure does not count", say(sec(0))), warning: null };
   const first = model.sleeps[0];
   if (first === undefined) {
     const late = model.kills.length > 0 ? "No program sleeps, thus the pressure gives no sign before the kill." : "No program sleeps, thus the pressure stays at 0.";
@@ -414,7 +420,15 @@ const pressureLane = (settings: MemorySettings): Lane<"pressure"> => {
   };
 };
 
-const oomLane = (settings: MemorySettings): Lane<"oom"> => {
+/** This function gives the measured kills of each program that the model kills, or that the OOM killer took in a run. */
+const killsMeasured = (settings: MemorySettings, model: MemoryModel, cell: QueueCellCopy | null): Lane<"oom">["measured"] =>
+  settings.programs.flatMap((program, index) => {
+    const name = `the kills of the task ${program.name}`;
+    const kills = model.kills.filter((kill) => kill.victim === index).length;
+    return kills === 0 && (termAt(cell, name)?.median ?? 0) === 0 ? [] : measuredOf(PAGE_OF_CELLS, cell, name, count(kills));
+  });
+
+const oomLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"oom"> => {
   const model = memoryModel(settings);
   const kill = model.kills[0];
   const facts: Fact[] = [
@@ -422,7 +436,7 @@ const oomLane = (settings: MemorySettings): Lane<"oom"> => {
     { label: "Most memory", value: pagesText(model.peak) },
     ...(kill === undefined ? [] : kill.candidates.map((each) => ({ label: `Points of ${each.name}`, value: each.points === undefined ? "none, at −1000" : count(each.points) }))),
   ];
-  const base = { id: "oom" as const, facts, measured: [], warning: model.max === null ? "memory.max is off. A growth with no end then fills the host, and the OOM killer of the host takes a task." : null };
+  const base = { id: "oom" as const, facts, measured: killsMeasured(settings, model, cell), warning: model.max === null ? "memory.max is off. A growth with no end then fills the host, and the OOM killer of the host takes a task." : null };
   if (kill === undefined) return { ...base, verdict: "silent", band: null, summary: "The usage does not need more than memory.max, thus the OOM killer does not start.", marks: [] };
   const who = kill.victim === null ? "the parent, PID 1 of the container, and each program ends with it" : `${settings.programs[kill.victim]!.name}, the task with the most points`;
   return {
@@ -469,8 +483,11 @@ export const MEMORY_PRESETS: readonly MemoryPreset[] = [
 // the lenses
 // ---------------------------------------------------------------------------------------------
 
-/** The five lenses of the memory of a cgroup. The measured values come with the copy of the MEM cells. */
-export const MEMORY_LENSES = {
+/** This function gives the cell of the copy whose settings are these. The bands of a cell are for one HZ, thus the page and the runs need the same HZ. */
+const memoryCellAt = (copy: QueueCopy | null, settings: MemorySettings): QueueCellCopy | null => (copy === null || copy.hz !== settings.hz ? null : cellAt(copy, MEMORY_PRESETS, settings));
+
+/** This function gives the five lenses of the memory of a cgroup, with the measured values of a copy. With no copy, no lane has one. */
+export const memoryLenses = (copy: QueueCopy | null) => ({
   programs: {
     id: "programs",
     names: { title: "The programs", label: "Programs", short: "Prog", term: null },
@@ -487,18 +504,21 @@ export const MEMORY_LENSES = {
     id: "throttle",
     names: { title: "The throttle", label: "Throttle", short: "High", term: "memory.high" },
     knobs: ["memoryHigh", "hz"],
-    lanes: (settings) => [throttleLane(settings)],
+    lanes: (settings) => [throttleLane(settings, memoryCellAt(copy, settings))],
   },
   pressure: {
     id: "pressure",
     names: { title: "The pressure", label: "Pressure", short: "PSI", term: "memory.pressure" },
     knobs: [],
-    lanes: (settings) => [pressureLane(settings)],
+    lanes: (settings) => [pressureLane(settings, memoryCellAt(copy, settings))],
   },
   oom: {
     id: "oom",
     names: { title: "The OOM killer", label: "OOM killer", short: "OOM", term: "OOM killer" },
     knobs: ["memoryMax"],
-    lanes: (settings) => [oomLane(settings)],
+    lanes: (settings) => [oomLane(settings, memoryCellAt(copy, settings))],
   },
-} as const satisfies Record<MemoryLaneId, Lens<MemorySettings, MemoryLaneId>>;
+} as const satisfies Record<MemoryLaneId, Lens<MemorySettings, MemoryLaneId>>);
+
+/** The five lenses with no copy: the page of the whole path and the atlas have settings of their own, and no cell has them. */
+export const MEMORY_LENSES = memoryLenses(null);
