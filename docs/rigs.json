@@ -44,7 +44,7 @@
       ]
     },
     {
-      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells of SYS-77 operate on a dispatch. The gate of the order of the timers is the fabric tier.",
+      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:fabric.yml", "ci:cells.yml"], "state": "built", "gated": true, "note": "The last case of the fabric tier starts the six cells of SYS-77 and compares their records with the prediction. A dispatch of cells.yml starts them too.",
       "cells": [
         { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
       ]
