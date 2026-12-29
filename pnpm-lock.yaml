@@ -797,8 +797,8 @@ importers:
         specifier: ^0.0.52
         version: 0.0.52
       '@mark1russell7/visuals':
-        specifier: ^0.8.0
-        version: 0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)
+        specifier: ^0.8.2
+        version: 0.8.2(0ec0bf0fffdd252b5d8a8cefdc748f83)
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -2497,8 +2497,8 @@ packages:
     resolution: {integrity: sha512-OEvTyTuUtdTwAH0g45ezaBI6EsS/wPiv13XDg4ZymdePjJofGch7Sdm76mclpQqmPNKwWaSgIBRjtEEzDrWJIA==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/visuals@0.8.0':
-    resolution: {integrity: sha512-u/U2XCmiWc/nwbNZfzpOFC0373SrB+ilikvysxakdAcoA4yIITHwlOVFG1hmUxLIZvQ2jgdO+OpGdjCTFqsWQg==}
+  '@mark1russell7/visuals@0.8.2':
+    resolution: {integrity: sha512-VuyWF6ecjs1g36nSEKFrkK5eznU4Gyx3Af3u+rj1lFqKz6A6mFfaB9LmFpAFd5A3PTWn8ZjV1qYPcedfgAOTrg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@mark1russell7/highways': ^0.20.0
@@ -7354,7 +7354,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/visuals@0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)':
+  '@mark1russell7/visuals@0.8.2(0ec0bf0fffdd252b5d8a8cefdc748f83)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/geo': 0.5.31(zod@4.6.7)
