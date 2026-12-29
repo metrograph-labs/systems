@@ -5,7 +5,7 @@ import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
-const SCRIPT = fileURLToPath(new URL("../../../.github/actions/apt-install/install.sh", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../../../.github/actions/apt-install/install.ts", import.meta.url));
 
 const folders: string[] = [];
 afterEach(() => {
@@ -44,7 +44,7 @@ const install = (answers: readonly Answer[], { tries = 3, update = false } = {})
       '[ "$answer" = hang ] && exit 3; exit "$answer"',
     ].join("\n"),
   );
-  const { status, stdout } = spawnSync("bash", [SCRIPT], {
+  const { status, stdout } = spawnSync(process.execPath, [SCRIPT], {
     encoding: "utf8",
     timeout: 20_000,
     env: { ...process.env, PATH: `${folder}${delimiter}${process.env["PATH"] ?? ""}`, PACKAGES: "one two", UPDATE: String(update), TRIES: String(tries), WAIT: "30", LIMIT: "1" },

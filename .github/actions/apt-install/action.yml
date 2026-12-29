@@ -28,6 +28,15 @@ inputs:
 runs:
   using: composite
   steps:
+    # The script needs a Node.js that starts TypeScript with no build. A Node.js on the PATH that can do this stays.
+    - id: node
+      shell: bash
+      run: if node -e 'process.exit(process.features.typescript ? 0 : 1)'; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+    - if: steps.node.outputs.ready == 'false'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 26
+        package-manager-cache: false
     - shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
@@ -35,4 +44,4 @@ runs:
         TRIES: ${{ inputs.tries }}
         WAIT: ${{ inputs.wait }}
         LIMIT: ${{ inputs.limit }}
-      run: bash "$GITHUB_ACTION_PATH/install.sh"
+      run: node "$GITHUB_ACTION_PATH/install.ts"
