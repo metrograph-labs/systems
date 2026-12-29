@@ -422,7 +422,15 @@ jobs:
           deb=containerlab_0.82.0_linux_amd64.deb
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
           echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
-          sudo apt-get install -y -qq "$RUNNER_TEMP/$deb"
+      - name: The install of containerlab
+        if: steps.needs.outputs.containerlab == 'true'
+        uses: ./.github/actions/apt-install
+        timeout-minutes: 10
+        with:
+          packages: ${{ runner.temp }}/containerlab_0.82.0_linux_amd64.deb
+      - name: The version of containerlab
+        if: steps.needs.outputs.containerlab == 'true'
+        run: |
           echo "containerlab: $(containerlab version | sed -n 's/^ *version: *//p')" | tee -a "$RUNNER_TEMP/cells/runner.txt"
       - name: The cells
         env:
