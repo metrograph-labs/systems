@@ -2653,7 +2653,7 @@ Each step is an item, in this order:
 
 The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
 
-- The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The small flat mark of a part, a box with a glyph and a name, moves to `@mark1russell7/visuals`. The tokens, the zoom, the signs and the 3D stage come from that package.
 - The timeline of the lenses moves to the lanes view of `@mark1russell7/visuals`. That view first needs a server render and groups of lanes (`notes/visuals-lens-lanes.md`).
 - The site draws the marks of its two charts of counted runs (`RowsChart` and `StallBand`), at the places of the dot plot of `@mark1russell7/visuals` (2026-12-23). They move when that chart has a server render, a link for each dot, and a sign for a run out of its band.
 - The egress cells of SYS-124 have no CI record.
@@ -2888,7 +2888,13 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - Each level names its words of the network diagnosis and of the rig map. A test shows that each word of the rig map is on one level only.
 - The gauge counts the levels, the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
 
-**What is left.** The marks, the tokens and the zoom move to `@mark1russell7/visuals` when this repository can use its version with the shared marks. The stacked view then moves to the 3D stage of that package.
+**The shared marks (2026-12-29).** The tokens, the zoom, the signs of the states and the marks of the stacked view come from `@mark1russell7/visuals`. The stacked view is on the 3D stage of that package.
+
+- `packages/site/src/atlas/marks.ts` maps a scene and its story to the shared records. A test gives each scene to the checks of the package.
+- The code of the stage loads when a reader opens the stacked view. With no WebGL 2, the page keeps the flat view and tells the cause.
+- The build of the site measures the first load of `atlas/parts`, and it fails above 290,000 bytes. The page has 281,288 bytes, and it had 276,660 before.
+
+**What is left.** The small flat mark of a part has no twin in `@mark1russell7/visuals`. Its glyphs and its box move there first, and this repository then uses them.
 
 ### SYS-157 · The physical layer and the kinds of NIC
 
