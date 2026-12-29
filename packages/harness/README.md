@@ -231,7 +231,7 @@ A step-down (`step-down`) moves the leadership to the first follower (`rabbitmq-
 A cluster of etcd (`EtcdCluster`, `Cell.etcd`) is a cluster of etcd members, as data. The members elect their leader by Raft. The cluster replaces the target of its cell, and a checker of linearizability judges the history of each run.
 
 - **The members.** Each member is a container of one image in its own network namespace, for example the etcd image of the harness (`{ kind: "shipped", name: "etcd" }`). Its hostname is its name, and the members form the cluster from the list of their names. Its server is the child of a shell, and each member has an injector sidecar.
-- **The commander.** The client of the cell is an image (`Cell.client`) with the client `etcd-kv`, the checker `linearizability` and etcdctl. The lab reads the cluster with `etcdctl endpoint status` from it, and it runs the checker in it.
+- **The commander.** The client of the cell is an image (`Cell.client`) with the client `etcd-kv` and etcdctl. The lab reads the cluster with `etcdctl endpoint status` from it. The checker is `historyVerdict` of `@mark1russell7/rigor-chaos`, in the process of the harness.
 - **The client.** The client runs in the network namespace of the holder. Each worker has its own client of clientv3 with one member, and it puts unique values or gets keys (`probe.kv`). Its gets are linearizable or serializable. It writes one `op` line for each operation, with its call, its return and its result.
 - **The faults.** A partition cuts one member from the other members (`cuts: "group"`), and its clients stay connected to it. A blackhole or a reset cuts it from all. A freeze stops its server.
 

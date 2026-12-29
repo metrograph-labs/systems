@@ -1,3 +1,4 @@
+import { historyVerdict, parseHistory } from "@mark1russell7/rigor-chaos";
 import type { Cell, HistoryVerdict, ProbeEvent, Run } from "./cell.ts";
 import type { Measured } from "./observe.ts";
 
@@ -69,6 +70,15 @@ export const historyOf = (events: readonly ProbeEvent[]): HistoryLine[] =>
 
 /** This function gives a history as the input of the checker: one JSON line for each operation. */
 export const historyText = (history: readonly HistoryLine[]): string => history.map((line) => `${JSON.stringify(line)}\n`).join("");
+
+/**
+ * This function checks a history for linearizability, and gives its verdict. `timeoutMs` is the longest check of one key. The
+ * checker is `historyVerdict` of rigor-chaos, with a register for each key. It throws for a line that is not an operation.
+ */
+export const checkHistory = (history: string, timeoutMs: number): HistoryVerdict => {
+  const { ev: _ev, ...verdict } = historyVerdict(parseHistory(history), { timeoutMs });
+  return verdict;
+};
 
 const VERDICTS: ReadonlySet<string> = new Set(["Ok", "Illegal", "Unknown"]);
 

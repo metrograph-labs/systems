@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cell, HistoryVerdict, ProbeEvent, Run } from "./cell.ts";
-import { historyOf, historyText, measureEtcd, verdictOfText } from "./history.ts";
+import { checkHistory, historyOf, historyText, measureEtcd, verdictOfText } from "./history.ts";
 
 const s = (seconds: number) => Math.round(seconds * 1e9);
 
@@ -36,6 +36,60 @@ describe("the history of a client of etcd", () => {
     expect(verdictOfText(text)).toEqual({ result: "Illegal", operations: 40, keys: 2, illegal: ["k1"], undecided: [], dropped: 3, unknown: 1 });
     expect(verdictOfText('{"ev":"checked","result":"Maybe"}')).toBeNull();
     expect(verdictOfText("nothing")).toBeNull();
+  });
+});
+
+describe("the checker on the history of a client of etcd", () => {
+  const op = (client: number, kind: "put" | "get", value: string | null, call: number, back: number): ProbeEvent => ({ ev: "op", t: back, client, op: kind, key: "k1", value, call, return: back, result: "ok" });
+  const check = (events: readonly ProbeEvent[]) => checkHistory(historyText(historyOf(events)), 60_000);
+
+  it("gives Ok for a read of the last put, and Illegal with the key for a stale read", () => {
+    const puts = [op(0, "put", "0-0", 1, 2), op(0, "put", "0-1", 3, 4)];
+    expect(check([...puts, op(1, "get", "0-1", 5, 6)])).toEqual({ result: "Ok", operations: 3, keys: 1, illegal: [], undecided: [], dropped: 0, unknown: 0 });
+    expect(check([...puts, op(1, "get", "0-0", 5, 6)])).toEqual({ result: "Illegal", operations: 3, keys: 1, illegal: ["k1"], undecided: [], dropped: 0, unknown: 0 });
+  });
+
+  /**
+   * This function gives the lines of a run with the shape of the cells LR: six workers, eight keys, 30 s, and a cut from 10 s to
+   * 20 s. Two workers talk to the cut member. In the cut, each put of them is unknown after 1 s, and each get fails. With
+   * `stale`, the last get of the run reads the first value of its key.
+   */
+  const runOf = (stale: boolean): ProbeEvent[] => {
+    const events: ProbeEvent[] = [];
+    const values = new Map<string, string[]>();
+    const free = Array.from({ length: 6 }, (_, client) => client * 1e6);
+    let seed = 7;
+    const below = (count: number) => Math.floor(((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647) * count);
+    while (Math.min(...free) < s(30)) {
+      const call = Math.min(...free);
+      const client = free.indexOf(call);
+      const key = `k${below(8)}`;
+      const kind = below(2) === 0 ? "put" : "get";
+      const cut = client < 2 && call >= s(10) && call < s(20);
+      const back = call + (cut ? s(1) : 2e6);
+      const written = values.get(key) ?? [];
+      const value = kind === "put" ? `${client}-${events.length}` : (written.at(-1) ?? null);
+      if (kind === "put" && !cut) values.set(key, [...written, value!]);
+      events.push({ ev: "op", t: back, client, op: kind, key, value: cut && kind === "get" ? null : value, call, return: back, result: cut ? (kind === "put" ? "unknown" : "fail") : "ok" });
+      free[client] = back + 18e6;
+    }
+    const last = events.findLastIndex((event) => event["op"] === "get" && event["result"] === "ok");
+    if (stale) events[last] = { ...events[last]!, value: values.get(events[last]!["key"] as string)![0] };
+    return events;
+  };
+
+  it("decides a run with the shape of the cells, with the unknown puts of a cut", () => {
+    const whole = check(runOf(false));
+    expect(whole).toMatchObject({ result: "Ok", keys: 8, undecided: [] });
+    expect(whole.operations).toBeGreaterThan(5_000);
+    expect(whole.unknown).toBeGreaterThan(5);
+    const stale = check(runOf(true));
+    expect(stale).toMatchObject({ result: "Illegal", undecided: [] });
+    expect(stale.illegal).toHaveLength(1);
+  });
+
+  it("refuses a history with an operation that is not whole", () => {
+    expect(() => check([{ ev: "op", t: 1, client: 0, op: "get", key: "k1", value: null, call: 1, result: "ok" }])).toThrow("line 1");
   });
 });
 

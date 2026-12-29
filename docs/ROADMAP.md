@@ -3633,13 +3633,13 @@ A linearizable read goes through the quorum, and a serializable read can be stal
 
 The work has three steps, each in its own PR:
 
-1. The checker: a program in Go over Porcupine v1.3.1, with a register for each key. It reads a history of JSON lines and prints one verdict line. CI runs its format check, its vet and its tests. It imports nothing from this repository, thus it can move whole to `mark1russell7/rigor`.
+1. The checker: a program in Go over Porcupine v1.3.1, with a register for each key. It reads a history of JSON lines and prints one verdict line. CI runs its format check, its vet and its tests. It imports nothing from this repository, thus it can move whole to `mark1russell7/rigor`. It moved on 2026-12-29: the checker is `historyVerdict` of `@mark1russell7/rigor-chaos`.
 2. A cluster of etcd in the harness: three members, each in its own network namespace, as the replica set of MongoDB. Thus the partition faults of a group act on one member, and its clients stay connected to it.
 3. The cells: clients write and read through each member, with linearizable reads and with serializable reads, before, during and after the partition of one member. The target gives its history to the checker, and the prediction comes before the first dispatch.
 
 Step 1 is [#374](https://github.com/metrograph-labs/systems/pull/374). Steps 2 and 3 are one PR, because a cluster with no cell has nothing that runs it.
 
-The cluster is `Cell.etcd`. Each member is an image with a shell, because the image of etcd has none. The commander is the image of `etcd-kv`, with the checker and etcdctl. The client runs in the namespace of the holder, and each worker talks to one member.
+The cluster is `Cell.etcd`. Each member is an image with a shell, because the image of etcd has none. The commander is the image of `etcd-kv`, with etcdctl. The client runs in the namespace of the holder, and each worker talks to one member.
 
 The four cells `LR` cut one member from the other members for 10 s. The client stays connected to it. The law comes from the source of etcd v3.6.15 and of Raft v3.6.0 (`packages/cells/src/etcd-reads.ts`):
 
@@ -6260,6 +6260,8 @@ Not built yet:
 Q17 needs no solver, because a set difference gives its answers. SYS-75 needs a check of linearizability. A later transactional cell needs Elle.
 
 The choice: Option A, Porcupine, for SYS-75. It is a tool of CI and not a core piece: no package links it, and the repository already builds Go images. Check its license when SYS-75 adds it. The home of a general checker of histories is `mark1russell7/rigor`. Until rigor has it, the checker stays in its own folder of this repository, with no import of the code of this repository. Thus it can move whole.
+
+**After the move:** the checker is `historyVerdict` of `@mark1russell7/rigor-chaos`. It has the same history format, the same verdicts and the same known histories. It is Option C: rigor has packages in TypeScript only, and its tests compare the search with the definition. Version 0.5.3 has no check of transactions. The folder in Go is gone.
 
 - **Option A:** Porcupine, in Go. CI runs it as a program over each exported history. The harness already builds Go images.
 - **Option B:** Elle, in Clojure, with Jepsen on the JVM. It also checks transactions.
