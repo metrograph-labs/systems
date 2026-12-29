@@ -454,7 +454,8 @@ export interface Lab {
   /**
    * This method resolves the neighbors of the path in the two directions, with a ping from each
    * namespace. Without it, the first connection of an environment waits for ARP. Under a netem
-   * delay, that wait is one more delayed round, and its round trip and RTO are longer.
+   * delay, that wait is one more delayed round, and its round trip and RTO are longer. On a fabric,
+   * the method first waits for the routes of each leaf.
    */
   warm(): Promise<void>;
   /** This method runs commands in the target before a client connects, each as argv. */
@@ -1329,6 +1330,11 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       kernel: records.seen,
       ...(fabric === undefined ? {} : { fabric }),
       ...acts,
+      // the routers of a fabric start before their routes are there: a ping before that gets no reply
+      async warm() {
+        await fabric?.ready();
+        await acts.warm();
+      },
       async hostSysctl(settings) {
         if (settings.length === 0) return;
         // privileged and on the network of the host, and only when a cell asks for it: a value of the host applies to each container
