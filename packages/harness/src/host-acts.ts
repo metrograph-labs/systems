@@ -1,11 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Exec } from "./acts.ts";
 import type { FaultEdge, HostFault, TimedFault } from "./host-faults.ts";
-import { clockOffset, faultEdges, leaseRouter, linkUpCommands } from "./host-faults.ts";
+import { clockOffset, faultEdges, linkUpCommands } from "./host-faults.ts";
+import type { Lease, LeaseServer } from "./host-services.ts";
+import { askLease, setLeaseServer, setNotices } from "./host-services.ts";
 import type { Lab } from "./lab.ts";
-
-/** This path is the script of the services image that starts and stops the services of a network. */
-export const SERVICE_SCRIPT = "/opt/services/service.sh";
 
 /** These are the parts of one sibling that the acts of a lab read. */
 export interface SiblingAct {
@@ -23,8 +22,8 @@ export interface HostPlaces {
   readonly sibling: (name: string) => Promise<SiblingAct>;
   /** This exec starts a command in the network namespace of the client, with the services image. */
   readonly services?: Exec;
-  /** This part is the DHCP server. `router` is the router of a good lease, `dead` is an address with no host, and `lease` is the time of a lease in seconds. */
-  readonly dhcp?: { readonly exec: Exec; readonly router: string; readonly dead: string; readonly lease: number };
+  /** This part is the DHCP server, on the network of the client. */
+  readonly dhcp?: LeaseServer;
   /** This exec starts a command in the false router. */
   readonly notices?: Exec;
   /** These words are the route of IPv6 from the client to the target, as `ip -6 route` takes them. */
@@ -49,19 +48,13 @@ const instant = async (exec: Exec): Promise<number> => {
   return read;
 };
 
-/** This function gives the one-line lease that `lease.sh` prints, or null when the client got none. */
-export const leaseOf = (output: string): string | null => /^lease ip=.*$/m.exec(output)?.[0] ?? null;
-
-/** This function starts the DHCP server with one form of its lease. Then the client starts its interface again. It throws when the outcome is not the outcome of the form. */
-export const takeLease = async (places: HostPlaces, device: string, form: Extract<HostFault, { kind: "lease" }>["form"] | "good"): Promise<string | null> => {
-  const { exec, router, dead, lease } = needed(places.dhcp, "lease");
+/** This function sets the form of the DHCP server. Then the client starts its interface again. It throws when the outcome is not the outcome of the form. */
+export const takeLease = async (places: HostPlaces, device: string, form: Extract<HostFault, { kind: "lease" }>["form"] | "good"): Promise<Lease | null> => {
   const client = needed(places.services, "lease");
-  if (form === "silent") await exec([SERVICE_SCRIPT, "stop", "dhcp"]);
-  else await exec([SERVICE_SCRIPT, "dhcp", places.clientIp, leaseRouter(form, router, dead), String(lease)]);
-  const output = await client([SERVICE_SCRIPT, "lease", device]);
-  const got = leaseOf(output);
-  if ((got === null) !== (form === "silent")) throw new Error(`the client ${got === null ? "got no lease" : `got the ${got}`} from a DHCP server of the form ${form}: ${output}`);
-  return got;
+  await setLeaseServer(needed(places.dhcp, "lease"), places.clientIp, form);
+  const { lease, output } = await askLease(client, device);
+  if ((lease === null) !== (form === "silent")) throw new Error(`the client got ${lease === null ? "no lease" : `the address ${lease.ip}`} from a DHCP server of the form ${form}: ${output}`);
+  return lease;
 };
 
 /** These are the acts of the host faults of a lab. The text of each one is at `Lab`. */
@@ -88,12 +81,13 @@ export const hostActs = (client: Exec, device: string, places: HostPlaces | unde
   };
   const linkDown = async (): Promise<void> => {
     if (before !== undefined) throw new Error("the link of the client is down already");
-    before = {
+    const state = {
       routes: await client(["ip", "-4", "route", "show", "dev", device]),
       addresses6: await client(["ip", "-6", "-o", "addr", "show", "dev", device, "scope", "global"]),
       routes6: await client(["ip", "-6", "route", "show", "dev", device]),
     };
     await client(["ip", "link", "set", "dev", device, "down"]);
+    before = state;
   };
   const linkUp = async (): Promise<void> => {
     if (before === undefined) throw new Error("the link of the client is not down");
@@ -114,10 +108,7 @@ export const hostActs = (client: Exec, device: string, places: HostPlaces | unde
       await client(["ip", "-6", "route", on ? "del" : "replace", ...route]);
       return;
     }
-    const router = needed(places?.notices, "ipv6");
-    const reader = needed(places?.services, "ipv6");
-    await router(on ? [SERVICE_SCRIPT, "notices"] : [SERVICE_SCRIPT, "stop", "notices"]);
-    await reader([SERVICE_SCRIPT, "await", on ? "on" : "off"]);
+    await setNotices(needed(places?.notices, "ipv6"), needed(places?.services, "ipv6"), on);
   };
   const act = (fault: HostFault, on: boolean): Promise<{ t0: number; t1: number }> => {
     switch (fault.kind) {
@@ -152,6 +143,9 @@ export interface PlayedEdge extends FaultEdge {
  * This function plays timed faults on a lab: it applies each fault at its start and lifts it at its end, in sequence. It
  * waits for `onEdge` after each act, thus a caller can read the client in each state. An edge whose time passed during that wait
  * starts at once, and the stamps give its true time.
+ *
+ * When an act or `onEdge` throws, the function first lifts each fault that is on. Then it throws the same error. When a fault
+ * does not end, it throws an `AggregateError` with the first error and each error of a repair.
  */
 export const playFaults = async (
   lab: HostActs,
@@ -160,12 +154,23 @@ export const playFaults = async (
 ): Promise<PlayedEdge[]> => {
   const started = performance.now();
   const played: PlayedEdge[] = [];
-  for (const edge of faultEdges(faults)) {
-    await sleep(Math.max(0, edge.at * 1000 - (performance.now() - started)));
-    const stamp = await (edge.state === "on" ? lab.applyFault(edge.fault) : lab.liftFault(edge.fault));
-    const done = { ...edge, ...stamp };
-    played.push(done);
-    await onEdge(done);
+  const on = new Set<HostFault>();
+  try {
+    for (const edge of faultEdges(faults)) {
+      await sleep(Math.max(0, edge.at * 1000 - (performance.now() - started)));
+      // a fault that did not start whole can also need its repair, thus it counts as on before its act
+      if (edge.state === "on") on.add(edge.fault);
+      const stamp = await (edge.state === "on" ? lab.applyFault(edge.fault) : lab.liftFault(edge.fault));
+      if (edge.state === "off") on.delete(edge.fault);
+      const done = { ...edge, ...stamp };
+      played.push(done);
+      await onEdge(done);
+    }
+    return played;
+  } catch (error) {
+    const repairs = await Promise.allSettled([...on].map((fault) => lab.liftFault(fault)));
+    const failed = repairs.flatMap((repair) => (repair.status === "rejected" ? [repair.reason as unknown] : []));
+    if (failed.length === 0) throw error;
+    throw new AggregateError([error, ...failed], `the play of the faults stopped, and ${failed.length} of them did not end: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
-  return played;
 };

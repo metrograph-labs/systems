@@ -162,7 +162,7 @@ export const kindTopologyProblems = (target: Target, topology?: Topology): strin
     ...(hops.length < MOST_LINKS ? [] : [`${hops.length} hops are more than ${MOST_LINKS - 1}`]),
     ...(topology?.fabric === undefined ? [] : ["a fabric needs the tier of Docker, or a network of links (openKindNetwork)"]),
     ...(target.limits === undefined ? [] : ["the limits of the target need the tier of Docker"]),
-    ...(topology?.host === undefined ? [] : ["the host parts of a topology need the tier of Docker"]),
+    ...(topology?.host === undefined && (topology?.faults ?? []).length === 0 ? [] : ["the host parts and the host faults of a topology need the tier of Docker"]),
   ];
 };
 

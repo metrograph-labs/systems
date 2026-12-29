@@ -85,6 +85,9 @@ const falseRouter = async (exec: Exec): Promise<Exec> => {
 /** This time is how long a write of a hop waits for the line that confirms it, in milliseconds. */
 const CONFIRM_MS = 10_000;
 
+/** These are the network faults that the injector of a lab applies. */
+export const NETWORK_FAULTS = ["blackhole", "rst", "reject", "mtu", "fin-ack", "silence"] as const;
+
 /**
  * A network fault is a fault that the injector applies as a filter rule. It is a black hole (both
  * directions, or one), or a reset on the next segment. It can also be an ICMP unreachable for each
@@ -94,7 +97,7 @@ const CONFIRM_MS = 10_000;
  * A silence drops each packet of the namespace of a hop, in its three chains, and it names no peer.
  * The links stay up and ARP continues, thus a connect through a silent router times out.
  */
-export type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+export type NetworkFault = (typeof NETWORK_FAULTS)[number];
 
 /**
  * These are the options of a network fault: its direction and its protocol. A reject takes a code,

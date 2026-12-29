@@ -9,8 +9,7 @@ import type { ClientImage, Target } from "./cell.ts";
 import type { PlayedEdge } from "./host-acts.ts";
 import { playFaults } from "./host-acts.ts";
 import type { HostTopologyName } from "./host-topologies.ts";
-import { HOST_TOPOLOGIES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
-import { shippedSource } from "./image.ts";
+import { HOST_CLIENT, HOST_TOPOLOGIES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
 import type { Lab, Probe } from "./lab.ts";
 import { openLab } from "./lab.ts";
 
@@ -31,8 +30,6 @@ const SETTLE_MS = 15_000;
 const NODE = "node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1";
 /** This image has glibc, and the image above has musl. */
 const NODE_GLIBC = "node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20";
-/** This client has the plain tools, and it does nothing by itself. */
-const TOOLS: ClientImage = { image: shippedSource("services"), command: ["/bin/sh", "-c", "trap 'exit 0' TERM; while :; do sleep 3600 & wait $!; done"] };
 /** This target takes connections of IPv4 and of IPv6. */
 const LISTENER: Target = {
   image: NODE,
@@ -69,7 +66,7 @@ const readStates = async (
   name: HostTopologyName,
   want: readonly Reading["seen"][],
   read: (lab: Lab, probe: Probe) => Promise<Reading>,
-  { target = LISTENER, client = TOOLS, args = [], record = name }: { target?: Target; client?: ClientImage; args?: readonly string[]; record?: string } = {},
+  { target = LISTENER, client = HOST_CLIENT, args = [], record = name }: { target?: Target; client?: ClientImage; args?: readonly string[]; record?: string } = {},
 ): Promise<Reading["seen"][]> => {
   const topology = HOST_TOPOLOGIES[name];
   const began = performance.now();

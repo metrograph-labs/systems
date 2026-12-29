@@ -111,7 +111,7 @@
     "image/services/Dockerfile",
     "image/services/clock.c",
     "image/services/lease.sh",
-    "image/services/service.sh",
+    "image/services/radvd.conf",
     "image/lazyfs/Dockerfile",
     "image/lazyfs/config.toml",
     "image/lazyfs/start.mts",

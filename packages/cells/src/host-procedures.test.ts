@@ -1,9 +1,14 @@
-import { HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES } from "@mark1russell7/harness";
+import { HOST_CLIENT, HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES, type HostFault, type Lab, type OpenLab } from "@mark1russell7/harness";
 import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/rigor-testkit/otel";
-import { SpanStatusCode, type Meter } from "@opentelemetry/api";
+import { SpanStatusCode, context, type Meter } from "@opentelemetry/api";
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { invokePath, outputValue } from "@procedures/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { hostRegistry } from "./host-procedures.ts";
+
+// a host registers the context manager, and the span of an act then has the span of its play as its parent
+beforeAll(() => void context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable()));
+afterAll(() => context.disable());
 
 const captures: OwnSdkTelemetryCapture[] = [];
 afterEach(async () => {
@@ -11,10 +16,10 @@ afterEach(async () => {
 });
 
 /** This function gives the procedures with a capture of their telemetry. */
-const lab = (meterOf: (meter: Meter) => Meter = (meter) => meter) => {
+const lab = (meterOf: (meter: Meter) => Meter = (meter) => meter, open?: OpenLab) => {
   const capture = captureTelemetry();
   captures.push(capture);
-  const registry = hostRegistry({ meter: meterOf(capture.meterProvider.getMeter("test")), tracer: capture.tracerProvider.getTracer("test") });
+  const registry = hostRegistry({ meter: meterOf(capture.meterProvider.getMeter("test")), tracer: capture.tracerProvider.getTracer("test"), ...(open === undefined ? {} : { open }) });
   const call = async (name: string, input: unknown) => outputValue(await invokePath(["lab", "host", name], input, { registry }));
   return { capture, call };
 };
@@ -58,4 +63,63 @@ describe("the procedures of the host faults", () => {
     const topology = { ...HOST_TOPOLOGIES.link, faults: [{ ...HOST_TOPOLOGIES.link.faults![0], fault: { kind: "radio" } }] };
     await expect(call("plan", { topology })).rejects.toThrow(/kind/);
   });
+
+  /** This function gives a false lab whose tool tells the state of the link, and the log of what the procedure did. */
+  const falseLab = (fail?: "on" | "off") => {
+    const log: unknown[] = [];
+    let link = "UP";
+    let now = 0;
+    const act = (state: "on" | "off") => async (fault: HostFault) => {
+      log.push(`${fault.kind} ${state}`);
+      if (state === fail) throw new RangeError("no sidecar");
+      link = state === "on" ? "DOWN" : "UP";
+      return { t0: (now += 1), t1: (now += 1) };
+    };
+    const open: OpenLab = async (...args) => {
+      log.push(args);
+      return {
+        applyFault: act("on"),
+        liftFault: act("off"),
+        probe: async () => ({ exec: async (argv: readonly string[]) => `${argv.slice(4).join(" ")}: ${link}` }),
+        close: async () => void log.push("closed"),
+      } as unknown as Lab;
+    };
+    return { open, log };
+  };
+  const target = { image: "node", port: 80, ready: "listening" };
+  const topology = { ...HOST_TOPOLOGIES.link, faults: [] };
+
+  it("play the faults of a part on a lab, and give the text of a tool in each state", async () => {
+    const { open, log } = falseLab();
+    const { capture, call } = lab(undefined, open);
+    const { before, played } = (await call("play", { part: "link", target, read: ["ip", "link"] })) as { before: string; played: Array<Record<string, unknown>> };
+    expect(before).toBe("ip link: UP");
+    expect(played).toEqual([
+      { at: 1, state: "on", fault: { kind: "link-down" }, t0: 1, t1: 2, output: "ip link: DOWN" },
+      { at: 4, state: "off", fault: { kind: "link-down" }, t0: 3, t1: 4, output: "ip link: UP" },
+    ]);
+    expect(log).toEqual([[target, HOST_CLIENT, { ...topology, faults: HOST_TOPOLOGIES.link.faults }, [], { prober: false }], "link-down on", "link-down off", "closed"]);
+    const spans = await capture.spans();
+    const [root] = spans.filter((span) => span.name === "lab.host.play");
+    const acts = spans.filter((span) => span.name === "lab.host.act");
+    expect(acts.map((span) => [span.attributes["lab.host.fault"], span.attributes["lab.host.state"], span.parentSpanContext?.spanId])).toEqual([
+      ["link-down", "on", root?.spanContext().spanId],
+      ["link-down", "off", root?.spanContext().spanId],
+    ]);
+    expect((await capture.metricPoints()).filter((point) => point.name === "lab.host.acts").map((point) => point.attributes)).toEqual([
+      { "lab.host.fault": "link-down", "lab.host.state": "on" },
+      { "lab.host.fault": "link-down", "lab.host.state": "off" },
+    ]);
+  }, 20_000);
+
+  it("close the lab of a play whose act fails, and keep the error on the span of the act and of the play", async () => {
+    const { open, log } = falseLab("on");
+    const { capture, call } = lab(undefined, open);
+    await expect(call("play", { part: "link", target, read: ["ip", "link"] })).rejects.toThrow("no sidecar");
+    // the play repairs the fault that did not start whole, and then the lab closes
+    expect(log.slice(1)).toEqual(["link-down on", "link-down off", "closed"]);
+    const spans = await capture.spans();
+    expect(spans.filter((span) => span.status.code === SpanStatusCode.ERROR).map((span) => [span.name, span.attributes["lab.host.state"]])).toEqual([["lab.host.act", "on"], ["lab.host.play", undefined]]);
+    expect((await capture.metricPoints()).filter((point) => point.name === "lab.host.duration").map((point) => point.attributes)).toEqual([{ "lab.host.procedure": "lab.host.play", "error.type": "RangeError" }]);
+  }, 20_000);
 });

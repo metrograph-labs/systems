@@ -266,14 +266,15 @@ export {
 export type { Exec, HopParts, KernelFacts, LabActs, LabParts } from "./acts.ts";
 export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
 export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, ReaderSidecar, Sibling, SiblingOptions } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, consoleArgs, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicArgs, toxicBody, withLimits, withPid } from "./lab.ts";
+export { LISTING, NETWORK_FAULTS, PUMP, PUMP_SLACK, buildOf, clientOf, consoleArgs, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicArgs, toxicBody, withLimits, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { HostActs, HostPlaces, PlayedEdge, SiblingAct } from "./host-acts.ts";
 export { hostActs, playFaults } from "./host-acts.ts";
+export type { Lease, LeaseServer } from "./host-services.ts";
 export type { FaultEdge, HostFault, HostFaultKind, HostParts, Ipv6Fault, LeaseFault, SiblingPart, TimedFault } from "./host-faults.ts";
 export { IPV6_FAULTS, LEASE_FAULTS, faultEdges, hostFaultProblems, hostProblems } from "./host-faults.ts";
 export type { HostTopologyName } from "./host-topologies.ts";
-export { HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
+export { HOST_CLIENT, HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, Router, SilenceDrops, Spine } from "./fabric.ts";
 export {
   DAEMONS,

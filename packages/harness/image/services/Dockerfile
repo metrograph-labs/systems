@@ -14,7 +14,7 @@ FROM alpine:3.23@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff
 # util-linux-misc has the unshare that makes a time namespace: the second way of a false clock
 RUN apk add --no-cache dnsmasq radvd bind-tools iputils-arping iputils-ping iproute2 util-linux-misc
 COPY --from=build /src/clock.so /opt/services/clock.so
-COPY harness/image/services/service.sh harness/image/services/lease.sh /opt/services/
-RUN chmod +x /opt/services/service.sh /opt/services/lease.sh
+COPY harness/image/services/lease.sh harness/image/services/radvd.conf /opt/services/
+RUN chmod +x /opt/services/lease.sh && mkdir /run/harness
 # the shell collects each daemon that stops: with sleep as PID 1, a stopped daemon stays as a zombie
 CMD ["/bin/sh", "-c", "trap 'exit 0' TERM; while :; do sleep 3600 & wait $!; done"]

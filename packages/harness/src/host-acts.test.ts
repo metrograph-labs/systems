@@ -2,24 +2,39 @@ import { describe, expect, it } from "vitest";
 import type { LabParts } from "./acts.ts";
 import { labActs } from "./acts.ts";
 import type { HostPlaces } from "./host-acts.ts";
-import { leaseOf, playFaults, takeLease } from "./host-acts.ts";
+import { playFaults, takeLease } from "./host-acts.ts";
 import type { HostFault, TimedFault } from "./host-faults.ts";
 
 const INJECT = "/opt/harness/inject";
-const SERVICE = "/opt/services/service.sh";
+const LEASE = "lease deconfig ip=none mask=none router=none dns=none\nlease bound ip=10.0.0.3 mask=16 router=10.0.0.2 dns=none";
+const NO_LEASE = "udhcpc: no lease, failing";
 
 /** This function gives the acts of a lab with each host part, and the log of each command with its place. The clock of its kernel goes up by 1 at each read. */
-const labOf = ({ lease = "lease ip=10.0.0.3 router=10.0.0.2 dns=none", host = true, clock = "" } = {}) => {
+const labOf = ({ lease = LEASE, host = true, clock = "" } = {}) => {
   const log: string[] = [];
   let now = 0;
   const exec = (place: string) => async (argv: readonly string[]) => {
     if (argv[0] === "awk") return clock === "" ? String((now += 1)) : clock;
     log.push(`${place}: ${argv.join(" ")}`);
     if (argv[0] === INJECT) return '{"t0":5,"t1":9}';
-    if (argv[0] === SERVICE && argv[1] === "lease") return lease;
+    if (argv[0] === "sh") {
+      const path = argv.at(-1)!;
+      if (path.endsWith("/stat")) return stopped.has(path) ? "" : "41 (server) S 1 1";
+      if (path.endsWith("lease.sh")) return lease;
+      const name = path.replace("/run/harness/", "").replace(".pid", "");
+      return servers.has(name) ? (name === "dhcp" ? "41" : "42") : "";
+    }
+    if (argv[0] === "kill") stopped.add(`/proc/${argv.at(-1)}/stat`);
+    if (argv[0] === "dnsmasq") servers.add("dhcp");
+    if (argv[0] === "radvd") servers.add("notices");
+    if (argv[0] === "rm" && argv[2]!.endsWith(".pid")) servers.delete(argv[2]!.replace("/run/harness/", "").replace(".pid", ""));
+    if (argv.includes("ra")) return servers.has("notices") ? "default via fe80::9 proto ra metric 1024" : "";
     if (argv.includes("route") && argv.includes("show")) return argv[1] === "-4" ? "default via 10.0.0.2" : "default via fd00::2 metric 2048";
     return argv.includes("addr") && argv.includes("show") ? "7: eth0 inet6 fd00::1/64 scope global" : "";
   };
+  /** These are the servers of the services image that operate. */
+  const servers = new Set<string>();
+  const stopped = new Set<string>();
   const offsets: bigint[] = [];
   const places: HostPlaces = {
     clientIp: "10.0.0.3",
@@ -90,28 +105,38 @@ describe("the acts of the host faults", () => {
   });
 
   it("gives each form of a lease, and the client starts its interface again each time", async () => {
-    const ask = `services: ${SERVICE} lease eth0`;
-    const good = `dhcp: ${SERVICE} dhcp 10.0.0.3 10.0.0.2 3600`;
-    expect(await commandsOf({ kind: "lease", form: "no-router" })).toEqual({ on: [`dhcp: ${SERVICE} dhcp 10.0.0.3 none 3600`, ask], off: [good, ask] });
-    expect(await commandsOf({ kind: "lease", form: "dead-router" })).toEqual({ on: [`dhcp: ${SERVICE} dhcp 10.0.0.3 10.0.255.254 3600`, ask], off: [good, ask] });
-    const { acts, log } = labOf({ lease: "udhcpc: no lease, failing" });
+    const started = async (fault: HostFault) => {
+      const { on, off } = await commandsOf(fault);
+      return [on, off].map((commands) => commands.filter((line) => /dnsmasq/.test(line)).map((line) => /--dhcp-option=(\S+)/.exec(line)?.[1]));
+    };
+    expect(await started({ kind: "lease", form: "no-router" })).toEqual([["option:router"], ["option:router,10.0.0.2"]]);
+    expect(await started({ kind: "lease", form: "dead-router" })).toEqual([["option:router,10.0.255.254"], ["option:router,10.0.0.2"]]);
+    const { off } = await commandsOf({ kind: "lease", form: "no-router" });
+    // the server of the fault stops first, and the client puts the good lease on its interface last
+    expect(off.filter((line) => /kill|ip -4/.test(line))).toEqual([
+      "dhcp: kill -TERM 41",
+      "services: ip -4 addr flush dev eth0",
+      "services: ip -4 addr replace 10.0.0.3/16 dev eth0",
+      "services: ip -4 route replace default via 10.0.0.2 dev eth0",
+    ]);
+    const { acts, log } = labOf({ lease: NO_LEASE });
     await acts.applyFault({ kind: "lease", form: "silent" });
-    expect(log).toEqual([`dhcp: ${SERVICE} stop dhcp`, ask]);
+    expect(log.some((line) => /dnsmasq|addr replace/.test(line))).toBe(false);
   });
 
   it("throws when the client does not have the outcome of the form of its lease", async () => {
-    expect(leaseOf("udhcpc: started\nlease ip=1.2.3.4 router=none dns=none\n")).toBe("lease ip=1.2.3.4 router=none dns=none");
-    await expect(takeLease(labOf({ lease: "udhcpc: no lease, failing" }).places, "eth0", "good")).rejects.toThrow("the client got no lease from a DHCP server of the form good");
-    await expect(takeLease(labOf().places, "eth0", "silent")).rejects.toThrow("the client got the lease ip=10.0.0.3");
+    await expect(takeLease(labOf({ lease: NO_LEASE }).places, "eth0", "good")).rejects.toThrow("the client got no lease from a DHCP server of the form good");
+    await expect(takeLease(labOf().places, "eth0", "silent")).rejects.toThrow("the client got the address 10.0.0.3");
   });
 
   it("takes the route of IPv6 away, or starts a false router and waits until the client has its route", async () => {
     const route = "default via fd00::2 dev eth0 metric 2048";
     expect(await commandsOf({ kind: "ipv6", form: "no-route" })).toEqual({ on: [`client: ip -6 route del ${route}`], off: [`client: ip -6 route replace ${route}`] });
-    expect(await commandsOf({ kind: "ipv6", form: "false-router" })).toEqual({
-      on: [`notices: ${SERVICE} notices`, `services: ${SERVICE} await on`],
-      off: [`notices: ${SERVICE} stop notices`, `services: ${SERVICE} await off`],
-    });
+    const { on, off } = await commandsOf({ kind: "ipv6", form: "false-router" });
+    expect(on.at(-2)).toMatch(/^notices: radvd --config=\/opt\/services\/radvd.conf /);
+    expect(off).toContain("notices: kill -TERM 42");
+    // the last command of each act is the look that found the wanted state
+    expect([on.at(-1), off.at(-1)]).toEqual(["services: ip -6 route show default proto ra", "services: ip -6 route show default proto ra"]);
   });
 
   it("moves the clock of the client by the offset, and back to 0", async () => {
@@ -150,5 +175,26 @@ describe("the play of timed faults", () => {
     expect(reads).toEqual(["link-down on after ip link set dev", "link-down off after ip -6 route replace", "ipv6 on after ip -6 route del", "ipv6 off after ip -6 route replace"]);
     expect(played.map(({ t0, t1 }) => [t0, t1])).toEqual([[1, 2], [3, 4], [5, 6], [7, 8]]);
     expect(await playFaults(acts, [])).toEqual([]);
+  });
+
+  it("ends each fault that is on when a read throws, and gives the error of a repair that fails", async () => {
+    const at = (value: number) => ({ value, unit: "ms" as const });
+    const faults: TimedFault[] = [
+      { fault: { kind: "link-down" }, start: at(0), end: at(60_000) },
+      { fault: { kind: "sibling", sibling: "twin", fault: "silence" }, start: at(1), end: at(60_000) },
+    ];
+    const broken = new Error("the tool stopped");
+    const onEdge = async ({ fault }: { fault: HostFault }) => {
+      if (fault.kind === "sibling") throw broken;
+    };
+    const { acts, log } = labOf();
+    await expect(playFaults(acts, faults, onEdge)).rejects.toBe(broken);
+    expect(log).toContain("client: ip link set dev eth0 up");
+    expect(log).toContain(`twin: ${INJECT} clear-silence`);
+    const stuck = { ...acts, liftFault: async (fault: HostFault) => (fault.kind === "sibling" ? Promise.reject(new Error("no sidecar")) : acts.liftFault(fault)) };
+    const error = await playFaults(stuck, faults, onEdge).catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as AggregateError).message).toBe("the play of the faults stopped, and 1 of them did not end: the tool stopped");
+    expect((error as AggregateError).errors.map(String)).toEqual(["Error: the tool stopped", "Error: no sidecar"]);
   });
 });

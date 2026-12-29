@@ -156,6 +156,7 @@ type GroupVerdict: .#GroupVerdict
 type GroupView: .#GroupView
 HASH_SCRIPT: .#HASH_SCRIPT
 HEALTHY_MS: .#HEALTHY_MS
+HOST_CLIENT: .#HOST_CLIENT
 HOST_TOPOLOGIES: .#HOST_TOPOLOGIES
 HOST_TOPOLOGY_NAMES: .#HOST_TOPOLOGY_NAMES
 type HistoryLine: .#HistoryLine
@@ -244,7 +245,9 @@ type LayerFacts: .#LayerFacts
 type LayerState: .#LayerState
 type LeafSessions: .#LeafSessions
 type LeafViews: .#LeafViews
+type Lease: .#Lease
 type LeaseFault: .#LeaseFault
+type LeaseServer: .#LeaseServer
 type Limit: .#Limit
 type LineCount: .#LineCount
 type LineMatch: .#LineMatch
@@ -306,6 +309,7 @@ NETWORK_CASE_FORMAT: .#NETWORK_CASE_FORMAT
 NETWORK_DAEMONS: .#NETWORK_DAEMONS
 NETWORK_DNS_SCRIPT: .#NETWORK_DNS_SCRIPT
 NETWORK_DOMAIN: .#NETWORK_DOMAIN
+NETWORK_FAULTS: .#NETWORK_FAULTS
 NETWORK_FILES: .#NETWORK_FILES
 NETWORK_FORMAT: .#NETWORK_FORMAT
 NETWORK_HTTPS_SCRIPT: .#NETWORK_HTTPS_SCRIPT
@@ -2177,6 +2181,9 @@ export declare const HASH_SCRIPT: string;
 ### .#HEALTHY_MS
 export declare const HEALTHY_MS = 1e3;
 
+### .#HOST_CLIENT
+export declare const HOST_CLIENT: ClientImage;
+
 ### .#HOST_TOPOLOGIES
 export declare const HOST_TOPOLOGIES: Readonly<Record<HostTopologyName, Topology>>;
 
@@ -2344,12 +2351,7 @@ interface HostPlaces {
   readonly clientIp: string;
   readonly sibling: (name: string) => Promise<SiblingAct>;
   readonly services?: Exec;
-  readonly dhcp?: {
-    readonly exec: Exec;
-    readonly router: string;
-    readonly dead: string;
-    readonly lease: number;
-  };
+  readonly dhcp?: LeaseServer;
   readonly notices?: Exec;
   readonly route6?: readonly string[];
   readonly clock?: (offset: bigint) => Promise<void>;
@@ -2896,8 +2898,23 @@ interface LeafViews {
   readonly equalCost?: boolean;
 }
 
+### .#Lease
+interface Lease {
+  readonly ip: string;
+  readonly mask: number;
+  readonly router: string | null;
+}
+
 ### .#LeaseFault
 type LeaseFault = (typeof LEASE_FAULTS)[number];
+
+### .#LeaseServer
+interface LeaseServer {
+  readonly exec: Exec;
+  readonly router: string;
+  readonly dead: string;
+  readonly lease: number;
+}
 
 ### .#Limit
 type Limit = (typeof LIMITS)[number];
@@ -3452,6 +3469,9 @@ export declare const NETWORK_DNS_SCRIPT: string;
 ### .#NETWORK_DOMAIN
 export declare const NETWORK_DOMAIN = "test";
 
+### .#NETWORK_FAULTS
+declare const NETWORK_FAULTS: readonly ["blackhole", "rst", "reject", "mtu", "fin-ack", "silence"];
+
 ### .#NETWORK_FILES
 export declare const NETWORK_FILES = "/opt/network";
 
@@ -3536,7 +3556,7 @@ interface NetworkEnd {
 }
 
 ### .#NetworkFault
-type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+type NetworkFault = (typeof NETWORK_FAULTS)[number];
 
 ### .#NetworkFiles
 interface NetworkFiles {

@@ -551,14 +551,17 @@ await playFaults(lab, topology.faults ?? [], async ({ state, fault }) => {
 
 - `hostProblems` gives each problem of a topology before a lab opens. An example is a fault whose part is not there. Another one is two faults that change one part at the same time. `openLab` throws for a topology with a problem.
 - A cell of `runCell` applies its own fault, thus it refuses a topology with timed faults.
-- The kind tier refuses `Topology.host`.
+- The kind tier refuses `Topology.host` and `Topology.faults`.
+- When an act or a read throws, `playFaults` first ends each fault that is on. Then it throws the error.
 - The DHCP server gives the address that Docker gave. Thus the peers of the client stay the same through each lease.
 - The addresses of IPv6 are `fd5e:a6b1:0:N::/64` for network N of the chain. The lab sets them itself. Each hop must then be a router.
 - The default route of IPv6 of the client has the metric 2048. A router notice gives a route with the metric 1024, thus the client prefers the false router.
 
+The procedure `lab.host.play` of `packages/cells` does the same as one typed call. It has a span for each act.
+
 **The false clock.** The lab loads a library in each process of the client (`LD_PRELOAD`). The library replaces `clock_gettime`, `gettimeofday`, `time` and `timespec_get`. It adds an offset to the wall clock, and it reads the offset from a file in memory. Thus a fault also moves the clock of a program that operates already. The monotonic clock does not move.
 
-A Linux time namespace is the other way. It has an offset for the monotonic clock and for the clock of the boot only. The wall clock is the same in each namespace, thus `date` does not change, and a certificate stays valid. The lab tests show the two ways.
+A Linux time namespace is the other way. It has an offset for the monotonic clock and for the clock of the boot only. The wall clock is the same in each namespace, thus `date` does not change, and a certificate stays valid. One lab test reads the two clocks in a time namespace of the machine, as the reason for the library.
 
 The library has these limits:
 

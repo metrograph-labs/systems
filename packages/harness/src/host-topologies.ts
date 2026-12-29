@@ -1,5 +1,5 @@
 import type { Quantity } from "@mark1russell7/quantity";
-import type { Hop, Topology } from "./cell.ts";
+import type { ClientImage, Hop, Topology } from "./cell.ts";
 import { shippedSource } from "./image.ts";
 
 /**
@@ -16,6 +16,9 @@ const at = (value: number): Quantity => ({ value, unit: "s" });
 
 /** This command keeps a sibling up that serves nothing. The shell stops at once on a TERM. */
 const IDLE = ["/bin/sh", "-c", "trap 'exit 0' TERM; echo ready; while :; do sleep 3600 & wait $!; done"];
+
+/** This client has the plain tools of the services image, and it does nothing by itself. `Probe.exec` starts a tool in it. */
+export const HOST_CLIENT: ClientImage = { image: shippedSource("services"), command: IDLE };
 
 /** This name is the one name that the resolver of `resolver` answers, with an address of the documentation prefix. */
 export const RESOLVER_NAME = "lab.test";
