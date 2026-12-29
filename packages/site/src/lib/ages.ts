@@ -13,6 +13,7 @@ export const LABS: Readonly<Record<string, string>> = {
   mongodb: "refresh-0",
   faults: "refresh-0",
   calibration: "refresh-0",
+  egress: "refresh-0",
   rabbitmq: "refresh-1",
   sentinel: "refresh-1",
   topologies: "refresh-1",

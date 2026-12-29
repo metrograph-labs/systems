@@ -2806,7 +2806,9 @@ Part 3 is the lens and its page `lab/memory`. The page has five lanes: the progr
 
 The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
 
-The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records. The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
+The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
+
+The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -2848,6 +2850,8 @@ Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/
 - A chart under the timeline has one row for each datagram, from its send to its departure, and what the qdisc holds at each time.
 - The presets are the settings of `EQ.1` to `EQ.7`. A test holds each outcome and each departure of the page inside the law of its cell.
 - The page shows the newest copy of the records, `src/data/egress-<date>.json` of the site. With no copy, it says that the cells have no record.
+- At the settings of a cell, the qdisc lane shows the measured drops. The device lane shows the first measured departure and the last one.
+- The test `packages/site/scripts/egress-copy.test.ts` fails when a value of the page is not the value of the record. The exporter writes the same seal as for the memory.
 
 Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.19, and its lane on the page.
 
@@ -2858,8 +2862,8 @@ Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.19, and i
 
 The work that is left:
 
-- The cells `EQ.1` to `EQ.7` have no record. A dispatch of the Cells workflow with `only: ^EQ[.]` gives the first one.
-- A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
+- The cells `EQ.1` to `EQ.7` have no record. They are in round 0 of the refresh of the studies, with `lab/egress` as their page. The job `export` of that round opens the pull request with the first copy.
+- A dispatch of the Cells workflow with `only: ^EQ[.]` gives an earlier record. A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
 - The term "the latest departure after its law" of the copy checks the late slack of 2 ms.
 - The law of the ring has no cell. A veth has no ring, thus the cell needs a machine with a driver of a NIC. The guest of the VM tier is not that machine: a NIC that QEMU emulates has a ring but no wire with a rate. It takes each frame from the ring at once, and the law has the time of a frame on the wire. This text is an analysis, not a measurement.
 

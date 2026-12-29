@@ -4,18 +4,17 @@
  * needs no change of the page.
  */
 import type { ReactElement } from "react";
-import QueueResults, { type QueueCopy } from "./QueueResults.tsx";
+import type { QueueCopy } from "../lib/cell-copy.ts";
+import { newestCopy } from "../lib/newest-copy.ts";
+import QueueResults from "./QueueResults.tsx";
 
 const FILES = import.meta.glob<QueueCopy>("../data/egress-*.json", { eager: true, import: "default" });
 
-/** This function gives the copy with the last date in its name, or null for no copy. */
-export const newestOf = (files: Readonly<Record<string, QueueCopy>>): QueueCopy | null => {
-  const last = Object.keys(files).sort().at(-1);
-  return last === undefined ? null : files[last]!;
-};
+/** The newest copy of the cells, or null before the first one. The lanes of the page take their medians from it. */
+export const EGRESS_COPY = newestCopy(FILES);
 
 export default function EgressResults(props: { readonly copy?: QueueCopy | null }): ReactElement {
-  const copy = props.copy === undefined ? newestOf(FILES) : props.copy;
-  if (copy === null) return <p className="sy-muted">The cells EQ.1 to EQ.7 have no record yet. The page shows the median of each term here after the first record.</p>;
+  const copy = props.copy === undefined ? EGRESS_COPY : props.copy;
+  if (copy === null) return <p className="sy-muted">The cells EQ.1 to EQ.7 have no record yet. Round 0 of the weekly schedule operates them, and then this page shows the median of each term.</p>;
   return <QueueResults copy={copy} />;
 }

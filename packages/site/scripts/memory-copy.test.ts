@@ -11,12 +11,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { Cell, Run } from "../../harness/src/index.ts";
 import MemoryGrowth from "../src/components/MemoryGrowth.tsx";
 import MemoryResults from "../src/components/MemoryResults.tsx";
-import { bandText, runUrl, valueText, type QueueCopy } from "../src/lib/cell-copy.ts";
+import { runUrl, valueText, type QueueCopy } from "../src/lib/cell-copy.ts";
 import { newestName } from "../src/lib/newest-copy.ts";
 import { MEMORY_PRESETS } from "../src/model/lenses/memory.ts";
 import { withRuns } from "./copies.ts";
 import { copyProblems, limitCopyOf, type LimitCell } from "./limit-copy.ts";
-import { foundOf, memoryRun } from "./limit-records.ts";
+import { foundOf, memoryRun, rowOf } from "./limit-records.ts";
 import { memoryStudy } from "./memory-study.ts";
 import { middle, round, stringify } from "./records.ts";
 
@@ -52,13 +52,7 @@ describe("the page of the memory shows the records of a run", () => {
   it("shows the law and the measured values of MEM.1 to MEM.5", () => {
     expect(copy.cells.map((cell) => [cell.id, cell.result?.decision, cell.result?.counted])).toEqual(["MEM.1", "MEM.2", "MEM.3", "MEM.4", "MEM.5"].map((id) => [id, "holds", 4]));
     expect(copyProblems(STUDY, copy)).toEqual([]);
-    for (const { result } of copy.cells) {
-      for (const term of result!.terms) {
-        const cells = [term.term, bandText(term), valueText(term.unit, term.median), ...term.values.map((value) => valueText(term.unit, value))];
-        const [first, ...rest] = cells;
-        expect(html).toContain(`<td>${first}</td>${rest.map((each) => `<td class="num">${each}</td>`).join("")}</tr>`);
-      }
-    }
+    for (const { result } of copy.cells) for (const term of result!.terms) expect(html).toContain(rowOf(term));
   });
 
   it("links the run of CI that measured the values", () => {
@@ -83,6 +77,8 @@ describe("the page of the memory shows the records of a run", () => {
     const mem1 = renderToStaticMarkup(createElement(MemoryGrowth, { copy, start: "mem1" }));
     const longest = middle([0, 1, 2, 3].map((index) => longestOf(CELLS[0]!, index)));
     expect(throttled![2]!.median).toBe(longest);
+    // the text of the median is not the text of an end of the band
+    expect(valueText("s", longest)).toBe("2.01 s");
     expect(mem1).toContain(`Measured <strong>${valueText("s", longest)} (median of 4 runs)</strong>`);
     expect(mem1).toContain("the sleep that memory.pressure does not count");
     const mem3 = renderToStaticMarkup(createElement(MemoryGrowth, { copy, start: "mem3" }));

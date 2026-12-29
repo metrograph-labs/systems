@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import EgressResults, { newestOf } from "./EgressResults.tsx";
+import EgressResults from "./EgressResults.tsx";
 import { valueText, type QueueCopy } from "../lib/cell-copy.ts";
+import { newestCopy } from "../lib/newest-copy.ts";
 
 const copy = (ranAt: string): QueueCopy => ({
   ranAt,
@@ -20,8 +21,8 @@ const copy = (ranAt: string): QueueCopy => ({
 
 describe("the measured values of the egress cells", () => {
   it("takes the copy with the last date", () => {
-    expect(newestOf({})).toBeNull();
-    expect(newestOf({ "../data/egress-2027-01-02.json": copy("2027-01-02"), "../data/egress-2026-12-30.json": copy("2026-12-30") })?.ranAt).toBe("2027-01-02");
+    expect(newestCopy({})).toBeNull();
+    expect(newestCopy({ "../data/egress-2027-01-02.json": copy("2027-01-02"), "../data/egress-2026-12-30.json": copy("2026-12-30") })?.ranAt).toBe("2027-01-02");
   });
 
   it("shows each term of a copy, and says when no cell has a record", () => {

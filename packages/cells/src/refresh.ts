@@ -1,5 +1,6 @@
 import type { Cell } from "@mark1russell7/harness";
 import { CELLS } from "./catalog.ts";
+import { EGRESS_CELLS } from "./egress.ts";
 import { T01_GRPC } from "./grpc/t01.ts";
 import { T02_GRPC } from "./grpc/t02.ts";
 import { T03_GRPC } from "./grpc/t03.ts";
@@ -58,12 +59,13 @@ export const REFRESH_SHARDS = 8;
 /**
  * These are the studies that the rounds operate. The file refresh-cost.json gives the measured seconds of each cell.
  * Round 0 takes approximately 16 runner hours, round 1 15, round 2 17 and round 3 19. Stage 0 and the cells
- * of the memory have planned seconds until their first run in a round.
+ * of the memory and of the egress queue have planned seconds until their first run in a round.
  */
 export const REFRESHES: readonly Refresh[] = [
   { page: "results/mongodb/index.html", cells: MONGO_CELLS, exporter: "mongodb", round: 0 },
   { page: "results/faults/index.html", cells: CELLS, exporter: "faults", round: 0, also: ["index.html", "lab/detection/index.html", "results/timers/index.html"] },
   { page: "results/calibration/index.html", cells: STAGE_0_CELLS, exporter: "calibration", round: 0 },
+  { page: "lab/egress/index.html", cells: EGRESS_CELLS, exporter: "egress", round: 0 },
   { page: "results/rabbitmq/index.html", cells: [...T01_AMQP, ...T11_RABBIT], exporter: "rabbitmq", round: 1 },
   { page: "results/sentinel/index.html", cells: [...T12_CELLS, T12_CAL], exporter: "sentinel", round: 1 },
   { page: "results/topologies/index.html", cells: [...T03_CELLS, ...T02_CELLS, ...TOX_CELLS], exporter: "topologies", round: 1 },

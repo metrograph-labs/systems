@@ -70,8 +70,8 @@ describe("the rounds with no new copy", () => {
   it("read the names of the copies that the site has", () => {
     const names = readdirSync(new URL("../../site/src/data/", import.meta.url));
     const series = [...REFRESHES.map((each) => each.exporter), ...OWN_REFRESHES.map((each) => each.series)];
-    // the memory and the calibration get their first copy from a round
-    expect(series.filter((each) => !names.some((name) => new RegExp(`^${each}-\\d{4}-\\d{2}-\\d{2}[.]json$`).test(name))).every((each) => ["calibration", "memory"].includes(each))).toBe(true);
+    // the calibration, the memory and the egress queue get their first copy from a round
+    expect(series.filter((each) => !names.some((name) => new RegExp(`^${each}-\\d{4}-\\d{2}-\\d{2}[.]json$`).test(name))).every((each) => ["calibration", "memory", "egress"].includes(each))).toBe(true);
   });
 });
 

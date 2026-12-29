@@ -1,9 +1,11 @@
-// Synthetic records of the memory cells, for the tests of the copy. A record here follows the law of its cell, and it goes
+// Synthetic records of the memory cells and of the egress cells, for the tests of the copies. A record here follows the law of its cell, and it goes
 // through JSON as a record of a runner does. No number of these records is a measured value, and no page shows one.
 
-import { memcgThrottle } from "@mark1russell7/algebra";
+import { memcgThrottle, udpFrameLength } from "@mark1russell7/algebra";
+import { scheduleOf, type EgressSpec } from "../../cells/src/egress.ts";
 import type { Cell, MemoryOomPrediction, MemoryThrottlePrediction, ProbeEvent, Run } from "../../harness/src/index.ts";
 import { judge } from "../../harness/src/index.ts";
+import { bandText, valueText, type QueueTerm } from "../src/lib/cell-copy.ts";
 import type { CellRecord, Summary } from "./judged.ts";
 import type { Found } from "./records.ts";
 
@@ -45,14 +47,47 @@ const oom = (law: MemoryOomPrediction): ProbeEvent[] => [
   line("done", 6 * SECOND),
 ];
 
-/** This function gives a run of a memory cell that follows its law. Each run wakes 0.1 ms later than the run before it. */
+/** This function gives a run of a memory cell that follows its law. Each run wakes 4 ms later than the run before it. */
 export const memoryRun = (cell: Cell, index: number, hz: number): Run => {
   const law = cell.prediction.detects === null ? cell.prediction.memory : undefined;
   if (law === undefined) throw new Error(`${cell.name} has no law of the memory`);
   const { high, max, page } = law.limits;
   const ready = line("ready", SECOND, { high: limit(high, page), max: limit(max, page), swap: "0", current: START, events: NO_EVENTS, page, cpu: 3, locked: true });
-  return runOf(index, [ready, ...(law.kind === "throttle" ? growth(law, (index + 1) / 10_000) : oom(law))], hz);
+  return runOf(index, [ready, ...(law.kind === "throttle" ? growth(law, (index + 1) * 0.004) : oom(law))], hz);
 };
+
+/**
+ * This function gives a run of an egress cell that follows its law. The datagrams of a burst arrive 5 µs apart, and each departure
+ * comes 0.1 ms later in each next run.
+ */
+export const egressRun = (spec: EgressSpec, index: number, hz: number): Run => {
+  const { kind } = spec.queue;
+  const sends = spec.bursts.flatMap((burst, at) => Array.from({ length: burst.count }, (_, n) => ({ burst: at, payload: burst.payload, at: burst.at * 1_000_000 + n * 5000 })));
+  const outcomes = scheduleOf(spec.queue, sends.map((send) => ({ at: send.at, length: udpFrameLength(send.payload) })));
+  const start = 10 * SECOND;
+  const late = (index + 1) * 100_000;
+  const drops = outcomes.filter((outcome) => outcome.kind === "dropped").length;
+  const packets = sends.map(({ burst, payload, at }, key) => {
+    const outcome = outcomes[key]!;
+    const sent = outcome.kind === "sent";
+    return line("packet", start + at + 1000, { key, burst, payload, errno: sent ? null : "ENOBUFS", sched: start + at, left: sent ? start + outcome.at + late : null });
+  });
+  return runOf(
+    index,
+    [
+      line("ready", start - 20_000_000, { mtu: 1500, qdisc: { kind, root: true, packets: 40, drops: 0 }, neighbour: { lladdr: "02:42:0a:00:00:02", state: ["PERMANENT"] } }),
+      ...packets,
+      line("stats", start + SECOND, { before: { packets: 40, drops: 0 }, after: { packets: 40 + sends.length - drops, drops }, kind }),
+      line("clock", start + SECOND, { step: 0 }),
+      line("done", start + SECOND, { sends: sends.length, dropped: drops }),
+    ],
+    hz,
+  );
+};
+
+/** This function gives the row of a term as the page must show it: its name, its band, its median and the value of each run. */
+export const rowOf = (term: QueueTerm): string =>
+  [`<td>${term.term}</td>`, ...[bandText(term), valueText(term.unit, term.median), ...term.values.map((value) => valueText(term.unit, value))].map((text) => `<td class="num">${text}</td>`), "</tr>"].join("");
 
 /** This function gives the records of the cells as the exporter finds them. `change` changes a run before the harness judges it. */
 export const foundOf = (cells: readonly Cell[], run: (cell: Cell, index: number) => Run): Map<string, Found<CellRecord, Summary>> =>
