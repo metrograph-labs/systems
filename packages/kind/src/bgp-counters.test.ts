@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
 import { stallOf } from "./bgp-lab.ts";
 
 const TEXT = [
@@ -76,6 +76,11 @@ describe("the counters of a network namespace", () => {
   it("gives only the counters that grew, and only the places with one", () => {
     const before = { client: { a: 1 }, router: { a: 1, b: 2 }, gone: { a: 1 } };
     expect(growthOf(before, { client: { a: 1 }, router: { a: 4, b: 2 }, fresh: { a: 9 } })).toEqual({ router: { a: 3 } });
+  });
+
+  it("tells of a place whose read failed, because no growth is known there", () => {
+    const failed = { [READ_FAILED]: 1 };
+    expect(growthOf({ client: { a: 1 }, router: failed, pod: failed }, { client: failed, router: { a: 4 }, pod: failed })).toEqual({ client: failed, router: failed, pod: failed });
   });
 });
 

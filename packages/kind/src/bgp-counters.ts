@@ -80,11 +80,18 @@ export const countersOf = (text: string): Record<string, number> => {
   return out;
 };
 
-/** This function gives the growth of the counters of each place from one read to the next. A place with no growth is not in it. */
+/** The one counter of a place whose read failed. No growth is known there, which is different from a growth of zero. */
+export const READ_FAILED = "read.failed";
+
+/**
+ * This function gives the growth of the counters of each place from one read to the next. A place with no growth is not in it.
+ * A place with a failed read has the counter `READ_FAILED` and no other one.
+ */
 export const growthOf = (before: Readonly<Record<string, Counters>>, after: Readonly<Record<string, Counters>>): Record<string, Record<string, number>> => {
   const out: Record<string, Record<string, number>> = {};
   for (const [place, counters] of Object.entries(after)) {
-    const grown = grownOf(before[place] ?? {}, counters);
+    const failed = READ_FAILED in counters || READ_FAILED in (before[place] ?? {});
+    const grown = failed ? { [READ_FAILED]: 1 } : grownOf(before[place] ?? {}, counters);
     if (Object.keys(grown).length > 0) out[place] = grown;
   }
   return out;

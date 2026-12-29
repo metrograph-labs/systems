@@ -25,7 +25,7 @@ import {
   metallbBgpObjects,
 } from "./bgp.ts";
 import type { Counters, HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, HOP_SCRIPT, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, HOP_SCRIPT, READ_FAILED, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
 import { createCluster } from "./cluster.ts";
 import { deletedOf, entriesOf, staleOf } from "./conntrack.ts";
 import { KUBE_VIP_IMAGE, VIP_LABEL } from "./kubevip.ts";
@@ -145,11 +145,13 @@ export const withdrawnAt = (routes: ReadonlyArray<Pick<RunRoute, "t" | "prefix">
 
 /**
  * This function starts the reader of a hop in the network namespace of a container. It gives each packet to a listener. The
- * caller stops the container.
+ * caller stops the container. A reader that ends or stays quiet before its first line is an error, and it does not stay.
  */
 const readHop = async (image: string, container: string, place: string, listen: (packet: HopPacket) => void): Promise<StartedTestContainer> => {
   const { GenericContainer } = await import("testcontainers");
-  const { promise: ready, resolve } = Promise.withResolvers<void>();
+  const { promise: ready, resolve, reject } = Promise.withResolvers<void>();
+  // the reader can end before the start of its container is complete
+  ready.catch(() => undefined);
   const started = await new GenericContainer(image)
     .withNetworkMode(`container:${container}`)
     .withEntrypoint(["python3", "-u", "-c", HOP_SCRIPT])
@@ -164,10 +166,19 @@ const readHop = async (image: string, container: string, place: string, listen: 
           if (packet !== null) listen(packet);
         }
       });
+      stream.on("end", () => reject(new Error(`the reader of ${place} ended before it was ready`)));
     })
     .start();
-  await ready;
-  return started;
+  const limit = setTimeout(() => reject(new Error(`the reader of ${place} is not ready after ${READY_MS} ms`)), READY_MS);
+  try {
+    await ready;
+    return started;
+  } catch (error) {
+    await started.stop({ timeout: 0 }).catch(() => undefined);
+    throw error;
+  } finally {
+    clearTimeout(limit);
+  }
 };
 
 /** This function gives the longest time in ms between the starts of two requests. A time far above 50 ms tells of a stall of the runner. */
@@ -257,9 +268,9 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       return null;
     };
 
-    /** This function reads the counters of each place. A pod that is gone has none. */
+    /** This function reads the counters of each place. A place with no answer, for example a pod that is gone, has only `READ_FAILED`. */
     const counters = async (): Promise<Record<string, Counters>> => {
-      const read = async (place: string, text: Promise<string>): Promise<[string, Counters]> => [place, await text.then(countersOf, () => ({}))];
+      const read = async (place: string, text: Promise<string>): Promise<[string, Counters]> => [place, await text.then(countersOf, () => ({ [READ_FAILED]: 1 }))];
       return Object.fromEntries(
         await Promise.all([
           ...Object.entries(places).map(([place, container]) => read(place, host("docker", ["exec", container, "sh", "-c", COUNTERS_SCRIPT]))),

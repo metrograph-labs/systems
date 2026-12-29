@@ -357,7 +357,7 @@ export interface BgpRecord {
   readonly check?: BgpCheck | undefined;
   /** The longest time in ms between the starts of two requests. The client starts one each 50 ms. */
   readonly stallMs?: number | undefined;
-  /** The growth of the counters of each place in the run (`bgp-counters.ts`). A counter that did not grow is not in it. */
+  /** The growth of the counters of each place in the run (`bgp-counters.ts`). A counter that did not grow is not in it, and a failed read has `read.failed`. */
   readonly counters?: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined;
   readonly requests: readonly BgpRequest[];
   readonly streams: readonly BgpStream[];
