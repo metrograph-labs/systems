@@ -73,6 +73,7 @@
     "./thread": "./src/thread.ts",
     "./liveness": "./src/liveness.ts",
     "./file-log": "./src/file-log.ts",
+    "./day-log": "./src/day-log.ts",
     "./read-keep": "./src/read-keep.ts",
     "./package.json": "./package.json"
   },
@@ -360,6 +361,10 @@
       "./file-log": {
         "types": "./build/file-log.d.ts",
         "default": "./build/file-log.js"
+      },
+      "./day-log": {
+        "types": "./build/day-log.d.ts",
+        "default": "./build/day-log.js"
       },
       "./read-keep": {
         "types": "./build/read-keep.d.ts",
