@@ -267,11 +267,11 @@ describe("the reading of the lab", () => {
   it("gives the times of the client from the deletion", () => {
     const text = [
       { ev: "request", t: 1e9, end: 1.01e9, ok: true, pod: "web-1", message: null },
-      { ev: "stream", t: 0.5e9, end: 3e9, ok: false, pod: "web-1", message: "ECONNRESET" },
+      { ev: "stream", t: 0.5e9, end: 3e9, ok: false, port: 40_000, pod: "web-1", message: "ECONNRESET" },
     ].map((line) => JSON.stringify(line));
     expect(bgpClientLines(`${text.join("\n")}\n`, 2e9)).toEqual({
       requests: [{ t: -1000, ok: true, pod: "web-1", message: null }],
-      streams: [{ end: 1000, ok: false, pod: "web-1", message: "ECONNRESET" }],
+      streams: [{ end: 1000, ok: false, pod: "web-1", message: "ECONNRESET", port: 40_000 }],
     });
   });
 
