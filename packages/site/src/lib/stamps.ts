@@ -46,7 +46,10 @@ export const LIMIT_WORKFLOW = ".github/workflows/cells.yml";
 /** The workflow with the schedule of the studies that do not fit in a round (own-refresh.ts of the cells). */
 export const OWN_WORKFLOW = ".github/workflows/studies.yml";
 
-const limit = (reason: string): DataLimit => ({ days: 30, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
+/** This is the age limit of each study, in days. The script of a round refuses a copy that is older. */
+export const LIMIT_DAYS = 30;
+
+const limit = (reason: string): DataLimit => ({ days: LIMIT_DAYS, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
 
 /** The reasons of the limits, from the first read of the 17 pages in SYS-101. */
 const OWN_CODE = limit("The subject is code of this repository, thus a change of the code can change the numbers.");

@@ -21,8 +21,8 @@ CI started the cells at main in the run <CiRuns of="mesh" />, on hosted runners 
 
 In the runs of 2026-10-25, two cells failed in the first run, and each one held in the next run. The two changes stay:
 
-- **The lab of T15.border-off.79 was wrong.** Its middlebox used the sysctls of conntrack, and these also forgot the local leg from ztunnel to grpc-go. The CNI agent of Istio needs its conntrack entry, thus each of the 11 runs failed. Since kind 0.8.1, the middlebox is a table of the match recent, and conntrack stays as it is. T15.border-off.80 uses the same middlebox.
-- **The prediction of T15.border-off.77 was too strict.** The server answers the GOAWAY of the client at once, and its FIN can come first. In 2 of the 11 runs, it did. The band `answer` accepts that close as an answer, up to one round trip and one step of ztunnel after the band.
+- **The lab of T15.border-off.79 was wrong.** Its middlebox used the sysctls of conntrack, and these also forgot the local leg from ztunnel to grpc-go. The CNI agent of Istio needs its conntrack entry, thus each of its runs failed. Since kind 0.8.1, the middlebox is a table of the match recent, and conntrack stays as it is. T15.border-off.80 uses the same middlebox.
+- **The prediction of T15.border-off.77 was too strict.** The server answers the GOAWAY of the client at once, and its FIN can come first. In 2 of its runs on 2026-10-25, it did. The band `answer` accepts that close as an answer, up to one round trip and one step of ztunnel after the band.
 
 ## What the cells found
 
