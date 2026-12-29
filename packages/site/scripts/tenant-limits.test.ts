@@ -28,5 +28,6 @@ describe("the script of the latency limits", () => {
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
-  });
+    // The test starts three programs. One CI run needed 5.2 s, and the other tests of a script have this limit too.
+  }, 30_000);
 });
