@@ -14,8 +14,8 @@ import { start, type Host } from "./open-refresh.ts";
 import { dayOfTime, faultsOf, studiesOf, studiesOfCopies, type PlannedStudy } from "./round.ts";
 
 const DATA = fileURLToPath(new URL("../src/data", import.meta.url));
-const textOf = (name: string): string => readFileSync(join(DATA, name), "utf8");
-const copiesOf = (names: readonly string[]): ReadonlyMap<string, string> => new Map(names.map((name) => [name, textOf(name)]));
+const copyTextOf = (name: string): string => readFileSync(join(DATA, name), "utf8");
+const copiesOf = (names: readonly string[]): ReadonlyMap<string, string> => new Map(names.map((name) => [name, copyTextOf(name)]));
 
 /**
  * The recorded artifacts of two rounds. Round 2 is whole: the run 51831065001 gave this one copy. Round 1 is not whole:
@@ -40,7 +40,7 @@ interface Raw {
  * after that day, and no record can have that change before the next round. Most of the plan stays, or the test fails.
  */
 const planAt = (study: PlannedStudy, name: string): PlannedStudy & { readonly name: string; readonly copy: Raw } => {
-  const raw = JSON.parse(textOf(name)) as Raw;
+  const raw = JSON.parse(copyTextOf(name)) as Raw;
   const faults = (cells: Raw["cells"]): readonly string[] => faultsOf([study], new Map([[name, JSON.stringify({ ...raw, cells })]]), datedName(name)?.date ?? "");
   const copy = { ...raw, cells: raw.cells.filter((cell) => !faults([cell]).some((fault) => fault.includes(": the plan has no cell"))) };
   const missing = new Set(faults(copy.cells));
@@ -59,7 +59,7 @@ const plansOf = (names: Iterable<string>): readonly PlannedStudy[] => {
 
 /** This function gives the faults of round 2 after a change of its copy. */
 const changed = (change: (copy: Raw) => unknown, name = "pg-2026-12-26.json", today = TODAY): readonly string[] => {
-  const copy = JSON.parse(textOf("pg-2026-12-26.json")) as Raw;
+  const copy = JSON.parse(copyTextOf("pg-2026-12-26.json")) as Raw;
   change(copy);
   return faultsOf(plansOf(ROUND_2.keys()), new Map([[name, JSON.stringify(copy)]]), today);
 };
@@ -141,12 +141,12 @@ describe("the check of a round", () => {
   });
 
   it("refuses a text with no record, two copies of a study and the copy of a different round", () => {
-    const pg = textOf("pg-2026-12-26.json");
+    const pg = copyTextOf("pg-2026-12-26.json");
     const check = (copies: Readonly<Record<string, string>>): readonly string[] => faultsOf(plansOf(ROUND_2.keys()), new Map(Object.entries(copies)), TODAY);
     expect(check({ "pg-2026-12-26.json": pg.slice(0, 900) })).toEqual(["pg-2026-12-26.json: it is not a JSON record"]);
     expect(check({ "pg-2026-12-26.json": '{"cells":{}}' }).at(-1)).toBe("pg-2026-12-26.json: it has no list of cells");
     expect(check({ "pg-2026-12-25.json": pg, "pg-2026-12-26.json": pg })).toEqual(["pg: 2 copies (pg-2026-12-25.json, pg-2026-12-26.json), and a round gives one"]);
-    expect(check({ "pg-2026-12-26.json": pg, "http-2026-12-25.json": textOf("http-2026-12-25.json") })).toEqual(["http-2026-12-25.json: no study of this round writes this copy"]);
+    expect(check({ "pg-2026-12-26.json": pg, "http-2026-12-25.json": copyTextOf("http-2026-12-25.json") })).toEqual(["http-2026-12-25.json: no study of this round writes this copy"]);
   });
 
   it("knows each selection of the schedule, and refuses a different one", () => {
@@ -162,7 +162,7 @@ const inFolder = (without: number, use: (copies: string, folder: string) => void
   try {
     const copies = join(folder, "copies");
     mkdirSync(copies);
-    const copy = JSON.parse(textOf("pg-2026-12-26.json")) as Raw;
+    const copy = JSON.parse(copyTextOf("pg-2026-12-26.json")) as Raw;
     writeFileSync(join(copies, "pg-2026-12-26.json"), JSON.stringify({ ...copy, cells: copy.cells.slice(without) }));
     use(copies, folder);
   } finally {

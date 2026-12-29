@@ -7,8 +7,8 @@ import { CiRuns, Count, Origin, Outcome, Read } from "../components/Figures.tsx"
 import { cellsOf, copyNumberAt, countOf, dayOf, isFromCi, linuxOf, outcomeOf, readOf, seconds, STUDY_NAMES, workflowRunsOf, type Counted, type PageName, type Stat, type StudyName } from "./figures.ts";
 import { fullNameOf, judgedOf } from "./study.ts";
 
-const textOf = (page: string): string => readFileSync(fileURLToPath(new URL(`../content/docs/${page}.mdx`, import.meta.url)), "utf8");
-const pageSourceOf = (name: PageName): string => textOf(`results/${name}`);
+const mdxOf = (page: string): string => readFileSync(fileURLToPath(new URL(`../content/docs/${page}.mdx`, import.meta.url)), "utf8");
+const pageSourceOf = (name: PageName): string => mdxOf(`results/${name}`);
 
 /** The start of the section about Pulsar on the page of Kubernetes. The section ends at the next heading. */
 const PULSAR = "### A lost owner of a topic (Pulsar)\n";
@@ -23,10 +23,10 @@ const TEXTS: readonly (readonly [text: string, of: StudyName, source: string])[]
   ...STUDY_NAMES.filter((name) => name !== "kind").map((name) => [`results/${name}`, name, pageSourceOf(name)] as const),
   ["results/kind", "kind", beforePulsar + fromPulsar.slice(pulsarSection.length)],
   ["results/kind, the section of Pulsar", "pulsar", pulsarSection],
-  ["results/recovery", "recovery", textOf("results/recovery")],
-  ["results/timers", "faults", textOf("results/timers")],
-  ["lab/detection", "faults", textOf("lab/detection")],
-  ["index", "faults", textOf("index")],
+  ["results/recovery", "recovery", mdxOf("results/recovery")],
+  ["results/timers", "faults", mdxOf("results/timers")],
+  ["lab/detection", "faults", mdxOf("lab/detection")],
+  ["index", "faults", mdxOf("index")],
 ];
 
 /** Each use of a component of Figures.tsx in a page: its name and its properties. */
@@ -127,7 +127,7 @@ describe("the numbers of the pages", () => {
   it("reads the section of Pulsar and the outcome of the drills from their own copies", () => {
     const ofPage = (text: string): ReadonlySet<unknown> => new Set(usesOf(text).map((use) => use.props["of"]));
     expect(ofPage(pulsarSection)).toEqual(new Set(["pulsar"]));
-    const drills = usesOf(textOf("results/recovery"));
+    const drills = usesOf(mdxOf("results/recovery"));
     expect(drills.map((use) => use.component)).toEqual(["Day", "Outcome"]);
     for (const use of drills) expect(shown(use), use.source).not.toBe("");
   });
