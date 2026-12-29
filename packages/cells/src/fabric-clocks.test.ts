@@ -17,8 +17,8 @@ describe("the three clocks of a dead path", () => {
       { name: "bgp", low: 4, high: 6.1 },
       { name: "tcp", low: 924.6, high: 1065.944 },
     ]);
-    // the text of a formula has the same ends
-    expect(0.2 * (2 ** 10 - 1) + 6 * 120).toBeCloseTo(924.6, 6);
+    // the formula of TCP gives the low end of its clock: the prediction comes from the algebra, not from the text
+    expect(fabricClocks()[2]!.low).toBeCloseTo(0.2 * (2 ** 10 - 1) + 6 * 120, 6);
     expect(fabricClocks().map((clock) => clock.formula)).toEqual([
       "(3 − 1) × 240 ms to 3 × 240 ms + 0.08 s for the install",
       "6 s − 2 s to 6 s + 0.1 s for the install",
@@ -37,6 +37,7 @@ describe("the read of the fabric cells", () => {
       cell: "E3.F1.bfd",
       run: "0.0",
       moved: { leaf1: 0.6, leaf2: 0.64 },
+      sent: 0.001,
       elapsed: 0.81,
       retransmissions: 2,
       finding: null,
@@ -53,8 +54,13 @@ describe("the read of the fabric cells", () => {
     expect(runs.find((run) => run.cell === "E3.F1.bfd")?.void).toContain("the stall ended");
   });
 
+  it("names a leaf that moves before its detector can act: something else moved it", () => {
+    const { problems } = readFabric(fabricRecords({ bgp: [1, 5.3] }));
+    expect(problems).toContain("E3.F1.bgp, run 0.0: leaf1 moved after 1 s, not in 4 s to 6.1 s");
+  });
+
   it("names a TCP recovery that comes after the hold timer", () => {
-    expect(readFabric(fabricRecords({ bfdRecovery: 6.5 })).problems).toContain("with BFD, TCP recovered after 6.5 s, not before the first move of the hold timer at 5.2 s");
+    expect(readFabric(fabricRecords({ bfdRecovery: 6.5 })).problems).toContain("with BFD, TCP recovered after 6.501 s, not before the first move of the hold timer at 5.2 s");
   });
 
   it("names a leaf that did not move, and a silence with no routes", () => {

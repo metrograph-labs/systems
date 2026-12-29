@@ -96,6 +96,8 @@ export interface FabricRunRead {
   readonly run: string;
   /** This time is from the start of the silence to the first route of each leaf through spine2. It is null when the leaf did not move. */
   readonly moved: Readonly<Record<(typeof LEAVES)[number], number | null>> | null;
+  /** This time is from the start of the silence to the send of the request. It is null in a run with no silence. */
+  readonly sent: number | null;
   /** This time is from the send of the request to the end of its wait: the first reply, or the error. */
   readonly elapsed: number | null;
   /** This count is how many segments the client sent again. */
@@ -171,6 +173,8 @@ const runsOf = ({ cell, runs }: FabricCellRecord): FabricRunRead[] => {
   return counted(runs).map((run, at) => {
     const { elapsed, steps, finding, void: voided } = measured[at]!;
     const { fault } = run;
+    // the first request of a client comes before the fault: the second one goes into the silence
+    const request = run.events.filter((event) => event.ev === "sent")[1];
     const from = (leaf: string): number | null => {
       const t = fault === null ? null : leafRouteAfter(run.fabric?.routes ?? [], leaf, fault.t0, "spine2");
       return t === null || fault === null ? null : rounded((t - fault.t0) / NS);
@@ -178,6 +182,7 @@ const runsOf = ({ cell, runs }: FabricCellRecord): FabricRunRead[] => {
     return {
       cell: cell.name,
       run: runName(run),
+      sent: detectorOf(cell) === null || fault === null || request === undefined ? null : rounded((request.t - fault.t0) / NS),
       moved: detectorOf(cell) === null ? null : { leaf1: from("leaf1"), leaf2: from("leaf2") },
       elapsed: elapsed === null ? null : rounded(valueIn(elapsed, "s")),
       retransmissions: steps.length,
@@ -189,13 +194,13 @@ const runsOf = ({ cell, runs }: FabricCellRecord): FabricRunRead[] => {
 
 const known = (times: readonly (number | null)[]): number[] => times.filter((time) => time !== null);
 
-/** This function gives each problem of the order of the two clocks of the routers, over all runs. TCP must recover from BFD before the hold timer acts. */
+/** This function gives each problem of the order over all runs, from the start of each silence. TCP must recover from BFD before the hold timer acts. */
 const orderProblems = (runs: readonly FabricRunRead[]): string[] => {
   const timesOf = (cell: string, time: (run: FabricRunRead) => readonly (number | null)[]): number[] => known(runs.filter((run) => run.cell === cell).flatMap(time));
   const moves = (run: FabricRunRead) => Object.values(run.moved ?? {});
   const first = Math.min(...timesOf("E3.F1.bgp", moves));
   const late = Math.max(...timesOf("E3.F1.bfd", moves));
-  const recovered = Math.max(...timesOf("E3.F1.bfd", (run) => [run.elapsed]));
+  const recovered = Math.max(...timesOf("E3.F1.bfd", (run) => (run.elapsed === null || run.sent === null ? [] : [rounded(run.sent + run.elapsed)])));
   return [
     ...(late < first ? [] : [`BFD moved a leaf after ${late} s, not before the first move of the hold timer at ${first} s`]),
     ...(recovered < first ? [] : [`with BFD, TCP recovered after ${recovered} s, not before the first move of the hold timer at ${first} s`]),

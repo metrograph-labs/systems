@@ -3510,7 +3510,7 @@ Each request of the cells `SB.` is `DEBUG SLEEP 0.01`. Redis runs one command at
 
 Under the border, each arrival finds the server idle. Over the border, the queue grows by 20 requests each second. Thus arrival k waits `k · (10 ms − 1/120 s)` more than arrival 0. The low end of each band is the model at a service time of 10 ms. The high end is the model at 10.6 ms, plus 10 ms.
 
-The code of the cells is on main. What is left is their first read, by hand, with the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
+The code of the cells is on main. What is left is their first read, by hand: one start of `cells.yml` with the input `only` `^SB[.]`. The fabric tier starts the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
 
 ### SYS-70 · A metastable failure on MongoDB
 
@@ -3736,7 +3736,7 @@ A client and Redis connect through four FRR routers in containerlab. A bridge re
 
 The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records. The order held in the [first read](S7.md#the-first-slice-sys-77): BFD moved the leaves at 0.65 s, and the hold timer moved them at 5.41 s.
 
-What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. One start of `cells.yml` by hand reads them with the two cells `SB.` of SYS-69. Its input `only` is `^(SB|E3)[.]`, and its input `shards` is 1.
+The last case of the same tier starts the six cells `E3.` between a client and Redis. They are the bridge of T01, the exact step of the ladder, and the control. `readFabric` compares their records with [the table of the three clocks](S7.md#the-first-slice-sys-77). It also examines that the control has no change of a route, no change of a session and no failed request.
 
 ### SYS-78 · One failed path of an equal-cost set
 

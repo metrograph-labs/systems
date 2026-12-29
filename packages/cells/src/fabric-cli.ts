@@ -6,7 +6,6 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CELL_RECORD_FORMAT } from "@mark1russell7/harness";
 import { invokePath, outputValue } from "@procedures/client";
 import type { FabricClock, FabricRead, FabricRunRead } from "./fabric-clocks.ts";
 import { fabricRegistry } from "./fabric-procedures.ts";
@@ -25,8 +24,7 @@ const folder = process.argv[2];
 if (folder !== undefined) {
   const records = readdirSync(folder)
     .filter((name) => name.endsWith(".json"))
-    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as { readonly format?: string })
-    .filter((record) => record.format === CELL_RECORD_FORMAT);
+    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as unknown);
   const { runs, decisions, problems } = (await call("read", { records })) as FabricRead;
   for (const run of runs)
     print(`${run.cell}, run ${run.run}: ${movesOf(run)}the request ended after ${seconds(run.elapsed)}, ${run.retransmissions} retransmissions${run.void === null ? "" : `, void: ${run.void}`}`);

@@ -1,4 +1,3 @@
-import { CELL_RECORD_FORMAT } from "@mark1russell7/harness";
 import type { Meter, Tracer } from "@opentelemetry/api";
 import { metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, defineProcedure } from "@procedures/client";
@@ -13,9 +12,9 @@ const time = z.number().nonnegative();
 const stamp = z.looseObject({ ev: z.string() });
 const sessions = z.record(z.string(), z.number());
 
-/** The parts of a record that the read takes. The other parts of `loom.cell-record/1` pass with no check of their shape. */
+/** The parts of a record that the read takes. The other parts pass with no check of their shape. The read itself names a wrong format. */
 const recordSchema = z.looseObject({
-  format: z.literal(CELL_RECORD_FORMAT),
+  format: z.string(),
   code: z.object({ commit: z.string(), dirty: z.boolean() }).optional(),
   cell: z.looseObject({
     name: z.string().max(256),
@@ -41,6 +40,7 @@ const runSchema = z.object({
   cell: z.string(),
   run: z.string(),
   moved: z.object({ leaf1: z.number().nullable(), leaf2: z.number().nullable() }).nullable(),
+  sent: z.number().nullable(),
   elapsed: z.number().nullable(),
   retransmissions: z.number().int().nonnegative(),
   finding: z.string().nullable(),

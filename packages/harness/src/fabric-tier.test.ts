@@ -742,14 +742,27 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 /** The limit in ms for the six cells of the fabric. Without a limit, a cell that stops takes the records of the whole job with it. */
 const CELLS_MS = 960_000;
 
-/** This function starts a program at the root, sends its output to the log, and gives its exit code. Null is a program that the limit stopped. */
-const started = (args: readonly string[], env: Readonly<Record<string, string>>): Promise<number | null> =>
+/** The limit in ms for the read of the records. */
+const READ_MS = 60_000;
+
+/**
+ * This function starts a program at the root, sends its output to the log, and gives its exit code. Null is a program that
+ * the limit stopped. The program has a process group of its own, thus the limit also stops the processes that it started.
+ */
+const started = (args: readonly string[], env: Readonly<Record<string, string>>, limit: number): Promise<number | null> =>
   new Promise((resolve, reject) => {
     // a run of Vitest must not get the variables of the run that starts it
     const own = Object.entries(process.env).filter(([name]) => !name.startsWith("VITEST"));
-    const child = spawn("pnpm", [...args], { cwd: ROOT, env: { ...Object.fromEntries(own), ...env }, stdio: ["ignore", "inherit", "inherit"], timeout: CELLS_MS });
-    child.once("error", reject);
-    child.once("exit", (code) => resolve(code));
+    const child = spawn("pnpm", [...args], { cwd: ROOT, env: { ...Object.fromEntries(own), ...env }, stdio: ["ignore", "inherit", "inherit"], detached: true });
+    const stop = setTimeout(() => process.kill(-child.pid!, "SIGKILL"), limit);
+    child.once("error", (error) => {
+      clearTimeout(stop);
+      reject(error);
+    });
+    child.once("exit", (code) => {
+      clearTimeout(stop);
+      resolve(code);
+    });
   });
 
 // The cells use the client and the Redis server of the direct pair, on the same four routers. They need the containerlab of
@@ -761,7 +774,7 @@ describe.skipIf(!RUN)("the three clocks of a dead path, between a client and Red
     expect(hz, "the config of the kernel gives no CONFIG_HZ").toBeDefined();
     const env = { CELLS: "1", CELLS_ONLY: "^E3[.]", CELLS_OUT: folder, CELLS_HZ: hz! };
     // the code of the runner tells only that each cell wrote its record. The read of the records is the gate
-    expect(await started(["--filter", "@systems/cells", "exec", "vitest", "run", "src/run.test.ts"], env), "a cell gave no record").toBe(0);
-    expect(await started(["exec", "tsx", "packages/cells/src/fabric-cli.ts", folder], env), "the records do not obey the prediction").toBe(0);
-  }, CELLS_MS + 120_000);
+    expect(await started(["--filter", "@systems/cells", "exec", "vitest", "run", "src/run.test.ts"], env, CELLS_MS), "a cell gave no record").toBe(0);
+    expect(await started(["exec", "tsx", "packages/cells/src/fabric-cli.ts", folder], env, READ_MS), "the records do not obey the prediction").toBe(0);
+  }, CELLS_MS + 2 * READ_MS);
 });

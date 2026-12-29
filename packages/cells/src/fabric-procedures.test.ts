@@ -64,10 +64,14 @@ describe("the procedures of the three clocks", () => {
     expect(points.map((point) => point.attributes)).toEqual([{ "lab.fabric.procedure": "lab.fabric.clocks" }, { "lab.fabric.procedure": "lab.fabric.read", "error.type": "TypeError" }]);
   });
 
-  it("refuse a record of another format", async () => {
+  it("name a record of another format, and refuse a record of another shape", async () => {
     const { capture, call } = lab();
-    await expect(call("read", { records: [{ ...(written()[0] as object), format: "harness-fabric/1" }] })).rejects.toThrow(/format/);
-    expect(await capture.spans()).toEqual([]);
+    const [first, ...rest] = written() as [object, ...object[]];
+    const { problems } = (await call("read", { records: [{ ...first, format: "loom.cell-record/0" }, ...rest] })) as { problems: string[] };
+    expect(problems).toEqual(["E3.T01 client idle, blackhole: holds, not a record: the format is loom.cell-record/0"]);
+    await expect(call("read", { records: [{ ...first, runs: null }] })).rejects.toThrow(/runs/);
+    // the refusal is before the handler: the read above has the only span
+    expect(await capture.spans()).toHaveLength(1);
   });
 });
 
