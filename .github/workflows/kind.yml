@@ -457,6 +457,9 @@ jobs:
           private-key: ${{ secrets.VERSION_PR_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
+          # the push of the branch and the pull request need no other right of the App
+          permission-contents: write
+          permission-pull-requests: write
       - name: The pull request of the copies
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         env:
