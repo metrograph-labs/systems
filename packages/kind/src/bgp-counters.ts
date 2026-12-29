@@ -6,8 +6,8 @@ import { devOf, grownOf, snmpOf, softnetOf, unresolvedOf } from "./drops.ts";
  * This module reads the evidence of a lost connection in the lab of a VIP over BGP (`bgp-lab.ts`). A failed connection tells
  * only that no answer came. Two reads tell where its packets went:
  *
- * - The counters of each network namespace, before and after a run: the queues of nfnetlink, conntrack, the devices, the
- *   neighbors, TCP and the syncs of kube-proxy.
+ * - The counters of each network namespace, before and after a run. They are of the queues of nfnetlink, conntrack, the
+ *   devices, the neighbors and TCP. The syncs of kube-proxy have one too.
  * - Each SYN, SYN-ACK and reset at each hop. A NAT changes the addresses of a packet, and it keeps the sequence number. Thus
  *   the number of the first SYN names a connection at each hop.
  *
@@ -140,14 +140,17 @@ export const hopPacketOf = (place: string, line: string): HopPacket | null => {
  * This function gives the packets of one connection at each hop, in the order of their times. The connection starts with the
  * first SYN from its port at the client, at the instant `t` in ns or later. A reset has no number of the first SYN, thus its
  * two ends name it.
+ *
+ * Each reader reads the clock after it wakes. Thus a packet can have an earlier time at a worker than at the client, and only
+ * the instant `t` is a limit.
  */
 export const hopsOf = (packets: readonly HopPacket[], port: number, t: number): HopPacket[] => {
   // the client reads its clock before the connect
   const first = packets.filter((packet) => packet.place === "client" && packet.kind === "SYN" && packet.from.endsWith(`:${port}`) && packet.t >= t).sort((a, b) => a.t - b.t)[0];
   if (first === undefined) return [];
-  const own = packets.filter((packet) => packet.start === first.start && packet.t >= first.t);
+  const own = packets.filter((packet) => packet.start === first.start && packet.t >= t);
   const ends = new Set(own.map((packet) => [packet.from, packet.to].sort().join(" ")));
-  return packets.filter((packet) => packet.t >= first.t && (packet.start === first.start || (packet.kind === "RST" && ends.has([packet.from, packet.to].sort().join(" "))))).sort((a, b) => a.t - b.t);
+  return packets.filter((packet) => packet.t >= t && (packet.start === first.start || (packet.kind === "RST" && ends.has([packet.from, packet.to].sort().join(" "))))).sort((a, b) => a.t - b.t);
 };
 
 /** This function gives the worker that got the first SYN of a connection from the router, or null when no worker got one. */
@@ -166,8 +169,8 @@ export const pathsOf = (policy: TrafficPolicy): ReadonlyArray<readonly [worker: 
 
 /**
  * This function gives the lack of the paths, or null when each path has `count` good connections in a row at its end. A
- * connection with no answer starts the row again of each path that it can have. A connection on a path that the policy does
- * not have starts each row again, because the rules of a worker are then of a different policy.
+ * connection with no answer starts the row again of each path that it can have. A connection on a path that is not a path of
+ * the policy starts each row again. The rules of a worker are then of a different policy.
  */
 export const pathLack = (connections: readonly PathConnection[], policy: TrafficPolicy, count: number): string | null => {
   const paths = pathsOf(policy).map(([worker, pod]) => ({ worker, pod, row: 0 }));

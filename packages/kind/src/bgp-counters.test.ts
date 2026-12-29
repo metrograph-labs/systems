@@ -105,6 +105,13 @@ describe("the packets of a connection at each hop", () => {
     ]);
   });
 
+  it("keeps a packet of a worker with an earlier time than the SYN at the client, because each reader reads the clock after it wakes", () => {
+    const early = hopPacketOf("worker-1", "9 eth1 in 10.90.0.2:40000 10.92.0.1:8080 2 7 0")!;
+    const client = hopPacketOf("client", "10 eth1 out 10.90.0.2:40000 10.92.0.1:8080 2 7 0")!;
+    expect(hopsOf([client, early], 40_000, 8)).toEqual([early, client]);
+    expect(workerOf(hopsOf([client, early], 40_000, 8))).toBe("worker-1");
+  });
+
   it("gives nothing for a port with no SYN at the client, or with a SYN before the start", () => {
     expect(hopsOf(packets, 4_000, 0)).toEqual([]);
     expect(hopsOf(packets, 40_000, 11)).toEqual([]);

@@ -261,6 +261,26 @@ describe("the client of the lab", () => {
       await rm(dir, { recursive: true, force: true });
     }
   }, 20_000);
+
+  it("writes a line for a long response with no end, with its source port", async () => {
+    const ports: Array<number | undefined> = [];
+    const server = createServer((request) => void ports.push(request.socket.remotePort));
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const dir = await mkdtemp(join(tmpdir(), "bgp-client-"));
+    try {
+      const file = join(dir, "client.mjs");
+      await writeFile(file, BGP_CLIENT_SCRIPT);
+      const child = spawn(process.execPath, [file, "127.0.0.1", String((server.address() as AddressInfo).port), "0", "1", "100"], { stdio: ["ignore", "pipe", "inherit"] });
+      const [text] = await Promise.all([child.stdout.toArray(), once(child, "exit")]);
+      const { streams } = bgpClientLines(Buffer.concat(text as Buffer[]).toString(), 0);
+      expect(streams).toEqual([{ end: expect.any(Number), ok: false, pod: null, message: "open", port: ports[0] }]);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe("the reading of the lab", () => {

@@ -11,7 +11,7 @@ import { openBgpLab } from "./bgp-lab.ts";
 const RUN = process.env["KIND_BGP"] === "1";
 const OUT = process.env["KIND_BGP_OUT"];
 // This count is the times that the cases of an announcer repeat. The repeats of an announcer end at its first failed case.
-const ROUNDS = Number(process.env["KIND_BGP_ROUNDS"] ?? 1);
+const ROUNDS = Number(process.env["KIND_BGP_ROUNDS"] ?? 5);
 const git = (args: readonly string[]): string => execFileSync("git", [...args], { encoding: "utf8" }).trim();
 
 const ANNOUNCERS: readonly BgpAnnouncer[] = ["metallb", "kube-vip"];

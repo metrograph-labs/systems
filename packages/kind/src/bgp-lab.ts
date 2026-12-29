@@ -27,7 +27,7 @@ import {
 import type { Counters, HopPacket, PathConnection } from "./bgp-counters.ts";
 import { COUNTERS_SCRIPT, HOP_SCRIPT, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
 import { createCluster } from "./cluster.ts";
-import { entriesOf, staleOf } from "./conntrack.ts";
+import { deletedOf, entriesOf, staleOf } from "./conntrack.ts";
 import { KUBE_VIP_IMAGE, VIP_LABEL } from "./kubevip.ts";
 import { localPin } from "./lab.ts";
 import { METALLB_IMAGES, installMetallb } from "./metallb.ts";
@@ -273,10 +273,10 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       host("docker", ["exec", node("client"), "node", "/client.mjs", ...[BGP_VIP, BGP_PORT, max, streams, length].map(String)]);
 
     /**
-     * This function waits until no worker has a flow to the VIP in its conntrack table. It adds the count of the stale flows of
-     * each worker, which keep their NAT to a pod that is gone (`staleOf`).
+     * This function deletes the flows to the VIP of each worker, until a read of the conntrack table finds none. It adds the
+     * count of the stale flows of each worker, which keep their NAT to a pod that is gone (`staleOf`).
      *
-     * A withdraw moves the packets of an open connection to the other worker, thus the first worker never sees its end. Its flow
+     * A withdraw moves the packets of an open connection to the other worker, thus the first worker does not see its end. Its flow
      * stays in the state `ESTABLISHED` for minutes, also after the end of its pod. A new connection from the same source port
      * then goes to that pod, and no SYN of it gets an answer.
      */
@@ -290,7 +290,10 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
           const entries = entriesOf(await cluster.exec(worker, ["conntrack", "-L", "-p", "tcp"]), BGP_VIP, BGP_PORT);
           const old = staleOf(entries, backends).length;
           stale[place] = Math.max(stale[place] ?? 0, old);
-          if (old > 0) lacks.push(`${place} has ${entries.length} flows, ${old} of them to a pod that is gone`);
+          if (entries.length === 0) continue;
+          // the command has the exit code 1 when it deletes no flow, and `deletedOf` throws when its text has no count
+          const deleted = deletedOf(await cluster.exec(worker, ["sh", "-c", `conntrack -D -p tcp -d ${BGP_VIP} --dport ${BGP_PORT} 2>&1 || true`]));
+          lacks.push(`${place} had ${entries.length} flows, ${old} of them to a pod that is gone, and the lab deleted ${deleted}`);
         }
         return lacks.length === 0 ? null : lacks.join(", ");
       });
@@ -301,8 +304,10 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       const worker = (line: ClientLine): string | null => workerOf(hopsOf(packets, line.port ?? 0, line.t));
       // the packets come through the log of the reader, thus some come after the end of the client
       const deadline = Date.now() + READ_MS;
-      while (lines.some((line) => line.ok && worker(line) === null)) {
-        if (Date.now() > deadline) throw new Error("the reader of a hop has no packet of a connection that had an answer");
+      for (;;) {
+        const dark = lines.filter((line) => line.ok && worker(line) === null);
+        if (dark.length === 0) break;
+        if (Date.now() > deadline) throw new Error(`the readers have no SYN at a worker for ${dark.length} of ${lines.length} connections, and each of them had an answer`);
         await sleep(50);
       }
       return lines.map((line) => ({ worker: worker(line), pod: line.pod, ok: line.ok }));
