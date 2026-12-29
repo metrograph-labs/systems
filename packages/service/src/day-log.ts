@@ -1,6 +1,6 @@
 // @mark1russell7/service/day-log: a log of records in a folder, with one file for each UTC day and one JSON record on each line.
 //
-// - Each append is one write. The class adds no lock.
+// - Each append is one write for each day of its records. The class adds no lock.
 // - At the first record of each day, the log deletes each file older than its count of days. It touches no file with another name.
 // - The parser of the caller reads the text of a file. A missing file gives no records.
 //
@@ -52,19 +52,23 @@ export class DayLog<T extends { readonly at: string }> {
   }
 
   /**
-   * This method adds records with one write, to the file of the day of the first record. An empty list writes nothing. An
-   * error of the disk throws.
+   * This method adds each record to the file of its own day, with one write for each day. An empty list writes nothing. An
+   * error of the disk throws, and the days before it stay written.
    */
   append(records: readonly T[]): void {
-    const first = records[0];
-    if (first === undefined) return;
-    const day = first.at.slice(0, 10);
-    if (this.pruned !== day) {
-      mkdirSync(this.folder, { recursive: true });
-      this.prune(Date.parse(first.at));
-      this.pruned = day;
+    const texts = new Map<string, string>();
+    for (const record of records) {
+      const day = record.at.slice(0, 10);
+      texts.set(day, `${texts.get(day) ?? ""}${JSON.stringify(record)}\n`);
     }
-    appendFileSync(join(this.folder, `${day}.jsonl`), records.map((record) => `${JSON.stringify(record)}\n`).join(""));
+    for (const [day, text] of texts) {
+      if (this.pruned !== day) {
+        mkdirSync(this.folder, { recursive: true });
+        this.prune(Date.parse(day));
+        this.pruned = day;
+      }
+      appendFileSync(join(this.folder, `${day}.jsonl`), text);
+    }
   }
 
   private prune(now: number): void {

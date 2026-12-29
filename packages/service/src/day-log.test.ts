@@ -26,13 +26,21 @@ describe("DayLog", () => {
     expect(existsSync(dir)).toBe(false);
   });
 
-  it("writes one JSON record on each line, in the file of the day of the first record", () => {
+  it("writes one JSON record on each line, in the file of the day of each record", () => {
     const dir = folder();
     const log = new DayLog(dir, parse, 7);
-    const records = [order("2026-03-01T23:59:59.999Z"), order("2026-03-02T00:00:00.000Z", "a\nb")];
-    log.append(records);
-    expect(readdirSync(dir)).toEqual(["2026-03-01.jsonl"]);
-    expect(readFileSync(join(dir, "2026-03-01.jsonl"), "utf8")).toBe(records.map((record) => `${JSON.stringify(record)}\n`).join(""));
+    const late = order("2026-03-01T23:59:59.999Z");
+    const early = [order("2026-03-02T00:00:00.000Z", "a\nb"), order("2026-03-02T00:00:01.000Z")];
+    log.append([late, ...early]);
+    expect(readdirSync(dir).sort()).toEqual(["2026-03-01.jsonl", "2026-03-02.jsonl"]);
+    expect(readFileSync(join(dir, "2026-03-01.jsonl"), "utf8")).toBe(`${JSON.stringify(late)}\n`);
+    expect(readFileSync(join(dir, "2026-03-02.jsonl"), "utf8")).toBe(early.map((record) => `${JSON.stringify(record)}\n`).join(""));
+  });
+
+  it("gives the records after midnight of one call to a read that starts at midnight", () => {
+    const log = new DayLog(folder(), parse, 7);
+    log.append([order("2026-03-01T23:59:59.000Z", "before"), order("2026-03-02T00:00:01.000Z", "after")]);
+    expect(log.read(ms("2026-03-02T00:00:00Z"), ms("2026-03-03T00:00:00Z")).map(({ item }) => item)).toEqual(["after"]);
   });
 
   it("adds to the file that an earlier start made", () => {

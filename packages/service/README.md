@@ -1156,7 +1156,7 @@ orders.append([{ at: new Date().toISOString(), item: "tea" }]);
 const lastHour = orders.read(Date.now() - 3_600_000, Date.now());
 ```
 
-- **The files.** `append` writes all its records with one write, as JSON lines in `YYYY-MM-DD.jsonl`. The first record of the list gives the day.
+- **The files.** `append` writes each record as a JSON line in the file of its own day, `YYYY-MM-DD.jsonl`, with one write for each day.
 - **The end of a file.** At the first record of each day, the log deletes the files that are older than its count of days.
 - **The parser.** Your parser gets the text of one file. It decides what a broken line gives.
 - **The faults.** An error of the disk throws from `append` and from `read`. A missing file gives no records.
