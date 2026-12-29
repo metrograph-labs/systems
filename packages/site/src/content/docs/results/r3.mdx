@@ -7,7 +7,7 @@ description: The cells compiled from a private corpus, on the runners of GitHub.
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 
 <Summary of="r3" />
@@ -26,9 +26,9 @@ Its compiler reads the corpus and the plan of each template. Then it writes each
   - `random` draws each value on a log range. The knobs are the idle of the keepalive, `tcp_retries2`, `TCP_USER_TIMEOUT`, the idle of the router and the idle close of Redis.
 - **The scale.** The compiler divides the timers of a cell by a factor, thus the cell takes seconds and not hours. It keeps each ordering of the cell. The canonical cells run at the scale of their profile.
 
-The queue is one file of the 121 compiled cells: the 115 cells of the queue and 6 canonical cells. For the run of 2026-12-18, commit `9247ab7` adds that file to main `655644d`, on the branch `r3-cells-2026-12-18`. The code of the harness and of the cells is the code of main.
+The queue is one file of the <Count of="r3" what="cells" /> compiled cells: the cells of the queue and 6 canonical cells. For the run of 2026-12-18, commit `9247ab7` adds that file to main `655644d`, on the branch `r3-cells-2026-12-18`. The code of the harness and of the cells is the code of main.
 
-CI started the 121 cells on the hosted runners of GitHub, in <CiRuns of="r3" />. In the run of 2026-12-18, one shard stopped at the time limit of its job, before the cell `T01.array.7`. That cell takes approximately 4.4 hours. Thus a second run started it alone, at the same commit. The kernel is <Kernel of="r3" />, and each cell has 11 runs.
+CI started the <Count of="r3" what="cells" /> cells on the hosted runners of GitHub, in <CiRuns of="r3" />. In the run of 2026-12-18, one shard stopped at the time limit of its job, before the cell `T01.array.7`. That cell takes approximately 4.4 hours. Thus a second run started it alone, at the same commit. The kernel is <Kernel of="r3" />, and each cell has <Count of="r3" what="runs" /> runs.
 
 ## What the cells found
 
