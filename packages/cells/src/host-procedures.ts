@@ -175,18 +175,20 @@ export const hostProcedures = (options: HostLabOptions = {}) => {
           try {
             const topology = HOST_TOPOLOGIES[part];
             const lab = await (options.open ?? openLab)(target as Target, HOST_CLIENT, topology, [], { prober: false });
+            const played: Array<z.output<typeof playedSchema>> = [];
+            let before: string;
             try {
               const probe = await lab.probe([]);
-              const before = await readTool(probe, read);
-              const played: Array<z.output<typeof playedSchema>> = [];
+              before = await readTool(probe, read);
               await playFaults(observed(lab), topology.faults ?? [], async (edge) => {
                 played.push({ ...(structuredClone(edge) as unknown as EdgeData & { t0: number; t1: number }), output: await readTool(probe, read) });
               });
-              record({});
-              return { answer: { before, played }, counts: { plan: 0 } };
             } finally {
               await lab.close();
             }
+            // a close that throws is an error of the play, thus the duration comes after it
+            record({});
+            return { answer: { before, played }, counts: { plan: 0 } };
           } catch (error) {
             record({ "error.type": error instanceof Error ? error.name : "_OTHER" });
             throw error;

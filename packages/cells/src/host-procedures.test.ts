@@ -65,7 +65,7 @@ describe("the procedures of the host faults", () => {
   });
 
   /** This function gives a false lab whose tool tells the state of the link, and the log of what the procedure did. */
-  const falseLab = (fail?: "on" | "off") => {
+  const falseLab = (fail?: "on" | "off" | "close") => {
     const log: unknown[] = [];
     let link = "UP";
     let now = 0;
@@ -81,7 +81,10 @@ describe("the procedures of the host faults", () => {
         applyFault: act("on"),
         liftFault: act("off"),
         probe: async () => ({ exec: async (argv: readonly string[]) => `${argv.slice(4).join(" ")}: ${link}` }),
-        close: async () => void log.push("closed"),
+        close: async () => {
+          log.push("closed");
+          if (fail === "close") throw new Error("the module stays");
+        },
       } as unknown as Lab;
     };
     return { open, log };
@@ -121,5 +124,12 @@ describe("the procedures of the host faults", () => {
     const spans = await capture.spans();
     expect(spans.filter((span) => span.status.code === SpanStatusCode.ERROR).map((span) => [span.name, span.attributes["lab.host.state"]])).toEqual([["lab.host.act", "on"], ["lab.host.play", undefined]]);
     expect((await capture.metricPoints()).filter((point) => point.name === "lab.host.duration").map((point) => point.attributes)).toEqual([{ "lab.host.procedure": "lab.host.play", "error.type": "RangeError" }]);
+  }, 20_000);
+
+  it("count one duration, with the error, for a play whose lab does not close", async () => {
+    const { open } = falseLab("close");
+    const { capture, call } = lab(undefined, open);
+    await expect(call("play", { part: "link", target, read: ["ip", "link"] })).rejects.toThrow("the module stays");
+    expect((await capture.metricPoints()).filter((point) => point.name === "lab.host.duration").map((point) => point.attributes)).toEqual([{ "lab.host.procedure": "lab.host.play", "error.type": "Error" }]);
   }, 20_000);
 });

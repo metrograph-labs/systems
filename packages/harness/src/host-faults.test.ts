@@ -94,6 +94,8 @@ describe("the problems of the host faults", () => {
     const lease: HostFault = { kind: "lease", form: "silent" };
     expect(hostProblems(full([timed(down, 1, 5), timed(lease, 4, 6)]))).toEqual(["link-down and lease change the network of the client at the same time"]);
     expect(hostProblems(full([timed(down, 1, 5), timed(lease, 5, 6)]))).toEqual([]);
+    // the client cannot tell its neighbors of its address through a link that is down
+    expect(hostProblems(full([timed(down, 1, 5), timed({ kind: "address-conflict", sibling: "twin" }, 2, 4)]))).toEqual(["link-down and address-conflict change the network of the client at the same time"]);
     expect(hostProblems(full([timed(down, 1, 5), timed({ kind: "sibling", sibling: "dns", fault: "silence" }, 1, 5), timed({ kind: "clock", offset: s(9) }, 1, 5)]))).toEqual([]);
   });
 

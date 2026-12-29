@@ -101,6 +101,8 @@ const seconds = (time: Quantity): number => {
 /** This function gives the part of the client that a fault changes. Two faults that change one part cannot overlap. */
 const partOf = (fault: HostFault): string => {
   switch (fault.kind) {
+    // the end of an address conflict sends a packet from the client, thus it needs the link and the address
+    case "address-conflict":
     case "link-down":
     case "lease":
     case "ipv6":
@@ -108,8 +110,6 @@ const partOf = (fault: HostFault): string => {
     case "sibling":
     case "sibling-netem":
       return `the sibling ${fault.sibling} (${fault.kind})`;
-    case "address-conflict":
-      return "the address of the client";
     case "clock":
       return "the clock of the client";
     case "radio":
