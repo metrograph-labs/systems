@@ -175,7 +175,7 @@ export interface EtcdLab {
   lift(kind: GroupNetworkFault, part: string, cuts: NonNullable<GroupPlace["cuts"]>, at?: number): Promise<Stamp>;
   /** This method sends a signal to the server process of a member, at once or at an instant of the VM. */
   signal(part: string, signal: "STOP" | "CONT", at?: number): Promise<Stamp>;
-  /** This method gives a history to the checker of linearizability, and gives its verdict, or null with no verdict. */
+  /** This method gives a history to the checker of linearizability, and gives its verdict. A lab with no verdict gives null. */
   check(history: string): Promise<HistoryVerdict | null>;
   manifest(sysctls: Readonly<Record<string, string>>): Promise<Manifest>;
   close(): Promise<void>;

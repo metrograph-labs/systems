@@ -1,3 +1,4 @@
+import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import type { Cell, HistoryVerdict, ProbeEvent, Run } from "./cell.ts";
 import { checkHistory, historyOf, historyText, measureEtcd, verdictOfText } from "./history.ts";
@@ -58,13 +59,12 @@ describe("the checker on the history of a client of etcd", () => {
     const events: ProbeEvent[] = [];
     const values = new Map<string, string[]>();
     const free = Array.from({ length: 6 }, (_, client) => client * 1e6);
-    let seed = 7;
-    const below = (count: number) => Math.floor(((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647) * count);
+    const r = random("a run of the cells LR");
     while (Math.min(...free) < s(30)) {
       const call = Math.min(...free);
       const client = free.indexOf(call);
-      const key = `k${below(8)}`;
-      const kind = below(2) === 0 ? "put" : "get";
+      const key = `k${r.int(0, 7)}`;
+      const kind = r.pick(["put", "get"] as const);
       const cut = client < 2 && call >= s(10) && call < s(20);
       const back = call + (cut ? s(1) : 2e6);
       const written = values.get(key) ?? [];
@@ -147,7 +147,7 @@ describe("a run of an etcd cell, measured", () => {
   it("is void with no done line, no verdict, a timeout of the check, or no operation of the cut member in the hold", () => {
     expect(measureEtcd(cell, { ...run, events: run.events.filter((event) => event.ev !== "done") }).void).toMatch(/no done line/);
     expect(measureEtcd(cell, { ...run, history: null }).void).toBe("the checker gave no verdict");
-    expect(measureEtcd(cell, { ...run, history: { ...OK, result: "Unknown", undecided: ["k1"] } }).void).toBe("the check reached its timeout on k1");
+    expect(measureEtcd(cell, { ...run, history: { ...OK, result: "Unknown", undecided: ["k1"] } }).void).toBe("the check reached a limit on k1");
     expect(measureEtcd(cell, { ...run, group: { ...run.group!, at: "e3" } }).void).toMatch(/no operation at the cut member e3/);
   });
 });

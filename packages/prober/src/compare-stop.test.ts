@@ -37,7 +37,8 @@ const run = (collector: string, commands: string, functions = FUNCTIONS) => {
 
 const CLEAN = { status: 0, stdout: "stopped\n", stderr: "", error: undefined };
 
-describe("the stop of a collector in the comparison script", () => {
+// The script needs GNU date and jq, as its image and the runners of CI have them. The prober operates on Linux only.
+describe.skipIf(process.platform !== "linux")("the stop of a collector in the comparison script", () => {
   it("reads the two functions of the script", () => {
     expect(FROM).toBeGreaterThan(0);
     expect(TO).toBeGreaterThan(FROM);
@@ -47,20 +48,22 @@ describe("the stop of a collector in the comparison script", () => {
 
   // The stop can come before the collector has its trap, after its trap, or after its end. For a child that a signal ended,
   // dash writes "Terminated" from `wait`. For a child that is gone, `kill` writes an error.
-  it("writes no message of the shell to stderr at each moment of the stop, for each seed", () => {
+  it("writes no message of the shell to stderr at each moment of the stop", () => {
     const collectors = [
       `${BEGIN}; exit 0`,
       `${BEGIN}; exec sleep 30`,
       `${BEGIN}; trap 'exit 0' TERM; while :; do sleep 0.01; done`,
       `trap 'exit 3' TERM; ${BEGIN}; while :; do sleep 0.01; done`,
     ];
-    for (let seed = 1; seed <= 40; seed += 1) {
-      const draw = (seed * 48_271) % 2_147_483_647;
-      const collector = collectors[draw % collectors.length]!;
-      const pause = ["", "sleep 0.01; ", "sleep 0.03; "][Math.floor(draw / 7) % 3]!;
-      expect(run(collector, `start rust; ${pause}stop "$pid"; echo stopped`), `seed ${seed}: ${collector}, ${pause}`).toEqual(CLEAN);
+    for (const collector of collectors) {
+      for (const pause of ["", "sleep 0.01; ", "sleep 0.03; "]) {
+        // the moment of the stop is not the same in each round
+        for (let round = 0; round < 4; round += 1) {
+          expect(run(collector, `start rust; ${pause}stop "$pid"; echo stopped`), `${collector}, ${pause}round ${round}`).toEqual(CLEAN);
+        }
+      }
     }
-  }, 40 * LIMIT_MS);
+  }, 48 * LIMIT_MS);
 
   // The collector stops itself after the script started it, and before the next command of the script. The script then has
   // a child that ended by a signal, and `wait` gives 143. With `set -e`, that code can end the whole comparison.

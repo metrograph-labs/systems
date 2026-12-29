@@ -131,7 +131,7 @@ const atMember = (at: unknown, host: string): boolean => {
  * This function measures one run of an etcd cluster against its cell. The run is void when the
  * client wrote no ready line or no done line, thus the history can miss an operation. It is void
  * when the fault has no stamp, and when no operation of the cut member came in the hold. It is
- * void when the checker gave no verdict, or reached its timeout on a key. A verdict other than the
+ * void when the checker gave no verdict, or reached a limit on a key: its time, or its count of pairs. A verdict other than the
  * one of the prediction (`history`) is a finding.
  */
 export const measureEtcd = (cell: Cell, run: Run): Measured & { readonly history: HistoryMeasured } => {
@@ -168,7 +168,7 @@ export const measureEtcd = (cell: Cell, run: Run): Measured & { readonly history
     if (fault === null) return "the fault has no stamp";
     if (held.length === 0) return `no operation at the cut member ${member ?? "(none)"} came in the hold`;
     if (verdict === null) return "the checker gave no verdict";
-    if (verdict.result === "Unknown") return `the check reached its timeout on ${verdict.undecided.join(", ") || "a key"}`;
+    if (verdict.result === "Unknown") return `the check reached a limit on ${verdict.undecided.join(", ") || "a key"}`;
     return null;
   };
   const why = voidOf();
