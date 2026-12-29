@@ -110,10 +110,10 @@ jobs:
       - name: The pinned containerlab
         run: |
           deb=containerlab_0.82.0_linux_amd64.deb
-          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
+          curl --max-time 120 -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
           echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
       - name: The install of containerlab
-        uses: ./.github/actions/apt-install
+        uses: mark1russell7/template/.github/actions/apt-install@897bf03807ebb6b1262763563acba44e97c64aef # main
         timeout-minutes: 10
         with:
           packages: ${{ runner.temp }}/containerlab_0.82.0_linux_amd64.deb
