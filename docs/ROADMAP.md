@@ -2894,7 +2894,7 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - The code of the stage loads when a reader opens the stacked view. With no WebGL 2, the page keeps the flat view and tells the cause.
 - The build of the site measures the first load of `atlas/parts`, and it fails above 290,000 bytes. The page has 281,288 bytes, and it had 276,660 before.
 
-**What is left.** The small flat mark of a part has no twin in `@mark1russell7/visuals`. Its glyphs and its box move there first, and this repository then uses them.
+**What is left.** The small flat mark of a part has no twin in `@mark1russell7/visuals` 0.8.0. The function `drawPartChip` adds it there. After its release, `GLYPHS` and `PartMark` of `AtlasStage.tsx` go, and the page uses that function. This item stays open until then. The gate of the 3D stage is `packages/site/scripts/atlas-stack.test.ts`, in a real browser.
 
 ### SYS-157 · The physical layer and the kinds of NIC
 

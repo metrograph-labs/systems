@@ -3,7 +3,7 @@
  * the service closes with the page. The table has one row for each run of this load of the page.
  */
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import type { ErrorRecord } from "@mark1russell7/otel-ts/error";
+import { reportError, type ErrorRecord } from "@mark1russell7/otel-ts/error";
 import { COLLECTOR, collectorOf, type Collector } from "../page-run/collector.ts";
 import type { PageRunFacts, PageRunStore } from "../page-run/run.ts";
 import Frame from "./Frame.tsx";
@@ -60,6 +60,15 @@ function LastError(props: { readonly record: ErrorRecord; readonly view: ErrorVi
   return <div ref={box} role="status" />;
 }
 
+/** This function gives the storage of the page, or nothing when the browser blocks it. */
+const storageOf = (): Storage | undefined => {
+  try {
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+};
+
 export interface PageRunProps {
   /** the path of the file that the service reads */
   readonly path?: string | undefined;
@@ -92,8 +101,9 @@ export default function PageRun({ path = link("data-stamps.json"), every = 5000 
       if (!live) return;
       if (target.endpoint !== null) signals = telemetry?.startSignals(target.endpoint);
       setView(() => (record: ErrorRecord) => errorView(record));
-      setLast(lastRun(localStorage));
-      const opened = startPageRuns({ lifecycle: getPageLifecycle(), origin: location.origin, path, every, storage: localStorage });
+      const storage = storageOf();
+      setLast(lastRun(storage));
+      const opened = startPageRuns({ lifecycle: getPageLifecycle(), origin: location.origin, path, every, storage });
       store = opened;
       const read = (): void => {
         setRuns(opened.runs());
@@ -102,7 +112,10 @@ export default function PageRun({ path = link("data-stamps.json"), every = 5000 
       opened.subscribe(read);
       read();
     };
-    void start();
+    start().catch((cause: unknown) => {
+      const record = reportError(cause, { logger: "page.run", procedure: { name: "page run" } });
+      if (live) setError(record);
+    });
     return () => {
       live = false;
       void (async () => {
@@ -126,7 +139,7 @@ export default function PageRun({ path = link("data-stamps.json"), every = 5000 
     >
       <RunTable runs={runs} />
       {last === null ? null : <p data-last-run={last.run}>{lastLine(last)}</p>}
-      {error === null || view === null ? null : <LastError record={error} view={view} />}
+      {error === null ? null : view === null ? <p role="alert">The service did not start: {error.message}</p> : <LastError record={error} view={view} />}
       <p>
         <a href={link("thesis/")}>Go to another page</a>, then press the back button of the browser.
       </p>

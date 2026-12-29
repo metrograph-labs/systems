@@ -1,27 +1,20 @@
 // The service of the page `lab/page` in a real browser. A Node server gives the page, the file that the service reads, and an OTLP
 // collector. The test closes the page in the three ways of the page gate of the service package, and then it reads what
-// the server got. In CI the browser is the Chrome of the runner. BROWSER_PATH=<file> starts a different Chromium.
-import { existsSync } from "node:fs";
+// the server got.
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { build, type Rolldown } from "vite";
+import type { Browser, BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CLOSE, KEEP, LEAVE, type Way } from "../../service/test/page/ways.ts";
 import { LAST_RUN, type PageRunFacts } from "../src/page-run/run.ts";
+import { bundlePage, htmlOf, launchBrowser, listen, SKIP_BROWSER } from "./page-browser.ts";
 
-const ENTRY = "virtual:page";
 const COMPONENT = fileURLToPath(new URL("../src/components/PageRun.tsx", import.meta.url));
 /** The period of the reads of the test, in milliseconds. A loop that goes on after a close sends many reads in the wait below. */
 const EVERY = 100;
 const ON_THE_WAY = 500;
 const LISTEN = 1500;
-
-const chrome = process.env["BROWSER_PATH"] ?? ["/usr/bin/google-chrome", "/opt/google/chrome/chrome"].find((file) => existsSync(file));
-// a computer of a person can have no Chrome. In CI a missing browser fails the test.
-const skipped = chrome === undefined && process.env["CI"] === undefined;
 
 interface Attribute {
   readonly key: string;
@@ -35,8 +28,6 @@ interface Signal {
 const attributesOf = (list: readonly Attribute[] = []): Record<string, string> => Object.fromEntries(list.map(({ key, value }) => [key, String(value.stringValue ?? value.intValue ?? value.doubleValue)]));
 const wait = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
 
-const files = new Map<string, string>();
-let entry = "";
 let server: Server;
 let origin = "";
 let browser: Browser;
@@ -60,30 +51,9 @@ const keep = (kind: string, body: Buffer): void => {
 };
 
 beforeAll(async () => {
-  if (skipped) return;
-  const result = (await build({
-    configFile: false,
-    logLevel: "warn",
-    base: "/",
-    define: { "import.meta.env.BASE_URL": '"/"' },
-    plugins: [
-      {
-        name: "page",
-        resolveId: (id) => (id === ENTRY ? ENTRY : null),
-        load: (id) =>
-          id === ENTRY
-            ? `import { createElement } from "react"; import { createRoot } from "react-dom/client"; import PageRun from ${JSON.stringify(COMPONENT)};
-               createRoot(document.querySelector("main")).render(createElement(PageRun, { path: "/file", every: ${EVERY} }));`
-            : null,
-      },
-    ],
-    build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: ENTRY } },
-  })) as Rolldown.RolldownOutput;
-  for (const file of result.output) {
-    if (file.type !== "chunk") continue;
-    files.set(`/${file.fileName}`, file.code);
-    if (file.isEntry) entry = `/${file.fileName}`;
-  }
+  if (SKIP_BROWSER) return;
+  const { entry, files } = await bundlePage(`import { createElement } from "react"; import { createRoot } from "react-dom/client"; import PageRun from ${JSON.stringify(COMPONENT)};
+    createRoot(document.querySelector("main")).render(createElement(PageRun, { path: "/file", every: ${EVERY} }));`);
   server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const file = files.get(url.pathname);
@@ -98,17 +68,10 @@ beforeAll(async () => {
         res.writeHead(200, { "content-type": "application/json" }).end("{}");
       });
     }
-    const script = url.pathname === "/page" ? `<main></main><script type="module" src="${entry}"></script>` : "";
-    return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>${url.pathname}</title>${script}`);
+    return void res.writeHead(200, { "content-type": "text/html" }).end(htmlOf(url.pathname === "/page" ? entry : null));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  browser = await chromium.launch({
-    ...(chrome === undefined ? { channel: "chrome" } : { executablePath: chrome }),
-    args: ["--disable-gpu"],
-    // Playwright stops the back/forward cache by default, and the third way needs it
-    ignoreDefaultArgs: ["--disable-back-forward-cache"],
-  });
+  origin = await listen(server);
+  browser = await launchBrowser();
 }, 120_000);
 
 afterAll(async () => {
@@ -140,7 +103,7 @@ const readsAfter = async (at: number): Promise<number> => {
   return reads.filter((read) => read.at > at + ON_THE_WAY).length;
 };
 
-describe.skipIf(skipped)("the service of the page in a real browser", () => {
+describe.skipIf(SKIP_BROWSER)("the service of the page in a real browser", () => {
   for (const way of [CLOSE, LEAVE, KEEP])
     it(`stops with ${way.name}`, { timeout: 90_000 }, async () => {
       reads = [];
@@ -198,6 +161,29 @@ describe.skipIf(skipped)("the service of the page in a real browser", () => {
       await context.setOffline(false);
       await view.waitFor({ state: "detached" });
       expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  it("starts with a storage that the browser blocks", { timeout: 60_000 }, async () => {
+    reads = [];
+    const context = await browser.newContext();
+    try {
+      await context.addInitScript(() => Object.defineProperty(window, "localStorage", { get: () => { throw new DOMException("blocked", "SecurityError"); } }));
+      await openPage(context, CLOSE, "");
+    } finally {
+      await context.close();
+    }
+  });
+
+  it("tells that its code did not come", { timeout: 60_000 }, async () => {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.route(/\/run-[^/]*\.js$/, (route) => route.abort());
+      await page.goto(`${origin}/page`);
+      await page.getByText("The service did not start").waitFor();
     } finally {
       await context.close();
     }

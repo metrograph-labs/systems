@@ -9,8 +9,8 @@ import { nodeLabel, type SceneMarks, type StoryToken } from "../atlas/marks.ts";
 import { partOf, type Scene } from "../atlas/scene.ts";
 import type { OpenStack, StackView } from "../atlas/stack.ts";
 
-/** Where the stage is: its code comes, it is open, the browser cannot show it, or its code did not come. */
-export type StackState = "loads" | "open" | "no-webgl" | "no-code";
+/** Where the stage is: its code comes, it is open, the browser cannot show it, its code did not come, or it did not start. */
+export type StackState = "loads" | "open" | "no-webgl" | "no-code" | "failed";
 
 /** The line for each state of the stage. An open stage has the line of its controls. */
 export const STACK_LINES: Readonly<Record<StackState, string>> = {
@@ -18,6 +18,7 @@ export const STACK_LINES: Readonly<Record<StackState, string>> = {
   open: "Drag to turn the stack. Click a part to read its card. The keys T and F show the top and the front, and Home shows the first view.",
   "no-webgl": "This browser has no WebGL 2, thus the page shows the flat view.",
   "no-code": "The code of the stacked view did not load, thus the page shows the flat view.",
+  failed: "The stacked view did not start, thus the page shows the flat view.",
 };
 
 export default function AtlasStack(props: { readonly scene: Scene; readonly marks: SceneMarks; readonly tokens: readonly StoryToken[]; readonly progress: number; readonly selected: string | null; readonly select: (id: string) => void; readonly label: string; readonly flat: ReactNode }): ReactElement {
@@ -32,15 +33,25 @@ export default function AtlasStack(props: { readonly scene: Scene; readonly mark
   now.current = { view, select: props.select };
   useEffect(() => {
     let live = true;
-    import("../atlas/stack.ts").then(
+    // the records of errors come with the stage, thus they are not in the first load
+    const errors = import("@mark1russell7/otel-ts/error").catch(() => undefined);
+    const fail = (state: "no-code" | "failed", cause: unknown): void => {
+      if (live) setState(state);
+      void errors.then((module) => module?.reportError(cause, { logger: "atlas", procedure: { name: "open the stacked view" }, attributes: { "atlas.stack.state": state } }));
+    };
+    void import("../atlas/stack.ts").then(
       ({ openStack }) => {
         if (!live || box.current === null) return;
-        stack.current = openStack(box.current, now.current.view, (id) => now.current.select(id)) ?? null;
-        setState(stack.current === null ? "no-webgl" : "open");
+        try {
+          stack.current = openStack(box.current, now.current.view, (id) => now.current.select(id)) ?? null;
+          setState(stack.current === null ? "no-webgl" : "open");
+        } catch (cause) {
+          // a stage that stops in the middle of its start can leave labels in the box
+          box.current.replaceChildren();
+          fail("failed", cause);
+        }
       },
-      () => {
-        if (live) setState("no-code");
-      },
+      (cause: unknown) => fail("no-code", cause),
     );
     return () => {
       live = false;
