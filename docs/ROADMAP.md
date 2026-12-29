@@ -3798,6 +3798,14 @@ The two announcers withdraw the route at the end of `serving`, not at the deleti
 
 The hold saves the new connections, and it saves no open response. The law tells the reason: the withdraw moves an open connection to a node that does not know it. A service with long responses thus needs the policy `Cluster`.
 
+**The lost connections of the lab (2026-12-29).** Some runs were red, because new connections got no answer with no cause in the drain. The first drain of an announcer was good each time. The lab got readers of the counters and of the SYN packets at each hop, and [a red run](https://github.com/metrograph-labs/systems/actions/runs/52630633147) gave the cause:
+
+- After a withdraw, the first node does not see the end of the connections that moved. Its conntrack table keeps them in the state `ESTABLISHED`, with a NAT to the pod that is gone.
+- The client of the next drain got some of the same source ports. Its new SYN on such a port went to the old pod. A SYN that Linux sent again went there too.
+- The other counters did not grow: the queues of nfnetlink, the drops of conntrack, the drops of the links and the neighbors. The runner had no stall.
+
+The lab deletes the old flows before each drain, and it needs 10 new connections in a row through each path. [Twenty drains of MetalLB in a row](https://github.com/metrograph-labs/systems/actions/runs/52637099764) agreed with the law. Each drain after a withdraw found 9 to 15 old flows. The same run had a fault on purpose: a rule took the SYN packets of one path of kube-vip away. The check of the paths was then red.
+
 **The losses with `Cluster` (2026-12-24).** In [the third run](https://github.com/metrograph-labs/systems/actions/runs/51635804890) the six drains with `Local` agreed with the law, and the hold again lost no new connection. The two drains with `Cluster` did not agree. MetalLB lost one new connection, at 0.33 s. kube-vip lost two, at 11.48 s and 11.98 s. The two runs before lost none.
 
 - No event of the drain is at those times: the two pods serve at 0.33 s, and the drained pod gets no new connection after 7 s.
