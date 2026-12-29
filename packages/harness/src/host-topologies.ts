@@ -29,7 +29,7 @@ export const RESOLVER_ANSWER = "192.0.2.1";
 const CLOCK_SHIFT = 72 * 3600;
 
 /** These names are the parts of a host that a topology of `HOST_TOPOLOGIES` puts a fault on. */
-export const HOST_TOPOLOGY_NAMES = ["link", "address", "resolver", "lease", "ipv6", "clock"] as const;
+export const HOST_TOPOLOGY_NAMES = ["link", "address", "resolver", "lease", "ipv6", "clock", "radio"] as const;
 export type HostTopologyName = (typeof HOST_TOPOLOGY_NAMES)[number];
 
 /** These are the host faults of the harness, by the part of the host. Each one ends. */
@@ -97,6 +97,17 @@ export const HOST_TOPOLOGIES: Readonly<Record<HostTopologyName, Topology>> = {
     faults: [
       { fault: { kind: "clock", offset: at(CLOCK_SHIFT) }, start: at(2), end: at(6) },
       { fault: { kind: "clock", offset: at(-CLOCK_SHIFT) }, start: at(10), end: at(14) },
+    ],
+  },
+  /** The client hears its access point with a weak signal, then on a busy channel. Then the access point refuses its passphrase. */
+  radio: {
+    name: "host-radio",
+    hops: [GATEWAY],
+    host: { radio: { ssid: "lab", passphrase: "lab-passphrase", signal: -50 } },
+    faults: [
+      { fault: { kind: "radio", fault: { form: "weak", signal: -85 } }, start: at(1), end: at(6) },
+      { fault: { kind: "radio", fault: { form: "busy", use: 0.9 } }, start: at(10), end: at(20) },
+      { fault: { kind: "radio", fault: { form: "refused" } }, start: at(30), end: at(45) },
     ],
   },
 };

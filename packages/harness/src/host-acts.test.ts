@@ -168,8 +168,7 @@ describe("the play of timed faults", () => {
     const reads: string[] = [];
     const started = performance.now();
     const played = await playFaults(acts, faults, async (edge) => {
-      // a timer of Node can be 1 ms early
-      expect(performance.now() - started).toBeGreaterThanOrEqual(edge.at * 1000 - 1);
+      expect(performance.now() - started).toBeGreaterThanOrEqual(edge.at * 1000);
       reads.push(`${edge.fault.kind} ${edge.state} after ${log.at(-1)!.split(" ").slice(1, 5).join(" ")}`);
     });
     expect(reads).toEqual(["link-down on after ip link set dev", "link-down off after ip -6 route replace", "ipv6 on after ip -6 route del", "ipv6 off after ip -6 route replace"]);

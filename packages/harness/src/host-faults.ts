@@ -19,6 +19,22 @@ export const IPV6_FAULTS = ["no-route", "false-router"] as const;
 export type Ipv6Fault = (typeof IPV6_FAULTS)[number];
 
 /**
+ * A radio fault is one of these:
+ *
+ * - `weak`: the client hears the access point with a lower signal, in dBm.
+ * - `busy`: the access point tells that its channel is in use, as a share from 0 to 1.
+ * - `refused`: the access point has a different passphrase, thus it refuses the client.
+ */
+export type RadioFault = { readonly form: "weak"; readonly signal: number } | { readonly form: "busy"; readonly use: number } | { readonly form: "refused" };
+
+/** A radio part is the access point of a client. The two have the passphrase, and the signal is the one of a good link, in dBm. */
+export interface RadioPart {
+  readonly ssid: string;
+  readonly passphrase: string;
+  readonly signal: number;
+}
+
+/**
  * A host fault is one of these:
  *
  * - `link-down`: the link of the client goes down. The kernel then removes each route of the link.
@@ -28,6 +44,7 @@ export type Ipv6Fault = (typeof IPV6_FAULTS)[number];
  * - `lease`: the DHCP server of the client stops, or gives a bad lease. The client starts its interface again.
  * - `ipv6`: a client with no route of IPv6, or with the route of a false router. IPv4 continues.
  * - `clock`: the wall clock of each client process moves by an offset. The clock of the machine does not move.
+ * - `radio`: a fault of the Wi-Fi link of the client (`RadioFault`).
  */
 export type HostFault =
   | { readonly kind: "link-down" }
@@ -36,7 +53,8 @@ export type HostFault =
   | { readonly kind: "sibling-netem"; readonly sibling: string; readonly netem: string }
   | { readonly kind: "lease"; readonly form: LeaseFault }
   | { readonly kind: "ipv6"; readonly form: Ipv6Fault }
-  | { readonly kind: "clock"; readonly offset: Quantity };
+  | { readonly kind: "clock"; readonly offset: Quantity }
+  | { readonly kind: "radio"; readonly fault: RadioFault };
 
 /** This name is the kind of a host fault. */
 export type HostFaultKind = HostFault["kind"];
@@ -67,6 +85,8 @@ export interface HostParts {
   readonly ipv6?: true;
   /** With `true`, each client process starts with the library of a false clock, at an offset of 0. */
   readonly clock?: true;
+  /** With this part, the client also has a virtual radio, and it joins an access point. The path to the target stays on the wire. The module `mac80211_hwsim` must be on the machine. */
+  readonly radio?: RadioPart;
 }
 
 /** This function gives the seconds of a time, or NaN for a quantity that is not a time. */
@@ -92,8 +112,20 @@ const partOf = (fault: HostFault): string => {
       return "the address of the client";
     case "clock":
       return "the clock of the client";
+    case "radio":
+      return "the radio of the client";
   }
 };
+
+/** This function tells if a number is a signal that the module can give: a whole number of dBm from -100 to -1. */
+const isSignal = (dbm: number): boolean => Number.isInteger(dbm) && dbm >= -100 && dbm <= -1;
+
+/** This function gives the problems of an access point. Its name and its passphrase go into two files of settings, thus a quote or a new line is not possible. */
+const radioProblems = ({ ssid, passphrase, signal }: RadioPart): string[] => [
+  ...(/^[\w.-]{1,32}$/.test(ssid) ? [] : ["the name of the access point is not 1 to 32 letters, digits, dots or lines"]),
+  ...(/^[!#-~]{8,63}$/.test(passphrase) ? [] : ["the passphrase of the access point is not 8 to 63 characters with no space and no quote"]),
+  ...(isSignal(signal) ? [] : ["the signal of the access point is not a whole number from -100 to -1 dBm"]),
+];
 
 /** This function gives the problems of one host fault for the parts of a topology. */
 export const hostFaultProblems = (fault: HostFault, topology: Topology): string[] => {
@@ -122,6 +154,12 @@ export const hostFaultProblems = (fault: HostFault, topology: Topology): string[
         ...(parts.clock === true ? [] : ["clock: the topology has no false clock (host.clock)"]),
         ...(Number.isFinite(seconds(fault.offset)) && seconds(fault.offset) !== 0 ? [] : ["clock: the offset is not a time other than 0"]),
       ];
+    case "radio": {
+      if (parts.radio === undefined) return ["radio: the topology has no access point (host.radio)"];
+      const { fault: radio } = fault;
+      if (radio.form === "weak") return isSignal(radio.signal) && radio.signal < parts.radio.signal ? [] : ["radio: the weak signal is not a whole number of dBm from -100 to below the good signal"];
+      return radio.form === "busy" && !(radio.use > 0 && radio.use <= 1) ? ["radio: the use of the channel is not above 0 and at most 1"] : [];
+    }
   }
 };
 
@@ -139,6 +177,7 @@ export const hostProblems = (topology: Topology): string[] => {
     ...(topology.fabric !== undefined && (topology.host !== undefined || faults.length > 0) ? ["a fabric has no host parts and no host faults: its hosts are the hosts of a network"] : []),
     ...(parts.dhcp !== undefined && !(seconds(parts.dhcp.lease) >= 120) ? ["the lease of the DHCP server is shorter than 120 s, the least lease of dnsmasq"] : []),
     ...(parts.ipv6 === true ? topology.hops.filter((hop) => hop.kind === "proxy").map((hop) => `the hop ${hop.name} is a proxy, and IPv6 needs routers`) : []),
+    ...(parts.radio === undefined ? [] : radioProblems(parts.radio)),
     ...faults.flatMap(({ fault }) => hostFaultProblems(fault, topology)),
     ...times.flatMap(({ kind, start, end }) => (start >= 0 && end > start ? [] : [`${kind}: the start and the end are not two times in sequence`])),
     ...times.flatMap((first, at) =>

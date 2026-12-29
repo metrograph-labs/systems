@@ -270,8 +270,10 @@ export { LISTING, NETWORK_FAULTS, PUMP, PUMP_SLACK, buildOf, clientOf, consoleAr
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
 export type { HostActs, HostPlaces, PlayedEdge, SiblingAct } from "./host-acts.ts";
 export { hostActs, playFaults } from "./host-acts.ts";
+export type { RadioPlace, RadioState } from "./host-radio.ts";
+export { RADIO_ADDRESS, RADIO_DEVICE, radioState } from "./host-radio.ts";
 export type { Lease, LeaseServer } from "./host-services.ts";
-export type { FaultEdge, HostFault, HostFaultKind, HostParts, Ipv6Fault, LeaseFault, SiblingPart, TimedFault } from "./host-faults.ts";
+export type { FaultEdge, HostFault, HostFaultKind, HostParts, Ipv6Fault, LeaseFault, RadioFault, RadioPart, SiblingPart, TimedFault } from "./host-faults.ts";
 export { IPV6_FAULTS, LEASE_FAULTS, faultEdges, hostFaultProblems, hostProblems } from "./host-faults.ts";
 export type { HostTopologyName } from "./host-topologies.ts";
 export { HOST_CLIENT, HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";

@@ -30,6 +30,8 @@ import type { FabricLab } from "./fabric.ts";
 import { FABRIC_CLIENT, FABRIC_DEVICE, FABRIC_TARGET, openFabric } from "./fabric.ts";
 import type { HostPlaces, SiblingAct } from "./host-acts.ts";
 import { takeLease } from "./host-acts.ts";
+import type { RadioPlace, Radios } from "./host-radio.ts";
+import { openRadios, startRadio } from "./host-radio.ts";
 import type { HostFault } from "./host-faults.ts";
 import { clockWrite, deadAddress, hostProblems, ipv6Address, ipv6AddressCommands, ipv6HostRoute, ipv6Network, ipv6RouterRoutes } from "./host-faults.ts";
 import { SHIPPED_CLIENTS, buildRecordOf, harnessImage, harnessVersion, imageOf, routerImage, servicesImage, shippedSource, targetImageOf, targetSourceOf, type BuildRecord } from "./image.ts";
@@ -866,9 +868,15 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
   // the values of the host that this lab changed, which each path out of the lab puts back
   let restoreHost: () => Promise<readonly HostSetting[]> = () => Promise.resolve([]);
   let fabric: FabricLab | undefined;
+  let radios: Radios | undefined;
   const close = async () => {
     // a value of the host outlives the lab: the failure of the restore is the failure of the close, after the containers stop
     const restored = await restoreHost().then(
+      () => null,
+      (error: unknown) => error,
+    );
+    // the module of the radios also outlives the lab, and the container that unloads it stops with the others
+    const unloaded = await (radios?.close() ?? Promise.resolve()).then(
       () => null,
       (error: unknown) => error,
     );
@@ -877,6 +885,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
     for (const container of opened.reverse()) await container.stop(STOP).catch(() => undefined);
     for (const network of networks.reverse()) await network.stop().catch(() => undefined);
     if (restored !== null) throw restored;
+    if (unloaded !== null) throw unloaded;
   };
   /** This function gives the address of a container on a network, as Docker has it at this time. A container can join a network after its start. */
   const ipOn = async (container: StartedTestContainer, network: StartedNetwork): Promise<string> => {
@@ -1106,12 +1115,13 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       return execIn(sidecar);
     };
     /** This function starts the services image: on the network of the client, or in the namespace of a container. */
-    const service = async (inside?: StartedTestContainer): Promise<Exec> => {
+    const startService = async (inside?: StartedTestContainer): Promise<StartedTestContainer> => {
       const base = new GenericContainer(await servicesImage()).withPrivilegedMode();
       const container = await (inside === undefined ? base.withNetwork(clientNetwork) : base.withNetworkMode(`container:${inside.getId()}`)).start();
       opened.push(container);
-      return execIn(container);
+      return container;
     };
+    const service = async (inside?: StartedTestContainer): Promise<Exec> => execIn(await startService(inside));
     const run = async (exec: Exec, commands: readonly (readonly string[])[]): Promise<void> => {
       for (const command of commands) await exec(command);
     };
@@ -1174,12 +1184,24 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       return sibling;
     };
     for (const part of parts.siblings ?? []) await startSibling(await imageOf(part.image), part.command, part.ready, { name: part.name, side: part.side });
-    const services = parts.dhcp === undefined && parts.ipv6 !== true && parts.clock !== true ? undefined : await service(client);
+    const services = parts.dhcp === undefined && parts.ipv6 !== true && parts.clock !== true && parts.radio === undefined ? undefined : await service(client);
     // the library of the false clock, as the services image built it: one file for glibc and for musl
     const clockLibrary = parts.clock === true ? Buffer.from(await services!(["base64", CLOCK_LIBRARY]), "base64") : undefined;
     let clockOffset = 0n;
     /** These are the containers of the clients that operate, for a move of their clock. */
     const clocked = new Set<StartedTestContainer>();
+    let accessPoint: RadioPlace | undefined;
+    if (parts.radio !== undefined) {
+      const box = await startService();
+      const pidOf = async (container: StartedTestContainer): Promise<number> => (await runtime.container.inspect(runtime.container.getById(container.getId()))).State.Pid;
+      // the network and the processes of the machine: a radio starts there, and moves by the process id of a container
+      const machine = await withPid(new GenericContainer(await servicesImage()).withNetworkMode("host").withPrivilegedMode(), "host").start();
+      opened.push(machine);
+      const ap = execIn(box);
+      radios = await openRadios(execIn(machine), { ap: { exec: ap, pid: await pidOf(box) }, client: { exec: services!, pid: await pidOf(client) } });
+      accessPoint = { ap, part: parts.radio, signal: radios.signal };
+      await startRadio(services!, accessPoint);
+    }
     const places: HostPlaces = {
       clientIp,
       async sibling(name) {
@@ -1211,6 +1233,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
             },
           }
         : {}),
+      ...(accessPoint === undefined ? {} : { radio: accessPoint }),
     };
     if (parts.dhcp !== undefined) await takeLease(places, device, "good");
 

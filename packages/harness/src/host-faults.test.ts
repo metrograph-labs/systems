@@ -48,9 +48,9 @@ describe("the topologies of the host faults", () => {
       expect(edges.length, name).toBeGreaterThan(0);
       // each fault ends before the next one starts
       expect(edges.map((edge) => edge.state), name).toEqual(edges.map((_, at) => (at % 2 === 0 ? "on" : "off")));
-      for (const { fault } of edges) kinds.add("form" in fault ? `${fault.kind} ${fault.form}` : fault.kind);
+      for (const { fault } of edges) kinds.add("form" in fault ? `${fault.kind} ${fault.form}` : fault.kind === "radio" ? `radio ${fault.fault.form}` : fault.kind);
     }
-    expect([...kinds].sort()).toEqual(["address-conflict", "clock", "ipv6 false-router", "ipv6 no-route", "lease dead-router", "lease no-router", "lease silent", "link-down", "sibling", "sibling-netem"]);
+    expect([...kinds].sort()).toEqual(["address-conflict", "clock", "ipv6 false-router", "ipv6 no-route", "lease dead-router", "lease no-router", "lease silent", "link-down", "radio busy", "radio refused", "radio weak", "sibling", "sibling-netem"]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { ClientImage, Target } from "./cell.ts";
 import type { PlayedEdge } from "./host-acts.ts";
 import { playFaults } from "./host-acts.ts";
+import { RADIO_ADDRESS, RADIO_DEVICE, radioState } from "./host-radio.ts";
 import type { HostTopologyName } from "./host-topologies.ts";
 import { HOST_CLIENT, HOST_TOPOLOGIES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
 import type { Lab, Probe } from "./lab.ts";
@@ -15,10 +16,9 @@ import { openLab } from "./lab.ts";
 
 /**
  * The cells of the host faults, opt-in: `HARNESS_LAB=1`. They need Docker and privileged containers. Each cell opens one
- * topology of `HOST_TOPOLOGIES`. It reads the client with a plain tool (`ip`, `arping`, `dig`, `date`) before the
- * faults, in each fault, and after each repair. The tools start in the container of the client.
- *
- * The last cell asks the machine for a radio: the kernel module `mac80211_hwsim`. It writes the answer in its record.
+ * topology of `HOST_TOPOLOGIES`. It reads the client with a plain tool (`ip`, `arping`, `dig`, `date`, `iw`) before the
+ * faults, in each fault, and after each repair. The tools start in the container of the client. The cell of the radio needs
+ * the kernel module `mac80211_hwsim` of the machine.
  */
 const RUN = process.env["HARNESS_LAB"] === "1";
 const OUT = process.env["HARNESS_LAB_OUT"] || undefined;
@@ -247,28 +247,22 @@ describe.skipIf(!RUN)("the host faults on Docker, from inside the client", () =>
     expect(Math.abs(seenBoot - boot - shift)).toBeLessThan(60);
   }, CELL_MS);
 
-  it("asks the kernel of the machine for a radio, and keeps each answer", async () => {
-    const steps: Array<{ readonly step: string; readonly code: number; readonly text: string }> = [];
-    const ask = async (program: string, ...args: string[]): Promise<boolean> => {
-      const { code, text } = await command(program, args);
-      steps.push({ step: [program, ...args].join(" "), code, text: text.slice(-1_500) });
-      return code === 0;
-    };
-    const load = () => ask("sudo", "modprobe", "mac80211_hwsim", "radios=2");
-    await ask("uname", "-a");
-    let loaded = await load();
-    if (!loaded) {
-      await ask("sudo", "apt-get", "update", "-q");
-      await ask("sudo", "apt-get", "install", "-q", "-y", `linux-modules-extra-${release()}`);
-      await ask("sh", "-c", "find /lib/modules/$(uname -r) -name '*80211*'");
-      loaded = await load();
-    }
-    if (loaded) {
-      await ask("sh", "-c", "ls /sys/class/ieee80211 /sys/class/net");
-      await ask("sudo", "modprobe", "-r", "mac80211_hwsim");
-    }
-    keep("radio", { kernel: release(), loaded, steps });
-    console.log(JSON.stringify({ radio: { kernel: release(), loaded, steps: steps.map(({ step, code }) => ({ step, code })) } }));
-    expect(steps.length).toBeGreaterThan(1);
+  it("shows a weak radio, a busy channel and a refused client, and the good radio after each", async () => {
+    const good = { joined: true, signal: -50, heard: true, use: 26, answers: true };
+    const refused = { joined: false, signal: null, heard: true, answers: false };
+    const want = [good, { ...good, signal: -85 }, good, { ...good, use: 230 }, good, refused, good];
+    const { ssid } = HOST_TOPOLOGIES.radio.host!.radio!;
+    const states = await readStates("radio", want, async (_, probe) => {
+      const link = await tool(probe, `iw dev ${RADIO_DEVICE} link`);
+      const scan = await tool(probe, `iw dev ${RADIO_DEVICE} scan dump`);
+      const survey = await tool(probe, `iw dev ${RADIO_DEVICE} survey dump`);
+      const ping = await tool(probe, `ping -c 1 -W 1 -I ${RADIO_DEVICE} ${RADIO_ADDRESS.ap}`);
+      const { use, ...state } = radioState(link, scan, ssid);
+      // a client that is with no access point has no use of its channel
+      return { seen: { ...state, ...(state.joined ? { use } : {}), answers: ping.includes("1 received") }, raw: { kernel: release(), link, scan, survey, ping } };
+    });
+    expect(states).toEqual(want);
+    // the machine has no radio after the lab
+    expect(existsSync("/sys/module/mac80211_hwsim")).toBe(false);
   }, CELL_MS);
 });

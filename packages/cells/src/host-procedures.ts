@@ -35,6 +35,10 @@ const faultSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lease"), form: z.enum(LEASE_FAULTS) }),
   z.object({ kind: z.literal("ipv6"), form: z.enum(IPV6_FAULTS) }),
   z.object({ kind: z.literal("clock"), offset: quantity }),
+  z.object({
+    kind: z.literal("radio"),
+    fault: z.discriminatedUnion("form", [z.object({ form: z.literal("weak"), signal: z.number() }), z.object({ form: z.literal("busy"), use: z.number() }), z.object({ form: z.literal("refused") })]),
+  }),
 ]);
 
 /** The parts of a topology that the check of the host faults reads. The other parts pass with no check of their shape. */
@@ -47,6 +51,7 @@ const topologySchema = z.looseObject({
       dhcp: z.object({ lease: quantity }).optional(),
       ipv6: z.literal(true).optional(),
       clock: z.literal(true).optional(),
+      radio: z.object({ ssid: z.string().max(32), passphrase: z.string().max(63), signal: z.number() }).optional(),
     })
     .optional(),
   faults: z.array(z.object({ fault: faultSchema, start: quantity, end: quantity })).max(64).optional(),

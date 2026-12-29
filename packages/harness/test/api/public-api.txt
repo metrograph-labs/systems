@@ -384,6 +384,8 @@ type QueueConnectionReading: .#QueueConnectionReading
 type QueueEnd: .#QueueEnd
 type QueuePrediction: .#QueuePrediction
 type QueueReading: .#QueueReading
+RADIO_ADDRESS: .#RADIO_ADDRESS
+RADIO_DEVICE: .#RADIO_DEVICE
 RELATIVE: .#RELATIVE
 REPLICA_SET_STAGES: .#REPLICA_SET_STAGES
 REPOSITORY: .#REPOSITORY
@@ -394,6 +396,10 @@ RESOURCES_PROGRAM: .#RESOURCES_PROGRAM
 RESTART: .#RESTART
 RIG_TERMS: .#RIG_TERMS
 ROUTERS: .#ROUTERS
+type RadioFault: .#RadioFault
+type RadioPart: .#RadioPart
+type RadioPlace: .#RadioPlace
+type RadioState: .#RadioState
 type ReaderSidecar: .#ReaderSidecar
 type ReconnectReading: .#ReconnectReading
 type ReconnectVerdict: .#ReconnectVerdict
@@ -793,6 +799,7 @@ pulsesProblems: .#pulsesProblems
 pulsesVoid: .#pulsesVoid
 quantileOf: .#quantileOf
 quoteLongIntegers: .#quoteLongIntegers
+radioState: .#radioState
 reachOver: .#reachOver
 readCpu: .#readCpu
 readCpus: .#readCpus
@@ -2188,7 +2195,7 @@ export declare const HOST_CLIENT: ClientImage;
 export declare const HOST_TOPOLOGIES: Readonly<Record<HostTopologyName, Topology>>;
 
 ### .#HOST_TOPOLOGY_NAMES
-export declare const HOST_TOPOLOGY_NAMES: readonly ["link", "address", "resolver", "lease", "ipv6", "clock"];
+export declare const HOST_TOPOLOGY_NAMES: readonly ["link", "address", "resolver", "lease", "ipv6", "clock", "radio"];
 
 ### .#HistoryLine
 interface HistoryLine {
@@ -2323,6 +2330,9 @@ type HostFault = {
 } | {
   readonly kind: "clock";
   readonly offset: Quantity;
+} | {
+  readonly kind: "radio";
+  readonly fault: RadioFault;
 };
 
 ### .#HostFaultKind
@@ -2344,6 +2354,7 @@ interface HostParts {
   };
   readonly ipv6?: true;
   readonly clock?: true;
+  readonly radio?: RadioPart;
 }
 
 ### .#HostPlaces
@@ -2355,6 +2366,7 @@ interface HostPlaces {
   readonly notices?: Exec;
   readonly route6?: readonly string[];
   readonly clock?: (offset: bigint) => Promise<void>;
+  readonly radio?: RadioPlace;
 }
 
 ### .#HostSetting
@@ -4101,6 +4113,15 @@ interface QueueReading {
   readonly connections: readonly QueueConnectionReading[];
 }
 
+### .#RADIO_ADDRESS
+declare const RADIO_ADDRESS: {
+  readonly client: "198.18.0.2";
+  readonly ap: "198.18.0.1";
+};
+
+### .#RADIO_DEVICE
+declare const RADIO_DEVICE = "wlan0";
+
 ### .#RELATIVE
 export declare const RELATIVE = .05;
 
@@ -4130,6 +4151,39 @@ declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
 
 ### .#ROUTERS
 declare const ROUTERS: readonly Router[];
+
+### .#RadioFault
+type RadioFault = {
+  readonly form: "weak";
+  readonly signal: number;
+} | {
+  readonly form: "busy";
+  readonly use: number;
+} | {
+  readonly form: "refused";
+};
+
+### .#RadioPart
+interface RadioPart {
+  readonly ssid: string;
+  readonly passphrase: string;
+  readonly signal: number;
+}
+
+### .#RadioPlace
+interface RadioPlace {
+  readonly ap: Exec;
+  readonly part: RadioPart;
+  readonly signal: (dbm: number) => Promise<void>;
+}
+
+### .#RadioState
+interface RadioState {
+  readonly joined: boolean;
+  readonly signal: number | null;
+  readonly heard: boolean;
+  readonly use: number | null;
+}
 
 ### .#ReaderSidecar
 interface ReaderSidecar {
@@ -6060,6 +6114,9 @@ export declare const quantileOf: (sorted: readonly number[], p: number) => numbe
 
 ### .#quoteLongIntegers
 export declare const quoteLongIntegers: (text: string) => string;
+
+### .#radioState
+declare const radioState: (link: string, scan: string, ssid: string) => RadioState;
 
 ### .#reachOver
 export declare const reachOver: (network: Network, tool: NetworkLab["tool"]) => NetworkLab["reach"];

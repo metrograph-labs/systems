@@ -36,10 +36,10 @@ export interface Lease {
 }
 
 /** This function waits until a look gives true. It throws with the message after the longest wait. */
-const until = async (look: () => Promise<boolean>, message: string, waitMs: number): Promise<void> => {
+export const until = async (look: () => Promise<boolean>, message: string | (() => string), waitMs: number): Promise<void> => {
   const started = performance.now();
   while (!(await look())) {
-    if (performance.now() - started > waitMs) throw new Error(`${message} after ${waitMs / 1000} s`);
+    if (performance.now() - started > waitMs) throw new Error(`${typeof message === "string" ? message : message()} after ${waitMs / 1000} s`);
     await sleep(LOOK_MS);
   }
 };
@@ -47,8 +47,13 @@ const until = async (look: () => Promise<boolean>, message: string, waitMs: numb
 /** This function gives the text of a file of a container, or an empty text for a file that is not there. */
 const read = (exec: Exec, path: string): Promise<string> => exec(["sh", "-c", 'cat "$1" 2>/dev/null || true', "sh", path]);
 
+/** This function writes a file of a container. */
+export const write = async (exec: Exec, path: string, text: string): Promise<void> => {
+  await exec(["sh", "-c", 'printf %s "$1" >"$2"', "sh", text, path]);
+};
+
 /** This function stops a server by the process id in its file, and waits for its end. A server that did not start has no file. */
-export const stopService = async (exec: Exec, name: "dhcp" | "notices", waitMs: number = WAIT_MS): Promise<void> => {
+export const stopService = async (exec: Exec, name: "dhcp" | "notices" | "ap", waitMs: number = WAIT_MS): Promise<void> => {
   const file = `${STATE}/${name}.pid`;
   const pid = (await read(exec, file)).trim();
   if (pid === "") return;

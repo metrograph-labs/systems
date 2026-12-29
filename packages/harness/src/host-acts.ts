@@ -4,6 +4,8 @@ import type { FaultEdge, HostFault, TimedFault } from "./host-faults.ts";
 import { clockOffset, faultEdges, linkUpCommands } from "./host-faults.ts";
 import type { Lease, LeaseServer } from "./host-services.ts";
 import { askLease, setLeaseServer, setNotices } from "./host-services.ts";
+import type { RadioPlace } from "./host-radio.ts";
+import { setRadio } from "./host-radio.ts";
 import type { Lab } from "./lab.ts";
 
 /** These are the parts of one sibling that the acts of a lab read. */
@@ -30,6 +32,8 @@ export interface HostPlaces {
   readonly route6?: readonly string[];
   /** This function moves the clock of each client process, in ns from the true clock. */
   readonly clock?: (offset: bigint) => Promise<void>;
+  /** This part is the access point of the client. */
+  readonly radio?: RadioPlace;
 }
 
 /** This function gives a part of the lab, or it throws for a lab that does not have the part. */
@@ -128,6 +132,8 @@ export const hostActs = (client: Exec, device: string, places: HostPlaces | unde
         return bracketed(() => ipv6(fault.form, on));
       case "clock":
         return bracketed(() => needed(places?.clock, "clock")(on ? clockOffset(fault.offset) : 0n));
+      case "radio":
+        return bracketed(() => setRadio(needed(places?.services, "radio"), needed(places?.radio, "radio"), on ? fault.fault : "good"));
     }
   };
   return { applyFault: (fault) => act(fault, true), liftFault: (fault) => act(fault, false) };
@@ -157,7 +163,8 @@ export const playFaults = async (
   const on = new Set<HostFault>();
   try {
     for (const edge of faultEdges(faults)) {
-      await sleep(Math.max(0, edge.at * 1000 - (performance.now() - started)));
+      // a timer of Node can be early by a part of a millisecond
+      for (let left = edge.at * 1000; left > 0; left = edge.at * 1000 - (performance.now() - started)) await sleep(Math.ceil(left));
       // a fault that did not start whole can also need its repair, thus it counts as on before its act
       if (edge.state === "on") on.add(edge.fault);
       const stamp = await (edge.state === "on" ? lab.applyFault(edge.fault) : lab.liftFault(edge.fault));

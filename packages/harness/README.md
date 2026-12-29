@@ -440,7 +440,7 @@ From 0.11.20, the harness builds each image with the CLI of Docker (`docker buil
   - A hop takes the image as a shipped source: `{ kind: "shipped", name: "pgpool" }`.
   - A cell gives its configuration as one file of the hop: `/etc/pgpool/pgpool.conf`. Each other file that Pgpool-II reads is empty in the image. Pgpool-II operates in the foreground as its own user.
 - **The docker-proxy image** (`image/docker-proxy`) is docker-proxy of Docker Engine 29.1.5, the userland proxy of a published port, as a proxy hop. The build gets the static bundle of Docker 29.1.5 and checks its SHA-256. The proxy writes its status to fd 3, the pipe of its parent in Docker. Thus a cell starts it with `3>/dev/null`.
-- **The services image** (`image/services`) is a digest-pinned Alpine with the servers and the readers of a local network, for the faults of a host. It has a DHCP and DNS server (dnsmasq), a sender of router notices (radvd), and the plain tools `ip`, `arping`, `ping`, `dig` and `date`. The build also compiles the library of the false clock (`clock.c`).
+- **The services image** (`image/services`) is a digest-pinned Alpine with the servers and the readers of a local network, for the faults of a host. It has a DHCP and DNS server (dnsmasq), a sender of router notices (radvd), an access point (hostapd) and its client (wpa_supplicant). It also has the plain tools `ip`, `arping`, `ping`, `dig`, `iw` and `date`. The build also compiles the library of the false clock (`clock.c`).
 - **The LazyFS image** (`image/lazyfs`) is LazyFS of the commit 3edad01 with Node.js 24.21.0, on a digest-pinned Debian. It is the image of the disk tier.
   - The image also builds the fault layer `faultfs` (`image/lazyfs/faultfs.c`) on libfuse 3. It mounts `/mnt/disk` above the mount of LazyFS, `/mnt/lazy`.
   - LazyFS is a FUSE file system that keeps each write in its cache until an fsync. The command `lazyfs::clear-cache` loses each write of data after the last fsync. It keeps each directory entry: LazyFS applies each new file, each rename and each unlink at once. This is the rule of the kind `lose-unsynced`.
@@ -524,7 +524,7 @@ The injector refuses `protocol` on a fault other than a black hole, a reject or 
 
 ### The faults of a host
 
-A host fault (`HostFault`) acts below or beside the path of a connection. It is at the link, the address, the lease, the IPv6 routes or the clock of the client. It can also be at a server beside the target. A topology states them as data. `Topology.host` names the parts that the lab starts, and `Topology.faults` gives each fault its start and its end.
+A host fault (`HostFault`) acts below or beside the path of a connection. It is at the link, the address, the lease, the IPv6 routes, the clock or the radio of the client. It can also be at a server beside the target. A topology states them as data. `Topology.host` names the parts that the lab starts, and `Topology.faults` gives each fault its start and its end.
 
 | Fault | What it does | The part of `Topology.host` | A tool that shows it in the client |
 | --- | --- | --- | --- |
@@ -535,6 +535,7 @@ A host fault (`HostFault`) acts below or beside the path of a connection. It is 
 | `lease` | The DHCP server is `silent`, or it gives a lease with `no-router` or with a `dead-router`. The client starts its interface again. | `dhcp` | `ip addr`, `ip route` |
 | `ipv6` | The client has `no-route` of IPv6, or it takes the notice of a `false-router`. IPv4 has no fault. | `ipv6` | `ip -6 route` |
 | `clock` | The wall clock of each client process moves by an offset. | `clock` | `date`, the error of a certificate |
+| `radio` | The access point has a `weak` signal, its channel is `busy`, or it has `refused` the passphrase of the client. | `radio` | `iw dev wlan0 link`, `iw dev wlan0 scan dump` |
 
 `HOST_TOPOLOGIES` has a topology for each part of a host. `playFaults` applies each fault of a topology at its start and lifts it at its end. It calls the caller after each act:
 
@@ -568,6 +569,15 @@ The library has these limits:
 - A program with no dynamic libc does not load it. A static program and a Go program with no cgo read the true clock.
 - The kernel keeps the true clock. Thus the times of files and the absolute deadlines of the wall clock (a timer on `CLOCK_REALTIME`) do not move.
 - The offset is for each process of the client together. The target, the hops and the siblings keep the true clock.
+
+**The radio.** The lab loads the kernel module `mac80211_hwsim` with two virtual radios. It moves one into the namespace of the client and one into the namespace of an access point. The access point is hostapd, and the client joins with wpa_supplicant (WPA2). Thus the Wi-Fi code of the kernel is real, and only the air is false. The runner `ubuntu-24.04` of GitHub loads the module.
+
+The radio has these limits:
+
+- The path to the target stays on the wire. The radio is a second interface, `wlan0`, and it reaches the access point only.
+- A weak signal loses no frame. The module gives the signal as a number, and each frame arrives. A lab that needs the loss also uses tc netem.
+- A busy channel is the word of the access point: the use of the channel in its beacons (BSS Load). No other station sends, and the time of a frame stays the same.
+- A machine has one lab with a radio at a time, because the module is one for the whole machine. The lab throws when the module is there, and it unloads the module at its end.
 
 ## The measurement
 

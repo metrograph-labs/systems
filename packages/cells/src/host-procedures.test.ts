@@ -60,7 +60,7 @@ describe("the procedures of the host faults", () => {
     const [span] = await capture.spans();
     expect([span?.status.code, span?.events.map((event) => event.name)]).toEqual([SpanStatusCode.ERROR, ["exception"]]);
     expect((await capture.metricPoints()).map((point) => point.attributes)).toEqual([{ "lab.host.procedure": "lab.host.plan", "error.type": "TypeError" }]);
-    const topology = { ...HOST_TOPOLOGIES.link, faults: [{ ...HOST_TOPOLOGIES.link.faults![0], fault: { kind: "radio" } }] };
+    const topology = { ...HOST_TOPOLOGIES.link, faults: [{ ...HOST_TOPOLOGIES.link.faults![0], fault: { kind: "sun" } }] };
     await expect(call("plan", { topology })).rejects.toThrow(/kind/);
   });
 
