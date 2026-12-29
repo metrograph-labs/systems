@@ -7,7 +7,7 @@ description: The cells PR.1 to PR.8 on the runners of GitHub. One client connect
 
 import PortCells from "../../../components/PortCells.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 
 <Summary of="port-range" />
 
@@ -18,7 +18,7 @@ These are the results of the cells of the port range, from <Day of="port-range" 
 
 The predictions come from `portSearchSpan` and `portSearchShares` of `@mark1russell7/algebra`, and from the timers of `LINUX_TCP` of `@mark1russell7/machines`. The low port of each range is 40000.
 
-CI started the cells at main in the refresh round <CiRuns of="port-range" />, on the hosted runners of GitHub. The kernel is <Kernel of="port-range" />. Each cell has 4 runs in 2 fresh environments, with one warm-up run in each environment.
+CI started the cells at main in the refresh round <CiRuns of="port-range" />, on the hosted runners of GitHub. The kernel is <Kernel of="port-range" />. Each cell has <Count of="port-range" what="runs" /> runs in 2 fresh environments, with one warm-up run in each environment.
 
 <p><Outcome of="port-range" /></p>
 
@@ -52,5 +52,5 @@ At this rate, a read of 4 runs holds PR.7 with a chance of 0.46. Thus a refresh 
 
 ## Limits
 
-- Each cell has 4 runs. A rare failure, as the one of PR.7, needs a longer read.
+- Each cell has <Count of="port-range" what="runs" /> runs. A rare failure, as the one of PR.7, needs a longer read.
 - Each run puts the client and the target in two network namespaces, with a pair of veth devices between them. A NAT or a router on the path keeps its own table of connections, and these cells do not measure it.

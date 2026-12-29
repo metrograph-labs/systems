@@ -128,7 +128,7 @@ export const showsNewest = (site: string, page: string, series: string): boolean
  * that names the newest older file of its series names the copy. `pages` gives the page of each series, relative to
  * the site, for example `src/content/docs/results/http.mdx`. Its first sentence gets the day of the copy, and each other
  * line with the old day goes to `review`. The cells with a different decision go to `turns`. A copy that no source names or
- * finds by a glob stops the move, because no page shows it.
+ * finds by a glob stops the move, because no page shows it. A copy that is older than the copy of its page stops it too.
  */
 export function moveCopies(site: string, copies: string, pages: Readonly<Record<string, string>>): Move[] {
   const data = join(site, "src", "data");
@@ -141,6 +141,9 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
     const globbed = literal.length === 0 && isGlobbed(texts, copy.series);
     const named = globbed ? filesOf(data, copy.series).sort() : literal;
     const older = named.filter((each) => copyOf(each).date < copy.date);
+    const newer = named.filter((each) => copyOf(each).date > copy.date).at(-1);
+    // the copy of an old run must not take the place of a newer one
+    if (newer !== undefined) throw new Error(`The page of the series ${copy.series} shows ${newer} already, thus the older copy ${name} moves no page.`);
     const first = globbed && older.length === 0 && !named.includes(name);
     if (older.length === 0 && !named.includes(name) && !first) throw new Error(`No page shows the series ${copy.series}, thus the copy ${name} has no page.`);
     const from = named.includes(name) ? undefined : older.at(-1);

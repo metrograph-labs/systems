@@ -7,7 +7,7 @@ description: The gRPC cells on the runners of GitHub, with grpc-js 1.14.6 agains
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 
 <Summary of="grpc" />
@@ -24,7 +24,7 @@ These are the results of the gRPC cells, from <Day of="grpc" />. The client is g
 
 The machine documents give each band: `grpc-js`, `grpc-go-server` and `etcd-server`, and a document for each proxy. Each fact comes from the source at its tag. The algebra composes the documents over Linux TCP.
 
-CI started the cells at main in the run <CiRuns of="grpc" />, on the hosted runners of GitHub. The kernel is <Kernel of="grpc" />. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the server, and a stop of a proxy ends it, thus each of their runs has its own environment.
+CI started the cells at main in the run <CiRuns of="grpc" />, on the hosted runners of GitHub. The kernel is <Kernel of="grpc" />. Each cell has <Count of="grpc" what="runs" /> runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the server, and a stop of a proxy ends it, thus each of their runs has its own environment.
 
 <Outcome of="grpc" /> The race of two deadlines is a measurement.
 
