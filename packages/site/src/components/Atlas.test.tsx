@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { PART_GLYPHS } from "@mark1russell7/visuals/capacity";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
 import { CELLS } from "../atlas/cells.ts";
@@ -9,8 +10,10 @@ import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
+import { clusterView, readClusterText } from "../atlas/real.ts";
 import { LINK_STYLES, marksOf, tokensOf } from "../atlas/marks.ts";
-import { sceneProblems, withFault } from "../atlas/scene.ts";
+import { partOf, sceneProblems, withFault, type Scene } from "../atlas/scene.ts";
+import { SCENES } from "../atlas/scenes.ts";
 import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
 import { LEVEL_DEFAULTS, LEVEL_VIEWS, LEVEL_VISUALS, levelLanes } from "../atlas/levels.ts";
 import { LEVELS } from "../atlas/part.ts";
@@ -32,6 +35,9 @@ import AtlasWire from "./AtlasWire.tsx";
 const count = (html: string, text: string): number => html.split(text).length - 1;
 const drawing = (progress: number, scene = REQUEST_SCENE, story = REQUEST_STORY, width = 640): string =>
   renderToStaticMarkup(<SceneDrawing scene={scene} tokens={tokensOf(marksOf(scene, CATALOG, 720), story, "steps")} progress={progress} width={width} selected="nic" select={() => undefined} label="the scene" />);
+const still = (scene: Scene, width = 640): string => renderToStaticMarkup(<SceneDrawing scene={scene} tokens={[]} progress={0} width={width} selected={null} select={() => undefined} label="the scene" />);
+/** The names that the marks of a drawing show. */
+const namesOf = (html: string): string[] => [...html.matchAll(/ font-size="13">([^<]*)<\/text>/g)].map(([, name]) => name!);
 
 describe("the drawing of a scene", () => {
   it("has one mark for each node and one line for each link", () => {
@@ -69,6 +75,42 @@ describe("the drawing of a scene", () => {
     expect(count(html, 'data-cut="true"')).toBe(1);
     expect(count(html, 'class="at-cut"')).toBe(1);
     expect(html).toContain('aria-label="A copper cable: cut"');
+    expect(html).toContain("<title>Copper: cut. A copper cable.</title>");
+  });
+
+  it("draws each part with the glyph and the sign of the shared mark", () => {
+    const html = drawing(1);
+    for (const node of REQUEST_SCENE.nodes) {
+      const { shape } = partOf(CATALOG, node);
+      expect(html).toContain(`<path data-glyph="${shape}" d="${PART_GLYPHS[shape]}"`);
+    }
+    // an idle part has a ring and long dashes, thus a reader needs no color
+    const [idle] = SCENES.flatMap((scene) => scene.nodes.flatMap((node) => (node.state === "idle" ? [{ ...scene, nodes: [node], links: [] }] : [])));
+    const mark = still(idle!);
+    expect(mark).toContain('data-tone="idle"');
+    expect(mark).toContain('data-sign="ring"');
+    expect(mark).toMatch(/<rect [^>]*stroke-dasharray="8 4"/);
+  });
+
+  it.each([288, 358, 640, 1100])("shows the full name of each part at a width of %i px", (width) => {
+    // the shared mark makes a long name shorter, and then two parts can show one name
+    const cut = [REQUEST_SCENE, ...SCENES].flatMap((scene) => {
+      const names = namesOf(still(scene, width));
+      expect(names).toHaveLength(scene.nodes.length);
+      return names.filter((name) => name.includes("…"));
+    });
+    expect(cut).toEqual([]);
+  });
+
+  it("shows different names for the pods of one Deployment, and the full name in the title", () => {
+    const pods = ["coredns-7db6d8ff4d-abcde", "coredns-7db6d8ff4d-fghij"];
+    const { cluster } = readClusterText(JSON.stringify({ items: [{ kind: "Node", metadata: { name: "kind-control-plane" } }, ...pods.map((name) => ({ kind: "Pod", metadata: { name, namespace: "kube-system" } }))] }));
+    const { scene } = clusterView(cluster, "kube-system")!;
+    for (const width of [288, 640]) {
+      const html = still(scene, width);
+      expect(namesOf(html)).toEqual(["kind-co…plane", "coredns…abcde", "coredns…fghij"]);
+      for (const name of [...pods, "kind-control-plane"]) expect(html).toContain(`, ${name}.</title>`);
+    }
   });
 });
 

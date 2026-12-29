@@ -9,12 +9,10 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { cubicAt } from "@mark1russell7/layout-contract";
 import { valueIn } from "@mark1russell7/quantity";
-import { drawTokens } from "@mark1russell7/visuals/capacity";
-import { levelShape, shapeRing, type Level } from "@mark1russell7/visuals/marks";
+import { drawPartChip, drawTokens } from "@mark1russell7/visuals/capacity";
 import { zoomPath } from "@mark1russell7/visuals/zoom";
 import { CATALOG } from "../atlas/catalog.ts";
-import { LEVEL_OF, LINK_STYLES, TOKEN_COLORS, litAt, marksOf, movingAt, nodeLabel, tokensOf, zoomOf, type StoryToken } from "../atlas/marks.ts";
-import type { Shape } from "../atlas/part.ts";
+import { CHIP_COLORS, LINK_STYLES, TOKEN_COLORS, chipOf, litAt, marksOf, movingAt, nodeLabel, tokensOf, zoomOf, type StoryToken } from "../atlas/marks.ts";
 import { curveOf, layoutOf, partOf, stateOf, type Box, type Curve, type Layout, type Scene, type SceneNode } from "../atlas/scene.ts";
 import { endOf, nodesOf, spansOf, totalsOf, type Pace, type Story } from "../atlas/story.ts";
 import { say } from "../model/lens.ts";
@@ -24,61 +22,43 @@ import { usePlayer, type Player } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
 import Term from "./Term.tsx";
 
-/** The glyph of each shape, in a square of 20 by 20. */
-const GLYPHS: Readonly<Record<Shape, string>> = {
-  program: "M2 4h16v12H2z M5 8l3 2-3 2 M10 13h5",
-  core: "M5 5h10v10H5z M8 2v3 M12 2v3 M8 15v3 M12 15v3 M2 8h3 M2 12h3 M15 8h3 M15 12h3",
-  memory: "M2 6h16v8H2z M6 6v8 M10 6v8 M14 6v8",
-  bus: "M2 7h16 M2 13h16 M6 4v12 M14 4v12",
-  ring: "M10 2a8 8 0 1 0 0.01 0z M10 6a4 4 0 1 0 0.01 0z M10 2v4 M10 14v4 M2 10h4 M14 10h4",
-  queue: "M2 5h16v10H2z M7 5v10 M11 5v10 M15 5v10",
-  hook: "M10 2v9a4 4 0 1 1-6 0 M7 2h6",
-  table: "M2 4h16v12H2z M2 8h16 M2 12h16 M8 4v12",
-  socket: "M10 2a8 8 0 1 0 0.01 0z M7 8v3 M13 8v3",
-  device: "M2 5h16v8H2z M5 13v3 M9 13v3 M13 13v3",
-  chip: "M4 4h12v12H4z M7 7h6v6H7z",
-  port: "M3 4h14v12H3z M7 16v-5h6v5",
-  cable: "M1 10c4-8 6 8 9 0s5-8 9 0",
-  switch: "M2 6h16v8H2z M5 9h7l-2-2 M15 11H8l2 2",
-};
-
 const curveText = ([a, b, c, d]: Curve): string => `M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${b.x.toFixed(1)} ${b.y.toFixed(1)} ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${d.x.toFixed(1)} ${d.y.toFixed(1)}`;
 
-/** The outline of the sign of a level around a point. The shape and its size come from the shared marks. */
-const signText = (level: Level, x: number, y: number, radius: number): string => `M${shapeRing(levelShape(level), radius).map(([right, up]) => `${(x + right).toFixed(1)} ${(y - up).toFixed(1)}`).join("L")}Z`;
-
-/** A mark is the visual of one node: the glyph of its shape, its name and the sign of its state. */
-function PartMark(props: { readonly node: SceneNode; readonly box: Box; readonly selected: boolean; readonly lit: boolean; readonly select: (id: string) => void }): ReactElement {
+/** A mark is the visual of one node: the small form of its part from the shared package, and a button around it. */
+function NodeMark(props: { readonly node: SceneNode; readonly box: Box; readonly selected: boolean; readonly lit: boolean; readonly select: (id: string) => void }): ReactElement {
   const { node, box } = props;
   const part = partOf(CATALOG, node);
-  const { tone } = stateOf(CATALOG, node);
-  const label = nodeLabel(CATALOG, node);
+  const state = stateOf(CATALOG, node);
+  const chip = chipOf(CATALOG, node);
+  // the title of the mark has the state of the part and its full name, in the places of the words
+  const title = node.label === undefined || node.label === chip.label ? part.title : `${part.title}, ${node.label}`;
+  const { svg } = drawPartChip(chip, part.shape, CHIP_COLORS, {
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h,
+    words: { states: { on: state.label, waits: state.label, off: state.label }, levels: { ok: title, unknown: title, near: title, over: title } },
+  });
   const choose = (): void => props.select(node.id);
   return (
     <g
       className="at-mark"
-      data-tone={tone}
+      data-tone={state.tone}
       data-lit={props.lit ? "true" : undefined}
       data-selected={props.selected ? "true" : undefined}
       role="button"
       tabIndex={0}
       aria-pressed={props.selected}
-      aria-label={label}
+      aria-label={nodeLabel(CATALOG, node)}
       onClick={choose}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         choose();
       }}
-    >
-      <title>{label}</title>
-      <rect className="at-face" x={box.x} y={box.y} width={box.w} height={box.h} rx={4} />
-      <path className="at-glyph" d={GLYPHS[part.shape]} transform={`translate(${box.x + 8} ${box.y + 6})`} />
-      <path className="at-tone" d={signText(LEVEL_OF[tone], box.x + box.w - 10, box.y + 11, 4)} />
-      <text className="at-name" x={box.x + 8} y={box.y + box.h - 8}>
-        {node.label ?? part.short}
-      </text>
-    </g>
+      // the shared drawing gives text of an SVG: it escapes each label, and it accepts only a safe color
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 
@@ -129,7 +109,7 @@ export function SceneDrawing(props: {
         <path key={`${link.from} ${link.to}`} className="at-link" data-kind={link.kind} data-style={LINK_STYLES[link.kind]} data-cut={link.cut === true ? "true" : undefined} d={curveText(curve(link.from, link.to))} />
       ))}
       {scene.nodes.map((node) => (
-        <PartMark key={node.id} node={node} box={layout.boxes.get(node.id)!} selected={props.selected === node.id} lit={lit.has(node.id)} select={props.select} />
+        <NodeMark key={node.id} node={node} box={layout.boxes.get(node.id)!} selected={props.selected === node.id} lit={lit.has(node.id)} select={props.select} />
       ))}
       {scene.links.map((link) => {
         if (link.cut !== true) return null;
