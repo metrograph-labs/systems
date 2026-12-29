@@ -742,12 +742,18 @@ importers:
       '@mark1russell7/algebra':
         specifier: workspace:^
         version: link:../algebra
+      '@mark1russell7/layout-contract':
+        specifier: ^0.12.1
+        version: 0.12.1(zod@4.6.7)
       '@mark1russell7/machines':
         specifier: workspace:^
         version: link:../machines
       '@mark1russell7/optional':
         specifier: ^1.6.0
         version: 1.10.1
+      '@mark1russell7/otel-ts':
+        specifier: ^0.16.9
+        version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@mark1russell7/quantity':
         specifier: workspace:^
         version: link:../quantity
@@ -764,17 +770,26 @@ importers:
         specifier: ^0.0.52
         version: 0.0.52
       '@mark1russell7/visuals':
-        specifier: ^0.7.2
-        version: 0.7.2(aaa66d2bbbaf46960857fd95bee0ec61)
+        specifier: ^0.8.0
+        version: 0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)
+      '@opentelemetry/api':
+        specifier: ^1.10.0
+        version: 1.10.0
       astro:
         specifier: ^7.3.8
         version: 7.4.13(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+      page-lifecycle-tracker:
+        specifier: ^0.1.3
+        version: 0.1.3
       react:
         specifier: ^19.3.0
         version: 19.3.1
       react-dom:
         specifier: ^19.3.0
         version: 19.3.1(react@19.3.1)
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
@@ -794,6 +809,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
       '@vitest/coverage-v8':
         specifier: ^5.0.3
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
@@ -803,6 +821,9 @@ importers:
       fast-check:
         specifier: ^4.10.2
         version: 4.11.0
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1356,6 +1377,9 @@ packages:
   '@ctrl/tinycolor@4.2.1':
     resolution: {integrity: sha512-Vh5uy9Y1JBMId6J1f68TMXnZrTCvNdo9Fu2k0d1YnJngR+sM5kWTKl441c/3TFs+cG0NWOjRWgQ/iaWhbYx+7A==}
     engines: {node: '>=14'}
+
+  '@dimforge/rapier3d-compat@0.12.0':
+    resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -2044,10 +2068,6 @@ packages:
     resolution: {integrity: sha512-u/C8EoqbIQk0lbb79lFaVOL0LzdvTo/T2BoPc+gwfMQsshsZ6dXDiCcyTjMC1CanpZEByV5ocNeaWaiE+z1wtA==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/rigor-statistics@0.2.45':
-    resolution: {integrity: sha512-/+NTgOj4YyNsiQwozFfzG+Hv7mzqUW/iiVZu1OmeggK4VzzOwvYzMrHgZGBBLvcyBqLIsOzufaaBoqd4/4fSOw==}
-    engines: {node: '>=22'}
-
   '@mark1russell7/rigor-statistics@0.2.51':
     resolution: {integrity: sha512-r4GUeWjrgCrLCpJatzMXXdRjYutxbXUn0FeW6zWQIVcNvjLNxZzqFImnIor7IjyHCN/GFUdb5U1q0/CxTc4qRA==}
     engines: {node: '>=22'}
@@ -2151,8 +2171,8 @@ packages:
     resolution: {integrity: sha512-OEvTyTuUtdTwAH0g45ezaBI6EsS/wPiv13XDg4ZymdePjJofGch7Sdm76mclpQqmPNKwWaSgIBRjtEEzDrWJIA==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/visuals@0.7.2':
-    resolution: {integrity: sha512-xO3lq75rpsd/8KkfpgNNWyyAMnsqRtxmbu8k7Nf6SNmK57B8z2McCMBRoadj0cwV/R5TrGCyVqYgNBDwql2IRQ==}
+  '@mark1russell7/visuals@0.8.0':
+    resolution: {integrity: sha512-u/U2XCmiWc/nwbNZfzpOFC0373SrB+ilikvysxakdAcoA4yIITHwlOVFG1hmUxLIZvQ2jgdO+OpGdjCTFqsWQg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@mark1russell7/highways': ^0.20.0
@@ -2885,6 +2905,9 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
+  '@tweenjs/tween.js@23.1.3':
+    resolution: {integrity: sha512-vJmvvwFxYuGnF2axRtPYocag6Clbb5YS7kLL+SO/TeVFzHqDIWrNKYtcsPMibjDx9O+bu+psAy9NKfWklassUA==}
+
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
@@ -2956,6 +2979,12 @@ packages:
   '@types/ssh2@1.15.6':
     resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
 
+  '@types/stats.js@0.17.4':
+    resolution: {integrity: sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA==}
+
+  '@types/three@0.187.0':
+    resolution: {integrity: sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA==}
+
   '@types/unist@2.0.11':
     resolution: {integrity: sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA==}
 
@@ -2964,6 +2993,9 @@ packages:
 
   '@types/webidl-conversions@7.0.3':
     resolution: {integrity: sha512-CiJJvcRtIgzadHCYXw7dqEnMNRjhGZlYK05Mj9OyktqV8uVT8fD2BFOB7S1uwBE3Kj2Z+4UyPmFw/Ixgw/LAlA==}
+
+  '@types/webxr@0.5.24':
+    resolution: {integrity: sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==}
 
   '@types/whatwg-url@13.0.0':
     resolution: {integrity: sha512-N8WXpbE6Wgri7KUSvrmQcqrMllKZ9uxkYWMt+mCSGwNc0Hsw9VQTW7ApqI4XNrx6/SaM2QQJCzMPDEXE058s+Q==}
@@ -4018,6 +4050,9 @@ packages:
   memory-pager@1.5.0:
     resolution: {integrity: sha512-ZS4Bp4r/Zoeq6+NLJpP+0Zzm0pR8whtGPf1XExKLJBAczGMnSi3It14OiNCStjQjM6NU1okjQGSxgEZN8eBYKg==}
 
+  meshoptimizer@1.1.1:
+    resolution: {integrity: sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g==}
+
   micromark-core-commonmark@2.0.4:
     resolution: {integrity: sha512-wxEeE8v8XVvOrxn1TZj74qYhAtTQsSqufHVS3uNVyT1MupXxhyaHk8/9xDNPh9BmL77QNDgWTkZ3RsYHB2ry7w==}
 
@@ -4620,6 +4655,9 @@ packages:
 
   text-decoder@1.2.7:
     resolution: {integrity: sha512-vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ==}
+
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
@@ -5677,6 +5715,8 @@ snapshots:
 
   '@ctrl/tinycolor@4.2.1': {}
 
+  '@dimforge/rapier3d-compat@0.12.0': {}
+
   '@emnapi/core@1.11.1':
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
@@ -6117,8 +6157,8 @@ snapshots:
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/predicates': 0.1.6
-      '@mark1russell7/rigor-generators': 0.2.10
-      '@mark1russell7/rigor-statistics': 0.2.45
+      '@mark1russell7/rigor-generators': 0.2.13
+      '@mark1russell7/rigor-statistics': 0.2.51
       '@mark1russell7/strategy-space': 0.1.3
       '@mark1russell7/typeset': 0.8.2(zod@4.6.7)
     transitivePeerDependencies:
@@ -6189,7 +6229,7 @@ snapshots:
   '@mark1russell7/rigor-chaos@0.3.3':
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
-      '@mark1russell7/rigor-statistics': 0.2.45
+      '@mark1russell7/rigor-statistics': 0.2.51
     optional: true
 
   '@mark1russell7/rigor-chaos@0.5.3':
@@ -6227,10 +6267,6 @@ snapshots:
       '@mark1russell7/rigor-generators': 0.1.19
 
   '@mark1russell7/rigor-statistics@0.2.42':
-    dependencies:
-      '@mark1russell7/rigor-generators': 0.2.10
-
-  '@mark1russell7/rigor-statistics@0.2.45':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.10
 
@@ -6296,8 +6332,8 @@ snapshots:
 
   '@mark1russell7/strategy-space@0.1.3':
     dependencies:
-      '@mark1russell7/rigor-generators': 0.2.10
-      '@mark1russell7/rigor-statistics': 0.2.45
+      '@mark1russell7/rigor-generators': 0.2.13
+      '@mark1russell7/rigor-statistics': 0.2.2
 
   '@mark1russell7/template-cli@0.2.0':
     dependencies:
@@ -6316,11 +6352,11 @@ snapshots:
   '@mark1russell7/typeset@0.8.2(zod@4.6.7)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
-      '@mark1russell7/rigor-generators': 0.2.10
+      '@mark1russell7/rigor-generators': 0.2.13
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/visuals@0.7.2(aaa66d2bbbaf46960857fd95bee0ec61)':
+  '@mark1russell7/visuals@0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/geo': 0.5.31(zod@4.6.7)
@@ -6328,8 +6364,10 @@ snapshots:
       '@mark1russell7/optional': 1.10.1
       '@mark1russell7/otel-ts': 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@mark1russell7/quantity': 0.5.4(zod@4.6.7)
-      '@mark1russell7/rigor-statistics': 0.2.45
+      '@mark1russell7/rigor-statistics': 0.2.51
       '@opentelemetry/api': 1.10.0
+    optionalDependencies:
+      three: 0.187.0
     transitivePeerDependencies:
       - '@grafana/faro-web-sdk'
       - '@mark1russell7/lag'
@@ -7009,6 +7047,8 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
+  '@tweenjs/tween.js@23.1.3': {}
+
   '@tybys/wasm-util@0.10.4':
     dependencies:
       tslib: 2.8.1
@@ -7096,11 +7136,24 @@ snapshots:
     dependencies:
       '@types/node': 18.19.130
 
+  '@types/stats.js@0.17.4': {}
+
+  '@types/three@0.187.0':
+    dependencies:
+      '@dimforge/rapier3d-compat': 0.12.0
+      '@tweenjs/tween.js': 23.1.3
+      '@types/stats.js': 0.17.4
+      '@types/webxr': 0.5.24
+      fflate: 0.8.4
+      meshoptimizer: 1.1.1
+
   '@types/unist@2.0.11': {}
 
   '@types/unist@3.0.3': {}
 
   '@types/webidl-conversions@7.0.3': {}
+
+  '@types/webxr@0.5.24': {}
 
   '@types/whatwg-url@13.0.0':
     dependencies:
@@ -8198,6 +8251,8 @@ snapshots:
 
   memory-pager@1.5.0: {}
 
+  meshoptimizer@1.1.1: {}
+
   micromark-core-commonmark@2.0.4:
     dependencies:
       decode-named-character-reference: 1.3.0
@@ -9031,6 +9086,8 @@ snapshots:
       b4a: 1.9.0
     transitivePeerDependencies:
       - react-native-b4a
+
+  three@0.187.0: {}
 
   tiny-inflate@1.0.3: {}
 
