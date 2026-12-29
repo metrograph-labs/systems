@@ -31,7 +31,9 @@ runs:
     # The script needs a Node.js that starts TypeScript with no build. A Node.js on the PATH that can do this stays.
     - id: node
       shell: bash
-      run: if node -e 'process.exit(process.features.typescript ? 0 : 1)'; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+      run: |
+        if node -e 'process.exit(process.features.typescript ? 0 : 1)'; then ready=true; else ready=false; fi
+        echo "ready=$ready" >> "$GITHUB_OUTPUT"
     - if: steps.node.outputs.ready == 'false'
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
