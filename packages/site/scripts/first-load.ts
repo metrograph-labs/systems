@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 /** The scripts of a built page: the files of its first load, and the files that load after an action of the reader. */
@@ -81,4 +80,4 @@ const main = (dist: string): void => {
   }
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv[2] ?? "dist");
+if (import.meta.main) main(process.argv[2] ?? "dist");

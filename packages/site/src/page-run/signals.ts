@@ -1,6 +1,6 @@
 /**
  * The signals of the page "The service in a page": traces, metrics and logs, through `@mark1russell7/otel-ts`. The page sends them only
- * when the reader names a collector, and only to a collector on the computer of the reader or on the site itself.
+ * when the reader names a collector. The collector is on the computer of the reader or on the site itself.
  * The page gets this module with a dynamic import, thus a page with no collector does not load it.
  */
 import { init } from "@mark1russell7/otel-ts/core";

@@ -7,8 +7,8 @@ export type Collector = { readonly endpoint: string; readonly problem: null } | 
 const LOCAL: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
- * This function reads the collector from the address of the page. A link can hold an address of its author, thus the page
- * takes only a collector on the computer of the reader or on the site itself.
+ * This function reads the collector from the address of the page. A link can hold an address of its author. Thus the
+ * page takes only a collector on the computer of the reader or on the site itself.
  */
 export const collectorOf = (href: string): Collector => {
   const page = new URL(href);

@@ -17,7 +17,7 @@ This page has a service in it: the same service package that operates in a proce
 
 ## The three ways to close a page
 
-A page gets no time after its last event. Thus the service does its stop in the task of that event: it aborts the read in flight, and then it closes each resource, the last one first.
+A page gets no time after its last event. Thus the service does its stop at that event. It aborts the read in flight. Then it closes each resource, the last one first.
 
 | Way | Last event | What the service does |
 | --- | --- | --- |

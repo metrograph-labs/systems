@@ -4,7 +4,7 @@
  *
  * Each run is a new service with its own resources. A close of the page and a freeze of the page each end the run. A return
  * from the back/forward cache starts the next run (`pageRuns`). The record of the last run goes into the local storage at the
- * close, thus the next load of the page can show it, also in a new tab.
+ * close. The next load of the page can show it, also in a new tab.
  */
 import { errorTypeOf, loopMetrics, tracedCallContext, tracedRound } from "@mark1russell7/service/otel";
 import { service, type Lifecycle } from "@mark1russell7/service";
