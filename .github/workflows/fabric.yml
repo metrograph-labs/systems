@@ -33,6 +33,11 @@ on:
       - "packages/harness/src/sites.ts"
       - "packages/harness/src/sites-lab.ts"
       - "packages/harness/src/fabric-tier.test.ts"
+      - "packages/cells/src/fabric.ts"
+      - "packages/cells/src/fabric-clocks.ts"
+      - "packages/cells/src/fabric-procedures.ts"
+      - "packages/cells/src/fabric-cli.ts"
+      - "packages/cells/src/run.test.ts"
       - "packages/harness/image/native/src/bin/inject.rs"
 
 permissions:
@@ -77,6 +82,11 @@ jobs:
             packages/harness/src/sites.ts
             packages/harness/src/sites-lab.ts
             packages/harness/src/fabric-tier.test.ts
+            packages/cells/src/fabric.ts
+            packages/cells/src/fabric-clocks.ts
+            packages/cells/src/fabric-procedures.ts
+            packages/cells/src/fabric-cli.ts
+            packages/cells/src/run.test.ts
             packages/harness/image/native/src/bin/inject.rs
             pnpm-lock.yaml
 
@@ -102,7 +112,13 @@ jobs:
           deb=containerlab_0.82.0_linux_amd64.deb
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
           echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
-          sudo apt-get install -y -qq "$RUNNER_TEMP/$deb"
+      - name: The install of containerlab
+        uses: ./.github/actions/apt-install
+        timeout-minutes: 10
+        with:
+          packages: ${{ runner.temp }}/containerlab_0.82.0_linux_amd64.deb
+      - name: The version of containerlab
+        run: |
           echo "containerlab: $(containerlab version | sed -n 's/^ *version: *//p')"
       # The image of the harness builds once in the step. One lab serves each case.
       - name: The self-test of the fabric tier
