@@ -112,6 +112,8 @@ export interface Layout {
 }
 
 const GAP = 12;
+/** each short name of the catalog fits in this width. `shortName` of `./marks.ts` makes a longer name of a record fit */
+const MARK_WIDTH = 124;
 const MARK_HEIGHT = 48;
 const BAND_HEAD = 22;
 /** the space between two lines of marks, where the links go */
@@ -124,7 +126,7 @@ const LINE_GAP = 20;
  * new line for its row.
  */
 export const layoutOf = (scene: Scene, catalog: Catalog, width: number): Layout => {
-  const mark = Math.min(width < 560 ? 104 : 124, width);
+  const mark = Math.min(MARK_WIDTH, width);
   const twoSides = scene.nodes.some((node) => node.side !== undefined);
   const levels = [...new Set(scene.nodes.map((node) => partOf(catalog, node).level))].sort((a, b) => levelRank(a) - levelRank(b));
   const boxes = new Map<string, Box>();

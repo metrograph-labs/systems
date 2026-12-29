@@ -788,8 +788,8 @@ importers:
         specifier: ^0.0.52
         version: 0.0.52
       '@mark1russell7/visuals':
-        specifier: ^0.8.0
-        version: 0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)
+        specifier: ^0.8.2
+        version: 0.8.2(0ec0bf0fffdd252b5d8a8cefdc748f83)
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -1095,16 +1095,8 @@ packages:
     resolution: {integrity: sha512-iC9p3U4Y3vp0qKjRcfFeNzpj+kkK8BVYZTbQepBWVD7vOBLH6ji0drNzKPTPtumFd2w2r/hbEKYjG4pscKa4bg==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/generator@8.1.0':
-    resolution: {integrity: sha512-7fiBJ61wDV3AHbg7n/EfLBv3RU+lsdRP8QNJnydkKWA7e48FnnvKQWbVHsJQCBE7JHTj4xlzZL9fvQYsBUip2A==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-
   '@babel/generator@8.1.9':
     resolution: {integrity: sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-
-  '@babel/helper-annotate-as-pure@8.0.0':
-    resolution: {integrity: sha512-NSpMkMsvvZqzThJ0p1B02cbtA2ObEyfBvq950bmNkyxsxvcxwhvvCB036rKhlEnuBBo30bOrk13u3FzlKSoRrw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/helper-annotate-as-pure@8.1.5':
@@ -1131,10 +1123,6 @@ packages:
 
   '@babel/helper-member-expression-to-functions@8.1.8':
     resolution: {integrity: sha512-R/UY3uTIpY/7128S+lFZoy7fBHJQpNQ+AZ0oqN6dV3YUGOCy8ClbWs4rfcMLazUH1GspJvyW1N0R6wH2HtlX+w==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-
-  '@babel/helper-module-imports@8.0.0':
-    resolution: {integrity: sha512-NZ7mSS93o4ndX4KrbD7W8Sf3QT8Qe24PrnFyUcuOPDzK6faqDFKjY9RG7he7+I7FdiQ4llpnosFqzrXa+Vy3Ew==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/helper-module-imports@8.1.5':
@@ -1222,11 +1210,6 @@ packages:
 
   '@babel/parser@8.0.10':
     resolution: {integrity: sha512-h+ah2Kg0ne1Vii892dShj9gky9I5jPzkd8x4s/3xgN/P2bMWmHS3qq59tum3mCVjCBXI8uqfYyYtrfp1Mz6+1w==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-    hasBin: true
-
-  '@babel/parser@8.1.0':
-    resolution: {integrity: sha512-fpqZYAC+Tthr19JbEKxXhCGutvfm/+roMe+ULrgUKI+GVyzkQiTMTSheORcWIAzW8T3Oo3W5UavWSvAWmsp7fA==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
@@ -1341,10 +1324,6 @@ packages:
 
   '@babel/traverse@8.0.10':
     resolution: {integrity: sha512-t5DaGzMi9WlhMSFT2YavI8gl8yGihoQymSQUkIq9+MUh5tO3Vx9KHwr5gMCzeBdYkvs00xNvr18PxtQTRayucA==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-
-  '@babel/traverse@8.1.0':
-    resolution: {integrity: sha512-oQ0QI6MR4cm6bOR/Ua5HLPxvO7vborT7Le5HNt9GmZUKpNsaPl2yj4gsQ440lXaZjc4vmUbSeVgEcK4cHuCL2A==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/traverse@8.1.8':
@@ -2513,8 +2492,8 @@ packages:
     resolution: {integrity: sha512-OEvTyTuUtdTwAH0g45ezaBI6EsS/wPiv13XDg4ZymdePjJofGch7Sdm76mclpQqmPNKwWaSgIBRjtEEzDrWJIA==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/visuals@0.8.0':
-    resolution: {integrity: sha512-u/U2XCmiWc/nwbNZfzpOFC0373SrB+ilikvysxakdAcoA4yIITHwlOVFG1hmUxLIZvQ2jgdO+OpGdjCTFqsWQg==}
+  '@mark1russell7/visuals@0.8.2':
+    resolution: {integrity: sha512-VuyWF6ecjs1g36nSEKFrkK5eznU4Gyx3Af3u+rj1lFqKz6A6mFfaB9LmFpAFd5A3PTWn8ZjV1qYPcedfgAOTrg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@mark1russell7/highways': ^0.20.0
@@ -6034,14 +6013,14 @@ snapshots:
 
   '@babel/core@8.1.0':
     dependencies:
-      '@babel/code-frame': 8.0.6
-      '@babel/generator': 8.1.0
+      '@babel/code-frame': 8.1.8
+      '@babel/generator': 8.1.9
       '@babel/helper-compilation-targets': 8.0.7
       '@babel/helpers': 8.1.0
-      '@babel/parser': 8.1.0
-      '@babel/template': 8.0.0
-      '@babel/traverse': 8.1.0
-      '@babel/types': 8.1.0
+      '@babel/parser': 8.1.9
+      '@babel/template': 8.1.5
+      '@babel/traverse': 8.1.8
+      '@babel/types': 8.1.8
       '@types/gensync': 1.0.5
       convert-source-map: 2.0.0
       empathic: 2.1.0
@@ -6061,16 +6040,6 @@ snapshots:
       '@types/jsesc': 2.5.1
       jsesc: 3.1.0
 
-  '@babel/generator@8.1.0':
-    dependencies:
-      '@babel/parser': 8.1.0
-      '@babel/types': 8.1.0
-      '@jridgewell/gen-mapping': 0.4.0-beta.0
-      '@jridgewell/trace-mapping': 0.3.31
-      '@types/jsesc': 2.5.1
-      jsesc: 3.1.0
-    optional: true
-
   '@babel/generator@8.1.9':
     dependencies:
       '@babel/parser': 8.1.9
@@ -6079,11 +6048,6 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@types/jsesc': 3.0.3
       jsesc: 3.1.0
-
-  '@babel/helper-annotate-as-pure@8.0.0':
-    dependencies:
-      '@babel/types': 8.1.0
-    optional: true
 
   '@babel/helper-annotate-as-pure@8.1.5':
     dependencies:
@@ -6118,12 +6082,6 @@ snapshots:
       '@babel/traverse': 8.1.8
       '@babel/types': 8.1.8
 
-  '@babel/helper-module-imports@8.0.0':
-    dependencies:
-      '@babel/traverse': 8.1.0
-      '@babel/types': 8.1.0
-    optional: true
-
   '@babel/helper-module-imports@8.1.5':
     dependencies:
       '@babel/traverse': 8.1.8
@@ -6154,12 +6112,17 @@ snapshots:
     dependencies:
       '@babel/core': 8.0.10
 
+  '@babel/helper-plugin-utils@8.1.5(@babel/core@8.1.0)':
+    dependencies:
+      '@babel/core': 8.1.0
+    optional: true
+
   '@babel/helper-remap-async-to-generator@8.0.1(@babel/core@8.1.0)':
     dependencies:
       '@babel/core': 8.1.0
-      '@babel/helper-annotate-as-pure': 8.0.0
+      '@babel/helper-annotate-as-pure': 8.1.5
       '@babel/helper-wrap-function': 8.0.0
-      '@babel/traverse': 8.1.0
+      '@babel/traverse': 8.1.8
     optional: true
 
   '@babel/helper-replace-supers@8.1.5(@babel/core@8.0.10)':
@@ -6190,9 +6153,9 @@ snapshots:
 
   '@babel/helper-wrap-function@8.0.0':
     dependencies:
-      '@babel/template': 8.0.0
-      '@babel/traverse': 8.1.0
-      '@babel/types': 8.1.0
+      '@babel/template': 8.1.5
+      '@babel/traverse': 8.1.8
+      '@babel/types': 8.1.8
     optional: true
 
   '@babel/helpers@8.1.0':
@@ -6207,11 +6170,6 @@ snapshots:
   '@babel/parser@8.0.10':
     dependencies:
       '@babel/types': 8.1.0
-
-  '@babel/parser@8.1.0':
-    dependencies:
-      '@babel/types': 8.1.0
-    optional: true
 
   '@babel/parser@8.1.9':
     dependencies:
@@ -6242,16 +6200,16 @@ snapshots:
   '@babel/plugin-transform-async-generator-functions@8.0.6(@babel/core@8.1.0)':
     dependencies:
       '@babel/core': 8.1.0
-      '@babel/helper-plugin-utils': 8.0.1(@babel/core@8.1.0)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.0)
       '@babel/helper-remap-async-to-generator': 8.0.1(@babel/core@8.1.0)
-      '@babel/traverse': 8.1.0
+      '@babel/traverse': 8.1.8
     optional: true
 
   '@babel/plugin-transform-async-to-generator@8.0.1(@babel/core@8.1.0)':
     dependencies:
       '@babel/core': 8.1.0
-      '@babel/helper-module-imports': 8.0.0
-      '@babel/helper-plugin-utils': 8.0.1(@babel/core@8.1.0)
+      '@babel/helper-module-imports': 8.1.5
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.0)
       '@babel/helper-remap-async-to-generator': 8.0.1(@babel/core@8.1.0)
     optional: true
 
@@ -6358,17 +6316,6 @@ snapshots:
       '@babel/template': 8.0.0
       '@babel/types': 8.1.0
       obug: 3.0.0
-
-  '@babel/traverse@8.1.0':
-    dependencies:
-      '@babel/code-frame': 8.0.6
-      '@babel/generator': 8.1.0
-      '@babel/helper-globals': 8.0.6
-      '@babel/parser': 8.1.0
-      '@babel/template': 8.0.0
-      '@babel/types': 8.1.0
-      obug: 3.0.0
-    optional: true
 
   '@babel/traverse@8.1.8':
     dependencies:
@@ -7382,7 +7329,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/visuals@0.8.0(0ec0bf0fffdd252b5d8a8cefdc748f83)':
+  '@mark1russell7/visuals@0.8.2(0ec0bf0fffdd252b5d8a8cefdc748f83)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/geo': 0.5.31(zod@4.6.7)
@@ -8582,7 +8529,7 @@ snapshots:
   async-browser-context@0.3.0(@opentelemetry/api@1.10.0)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       '@babel/core': 8.1.0
-      '@babel/helper-module-imports': 8.0.0
+      '@babel/helper-module-imports': 8.1.5
       '@babel/plugin-transform-async-generator-functions': 8.0.6(@babel/core@8.1.0)
       '@babel/plugin-transform-async-to-generator': 8.0.1(@babel/core@8.1.0)
       '@babel/plugin-transform-explicit-resource-management': 8.0.5(@babel/core@8.1.0)
