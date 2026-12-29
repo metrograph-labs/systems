@@ -3,6 +3,7 @@
  * these records, thus the two views show the same parts, links and tokens at each time. This module is pure, and it
  * imports no three.js. The stage of the stacked view is in `./stack.ts`.
  */
+import type { PartChipColors, PartChipMark } from "@mark1russell7/visuals/capacity";
 import { arcPoints, tokenHops, tokenLink, tokenPlace, ARC_SHAPES, type ArcOptions, type ArcStyle, type Level, type LinkMark, type PartMark, type PointMark, type TokenMark } from "@mark1russell7/visuals/marks";
 import type { ZoomNode } from "@mark1russell7/visuals/zoom";
 import type { LevelId, Part, Tone } from "./part.ts";
@@ -11,6 +12,21 @@ import { nodesOf, spansOf, type Hop, type Pace, type Story, type TokenKind } fro
 
 /** The level of each tone. The sign of a level has its own shape, thus a reader needs no color. */
 export const LEVEL_OF: Readonly<Record<Tone, Level>> = { good: "ok", idle: "unknown", warning: "near", critical: "over" };
+
+/** The state of a part of each tone, for the shared marks. An idle part waits for its work. */
+const STATE_OF: Readonly<Record<Tone, PartMark["state"]>> = { good: "on", idle: "waits", warning: "on", critical: "on" };
+
+/** The colors of the flat mark of a part. Each is a color token of the site, thus light and dark come from `tokens.css`. */
+export const CHIP_COLORS: PartChipColors = {
+  accent: "var(--color-rule-strong)",
+  levels: { ok: "var(--status-good)", unknown: "var(--status-neutral)", near: "var(--status-warning)", over: "var(--status-critical)" },
+};
+
+/** This function gives the record of the flat mark of a node. Its label is the short name, which fits in the box. */
+export const chipOf = (catalog: Catalog, node: SceneNode): PartChipMark => {
+  const { tone } = stateOf(catalog, node);
+  return { record: node.id, level: LEVEL_OF[tone], label: node.label ?? partOf(catalog, node).short, state: STATE_OF[tone] };
+};
 
 /** The words of a node for a reader who does not see its mark: its name and its state. */
 export const nodeLabel = (catalog: Catalog, node: SceneNode): string => `${node.label ?? partOf(catalog, node).title}: ${stateOf(catalog, node).label}`;
@@ -93,7 +109,7 @@ export const marksOf = (scene: Scene, catalog: Catalog, width: number): SceneMar
       width: box.w / UNIT,
       depth: box.h / UNIT,
       height: PART_HEIGHT,
-      state: tone === "idle" ? "waits" : "on",
+      state: STATE_OF[tone],
       ports: [],
     };
   });

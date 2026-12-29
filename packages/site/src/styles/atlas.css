@@ -59,58 +59,41 @@
   outline: none;
 }
 
-.at-face {
+/* The shared drawing gives the box, the glyph, the sign and the name. These rules give the box its face, and the inks of the site. */
+.at-mark rect {
   fill: var(--color-surface);
-  stroke: var(--color-rule-strong);
-  stroke-width: 1;
 }
 
-.at-glyph {
-  fill: none;
+.at-mark [data-glyph] {
   stroke: var(--color-ink-secondary);
   stroke-width: 1.4;
 }
 
-.at-name {
+.at-mark text {
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
   fill: var(--color-ink);
 }
 
-.at-tone {
-  fill: var(--status-neutral);
-}
-
-.at-mark[data-tone="good"] .at-tone {
-  fill: var(--status-good);
-}
-
-.at-mark[data-tone="warning"] .at-tone {
-  fill: var(--status-warning);
-}
-
-.at-mark[data-tone="critical"] .at-tone {
-  fill: var(--status-critical);
-}
-
-.at-mark[data-tone="warning"] .at-face {
+.at-mark[data-tone="warning"] rect {
   fill: var(--status-warning-wash);
   stroke: var(--status-warning);
 }
 
-.at-mark[data-tone="critical"] .at-face {
+.at-mark[data-tone="critical"] rect {
   fill: var(--status-critical-wash);
   stroke: var(--status-critical);
   stroke-dasharray: 5 3;
 }
 
-.at-mark[data-lit] .at-face {
+.at-mark[data-lit] rect {
   stroke: var(--series-1);
   stroke-width: 1.5;
 }
 
-.at-mark[data-selected] .at-face,
-.at-mark:focus-visible .at-face {
+.at-mark[data-selected] rect,
+.at-mark:focus-visible rect {
   stroke: var(--color-accent);
   stroke-width: 2.5;
 }
