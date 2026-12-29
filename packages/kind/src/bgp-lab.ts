@@ -151,8 +151,9 @@ export const withdrawnAt = (routes: ReadonlyArray<Pick<RunRoute, "t" | "prefix">
 /**
  * This function starts the reader of a hop in the network namespace of a container. It gives each packet to a listener. The
  * caller stops the container. A reader that ends or stays quiet before its first line is an error, and it does not stay.
+ * The function calls `ended` for a reader that ends later.
  */
-const readHop = async (image: string, container: string, place: string, listen: (packet: HopPacket) => void): Promise<StartedTestContainer> => {
+const readHop = async (image: string, container: string, place: string, listen: (packet: HopPacket) => void, ended: () => void): Promise<StartedTestContainer> => {
   const { GenericContainer } = await import("testcontainers");
   const { promise: ready, resolve, reject } = Promise.withResolvers<void>();
   // the reader can end before the start of its container is complete
@@ -171,7 +172,10 @@ const readHop = async (image: string, container: string, place: string, listen: 
           if (packet !== null) listen(packet);
         }
       });
-      stream.on("end", () => reject(new Error(`the reader of ${place} ended before it was ready`)));
+      stream.on("end", () => {
+        reject(new Error(`the reader of ${place} ended before it was ready`));
+        ended();
+      });
     })
     .start();
   const limit = setTimeout(() => reject(new Error(`the reader of ${place} is not ready after ${READY_MS} ms`)), READY_MS);
@@ -214,6 +218,8 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
   let monitor: Awaited<ReturnType<typeof monitorRoutes>> | undefined;
   const readers: StartedTestContainer[] = [];
   const packets: HopPacket[] = [];
+  /** The places whose reader of the packets ended. The packets of such a place are not complete. */
+  const dark = new Set<string>();
   const close = async (): Promise<void> => {
     for (const each of [monitor, ...readers]) await each?.stop({ timeout: 0 }).catch(() => undefined);
     await host("sudo", ["containerlab", "destroy", "-t", file, "--cleanup"]).catch(() => undefined);
@@ -251,7 +257,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
     /** The containers whose network namespaces a connection goes through, by their places. */
     const places: Readonly<Record<string, string>> = { client: node("client"), router: node(BGP_ROUTER.name), "worker-1": workers[0], "worker-2": workers[1] };
     const reader = await routerImage();
-    for (const [place, container] of Object.entries(places)) readers.push(await readHop(reader, container, place, (packet) => packets.push(packet)));
+    for (const [place, container] of Object.entries(places)) readers.push(await readHop(reader, container, place, (packet) => packets.push(packet), () => dark.add(place)));
 
     if (announcer === "metallb") {
       const images = { speaker: await localPin(METALLB_IMAGES.speaker), controller: await localPin(METALLB_IMAGES.controller) };
@@ -321,9 +327,9 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       // the packets come through the log of the reader, thus some come after the end of the client
       const deadline = Date.now() + READ_MS;
       for (;;) {
-        const dark = lines.filter((line) => line.ok && worker(line) === null);
-        if (dark.length === 0) break;
-        if (Date.now() > deadline) throw new Error(`the readers have no SYN at a worker for ${dark.length} of ${lines.length} connections, and each of them had an answer`);
+        const unseen = lines.filter((line) => line.ok && worker(line) === null);
+        if (unseen.length === 0) break;
+        if (Date.now() > deadline) throw new Error(`the readers have no SYN at a worker for ${unseen.length} of ${lines.length} connections, and each of them had an answer`);
         await sleep(50);
       }
       return lines.map((line) => ({ worker: worker(line), pod: line.pod, ok: line.ok }));
@@ -359,10 +365,14 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         await kubectl("delete", "pod", pods[0], "--wait=false");
         const lines = await answer;
         const after = await counters();
+        if (dark.size > 0) throw new Error(`the readers of the packets ended at ${[...dark].join(" and ")}, thus the record has no proof of a lost connection there`);
         const { requests, streams } = bgpClientLines(lines, t0, STREAMS);
+        /** The start of each failed connection on the clock of the readers. A source port can have a use before it, in the check. */
+        const starts = (ev: ClientLine["ev"]): number[] => clientLines(lines).filter((line) => line.ev === ev).map((line) => line.t);
+        const [requestStarts, streamStarts] = [starts("request"), starts("stream")];
         const ms = (t: number): number => Math.round((t - t0) / 1e5) / 10;
-        /** This function gives the packets of a failed connection at each hop. The port has one use from the start, which has a tolerance of 1 ms. */
-        const hops = (port: number | null | undefined, start: number): BgpHop[] => hopsOf(packets, port ?? 0, t0 + (start - 1) * 1e6).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));
+        /** This function gives the packets of a failed connection at each hop, from its start in ns. */
+        const hops = (port: number | null | undefined, start: number): BgpHop[] => hopsOf(packets, port ?? 0, start).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));
         const withdrawn = withdrawnAt(routes, t0);
         return {
           format: BGP_RECORD_FORMAT,
@@ -377,8 +387,8 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
           check: { stale, connections: connections.length, lost: connections.filter((connection) => !connection.ok).length },
           stallMs: stallOf(requests),
           counters: growthOf(before, after),
-          requests: requests.map((request) => (request.ok ? request : { ...request, hops: hops(request.port, request.t) })),
-          streams: streams.map((stream) => (stream.ok ? stream : { ...stream, hops: hops(stream.port, -Infinity) })),
+          requests: requests.map((request, index) => (request.ok ? request : { ...request, hops: hops(request.port, requestStarts[index]!) })),
+          streams: streams.map((stream, index) => (stream.ok ? stream : { ...stream, hops: hops(stream.port, streamStarts[index]!) })),
         };
       },
       close,
