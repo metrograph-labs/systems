@@ -29,12 +29,8 @@ const STUDIES: readonly (PlannedStudy & { readonly selection: string })[] = [
   ...OWN_REFRESHES.map(({ selection, series, cells }) => ({ selection, series, cells })),
 ];
 
-/** This function gives the studies of a selection, for example refresh-2 or refresh-mesh. A selection with no study stops it. */
-export const studiesOf = (selection: string): readonly PlannedStudy[] => {
-  const studies = STUDIES.filter((each) => each.selection === selection);
-  if (studies.length === 0) throw new Error(`the selection ${selection} has no study`);
-  return studies;
-};
+/** This function gives the studies of a selection, for example refresh-2 or refresh-mesh. A strange selection has none. */
+export const studiesOf = (selection: string): readonly PlannedStudy[] => STUDIES.filter((each) => each.selection === selection);
 
 /** This function gives the studies of a set of copies, by the series in their names. */
 export const studiesOfCopies = (names: Iterable<string>): readonly PlannedStudy[] => {
@@ -133,6 +129,12 @@ export const faultsOf = (studies: readonly PlannedStudy[], copies: ReadonlyMap<s
     }),
     ...strange.map((name) => `${name}: no study of this round writes this copy`),
   ];
+};
+
+/** This function gives the faults of the copies of one selection. A selection with no study is a fault too. */
+export const faultsOfSelection = (selection: string, copies: ReadonlyMap<string, string>, today: string): readonly string[] => {
+  const studies = studiesOf(selection);
+  return studies.length === 0 ? [`the selection ${selection} has no study`] : faultsOf(studies, copies, today);
 };
 
 /** This function gives the day of a time in UTC, for example 2027-01-06. */

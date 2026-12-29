@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
 import { moveCopies, pagesOf, reportOf, type Move } from "./moves.ts";
-import { dayOfTime, faultsOf, readCopies, studiesOf } from "./round.ts";
+import { dayOfTime, faultsOfSelection, readCopies } from "./round.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const SITE = fileURLToPath(new URL("..", import.meta.url));
@@ -169,7 +169,7 @@ export const start = (args: readonly string[], env: Readonly<Record<string, stri
     return value;
   };
   const inputs = { selection, repository: required("GITHUB_REPOSITORY"), runId: required("GITHUB_RUN_ID"), appSlug: required("APP_SLUG") };
-  const { action, line, faults = [] } = openRefresh(inputs, { ...host, move: () => host.move(copies), check: () => faultsOf(studiesOf(selection), readCopies(copies), today) });
+  const { action, line, faults = [] } = openRefresh(inputs, { ...host, move: () => host.move(copies), check: () => faultsOfSelection(selection, readCopies(copies), today) });
   const text = summaryOf(line, faults);
   write(text);
   // GitHub shows the annotation on the page of the run

@@ -11,7 +11,7 @@ import { datedName, newestName } from "../src/lib/newest-copy.ts";
 import { LIMIT_DAYS } from "../src/lib/stamps.ts";
 import { adopt } from "./adopt.ts";
 import { start, type Host } from "./open-refresh.ts";
-import { dayOfTime, faultsOf, studiesOf, studiesOfCopies, type PlannedStudy } from "./round.ts";
+import { dayOfTime, faultsOf, faultsOfSelection, studiesOf, studiesOfCopies, type PlannedStudy } from "./round.ts";
 
 const DATA = fileURLToPath(new URL("../src/data", import.meta.url));
 const copyTextOf = (name: string): string => readFileSync(join(DATA, name), "utf8");
@@ -24,6 +24,12 @@ const copiesOf = (names: readonly string[]): ReadonlyMap<string, string> => new 
 const ROUND_2 = copiesOf(["pg-2026-12-26.json"]);
 const ROUND_1 = copiesOf(["http-2026-12-25.json", "port-range-2026-12-26.json", "rabbitmq-2026-12-26.json", "sentinel-2026-12-25.json", "topologies-2026-12-25.json"]);
 const TODAY = "2026-12-26";
+
+/**
+ * These are the faults that the plan of today finds in the two recorded rounds. Each one comes from a change of a catalog
+ * after the round. Does a new cell make this test fail? Then add its line here. For a different line, the check is wrong.
+ */
+const CHANGED_SINCE: readonly string[] = [];
 
 /** This is a copy as a test changes it. */
 interface Raw {
@@ -69,6 +75,8 @@ describe("the check of a round", () => {
     expect(faultsOf(plansOf(ROUND_2.keys()), ROUND_2, TODAY)).toEqual([]);
     const whole = new Map([...ROUND_1, ...copiesOf(["recovery-2026-12-23.json"])]);
     expect(faultsOf(plansOf(whole.keys()), whole, TODAY)).toEqual([]);
+    // the script of the job uses the plan of today, thus the names and the runs of that plan must agree with the exporters
+    expect([...faultsOfSelection("refresh-1", whole, TODAY), ...faultsOfSelection("refresh-2", ROUND_2, TODAY)]).toEqual(CHANGED_SINCE);
   });
 
   it("refuses the recorded round with no copy of the recovery drills, and names each of their cells", () => {
@@ -152,7 +160,7 @@ describe("the check of a round", () => {
   it("knows each selection of the schedule, and refuses a different one", () => {
     expect(studiesOf("refresh-0").map((study) => study.series)).toEqual(["mongodb", "faults", "calibration"]);
     expect(studiesOf("refresh-pulsar").map((study) => study.series)).toEqual(["s2-pulsar"]);
-    expect(() => studiesOf("night")).toThrow("the selection night has no study");
+    expect(faultsOfSelection("refresh-4", ROUND_2, TODAY)).toEqual(["the selection refresh-4 has no study"]);
   });
 });
 
@@ -203,7 +211,12 @@ describe("the scripts that take the copies of a round", () => {
     calls.length = 0;
     expect(start(["refresh-2", join(tmpdir(), "no-such-folder-of-copies")], ENV, host, TODAY, () => {})).toBe(1);
     expect(adopt(join(tmpdir(), "no-such-folder-of-copies"), undefined, TODAY, host.move)).toEqual({ faults: [expect.stringContaining("has no copy")] });
-    inFolder(0, (copies) => expect(adopt(copies, "refresh-1", TODAY, host.move)).toHaveProperty("faults"));
+    inFolder(0, (copies) => {
+      expect(adopt(copies, "refresh-1", TODAY, host.move)).toHaveProperty("faults");
+      let out = "";
+      expect(start(["refresh-4", copies], ENV, host, TODAY, (text) => (out += text))).toBe(1);
+      expect(out).toMatch(/^::error title=The round is not whole::the selection refresh-4 has no study$/m);
+    });
     expect(calls).toEqual([]);
   });
 
