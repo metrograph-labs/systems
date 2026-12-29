@@ -1,5 +1,11 @@
 # @mark1russell7/harness
 
+## 0.16.47
+
+### Patch Changes
+
+- 244d8f0: The lab of an etcd cell checks each history with `historyVerdict` of `@mark1russell7/rigor-chaos`, in its own process. The image of the client does not hold a checker. The history format and the verdict stay the same.
+
 ## 0.16.46
 
 ### Patch Changes
