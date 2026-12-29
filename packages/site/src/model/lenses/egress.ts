@@ -20,6 +20,9 @@
  * - The qdisc counts each drop in its own statistics, at the arrival of the frame.
  * - The ring holds each frame from the qdisc to the interrupt that frees it. Only the pfifo has this lane.
  * - The device sends the last frame, and the queue is empty again.
+ *
+ * At the settings of a cell, the lanes of the qdisc and of the device also show the medians of its runs in CI. The
+ * ring has no such value: a veth of the harness has no ring.
  */
 import {
   IGB_RING,
@@ -40,7 +43,9 @@ import {
   type TbfQueue,
 } from "@mark1russell7/algebra";
 import { convert, format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
-import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from "../lens.ts";
+import type { QueueCellCopy, QueueCopy } from "../../lib/cell-copy.ts";
+import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark, type Measured } from "../lens.ts";
+import { cellAt, measuredOf, termAt } from "../measured.ts";
 
 // ---------------------------------------------------------------------------------------------
 // the settings
@@ -323,6 +328,28 @@ const fragmentWarning = (settings: EgressSettings): string | null => {
 
 export type EgressLaneId = "program" | "qdisc" | "ring" | "device";
 
+/** The page with the tables of the cells. */
+const PAGE_OF_CELLS = "lab/egress/";
+
+/** This function gives the measured drops of the qdisc in a cell, beside the drops of the model. */
+const dropsMeasured = (cell: QueueCellCopy | null, drops: number): Measured[] => measuredOf(PAGE_OF_CELLS, cell, "the datagrams that the qdisc drops", count(drops));
+
+/**
+ * This function gives the measured departures of a cell: the first one and the last one. A record counts a departure from the first
+ * datagram of its burst. Thus the computed value counts from there too, and the dot on the timeline adds the start of the burst.
+ */
+const departuresMeasured = (cell: QueueCellCopy | null, model: EgressModel): Measured[] => {
+  const sent = model.frames.filter((frame) => frame.outcome.kind === "sent");
+  const departure = (which: "first" | "last", frame: EgressFrame | undefined): Measured[] => {
+    if (frame === undefined || frame.outcome.kind !== "sent") return [];
+    const burst = model.bursts.length === 1 ? "" : ` of burst ${frame.burst}`;
+    // a burst with one departure has one term for it
+    const name = [`the ${which} departure${burst}`, `the departure${burst}`].find((each) => termAt(cell, each) !== undefined);
+    return name === undefined ? [] : measuredOf(PAGE_OF_CELLS, cell, name, say(sec(frame.outcome.at - frame.at)), (median) => sec(median * 1e9 + frame.at));
+  };
+  return [...departure("first", sent[0]), ...departure("last", sent.at(-1))];
+};
+
 const programLane = (settings: EgressSettings): Lane<"program"> => {
   const model = egressModel(settings);
   const drops = model.limitDrops + model.sizeDrops;
@@ -353,7 +380,7 @@ const programLane = (settings: EgressSettings): Lane<"program"> => {
   };
 };
 
-const qdiscLane = (settings: EgressSettings): Lane<"qdisc"> => {
+const qdiscLane = (settings: EgressSettings, cell: QueueCellCopy | null): Lane<"qdisc"> => {
   const model = egressModel(settings);
   const drops = model.limitDrops + model.sizeDrops;
   const held = settings.qdisc === "tbf" ? format(B(model.peak.bytes)) : `${count(model.peak.packets)} packets`;
@@ -364,7 +391,7 @@ const qdiscLane = (settings: EgressSettings): Lane<"qdisc"> => {
     ...(model.maxSize === null || model.buffer === null ? [] : [{ label: "The bucket", value: `${format(B(model.maxSize))}, ${say(sec(model.buffer))} of tokens` }]),
     { label: "Drops", value: drops === 0 ? "None" : `${count(model.limitDrops)} at the limit, ${count(model.sizeDrops)} by their size` },
   ];
-  const base = { id: "qdisc" as const, facts, measured: [], warning: null };
+  const base = { id: "qdisc" as const, facts, measured: dropsMeasured(cell, drops), warning: null };
   const first = model.firstDrop;
   if (first === null || first.outcome.kind !== "dropped") {
     return { ...base, verdict: "silent", band: null, summary: `The queue holds at most ${held} of its limit of ${limitText(settings)}, thus no datagram drops.`, marks: [] };
@@ -409,7 +436,7 @@ const ringLane = (settings: EgressSettings): Array<Lane<"ring">> => {
   return [{ id: "ring", verdict: "silent", band: null, summary, facts, marks, measured: [], warning: null }];
 };
 
-const deviceLane = (settings: EgressSettings): Lane<"device"> => {
+const deviceLane = (settings: EgressSettings, cell: QueueCellCopy | null): Lane<"device"> => {
   const model = egressModel(settings);
   const warning = fragmentWarning(settings);
   if (model.firstLeave === null || model.drain === null) {
@@ -436,7 +463,7 @@ const deviceLane = (settings: EgressSettings): Lane<"device"> => {
       { t: sec(model.firstLeave), label: "The first frame leaves", kind: "send" },
       { t: sec(model.drain), label: "The last frame leaves", kind: "recover" },
     ],
-    measured: [],
+    measured: departuresMeasured(cell, model),
     warning,
   };
 };
@@ -451,7 +478,7 @@ const FULL = B(1472);
 /** the payload of a frame of 1,000 bytes */
 const THOUSAND = B(958);
 
-const cell = (settings: Partial<EgressSettings>): EgressSettings => ({ ...EGRESS_DEFAULTS, recverr: true, ...settings });
+const cellSettings = (settings: Partial<EgressSettings>): EgressSettings => ({ ...EGRESS_DEFAULTS, recverr: true, ...settings });
 const netem = (rate: Quantity, packetLimit: number, delay: Quantity = ms(0)): Partial<EgressSettings> => ({ qdisc: "netem", shapeRate: rate, packetLimit, delay });
 const tbf = (bucket: number, byteLimit: number): Partial<EgressSettings> => ({ qdisc: "tbf", shapeRate: MBIT, bucket: B(bucket), byteLimit: B(byteLimit) });
 const pfifo = (packetLimit: number, bql: boolean): EgressSettings => ({ ...EGRESS_DEFAULTS, qdisc: "pfifo", packetLimit, bql, train: [{ at: ms(0), frames: 40, payload: FULL }] });
@@ -472,23 +499,23 @@ export interface EgressPreset {
 /** The presets of the page: the defaults of Linux, the settings of the cells of the harness, and a network card with a ring. The cells set IP_RECVERR. */
 export const EGRESS_PRESETS: readonly EgressPreset[] = [
   { id: "defaults", label: "One burst", settings: EGRESS_DEFAULTS, cell: null, note: "Ten full frames into netem at 1 Mbit/s, with IP_RECVERR off as in Linux." },
-  { id: "eq1", label: "EQ.1", settings: cell({ ...netem(MBIT, 1000), train: [{ at: ms(0), frames: 10, payload: FULL }] }), cell: "EQ.1", note: "The settings of the cell EQ.1: netem sends one full frame each 12.112 ms." },
-  { id: "eq2", label: "EQ.2", settings: cell({ ...netem(MBIT, 10), train: [{ at: ms(0), frames: 20, payload: FULL }] }), cell: "EQ.2", note: "The settings of the cell EQ.2: a limit of 10 packets drops each frame after the tenth." },
+  { id: "eq1", label: "EQ.1", settings: cellSettings({ ...netem(MBIT, 1000), train: [{ at: ms(0), frames: 10, payload: FULL }] }), cell: "EQ.1", note: "The settings of the cell EQ.1: netem sends one full frame each 12.112 ms." },
+  { id: "eq2", label: "EQ.2", settings: cellSettings({ ...netem(MBIT, 10), train: [{ at: ms(0), frames: 20, payload: FULL }] }), cell: "EQ.2", note: "The settings of the cell EQ.2: a limit of 10 packets drops each frame after the tenth." },
   {
     id: "silent",
     label: "A silent drop",
-    settings: { ...cell({ ...netem(MBIT, 10), train: [{ at: ms(0), frames: 20, payload: FULL }] }), recverr: false },
+    settings: { ...cellSettings({ ...netem(MBIT, 10), train: [{ at: ms(0), frames: 20, payload: FULL }] }), recverr: false },
     cell: null,
     note: "The settings of EQ.2 with IP_RECVERR off, the default of Linux: each send succeeds, and 10 datagrams drop.",
   },
-  { id: "eq3", label: "EQ.3", settings: cell({ ...netem(quantity(10, "Mbit/s"), 12, ms(100)), train: TWO_BURSTS }), cell: "EQ.3", note: "The settings of the cell EQ.3: the delay of 100 ms counts in the limit of 12." },
-  { id: "eq4", label: "EQ.4", settings: cell({ ...netem(quantity(10, "Mbit/s"), 12), train: TWO_BURSTS }), cell: "EQ.4", note: "The settings of the cell EQ.4, the control of EQ.3 with no delay." },
-  { id: "eq5", label: "EQ.5", settings: cell({ ...tbf(3000, 30_000), train: [{ at: ms(0), frames: 10, payload: THOUSAND }] }), cell: "EQ.5", note: "The settings of the cell EQ.5: the bucket of 3,000 B sends 3 frames at once." },
-  { id: "eq6", label: "EQ.6", settings: cell({ ...tbf(3000, 5000), train: [{ at: ms(0), frames: 20, payload: THOUSAND }] }), cell: "EQ.6", note: "The settings of the cell EQ.6: the bfifo of 5,000 B holds 5 frames after the 3 of the bucket." },
+  { id: "eq3", label: "EQ.3", settings: cellSettings({ ...netem(quantity(10, "Mbit/s"), 12, ms(100)), train: TWO_BURSTS }), cell: "EQ.3", note: "The settings of the cell EQ.3: the delay of 100 ms counts in the limit of 12." },
+  { id: "eq4", label: "EQ.4", settings: cellSettings({ ...netem(quantity(10, "Mbit/s"), 12), train: TWO_BURSTS }), cell: "EQ.4", note: "The settings of the cell EQ.4, the control of EQ.3 with no delay." },
+  { id: "eq5", label: "EQ.5", settings: cellSettings({ ...tbf(3000, 30_000), train: [{ at: ms(0), frames: 10, payload: THOUSAND }] }), cell: "EQ.5", note: "The settings of the cell EQ.5: the bucket of 3,000 B sends 3 frames at once." },
+  { id: "eq6", label: "EQ.6", settings: cellSettings({ ...tbf(3000, 5000), train: [{ at: ms(0), frames: 20, payload: THOUSAND }] }), cell: "EQ.6", note: "The settings of the cell EQ.6: the bfifo of 5,000 B holds 5 frames after the 3 of the bucket." },
   {
     id: "eq7",
     label: "EQ.7",
-    settings: cell({
+    settings: cellSettings({
       ...tbf(1500, 30_000),
       train: [
         { at: ms(0), frames: 1, payload: B(1458) },
@@ -521,8 +548,11 @@ export const headlineOf = (settings: EgressSettings): string => {
 // the lenses
 // ---------------------------------------------------------------------------------------------
 
-/** The lenses of the egress queue. The lens of the ring gives a lane only for a pfifo. The measured values come with the copy of the EQ cells. */
-export const EGRESS_LENSES = {
+/**
+ * This function gives the lenses of the egress queue, with the measured values of a copy of the EQ cells. With no copy, no lane has
+ * one. The lens of the ring gives a lane only for a pfifo.
+ */
+export const egressLenses = (copy: QueueCopy | null) => ({
   program: {
     id: "program",
     names: { title: "The program", label: "Program", short: "Prog", term: "IP_RECVERR" },
@@ -533,7 +563,7 @@ export const EGRESS_LENSES = {
     id: "qdisc",
     names: { title: "The qdisc", label: "Qdisc", short: "Qdisc", term: "qdisc" },
     knobs: ["qdisc", "shapeRate", "delay", "packetLimit", "bucket", "byteLimit"],
-    lanes: (settings) => [qdiscLane(settings)],
+    lanes: (settings) => [qdiscLane(settings, cellAt(copy, EGRESS_PRESETS, settings))],
   },
   ring: {
     id: "ring",
@@ -545,6 +575,9 @@ export const EGRESS_LENSES = {
     id: "device",
     names: { title: "The device", label: "Device", short: "Dev", term: null },
     knobs: [],
-    lanes: (settings) => [deviceLane(settings)],
+    lanes: (settings) => [deviceLane(settings, cellAt(copy, EGRESS_PRESETS, settings))],
   },
-} as const satisfies Record<EgressLaneId, Lens<EgressSettings, EgressLaneId>>;
+} as const satisfies Record<EgressLaneId, Lens<EgressSettings, EgressLaneId>>);
+
+/** The lenses with no measured value, for the whole path and the atlas. */
+export const EGRESS_LENSES = egressLenses(null);
