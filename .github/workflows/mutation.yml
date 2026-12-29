@@ -12,7 +12,7 @@ name: Mutation
 on:
   schedule:
     # Each scheduled heavy run of the account has its own minute.
-    - cron: "43 4 * * 2"
+    - cron: "52 4 * * 2"
   pull_request:
   workflow_dispatch:
     inputs:
