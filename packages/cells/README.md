@@ -439,10 +439,17 @@ The Socket.IO catalog has the client and the server of Socket.IO 4.8.4 on a dire
 - **The heartbeat.** The server writes a ping each `pingInterval`, and it gives `pingInterval` and `pingTimeout` to the client in its handshake. Thus the settings of the server set the timers of both sides:
   - The client waits `pingInterval + pingTimeout` for each ping, from the last ping that it read. At the end of that wait, close() of ws writes a close frame.
   - The server waits `pingTimeout` for the pong of each ping. At the end of that wait, it writes a close frame.
-- **The cells.** Each cell has a ping each 2 s and a wait of 1 s for its pong:
+- **The cells at short times.** Each cell has a ping each 2 s and a wait of 1 s for its pong:
   - A black hole, idle or with a call in flight, and a frozen server. The client drops the connection 3 s after the pong of its last ping. The band counts from the write of that pong (`pong-sent`).
   - A FIN. The client reads the end of the file at once, and the reconnect waits 0.5 s, 1 s and 2 s.
   - The server, with a black hole. The server drops the connection 1 s after its first ping without an answer.
+- **The cells at the defaults** (`DEFAULT_SPECS`). The times come from the defaults of the two documents:
+  - A black hole of the client. The client drops the connection 45 s after its last pong. Its first try comes 0.5 s to 1.5 s later.
+  - A black hole of the server. The server drops the connection 20 s after its first ping without an answer.
+  - A FIN with five refused tries. The waits go up to the cap of 5 s. The cap comes after the jitter, thus the fifth wait is 5 s with no random part.
+- **The cells of a slow link** (`SLOW_SPECS`). A delay on the egress of the server starts at the fault, and `slowLinkOf` gives its law:
+  - A delay of 0.5 s is less than `pingTimeout`. Each ping comes in time, and nothing drops the connection.
+  - A delay of 1.5 s is more than `pingTimeout`. The client drops the connection 3 s after its last pong, but its server is alive.
 - **The delivery cells** (`DELIVERY_SPECS`, slice 2 of `docs/S7.md`). A stream of numbered events crosses a stall of 5.6 s, and the cell counts the events that the receiver loses or gets twice:
   - D1, D2 and D4: the server streams to the client. D1 has no recovery (`--recovery off`), and D2 has a recovery of 30 s. D4 has a recovery of 2 s, which ends before the new connection.
   - U1, U2 and U3: the client streams to the server, with no retries, 3 retries and 2 retries.
