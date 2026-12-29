@@ -21,7 +21,7 @@ const growth = (law: MemoryThrottlePrediction, late: number): MemoryReading => {
     const step = memcgThrottle([{ usage: usage - law.batch, high: law.limits.high! }], 1, HZ, law.batch);
     steps.push({ usage, time: s(step.jiffies / HZ + late), high: step.high, read: true });
   }
-  return { ...EMPTY, steps };
+  return { ...EMPTY, steps, stall: s(steps.reduce((sum, step) => sum + valueIn(stepBand(law, step.usage).band.low, "s"), 0)) };
 };
 
 const throttle = (spec: MemorySpec): MemoryThrottlePrediction => {
@@ -56,7 +56,16 @@ describe("the terms of the memory cells", () => {
     const reading = growth(law, 0);
     const steps = reading.steps.map((step, index) => (index === 3 ? { ...step, time: s(9), read: false } : step));
     expect(memoryTermsOf(law, [{ ...reading, steps }]).every((term) => term.inside)).toBe(true);
-    expect(memoryTermsOf(law, [EMPTY]).slice(1).map((term) => term.median)).toEqual([null, null, null]);
+    expect(memoryTermsOf(law, [EMPTY]).slice(1).map((term) => term.median)).toEqual([null, null, null, null]);
+  });
+
+  it("gives the part of the sleeps that memory.pressure does not count", () => {
+    const law = throttle(FIRST);
+    const reading = growth(law, 0);
+    const sleeps = reading.steps.reduce((sum, step) => sum + valueIn(stepBand(law, step.usage).band.low, "s"), 0);
+    const uncounted = (stall: number) => memoryTermsOf(law, [{ ...reading, stall: s(stall) }]).at(-1)!;
+    expect(uncounted(sleeps + 1)).toMatchObject({ term: "the sleep that memory.pressure does not count", median: 0, inside: true });
+    expect(uncounted(sleeps - 1)).toMatchObject({ median: 1, inside: false });
   });
 
   it("counts the kills of each task of an OOM cell", () => {

@@ -103,18 +103,24 @@ const calibrationOf = (folder: string): Study => {
 /** This function gives the study of the timers. It is the copy of the network failures when that copy has the firings, else the runs of the lab machine. */
 const timersOf = (folder: string): Study => (hasTiming(read(folder, FAULTS)) ? study(OWN_CODE, file(FAULTS)) : study(TIMERS, LAB_RUNS));
 
+/** The pages of the lab whose cells get their first copy from a round, with the series of each copy. */
+const FIRST_COPIES = { "lab/memory": "memory", "lab/egress": "egress" } as const;
+
 /**
- * This function gives the study of the memory: the newest copy of its cells. Before the first copy, the page shows no
- * measured value and has no study. The first copy gives the page its limit, with no change of this file.
+ * This function gives the study of the memory and of the egress queue: the newest copy of the cells. Before its first copy, a
+ * page shows no measured value and has no study. The first copy gives the page its limit, with no change of this file.
  */
-const memoryOf = (folder: string): Readonly<Record<string, Study>> => {
-  const newest = newestOf(folder, "memory");
-  return newest === null ? {} : { "lab/memory": study(KERNEL, file(newest)) };
-};
+const labPagesOf = (folder: string): Readonly<Record<string, Study>> =>
+  Object.fromEntries(
+    Object.entries(FIRST_COPIES).flatMap(([id, series]) => {
+      const newest = newestOf(folder, series);
+      return newest === null ? [] : [[id, study(KERNEL, file(newest))]];
+    }),
+  );
 
 /** This function gives the data files of each page with a fixed study, by the id of the page. */
 const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
-  ...memoryOf(folder),
+  ...labPagesOf(folder),
   "lab/detection": study(OWN_CODE, file(FAULTS)),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
   "results/calibration": calibrationOf(folder),
@@ -136,12 +142,13 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
 
 /**
  * This function gives the pages that wait for the first copy of their study from a runner. A page of results shows the
- * runs of the lab machine until then, and the page of the memory shows no measured value.
+ * runs of the lab machine until then. The pages of the memory and of the egress queue show no measured value.
  */
 export const waitingPages = (folder: string): readonly string[] => {
   const ages = Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) });
   const lab = ages.flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
-  return "lab/memory" in memoryOf(folder) ? lab : [...lab, "lab/memory/index.html"];
+  const pages = labPagesOf(folder);
+  return [...lab, ...Object.keys(FIRST_COPIES).flatMap((id) => (id in pages ? [] : [`${id}/index.html`]))];
 };
 
 /**

@@ -5,12 +5,16 @@
  */
 import type { ReactElement } from "react";
 import { newestCopy } from "../lib/newest-copy.ts";
-import QueueResults, { type QueueCopy } from "./QueueResults.tsx";
+import type { QueueCopy } from "../lib/cell-copy.ts";
+import QueueResults from "./QueueResults.tsx";
 
 const FILES = import.meta.glob<QueueCopy>("../data/memory-*.json", { eager: true, import: "default" });
 
+/** The newest copy of the cells, or null before the first one. The lanes of the page take their medians from it. */
+export const MEMORY_COPY = newestCopy(FILES);
+
 export default function MemoryResults(props: { readonly copy?: QueueCopy | null }): ReactElement {
-  const copy = props.copy === undefined ? newestCopy(FILES) : props.copy;
+  const copy = props.copy === undefined ? MEMORY_COPY : props.copy;
   if (copy === null) return <p className="sy-muted">The cells MEM.1 to MEM.5 have no record yet. Round 3 of the weekly schedule operates them, and then this page shows the median of each term.</p>;
   return <QueueResults copy={copy} />;
 }

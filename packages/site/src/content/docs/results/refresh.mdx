@@ -21,12 +21,12 @@ The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC. There a
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
-| 0 | [mongodb](../mongodb/), [faults](../faults/), [calibration](../calibration/) | 16 |
+| 0 | [mongodb](../mongodb/), [faults](../faults/), [calibration](../calibration/), [egress](../../lab/egress/) | 16 |
 | 1 | [rabbitmq](../rabbitmq/), [sentinel](../sentinel/), [topologies](../topologies/), [http](../http/), [port-range](../port-range/), [recovery](../recovery/) | 15 |
 | 2 | [pg](../pg/) | 17 |
 | 3 | [grpc](../grpc/), [memory](../../lab/memory/) | 19 |
 
-The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate. For the cells of the [memory](../../lab/memory/), it has an estimate from the window of each run.
+The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate. For the cells of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/), it has an estimate from the window of each run.
 
 The study of the network failures shows on more pages than its own. The [detection lab](../../lab/detection/) and the home page show the runs of four of its cells. The page of the [timers](../timers/) counts the firings of the timers in all its cells. Thus one round refreshes these pages together.
 
@@ -57,4 +57,4 @@ The pages [harness](../harness/) and [cells](../cells/) are records of history f
 
 The pages [calibration](../calibration/) and [timers](../timers/) show runs of the same lab machine until their first copy from a runner of GitHub. Round 0 writes these copies. Until then, the stamp of each page gives the age of its runs, and it says what the page claims nothing about. The first copy gives its page the limit of 30 days, with no change of the site.
 
-The page of the [memory](../../lab/memory/) shows no measured value until the first copy of its cells. Round 3 writes that copy, and then the page has the same limit.
+The pages of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/) show no measured value until the first copy of their cells. Round 3 writes the copy of the memory, and round 0 writes the copy of the egress queue. Then each page has the same limit.

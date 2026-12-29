@@ -538,7 +538,7 @@
   }
  },
  "planned": {
-  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup. For a cell of the memory: the window of each run with HZ 1000, 2 runs in sequence in each environment, plus 60 s for the setup",
+  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup. For a cell of the memory or of the egress queue: the window of each run with HZ 1000, 2 runs in sequence in each environment, plus 60 s for the setup",
   "seconds": {
    "CAL stage 0, reset on the next send ×1": 130,
    "CAL stage 0, reset on the next send ×4": 60,
@@ -546,6 +546,13 @@
    "CAL stage 0, scaled keepalive ×1": 750,
    "CAL stage 0, scaled keepalive ×4": 300,
    "CAL stage 0, scaled keepalive ×8": 200,
+   "EQ.1 netem at 1 Mbit/s sends one full frame each 12.112 ms": 120,
+   "EQ.2 netem with a limit of 10 drops each frame of a burst after the tenth": 120,
+   "EQ.3 a delay of 100 ms in netem counts in its limit: the second burst sends 4 frames and drops 4": 120,
+   "EQ.4 netem with no delay sends each frame of two bursts 30 ms apart, the control of EQ.3": 120,
+   "EQ.5 tbf with a burst of 3000 bytes sends 3 frames of 1000 bytes at once, then one each 8 ms": 120,
+   "EQ.6 tbf with a limit of 5000 bytes sends 8 frames of a burst of 20 and drops 12": 120,
+   "EQ.7 tbf with a burst of 1500 bytes drops a frame of 1501 bytes and sends the frames of 1500 bytes around it": 120,
    "MEM.1 a growth above memory.high of 100 MiB sleeps for the square of its overage, up to 2 s for each batch": 270,
    "MEM.2 a growth above memory.high of 50 MiB keeps the same law at half the pages": 210,
    "MEM.3 the OOM killer of a cgroup at memory.max takes the task with the most resident pages": 180,
