@@ -1,5 +1,7 @@
-import { isHopPlace } from "./cell.ts";
+import { isHopPlace, isSiblingPlace } from "./cell.ts";
 import type { FaultPlace, Hop, HopPlace, KernelRecord, Target } from "./cell.ts";
+import type { HostActs, HostPlaces, SiblingAct } from "./host-acts.ts";
+import { hostActs } from "./host-acts.ts";
 import type { FaultOptions, NetworkFault } from "./lab.ts";
 
 /** An exec starts a command in one place of a lab, and gives its standard output with no space at its ends. It throws for an exit code that is not 0. */
@@ -44,6 +46,8 @@ export interface LabParts {
   /** These are the devices of the two ends. */
   readonly devices: { readonly client: string; readonly target: string };
   readonly hops: readonly HopParts[];
+  /** These are the places of the host faults (`Topology.host`). Without them, a lab has only the fault of its own link. */
+  readonly host?: HostPlaces;
 }
 
 /** These are the actions of the injector that lift each network fault. */
@@ -70,7 +74,7 @@ export const optionArgs = (options: FaultOptions): string[] => [
  * lab gives the peer of the place and, at a router, its device (`--via`). The peers of the options
  * replace the peer.
  *
- * A silence names no peer and takes no option. It acts only at a hop, and the side of the hop has no
+ * A silence names no peer and takes no option. It acts only at a hop or at a sibling, and the side of the hop has no
  * effect on it.
  */
 export const faultArgs = (
@@ -83,7 +87,7 @@ export const faultArgs = (
 ): string[] => {
   const action = lift ? LIFT[kind] : kind;
   if (kind === "silence") {
-    if (!isHopPlace(at)) throw new Error(`a silence drops each packet of the namespace of a hop, not of ${JSON.stringify(at)}`);
+    if (!isHopPlace(at) && !isSiblingPlace(at)) throw new Error(`a silence drops each packet of the namespace of a hop, not of ${JSON.stringify(at)}`);
     if (Object.values(options).some((value) => value !== undefined)) throw new Error("a silence takes no options");
     return ["/opt/harness/inject", action];
   }
@@ -106,7 +110,7 @@ export const setSysctls = async (exec: Exec, values: Readonly<Record<string, str
 };
 
 /** These are the acts of a lab that a tier does only through its parts. The text of each one is at `Lab`. */
-export interface LabActs {
+export interface LabActs extends HostActs {
   sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
   configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
   targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
@@ -133,6 +137,10 @@ export const labActs = (parts: LabParts): LabActs => {
     if (found === undefined) throw new Error(`the topology has no hop ${name}`);
     return found;
   };
+  const siblingAt = (name: string): Promise<SiblingAct> => {
+    if (parts.host === undefined) throw new Error(`a lab of this tier has no sibling ${name}`);
+    return parts.host.sibling(name);
+  };
   const hopPlace = (at: FaultPlace): HopPlace => {
     if (!isHopPlace(at)) throw new Error(`a lab of a topology has no part ${JSON.stringify(at)}: a group cell opens a group lab`);
     return at;
@@ -143,9 +151,13 @@ export const labActs = (parts: LabParts): LabActs => {
    * on its sockets. A router forwards past INPUT and OUTPUT, thus its rules are FORWARD rules on
    * its device toward the side (`--via`).
    */
-  const placeOf = (place: FaultPlace): [Exec, string, string[]] => {
+  const placeOf = async (place: FaultPlace): Promise<[Exec, string, string[]]> => {
     if (place === "client") return [client, parts.targetIp, []];
     if (place === "target") return [injector, parts.targetPeer, []];
+    if (isSiblingPlace(place)) {
+      const sibling = await siblingAt(place.sibling);
+      return [sibling.exec, sibling.peer, []];
+    }
     const at = hopPlace(place);
     const hop = hopNamed(at.hop);
     const peer = at.toward === "client" ? hop.peer.client : hop.peer.target.split(":")[0]!;
@@ -153,14 +165,35 @@ export const labActs = (parts: LabParts): LabActs => {
     return [hop.exec, peer, via];
   };
   /** This function gives the namespace and the device of netem at a place: an end, or the device of a hop toward a side. */
-  const deviceAt = (place: FaultPlace): [Exec, string] => {
+  const deviceAt = async (place: FaultPlace): Promise<[Exec, string]> => {
     if (place === "client") return [client, devices.client];
     if (place === "target") return [injector, devices.target];
+    if (isSiblingPlace(place)) {
+      const sibling = await siblingAt(place.sibling);
+      return [sibling.exec, sibling.device];
+    }
     const at = hopPlace(place);
     const hop = hopNamed(at.hop);
     return [hop.exec, hop.devices[at.toward]];
   };
+  const network: Pick<LabActs, "fault" | "lift" | "netem"> = {
+    async fault(kind, at = "target", options = {}) {
+      const [where, peer, via] = await placeOf(at);
+      return stamped(where, faultArgs(kind, at, peer, via, options));
+    },
+    async lift(kind, at = "target", options = {}) {
+      const [where, peer, via] = await placeOf(at);
+      await where(faultArgs(kind, at, peer, via, options, true));
+    },
+    async netem(spec, at = "target") {
+      const [where, device] = await deviceAt(at);
+      const args = spec === null ? ["clear-netem", device] : ["netem", device, ...spec.split(/\s+/)];
+      return stamped(where, ["/opt/harness/inject", ...args]);
+    },
+  };
   return {
+    ...network,
+    ...hostActs(client, devices.client, parts.host, network),
     sysctl: (values) => setSysctls(client, values),
     async targetSysctl(values) {
       // only when a cell asks for it: otherwise the namespace of the target stays as it is
@@ -183,27 +216,14 @@ export const labActs = (parts: LabParts): LabActs => {
       }
       return read;
     },
-    async fault(kind, at = "target", options = {}) {
-      const [where, peer, via] = placeOf(at);
-      return stamped(where, faultArgs(kind, at, peer, via, options));
-    },
-    async lift(kind, at = "target", options = {}) {
-      const [where, peer, via] = placeOf(at);
-      await where(faultArgs(kind, at, peer, via, options, true));
-    },
     async heal(at, when) {
-      const [where, peer, via] = placeOf(at);
+      const [where, peer, via] = await placeOf(at);
       return stamped(where, ["/opt/harness/inject", "clear", peer, "--at", String(Math.round(when)), ...via]);
-    },
-    async netem(spec, at = "target") {
-      const [where, device] = deviceAt(at);
-      const args = spec === null ? ["clear-netem", device] : ["netem", device, ...spec.split(/\s+/)];
-      return stamped(where, ["/opt/harness/inject", ...args]);
     },
     async offload(on, at = "target") {
       // at a hop, the two devices: a router merges what it receives (GRO) and forwards it whole
-      const each = isHopPlace(at) ? Object.values(hopNamed(at.hop).devices) : [deviceAt(at)[1]];
-      const [where] = deviceAt(at);
+      const each = isHopPlace(at) ? Object.values(hopNamed(at.hop).devices) : [(await deviceAt(at))[1]];
+      const [where] = await deviceAt(at);
       for (const device of each) await where(["/opt/harness/inject", "offload", device, on ? "on" : "off"]);
     },
     async serverClose() {

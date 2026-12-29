@@ -149,6 +149,7 @@ describe("the world of a topology in a cluster", () => {
       "a fabric needs the tier of Docker, or a network of links (openKindNetwork)",
       "the limits of the target need the tier of Docker",
     ]);
+    expect(kindTopologyProblems(TARGET, { ...ONE, host: { clock: true } })).toEqual(["the host parts of a topology need the tier of Docker"]);
   });
 
   it("keeps the entry point of the target, and mounts each file at its path", () => {

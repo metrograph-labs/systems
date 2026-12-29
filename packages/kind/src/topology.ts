@@ -162,6 +162,7 @@ export const kindTopologyProblems = (target: Target, topology?: Topology): strin
     ...(hops.length < MOST_LINKS ? [] : [`${hops.length} hops are more than ${MOST_LINKS - 1}`]),
     ...(topology?.fabric === undefined ? [] : ["a fabric needs the tier of Docker, or a network of links (openKindNetwork)"]),
     ...(target.limits === undefined ? [] : ["the limits of the target need the tier of Docker"]),
+    ...(topology?.host === undefined ? [] : ["the host parts of a topology need the tier of Docker"]),
   ];
 };
 
@@ -565,6 +566,7 @@ export const openRigTopology = async (
           frozen = true;
         },
         thaw,
+        exec: (argv) => inClient(argv),
         kill: () => inClient(["sh", "-c", KILL]).then(() => undefined),
         // each client is a process of the one container of the client, thus the reading holds that container
         async resources(more) {
@@ -657,6 +659,7 @@ export const openRigTopology = async (
       server: serverLines.seen,
       kernel: records.seen,
       agent: (image, argv, { pid = false } = {}) => join("target", image, argv, pid),
+      siblings: {},
       sibling: refused("Lab.sibling", "a sibling needs a link of its own, and a topology is a chain. A host of a network has one (openKindNetwork)"),
       async toxic(toxic) {
         const proxy = proxies.find(({ hop }) => hop.api !== undefined);
