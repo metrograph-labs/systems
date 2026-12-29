@@ -497,8 +497,8 @@ export interface KvProbe {
 
 /**
  * A history verdict is the line of the checker of linearizability for the history of one run. The
- * result is `Ok`, `Illegal`, or `Unknown` at the timeout of a key. `illegal` names each key with
- * no linearization, and `undecided` each key at the timeout. `dropped` counts the failed operations
+ * result is `Ok`, `Illegal`, or `Unknown` at a limit of a key. `illegal` names each key with
+ * no linearization, and `undecided` each key at a limit. `dropped` counts the failed operations
  * and the unknown gets, which the check does not use, and `unknown` counts the open writes.
  */
 export interface HistoryVerdict {

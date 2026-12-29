@@ -1021,7 +1021,7 @@ const inClusterEnvironment = async (
 /**
  * This function does the part of the runs of an etcd cell in one environment. The warm-up is a whole
  * run with its fault, as for a cluster of RabbitMQ. The cluster converges before each run. The
- * client of the cell is an image (`Cell.client`): the image of `etcd-kv`, with the checker in it.
+ * client of the cell is an image (`Cell.client`): the image of `etcd-kv`.
  */
 const inEtcdEnvironment = async (
   cell: Cell,
