@@ -54,6 +54,35 @@ The entry `@mark1russell7/quantity/time` has a smaller table: the times, the fre
 
 `unitSystem(atoms, spellings)` makes the functions of the units (`parseUnit`, `convertExact` and the others) over a table that you choose. `UNITS` is the system of the full table, and `TIME_UNITS` is the system of the entry of the times.
 
+The entry `@mark1russell7/quantity/structure` has the exact amounts and their laws. The next section tells about it. The root entry does not import it.
+
+## The exact amount and its laws
+
+A `Quantity` is a document: it keeps the unit that a person wrote, and its value is a double. `add` gives the sum in the unit of the first amount. Thus 30 min + 1 h is 90 min, and 1 h + 30 min is 1.5 h. As documents, the two sums are different.
+
+The entry `/structure` has the amount itself. An `Amount` is `{ value, unit }` with an exact rational and the normal unit. Since 0.6.3.
+
+```ts
+import { quantity } from "@mark1russell7/quantity";
+import { addAmounts, amountOf, multiplyAmounts, normalUnit, quantityOf } from "@mark1russell7/quantity/structure";
+
+normalUnit("kWh"); // "m^2·g/s^2"
+const half = amountOf(quantity(30, "min")); // 1800 s
+const hour = amountOf(quantity(1, "h")); // 3600 s
+quantityOf(addAmounts(half, hour), "min"); // { value: 90, unit: "min" }
+multiplyAmounts(half, amountOf(quantity(2, "kW"))).unit; // "m^2·g/s^2", an energy
+addAmounts(half, amountOf(quantity(1, "km"))); // fails: two dimensions
+```
+
+- **The normal unit is the dimension.** It has the base units (`s`, `m`, `g`, `K`, `bit`, `A`), the currencies, `Sv`, `sr` and the counts, in one order. Two units convert to each other exactly when their normal units are equal. A plain number has the normal unit `ratio`.
+- **One group for each dimension.** `amountsOf("s")` gives the domain of the times, the group of their sum, their total order and the product with an exact number. The sum is commutative, and the order is total. An amount of a different dimension gives a `UnitError`.
+- **The product.** The dimension of a product is the product of the dimensions. `AMOUNT_TO_DIMENSION` is this map, and the dimensions are a group under the product.
+- **The sum of the documents.** `WRITTEN_TIME_ADD` is the exact sum in the unit of the first time. It states that it is not commutative, with an example. `WRITTEN_TIME_TO_AMOUNT` is the map to the normal form, and it keeps each sum.
+- **Temperatures.** `amountOf` gives an absolute temperature in kelvins, and the group adds kelvins. Thus 10 °C + 10 °C gives 566.3 K, and not 20 °C. The order is the usual one.
+- **Levels.** A level in decibels has no exact amount, thus `amountOf` gives a `UnitError`.
+
+`TYPES` lists each type with its domain, its JSON and its structures. A structure is plain data with its operations and the laws that it claims. The tests examine each claimed law on random values, and they show that a wrong operation breaks it.
+
 ## Example
 
 ```ts
