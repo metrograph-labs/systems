@@ -36,3 +36,10 @@ describe("the words of a unit are own keys only", () => {
     expect(formatUnit("kg")).not.toMatch(/function|\[object/);
   });
 });
+
+describe("the counts of a unit are own keys only", () => {
+  it.each(INHERITED.filter((name) => /^[a-zA-Z]/.test(name)))("counts one {%s}", (name) => {
+    expect(parseUnit(`{${name}}`).counts).toEqual({ [name]: 1 });
+    expect(convertible(`{${name}}/s`, `{${name}}/min`)).toBe(true);
+  });
+});

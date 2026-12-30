@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,6 +31,47 @@ describe("the file port of Node", () => {
       expect(await modeOf()).toBe(0o600);
       expect(await readFile(path, "utf8")).toBe("secret");
       expect(await readdir(join(dir, "state"))).toEqual(["demo.json"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * This function does `act` as on Windows while a reader has the target open: the first rename gives `code`. It gives the
+   * number of the renames. A mock of a module does not reach a package from npm, thus the function changes the built-in module.
+   */
+  const refusingOnce = async (code: string, act: () => Promise<void>): Promise<number> => {
+    const { rename } = fs.promises;
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    let renames = 0;
+    fs.promises.rename = async (from, to) => {
+      renames += 1;
+      if (renames === 1) throw Object.assign(new Error(`${code}: operation not permitted, rename`), { code });
+      await rename(from, to);
+    };
+    syncBuiltinESMExports();
+    Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+    try {
+      await act();
+      return renames;
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+      fs.promises.rename = rename;
+      syncBuiltinESMExports();
+    }
+  };
+
+  it.each(["EPERM", "EACCES", "EBUSY"])("writes and renames a file after Windows refuses the first rename with %s", async (code) => {
+    const dir = await mkdtemp(join(tmpdir(), "service-locked-"));
+    try {
+      const { files } = nodeHostPorts();
+      const path = join(dir, "state.json");
+      await writeFile(path, "old");
+      expect(await refusingOnce(code, () => files.write(path, "new"))).toBe(2);
+      expect(await readFile(path, "utf8")).toBe("new");
+      expect(await refusingOnce(code, () => files.rename(path, join(dir, "state.json.1")))).toBe(2);
+      expect(await readFile(join(dir, "state.json.1"), "utf8")).toBe("new");
+      expect(await readdir(dir)).toEqual(["state.json.1"]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

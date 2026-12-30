@@ -8,7 +8,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   // The schemas are an entry of their own: the root entry does not import zod. The entry of the
   // times has a table of the times, the frequencies and the counts only.
-  entry: ["src/index.ts", "src/schema.ts", "src/time.ts"],
+  entry: ["src/index.ts", "src/schema.ts", "src/structure.ts", "src/time.ts"],
   // Each module of src/ is a file of build/. A bundle of a caller then drops each module that it
   // does not import. A shared chunk joins modules into one file, and the bundle keeps all of it.
   unbundle: true,

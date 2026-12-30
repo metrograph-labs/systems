@@ -1,5 +1,17 @@
 # @mark1russell7/kind
 
+## 0.15.9
+
+### Patch Changes
+
+- c5245a3: The cache of the tools writes a file with `@mark1russell7/files/atomic`. Two labs that get the same tool at one time do not write the same temporary file. PATCH: the public API does not change.
+- Updated dependencies [9a14432]
+- Updated dependencies [c5245a3]
+- Updated dependencies [c5245a3]
+  - @mark1russell7/harness@0.16.48
+  - @mark1russell7/quantity@0.6.3
+  - @mark1russell7/service@0.15.9
+
 ## 0.15.8
 
 ### Patch Changes

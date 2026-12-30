@@ -107,7 +107,7 @@ jobs:
           fi
           echo "kvm: yes" | tee -a "$VM/runner.txt"
       - name: The tools of the host
-        uses: ./.github/actions/apt-install
+        uses: mark1russell7/template/.github/actions/apt-install@897bf03807ebb6b1262763563acba44e97c64aef # main
         with:
           packages: qemu-system-x86 qemu-utils flex bison bc libelf-dev libssl-dev dwarves
           update: "true"
