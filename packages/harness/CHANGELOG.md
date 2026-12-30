@@ -1,5 +1,13 @@
 # @mark1russell7/harness
 
+## 0.16.48
+
+### Patch Changes
+
+- 9a14432: The first ping of a lab with a routed fabric waits until each leaf has its routes. Before, the ping went out while the routers started, and each cell on the fabric failed.
+- Updated dependencies [c5245a3]
+  - @mark1russell7/quantity@0.6.3
+
 ## 0.16.47
 
 ### Patch Changes

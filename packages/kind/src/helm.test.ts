@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ describe("the cache of a pinned chart", () => {
     expect(await ensurePinnedChart(CHART, cache, get)).toBe(path);
     expect(urls).toEqual([CHART.url]);
     expect(sha256(readFileSync(path))).toBe(CHART.sha256);
-    expect(existsSync(`${path}.partial`)).toBe(false);
+    expect(readdirSync(join(cache, "charts"))).toEqual(["demo-1.2.3.tgz"]);
     expect(await ensurePinnedChart(CHART, cache, get)).toBe(path);
     expect(urls).toHaveLength(1);
   });

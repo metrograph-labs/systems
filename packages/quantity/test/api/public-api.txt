@@ -91,6 +91,51 @@ statisticSchema: ./schema#statisticSchema
 unitSchema: ./schema#unitSchema
 unknownSchema: ./schema#unknownSchema
 
+## ./structure (build/structure.d.ts): names
+
+AMOUNTS: ./structure#AMOUNTS
+AMOUNT_JSON: ./structure#AMOUNT_JSON
+AMOUNT_MUL: ./structure#AMOUNT_MUL
+AMOUNT_TO_DIMENSION: ./structure#AMOUNT_TO_DIMENSION
+AMOUNT_TYPE: ./structure#AMOUNT_TYPE
+type Amount: ./structure#Amount
+AmountChoice: ./structure#AmountChoice
+AmountGroup: ./structure#AmountGroup
+AmountJson: ./structure#AmountJson
+AmountLattice: ./structure#AmountLattice
+AmountScale: ./structure#AmountScale
+AmountType: ./structure#AmountType
+Constant: ./structure#Constant
+DIMENSIONS: ./structure#DIMENSIONS
+DIMENSION_MUL: ./structure#DIMENSION_MUL
+DIMENSION_TEXT: ./structure#DIMENSION_TEXT
+DIMENSION_TYPE: ./structure#DIMENSION_TYPE
+Decoded: ./structure#Decoded
+type Dimension: ./structure#Dimension
+Domain: ./structure#Domain
+Draw: ./structure#Draw
+NAMED_DIMENSIONS: ./structure#NAMED_DIMENSIONS
+Operation: ./structure#Operation
+TYPES: ./structure#TYPES
+WRITTEN_TIMES: ./structure#WRITTEN_TIMES
+WRITTEN_TIME_ADD: ./structure#WRITTEN_TIME_ADD
+WRITTEN_TIME_JSON: ./structure#WRITTEN_TIME_JSON
+WRITTEN_TIME_TO_AMOUNT: ./structure#WRITTEN_TIME_TO_AMOUNT
+WRITTEN_TIME_TYPE: ./structure#WRITTEN_TIME_TYPE
+addAmounts: ./structure#addAmounts
+amountOf: ./structure#amountOf
+amountsOf: ./structure#amountsOf
+compareAmounts: ./structure#compareAmounts
+equalAmounts: ./structure#equalAmounts
+invertDimension: ./structure#invertDimension
+isDimension: ./structure#isDimension
+multiplyAmounts: ./structure#multiplyAmounts
+multiplyDimensions: ./structure#multiplyDimensions
+negateAmount: ./structure#negateAmount
+normalUnit: ./structure#normalUnit
+quantityOf: ./structure#quantityOf
+scaleAmount: ./structure#scaleAmount
+
 ## ./time (build/time.d.ts): names
 
 type Atom: .#Atom
@@ -429,6 +474,407 @@ export declare const unitSchema: (kinds?: Kinds) => z.ZodType<string, string>;
 
 ### ./schema#unknownSchema
 export declare const unknownSchema: z.ZodType<Unknown, Unknown>;
+
+### ./structure#AMOUNTS
+export declare const AMOUNTS: {
+  readonly name: "Amount";
+  readonly description: "the exact amounts of all dimensions, each in its normal unit";
+  readonly exact: true;
+  readonly equals: typeof equalAmounts;
+  readonly contains: ({ value, unit }: Amount) => boolean;
+  readonly sample: (random: Draw) => Amount;
+  readonly show: (amount: Amount) => string;
+};
+
+### ./structure#AMOUNT_JSON
+export declare const AMOUNT_JSON: AmountJson;
+
+### ./structure#AMOUNT_MUL
+export declare const AMOUNT_MUL: {
+  readonly level: "monoid";
+  readonly name: "Amount (×)";
+  readonly carrier: typeof AMOUNTS;
+  readonly op: {
+    readonly name: "mul";
+    readonly symbol: "×";
+    readonly arity: 2;
+    readonly apply: typeof multiplyAmounts;
+  };
+  readonly identity: {
+    readonly name: "one";
+    readonly symbol: "1";
+    readonly arity: 0;
+    readonly value: Amount;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#AMOUNT_TO_DIMENSION
+export declare const AMOUNT_TO_DIMENSION: {
+  readonly level: "homomorphism";
+  readonly name: "Amount → Dimension";
+  readonly carrier: typeof AMOUNTS;
+  readonly source: typeof AMOUNT_MUL;
+  readonly target: typeof DIMENSION_MUL;
+  readonly map: {
+    readonly name: "dimension";
+    readonly symbol: "dim";
+    readonly arity: 1;
+    readonly apply: ({ unit }: Amount) => Dimension;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#AMOUNT_TYPE
+export declare const AMOUNT_TYPE: {
+  readonly name: "Amount";
+  readonly domain: typeof AMOUNTS;
+  readonly codecs: readonly [typeof AMOUNT_JSON];
+  readonly structures: readonly [typeof AMOUNT_MUL];
+  readonly maps: readonly [typeof AMOUNT_TO_DIMENSION];
+};
+
+### ./structure#Amount
+export interface Amount {
+  readonly value: Rational;
+  readonly unit: Dimension;
+}
+
+### ./structure#AmountChoice
+export interface AmountChoice {
+  readonly level: "semigroup";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly op: Operation<[Amount, Amount], Amount>;
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+}
+
+### ./structure#AmountGroup
+export interface AmountGroup {
+  readonly level: "group";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly op: Operation<[Amount, Amount], Amount>;
+  readonly identity: Constant<Amount>;
+  readonly inverse: Operation<[Amount], Amount>;
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+    readonly inverseClosed: true;
+    readonly leftInverse: true;
+    readonly rightInverse: true;
+  };
+}
+
+### ./structure#AmountJson
+export interface AmountJson {
+  readonly level: "codec";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly encode: Operation<[Amount], unknown>;
+  readonly decode: Operation<[unknown], Decoded<Amount>>;
+  readonly foreign: readonly unknown[];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+}
+
+### ./structure#AmountLattice
+export interface AmountLattice {
+  readonly level: "lattice";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly leq: Operation<[Amount, Amount], boolean>;
+  readonly meet: AmountChoice;
+  readonly join: AmountChoice;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly total: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+}
+
+### ./structure#AmountScale
+export interface AmountScale {
+  readonly level: "action";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly actor: typeof RATIONAL_MUL;
+  readonly act: Operation<[Rational, Amount], Amount>;
+  readonly over: AmountGroup;
+  readonly claims: {
+    readonly actionClosed: true;
+    readonly actionIdentity: true;
+    readonly actionAssociative: true;
+    readonly actionDistributive: true;
+  };
+}
+
+### ./structure#AmountType
+export interface AmountType {
+  readonly name: string;
+  readonly domain: Domain<Amount>;
+  readonly codecs: readonly [AmountJson];
+  readonly structures: readonly [AmountGroup, AmountLattice, AmountScale];
+  readonly maps: readonly [];
+}
+
+### ./structure#Constant
+export interface Constant<T> {
+  readonly name: string;
+  readonly symbol: string;
+  readonly arity: 0;
+  readonly value: T;
+}
+
+### ./structure#DIMENSIONS
+export declare const DIMENSIONS: {
+  readonly name: "Dimension";
+  readonly description: "the dimensions of the amounts, each as the text of its normal unit";
+  readonly exact: true;
+  readonly equals: (a: Dimension, b: Dimension) => boolean;
+  readonly contains: (value: Dimension) => boolean;
+  readonly sample: (random: Draw) => Dimension;
+  readonly show: (dimension: Dimension) => string;
+};
+
+### ./structure#DIMENSION_MUL
+export declare const DIMENSION_MUL: {
+  readonly level: "group";
+  readonly name: "Dimension (×)";
+  readonly carrier: typeof DIMENSIONS;
+  readonly op: {
+    readonly name: "mul";
+    readonly symbol: "×";
+    readonly arity: 2;
+    readonly apply: typeof multiplyDimensions;
+  };
+  readonly identity: {
+    readonly name: "plain number";
+    readonly symbol: "1";
+    readonly arity: 0;
+    readonly value: Dimension;
+  };
+  readonly inverse: {
+    readonly name: "invert";
+    readonly symbol: "⁻¹";
+    readonly arity: 1;
+    readonly apply: typeof invertDimension;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+    readonly inverseClosed: true;
+    readonly leftInverse: true;
+    readonly rightInverse: true;
+  };
+};
+
+### ./structure#DIMENSION_TEXT
+export declare const DIMENSION_TEXT: {
+  readonly level: "codec";
+  readonly name: "Dimension as text";
+  readonly carrier: typeof DIMENSIONS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (dimension: Dimension) => unknown;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Dimension>;
+  };
+  readonly foreign: readonly ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{of 1RM}", "dB", "degC", "toString", 1, null];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#DIMENSION_TYPE
+export declare const DIMENSION_TYPE: {
+  readonly name: "Dimension";
+  readonly domain: typeof DIMENSIONS;
+  readonly codecs: readonly [typeof DIMENSION_TEXT];
+  readonly structures: readonly [typeof DIMENSION_MUL];
+  readonly maps: readonly [];
+};
+
+### ./structure#Decoded
+export type Decoded<T> = {
+  readonly tag: "ok";
+  readonly value: T;
+} | {
+  readonly tag: "err";
+  readonly error: string;
+};
+
+### ./structure#Dimension
+export type Dimension = string;
+
+### ./structure#Domain
+export interface Domain<T> {
+  readonly name: string;
+  readonly description: string;
+  readonly exact: true;
+  readonly equals: (a: T, b: T) => boolean;
+  readonly contains: (value: T) => boolean;
+  readonly sample: (random: Draw) => T;
+  readonly show: (value: T) => string;
+}
+
+### ./structure#Draw
+export type Draw = Parameters<typeof RATIONALS.sample>[0];
+
+### ./structure#NAMED_DIMENSIONS
+export declare const NAMED_DIMENSIONS: ReadonlyArray<readonly [name: string, dimension: Dimension]>;
+
+### ./structure#Operation
+export interface Operation<Arguments extends readonly unknown[], Result> {
+  readonly name: string;
+  readonly symbol: string;
+  readonly arity: Arguments["length"];
+  readonly apply: (...values: Arguments) => Result;
+}
+
+### ./structure#TYPES
+export declare const TYPES: ReadonlyArray<AmountType | typeof AMOUNT_TYPE | typeof DIMENSION_TYPE | typeof WRITTEN_TIME_TYPE>;
+
+### ./structure#WRITTEN_TIMES
+export declare const WRITTEN_TIMES: {
+  readonly name: "written time";
+  readonly description: "the exact times, each in the unit that a document has";
+  readonly exact: true;
+  readonly equals: typeof equalAmounts;
+  readonly contains: (value: Amount) => boolean;
+  readonly sample: (random: Draw) => Amount;
+  readonly show: (amount: Amount) => string;
+};
+
+### ./structure#WRITTEN_TIME_ADD
+export declare const WRITTEN_TIME_ADD: {
+  readonly level: "semigroup";
+  readonly name: "written time (+)";
+  readonly carrier: typeof WRITTEN_TIMES;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Amount, b: Amount) => Amount;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [Amount, Amount];
+    readonly note: "the sum has the unit of the first time: 90 min against 3/2 h";
+  }];
+};
+
+### ./structure#WRITTEN_TIME_JSON
+export declare const WRITTEN_TIME_JSON: AmountJson;
+
+### ./structure#WRITTEN_TIME_TO_AMOUNT
+export declare const WRITTEN_TIME_TO_AMOUNT: {
+  readonly level: "homomorphism";
+  readonly name: "written time → time in s";
+  readonly carrier: typeof WRITTEN_TIMES;
+  readonly source: typeof WRITTEN_TIME_ADD;
+  readonly target: AmountGroup;
+  readonly map: {
+    readonly name: "normal form";
+    readonly symbol: "norm";
+    readonly arity: 1;
+    readonly apply: ({ value, unit }: Amount) => Amount;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+  };
+};
+
+### ./structure#WRITTEN_TIME_TYPE
+export declare const WRITTEN_TIME_TYPE: {
+  readonly name: "written time";
+  readonly domain: typeof WRITTEN_TIMES;
+  readonly codecs: readonly [typeof WRITTEN_TIME_JSON];
+  readonly structures: readonly [typeof WRITTEN_TIME_ADD];
+  readonly maps: readonly [typeof WRITTEN_TIME_TO_AMOUNT];
+};
+
+### ./structure#addAmounts
+export declare const addAmounts: (a: Amount, b: Amount) => Amount;
+
+### ./structure#amountOf
+export declare const amountOf: ({ value, unit }: Quantity, on?: MeasuredOn) => Amount;
+
+### ./structure#amountsOf
+export declare const amountsOf: (dimension: Dimension, title?: string) => AmountType;
+
+### ./structure#compareAmounts
+export declare const compareAmounts: (a: Amount, b: Amount) => -1 | 0 | 1;
+
+### ./structure#equalAmounts
+export declare const equalAmounts: (a: Amount, b: Amount) => boolean;
+
+### ./structure#invertDimension
+export declare const invertDimension: (dimension: Dimension) => Dimension;
+
+### ./structure#isDimension
+export declare const isDimension: (value: unknown) => value is Dimension;
+
+### ./structure#multiplyAmounts
+export declare const multiplyAmounts: (a: Amount, b: Amount) => Amount;
+
+### ./structure#multiplyDimensions
+export declare const multiplyDimensions: (a: Dimension, b: Dimension) => Dimension;
+
+### ./structure#negateAmount
+export declare const negateAmount: (a: Amount) => Amount;
+
+### ./structure#normalUnit
+export declare const normalUnit: (unit: string) => Dimension;
+
+### ./structure#quantityOf
+export declare const quantityOf: (amount: Amount, unit: string, on?: MeasuredOn) => Quantity;
+
+### ./structure#scaleAmount
+export declare const scaleAmount: (by: Rational, amount: Amount) => Amount;
 
 ### ./time#TIME_SPELLINGS
 export declare const TIME_SPELLINGS: Readonly<Record<string, string>>;
