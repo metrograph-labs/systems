@@ -5,7 +5,7 @@
  * The probe drives the detection lab. A preset, a situation and a slider each change the answer of the closed form, and
  * the switch shows the timeline as a table.
  *
- * The probe then opens a page with a sidebar in a frame at eight widths. The shared site bar is in the header of
+ * The probe then opens a page with a sidebar in a frame at fourteen widths. The shared site bar is in the header of
  * Starlight. Each link and each control must be in the header, and none can cover another.
  *
  * The site check reads this TypeScript file directly. It removes the types and the `export` line, and it starts the
@@ -78,7 +78,7 @@ frame.src = new URL("atlas/parts/", document.baseURI).href;
 document.body.append(frame);
 const inFrame = (): Document | null => frame.contentDocument;
 check("the frame shows a page with the site bar", await until(() => inFrame()?.readyState === "complete" && inFrame()?.querySelector("header.header [data-site-bar]") !== null, 15_000), frame.src);
-for (const width of [320, 360, 390, 640, 800, 900, 1024, 1280]) {
+for (const width of [320, 360, 390, 480, 510, 540, 570, 600, 639, 640, 800, 900, 1024, 1280]) {
   frame.width = String(width);
   await until(() => frame.contentWindow?.innerWidth === width);
   const head = inFrame()?.querySelector("header.header")?.getBoundingClientRect();

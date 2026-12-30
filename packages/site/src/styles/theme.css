@@ -103,7 +103,9 @@ header.header .spb-in {
     overflow: visible;
   }
 
+  /* The links always start a new row, also when the name and the links fit in one row. */
   header.header .spb-links {
+    flex: 0 0 100%;
     flex-wrap: nowrap;
   }
 
