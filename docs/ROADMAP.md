@@ -3815,6 +3815,7 @@ The hold saves the new connections, and it saves no open response. The law tells
 - After a withdraw, the first node does not see the end of the connections that moved. Its conntrack table keeps them in the state `ESTABLISHED`, with a NAT to the pod that is gone.
 - The client of the next drain got some of the same source ports. Its new SYN on such a port went to the old pod. A SYN that Linux sent again went there too.
 - The other counters did not grow: the queues of nfnetlink, the drops of conntrack, the drops of the links and the neighbors. The runner had no stall.
+- The counter `invalid` of conntrack grows by 80 to 130 on the second node in a good drain too. Those are the packets of the connections that moved, thus it is not a sign of this fault.
 
 The lab deletes the old flows before each drain, and it needs 10 new connections in a row through each path. [Twenty drains of MetalLB in a row](https://github.com/metrograph-labs/systems/actions/runs/52637099764) agreed with the law. Each drain after a withdraw found 9 to 15 old flows. The same run had a fault on purpose: a rule took the SYN packets of one path of kube-vip away. The check of the paths was then red. The cause fits the three failures of 2026-12-24 too, but those have no record of their packets.
 
