@@ -6022,6 +6022,7 @@ export interface CleanStop {
 export interface CommandOptions {
   readonly cwd?: string | undefined;
   readonly timeout?: number | undefined;
+  readonly env?: Readonly<Record<string, string>> | undefined;
 }
 
 ### ./host#CommandPort
@@ -6139,6 +6140,7 @@ export interface HostPorts {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly homeDir: string;
   readonly user: () => string;
+  readonly uid?: (() => number | null) | undefined;
   readonly logger?: Logger | undefined;
 }
 
@@ -9185,6 +9187,7 @@ export interface FakeHostOptions {
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   readonly homeDir?: string | undefined;
   readonly user?: string | undefined;
+  readonly uid?: number | undefined;
   readonly self?: ProcessMark | undefined;
   readonly wallStart?: number | undefined;
   readonly files?: Readonly<Record<string, string | Uint8Array>> | undefined;
