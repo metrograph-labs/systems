@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, READER_ENDED, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
 import { stallOf, sweepFlows } from "./bgp-lab.ts";
 
 const TEXT = [
@@ -67,6 +67,15 @@ describe("the counters of a network namespace", () => {
     expect(nfqueueOf("")).toEqual({});
     expect(conntrackStatsOf("")).toEqual({});
     expect(countersOf("@@ conntrack\n@@ kube-proxy\n")).toEqual({ "neighbors.unresolved": 0 });
+  });
+
+  it("tells a source with no answer from a source with no counter", () => {
+    const text = "@@ netfilter/nfnetlink_queue\n@@ conntrack\nabsent\n@@ kube-proxy\nabsent\n";
+    const read = countersOf(text);
+    expect(read).toEqual({ "neighbors.unresolved": 0, "conntrack.absent": 1, "kube-proxy.absent": 1 });
+    // the mark does not go away as a counter that did not grow
+    expect(growthOf({ client: read }, { client: read })).toEqual({ client: { "conntrack.absent": 1, "kube-proxy.absent": 1 } });
+    expect(growthOf({ client: {} }, { client: { [READER_ENDED]: 1 } })).toEqual({ client: { [READER_ENDED]: 1 } });
   });
 
   it("asks for each source that it reads", () => {

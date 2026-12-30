@@ -47,20 +47,31 @@ export const conntrackStatsOf = (text: string): Record<string, number> => {
 
 const FILES = ["snmp", "netstat", "dev", "softnet_stat", "arp", "netfilter/nfnetlink_queue"] as const;
 
-/** The shell script that prints each source of the counters of a namespace, below a line with its name. A source that is absent prints nothing. */
+/**
+ * The shell script that prints each source of the counters of a namespace, below a line with its name. A source with no answer
+ * prints the word `absent`: the client and the router have no `conntrack` and no kube-proxy.
+ */
 export const COUNTERS_SCRIPT: string = [
-  ...FILES.map((file) => `echo "@@ ${file}"; cat /proc/net/${file} 2>/dev/null`),
-  'echo "@@ conntrack"; conntrack -S 2>/dev/null',
+  ...FILES.map((file) => `echo "@@ ${file}"; cat /proc/net/${file} 2>/dev/null || echo absent`),
+  'echo "@@ conntrack"; conntrack -S 2>/dev/null || echo absent',
   // kube-proxy gives its counters on the loopback address of its node
-  'echo "@@ kube-proxy"; curl -s -m 2 http://127.0.0.1:10249/metrics 2>/dev/null | grep "^kubeproxy_sync_proxy_rules_duration_seconds_count"',
+  'echo "@@ kube-proxy"; curl -s -m 2 http://127.0.0.1:10249/metrics 2>/dev/null | grep "^kubeproxy_sync_proxy_rules_duration_seconds_count" || echo absent',
   "true",
 ].join("\n");
 
-/** This function reads the text of `COUNTERS_SCRIPT`. */
+/** The end of the name of a mark: the source of the counters gave no answer. */
+const ABSENT = ".absent";
+
+/** This function reads the text of `COUNTERS_SCRIPT`. A source with no answer has the mark `<source>.absent` and no counter. */
 export const countersOf = (text: string): Record<string, number> => {
   const parts = new Map(text.split(/^@@ /m).slice(1).map((part): [string, string] => [part.slice(0, part.indexOf("\n")), part.slice(part.indexOf("\n") + 1)]));
-  const of = (name: string): string => parts.get(name) ?? "";
   const out: Record<string, number> = {};
+  for (const [name, part] of parts)
+    if (part.trim() === "absent") {
+      out[`${name}${ABSENT}`] = 1;
+      parts.delete(name);
+    }
+  const of = (name: string): string => parts.get(name) ?? "";
   for (const [file, protocols] of [["snmp", ["Ip", "Icmp", "Tcp"]], ["netstat", ["TcpExt", "IpExt"]]] as const)
     for (const protocol of protocols) for (const [name, value] of Object.entries(snmpOf(of(file), protocol))) if (LOSS.test(name)) out[`${protocol}.${name}`] = value;
   for (const [device, drops] of Object.entries(devOf(of("dev")))) {
@@ -83,15 +94,22 @@ export const countersOf = (text: string): Record<string, number> => {
 /** The one counter of a place whose read failed. No growth is known there, which is different from a growth of zero. */
 export const READ_FAILED = "read.failed";
 
+/** The mark of a place whose reader of the packets ended. The packets of that place are not complete. */
+export const READER_ENDED = "reader.ended";
+
+/** This function gives the marks of a read. A mark tells of the read, and it does not grow. */
+const marksOf = (counters: Counters): Counters => Object.fromEntries(Object.entries(counters).filter(([name]) => name === READER_ENDED || name.endsWith(ABSENT)));
+
 /**
  * This function gives the growth of the counters of each place from one read to the next. A place with no growth is not in it.
- * A place with a failed read has the counter `READ_FAILED` and no other one.
+ * A place with a failed read has the counter `READ_FAILED` and no other one. The marks of the two reads stay as they are.
  */
 export const growthOf = (before: Readonly<Record<string, Counters>>, after: Readonly<Record<string, Counters>>): Record<string, Record<string, number>> => {
   const out: Record<string, Record<string, number>> = {};
   for (const [place, counters] of Object.entries(after)) {
-    const failed = READ_FAILED in counters || READ_FAILED in (before[place] ?? {});
-    const grown = failed ? { [READ_FAILED]: 1 } : grownOf(before[place] ?? {}, counters);
+    const first = before[place] ?? {};
+    const failed = READ_FAILED in counters || READ_FAILED in first;
+    const grown = failed ? { [READ_FAILED]: 1 } : { ...grownOf(first, counters), ...marksOf(first), ...marksOf(counters) };
     if (Object.keys(grown).length > 0) out[place] = grown;
   }
   return out;

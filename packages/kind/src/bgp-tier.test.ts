@@ -48,12 +48,13 @@ describe.skipIf(!RUN).each(ANNOUNCERS)("the drain of a pod behind a BGP VIP of %
         `${announcer}, ${plan.policy}, sleep ${plan.preStop.value} s, hold ${plan.hold?.value ?? 0} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed${lost.length === 0 ? "" : ` (${lost.at(0)!.t} to ${lost.at(-1)!.t} ms)`}, ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
       );
       console.log(`  before the run: ${JSON.stringify(record.check)}`);
+      // a good drain prints its counters too, because a red one needs a comparison
+      for (const [place, grown] of Object.entries(record.counters ?? {})) console.log(`  the counters of ${place}: ${JSON.stringify(grown)}`);
       for (const { t, message, connected, answered, pod } of lost) console.log(`  the connection of ${t} ms: ${message}, connect at ${connected} ms, answer at ${answered} ms from ${pod}`);
       const problems = bgpRecordProblems(record);
       if (problems.length > 0) {
         failed = round;
         console.log(`  the longest time between two starts: ${record.stallMs} ms`);
-        for (const [place, grown] of Object.entries(record.counters ?? {})) console.log(`  the counters of ${place}: ${JSON.stringify(grown)}`);
         const quiet = [...lost, ...broken].filter((each) => each.message === "timeout" || each.message === "open");
         for (const each of quiet) {
           console.log(`  the packets of the port ${each.port}:`);

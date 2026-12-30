@@ -25,7 +25,7 @@ import {
   metallbBgpObjects,
 } from "./bgp.ts";
 import type { Counters, HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, HOP_SCRIPT, READ_FAILED, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, HOP_SCRIPT, READER_ENDED, READ_FAILED, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
 import { createCluster } from "./cluster.ts";
 import { deletedOf, entriesOf, staleOf } from "./conntrack.ts";
 import { KUBE_VIP_IMAGE, VIP_LABEL } from "./kubevip.ts";
@@ -346,6 +346,8 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
 
     return {
       async run(plan) {
+        // the check of the paths needs each reader
+        if (dark.size > 0) throw new Error(`the readers of the packets ended at ${[...dark].join(" and ")}`);
         await cluster.apply(bgpServiceObjects(plan.policy));
         await kubectl("delete", "pod", "--all", "--wait=true", "--timeout=120s");
         await cluster.apply(pods.map((pod, at) => bgpPod(pod, workers[at]!, web, plan.preStop, plan.hold)));
@@ -374,7 +376,8 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         await kubectl("delete", "pod", pods[0], "--wait=false");
         const lines = await answer;
         const after = await counters();
-        if (dark.size > 0) throw new Error(`the readers of the packets ended at ${[...dark].join(" and ")}, thus the record has no proof of a lost connection there`);
+        // the record stays, with a mark of each place whose packets are not complete
+        for (const place of dark) after[place] = { ...after[place], [READER_ENDED]: 1 };
         const { requests, streams } = bgpClientLines(lines, t0, STREAMS);
         /** The start of each failed connection on the clock of the readers. A source port can have a use before it, in the check. */
         const starts = (ev: ClientLine["ev"]): number[] => clientLines(lines).filter((line) => line.ev === ev).map((line) => line.t);
