@@ -38,14 +38,14 @@ const levelKnobs = (settings: LevelSettings): KnobRegistry<LevelSettings> => ({
   hold: (value, set) => <TimeKnob label="Hold time of BGP" value={value} unit="s" min={3} max={600} onChange={set} />,
 });
 
-/** The sources of a visual. A source with a link opens its document. */
+/** The sources of a visual. A source with a link opens its document. A link with no scheme is a path from the home page. */
 export function Sources(props: { readonly sources: readonly Source[] }): ReactElement {
   return (
     <>
       {props.sources.map((source, n) => (
         <span key={source.text}>
           {n === 0 ? "" : ", "}
-          {source.href === undefined ? source.text : <a href={source.href}>{source.text}</a>}
+          {source.href === undefined ? source.text : <a href={/^https?:/.test(source.href) ? source.href : link(source.href)}>{source.text}</a>}
         </span>
       ))}
     </>

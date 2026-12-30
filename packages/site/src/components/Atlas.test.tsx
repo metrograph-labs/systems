@@ -74,7 +74,7 @@ describe("the drawing of a scene", () => {
     const html = drawing(1, withFault(REQUEST_SCENE, { states: { cable: "cut" }, cuts: [["nic", "cable"]] }));
     expect(count(html, 'data-cut="true"')).toBe(1);
     expect(count(html, 'class="at-cut"')).toBe(1);
-    expect(html).toContain('aria-label="A copper cable: cut"');
+    expect(html).toContain('aria-label="Copper, A copper cable: cut"');
     expect(html).toContain("<title>Copper: cut. A copper cable.</title>");
   });
 
