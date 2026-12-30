@@ -102,14 +102,14 @@ const marksOf = (counters: Counters): Counters => Object.fromEntries(Object.entr
 
 /**
  * This function gives the growth of the counters of each place from one read to the next. A place with no growth is not in it.
- * A place with a failed read has the counter `READ_FAILED` and no other one. The marks of the two reads stay as they are.
+ * A place with a failed read has the counter `READ_FAILED` in place of a growth. The marks of the two reads stay as they are.
  */
 export const growthOf = (before: Readonly<Record<string, Counters>>, after: Readonly<Record<string, Counters>>): Record<string, Record<string, number>> => {
   const out: Record<string, Record<string, number>> = {};
   for (const [place, counters] of Object.entries(after)) {
     const first = before[place] ?? {};
     const failed = READ_FAILED in counters || READ_FAILED in first;
-    const grown = failed ? { [READ_FAILED]: 1 } : { ...grownOf(first, counters), ...marksOf(first), ...marksOf(counters) };
+    const grown = { ...(failed ? { [READ_FAILED]: 1 } : grownOf(first, counters)), ...marksOf(first), ...marksOf(counters) };
     if (Object.keys(grown).length > 0) out[place] = grown;
   }
   return out;

@@ -340,7 +340,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
       for (;;) {
         const unseen = lines.filter((line) => line.ok && worker(line) === null);
         if (unseen.length === 0) break;
-        if (Date.now() > deadline) throw new Error(`the readers have no SYN at a worker for ${unseen.length} of ${lines.length} connections, and each of them had an answer`);
+        if (Date.now() > deadline) throw new Error(`the readers have no SYN at a worker for ${unseen.length} of ${lines.length} connections, and each of them had an answer${dark.size > 0 ? `. The readers ended at ${[...dark].join(" and ")}` : ""}`);
         await sleep(50);
       }
       return lines.map((line) => ({ worker: worker(line), pod: line.pod, ok: line.ok }));
