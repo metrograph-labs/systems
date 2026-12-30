@@ -1,5 +1,13 @@
 # @mark1russell7/harness
 
+## 0.17.2
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/prober@0.3.9
+
 ## 0.17.1
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @mark1russell7/kind
 
+## 0.15.12
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/harness@0.17.2
+  - @mark1russell7/service@0.15.11
+
 ## 0.15.11
 
 ### Patch Changes
