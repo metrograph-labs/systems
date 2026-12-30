@@ -149,11 +149,11 @@ describe("the product and the quotient", () => {
     ["the quotient of s and degC: degC alone is an absolute temperature, and it has no product", () => divideUnits("s", "degC")],
     ["the product of degC·s and /s: it leaves degC alone, and degC alone is an absolute temperature", () => multiplyUnits("degC·s", "/s")],
     ["the quotient of degC·s and s: it leaves degC alone, and degC alone is an absolute temperature", () => divideUnits("degC·s", "s")],
-    ["a sum of levels in dB is not a level: use meanLevel", () => add(quantity(1, "dB"), quantity(1, "dB"))],
-    ["a product of levels in dB is not a level: use meanLevel", () => multiply(quantity(1, "dB"), quantity(1, "s"))],
-    ["a product of levels in dB is not a level: use meanLevel", () => multiply(quantity(1, "s"), quantity(1, "dB"))],
-    ["a quotient of levels in dB is not a level: use meanLevel", () => divide(quantity(1, "dB"), quantity(1, "s"))],
-    ["a quotient of levels in dB is not a level: use meanLevel", () => divide(quantity(1, "s"), quantity(1, "dB"))],
+    ["a sum of levels in dB is not a level: use mean", () => add(quantity(1, "dB"), quantity(1, "dB"))],
+    ["a product of levels in dB is not a level: use mean", () => multiply(quantity(1, "dB"), quantity(1, "s"))],
+    ["a product of levels in dB is not a level: use mean", () => multiply(quantity(1, "s"), quantity(1, "dB"))],
+    ["a quotient of levels in dB is not a level: use mean", () => divide(quantity(1, "dB"), quantity(1, "s"))],
+    ["a quotient of levels in dB is not a level: use mean", () => divide(quantity(1, "s"), quantity(1, "dB"))],
   ])("refuse a unit that has none: %s", (message, call) => {
     expect(refusal(call)).toBe(`UnitError: ${message}`);
   });

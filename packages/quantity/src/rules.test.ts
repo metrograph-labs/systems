@@ -55,7 +55,7 @@ describe("the difference of two amounts", () => {
   });
 
   it("is not there for two levels", () => {
-    expect(() => sub(quantity(60, "dBA"), quantity(50, "dBA"))).toThrow(/^a difference of levels in dBA is not a level: use meanLevel$/);
+    expect(() => sub(quantity(60, "dBA"), quantity(50, "dBA"))).toThrow(/^a difference of levels in dBA is not a level: use mean$/);
   });
 });
 
@@ -108,7 +108,7 @@ describe("the sum and the mean of a list", () => {
   });
 
   it("refuse a sum of levels, and a mean of two kinds of level", () => {
-    expect(() => sum([quantity(60, "dBA"), quantity(50, "dBA")])).toThrow(/^a sum of levels in dBA is not a level: use meanLevel$/);
+    expect(() => sum([quantity(60, "dBA"), quantity(50, "dBA")])).toThrow(/^a sum of levels in dBA is not a level: use mean$/);
     expect(() => sum([], "dB")).toThrow(UnitError);
     expect(() => mean([quantity(60, "dBA"), quantity(60, "dB")])).toThrow(/^cannot average dB with dBA: .*converts only to itself$/);
     expect(mean([quantity(60, "dB"), quantity(60, "dB")]).value).toBeCloseTo(60, 12);

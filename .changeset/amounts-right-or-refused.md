@@ -11,5 +11,6 @@ Each sum and each text of an amount is right, or it is a clear refusal.
 - `format` takes the singular or the plural from the shown number. Before, 1.001 days was `1 days`, and it is `1 day`.
 - The new option `significant` of `format` gives a small number the decimal places that it needs. Money below the smallest coin shows 2 significant digits when the call has no option. Before, 0.000003 USD for each token was `$0/token`, and it is `$0.000003/token`.
 - **Breaking: a limit for the count of decimal places.** `round`, `format` and `formatOnScale` throw a `RangeError` for a count that is not a whole number from 0 to 100. The significant digits are from 1 to 100. Before, a count of 100,000,000 stopped the process for 13 seconds, and `round` accepted a count below 0.
+- The error for a sum, a product or a quotient of levels names the function `mean`. Before, it named a function that does not exist.
 
 MINOR: before 1.0.0, a refusal of a call that passed before is a breaking change.

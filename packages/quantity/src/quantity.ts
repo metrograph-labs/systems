@@ -128,7 +128,7 @@ const exact = (amount: Quantity, unit: string): Rational =>
 
 const refuseLevel = (unit: string, what: string): void => {
   if (parseUnit(unit).log) {
-    throw new UnitError(`${what} of levels in ${unit} is not a level: use meanLevel`);
+    throw new UnitError(`${what} of levels in ${unit} is not a level: use mean`);
   }
 };
 
