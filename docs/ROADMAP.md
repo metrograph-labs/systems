@@ -4354,7 +4354,7 @@ Nine cells of `host-faults-lab.test.ts` read each part from inside the client, b
 The procedures `lab.host.topology`, `lab.host.plan` and `lab.host.play` give the same over each transport. Three more gates hold the code:
 
 - **The context.** `host-propagation.test.ts` finds the trace and the request id of the caller at the work of each procedure: in process, over HTTP and over WebSocket. The repository serves no CLI and no MCP for them, and the test says so.
-- **The mutants.** The lane `harness` of `mutation.json` reads `host-faults.ts`, `host-acts.ts` and `host-topologies.ts`. The first score was 80.65 %. With the tests of the radio and with new tests, it is 98.60 % (848 of 860 mutants). The floor is 98 %.
+- **The mutants.** The lane `harness` of `mutation.json` reads `host-faults.ts`, `host-acts.ts` and `host-topologies.ts`. The first score was 80.65 %. With the tests of the radio and with new tests, it is 98.60 % (848 of 860 mutants). The floor is 98 %. These scores come from runs on one computer before the request. The weekly run of `mutation.yml` applies the floor from its first run on main.
 - **The times.** Such a test found a fault: each act waited its full time after the act before it. An act starts at its own time since that repair.
 
 The limits: a weak radio loses no frame, and a busy channel is only the word of the access point. The path to the target stays on the wire.
