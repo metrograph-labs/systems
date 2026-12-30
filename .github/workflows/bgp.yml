@@ -32,7 +32,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+        uses: mark1russell7/template/.github/actions/changes@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         with:
           paths: |
             .github/workflows/bgp.yml
@@ -53,12 +53,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       # The same version and checksum as the routers of the cells of layer E3 (cells.yml)
       - name: The pinned containerlab
         run: |
@@ -66,7 +66,7 @@ jobs:
           curl --max-time 120 -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
           echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
       - name: The install of containerlab
-        uses: mark1russell7/template/.github/actions/apt-install@897bf03807ebb6b1262763563acba44e97c64aef # main
+        uses: mark1russell7/template/.github/actions/apt-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         timeout-minutes: 10
         with:
           packages: ${{ runner.temp }}/containerlab_0.82.0_linux_amd64.deb
@@ -94,6 +94,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         with:
           needs: ${{ toJSON(needs) }}

@@ -94,7 +94,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+        uses: mark1russell7/template/.github/actions/changes@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         with:
           paths: |
             .github/workflows/kind.yml
@@ -168,12 +168,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - name: The runner, beside the records
         run: |
           mkdir -p "$RUNNER_TEMP/kindcells"
@@ -259,7 +259,7 @@ jobs:
           sudo sysctl -w fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
           echo "inotify: $(sysctl -n fs.inotify.max_user_instances) instances, $(sysctl -n fs.inotify.max_user_watches) watches" | tee -a "$RUNNER_TEMP/kindcells/runner.txt"
       - name: The conntrack tool
-        uses: mark1russell7/template/.github/actions/apt-install@897bf03807ebb6b1262763563acba44e97c64aef # main
+        uses: mark1russell7/template/.github/actions/apt-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         with:
           packages: conntrack
       # A dump of conntrack through netlink walks each bucket of the table of the kernel with the
@@ -363,12 +363,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - name: The runner, beside the dump
         run: |
           mkdir -p "$RUNNER_TEMP/cilium-capture"
@@ -427,12 +427,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: kind-*
@@ -477,7 +477,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@39524e6593c93fe07035ed2f18caebf990a02a5d # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@601402981b1dd50f00716df5d7fb71752e6ae042 # main
         with:
           needs: ${{ toJSON(needs) }}
           allow-skip: capture export
