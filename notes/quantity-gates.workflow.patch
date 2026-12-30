@@ -1,0 +1,87 @@
+diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
+index 8cfa82c..9a4bb80 100644
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -1,6 +1,8 @@
+-# The mutation tests of the algebra package (reusable-mutation.yml of the template). The lane file mutation.json has each
+-# module of the package as one part, on one runner. Stryker operates in place, because the Vitest config of the package
+-# reads the coverage floors at the root. The lane has no gate yet: the first full run gives the baseline. A run with no score fails.
++# The mutation tests of the algebra package, of the host faults of the harness and of the quantity package
++# (reusable-mutation.yml of the template). The lane file mutation.json has each package as one part, and each part has its own
++# runner. Stryker operates in place, because the tests and the Vitest config of a package read files at the root. The harness and
++# the quantity package have a gate. The algebra package has no gate yet: the first full run gives the baseline. A run with no
++# score fails.
+ # A pull request that changes the lane or the test config starts a dry run: the tests under Stryker, with
+ # no mutant. Each other pull request starts the plan only. A person starts a full run on a branch with:
+ # gh workflow run mutation.yml --ref <branch>
+@@ -30,10 +32,10 @@ concurrency:
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ 
+ env:
+-  # The plan, one runner for the tests, and the gate.
+-  STATED_JOBS: 3
++  # The plan, one runner for the tests of each package, and the gate.
++  STATED_JOBS: 5
+   STATED_JOB_MINUTES: 120
+-  STATED_REASON: one runner for the mutants of algebra
++  STATED_REASON: one runner for the mutants of each package - algebra, the host faults and quantity
+ 
+ jobs:
+   changes:
+@@ -54,6 +56,8 @@ jobs:
+             .github/workflows/mutation.yml
+             packages/algebra/vitest.mutation.config.ts
+             packages/algebra/fast-check.config.ts
++            packages/harness/vitest.mutation.config.ts
++            packages/quantity/vitest.mutation.config.ts
+             pnpm-lock.yaml
+ 
+   mutation:
+diff --git a/.github/workflows/speed.yml b/.github/workflows/speed.yml
+index b86ef74..79e8e64 100644
+--- a/.github/workflows/speed.yml
++++ b/.github/workflows/speed.yml
+@@ -1,5 +1,6 @@
+-# The speed of the timers, the clocks and the transitions of the algebra package: the head against the base commit of
+-# the pull request, on one runner (packages/algebra/bench/speed-gate.ts).
++# The speed of the timers, the clocks and the transitions of the algebra package, and of the conversions, the sums and the
++# texts of the quantity package: the head against the base commit of the pull request (packages/algebra/bench/speed-gate.ts and
++# packages/quantity/bench/speed-gate.ts). Each package has its own runner.
+ #
+ # The gate: the branch takes at most 1.5 times the time of the base commit in each case. Each arm of each pair is a fresh
+ # process. Each run also times a base that is 2 times slower. When the gate does not block that arm, the run is a no read,
+@@ -45,6 +46,7 @@ jobs:
+             packages/algebra/src/**
+             packages/algebra/bench/speed-*.ts
+             packages/quantity/src/**
++            packages/quantity/bench/speed-*.ts
+             pnpm-lock.yaml
+             .github/workflows/speed.yml
+ 
+@@ -53,6 +55,12 @@ jobs:
+     if: needs.changes.outputs.match == 'true'
+     runs-on: ubuntu-latest
+     timeout-minutes: 30
++    strategy:
++      # A block of one package does not hide the read of the other package.
++      fail-fast: false
++      max-parallel: 2
++      matrix:
++        package: [algebra, quantity]
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+@@ -71,10 +79,11 @@ jobs:
+       - uses: mark1russell7/template/.github/actions/gate-record@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+         with:
+           mode: start
+-      - name: Time the timers and the clocks against the base commit
++      - name: Time the package against the base commit
+         env:
+           BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+-        run: node packages/algebra/bench/speed-gate.ts --base "$BASE" --dir "$RUNNER_TEMP/speed-base"
++          PACKAGE: ${{ matrix.package }}
++        run: node "packages/$PACKAGE/bench/speed-gate.ts" --base "$BASE" --dir "$RUNNER_TEMP/speed-base"
+       # The gate record of the read, as the artifact gate-run-*. A read that blocks also keeps its record.
+       - uses: mark1russell7/template/.github/actions/gate-record@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+         if: always()
