@@ -26,6 +26,7 @@
         "src/host-acts.ts",
         "src/host-topologies.ts"
       ],
+      "gate": 98,
       "vitestConfig": "vitest.mutation.config.ts",
       "stryker": {
         "inPlace": true
