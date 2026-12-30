@@ -51,6 +51,7 @@ export {
   compare,
   convert,
   divide,
+  hasValueIn,
   isQuantity,
   isUnbounded,
   kindOfQuantity,

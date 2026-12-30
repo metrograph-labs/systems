@@ -53,6 +53,7 @@ format: .#format
 formatDuration: .#formatDuration
 formatOnScale: .#formatOnScale
 formatUnit: .#formatUnit
+hasValueIn: .#hasValueIn
 isCanonicalUnit: .#isCanonicalUnit
 isQuantity: .#isQuantity
 isUnbounded: .#isUnbounded
@@ -84,6 +85,7 @@ whyNotConvertible: .#whyNotConvertible
 
 KindOrDerived: ./schema#KindOrDerived
 QuantityOptions: ./schema#QuantityOptions
+UnitOptions: ./schema#UnitOptions
 extentSchema: ./schema#extentSchema
 isQuantitySchema: ./schema#isQuantitySchema
 quantitySchema: ./schema#quantitySchema
@@ -376,6 +378,9 @@ export declare const formatOnScale: (amount: Quantity, scale: Scale) => string;
 ### .#formatUnit
 export declare const formatUnit: (unit: string, many?: boolean) => string;
 
+### .#hasValueIn
+export declare const hasValueIn: (amount: Extent, unit: string, on?: MeasuredOn) => boolean;
+
 ### .#isCanonicalUnit
 export declare const isCanonicalUnit: (spelling: string) => boolean;
 
@@ -452,13 +457,18 @@ export declare const whyNotConvertible: (from: string, to: string) => string | u
 export type KindOrDerived = Kind | "derived";
 
 ### ./schema#QuantityOptions
-export interface QuantityOptions {
+export interface QuantityOptions extends UnitOptions {
   readonly positive?: boolean;
   readonly nonnegative?: boolean;
 }
 
+### ./schema#UnitOptions
+export interface UnitOptions {
+  readonly convertsTo?: string;
+}
+
 ### ./schema#extentSchema
-export declare const extentSchema: (kinds?: Kinds) => z.ZodType<Extent, Extent>;
+export declare const extentSchema: (kinds?: Kinds, options?: UnitOptions) => z.ZodType<Extent, Extent>;
 
 ### ./schema#isQuantitySchema
 export declare const isQuantitySchema: (schema: z.ZodType) => boolean;
@@ -470,7 +480,7 @@ export declare const quantitySchema: (kinds?: Kinds, options?: QuantityOptions) 
 export declare const statisticSchema: z.ZodEnum<{ [K in (typeof STATISTICS)[number]]: K; }>;
 
 ### ./schema#unitSchema
-export declare const unitSchema: (kinds?: Kinds) => z.ZodType<string, string>;
+export declare const unitSchema: (kinds?: Kinds, options?: UnitOptions) => z.ZodType<string, string>;
 
 ### ./schema#unknownSchema
 export declare const unknownSchema: z.ZodType<Unknown, Unknown>;

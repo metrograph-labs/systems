@@ -167,7 +167,7 @@ export interface Scale {
   readonly compound?: ScaleCompound;
 }
 
-/** The decimal places of a value of a step. */
+/** The decimal places of a value of 0 or more in a step. */
 const placesOf = (step: ScaleStep, value: number): number => {
   const digits = step.digits ?? 2;
   if (step.significant === undefined || value === 0) return digits;
@@ -180,11 +180,14 @@ const exactIn = (amount: Quantity, unit: string): Rational => convertExact(q.fro
 /** This function gives the size of one `unit` in `of`, exactly. */
 const sizeIn = (unit: string, of: string): Rational => convertExact(q.ONE, unit, of);
 
-const checkUnits = (amount: Quantity, units: readonly string[]): void => {
-  for (const unit of units) {
+const checkUnits = (amount: Quantity, { steps, compound }: Scale): void => {
+  const whole = compound?.units ?? [];
+  for (const unit of [...steps.map((step) => step.unit), ...whole]) {
     const why = whyNotConvertible(amount.unit, unit);
     if (why !== undefined) throw new UnitError(`cannot show ${amount.unit} on a scale with ${unit}: ${why}`);
   }
+  const point = whole.length > 1 ? whole.find((unit) => parseUnit(unit).offset !== undefined) : undefined;
+  if (point !== undefined) throw new UnitError(`a compound cannot have ${point}: an absolute temperature has no whole parts`);
 };
 
 /** The text of a whole number of a unit of a compound: "2 h", "1 day", "3 days". */
@@ -193,8 +196,8 @@ const wholeText = (whole: number, unit: string): string => {
   return `${whole} ${word === undefined ? formatUnit(unit, whole !== 1) : whole === 1 ? word : `${word}s`}`;
 };
 
-/** The text of a compound for a magnitude of 0 or more, with no sign. */
-const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
+/** The text of a compound for an amount, with its sign. */
+const compoundText = (amount: Quantity, compound: ScaleCompound): string => {
   const smallestUnit = compound.units.at(-1);
   if (smallestUnit === undefined) throw new RangeError("a compound of a scale needs one unit or more");
   const spans = compound.units.map((unit) => [unit, sizeIn(unit, smallestUnit)] as const);
@@ -203,7 +206,8 @@ const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
     const start = Math.max(0, spans.findIndex(([, size]) => q.compare(value, size) >= 0));
     return spans.slice(start, start + parts);
   };
-  const value = exactIn(magnitude, smallestUnit);
+  const signed = exactIn(amount, smallestUnit);
+  const value = q.abs(signed);
   const smallest = spansFor(value).at(-1)?.[1] ?? q.ONE;
   // round first, then name the parts: 59 min 59.6 s is 1 h, never 59 min 60 s. The rounding is exact, thus
   // 1 min 2.5 s with whole seconds gives 1 min 3 s
@@ -214,7 +218,7 @@ const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
     rest = q.sub(rest, q.mul(whole, size));
     if (q.sign(whole) > 0) named.push(wholeText(q.toNumber(whole), unit));
   }
-  return named.length === 0 ? wholeText(0, smallestUnit) : named.join(" ");
+  return `${q.sign(signed) < 0 ? "-" : ""}${named.length === 0 ? wholeText(0, smallestUnit) : named.join(" ")}`;
 };
 
 /**
@@ -317,7 +321,7 @@ const planFor = (amount: Quantity, scale: Scale): Plan | null => {
   }
   let plan = byUnit.get(amount.unit);
   if (plan === undefined) {
-    checkUnits(amount, [...scale.steps.map((step) => step.unit), ...(scale.compound?.units ?? [])]);
+    checkUnits(amount, scale);
     plan = planOf(amount.unit, scale);
     byUnit.set(amount.unit, plan);
   }
@@ -431,17 +435,24 @@ export const formatOnScaleFast = (amount: Quantity, scale: Scale): string | unde
   return text === undefined ? undefined : `${sign}${text}`;
 };
 
-/** This function is `formatOnScale` with exact rational work only. The entry does not export it. */
+/** This function tells if a rounded value of a step, with its sign, is one or more of a unit. The sign has no effect. */
+const fills = (rounded: Rational, step: string, unit: string): boolean =>
+  q.compare(q.abs(convertExact(rounded, step, unit)), q.ONE) >= 0;
+
+/**
+ * This function is `formatOnScale` with exact rational work only. The entry does not export it. It converts the amount with its sign,
+ * and then takes the sign off: -5 `degC` is 23 `degF`, and 5 `degC` is 41 `degF`.
+ */
 export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => {
   if (!Number.isFinite(amount.value)) throw new RangeError(`not a finite amount: ${String(amount.value)} ${amount.unit}`);
   const { steps, compound } = scale;
   if (steps.length === 0 && compound === undefined) throw new RangeError("a scale needs a step or a compound");
-  checkUnits(amount, [...steps.map((step) => step.unit), ...(compound?.units ?? [])]);
-  const sign = amount.value < 0 ? "-" : "";
-  const magnitude = { value: Math.abs(amount.value), unit: amount.unit };
+  checkUnits(amount, scale);
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index] as ScaleStep;
-    const value = exactIn(magnitude, step.unit);
+    const signed = exactIn(amount, step.unit);
+    const negative = q.sign(signed) < 0;
+    const value = q.abs(signed);
     const places = placesOf(step, q.toNumber(value));
     // the rounding is of the exact value: 9995 ms is 9.995 s and shows "10 s", where the double 9.995 * 100 rounds down
     const rounded = roundExact(value, places);
@@ -450,12 +461,12 @@ export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => {
     const next =
       steps[index + 1]?.unit ??
       [...(compound?.units ?? [])].reverse().find((unit) => q.compare(sizeIn(unit, step.unit), q.ONE) > 0);
-    if (next === undefined || q.compare(rounded, sizeIn(next, step.unit)) < 0) {
+    if (next === undefined || !fills(negative ? q.neg(rounded) : rounded, step.unit, next)) {
       // an amount that rounds to 0 has no sign: "0 ms", not "-0 ms"
-      return `${shown === 0 ? "" : sign}${number(shown, places, step.fixed === true)} ${formatUnit(step.unit, shown !== 1)}`;
+      return `${shown === 0 || !negative ? "" : "-"}${number(shown, places, step.fixed === true)} ${formatUnit(step.unit, shown !== 1)}`;
     }
   }
-  return `${sign}${compoundText(magnitude, compound as ScaleCompound)}`;
+  return compoundText(amount, compound as ScaleCompound);
 };
 
 /** The scale of bytes with steps of 1024: B, KiB, MiB, GiB and TiB, with at most 1 decimal place. */
