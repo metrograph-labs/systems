@@ -19,7 +19,8 @@
   },
   "sitePages": {
     "bareErrors": "fail",
-    "labels": "fail"
+    "labels": "fail",
+    "oneBar": "fail"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
