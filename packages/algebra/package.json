@@ -37,6 +37,7 @@
     "./replay": "./src/replay.ts",
     "./run": "./src/run.ts",
     "./schema": "./src/schema.ts",
+    "./structure": "./src/structure.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -70,6 +71,7 @@
     "@mark1russell7/cue": "^8.0.0",
     "@mark1russell7/rigor-bench": "^0.5.9",
     "@mark1russell7/rigor-generators": "^0.2.13",
+    "@mark1russell7/rigor-testkit": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "fast-check": "^4.10.2",
@@ -114,6 +116,10 @@
       "./schema": {
         "types": "./build/schema.d.ts",
         "default": "./build/schema.js"
+      },
+      "./structure": {
+        "types": "./build/structure.d.ts",
+        "default": "./build/structure.js"
       },
       "./package.json": "./package.json"
     }

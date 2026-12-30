@@ -1499,7 +1499,7 @@ http.mount(folderHandler(fileURLToPath(new URL("./web/", import.meta.url))));
 
 ## The host
 
-`@mark1russell7/service/host` keeps programs alive on one computer, without a container platform. It installs a Windows scheduled task or a systemd user unit. A group supervisor then starts each program in sequence and starts it again after it stops. Of the modules of Node, the entry imports only `node:child_process`, `node:fs/promises`, `node:net`, `node:os` and `node:path`. The root of the package does not import it.
+`@mark1russell7/service/host` keeps programs alive on one computer, without a container platform. It installs a Windows scheduled task or a systemd user unit. A group supervisor then starts each program in sequence and starts it again after it stops. Of the modules of Node, the entry imports only `node:child_process`, `node:fs/promises`, `node:net`, `node:os` and `node:path`. It replaces a file with `@mark1russell7/files/atomic`. On Windows, a reader of the file can refuse the rename, and the host then tries again for 2 seconds. The root of the package does not import it.
 
 Each effect goes through a port (`HostPorts`): the commands, the files, the processes, the network and the clock. `nodeHostPorts()` gives the ports of Node. A test gives `fakeHost()` from the testing subpath, thus it starts no process and installs no task.
 

@@ -1,9 +1,10 @@
 import type { Serializable } from "node:child_process";
 import { execFile, spawn as spawnChild } from "node:child_process";
-import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
 import { homedir, userInfo } from "node:os";
 import { dirname } from "node:path";
+import { renameWithRetry, writeFileAtomic } from "@mark1russell7/files/atomic";
 import type { Clock } from "../clock.ts";
 import { realClock } from "../clock.ts";
 import type { Logger } from "../logger.ts";
@@ -42,8 +43,6 @@ const nodeCommands: CommandPort = {
     }),
 };
 
-let serial = 0;
-
 const nodeFiles: FilePort = {
   async read(path) {
     try {
@@ -55,16 +54,8 @@ const nodeFiles: FilePort = {
   },
   async write(path, data, options = {}) {
     await mkdir(dirname(path), { recursive: true });
-    serial += 1;
-    const temporary = `${path}.${process.pid}.${serial}.tmp`;
-    try {
-      // The mode is on the temporary file: a write with a mode does not change the mode of a file that exists.
-      await writeFile(temporary, data, options.private === true ? { mode: 0o600, flag: "wx" } : {});
-      await rename(temporary, path);
-    } catch (error) {
-      await rm(temporary, { force: true });
-      throw error;
-    }
+    // On Windows, the rename fails while another process reads the file. The function then tries it again.
+    await writeFileAtomic(path, data, options.private === true ? { mode: 0o600 } : {});
   },
   async create(path, data) {
     await mkdir(dirname(path), { recursive: true });
@@ -88,7 +79,7 @@ const nodeFiles: FilePort = {
       throw error;
     }
   },
-  rename: (from, to) => rename(from, to),
+  rename: (from, to) => renameWithRetry(from, to),
   remove: (path) => rm(path, { force: true }),
 };
 
