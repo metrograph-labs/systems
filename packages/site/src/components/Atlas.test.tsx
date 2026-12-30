@@ -11,7 +11,7 @@ import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
 import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
 import { clusterView, readClusterText } from "../atlas/real.ts";
-import { LINK_STYLES, marksOf, tokensOf } from "../atlas/marks.ts";
+import { LINK_STYLES, chipOf, marksOf, nodeLabel, tokensOf } from "../atlas/marks.ts";
 import { partOf, sceneProblems, withFault, type Scene } from "../atlas/scene.ts";
 import { SCENES } from "../atlas/scenes.ts";
 import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
@@ -23,7 +23,7 @@ import AtlasGauge from "./AtlasGauge.tsx";
 import AtlasCellsStage, { AtlasIdeas, CellRecord, medianText, plotOf } from "./AtlasCells.tsx";
 import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
-import { LevelsTable } from "./AtlasLevels.tsx";
+import { LevelsTable, Sources } from "./AtlasLevels.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasReal, { RealCluster, RealHost } from "./AtlasReal.tsx";
@@ -76,6 +76,14 @@ describe("the drawing of a scene", () => {
     expect(count(html, 'class="at-cut"')).toBe(1);
     expect(html).toContain('aria-label="Copper, A copper cable: cut"');
     expect(html).toContain("<title>Copper: cut. A copper cable.</title>");
+  });
+
+  it("starts the label of a part with the text that its mark shows, also for a long name", () => {
+    const [node] = REQUEST_SCENE.nodes;
+    const pod = { ...node!, label: "coredns-7db6d8ff4d-abcde" };
+    expect(chipOf(CATALOG, pod).label).toBe("coredns…abcde");
+    expect(nodeLabel(CATALOG, pod)).toMatch(/^coredns…abcde, coredns-7db6d8ff4d-abcde: /);
+    for (const each of [pod, ...SCENES.flatMap((scene) => scene.nodes)]) expect(nodeLabel(CATALOG, each).startsWith(chipOf(CATALOG, each).label)).toBe(true);
   });
 
   it("draws each part with the glyph and the sign of the shared mark", () => {
@@ -149,6 +157,13 @@ describe("the pages of the atlas", () => {
     expect(gauge).toContain("Concepts of the glossary");
     expect(gauge).toContain(`Levels with a visual: <strong>${LEVELS.length}</strong> of ${LEVELS.length}`);
     expect(gauge).toContain("The atlas has no gap.");
+  });
+
+  it("opens a source with no scheme from the home page, and a web address as it is", () => {
+    const html = renderToStaticMarkup(<Sources sources={[{ text: "The cells", href: "results/pg/" }, { text: "The document", href: "https://example.com/a" }, { text: "A book" }]} />);
+    expect(html).toContain('<a href="/results/pg/">The cells</a>');
+    expect(html).toContain('<a href="https://example.com/a">The document</a>');
+    expect(html).not.toContain(">A book</a>");
   });
 
   it("show each level: a lane with a band, a card with its record, its sources and a knob, and a scene with a part of it", () => {

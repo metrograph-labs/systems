@@ -18,7 +18,8 @@
     "check:api": "api-report check"
   },
   "sitePages": {
-    "bareErrors": "fail"
+    "bareErrors": "fail",
+    "labels": "fail"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

@@ -1,5 +1,5 @@
 ---
-/** The title of Starlight with no link: the shared site bar has the link to the home page. The styles are those of Starlight. */
+/** The title of Starlight with no link: the shared site bar has the link to the home page. The styles are those of Starlight, in its layer, so `theme.css` can change them. */
 import mark from "../assets/mark.svg";
 const { siteTitle } = Astro.locals.starlightRoute;
 ---
@@ -10,25 +10,27 @@ const { siteTitle } = Astro.locals.starlightRoute;
 </span>
 
 <style>
-  .site-title {
-    align-items: center;
-    gap: var(--sl-nav-gap);
-    font-size: var(--sl-text-h4);
-    font-weight: 600;
-    color: var(--sl-color-text-accent);
-    white-space: nowrap;
-    min-width: 0;
-  }
+  @layer starlight.core {
+    .site-title {
+      align-items: center;
+      gap: var(--sl-nav-gap);
+      font-size: var(--sl-text-h4);
+      font-weight: 600;
+      color: var(--sl-color-text-accent);
+      white-space: nowrap;
+      min-width: 0;
+    }
 
-  .site-title span {
-    overflow: hidden;
-  }
+    .site-title span {
+      overflow: hidden;
+    }
 
-  img {
-    height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
-    width: auto;
-    max-width: 100%;
-    object-fit: contain;
-    object-position: 0 50%;
+    img {
+      height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      object-position: 0 50%;
+    }
   }
 </style>
