@@ -55,6 +55,7 @@ export const fileLog = (file: string, options: FileLogOptions = {}): FileLog => 
         if ((error as { readonly code?: unknown }).code !== "ENOENT") throw error;
       }
     }
+    // One try only: a line of a log does not block the program while a reader has the file open. The next line tries again.
     renameSync(file, `${file}.1`);
   };
   const line = (text: string): void => {

@@ -157,7 +157,8 @@ const pairCache = <V>(): ((first: string) => Map<string, V>) => {
   };
 };
 
-const factorOn = (unit: Unit, on: MeasuredOn | undefined): Rational => {
+/** This function gives the factor of a unit on one system: the size of a jiffy changes with the HZ of the kernel. */
+export const factorOn = (unit: Unit, on: MeasuredOn | undefined): Rational => {
   if (unit.param !== "hz") return unit.factor;
   const hz = on?.hz;
   if (hz === undefined || !Number.isInteger(hz) || hz <= 0) {
@@ -182,6 +183,11 @@ const apartText = (unit: Unit): string => {
     ([name, power]) => `${power < 0 ? "per " : ""}${name}${Math.abs(power) === 1 ? "" : `^${Math.abs(power)}`}`,
   );
   return names.length === 0 ? "plain" : names.join(" and ");
+};
+
+/** This function adds an exponent to a name. It reads own keys only: a unit can count a `{constructor}`, and each object inherits that name. */
+const raise = (powers: Record<string, number>, name: string, by: number): void => {
+  powers[name] = (Object.hasOwn(powers, name) ? (powers[name] as number) : 0) + by;
 };
 
 /** This function gives the names of `apart` in one order, thus two units with the same names give the same text. */
@@ -307,13 +313,13 @@ export const unitSystem = (
       const what = component.annotation ?? component.atom?.counts;
       // %{1RM} is a percentage OF a one-rep max, not a count of them
       if (what !== undefined && component.atom?.percent !== true) {
-        counts[what] = (counts[what] ?? 0) + component.exponent;
+        raise(counts, what, component.exponent);
       } else if (what !== undefined) {
-        counts[`of ${what}`] = (counts[`of ${what}`] ?? 0) + component.exponent;
+        raise(counts, `of ${what}`, component.exponent);
       }
       if (component.atom?.param !== undefined) param = component.atom.param;
       const kept = component.atom?.apart;
-      if (kept !== undefined) apart[kept] = (apart[kept] ?? 0) + component.exponent;
+      if (kept !== undefined) raise(apart, kept, component.exponent);
     }
     for (const [name, power] of Object.entries(counts)) if (power === 0) delete counts[name];
     for (const [name, power] of Object.entries(apart)) if (power === 0) delete apart[name];
