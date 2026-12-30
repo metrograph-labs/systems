@@ -109,6 +109,30 @@ const enabledUnit = (spec: ServiceSpec): string => (runsUntilStop(spec.start) ? 
 const ELEVATION =
   "Task Scheduler refuses a boot trigger and an S4U logon from a shell that is not elevated: start the same operation in a shell of an administrator";
 
+/** systemd-logind keeps an empty file with the name of each user whose linger is on in this folder. Each user can read it. */
+const LINGER_DIR = "/var/lib/systemd/linger";
+
+/** This function gives the name of the user. A user ID with no name, for example in a container, gives the shell text that finds it. */
+const userName = (ports: HostPorts): string => {
+  try {
+    return ports.user();
+  } catch {
+    return "$(id -un)";
+  }
+};
+
+/**
+ * This function tells if the linger of the user is on. It reads the file of systemd-logind and starts no command, because
+ * `loginctl` can fail in a shell with no login session. A read that fails gives false, thus the install then asks for the linger.
+ */
+const lingerIsOn = async (ports: HostPorts): Promise<boolean> => {
+  try {
+    return (await ports.files.read(joinPath("linux", LINGER_DIR, userName(ports)))) !== null;
+  } catch {
+    return false;
+  }
+};
+
 /** This function gives the path of `conhost.exe` from `SystemRoot`. Without it, Task Scheduler expands `%SystemRoot%` at the start. */
 const conhostPath = (ports: HostPorts): string => joinPath("win32", ports.env["SystemRoot"] ?? "%SystemRoot%", "System32", "conhost.exe");
 
@@ -143,9 +167,26 @@ const failed = (commands: readonly CommandRecord[], record: CommandRecord, note:
   problem: `${record.file} ${record.args.join(" ")} gave the code ${record.code}${record.out === "" ? "" : `: ${record.out}`}${note === null ? "" : ` (${note})`}`,
 });
 
-/** This function gives the note of a failed command: the elevation of Task Scheduler for a spec in the background, or null. */
-const noteOf = (spec: ServiceSpec, ports: HostPorts, record: CommandRecord): string | null =>
-  ports.platform === "win32" && record.file === "schtasks" && inBackground(spec) ? ELEVATION : null;
+/** This function tells if an environment variable has a value. */
+const hasEnv = (ports: HostPorts, name: string): boolean => (ports.env[name] ?? "") !== "";
+
+/** This function gives the note of a failed command on Linux: the command that repairs the cause, or that finds it. A program that is not found gives null. */
+const linuxNote = (spec: ServiceSpec, ports: HostPorts, record: CommandRecord): string | null => {
+  if (record.code === 127) return null;
+  if (record.file === "loginctl")
+    return `a shell with no login session cannot set the linger: run "sudo loginctl enable-linger ${userName(ports)}", then start the same operation again`;
+  if (record.out.includes("Failed to connect to"))
+    return hasEnv(ports, "XDG_RUNTIME_DIR") || hasEnv(ports, "DBUS_SESSION_BUS_ADDRESS")
+      ? 'the user manager of systemd does not answer: run "sudo systemctl start user@$(id -u).service", then start the same operation again'
+      : 'this shell does not know the user manager of systemd: run "export XDG_RUNTIME_DIR=/run/user/$(id -u)", then start the same operation again';
+  return `run "systemctl --user status ${enabledUnit(spec)}" to find the cause, then start the same operation again`;
+};
+
+/** This function gives the note of a failed command: the repair on Linux, the elevation of Task Scheduler for a spec in the background, or null. */
+const noteOf = (spec: ServiceSpec, ports: HostPorts, record: CommandRecord): string | null => {
+  if (ports.platform === "linux") return linuxNote(spec, ports, record);
+  return record.file === "schtasks" && inBackground(spec) ? ELEVATION : null;
+};
 
 const problemOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -180,7 +221,8 @@ const firstFailure = (...records: readonly CommandRecord[]): CommandRecord | nul
  * This function installs a service of the user, and by default starts it. It does not throw.
  * - On Windows, it writes the task file in UTF-16 to `stateDir`, and starts `schtasks /Create /XML <file> /F`, then `schtasks /Run`.
  * - On Linux, it writes the unit (and the timer of a daily job), then starts `systemctl --user daemon-reload` and `enable`.
- *   For a spec in the background, it first starts `loginctl enable-linger` for the user.
+ *   For a spec in the background, it first reads if the linger of the user is on. It starts `loginctl enable-linger` only when it is off.
+ *   Thus an install in a shell with no login session finishes when the linger is on. The problem of a failed command names the command that repairs it.
  * A second install replaces the first. Give it the ports of a test, thus no test installs a real task.
  * On Windows, Task Scheduler refuses a spec in the background from a shell that is not elevated: the problem then tells so.
  */
@@ -202,7 +244,7 @@ export const installService = (spec: ServiceSpec, ports: HostPorts, options: Ins
       await ports.files.write(paths.timer, timer);
       files.push(paths.timer);
     }
-    if (inBackground(spec)) {
+    if (inBackground(spec) && !(await lingerIsOn(ports))) {
       // the linger starts the user manager at boot and keeps it after the logout. The removal keeps the linger, because other units can need it
       const lingered = await run.run("loginctl", ["enable-linger"]);
       if (lingered.code !== 0) return lingered;
