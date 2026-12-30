@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HopPacket, PathConnection } from "./bgp-counters.ts";
 import { COUNTERS_SCRIPT, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
-import { stallOf } from "./bgp-lab.ts";
+import { stallOf, sweepFlows } from "./bgp-lab.ts";
 
 const TEXT = [
   "@@ snmp",
@@ -125,6 +125,35 @@ describe("the packets of a connection at each hop", () => {
   it("refuses a line that is not a packet", () => {
     expect(hopPacketOf("client", "ready")).toBeNull();
     expect(hopPacketOf("client", "1 eth1 up a b 2 3 4")).toBeNull();
+  });
+});
+
+describe("the sweep of the old flows before a run", () => {
+  const flow = (state: string, port: number, pod: string): string =>
+    `tcp      6 262 ${state} src=10.90.0.2 dst=10.92.0.1 sport=${port} dport=8080 src=${pod} dst=10.90.0.2 sport=8080 dport=${port} [ASSURED] mark=0 use=1`;
+  /** A worker whose table loses its flows to the VIP at the command `conntrack -D`. */
+  const worker = (table: string[], deletes = true) => {
+    const commands: string[] = [];
+    const exec = async (command: readonly string[]): Promise<string> => {
+      commands.push(command.join(" "));
+      if (command[0] === "conntrack") return `${table.join("\n")}\nconntrack v1.4.8 (conntrack-tools): ${table.length} flow entries have been shown.\n`;
+      const count = deletes ? table.splice(0).length : 0;
+      return `conntrack v1.4.8 (conntrack-tools): ${count} flow entries have been deleted.\n`;
+    };
+    return { commands, exec };
+  };
+
+  it("deletes the flows, and has no lack only when a read finds none", async () => {
+    // the pod 10.244.1.4 is gone, and the flow of the port 48022 goes to the new pod
+    const { commands, exec } = worker([flow("ESTABLISHED", 48_020, "10.244.1.4"), flow("ESTABLISHED", 48_022, "10.244.1.6")]);
+    expect(await sweepFlows(exec, ["10.244.1.6:8080"])).toEqual({ stale: 1, lack: "2 flows, 1 of them to a pod that is gone, and the lab deleted 2" });
+    expect(await sweepFlows(exec, ["10.244.1.6:8080"])).toEqual({ stale: 0, lack: null });
+    expect(commands).toEqual(["conntrack -L -p tcp", "sh -c conntrack -D -p tcp -d 10.92.0.1 --dport 8080 2>&1 || true", "conntrack -L -p tcp"]);
+  });
+
+  it("keeps the lack when the command deletes nothing", async () => {
+    const { exec } = worker([flow("ESTABLISHED", 48_020, "10.244.1.4")], false);
+    for (let at = 0; at < 2; at += 1) expect((await sweepFlows(exec, [])).lack).toBe("1 flows, 1 of them to a pod that is gone, and the lab deleted 0");
   });
 });
 

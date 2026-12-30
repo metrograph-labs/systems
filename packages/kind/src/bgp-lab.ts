@@ -196,6 +196,19 @@ export const stallOf = (requests: ReadonlyArray<Pick<BgpRequest, "t">>): number 
   return Math.round(Math.max(0, ...starts.slice(1).map((t, at) => t - starts[at]!)) * 10) / 10;
 };
 
+/**
+ * This function does one sweep of the conntrack table of a worker. It runs a command of `conntrack` through `exec`, and it
+ * deletes each flow to the VIP. It gives the count of the stale flows (`staleOf`), and a lack until a read finds no flow.
+ */
+export const sweepFlows = async (exec: (command: readonly string[]) => Promise<string>, backends: readonly string[]): Promise<{ readonly stale: number; readonly lack: string | null }> => {
+  const entries = entriesOf(await exec(["conntrack", "-L", "-p", "tcp"]), BGP_VIP, BGP_PORT);
+  const stale = staleOf(entries, backends).length;
+  if (entries.length === 0) return { stale, lack: null };
+  // the command has the exit code 1 when it deletes no flow, and `deletedOf` throws when its text has no count
+  const deleted = deletedOf(await exec(["sh", "-c", `conntrack -D -p tcp -d ${BGP_VIP} --dport ${BGP_PORT} 2>&1 || true`]));
+  return { stale, lack: `${entries.length} flows, ${stale} of them to a pod that is gone, and the lab deleted ${deleted}` };
+};
+
 /** An open lab of a VIP over BGP. */
 export interface BgpLab {
   /** This method sets the policy and starts the two pods. Then it stops the pod of the first worker, and gives the record. */
@@ -309,13 +322,9 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         const lacks: string[] = [];
         for (const [at, worker] of workers.entries()) {
           const place = `worker-${at + 1}`;
-          const entries = entriesOf(await cluster.exec(worker, ["conntrack", "-L", "-p", "tcp"]), BGP_VIP, BGP_PORT);
-          const old = staleOf(entries, backends).length;
-          stale[place] = Math.max(stale[place] ?? 0, old);
-          if (entries.length === 0) continue;
-          // the command has the exit code 1 when it deletes no flow, and `deletedOf` throws when its text has no count
-          const deleted = deletedOf(await cluster.exec(worker, ["sh", "-c", `conntrack -D -p tcp -d ${BGP_VIP} --dport ${BGP_PORT} 2>&1 || true`]));
-          lacks.push(`${place} had ${entries.length} flows, ${old} of them to a pod that is gone, and the lab deleted ${deleted}`);
+          const sweep = await sweepFlows((command) => cluster.exec(worker, [...command]), backends);
+          stale[place] = Math.max(stale[place] ?? 0, sweep.stale);
+          if (sweep.lack !== null) lacks.push(`${place} had ${sweep.lack}`);
         }
         return lacks.length === 0 ? null : lacks.join(", ");
       });
