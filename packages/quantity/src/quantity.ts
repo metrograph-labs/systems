@@ -297,17 +297,35 @@ export const ratio = (a: Quantity, b: Quantity, on?: MeasuredOn): Quantity => {
   return quantity(q.toNumber(q.div(part, q.fromNumber(b.value))), "ratio");
 };
 
+/** This number is the most decimal places of an amount. It is the limit of `Intl.NumberFormat` too. */
+export const MAX_PLACES = 100;
+
+/**
+ * This function refuses a count of digits that is not a whole number from `least` to 100, with a `RangeError`. The exact work makes a
+ * power of 10, thus a large count from an input stops the process for seconds. The check comes before that work.
+ */
+export const checkCount = (count: number, what: string, least = 0): void => {
+  if (!Number.isInteger(count) || count < least || count > MAX_PLACES) {
+    throw new RangeError(`${what} (${String(count)}) must be a whole number from ${least} to ${MAX_PLACES}`);
+  }
+};
+
 /**
  * This function rounds a value to `places` decimal places, exactly, with a half going up, as `Math.round` does.
  * It rounds the exact value and not a product of doubles: 1.005 is 100.5 hundredths and gives 1.01. The double
- * 1.005 * 100 is 100.49999999999999, and `Math.round` of it gives 1.
+ * 1.005 * 100 is 100.49999999999999, and `Math.round` of it gives 1. A count of places that is not a whole number from 0 to
+ * 100 gives a `RangeError`.
  */
 export const roundExact = (value: Rational, places: number): Rational => {
+  checkCount(places, "the count of decimal places");
   const factor = q.pow(q.rational(10n), places);
   return q.div(q.floor(q.add(q.mul(value, factor), q.rational(1n, 2n))), factor);
 };
 
-/** This function rounds an amount to the decimals that its unit keeps (money to the cent), or to `decimals`. */
+/**
+ * This function rounds an amount to the decimals that its unit keeps (money to the cent), or to `decimals`. The number `decimals` is
+ * a whole number from 0 to 100, or the result is a `RangeError`.
+ */
 export const round = (amount: Quantity, decimals?: number): Quantity => {
   const places = decimals ?? parseUnit(amount.unit).components[0]?.atom?.decimals ?? undefined;
   if (places === undefined) return amount;

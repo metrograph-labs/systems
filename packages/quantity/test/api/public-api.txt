@@ -226,6 +226,7 @@ export declare const FREQUENCY_ATOMS: readonly Atom[];
 ### .#FormatOptions
 export interface FormatOptions {
   readonly digits?: number;
+  readonly significant?: number;
   readonly signed?: boolean;
 }
 
