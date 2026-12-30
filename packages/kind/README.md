@@ -246,7 +246,7 @@ await lab.close();
 - **The lab deletes these flows before each run.** Then it needs 10 new connections in a row through each path of the policy: two paths with `Local`, four with `Cluster`. The field `check` of the record has the count of the old flows and of the lost connections of this check.
 - **A record tells where a connection stopped.** `counters` has the growth of the counters of each hop in the run. Each failed connection has its `port` and its `hops`, which are its SYN, SYN-ACK and reset packets at each hop.
 
-The test `src/bgp-tier.test.ts` does four drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
+The test `src/bgp-tier.test.ts` does four drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo. `KIND_BGP_ROUNDS=5` does the four drains five times, and a round with a failed drain is the last one.
 
 ## The image
 
