@@ -1,0 +1,5 @@
+---
+"@mark1russell7/harness": patch
+---
+
+`playFaults` starts each act at its own time from the start of the play. Each act waited its full time after the act before it, thus a play of more than one act was too long.

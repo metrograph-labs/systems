@@ -99,6 +99,42 @@ describe("the problems of the host faults", () => {
     expect(hostProblems(full([timed(down, 1, 5), timed({ kind: "sibling", sibling: "dns", fault: "silence" }, 1, 5), timed({ kind: "clock", offset: s(9) }, 1, 5)]))).toEqual([]);
   });
 
+  it("names the part of two faults that overlap, for each part of a host", () => {
+    const both = (first: HostFault, second: HostFault) => hostProblems(full([timed(first, 1, 5), timed(second, 4, 6)], { host: { ...full([]).host, radio: { ssid: "lab", passphrase: "lab-passphrase", signal: -50 } } }));
+    const silence = (sibling: string): HostFault => ({ kind: "sibling", sibling, fault: "silence" });
+    const slow: HostFault = { kind: "sibling-netem", sibling: "dns", netem: "delay 1ms" };
+    const clock: HostFault = { kind: "clock", offset: s(9) };
+    const radio: HostFault = { kind: "radio", fault: { form: "refused" } };
+    const overlap = (first: string, second: string, part: string) => [`${first} and ${second} change ${part} at the same time`];
+    expect(both({ kind: "ipv6", form: "no-route" }, { kind: "link-down" })).toEqual(overlap("ipv6", "link-down", "the network of the client"));
+    expect(both(silence("dns"), silence("dns"))).toEqual(overlap("sibling", "sibling", "the sibling dns (sibling)"));
+    expect(both(slow, slow)).toEqual(overlap("sibling-netem", "sibling-netem", "the sibling dns (sibling-netem)"));
+    expect(both(clock, clock)).toEqual(overlap("clock", "clock", "the clock of the client"));
+    expect(both(radio, radio)).toEqual(overlap("radio", "radio", "the radio of the client"));
+    for (const [first, second] of [[silence("dns"), silence("twin")], [silence("dns"), slow], [clock, radio]] as const) expect(both(first, second)).toEqual([]);
+    // the sequence of the list has no effect: the second fault here ends when the first one starts
+    expect(hostProblems(full([timed(clock, 5, 6), timed(clock, 1, 5)]))).toEqual([]);
+  });
+
+  it("takes each value at the limit of its range, and refuses the next value", () => {
+    const radio = (more: object) => hostProblems({ name: "t", hops: [GW], host: { radio: { ssid: "lab", passphrase: "lab-passphrase", signal: -50, ...more } } });
+    for (const good of [{ signal: -1 }, { signal: -100 }, { ssid: "a" }, { ssid: "a".repeat(32) }, { passphrase: "a".repeat(8) }, { passphrase: "~".repeat(63) }]) expect(radio(good), JSON.stringify(good)).toEqual([]);
+    for (const signal of [0, 1, -101, -50.5]) expect(radio({ signal }), String(signal)).toEqual(["the signal of the access point is not a whole number from -100 to -1 dBm"]);
+    for (const ssid of ["", "a".repeat(33), "a b", " ab", "ab "]) expect(radio({ ssid }), ssid).toEqual(["the name of the access point is not 1 to 32 letters, digits, dots or lines"]);
+    for (const passphrase of ["a".repeat(7), "a".repeat(64), ' "abcdefgh', 'abcdefgh"']) expect(radio({ passphrase }), passphrase).toEqual(["the passphrase of the access point is not 8 to 63 characters with no space and no quote"]);
+    // the least lease of dnsmasq, and a fault from the start of the play
+    expect(hostProblems({ name: "t", hops: [GW], host: { dhcp: { lease: s(120) } }, faults: [timed({ kind: "link-down" }, 0, 1)] })).toEqual([]);
+  });
+
+  it("gives no problem for a topology that does not use the part of a rule", () => {
+    const proxy = { name: "tox", kind: "proxy" } as unknown as Topology["hops"][number];
+    expect(hostProblems({ name: "t", hops: [proxy] })).toEqual([]);
+    expect(hostProblems(full([timed({ kind: "ipv6", form: "no-route" }, 1, 2)], { hops: [] }))).toEqual([]);
+    const fabric = {} as NonNullable<Topology["fabric"]>;
+    expect(hostProblems({ name: "t", hops: [], fabric })).toEqual([]);
+    expect(hostProblems({ name: "t", hops: [], fabric, host: {} })).toEqual([expect.stringContaining("a fabric has no host parts")]);
+  });
+
   it("refuses a cell whose topology has timed faults or a problem of a host part", () => {
     const cell = (topology: Topology) => ({ name: "one", target: {}, sysctls: {}, probe: {}, topology }) as unknown as Cell;
     expect(environmentProblems(cell(HOST_TOPOLOGIES.link))).toEqual(["one: a cell applies its own fault, and playFaults applies the host faults of a topology"]);
@@ -127,6 +163,15 @@ describe("the sequence of the starts and the ends", () => {
       }),
       { seed: 185, numRuns: 200 },
     );
+  });
+});
+
+describe("the sequence of faults at one instant", () => {
+  it("keeps the sequence of the list, and gives no number for a time that is not a time", () => {
+    const faults = ["a", "b", "c"].map((sibling) => timed({ kind: "sibling", sibling, fault: "blackhole" }, 1, 2));
+    expect(faultEdges(faults).map(({ state, fault }) => `${"sibling" in fault && fault.sibling} ${state}`)).toEqual(["a on", "b on", "c on", "a off", "b off", "c off"]);
+    const weight = { value: 1, unit: "B" } as unknown as Quantity;
+    expect(faultEdges([{ fault: { kind: "link-down" }, start: weight, end: weight }]).map(({ at }) => at)).toEqual([Number.NaN, Number.NaN]);
   });
 });
 
@@ -167,19 +212,24 @@ describe("the commands of the host faults", () => {
 
   it("give each network of a chain a prefix, and each router a route to each network that it is not on", () => {
     expect([ipv6Network(0), ipv6Address(0, "near"), ipv6Address(1, "far"), ipv6Address(1, 0)]).toEqual(["fd5e:a6b1:0:0::/64", "fd5e:a6b1:0:0::1", "fd5e:a6b1:0:1::2", "fd5e:a6b1:0:1::10"]);
-    expect(ipv6AddressCommands("eth0", "fd00::1").at(-1)).toEqual(["ip", "-6", "addr", "replace", "fd00::1/64", "dev", "eth0", "nodad"]);
+    expect(ipv6AddressCommands("eth0", "fd00::1").map((command) => command.join(" "))).toEqual([
+      "sysctl -q -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.eth0.disable_ipv6=0",
+      "ip -6 addr replace fd00::1/64 dev eth0 nodad",
+    ]);
     expect(ipv6HostRoute("eth0", "fd00::2").join(" ")).toBe("default via fd00::2 dev eth0 metric 2048");
     expect(ipv6RouterRoutes(0, 2)).toEqual([]);
     // the middle router of three has one network on each side that it does not join
-    expect(ipv6RouterRoutes(1, 4).map((command) => command.slice(4).join(" "))).toEqual([
-      "fd5e:a6b1:0:0::/64 via fd5e:a6b1:0:1::1",
-      "fd5e:a6b1:0:3::/64 via fd5e:a6b1:0:2::2",
+    expect(ipv6RouterRoutes(1, 4).map((command) => command.join(" "))).toEqual([
+      "ip -6 route replace fd5e:a6b1:0:0::/64 via fd5e:a6b1:0:1::1",
+      "ip -6 route replace fd5e:a6b1:0:3::/64 via fd5e:a6b1:0:2::2",
     ]);
   });
 
   it("give the router of a lease, and an address that no host has", () => {
     expect((["good", "no-router", "dead-router"] as const).map((form) => leaseRouter(form, "10.0.0.2", "10.0.0.9"))).toEqual(["10.0.0.2", "none", "10.0.0.9"]);
     expect([deadAddress("172.18.0.0/16"), deadAddress("192.168.16.0/20"), deadAddress("10.0.0.16/28")]).toEqual(["172.18.255.254", "192.168.31.254", "10.0.0.30"]);
-    for (const wrong of ["fd00::/64", "10.0.0.0/30", "10.0.0.0", "10.0.0.300/24"]) expect(() => deadAddress(wrong), wrong).toThrow(RangeError);
+    expect([deadAddress("10.255.0.0/16"), deadAddress("128.0.0.0/1")]).toEqual(["10.255.255.254", "255.255.255.254"]);
+    for (const wrong of ["fd00::/64", "10.0.0.0/30", "10.0.0.0", "10.0.0.300/24", "10.0.0/24", "10.0.0.0.0/24", "10.0.x.0/24", "10.0.-1.0/24", "10.0.0.5.5/24", "0.0.0.0/0", "10.0.0.0/8.5"])
+      expect(() => deadAddress(wrong), wrong).toThrow(new RangeError(`deadAddress: ${wrong} is not a subnet of IPv4 with 14 hosts or more.`));
   });
 });
