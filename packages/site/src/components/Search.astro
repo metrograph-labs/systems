@@ -1,0 +1,14 @@
+---
+/**
+ * The search of Starlight, with the keys of its shortcut in the name of the button. The shared function of site-pages makes
+ * the name "Search Ctrl K". The site config sets this component as the override of the Starlight search.
+ */
+import Default from "@astrojs/starlight/components/Search.astro";
+---
+
+<Default {...Astro.props} />
+<script>
+  import { setupSearchButton } from "@mark1russell7/site-pages/chrome";
+  const button = document.querySelector<HTMLElement>("site-search button[data-open-modal]");
+  if (button !== null) setupSearchButton(button);
+</script>
