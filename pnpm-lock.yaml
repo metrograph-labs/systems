@@ -203,7 +203,7 @@ importers:
         version: 0.74.20(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-mutation':
         specifier: ^0.4.7
         version: 0.4.9(vitest@5.1.2)
@@ -240,7 +240,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-bench':
         specifier: ^0.5.9
         version: 0.5.9(esbuild@0.28.2)
@@ -316,7 +316,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.5.3)(@mark1russell7/rigor-generators@0.1.19)(@mark1russell7/rigor-proxy@0.5.3(zod@4.6.7))(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
@@ -398,7 +398,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.10
         version: 0.2.10
@@ -459,7 +459,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -490,7 +490,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -518,7 +518,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -546,7 +546,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.19
         version: 0.1.19
@@ -601,7 +601,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.2.10)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
@@ -634,7 +634,7 @@ importers:
         version: 0.0.18
       '@mark1russell7/optional':
         specifier: ^1.9.0
-        version: 1.10.1
+        version: 1.11.0
       '@mark1russell7/quantity':
         specifier: workspace:^
         version: link:../quantity
@@ -668,7 +668,7 @@ importers:
         version: 1.14.7
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/harness':
         specifier: workspace:^
         version: link:../harness
@@ -782,7 +782,7 @@ importers:
         version: link:../machines
       '@mark1russell7/optional':
         specifier: ^1.6.0
-        version: 1.10.1
+        version: 1.11.0
       '@mark1russell7/otel-ts':
         specifier: ^0.16.9
         version: 0.16.9(82e2879fdb02da9d55b86872fc70376a)
@@ -825,7 +825,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
-        version: 8.0.0
+        version: 8.0.1
       '@mark1russell7/rigor-generators':
         specifier: ^0.1.19
         version: 0.1.19
@@ -2179,8 +2179,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/cue@8.0.0':
-    resolution: {integrity: sha512-v4bjYlm+zpIL2qCMlvGEwSfW0bMT4hq7xBTXZxeVLpBaXe7WIxb4jXtjMROZbhqyru1/UTu474uio6XzP99mhQ==}
+  '@mark1russell7/cue@8.0.1':
+    resolution: {integrity: sha512-0TxK7eyxDOn223+8uhSAoQAmCf9wRUlPqCzohgDtgp1L/AEYsw5CiSJ7UhdtFchfHRxfz5C4XEUATn4XWHRLfQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2208,8 +2208,8 @@ packages:
     resolution: {integrity: sha512-baMXbeSJSCY11F55tcIBmiKjq4a0gVOPAEkohjXJjsECcXrx4kbrRho3ZDwpnSNY9pRz0zXcKUOO8KjzKoMuuQ==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/optional@1.10.1':
-    resolution: {integrity: sha512-APKLnMtuxmr/7anhUdYN/U0PPQWR7HvLkwQJwg+aZllNJzRKe7O+QMOFKv0jxOx39SPJQtPnf9N3X0nhX2qrGw==}
+  '@mark1russell7/optional@1.11.0':
+    resolution: {integrity: sha512-DS93Yblygp5HvsrKDZ/UACAidZMf0UfAqw74Xb8nlB/wC/6TyLqPIuhm4XX8O2uPIAYQr7XMeZxQG9QX95lQsQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/otel-ts@0.16.9':
@@ -7063,7 +7063,7 @@ snapshots:
   '@mark1russell7/collections@0.10.1(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.8.3(zod@4.6.7)
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-statistics': 0.1.29
     transitivePeerDependencies:
       - zod
@@ -7071,7 +7071,7 @@ snapshots:
   '@mark1russell7/collections@0.12.5(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.9.19(zod@4.6.7)
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-statistics': 0.2.42
     transitivePeerDependencies:
       - zod
@@ -7081,7 +7081,7 @@ snapshots:
       '@mark1russell7/code-shape': 0.0.4
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/files': 0.0.13
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-generators': 0.2.14
       '@mark1russell7/service': link:packages/service
       '@mark1russell7/text': 0.0.40
@@ -7092,7 +7092,7 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       zod: 4.6.7
 
-  '@mark1russell7/cue@8.0.0':
+  '@mark1russell7/cue@8.0.1':
     dependencies:
       '@mark1russell7/text': 0.0.52
 
@@ -7105,7 +7105,7 @@ snapshots:
   '@mark1russell7/geo@0.5.31(zod@4.6.7)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/predicates': 0.1.6
     transitivePeerDependencies:
       - zod
@@ -7123,7 +7123,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/optional@1.10.1': {}
+  '@mark1russell7/optional@1.11.0': {}
 
   '@mark1russell7/otel-ts@0.16.9(82e2879fdb02da9d55b86872fc70376a)':
     dependencies:
@@ -7187,7 +7187,7 @@ snapshots:
 
   '@mark1russell7/rigor-bench@0.5.9(esbuild@0.28.2)':
     dependencies:
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-generators': 0.2.14
       '@mark1russell7/rigor-statistics': 0.2.51
       '@mark1russell7/text': 0.0.52
@@ -7215,7 +7215,7 @@ snapshots:
 
   '@mark1russell7/rigor-mutation@0.4.9(vitest@5.1.2)':
     dependencies:
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-statistics': 0.2.51
       '@mark1russell7/text': 0.0.52
     optionalDependencies:
@@ -7246,7 +7246,7 @@ snapshots:
 
   '@mark1russell7/rigor-statistics@0.2.51':
     dependencies:
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-generators': 0.2.13
 
   '@mark1russell7/rigor-testkit@0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)':
@@ -7308,7 +7308,7 @@ snapshots:
   '@mark1russell7/site-pages@0.14.2(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       '@mark1russell7/files': 0.0.13
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/rigor-statistics': 0.2.51
       '@mark1russell7/text': 0.0.40
       yaml: 2.9.1
@@ -7358,7 +7358,7 @@ snapshots:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
       '@mark1russell7/geo': 0.5.31(zod@4.6.7)
       '@mark1russell7/layout-contract': 0.12.1(zod@4.6.7)
-      '@mark1russell7/optional': 1.10.1
+      '@mark1russell7/optional': 1.11.0
       '@mark1russell7/otel-ts': 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@mark1russell7/quantity': 0.5.4(zod@4.6.7)
       '@mark1russell7/rigor-statistics': 0.2.51
