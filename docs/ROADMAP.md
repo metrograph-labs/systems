@@ -4344,6 +4344,30 @@ The limits are the accept queue, the port range, the conntrack table, the memory
 
 The test: a test of the harness holds each text equal to the table of S7. A test of the cells holds the faults and the limits of each layer equal to the cells of `ALL` and of the kind catalog. A type check holds each key of a measured prediction in `LIMITS` or in a list of the keys that are not limits. A new law of a limit thus fails the typecheck until `LIMITS` names it.
 
+### HOST-1 · The faults of a host as data, with a lab cell for each
+
+- **Status:** done
+- **Area:** harness
+- **Depends on:**
+- **Started:** 2026-12-29
+- **Shipped:** 2026-12-30
+- **Links:** [#907](https://github.com/metrograph-labs/systems/pull/907)
+
+A topology states the faults of a host as data, each with its start and its end (`Topology.host`, `Topology.faults`). `playFaults` applies them to a lab and lifts them. There are seven parts: the link, the address, the resolver, the lease, IPv6, the clock and the radio.
+
+Nine cells of `host-faults-lab.test.ts` read each part from inside the client, before the fault, during it and after the repair. They run in the job `probe` of `cells.yml`:
+
+- [Job 162861854902](https://github.com/metrograph-labs/systems/actions/runs/52628837342/job/162861854902) passed the nine cells at the first try. The longest cell with a host fault took 138 s.
+- [Job 162871941643](https://github.com/metrograph-labs/systems/actions/runs/52631822162/job/162871941643) applied no fault. The eight cells with a host fault were red.
+
+The procedures `lab.host.topology`, `lab.host.plan` and `lab.host.play` give the same over each transport. Three more gates hold the code:
+
+- **The context.** `host-propagation.test.ts` finds the trace and the request id of the caller at the work of each procedure: in process, over HTTP and over WebSocket. The repository serves no CLI and no MCP for them, and the test says so.
+- **The mutants.** The lane `harness` of `mutation.json` reads `host-faults.ts`, `host-acts.ts` and `host-topologies.ts`. The first score was 80.65 %. With the tests of the radio and with new tests, it is 98.60 % (848 of 860 mutants). The floor is 98 %. These scores come from runs on one computer before the request. The weekly run of `mutation.yml` applies the floor from its first run on main.
+- **The times.** Such a test found a fault: each act waited its full time after the act before it. An act starts at its own time since that repair.
+
+The limits: a weak radio loses no frame, and a busy channel is only the word of the access point. The path to the target stays on the wire.
+
 ## The items of the scale ladder
 
 A rung is one target at one power of ten, and an automatic test holds it. A number in a document is not a rung. The format of a ladder and `ladderVerdict` are in `rigor-bench`. These two items give the first records in that format, for a public service with no product code. The rungs above 1,000 tenants are not in these items.

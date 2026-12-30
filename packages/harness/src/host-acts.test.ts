@@ -1,21 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LabParts } from "./acts.ts";
 import { labActs } from "./acts.ts";
 import type { HostPlaces } from "./host-acts.ts";
-import { playFaults, takeLease } from "./host-acts.ts";
+import { CLOCK_COMMAND, playFaults, takeLease } from "./host-acts.ts";
 import type { HostFault, TimedFault } from "./host-faults.ts";
+
+/** A test can replace the timer of Node. With no replacement, the timer is the true one. */
+const timer = vi.hoisted((): { early?: (ms: number) => void } => ({}));
+vi.mock("node:timers/promises", async (original) => {
+  const timers = await original<typeof import("node:timers/promises")>();
+  return { ...timers, setTimeout: async (ms: number) => (timer.early === undefined ? timers.setTimeout(ms) : timer.early(ms)) };
+});
 
 const INJECT = "/opt/harness/inject";
 const LEASE = "lease deconfig ip=none mask=none router=none dns=none\nlease bound ip=10.0.0.3 mask=16 router=10.0.0.2 dns=none";
 const NO_LEASE = "udhcpc: no lease, failing";
 
 /** This function gives the acts of a lab with each host part, and the log of each command with its place. The clock of its kernel goes up by 1 at each read. */
-const labOf = ({ lease = LEASE, host = true, clock = "" } = {}) => {
+const labOf = ({ lease = LEASE, host = true, clock = "", without = [] as ReadonlyArray<keyof HostPlaces> } = {}) => {
   const log: string[] = [];
   let now = 0;
   const exec = (place: string) => async (argv: readonly string[]) => {
     if (argv[0] === "awk") return clock === "" ? String((now += 1)) : clock;
     log.push(`${place}: ${argv.join(" ")}`);
+    if (argv[0] === "wpa_cli") return "wpa_state=COMPLETED\n";
+    if (argv[0] === "iw") return argv.at(-1) === "link" ? `Connected to 02:00:00:00:00:00 (on wlan0)\n\tsignal: ${signal} dBm\n` : "BSS 02:00:00:00:00:00(on wlan0)\n\tSSID: lab\n\t\t * channel utilisation: 26/255\n";
     if (argv[0] === INJECT) return '{"t0":5,"t1":9}';
     if (argv[0] === "sh") {
       const path = argv.at(-1)!;
@@ -36,6 +49,7 @@ const labOf = ({ lease = LEASE, host = true, clock = "" } = {}) => {
   const servers = new Set<string>();
   const stopped = new Set<string>();
   const offsets: bigint[] = [];
+  let signal = 0;
   const places: HostPlaces = {
     clientIp: "10.0.0.3",
     async sibling(name) {
@@ -49,7 +63,16 @@ const labOf = ({ lease = LEASE, host = true, clock = "" } = {}) => {
     async clock(offset) {
       offsets.push(offset);
     },
+    radio: {
+      ap: exec("ap"),
+      part: { ssid: "lab", passphrase: "lab-passphrase", signal: -50 },
+      async signal(dbm) {
+        signal = dbm;
+        log.push(`signal ${dbm}`);
+      },
+    },
   };
+  for (const part of without) delete (places as { -readonly [Part in keyof HostPlaces]?: HostPlaces[Part] })[part];
   const parts: LabParts = {
     target: { image: "t", port: 1, ready: "" },
     server: exec("server"),
@@ -147,6 +170,44 @@ describe("the acts of the host faults", () => {
     expect(offsets).toEqual([-3_000_000_000n, 0n]);
   });
 
+  it("lowers the signal of the radio of the client, and brings the good access point back", async () => {
+    const { on, off } = await commandsOf({ kind: "radio", fault: { form: "weak", signal: -85 } });
+    expect(on[0]).toBe("signal -85");
+    // a weak signal changes no setting of the access point, and the good state starts it again
+    expect([on, off].map((commands) => commands.some((line) => line.startsWith("ap: hostapd")))).toEqual([false, true]);
+    expect(off[0]).toBe("signal -50");
+  });
+
+  it("names the kind of the fault for each part that a lab does not have", async () => {
+    const missing: ReadonlyArray<readonly [HostFault, ReadonlyArray<keyof HostPlaces>]> = [
+      [{ kind: "lease", form: "silent" }, ["services", "dhcp"]],
+      [{ kind: "ipv6", form: "no-route" }, ["route6"]],
+      [{ kind: "ipv6", form: "false-router" }, ["notices", "services"]],
+      [{ kind: "clock", offset: { value: 1, unit: "s" } }, ["clock"]],
+      [{ kind: "radio", fault: { form: "refused" } }, ["services", "radio"]],
+    ];
+    for (const [fault, parts] of missing) {
+      const message = `the lab has no part for the host fault ${fault.kind}: `;
+      // a lab with no host part at all gives the same error as a lab with one part less
+      await expect(labOf({ host: false }).acts.applyFault(fault), fault.kind).rejects.toThrow(message);
+      for (const part of parts) await expect(labOf({ without: [part] }).acts.applyFault(fault), `${fault.kind} with no ${part}`).rejects.toThrow(message);
+    }
+  });
+
+  it("reads the time of the kernel from its list of timers, and takes no time of 0", async () => {
+    const [program, script, file] = CLOCK_COMMAND;
+    expect(file).toBe("/proc/timer_list");
+    const dir = mkdtempSync(join(tmpdir(), "harness-timers-"));
+    try {
+      const list = join(dir, "timer_list");
+      writeFileSync(list, "Timer List Version: v0.9\nHRTIMER_MAX_CLOCK_BASES: 8\nnow at 5218360442 nsecs\n\ncpu: 0\n now at 7 nsecs\nnow at 9 nsecs\n");
+      expect(execFileSync(program!, [script!, list], { encoding: "utf8" })).toBe("5218360442\n");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+    for (const clock of ["0", "-1"]) await expect(labOf({ clock }).acts.applyFault({ kind: "link-down" }), clock).rejects.toThrow("gives no time of the kernel");
+  });
+
   it("throws for a tier with no host part, and for a kernel that gives no time", async () => {
     const { acts } = labOf({ host: false });
     await expect(acts.applyFault({ kind: "clock", offset: { value: 1, unit: "s" } })).rejects.toThrow("the lab has no part for the host fault clock");
@@ -158,6 +219,47 @@ describe("the acts of the host faults", () => {
 });
 
 describe("the play of timed faults", () => {
+  afterEach(() => {
+    delete timer.early;
+    vi.restoreAllMocks();
+  });
+
+  it("waits again after a timer that is early, and does not wait for a time that passed", async () => {
+    let now = 5000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const waits: number[] = [];
+    timer.early = (ms) => {
+      waits.push(ms);
+      // the first timer stops at half of its time
+      now += waits.length === 1 ? ms / 2 : ms;
+    };
+    const s = (value: number) => ({ value, unit: "s" as const });
+    const faults: TimedFault[] = [
+      { fault: { kind: "link-down" }, start: s(0), end: s(8) },
+      { fault: { kind: "sibling", sibling: "twin", fault: "silence" }, start: s(8), end: s(9) },
+    ];
+    await playFaults(labOf().acts, faults);
+    expect(waits).toEqual([8000, 4000, 1000]);
+  });
+
+  it("does not end a fault again that ended before the error", async () => {
+    const ms = (value: number) => ({ value, unit: "ms" as const });
+    const lifted: string[] = [];
+    const acts = {
+      applyFault: async (fault: HostFault) => (fault.kind === "clock" ? Promise.reject(new Error("no clock")) : { t0: 1, t1: 2 }),
+      liftFault: async (fault: HostFault) => {
+        lifted.push(fault.kind);
+        return { t0: 3, t1: 4 };
+      },
+    };
+    const faults: TimedFault[] = [
+      { fault: { kind: "link-down" }, start: ms(0), end: ms(1) },
+      { fault: { kind: "clock", offset: ms(9) }, start: ms(2), end: ms(3) },
+    ];
+    await expect(playFaults(acts, faults)).rejects.toThrow("no clock");
+    expect(lifted).toEqual(["link-down", "clock"]);
+  });
+
   it("applies and lifts each fault in sequence, no earlier than its time, and reads the client after each act", async () => {
     const ms = (value: number) => ({ value, unit: "ms" as const });
     const faults: TimedFault[] = [
@@ -194,6 +296,7 @@ describe("the play of timed faults", () => {
     const error = await playFaults(stuck, faults, onEdge).catch((thrown: unknown) => thrown);
     expect(error).toBeInstanceOf(AggregateError);
     expect((error as AggregateError).message).toBe("the play of the faults stopped, and 1 of them did not end: the tool stopped");
+    expect((error as AggregateError).cause).toBe(broken);
     expect((error as AggregateError).errors.map(String)).toEqual(["Error: the tool stopped", "Error: no sidecar"]);
   });
 });

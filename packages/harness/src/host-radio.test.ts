@@ -15,6 +15,8 @@ const air = () => {
   let signal = 0;
   let running = false;
   let joined = false;
+  /** This text is the use of the channel in the last scan of the client, or undefined for a client that forgot its scan. */
+  let scanned: string | undefined;
   const key = (text: string | undefined, name: string): string | undefined => new RegExp(`${name}="?([^"\n]+)`).exec(text ?? "")?.[1];
   const settings = () => files.get("/run/harness/hostapd.conf");
   const shared = (argv: readonly string[]): string | undefined => {
@@ -35,18 +37,20 @@ const air = () => {
     const text = shared(argv);
     if (text !== undefined) return text;
     if (argv[0] === "iw") {
-      const element = /vendor_elements=0b050100(..)0000/.exec(settings() ?? "")?.[1];
       return argv.at(-1) === "link"
         ? joined
           ? `Connected to 02:00:00:00:00:00 (on wlan0)\n\tSSID: lab\n\tsignal: ${signal} dBm\n`
           : "Not connected.\n"
-        : `BSS 02:00:00:00:00:00(on wlan0)\n\tsignal: ${signal}.00 dBm\n\tSSID: lab\n\tBSS Load:\n\t\t * station count: 1\n\t\t * channel utilisation: ${Number.parseInt(element ?? "0", 16)}/255\n`;
+        : `BSS 02:00:00:00:00:00(on wlan0)\n\tsignal: ${signal}.00 dBm\n\tSSID: lab\n\tBSS Load:\n\t\t * station count: 1\n\t\t * channel utilisation: ${Number.parseInt(scanned ?? "0", 16)}/255\n`;
     }
     const word = argv[3];
     if (word === "status") return `wpa_state=${joined ? "COMPLETED" : "SCANNING"}\n`;
     if (word === "list_networks") return `0\tlab\tany\t${joined ? "[CURRENT]" : "[TEMP-DISABLED]"}\n`;
     log.push(`client: ${argv.join(" ")}`);
     if (word === "disconnect") joined = false;
+    if (word === "bss_flush") scanned = undefined;
+    // a client that has a new scan joins from it, and does not scan again
+    if (word === "select_network") scanned ??= /vendor_elements=0b050100(..)0000/.exec(settings() ?? "")?.[1];
     if (word === "select_network") joined = running && key(settings(), "wpa_passphrase") === key(files.get("/run/harness/station.conf"), "psk");
     return "";
   };
@@ -90,7 +94,7 @@ describe("the radio of a client", () => {
     expect(log).toEqual(["signal -85"]);
     log.length = 0;
     await setRadio(client, place, { form: "refused" });
-    expect(log.map((line) => line.split(" ").slice(0, 5).join(" "))).toEqual(["signal -50", "client: wpa_cli -i wlan0 disconnect", "ap: kill -TERM 41", "ap: rm -f /run/harness/ap.pid", "ap: hostapd -B -P /run/harness/ap.pid", "client: wpa_cli -i wlan0 select_network"]);
+    expect(log.map((line) => line.split(" ").slice(0, 6).join(" ").replace(" /run/harness/hostapd.conf", ""))).toEqual(["signal -50", "client: wpa_cli -i wlan0 disconnect", "ap: kill -TERM 41", "ap: rm -f /run/harness/ap.pid", "ap: hostapd -B -P /run/harness/ap.pid", "client: wpa_cli -i wlan0 bss_flush 0", "client: wpa_cli -i wlan0 select_network 0"]);
   });
 
   it("throws with the state that the client has, when it does not get the wanted one", async () => {

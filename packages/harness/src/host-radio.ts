@@ -82,12 +82,14 @@ const stateOf = async (client: Exec, ssid: string): Promise<RadioState> =>
 /** This function starts a command of wpa_supplicant. */
 const station = (client: Exec, ...words: readonly string[]): Promise<string> => client(["wpa_cli", "-i", RADIO_DEVICE, ...words]);
 
-/** This function starts the access point again with other settings. The client leaves first and asks to join after, thus no state of the access point before it stays. */
+/** This function starts the access point again with other settings. The client leaves first, forgets its last scan and asks to join after, thus no state of the access point before it stays. */
 const restart = async (client: Exec, { ap, part }: RadioPlace, passphrase: string, use: number): Promise<void> => {
   await station(client, "disconnect");
   await stopService(ap, "ap");
   await write(ap, "/run/harness/hostapd.conf", accessPointConfig(part, passphrase, use));
   await ap(["hostapd", "-B", "-P", "/run/harness/ap.pid", "/run/harness/hostapd.conf"]);
+  // a client that did a scan in the last seconds joins from that scan, and does not hear the new beacon: thus it forgets the scan
+  await station(client, "bss_flush", "0");
   // this command also ends the time that a client waits after a refusal
   await station(client, "select_network", "0");
 };
