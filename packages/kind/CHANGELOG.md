@@ -1,5 +1,13 @@
 # @mark1russell7/kind
 
+## 0.15.10
+
+### Patch Changes
+
+- c0131c5: The kind tier refuses a topology with host parts or host faults (`Topology.host`, `Topology.faults`), and its probe has `exec`.
+- Updated dependencies [c0131c5]
+  - @mark1russell7/harness@0.17.0
+
 ## 0.15.9
 
 ### Patch Changes
