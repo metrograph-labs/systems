@@ -1,5 +1,12 @@
 # @mark1russell7/algebra
 
+## 0.9.26
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+
 ## 0.9.25
 
 ### Patch Changes
