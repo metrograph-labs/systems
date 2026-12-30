@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Atom } from "./units.ts";
-import { ATOMS } from "./units.ts";
+import { ATOMS, SPELLINGS } from "./units.ts";
 import { canonicalUnit } from "./index.ts";
 
 /** The marks of a unit that are not its name, its spellings, its dimension or its size. */
@@ -134,5 +134,21 @@ describe("the table of the spellings", () => {
     expect(rest).toEqual({ symbol, name, ...marks });
     expect(spellings.join(" | ")).toBe(aliases);
     for (const spelling of [symbol, ...spellings]) expect(canonicalUnit(spelling), spelling).toBe(symbol);
+  });
+
+  it("holds the whole spellings of other systems", () => {
+    expect(SPELLINGS).toEqual({
+      "1": "ratio",
+      "kcal/hr·kg": "kcal/(h·kg)",
+      "beats/min": "bpm",
+      "dB(A)": "dBA",
+      mph: "mi/h",
+      kph: "km/h",
+      "km/hr": "km/h",
+      Mbps: "Mbit/s",
+      Gbps: "Gbit/s",
+      kbps: "kbit/s",
+    });
+    for (const [spelling, symbol] of Object.entries(SPELLINGS)) expect(canonicalUnit(spelling), spelling).toBe(symbol);
   });
 });

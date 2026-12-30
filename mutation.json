@@ -40,8 +40,14 @@
         "!src/index.ts"
       ],
       "vitestConfig": "vitest.mutation.config.ts",
+      "notRead": {
+        "src/speed-cases.test.ts": "it examines the cases of the speed gate, not the source"
+      },
       "stryker": {
         "inPlace": true
+      },
+      "computedImports": {
+        "bench/speed-cases.ts": "the speed gate loads the source of two checkouts, and the lane does not start its test"
       }
     }
   }

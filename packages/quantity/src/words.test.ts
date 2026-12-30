@@ -6,6 +6,7 @@ import { atom } from "./dimensions.ts";
 import {
   BYTES_1024,
   UnitError,
+  add,
   atomAbove,
   canonicalUnit,
   convert,
@@ -125,6 +126,13 @@ describe("the reason of a pair that does not convert", () => {
   });
 });
 
+describe("a temperature with a name", () => {
+  it("is a difference, thus it has no offset", () => {
+    expect(convert(quantity(1, "degC{x}"), "K{x}")).toEqual(quantity(1, "K{x}"));
+    expect(convert(quantity(9, "degF{x}"), "degC{x}")).toEqual(quantity(5, "degC{x}"));
+  });
+});
+
 describe("the product and the quotient", () => {
   it("have the factors in the order of the call", () => {
     expect(multiplyUnits("m", "s")).toBe("m·s");
@@ -133,6 +141,7 @@ describe("the product and the quotient", () => {
     expect(divideUnits("m", "m")).toBe("count");
     expect(divideUnits("degC^2", "K")).toBe("degC^2/K");
     expect(divideUnits("degC{x}·s", "s")).toBe("degC{x}");
+    expect(divideUnits("degC^2·s", "s")).toBe("degC^2");
   });
 
   it.each([
@@ -140,6 +149,7 @@ describe("the product and the quotient", () => {
     ["the quotient of s and degC: degC alone is an absolute temperature, and it has no product", () => divideUnits("s", "degC")],
     ["the product of degC·s and /s: it leaves degC alone, and degC alone is an absolute temperature", () => multiplyUnits("degC·s", "/s")],
     ["the quotient of degC·s and s: it leaves degC alone, and degC alone is an absolute temperature", () => divideUnits("degC·s", "s")],
+    ["a sum of levels in dB is not a level: use meanLevel", () => add(quantity(1, "dB"), quantity(1, "dB"))],
     ["a product of levels in dB is not a level: use meanLevel", () => multiply(quantity(1, "dB"), quantity(1, "s"))],
     ["a product of levels in dB is not a level: use meanLevel", () => multiply(quantity(1, "s"), quantity(1, "dB"))],
     ["a quotient of levels in dB is not a level: use meanLevel", () => divide(quantity(1, "dB"), quantity(1, "s"))],
@@ -232,6 +242,15 @@ describe("a scale", () => {
     const reps = { steps: [], compound: { units: ["{rep}"] } };
     expect(formatOnScale(quantity(1, "{rep}"), reps)).toBe("1 rep");
     expect(formatOnScale(quantity(2, "{rep}"), reps)).toBe("2 reps");
+  });
+
+  it("shows a temperature with its offset", () => {
+    expect(formatOnScale(quantity(20, "degC"), { steps: [{ unit: "K" }] })).toBe("293.15 K");
+  });
+
+  it("shows a compound whose units do not divide each other", () => {
+    // a month is 30.436875 days
+    expect(formatOnScale(quantity(65, "d"), { steps: [], compound: { units: ["mo", "d"] } })).toBe("2 months 4 days");
   });
 
   it("refuses an amount or a table that it cannot show", () => {
