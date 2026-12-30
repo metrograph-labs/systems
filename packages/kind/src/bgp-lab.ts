@@ -54,6 +54,8 @@ const CHECK_MS = 3_000;
 const IN_A_ROW = 10;
 /** The packets of a connection come from the reader of a hop in this time in ms, or the reader is broken. */
 const READ_MS = 5_000;
+/** The packets of a run are complete after this time in ms with no new packet. */
+const QUIET_MS = 500;
 
 /**
  * The client, for Node.js: `HOST PORT MAX_MS STREAMS STREAM_MS`. It opens the long responses first. Then it sends one request
@@ -376,6 +378,12 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         await kubectl("delete", "pod", pods[0], "--wait=false");
         const lines = await answer;
         const after = await counters();
+        // the last packets come through the log of the reader, and a record with only some of them names a wrong hop
+        for (const deadline = Date.now() + READ_MS; Date.now() < deadline; ) {
+          const count = packets.length;
+          await sleep(QUIET_MS);
+          if (packets.length === count) break;
+        }
         // the record stays, with a mark of each place whose packets are not complete
         for (const place of dark) after[place] = { ...after[place], [READER_ENDED]: 1 };
         const { requests, streams } = bgpClientLines(lines, t0, STREAMS);

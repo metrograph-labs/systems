@@ -359,8 +359,8 @@ export interface BgpRecord {
   readonly stallMs?: number | undefined;
   /**
    * The growth of the counters of each place in the run (`bgp-counters.ts`). A counter that did not grow is not in it.
-   * Some names are marks of the read: `read.failed` for a place with no answer, `<source>.absent` for a source with no answer,
-   * and `reader.ended` for a place whose packets are not complete.
+   * Some names are marks of the read. `read.failed` is for a place with no answer, and `<source>.absent` for a source with no
+   * answer. `reader.ended` is for a place whose packets are not complete.
    */
   readonly counters?: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined;
   readonly requests: readonly BgpRequest[];
