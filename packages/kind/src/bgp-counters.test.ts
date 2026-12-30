@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, READER_ENDED, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, PACKETS_ABSENT, READER_ENDED, READ_FAILED, conntrackStatsOf, countersOf, growthOf, hopPacketOf, hopsOf, nfqueueOf, pathLack, pathsOf, workerOf } from "./bgp-counters.ts";
 import { stallOf, sweepFlows } from "./bgp-lab.ts";
 
 const TEXT = [
@@ -76,6 +76,7 @@ describe("the counters of a network namespace", () => {
     // the mark does not go away as a counter that did not grow
     expect(growthOf({ client: read }, { client: read })).toEqual({ client: { "conntrack.absent": 1, "kube-proxy.absent": 1 } });
     expect(growthOf({ client: {} }, { client: { [READER_ENDED]: 1 } })).toEqual({ client: { [READER_ENDED]: 1 } });
+    expect(growthOf({ client: {} }, { client: { [PACKETS_ABSENT]: 2 } })).toEqual({ client: { [PACKETS_ABSENT]: 2 } });
     // a failed read does not hide that the packets are not complete
     expect(growthOf({ client: { a: 1 } }, { client: { [READ_FAILED]: 1, [READER_ENDED]: 1 } })).toEqual({ client: { [READ_FAILED]: 1, [READER_ENDED]: 1 } });
   });

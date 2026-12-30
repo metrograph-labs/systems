@@ -97,6 +97,9 @@ export const READ_FAILED = "read.failed";
 /** The mark of a place whose reader of the packets ended. The packets of that place are not complete. */
 export const READER_ENDED = "reader.ended";
 
+/** The mark at the client with the count of the failed connections that have no packet at a hop. Their packets came too late. */
+export const PACKETS_ABSENT = "packets.absent";
+
 /** This function gives the marks of a read. A mark tells of the read, and it does not grow. */
 const marksOf = (counters: Counters): Counters => Object.fromEntries(Object.entries(counters).filter(([name]) => name === READER_ENDED || name.endsWith(ABSENT)));
 

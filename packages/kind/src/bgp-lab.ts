@@ -25,7 +25,7 @@ import {
   metallbBgpObjects,
 } from "./bgp.ts";
 import type { Counters, HopPacket, PathConnection } from "./bgp-counters.ts";
-import { COUNTERS_SCRIPT, HOP_SCRIPT, READER_ENDED, READ_FAILED, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
+import { COUNTERS_SCRIPT, HOP_SCRIPT, PACKETS_ABSENT, READER_ENDED, READ_FAILED, countersOf, growthOf, hopPacketOf, hopsOf, pathLack, workerOf } from "./bgp-counters.ts";
 import { createCluster } from "./cluster.ts";
 import { deletedOf, entriesOf, staleOf } from "./conntrack.ts";
 import { KUBE_VIP_IMAGE, VIP_LABEL } from "./kubevip.ts";
@@ -394,6 +394,13 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
         /** This function gives the packets of a failed connection at each hop, from its start in ns. */
         const hops = (port: number | null | undefined, start: number): BgpHop[] => hopsOf(packets, port ?? 0, start).map(({ t, place, device, way, from, to, kind }) => ({ t: ms(t), place, device, way, from, to, kind }));
         const withdrawn = withdrawnAt(routes, t0);
+        const evidence = {
+          requests: requests.map((request, index) => (request.ok ? request : { ...request, hops: hops(request.port, requestStarts[index]!) })),
+          streams: streams.map((stream, index) => (stream.ok ? stream : { ...stream, hops: hops(stream.port, streamStarts[index]!) })),
+        };
+        // each failed connection sent a SYN, thus one with no packet tells of a late reader, not of a loss
+        const unseen = [...evidence.requests, ...evidence.streams].filter((each) => each.hops?.length === 0).length;
+        if (unseen > 0) after["client"] = { ...after["client"], [PACKETS_ABSENT]: unseen };
         return {
           format: BGP_RECORD_FORMAT,
           at,
@@ -407,8 +414,7 @@ export const openBgpLab = async (options: { readonly announcer: BgpAnnouncer; re
           check: { stale, connections: connections.length, lost: connections.filter((connection) => !connection.ok).length },
           stallMs: stallOf(requests),
           counters: growthOf(before, after),
-          requests: requests.map((request, index) => (request.ok ? request : { ...request, hops: hops(request.port, requestStarts[index]!) })),
-          streams: streams.map((stream, index) => (stream.ok ? stream : { ...stream, hops: hops(stream.port, streamStarts[index]!) })),
+          ...evidence,
         };
       },
       close,
