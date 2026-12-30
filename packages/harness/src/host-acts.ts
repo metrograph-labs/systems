@@ -159,12 +159,14 @@ export const playFaults = async (
   onEdge: (edge: PlayedEdge) => Promise<void> = () => Promise.resolve(),
 ): Promise<PlayedEdge[]> => {
   const started = performance.now();
+  /** This function gives the milliseconds from this instant to a time of the play, which is in seconds from its start. */
+  const untilTime = (at: number): number => at * 1000 - (performance.now() - started);
   const played: PlayedEdge[] = [];
   const on = new Set<HostFault>();
   try {
     for (const edge of faultEdges(faults)) {
       // a timer of Node can be early by a part of a millisecond
-      for (let left = edge.at * 1000; left > 0; left = edge.at * 1000 - (performance.now() - started)) await sleep(Math.ceil(left));
+      for (let left = untilTime(edge.at); left > 0; left = untilTime(edge.at)) await sleep(Math.ceil(left));
       // a fault that did not start whole can also need its repair, thus it counts as on before its act
       if (edge.state === "on") on.add(edge.fault);
       const stamp = await (edge.state === "on" ? lab.applyFault(edge.fault) : lab.liftFault(edge.fault));
