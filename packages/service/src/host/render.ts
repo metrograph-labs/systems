@@ -42,7 +42,7 @@ export interface ServiceSpec {
   /**
    * True runs the program when the user is not logged on. On Windows, the task gets an S4U logon, and Task Scheduler
    * then refuses the task from a shell that is not elevated. On Linux, the install sets the linger of the user
-   * (`loginctl enable-linger`), thus the user manager of systemd starts at boot and stays after the logout.
+   * when it is off (`loginctl enable-linger`). Thus the user manager of systemd starts at boot and stays after the logout.
    * The default is true for a boot start, and false for the other starts.
    */
   readonly background?: boolean | undefined;

@@ -482,6 +482,26 @@ describe.skipIf(!RUN)("the host entry on the real ports of Node (SYS-47)", () =>
       await roundTrip(specOf(name, discovery), discovery, (why) => context.skip(why));
     }, 180_000);
 
+    it.skipIf(!LINUX)("installs a unit in the background from a shell with no login session, when the linger is on", async (context) => {
+      const bus = await ports.commands.run("systemctl", ["--user", "show-environment"], { timeout: 15_000 });
+      const linger = await ports.files.read(`/var/lib/systemd/linger/${ports.user()}`);
+      if (bus.code !== 0 || linger === null) {
+        context.skip(`this runner has no user manager (code ${bus.code}), or its linger is off`);
+        return;
+      }
+      // a shell of a different user has none of these variables
+      const names = ["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "XDG_SESSION_ID"];
+      const before = names.map((name) => [name, process.env[name]] as const);
+      for (const name of names) Reflect.deleteProperty(process.env, name);
+      try {
+        const name = `host-it-${process.pid}-${Date.now()}`;
+        const discovery = join(dir, `${name}.json`);
+        await roundTrip({ ...specOf(name, discovery), background: true }, discovery, (why) => context.skip(why));
+      } finally {
+        for (const [name, value] of before) if (value !== undefined) process.env[name] = value;
+      }
+    }, 180_000);
+
     it.skipIf(!WINDOWS)("installs a Windows task, gives its status and removes it", async (context) => {
       const name = `host-it-${process.pid}-${Date.now()}`;
       const discovery = join(dir, `${name}.json`);

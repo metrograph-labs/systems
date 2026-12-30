@@ -78,6 +78,19 @@ describe("the file port of Node", () => {
   });
 });
 
+describe("the command port of Node", () => {
+  it("gives a command its variables with the environment of the host", async () => {
+    const { commands } = nodeHostPorts();
+    const script = "process.stdout.write([process.env.HOST_PORT_TEST ?? 'none', process.env.PATH === undefined ? 'no path' : 'a path'].join())";
+    expect(await commands.run(process.execPath, ["-e", script], { env: { HOST_PORT_TEST: "one" } })).toEqual({ code: 0, out: "one,a path" });
+    expect(await commands.run(process.execPath, ["-e", script])).toEqual({ code: 0, out: "none,a path" });
+  });
+
+  it("gives the ID of the user on Linux only", () => {
+    expect(nodeHostPorts().uid?.()).toBe(process.platform === "linux" ? process.getuid!() : null);
+  });
+});
+
 describe("the text of an answer, for the net port of Node", () => {
   it("gives the status and the whole text of a body in parts", async () => {
     const answer = new Response(parts(encoder.encode('{"now":'), encoder.encode("1}")), { status: 503 });
