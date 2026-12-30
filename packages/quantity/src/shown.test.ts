@@ -1,4 +1,5 @@
-import { random } from "@mark1russell7/rigor-generators";
+import { deriveSeed } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ATOMS, convert, format, formatOnScale, formatUnit, parseUnit, quantity, round } from "./index.ts";
 import type { Scale } from "./index.ts";
@@ -61,24 +62,21 @@ describe("a small price", () => {
     expect(format(quantity(0.0004, "USD"), { digits: 2 })).toBe("$0.00");
   });
 
-  const draw = random("quantity/small-price");
-  it(`never shows as 0, and is in 5 % of the amount below the smallest coin (seed ${draw.seed})`, () => {
-    const wrong: string[] = [];
+  it("does not show as 0, and is in 5 % of the amount below the smallest coin", () => {
     const units = MONEY.flatMap((unit) => [unit, `${unit}/h`, `${unit}/{token}`, `${unit}{tip}`]);
-    const values = [1e-300, Number.MIN_VALUE, 1e-101, 1e-100, 1e-99, ...Array.from({ length: 60 }, () => 10 ** (-12 + 13 * draw.next()))];
+    const prices = fc.oneof(fc.constantFrom(1e-300, Number.MIN_VALUE, 1e-101, 1e-100, 1e-99), fc.double({ min: -12, max: 1, noNaN: true }).map((power) => 10 ** power));
     for (const unit of units) {
       // money with a name in braces does not print as money, and it has the 2 decimal places of each other unit
       const coin = unit.endsWith("{tip}") ? 0.01 : 10 ** -(parseUnit(unit).components[0]?.atom?.decimals ?? 2);
-      for (const value of values) {
-        for (const options of [{}, { significant: 1 }, { significant: 3 }]) {
-          const text = format(quantity(value, unit), options);
-          const shown = numberIn(text);
-          if (!(shown > 0)) wrong.push(`${value} ${unit}: ${text}`);
-          if (options.significant === undefined && value < coin && value > 1e-99 && Math.abs(shown / value - 1) > 0.05001) wrong.push(`${value} ${unit}: ${text}`);
-        }
-      }
+      fc.assert(
+        fc.property(prices, fc.constantFrom(undefined, 1, 3), (value, significant) => {
+          const shown = numberIn(format(quantity(value, unit), significant === undefined ? {} : { significant }));
+          const close = significant !== undefined || value >= coin || value < 1e-98 || Math.abs(shown / value - 1) <= 0.05001;
+          return shown > 0 && close;
+        }),
+        { seed: deriveSeed(20261230, unit), numRuns: 150 },
+      );
     }
-    expect(wrong).toEqual([]);
   });
 });
 

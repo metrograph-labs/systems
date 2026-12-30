@@ -86,6 +86,13 @@ describe("the option convertsTo of the schemas", () => {
   it("needs a unit of the table, in any spelling", () => {
     expect(quantitySchema("time", { convertsTo: "hr" }).safeParse({ value: 5, unit: "s" }).success).toBe(true);
     expect(() => quantitySchema("time", { convertsTo: "fortnight" })).toThrow(UnitError);
+    // a schema that accepts nothing is an error of its author
+    expect(() => quantitySchema("time", { convertsTo: "kg" })).toThrow(/kg is a mass, and no unit of the kind time converts to it/);
+    expect(() => extentSchema(["time", "derived"], { convertsTo: "kg" })).toThrow(UnitError);
+    expect(quantitySchema(["mass", "time"], { convertsTo: "kg" }).safeParse({ value: 5, unit: "g" }).success).toBe(true);
+    expect(quantitySchema("ratio", { convertsTo: "count" }).safeParse({ value: 5, unit: "%" }).success).toBe(true);
+    expect(quantitySchema("derived", { convertsTo: "kg·m" }).safeParse({ value: 5, unit: "g·m" }).success).toBe(true);
+    expect(quantitySchema(undefined, { convertsTo: "s" }).safeParse({ value: 5, unit: "kg" }).success).toBe(false);
   });
 
   it("stays the same schema without the option, and names the unit for a generator with it", () => {

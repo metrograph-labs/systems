@@ -1,10 +1,11 @@
 // The entry "@mark1russell7/quantity/schema": the zod schemas of the amounts. The root entry of
 // the package does not import zod.
 import { z } from "zod";
-import { parseUnit, tryParseUnit } from "./parse.ts";
+import { UnitError, parseUnit, sameVector, tryParseUnit } from "./parse.ts";
 import type { Extent, Quantity, Unknown } from "./quantity.ts";
 import { STATISTICS, whyNoValueIn } from "./quantity.ts";
 import type { Kind } from "./units.ts";
+import { KINDS } from "./units.ts";
 
 export type KindOrDerived = Kind | "derived";
 
@@ -41,16 +42,24 @@ export interface UnitOptions {
   readonly convertsTo?: string;
 }
 
-/** This function gives the canonical spelling of the unit of the option, and the fields of the option for the data of a schema. */
-const targetOf = ({ convertsTo }: UnitOptions): { readonly convertsTo?: string } =>
-  convertsTo === undefined ? {} : { convertsTo: parseUnit(convertsTo).symbol };
+/**
+ * This function gives the option with the canonical spelling of its unit. A unit with the dimension of none of the kinds gives a
+ * `UnitError`, because such a schema accepts nothing.
+ */
+const targetOf = (kinds: readonly KindOrDerived[], { convertsTo }: UnitOptions): UnitOptions => {
+  if (convertsTo === undefined) return {};
+  const { symbol, vector, kind } = parseUnit(convertsTo);
+  const fits = kinds.length === 0 || kinds.some((each) => (each === "derived" ? kind === each : sameVector(KINDS[each], vector)));
+  if (!fits) throw new UnitError(`${symbol} is a ${kind}, and no unit of the kind ${kinds.join(" or ")} converts to it`);
+  return { convertsTo: symbol };
+};
 
 /**
  * This schema accepts a canonical unit, of one of these kinds when it names kinds. It throws a `UnitError` when the unit of
- * `convertsTo` is not in the table.
+ * `convertsTo` is not in the table, or when no unit of the kinds converts to it.
  */
 export const unitSchema = (kinds?: Kinds, options: UnitOptions = {}): z.ZodType<string, string> => {
-  const target = targetOf(options);
+  const target = targetOf(listOf(kinds), options);
   return z
     .string()
     .superRefine(checkUnit(listOf(kinds), target.convertsTo))
@@ -84,7 +93,7 @@ export const quantitySchema = (
         : z.number();
   const schema = z
     .strictObject({ value, unit: unitSchema(kinds, options) })
-    .meta({ quantity: named(listOf(kinds)), ...targetOf(options) });
+    .meta({ quantity: named(listOf(kinds)), ...targetOf(listOf(kinds), options) });
   quantities.add(schema);
   return schema;
 };
@@ -93,7 +102,7 @@ export const quantitySchema = (
 export const extentSchema = (kinds?: Kinds, options: UnitOptions = {}): z.ZodType<Extent, Extent> => {
   const schema = z
     .strictObject({ value: z.union([z.number(), z.literal("infinite")]), unit: unitSchema(kinds, options) })
-    .meta({ quantity: named(listOf(kinds)), unbounded: true, ...targetOf(options) });
+    .meta({ quantity: named(listOf(kinds)), unbounded: true, ...targetOf(listOf(kinds), options) });
   quantities.add(schema);
   return schema;
 };

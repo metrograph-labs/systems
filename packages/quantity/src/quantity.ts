@@ -153,6 +153,8 @@ const refuseSumOfPoints = (a: string, b: string): never => {
  *
  * An amount in a unit with an offset (`degC`, `degF`) is a point, and an amount in `K` is a difference. A point and a difference give a
  * point in the unit of the point, in each order: 20 `degC` and 10 `K` give 30 `degC`. The sum of two points gives a `UnitError`.
+ *
+ * An amount in `K` has no mark that tells an absolute temperature from a difference. Thus do not convert a point to `K` before a sum.
  */
 export const add = (a: Quantity, b: Quantity): Quantity => {
   refuseLevel(a.unit, "a sum");
@@ -201,7 +203,8 @@ export const sum = (amounts: readonly Quantity[], unit?: string): Quantity => {
 
 /**
  * This function gives the arithmetic mean. For a logarithmic level, it gives the energy mean: 10·log10 of the mean power. The mean of
- * absolute temperatures is an absolute temperature, and each amount in `K` is then one too.
+ * absolute temperatures is an absolute temperature. An amount in `K` next to an amount in `degC` or `degF` is a difference, as in
+ * `add`. Thus the mean of the two gives a `UnitError`.
  */
 export const mean = (amounts: readonly Quantity[], unit?: string): Quantity => {
   const target = unit === undefined ? amounts[0]?.unit : parseUnit(unit).symbol;
@@ -215,6 +218,13 @@ export const mean = (amounts: readonly Quantity[], unit?: string): Quantity => {
     const power =
       amounts.reduce((acc, amount) => acc + 10 ** (amount.value / 10), 0) / amounts.length;
     return { value: 10 * Math.log10(power), unit: target };
+  }
+  const point = amounts.find((amount) => isPoint(amount.unit));
+  const difference = amounts.find((amount) => !isPoint(amount.unit));
+  if (point !== undefined && difference !== undefined) {
+    throw new UnitError(
+      `a mean of an absolute temperature in ${point.unit} and a difference in ${difference.unit} has no meaning: convert the amounts to one unit`,
+    );
   }
   const total = amounts.reduce((acc, amount) => q.add(acc, exact(amount, target)), q.ZERO);
   return { value: q.toNumber(q.div(total, q.rational(BigInt(amounts.length)))), unit: target };

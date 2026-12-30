@@ -1,8 +1,13 @@
-import { random } from "@mark1russell7/rigor-generators";
+import { deriveSeed } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as root from "./index.ts";
 import { ATOMS, UnitError, add, convert, convertible, format, formatOnScale, mean, parseUnit, quantity, scale, sub, sum, valueIn } from "./index.ts";
 import type { Quantity } from "./index.ts";
+
+const seeds = (label: string, numRuns: number): { seed: number; numRuns: number } => ({ seed: deriveSeed(20261230, label), numRuns });
+/** Values with 3 decimal places, of both signs. */
+const values = fc.integer({ min: -1_000_000, max: 1_000_000 }).map((whole) => whole / 1000);
 
 const UNITS = ATOMS.map((atom) => atom.symbol);
 const POINTS = UNITS.filter((unit) => parseUnit(unit).offset !== undefined);
@@ -70,6 +75,12 @@ describe("an absolute temperature is a point", () => {
   it("keeps the mean of points, which is a point", () => {
     expect(mean([quantity(10, "degC"), quantity(20, "degC")])).toEqual(quantity(15, "degC"));
     expect(mean([quantity(0, "degC"), quantity(212, "degF")], "K")).toEqual(quantity(323.15, "K"));
+    expect(mean([quantity(280, "K"), quantity(300, "K")])).toEqual(quantity(290, "K"));
+    // next to a point, an amount in K is a difference, thus the two have no mean
+    for (const amounts of [[quantity(20, "degC"), quantity(10, "K")], [quantity(10, "K"), quantity(20, "degC")]]) {
+      expect(() => mean(amounts)).toThrow(/a mean of an absolute temperature in degC and a difference in K/);
+      expect(() => mean(amounts, "K")).toThrow(UnitError);
+    }
   });
 
   it("takes a compound with a temperature as a difference, as before", () => {
@@ -77,40 +88,37 @@ describe("an absolute temperature is a point", () => {
     expect(scale(quantity(5, "degC/h"), 2)).toEqual(quantity(10, "degC/h"));
   });
 
-  const draw = random("quantity/points");
-  const value = (): number => Math.round((draw.next() - 0.5) * 2e6) / 1000;
-
-  it(`adds in each order to the same amount, over all pairs of units that add accepts (seed ${draw.seed})`, () => {
-    const wrong: string[] = [];
+  it("adds in each order to the same amount, over all pairs of units that add accepts", () => {
     let accepted = 0;
     for (const [unitA, unitB] of PAIRS) {
-      for (let round = 0; round < 5; round += 1) {
-        const [a, b] = [quantity(value(), unitA), quantity(value(), unitB)];
-        const [one, other] = [attempt(() => add(a, b)), attempt(() => add(b, a))];
-        if (one === "refused" || other === "refused") {
-          if (one !== other) wrong.push(`${unitA} + ${unitB}: only one order is refused`);
-          continue;
-        }
-        accepted += 1;
-        // each result has the rounding of one double, in its own unit
-        const point = [unitA, unitB].some((unit) => POINTS.includes(unit));
-        const size = point ? 0 : Math.max(Math.abs(a.value), Math.abs(valueIn(b, unitA))) * 1e-12;
-        const gap = Math.abs(valueIn(other, one.unit) - one.value);
-        if (!(gap <= size)) wrong.push(`${a.value} ${unitA} + ${b.value} ${unitB}: ${one.value} ${one.unit} and ${other.value} ${other.unit}`);
-      }
+      const point = [unitA, unitB].some((unit) => POINTS.includes(unit));
+      fc.assert(
+        fc.property(values, values, (x, y) => {
+          const [a, b] = [quantity(x, unitA), quantity(y, unitB)];
+          const [one, other] = [attempt(() => add(a, b)), attempt(() => add(b, a))];
+          if (one === "refused" || other === "refused") return one === other;
+          accepted += 1;
+          // the two orders of a point give one amount, and each other sum has the rounding of one double in its own unit
+          const size = point ? 0 : Math.max(Math.abs(x), Math.abs(valueIn(b, unitA))) * 1e-12;
+          return Math.abs(valueIn(other, one.unit) - one.value) <= size;
+        }),
+        seeds(`${unitA} + ${unitB}`, 5),
+      );
     }
-    expect(wrong).toEqual([]);
     expect(accepted).toBeGreaterThan(2000);
   });
 
   it("gives back a point from the difference of two points", () => {
-    for (let round = 0; round < 500; round += 1) {
-      const [a, b] = [quantity(value(), draw.pick(POINTS)), quantity(value(), draw.pick(POINTS))];
-      const back = add(b, sub(a, b));
-      expect(back.unit).toBe(b.unit);
-      expect(valueIn(back, a.unit)).toBeCloseTo(a.value, 8);
-      expect(sub(a, b).value).toBeCloseTo(-sub(b, a).value, 10);
-    }
+    fc.assert(
+      fc.property(values, values, fc.constantFrom(...POINTS), fc.constantFrom(...POINTS), (x, y, unitA, unitB) => {
+        const [a, b] = [quantity(x, unitA), quantity(y, unitB)];
+        const back = add(b, sub(a, b));
+        expect(back.unit).toBe(unitB);
+        expect(valueIn(back, unitA)).toBeCloseTo(x, 8);
+        expect(sub(a, b).value).toBeCloseTo(-sub(b, a).value, 10);
+      }),
+      seeds("the difference of two points", 500),
+    );
   });
 });
 
@@ -128,19 +136,19 @@ describe("the sign of an amount on a scale", () => {
   });
 
   it("shows the converted number for both signs, over all pairs of units of the table", () => {
-    const draw = random("quantity/scale-sign");
-    const wrong: string[] = [];
     for (const [from, to] of PAIRS) {
       if ([from, to].some((unit) => parseUnit(unit).param !== undefined)) continue;
-      for (const sign of [1, -1]) {
-        const amount = quantity(sign * draw.int(1, 5000), from);
-        const text = on(amount, to, { digits: 6 });
-        const shown = Number((/^-?[\d,.]+/.exec(text)?.[0] ?? "").replaceAll(",", ""));
-        const truth = convert(amount, to).value;
-        if (!(Math.abs(shown - truth) <= 5.01e-7 + Math.abs(truth) * 1e-12)) wrong.push(`${amount.value} ${from} on ${to}: ${text}, not ${truth}`);
-      }
+      fc.assert(
+        fc.property(fc.integer({ min: 1, max: 5000 }), fc.constantFrom(1, -1), (size, sign) => {
+          const amount = quantity(sign * size, from);
+          const text = on(amount, to, { digits: 6 });
+          const shown = Number((/^-?[\d,.]+/.exec(text)?.[0] ?? "").replaceAll(",", ""));
+          const truth = convert(amount, to).value;
+          return Math.abs(shown - truth) <= 5.01e-7 + Math.abs(truth) * 1e-12;
+        }),
+        seeds(`${from} on ${to}`, 6),
+      );
     }
-    expect(wrong).toEqual([]);
   });
 
   it("takes the next step by the size of the converted amount", () => {
