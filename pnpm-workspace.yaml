@@ -22,6 +22,12 @@ overrides:
   # GHSA-67qx-9g9r-35qr and four more. End: an svgo that accepts css-select 7 and css-what 8.1.0.
   "svgo>css-select": "^7.0.0"
   "svgo>css-what": "^8.1.0"
+  # The Stryker core pins typed-rest-client 2.3, which pins qs 6.15.1. That qs has GHSA-q8mj-m7cp-5q26
+  # and GHSA-6pq8-jhm2-2vcw. Only typed-rest-client 3 has a fixed qs. End: a Stryker core on typed-rest-client 3.
+  "typed-rest-client>qs": "^6.16.1"
+  # The Stryker core asks for minimatch ~10.2.4, and no 10.x has the repair of GHSA-g3hv-75wg-m249 and
+  # GHSA-c859-jr93-m5j4. End: a Stryker core that accepts minimatch 11.0.10 or later.
+  "@stryker-mutator/core>minimatch": "^11.0.10"
 
 minimumReleaseAgeExclude:
   # Our own packages: the release train updates them, so the release age check of pnpm does not apply to them.

@@ -3736,7 +3736,7 @@ A client and Redis connect through four FRR routers in containerlab. A bridge re
 
 The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records. The order held in the [first read](S7.md#the-first-slice-sys-77): BFD moved the leaves at 0.65 s, and the hold timer moved them at 5.41 s.
 
-The last case of the same tier starts the six cells `E3.` between a client and Redis. They are the bridge of T01, the exact step of the ladder, and the control. `readFabric` compares their records with [the table of the three clocks](S7.md#the-first-slice-sys-77). It also examines that the control has no change of a route, no change of a session and no failed request.
+The last case of the same tier starts the six cells `E3.` between a client and Redis. They are the bridge of T01, the exact step of the ladder, and the control. `readFabric` compares their records with [the table of the three clocks](S7.md#the-first-slice-sys-77). It also examines that the control has no change of a route, no change of a session and no failed request. The six cells held on 2026-12-29, and S7 has [the measured times next to the prediction](S7.md#the-first-slice-sys-77).
 
 ### SYS-78 · One failed path of an equal-cost set
 
