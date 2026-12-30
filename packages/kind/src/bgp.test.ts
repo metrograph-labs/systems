@@ -261,18 +261,44 @@ describe("the client of the lab", () => {
       await rm(dir, { recursive: true, force: true });
     }
   }, 20_000);
+
+  it("writes a line for a long response with no end, with its source port", async () => {
+    const ports: Array<number | undefined> = [];
+    const server = createServer((request) => void ports.push(request.socket.remotePort));
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const dir = await mkdtemp(join(tmpdir(), "bgp-client-"));
+    try {
+      const file = join(dir, "client.mjs");
+      await writeFile(file, BGP_CLIENT_SCRIPT);
+      const child = spawn(process.execPath, [file, "127.0.0.1", String((server.address() as AddressInfo).port), "0", "1", "100"], { stdio: ["ignore", "pipe", "inherit"] });
+      const [text] = await Promise.all([child.stdout.toArray(), once(child, "exit")]);
+      const { streams } = bgpClientLines(Buffer.concat(text as Buffer[]).toString(), 0);
+      expect(streams).toEqual([{ end: expect.any(Number), ok: false, pod: null, message: "open", port: ports[0] }]);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe("the reading of the lab", () => {
   it("gives the times of the client from the deletion", () => {
     const text = [
       { ev: "request", t: 1e9, end: 1.01e9, ok: true, pod: "web-1", message: null },
-      { ev: "stream", t: 0.5e9, end: 3e9, ok: false, pod: "web-1", message: "ECONNRESET" },
+      { ev: "stream", t: 0.5e9, end: 3e9, ok: false, port: 40_000, pod: "web-1", message: "ECONNRESET" },
     ].map((line) => JSON.stringify(line));
     expect(bgpClientLines(`${text.join("\n")}\n`, 2e9)).toEqual({
       requests: [{ t: -1000, ok: true, pod: "web-1", message: null }],
-      streams: [{ end: 1000, ok: false, pod: "web-1", message: "ECONNRESET" }],
+      streams: [{ end: 1000, ok: false, pod: "web-1", message: "ECONNRESET", port: 40_000 }],
     });
+  });
+
+  it("refuses a run whose client has no line for one of its long responses", () => {
+    const line = JSON.stringify({ ev: "stream", t: 1e9, end: 3e9, ok: true, pod: "web-1", message: null });
+    expect(bgpClientLines(`${line}\n${line}\n`, 0, 2).streams).toHaveLength(2);
+    expect(() => bgpClientLines(`${line}\n`, 0, 2)).toThrow("a line for 1 of its 2 long responses");
   });
 
   it("gives the first change of the route to the VIP after the deletion", () => {

@@ -242,8 +242,11 @@ await lab.close();
 - **MetalLB 0.16.1 and kube-vip 1.3.1 follow the end of `serving`.** With a sleep of 5 s, the route went 0.8 s and 1.0 s after SIGTERM, and new connections failed (the run of 2026-12-24).
 - **The hold must cover the readiness probe and the propagation.** The rule `O31` of `lint()` tells this. A preStop sleep does not help, because the pod serves during the sleep.
 - **`triggersOf` reads the event that an announcer follows.** The two cases with a sleep of 0 s cannot tell the two events apart, and a sleep of 5 s can.
+- **A withdraw leaves old flows in conntrack.** The first node does not see the end of a connection that moved. Its flow stays in the state `ESTABLISHED` for minutes, with a NAT to the pod that is gone. A new connection from the same address and source port then gets no answer.
+- **The lab deletes these flows before each run.** Then it needs 10 new connections in a row through each path of the policy: two paths with `Local`, four with `Cluster`. The field `check` of the record has the count of the old flows and of the lost connections of this check.
+- **A record tells where a connection stopped.** `counters` has the growth of the counters of each hop in the run. Each failed connection has its `port` and its `hops`, which are its SYN, SYN-ACK and reset packets at each hop.
 
-The test `src/bgp-tier.test.ts` does four drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo.
+The test `src/bgp-tier.test.ts` does four drains for each announcer with `KIND_BGP=1`. It needs Docker, containerlab and sudo. `KIND_BGP_ROUNDS=5` does the four drains five times, and a round with a failed drain is the last one.
 
 ## The image
 

@@ -3810,6 +3810,15 @@ The hold saves the new connections, and it saves no open response. The law tells
 - In the second read, two connections of a `Local` drain waited 1.06 s and then connected. That is a lost SYN that Linux sent again, not a path with no end.
 - The three failures of the third run have no such record, thus their cause has no proof. The client keeps the record for a later one.
 
+**The lost connections of the lab (2026-12-29).** Some runs were red, because new connections got no answer with no cause in the drain. The first drain of an announcer was good each time. The lab got readers of the counters and of the SYN packets at each hop, and [a red run](https://github.com/metrograph-labs/systems/actions/runs/52630633147) gave the cause:
+
+- After a withdraw, the first node does not see the end of the connections that moved. Its conntrack table keeps them in the state `ESTABLISHED`, with a NAT to the pod that is gone.
+- The client of the next drain got some of the same source ports. Its new SYN on such a port went to the old pod. A SYN that Linux sent again went there too.
+- The other counters did not grow: the queues of nfnetlink, the drops of conntrack, the drops of the links and the neighbors. The runner had no stall.
+- The counter `invalid` of conntrack grows by 80 to 130 on the second node in a good drain too. Those are the packets of the connections that moved, thus it is not a sign of this fault.
+
+The lab deletes the old flows before each drain, and it needs 10 new connections in a row through each path. [Twenty drains of MetalLB in a row](https://github.com/metrograph-labs/systems/actions/runs/52637099764) agreed with the law. Each drain after a withdraw found 9 to 15 old flows. The same run had a fault on purpose: a rule took the SYN packets of one path of kube-vip away. The check of the paths was then red. The cause fits the three failures of 2026-12-24 too, but those have no record of their packets.
+
 ### SYS-80 · Three sites: the writes when a route fails
 
 - **Status:** done
@@ -4334,6 +4343,30 @@ The faults of E1 and E3 are faults of the harness. The cells of E2 are in the ki
 The limits are the accept queue, the port range, the conntrack table, the memory of a cgroup and the egress queue of an interface.
 
 The test: a test of the harness holds each text equal to the table of S7. A test of the cells holds the faults and the limits of each layer equal to the cells of `ALL` and of the kind catalog. A type check holds each key of a measured prediction in `LIMITS` or in a list of the keys that are not limits. A new law of a limit thus fails the typecheck until `LIMITS` names it.
+
+### HOST-1 · The faults of a host as data, with a lab cell for each
+
+- **Status:** done
+- **Area:** harness
+- **Depends on:**
+- **Started:** 2026-12-29
+- **Shipped:** 2026-12-30
+- **Links:** [#907](https://github.com/metrograph-labs/systems/pull/907)
+
+A topology states the faults of a host as data, each with its start and its end (`Topology.host`, `Topology.faults`). `playFaults` applies them to a lab and lifts them. There are seven parts: the link, the address, the resolver, the lease, IPv6, the clock and the radio.
+
+Nine cells of `host-faults-lab.test.ts` read each part from inside the client, before the fault, during it and after the repair. They run in the job `probe` of `cells.yml`:
+
+- [Job 162861854902](https://github.com/metrograph-labs/systems/actions/runs/52628837342/job/162861854902) passed the nine cells at the first try. The longest cell with a host fault took 138 s.
+- [Job 162871941643](https://github.com/metrograph-labs/systems/actions/runs/52631822162/job/162871941643) applied no fault. The eight cells with a host fault were red.
+
+The procedures `lab.host.topology`, `lab.host.plan` and `lab.host.play` give the same over each transport. Three more gates hold the code:
+
+- **The context.** `host-propagation.test.ts` finds the trace and the request id of the caller at the work of each procedure: in process, over HTTP and over WebSocket. The repository serves no CLI and no MCP for them, and the test says so.
+- **The mutants.** The lane `harness` of `mutation.json` reads `host-faults.ts`, `host-acts.ts` and `host-topologies.ts`. The first score was 80.65 %. With the tests of the radio and with new tests, it is 98.60 % (848 of 860 mutants). The floor is 98 %. These scores come from runs on one computer before the request. The weekly run of `mutation.yml` applies the floor from its first run on main.
+- **The times.** Such a test found a fault: each act waited its full time after the act before it. An act starts at its own time since that repair.
+
+The limits: a weak radio loses no frame, and a busy channel is only the word of the access point. The path to the target stays on the wire.
 
 ## The items of the scale ladder
 
