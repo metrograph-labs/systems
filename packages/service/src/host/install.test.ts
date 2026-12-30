@@ -264,24 +264,43 @@ describe("the operations on Linux", () => {
       kind: "failed",
       commands: [{ file: "loginctl", args: ["enable-linger"], code: 1, out: "Could not enable linger: Access denied" }],
       problem:
-        'loginctl enable-linger gave the code 1: Could not enable linger: Access denied (a shell with no login session cannot set the linger: run "sudo loginctl enable-linger test", then start the same operation again)',
+        'loginctl enable-linger gave the code 1: Could not enable linger: Access denied (this shell cannot set the linger of the user: run "sudo loginctl enable-linger test", then start the same operation again)',
     });
   });
 
-  // A shell of a different user has no login session: each `loginctl` in it fails
+  const NO_BUS = "Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined";
+  // A shell of a different user has no login session. Each `loginctl` in it fails, and `systemctl` fails without the runtime folder of the user
   const noSession = (options: FakeHostOptions = {}) =>
-    fakeHost({ answer: (command) => (command.file === "loginctl" ? { code: 1, out: "Could not enable linger: No such device or address\n" } : undefined), ...options });
+    fakeHost({
+      uid: 1000,
+      answer: ({ file, options: given }) => {
+        if (file === "loginctl") return { code: 1, out: "Could not enable linger: No such device or address\n" };
+        return given?.env?.["XDG_RUNTIME_DIR"] === "/run/user/1000" ? undefined : { code: 1, out: NO_BUS };
+      },
+      ...options,
+    });
   const boot: ServiceSpec = { ...linuxSpec, start: "boot" };
 
   it("finishes with a loginctl that fails when the linger is on, and does not ask for it", async () => {
     const host = noSession({ files: { "/var/lib/systemd/linger/test": "" } });
     expect(await installService(boot, host.ports)).toMatchObject({ kind: "done", files: ["/home/test/.config/systemd/user/demo-host.service"] });
     expect(calls(host)).toEqual(["systemctl --user daemon-reload", "systemctl --user enable --now demo-host.service"]);
+    host.commands.length = 0;
+    for (const operation of [stopService, startService, uninstallService]) expect((await operation(boot, host.ports)).kind).toBe("done");
+  });
+
+  it("does not change the environment of a command when the shell has a login session", async () => {
+    for (const env of [{ XDG_RUNTIME_DIR: "/run/user/7" }, { DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/7/bus" }]) {
+      const host = fakeHost({ uid: 1000, env });
+      await installService(boot, host.ports);
+      expect(host.commands.map((command) => command.options)).toEqual([undefined, undefined, undefined]);
+    }
   });
 
   it("asks for the linger when only a different user has it, when the read fails and when the user has no name", async () => {
     const other = noSession({ files: { "/var/lib/systemd/linger/other": "" } });
-    const unread = noSession({ files: { "/var/lib/systemd/linger/test": "" } });
+    const logger = testLogger();
+    const unread = noSession({ files: { "/var/lib/systemd/linger/test": "" }, logger });
     unread.failFiles = (operation) => operation === "read";
     const noName = noSession();
     const nameless = {
@@ -293,10 +312,11 @@ describe("the operations on Linux", () => {
         },
       },
     };
-    for (const [host, name] of [[other, "test"], [unread, "test"], [nameless, "$(id -un)"]] as const) {
+    for (const [host, name] of [[other, "test"], [unread, "test"], [nameless, "1000"]] as const) {
       expect(await installService(boot, host.ports)).toMatchObject({ kind: "failed", problem: expect.stringContaining(`run "sudo loginctl enable-linger ${name}"`) });
       expect(calls(host)).toEqual(["loginctl enable-linger"]);
     }
+    expect(logger.messages("warn")).toContain("the read of the linger failed: the fake read of /var/lib/systemd/linger/test failed");
   });
 
   it("names no command when the program is not found", async () => {

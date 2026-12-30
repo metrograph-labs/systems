@@ -3,7 +3,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { delay } from "@mark1russell7/algebra/clock";
 import type { Discovery, DiscoveryRead } from "./discovery.ts";
 import { readDiscovery } from "./discovery.ts";
-import type { HostPorts } from "./ports.ts";
+import type { CommandOptions, HostPorts } from "./ports.ts";
 import { joinPath } from "./ports.ts";
 import { stopTree } from "./processes.ts";
 import type { ServiceSpec } from "./render.ts";
@@ -112,13 +112,28 @@ const ELEVATION =
 /** systemd-logind keeps an empty file with the name of each user whose linger is on in this folder. Each user can read it. */
 const LINGER_DIR = "/var/lib/systemd/linger";
 
-/** This function gives the name of the user. A user ID with no name, for example in a container, gives the shell text that finds it. */
+/** This function gives the ID of the user as text. Ports with no ID give the shell text that finds it. */
+const userId = (ports: HostPorts): string => String(ports.uid?.() ?? "$(id -u)");
+
+/** This function gives the name of the user. A user with no name, for example in a container, gives its ID. */
 const userName = (ports: HostPorts): string => {
   try {
     return ports.user();
   } catch {
-    return "$(id -un)";
+    return userId(ports);
   }
+};
+
+/** This function tells if the environment of the host names the user manager of systemd. A login session sets these variables. */
+const knowsUserManager = (ports: HostPorts): boolean => [ports.env["XDG_RUNTIME_DIR"], ports.env["DBUS_SESSION_BUS_ADDRESS"]].some((value) => (value ?? "") !== "");
+
+/**
+ * This function gives the options of a command. A `systemctl --user` in a shell with no login session gets the runtime folder of the
+ * user, `/run/user/<uid>`. Without it, `systemctl` does not find the user manager. Each other command gets no options.
+ */
+const optionsOf = (ports: HostPorts, file: string): CommandOptions | undefined => {
+  const uid = ports.platform === "linux" && file === "systemctl" && !knowsUserManager(ports) ? ports.uid?.() : null;
+  return uid === null || uid === undefined ? undefined : { env: { XDG_RUNTIME_DIR: `/run/user/${uid}` } };
 };
 
 /**
@@ -128,7 +143,8 @@ const userName = (ports: HostPorts): string => {
 const lingerIsOn = async (ports: HostPorts): Promise<boolean> => {
   try {
     return (await ports.files.read(joinPath("linux", LINGER_DIR, userName(ports)))) !== null;
-  } catch {
+  } catch (error) {
+    ports.logger?.log("warn", `the read of the linger failed: ${problemOf(error)}`, { problem: problemOf(error) });
     return false;
   }
 };
@@ -149,7 +165,7 @@ const runner = (ports: HostPorts): Runner => {
     async run(file, args) {
       let record: CommandRecord;
       try {
-        const result = await ports.commands.run(file, args);
+        const result = await ports.commands.run(file, args, optionsOf(ports, file));
         record = { file, args, code: result.code, out: result.out.trim() };
       } catch (error) {
         record = { file, args, code: 127, out: error instanceof Error ? error.message : String(error) };
@@ -167,17 +183,14 @@ const failed = (commands: readonly CommandRecord[], record: CommandRecord, note:
   problem: `${record.file} ${record.args.join(" ")} gave the code ${record.code}${record.out === "" ? "" : `: ${record.out}`}${note === null ? "" : ` (${note})`}`,
 });
 
-/** This function tells if an environment variable has a value. */
-const hasEnv = (ports: HostPorts, name: string): boolean => (ports.env[name] ?? "") !== "";
-
 /** This function gives the note of a failed command on Linux: the command that repairs the cause, or that finds it. A program that is not found gives null. */
 const linuxNote = (spec: ServiceSpec, ports: HostPorts, record: CommandRecord): string | null => {
   if (record.code === 127) return null;
   if (record.file === "loginctl")
-    return `a shell with no login session cannot set the linger: run "sudo loginctl enable-linger ${userName(ports)}", then start the same operation again`;
+    return `this shell cannot set the linger of the user: run "sudo loginctl enable-linger ${userName(ports)}", then start the same operation again`;
   if (record.out.includes("Failed to connect to"))
-    return hasEnv(ports, "XDG_RUNTIME_DIR") || hasEnv(ports, "DBUS_SESSION_BUS_ADDRESS")
-      ? 'the user manager of systemd does not answer: run "sudo systemctl start user@$(id -u).service", then start the same operation again'
+    return knowsUserManager(ports) || optionsOf(ports, record.file) !== undefined
+      ? `the user manager of systemd does not answer: run "sudo systemctl start user@${userId(ports)}.service", then start the same operation again`
       : 'this shell does not know the user manager of systemd: run "export XDG_RUNTIME_DIR=/run/user/$(id -u)", then start the same operation again';
   return `run "systemctl --user status ${enabledUnit(spec)}" to find the cause, then start the same operation again`;
 };
@@ -222,7 +235,8 @@ const firstFailure = (...records: readonly CommandRecord[]): CommandRecord | nul
  * - On Windows, it writes the task file in UTF-16 to `stateDir`, and starts `schtasks /Create /XML <file> /F`, then `schtasks /Run`.
  * - On Linux, it writes the unit (and the timer of a daily job), then starts `systemctl --user daemon-reload` and `enable`.
  *   For a spec in the background, it first reads if the linger of the user is on. It starts `loginctl enable-linger` only when it is off.
- *   Thus an install in a shell with no login session finishes when the linger is on. The problem of a failed command names the command that repairs it.
+ *   In a shell with no login session, `systemctl` gets the runtime folder of the user. Thus the install finishes there when the linger is on.
+ *   The problem of a failed command names the command that repairs it.
  * A second install replaces the first. Give it the ports of a test, thus no test installs a real task.
  * On Windows, Task Scheduler refuses a spec in the background from a shell that is not elevated: the problem then tells so.
  */

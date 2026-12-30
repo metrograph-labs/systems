@@ -28,7 +28,7 @@ const nodeCommands: CommandPort = {
       execFile(
         file,
         [...args],
-        { ...(options.cwd === undefined ? {} : { cwd: options.cwd }), timeout: options.timeout ?? 0, windowsHide: true, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+        { ...(options.cwd === undefined ? {} : { cwd: options.cwd }), ...(options.env === undefined ? {} : { env: { ...process.env, ...options.env } }), timeout: options.timeout ?? 0, windowsHide: true, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
         (error, stdout, stderr) => {
           const out = `${stdout}${stderr}`;
           if (error === null) {
@@ -281,6 +281,7 @@ export const nodeHostPorts = (options: NodeHostOptions = {}): HostPorts => {
     env: process.env,
     homeDir: homedir(),
     user,
+    uid: () => (process.platform === "linux" ? (process.getuid?.() ?? null) : null),
     ...(options.logger === undefined ? {} : { logger: options.logger }),
   };
 };
