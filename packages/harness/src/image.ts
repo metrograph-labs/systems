@@ -86,6 +86,8 @@ const SHIPPED: Readonly<Record<Shipped, ShippedContext>> = {
   pgpool: { name: "loom-harness-pgpool", dockerfile: "harness/image/pgpool/Dockerfile", from: ["harness/image/pgpool"] },
   // docker-proxy of Docker Engine 29.1.5, a proxy hop: its binary from the static bundle of Docker, by its SHA-256
   "docker-proxy": { name: "loom-harness-docker-proxy", dockerfile: "harness/image/docker-proxy/Dockerfile", from: ["harness/image/docker-proxy"] },
+  // the servers and the readers of a local network, for the faults of a host: DHCP, router notices, DNS and a false clock
+  services: { name: "loom-harness-services", dockerfile: "harness/image/services/Dockerfile", from: ["harness/image/services"] },
   // LazyFS of the commit 3edad01 on Node.js 24.21.0, the disk tier: each source by its SHA-256
   lazyfs: { name: "loom-harness-lazyfs", dockerfile: "harness/image/lazyfs/Dockerfile", from: ["harness/image/lazyfs"] },
 };
@@ -562,6 +564,8 @@ export const harnessImage = (): Promise<string> => imageOf(shipped("harness"));
 export const nodeClientImage = (): Promise<string> => imageOf(shipped("node"));
 /** This function gives the image of the router. */
 export const routerImage = (): Promise<string> => imageOf(shipped("router"));
+/** This function gives the image of the services of a local network, for the host faults. */
+export const servicesImage = (): Promise<string> => imageOf(shipped("services"));
 /** This function gives the image of the Go HTTP client. */
 export const goHttpImage = (): Promise<string> => imageOf(shipped("go-http"));
 /** This function gives the image of the Node HTTP clients. */

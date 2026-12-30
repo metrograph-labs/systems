@@ -37,8 +37,16 @@ export const chipOf = (catalog: Catalog, node: SceneNode): PartChipMark => {
   return { record: node.id, level: LEVEL_OF[tone], label: shortName(node.label ?? partOf(catalog, node).short), state: STATE_OF[tone] };
 };
 
-/** The words of a node for a reader who does not see its mark: its name and its state. */
-export const nodeLabel = (catalog: Catalog, node: SceneNode): string => `${node.label ?? partOf(catalog, node).title}: ${stateOf(catalog, node).label}`;
+/**
+ * The words of a node for a reader who does not see its mark: its name and its state. They start with the text that the mark
+ * shows (WCAG 2.5.3, Label in Name). When the mark shows a short name, the full name comes after it.
+ */
+export const nodeLabel = (catalog: Catalog, node: SceneNode): string => {
+  const part = partOf(catalog, node);
+  const name = node.label ?? part.short;
+  const names = [shortName(name), name, ...(node.label === undefined ? [part.title] : [])];
+  return `${[...new Set(names)].join(", ")}: ${stateOf(catalog, node).label}`;
+};
 
 /** The color of each kind of token, as the name of a color token of the site. The two views read it. */
 export const TOKEN_COLORS: Readonly<Record<TokenKind, string>> = { packet: "--series-1", descriptor: "--series-3", interrupt: "--series-2", symbols: "--series-7", call: "--color-ink-secondary" };
