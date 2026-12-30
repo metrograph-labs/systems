@@ -31,6 +31,18 @@
       "stryker": {
         "inPlace": true
       }
+    },
+    "quantity": {
+      "dir": "packages/quantity",
+      "mutate": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/index.ts"
+      ],
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "inPlace": true
+      }
     }
   }
 }
