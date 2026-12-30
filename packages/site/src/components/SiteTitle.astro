@@ -1,36 +1,24 @@
 ---
-/** The title of Starlight with no link: the shared site bar has the link to the home page. The styles are those of Starlight, in its layer, so `theme.css` can change them. */
-import mark from "../assets/mark.svg";
+/**
+ * The place of the shared site bar (site-bar in .github/site.json) in the header of Starlight. The bar has the name of the
+ * site and its links, so it takes the place of the title. Thus a page has one bar, with the search and the theme in it.
+ * A local build and a printed page have no bar. Their header shows the name of the site.
+ */
 const { siteTitle } = Astro.locals.starlightRoute;
 ---
 
-<span class="site-title sl-flex">
-  <img alt="" src={mark.src} width={mark.width} height={mark.height} />
-  <span translate="no">{siteTitle}</span>
-</span>
+<div class="bar-place" data-site-bar-place data-pagefind-ignore><span class="no-bar" translate="no">{siteTitle}</span></div>
 
 <style>
-  @layer starlight.core {
-    .site-title {
-      align-items: center;
-      gap: var(--sl-nav-gap);
-      font-size: var(--sl-text-h4);
-      font-weight: 600;
-      color: var(--sl-color-text-accent);
-      white-space: nowrap;
-      min-width: 0;
-    }
+  .no-bar {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
 
-    .site-title span {
-      overflow: hidden;
-    }
-
-    img {
-      height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
-      width: auto;
-      max-width: 100%;
-      object-fit: contain;
-      object-position: 0 50%;
+  /* The bar is not on paper, so a printed page keeps the name. */
+  @media screen {
+    .bar-place:has(:global([data-site-bar])) .no-bar {
+      display: none;
     }
   }
 </style>

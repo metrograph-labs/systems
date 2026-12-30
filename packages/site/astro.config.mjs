@@ -34,7 +34,6 @@ export default defineConfig({
     starlight({
       title: "systems",
       description: "How long until a client knows that its peer is gone, computed and then measured.",
-      logo: { src: "./src/assets/mark.svg", replacesTitle: false },
       favicon: "/favicon.svg",
       editLink: { baseUrl: "https://github.com/metrograph-labs/systems/edit/main/packages/site/" },
       // IBM Plex Sans and IBM Plex Mono: the files of Google Fonts, from Fontsource, served by the site itself
@@ -52,7 +51,6 @@ export default defineConfig({
         "./src/styles/atlas.css",
       ],
       components: {
-        Banner: "./src/components/Banner.astro",
         Hero: "./src/components/Hero.astro",
         PageTitle: "./src/components/PageTitle.astro",
         Search: "./src/components/Search.astro",
