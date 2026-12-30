@@ -35,17 +35,17 @@ describe.skipIf(!RUN).each(ANNOUNCERS)("the drain of a pod behind a BGP VIP of %
   }, 180_000);
 
   for (let round = 1; round <= ROUNDS; round += 1) for (const plan of PLANS)
-    it(`round ${round}: the policy ${plan.policy} with a preStop sleep of ${plan.preStop.value} s and a hold of ${plan.hold?.value ?? 0} s agrees with one trigger of the withdraw`, async (context) => {
+    it(`${ROUNDS === 1 ? "" : `round ${round}: `}the policy ${plan.policy} with a preStop sleep of ${plan.preStop.value} s and a hold of ${plan.hold?.value ?? 0} s agrees with one trigger of the withdraw`, async (context) => {
       if (failed !== null && round > failed) context.skip();
       const record = await lab!.run(plan).catch((error: unknown) => {
         failed = round;
         throw error;
       });
-      if (OUT !== undefined) writeFileSync(join(OUT, `bgp-${announcer}-${plan.policy}-${plan.preStop.value}-${plan.hold?.value ?? 0}-${round}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      if (OUT !== undefined) writeFileSync(join(OUT, `bgp-${announcer}-${plan.policy}-${plan.preStop.value}-${plan.hold?.value ?? 0}${ROUNDS === 1 ? "" : `-${round}`}.json`), `${JSON.stringify(record, null, 2)}\n`);
       const lost = record.requests.filter((request) => !request.ok);
       const broken = record.streams.filter((stream) => !stream.ok);
       console.log(
-        `${announcer}, ${plan.policy}, sleep ${plan.preStop.value} s, hold ${plan.hold?.value ?? 0} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed (${lost.at(0)?.t} to ${lost.at(-1)?.t} ms), ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
+        `${announcer}, ${plan.policy}, sleep ${plan.preStop.value} s, hold ${plan.hold?.value ?? 0} s: the route changed at ${record.withdrawn} ms, ${lost.length} new connections failed${lost.length === 0 ? "" : ` (${lost.at(0)!.t} to ${lost.at(-1)!.t} ms)`}, ${broken.length} of ${record.streams.length} responses broke, trigger ${triggersOf(record).join(" or ") || "none"}`,
       );
       console.log(`  before the run: ${JSON.stringify(record.check)}`);
       for (const { t, message, connected, answered, pod } of lost) console.log(`  the connection of ${t} ms: ${message}, connect at ${connected} ms, answer at ${answered} ms from ${pod}`);
