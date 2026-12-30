@@ -18,6 +18,18 @@
       "computedImports": {
         "bench/speed-cases.ts": "the speed gate loads the source of two checkouts, and the lane does not start its test"
       }
+    },
+    "harness": {
+      "dir": "packages/harness",
+      "mutate": [
+        "src/host-faults.ts",
+        "src/host-acts.ts",
+        "src/host-topologies.ts"
+      ],
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "inPlace": true
+      }
     }
   }
 }
