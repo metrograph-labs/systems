@@ -42,7 +42,7 @@ const greatest = (a: bigint, b: bigint): bigint => (a >= b ? a : b);
 
 /** A count of nanoseconds as a decimal text, because JSON has no integer of this size. */
 const COUNT = /^(?:0|-?[1-9]\d*)$/;
-const encodeCount = (count: bigint): unknown => count.toString();
+const encodeCount = (count: bigint): string => count.toString();
 const decodeCount = (json: unknown): Decoded<bigint> =>
   typeof json === "string" && COUNT.test(json) ? { tag: "ok", value: BigInt(json) } : { tag: "err", error: "a count of nanoseconds is the text of an integer" };
 const FOREIGN_COUNTS = ["", "-0", "+1", "01", "1.5", "1n", " 1", "1e9", "PT1S", 1, null] as const;
@@ -72,7 +72,7 @@ export const DURATION_TEXT = {
   level: "codec",
   name: "Duration as text",
   carrier: DURATIONS as typeof DURATIONS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: encodeCount as (duration: Duration) => unknown },
+  encode: { name: "encode", symbol: "encode", arity: 1, apply: encodeCount as (duration: Duration) => string },
   decode: { name: "decode", symbol: "decode", arity: 1, apply: decodeCount as (json: unknown) => Decoded<Duration> },
   foreign: FOREIGN_COUNTS as typeof FOREIGN_COUNTS,
   claims: { encodesToJson: true, decodesBack: true, refusesForeign: true },
@@ -205,7 +205,7 @@ export const INSTANT_TEXT = {
   level: "codec",
   name: "Instant as text",
   carrier: INSTANTS as typeof INSTANTS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: encodeCount as (instant: Instant) => unknown },
+  encode: { name: "encode", symbol: "encode", arity: 1, apply: encodeCount as (instant: Instant) => string },
   decode: { name: "decode", symbol: "decode", arity: 1, apply: decodeCount as (json: unknown) => Decoded<Instant> },
   foreign: FOREIGN_COUNTS as typeof FOREIGN_COUNTS,
   claims: { encodesToJson: true, decodesBack: true, refusesForeign: true },
@@ -227,7 +227,8 @@ export const INSTANT_RFC3339 = {
   level: "codec",
   name: "Instant as RFC 3339",
   carrier: CALENDAR_INSTANTS as typeof CALENDAR_INSTANTS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: (instant: Instant): unknown => instantText(instant) },
+  // each instant of the carrier has a text: only an instant out of the calendar has none
+  encode: { name: "encode", symbol: "encode", arity: 1, apply: (instant: Instant): string => instantText(instant) as string },
   decode: {
     name: "decode",
     symbol: "decode",
@@ -326,7 +327,7 @@ export const DAY_TEXT = {
   level: "codec",
   name: "Day as text",
   carrier: DAYS as typeof DAYS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: (day: CivilDate): unknown => day },
+  encode: { name: "encode", symbol: "encode", arity: 1, apply: (day: CivilDate): CivilDate => day },
   decode: {
     name: "decode",
     symbol: "decode",
@@ -455,7 +456,7 @@ export const TIME_INTERVALS_JSON = {
     name: "encode",
     symbol: "encode",
     arity: 1,
-    apply: (intervals: TimeIntervals): unknown => intervals.map(({ from, to }) => ({ from: from.toString(), to: to.toString() })),
+    apply: (intervals: TimeIntervals): ReadonlyArray<{ readonly from: string; readonly to: string }> => intervals.map(({ from, to }) => ({ from: from.toString(), to: to.toString() })),
   },
   decode: {
     name: "decode",

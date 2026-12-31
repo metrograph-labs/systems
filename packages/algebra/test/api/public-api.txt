@@ -1957,7 +1957,7 @@ export declare const DAY_TEXT: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (day: CivilDate) => unknown;
+    readonly apply: (day: CivilDate) => CivilDate;
   };
   readonly decode: {
     readonly name: "decode";
@@ -2092,7 +2092,7 @@ export declare const DURATION_TEXT: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (duration: Duration) => unknown;
+    readonly apply: (duration: Duration) => string;
   };
   readonly decode: {
     readonly name: "decode";
@@ -2270,7 +2270,7 @@ export declare const INSTANT_RFC3339: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (instant: Instant) => unknown;
+    readonly apply: (instant: Instant) => string;
   };
   readonly decode: {
     readonly name: "decode";
@@ -2314,7 +2314,7 @@ export declare const INSTANT_TEXT: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (instant: Instant) => unknown;
+    readonly apply: (instant: Instant) => string;
   };
   readonly decode: {
     readonly name: "decode";
@@ -2372,7 +2372,10 @@ export declare const TIME_INTERVALS_JSON: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (intervals: TimeIntervals) => unknown;
+    readonly apply: (intervals: TimeIntervals) => ReadonlyArray<{
+      readonly from: string;
+      readonly to: string;
+    }>;
   };
   readonly decode: {
     readonly name: "decode";
