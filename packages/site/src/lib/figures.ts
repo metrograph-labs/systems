@@ -7,7 +7,7 @@
  * changes it. The test of this file refuses a typed number that is a time or a count of the current copy.
  */
 import faults from "../data/faults-2026-12-10.json";
-import grpc from "../data/grpc-2026-12-07.json";
+import grpc from "../data/grpc-2026-12-31.json";
 import http from "../data/http-2026-12-25.json";
 import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
