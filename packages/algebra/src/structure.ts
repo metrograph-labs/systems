@@ -222,13 +222,21 @@ export const CALENDAR_INSTANTS = {
   show: (instant: Instant): string => instantText(instant) ?? `${instant} ns from 1970`,
 } as const;
 
-/** The instants of the calendar as RFC 3339 texts in UTC. The decoder accepts the one text that `instantText` gives. */
+/** The instants of the calendar as RFC 3339 texts in UTC. The decoder accepts the one text that `instantText` gives. An instant out of the calendar has no text, and `encode` gives a `RangeError`. */
 export const INSTANT_RFC3339 = {
   level: "codec",
   name: "Instant as RFC 3339",
   carrier: CALENDAR_INSTANTS as typeof CALENDAR_INSTANTS,
-  // each instant of the carrier has a text: only an instant out of the calendar has none
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: (instant: Instant): string => instantText(instant) as string },
+  encode: {
+    name: "encode",
+    symbol: "encode",
+    arity: 1,
+    apply: (instant: Instant): string => {
+      const text = instantText(instant);
+      if (text === undefined) throw new RangeError(`the instant ${instant} ns from 1970 is out of the years 1 to 9999: it has no RFC 3339 text`);
+      return text;
+    },
+  },
   decode: {
     name: "decode",
     symbol: "decode",

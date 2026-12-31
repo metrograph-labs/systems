@@ -182,6 +182,11 @@ describe("a duration and an instant", () => {
     expect(INSTANTS.show(0n)).toBe("1970-01-01T00:00:00Z");
     expect(INSTANTS.show(10n ** 30n)).toBe(`${10n ** 30n} ns from 1970`);
   });
+
+  it("give no RFC 3339 text for an instant out of the calendar", () => {
+    expect(INSTANT_RFC3339.encode.apply(at("9999-12-31T23:59:59Z"))).toBe("9999-12-31T23:59:59Z");
+    expect(() => INSTANT_RFC3339.encode.apply(at("9999-12-31T23:59:59Z") + 1_000_000_000n)).toThrow(new RangeError("the instant 253402300800000000000 ns from 1970 is out of the years 1 to 9999: it has no RFC 3339 text"));
+  });
 });
 
 /** Three zones and their two days of the clock change in 2026, each with its count of hours. Sydney is in the southern half of the Earth. */

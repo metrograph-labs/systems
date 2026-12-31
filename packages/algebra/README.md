@@ -487,6 +487,8 @@ intersectionOf(day, [{ from: noon, to: noon + 48n * hour }]); // from noon to th
 
 `dayOf` gives the day that the clock shows. A clock can go back across 00:00, for example in `America/St_Johns` on 2010-11-07. It then shows the day before again for a short time. `dayIntervals` counts that time to the new day.
 
+`INSTANT_RFC3339` has the texts of the years 1 to 9999. Its `encode` gives a `RangeError` for each other instant.
+
 `TYPES` lists each type for a tool that examines the laws. The days have the maps of UTC, New York, Berlin and Sydney there.
 
 ## Example
