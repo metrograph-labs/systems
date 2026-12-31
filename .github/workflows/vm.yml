@@ -81,7 +81,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+        uses: mark1russell7/template/.github/actions/changes@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           paths: |
             .github/workflows/vm.yml
@@ -160,7 +160,7 @@ jobs:
           fi
       - name: The tools of the host
         if: steps.kvm.outputs.present == 'true'
-        uses: mark1russell7/template/.github/actions/apt-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           packages: qemu-system-x86 qemu-utils flex bison bc libelf-dev libssl-dev dwarves
           update: "true"
@@ -169,7 +169,7 @@ jobs:
         run: |
           echo "qemu: $(qemu-system-x86_64 --version | head -n 1)" | tee -a "$VM/runner.txt"
       # Node 26 runs the tool of this tier with no build
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         if: steps.kvm.outputs.present == 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.kvm.outputs.present == 'true'
@@ -202,7 +202,7 @@ jobs:
             '{kernel: $kernel, hz: $hz, vendor: $vendor, kvm: true, image: $image}' > "$VM/runner.json"
       # the cells of the runner: this install comes after the disk, thus no node_modules go in that image
       - if: steps.kvm.outputs.present == 'true'
-        uses: mark1russell7/template/.github/actions/pnpm-install@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: The conntrack table of the runner
         if: steps.kvm.outputs.present == 'true'
         run: |
@@ -253,6 +253,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@601402981b1dd50f00716df5d7fb71752e6ae042 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           needs: ${{ toJSON(needs) }}
