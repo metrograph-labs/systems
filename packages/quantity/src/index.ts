@@ -57,6 +57,7 @@ export {
   isQuantity,
   isUnbounded,
   kindOfQuantity,
+  limitIn,
   max,
   mean,
   min,
@@ -73,9 +74,12 @@ export {
 } from "./quantity.ts";
 export type { AmountPart, FormatOptions, Plurals, Scale, ScaleCompound, ScaleStep, ShowOptions } from "./format.ts";
 export {
+  BITS_1000,
+  BITS_PER_SECOND_1000,
   BYTES_1000,
   BYTES_1024,
   DURATION_MS,
+  DURATION_NS,
   format,
   formatDuration,
   formatOnScale,

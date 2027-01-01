@@ -7,9 +7,11 @@
 
 import type { Rational } from "@mark1russell7/rational";
 import type { Kind } from "./dimensions.ts";
+import type { Extent, Quantity } from "./quantity.ts";
 import type { MeasuredOn, Unit, UnitSystem } from "./system.ts";
 import { unitSystem } from "./system.ts";
 import { DIMENSIONLESS_ATOMS, FREQUENCY_ATOMS, TIME_ATOMS, TIME_SPELLINGS } from "./time-atoms.ts";
+import { convertOver, limitOver } from "./values.ts";
 
 export type { Rational } from "@mark1russell7/rational";
 // the exact arithmetic itself, for an engine that computes with amounts
@@ -17,7 +19,7 @@ export * as rationals from "@mark1russell7/rational";
 export type { Atom, Base, Kind, Vector } from "./dimensions.ts";
 export type { Component, MeasuredOn, Unit, UnitErrorCode, UnitSystem } from "./system.ts";
 export { UnitError, sameVector, unitErrorCode, unitSystem } from "./system.ts";
-export type { Quantity } from "./quantity.ts";
+export type { Extent, Quantity, Unbounded } from "./quantity.ts";
 export { DIMENSIONLESS_ATOMS, FREQUENCY_ATOMS, TIME_ATOMS, TIME_SPELLINGS } from "./time-atoms.ts";
 
 /** This is the unit system of the times, the frequencies and the units with no dimension. */
@@ -58,6 +60,26 @@ export const convertExact: (
   to: string,
   on?: MeasuredOn,
 ) => Rational = TIME_UNITS.convertExact;
+
+/**
+ * This function gives the number that one `from` is in `to`, as a double: `factorOf("h", "s")` is 3600. It keeps the factor of each
+ * pair, thus a loop over many amounts converts each pair one time.
+ */
+export const factorOf: (from: string, to: string) => number = TIME_UNITS.factorOf;
+
+/** This function converts an amount into another unit of this table, as `convert` of the root entry does. */
+export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity => convertOver(TIME_UNITS, amount, to, on);
+
+/** This function gives the number that an amount is in a unit of this table. */
+export const valueIn = (amount: Quantity, unit: string, on?: MeasuredOn): number =>
+  convert(amount, unit, on).value;
+
+/**
+ * This function gives the number that an extent is in a unit, and `Infinity` for an extent with no limit. A timer, a cap and a
+ * comparison take this number as it is. A unit that the extent does not convert to gives a `UnitError`, also with no limit.
+ */
+export const limitIn = (extent: Extent, unit: string, on?: MeasuredOn): number =>
+  limitOver(TIME_UNITS, extent, unit, on);
 
 /** This function gives the canonical spelling of the product of two units of this table, as `multiplyUnits` of the root entry does. */
 export const multiplyUnits: (a: string, b: string) => string = TIME_UNITS.multiplyUnits;

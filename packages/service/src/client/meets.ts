@@ -3,7 +3,7 @@
 // Each client entry gives its own list of meetings, because the timers of each driver differ.
 
 import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { quantity, valueIn } from "@mark1russell7/quantity";
+import { limitIn, quantity } from "@mark1russell7/quantity";
 
 /** A situation is what the connection did when the failure started: a command in flight, or idle. */
 export type Situation = "in flight" | "idle";
@@ -53,8 +53,7 @@ export const WHAT: Readonly<Record<Exclude<Manifestation, "app-stall">, string>>
 export const NEVER: Extent = { value: "infinite", unit: "s" };
 
 const s = (value: number): Quantity => quantity(Math.round(value * 1e6) / 1e6, "s");
-const seconds = (amount: Extent): number =>
-  amount.value === "infinite" ? Number.POSITIVE_INFINITY : valueIn(amount as Quantity, "s");
+const seconds = (amount: Extent): number => limitIn(amount, "s");
 
 /** Node gives keepalive 10 probes, 1 s apart, after its idle time: a silent peer is found 10 s after the idle time. */
 const NODE_PROBES = 10;

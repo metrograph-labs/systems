@@ -1,9 +1,7 @@
 import type { Quantity } from "@mark1russell7/quantity";
-import { convertExact } from "@mark1russell7/quantity/time";
-import { fromNumber, toNumber } from "@mark1russell7/rational";
 import type { Clock } from "../clock.ts";
 import type { Decision, KeyState, Lease, LimiterSpec, LimitRule } from "./policy.ts";
-import { decide, freeAt, limitRule, limiterProblems, longestRetryAfter, overCapacity, releaseLease, unitsOf } from "./policy.ts";
+import { countOf, decide, freeAt, limitRule, limiterProblems, longestRetryAfter, overCapacity, releaseLease, unitsOf } from "./policy.ts";
 
 /** A take request is one take of one key, with the rule and the cap of its limiter in numbers. */
 export interface TakeRequest {
@@ -212,7 +210,7 @@ export function keyedLimiter(name: string, spec: LimiterSpec, store: LimiterStor
   const rule = limitRule(spec.policy);
   if (rule.type === "in-flight" && typeof store.release !== "function")
     throw new Error(`limiter ${name} declares an in-flight bound, but its store has no release: each unit then stays held until its lease ends`);
-  const maxKeys = toNumber(convertExact(fromNumber(spec.evict.maxKeys.value), spec.evict.maxKeys.unit, "count"));
+  const maxKeys = countOf(spec.evict.maxKeys);
   const onStoreFailure = spec.store.kind === "shared" ? spec.store.onStoreFailure : undefined;
   const closedAfter = longestRetryAfter(spec.policy);
   // each lease that this limiter gave, with its key: a release removes the entry, thus a lease is released one time

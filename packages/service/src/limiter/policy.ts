@@ -1,5 +1,5 @@
 import type { Quantity } from "@mark1russell7/quantity";
-import { convertExact, convertible } from "@mark1russell7/quantity/time";
+import { convertExact, convertible, valueIn } from "@mark1russell7/quantity/time";
 import { ONE, div, fromNumber, toNumber } from "@mark1russell7/rational";
 
 /**
@@ -238,7 +238,7 @@ export const safely = (test: (amount: Quantity | undefined) => boolean, amount: 
   }
 };
 export const finiteAbove = (amount: Quantity): boolean => typeof amount.value === "number" && Number.isFinite(amount.value) && amount.value > 0;
-export const wholeCount = (amount: Quantity): boolean => finiteAbove(amount) && Number.isInteger(toNumber(convertExact(fromNumber(amount.value), amount.unit, "count")));
+export const wholeCount = (amount: Quantity): boolean => finiteAbove(amount) && Number.isInteger(valueIn(amount, "count"));
 
 /** A loose policy is a policy from any source, with each part optional, for the check of its parts. */
 interface LoosePolicy {
@@ -334,9 +334,9 @@ export const limiterProblems = (name: string, spec: Partial<LimiterSpec> | undef
 };
 
 /** This function gives an amount in milliseconds, exactly where the units permit, as one number. */
-export const milliseconds = (amount: Quantity): number => toNumber(convertExact(fromNumber(amount.value), amount.unit, "ms"));
+export const milliseconds = (amount: Quantity): number => valueIn(amount, "ms");
 /** This function gives a count as one number. */
-export const countOf = (amount: Quantity): number => toNumber(convertExact(fromNumber(amount.value), amount.unit, "count"));
+export const countOf = (amount: Quantity): number => valueIn(amount, "count");
 
 /**
  * This function gives the rule of a policy in numbers. The interval of a bucket is exact as a
@@ -388,7 +388,7 @@ export const longestRetryAfter = (policy: LimitPolicy): Quantity => {
  * because that part is an error of floating point.
  */
 export const retryAfterSeconds = (retryAfter: Quantity): number => {
-  const seconds = toNumber(convertExact(fromNumber(retryAfter.value), retryAfter.unit, "s"));
+  const seconds = valueIn(retryAfter, "s");
   return Math.max(0, Math.ceil(seconds - TOLERANCE / 1000));
 };
 

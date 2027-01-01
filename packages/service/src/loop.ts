@@ -4,7 +4,7 @@
 
 import type { Transition } from "@mark1russell7/algebra/replay";
 import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { convertible, valueIn } from "@mark1russell7/quantity";
+import { convertible, limitIn } from "@mark1russell7/quantity";
 import type { Backoff } from "./backoff.ts";
 import type { Clock } from "./clock.ts";
 import { countOf } from "./knobs.ts";
@@ -301,7 +301,7 @@ const STABLE: Quantity = { value: 30, unit: "s" };
 /** This function gives a time in milliseconds: infinity for a time without a bound, and undefined for an amount that is not a time. */
 const millisecondsOf = (extent: Extent): number | undefined => {
   if (!convertible(extent.unit, "s")) return undefined;
-  return extent.value === "infinite" ? Number.POSITIVE_INFINITY : valueIn(extent, "ms");
+  return limitIn(extent, "ms");
 };
 
 /** This function gives the timing of a schedule: each time in milliseconds, from `time`. */

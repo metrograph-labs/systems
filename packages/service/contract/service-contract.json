@@ -1166,6 +1166,15 @@
           "loop.round",
           "error.type"
         ]
+      },
+      {
+        "of": "the startup, which is the cause of each loop",
+        "name": "<service> start",
+        "kind": "INTERNAL",
+        "parent": "none: a new trace",
+        "attributes": [
+          "error.type"
+        ]
       }
     ],
     "errorType": {
@@ -1177,7 +1186,14 @@
     "export": {
       "protocol": "OTLP",
       "variable": "OTEL_EXPORTER_OTLP_ENDPOINT",
-      "without": "nothing leaves the process"
+      "without": "nothing leaves the process",
+      "retried": [
+        429,
+        502,
+        503,
+        504
+      ],
+      "refused": "each other status that is not 2xx drops the records of its request, because the receiver refuses them again. The later records go in a new request"
     }
   },
   "machines": {
@@ -3184,6 +3200,81 @@
       "answers": [],
       "exit": {
         "code": 130,
+        "afterMs": [
+          1000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a dependency that gives no answer: each check ends at its timeout, and the readiness fails in the span of the timeouts",
+      "steps": [
+        {
+          "check": "db",
+          "becomes": "timeout"
+        },
+        {
+          "wait": 1900
+        },
+        {
+          "probe": "readiness",
+          "status": 200
+        },
+        {
+          "wait": 2200
+        },
+        {
+          "probe": "readiness",
+          "status": 503
+        },
+        {
+          "probe": "readiness",
+          "controller": "stats",
+          "status": 200
+        },
+        {
+          "probe": "liveness",
+          "status": 200
+        },
+        {
+          "check": "db",
+          "becomes": "ok"
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "probe": "readiness",
+          "status": 200
+        },
+        {
+          "signal": "SIGTERM"
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 0,
         "afterMs": [
           1000,
           10000

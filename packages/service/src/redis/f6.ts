@@ -1,5 +1,5 @@
-import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { valueIn } from "@mark1russell7/quantity";
+import type { Extent } from "@mark1russell7/quantity";
+import { limitIn, valueIn } from "@mark1russell7/quantity";
 import { backoffBand } from "../backoff.ts";
 import type { Gate } from "../description.ts";
 import type { Poll, Timing } from "../timing.ts";
@@ -23,8 +23,7 @@ export type F6Posture = (typeof F6_POSTURES)[number];
 
 export const gateOf = (posture: F6Posture): Gate | null => (posture === "reports" ? null : posture);
 
-const ms = (amount: Extent): number =>
-  amount.value === "infinite" ? Number.POSITIVE_INFINITY : valueIn(amount as Quantity, "ms");
+const ms = (amount: Extent): number => limitIn(amount, "ms");
 
 /** A band is a range of times in milliseconds after an event. */
 export interface Band {

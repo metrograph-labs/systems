@@ -1,8 +1,13 @@
 import type { ChildProcess } from "node:child_process";
-import { fork, spawn } from "node:child_process";
+import { fork, spawn, spawnSync } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { build } from "tsdown";
+import { beforeAll, describe, expect, it } from "vitest";
+import { compare, ruleDifferences, tableOf } from "../test/contract/compare.ts";
+import type { ServiceContract } from "../test/contract/contract.ts";
+import { BREAKS, type Break, differencesOf, exportDifferences, failedStartDifferences, type Fault, live, type Subject, telemetryDifferences, vectorDifferences } from "../test/contract/process-suite.ts";
 
 /**
  * SYS-21, A14, SYS-126 and SYS-134: child processes on the process of Node, opt-in with PROCESS_IT=1.
@@ -14,6 +19,8 @@ import { describe, expect, it } from "vitest";
  *   The default clock of each wait keeps the process alive.
  * - A child whose only work is the wait for the deadline of a scope gets the abort at the deadline.
  *   The timer of the deadline keeps the process alive.
+ * - The reference service of the contract in Node.js and the pilot in Rust pass the same suite, and each
+ *   broken copy of them fails it. The two then run at three loads, and the table goes to the summary of the job.
  * These tests start real processes, thus only CI starts them (.github/workflows/process.yml), on
  * Linux and on Windows. The same parts on the fake process run in the unit tests (runner.test.ts).
  */
@@ -129,4 +136,82 @@ describe.skipIf(!RUN)("the deadline of a scope keeps the process alive (SYS-134)
     expect(await run.closed).toEqual({ code: 13, signal: null });
     expect(run.lines).toEqual([]);
   }, 30_000);
+});
+
+/** The suite of the contract sends real signals, and the comparison reads /proc: Linux only. */
+const LINUX = process.platform === "linux";
+const contract = JSON.parse(readFileSync(join(here, "..", "contract", "service-contract.json"), "utf8")) as ServiceContract;
+const PILOT = join(here, "..", "pilot");
+const NODE: Subject = { name: "Node.js", command: process.execPath, args: [join(here, "..", "test", "contract", "node-service.ts")] };
+const RUST: Subject = { name: "Rust", command: join(PILOT, "target", "release", "service-pilot"), args: [] };
+/** In CI, no cargo is a failure and not a skip: the gate of the pilot must not go away in silence. */
+const CARGO = process.env["CI"] !== undefined || spawnSync("cargo", ["--version"]).status === 0;
+
+/** A receiver gives this status to records that it cannot read. Another try gives the same answer. */
+const REFUSED = 400;
+
+/** This function gives the differences of one copy in the part of the suite that finds a fault. */
+const partOf = async (subject: Subject, part: Fault["part"]): Promise<readonly string[]> => {
+  if (part === "vectors") return vectorDifferences(subject, contract);
+  if (part === "telemetry") return telemetryDifferences(subject, contract);
+  if (part === "start") return failedStartDifferences(subject);
+  if (part === "export") return exportDifferences(subject, contract, REFUSED);
+  const scenario = contract.scenarios[part]!;
+  return differencesOf(scenario, await live(subject, scenario, contract));
+};
+
+const buildPilot = (): void => {
+  const built = spawnSync("cargo", ["build", "--release", "--locked"], { cwd: PILOT, encoding: "utf8" });
+  if (built.status !== 0) throw new Error(`cargo ended with ${built.status}: ${built.error?.message ?? built.stderr}`);
+};
+
+for (const subject of [NODE, RUST])
+  describe.skipIf(!RUN || !LINUX || (subject === RUST && !CARGO))(`the service contract on a real process: ${subject.name}`, () => {
+    if (subject === RUST) beforeAll(buildPilot, 600_000);
+
+    it("gives the answer of each vector", async () => {
+      expect(await vectorDifferences(subject, contract)).toEqual([]);
+    }, 30_000);
+
+    it("exports the spans and the metrics of a request and of a loop", async () => {
+      expect(await telemetryDifferences(subject, contract)).toEqual([]);
+    }, 30_000);
+
+    it("exports the span of a startup that failed, with its error", async () => {
+      expect(await failedStartDifferences(subject)).toEqual([]);
+    }, 30_000);
+
+    it.each([REFUSED, ...contract.telemetry.export.retried.slice(-1)])("drops or sends again the spans of an export with the status %i, and keeps the later spans", async (status) => {
+      expect(await exportDifferences(subject, contract, status)).toEqual([]);
+    }, 60_000);
+
+    it.each(contract.scenarios.map((scenario) => [scenario.name, scenario] as const))("lives: %s", async (_name, scenario) => {
+      expect(differencesOf(scenario, await live(subject, scenario, contract))).toEqual([]);
+    }, 60_000);
+
+    const faults = (Object.entries(BREAKS) as [Break, Fault][]).filter(([, { only }]) => only === undefined || only === subject.name);
+    it.each(faults)("finds the fault of a broken copy: %s", async (fault, { part, shows }) => {
+      const copy: Subject = { ...subject, name: `${subject.name}, broken`, env: { SERVICE_BREAK: fault } };
+      // another difference does not show that the suite sees the fault
+      expect(await partOf(copy, part)).toContainEqual(expect.stringMatching(shows));
+    }, 60_000);
+  });
+
+describe.skipIf(!RUN || !LINUX || !CARGO)("the two programs at three loads", () => {
+  it("answers each request, and writes the table of the memory, the start time and the CPU time", async () => {
+    buildPilot();
+    // a published service is JavaScript, thus the strip of the types must not count in the start of the Node.js program.
+    // The folder is in node_modules: Git ignores it, and the packages that stay outside the bundle resolve from it
+    const outDir = join(here, "..", "node_modules", ".cache", "service-contract");
+    mkdirSync(outDir, { recursive: true });
+    await build({ config: false, entry: { "node-service": NODE.args[0]! }, outDir, format: "esm", platform: "node", dts: false, clean: false, logLevel: "warn", deps: { alwaysBundle: [/^@mark1russell7\/(algebra|quantity|service)/] } });
+    const bundled: Subject = { ...NODE, args: [join(outDir, "node-service.mjs")] };
+    const runs = await compare([bundled, RUST], [0, 100, 1000], 3, 8_000);
+    const table = tableOf(runs);
+    process.stdout.write(`${table}\n`);
+    const summary = process.env["GITHUB_STEP_SUMMARY"];
+    if (summary) appendFileSync(summary, `### The service contract: Node.js and Rust\n\n${table}\n`);
+    expect(runs.filter(({ failures }) => failures > 0)).toEqual([]);
+    expect(ruleDifferences(runs, NODE.name, RUST.name)).toEqual([]);
+  }, 900_000);
 });

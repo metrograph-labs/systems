@@ -10,7 +10,7 @@
  * under the lanes. It shows the time of each datagram in the queue, and what the queue holds.
  */
 import { useMemo, useState, type ReactElement } from "react";
-import { format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import { BITS_PER_SECOND_1000, format, formatOnScale, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import type { QueueCopy } from "../lib/cell-copy.ts";
 import { say, type Lane, type LaneNames } from "../model/lens.ts";
 import { EGRESS_DEFAULTS, EGRESS_PRESETS, UDP_HEADERS, egressLenses, egressModel, headlineOf, limitText, sec, type BacklogStep, type EgressLaneId, type EgressModel, type EgressSettings, type Qdisc, type TrainBurst } from "../model/lenses/egress.ts";
@@ -128,7 +128,7 @@ export const egressKnobs = (settings: EgressSettings): KnobRegistry<EgressSettin
       ...common,
       ...limitOf("pfifo"),
       rate: (value, set) => (
-        <Choice label="Link rate" name="Link rate" options={LINKS.map((rate) => ({ id: rate, label: format(rate < 1 ? quantity(rate * 1000, "Mbit/s") : quantity(rate, "Gbit/s")) }))} value={valueIn(value, "Gbit/s")} onChange={(rate) => set(quantity(rate, "Gbit/s"))} />
+        <Choice label="Link rate" name="Link rate" options={LINKS.map((rate) => ({ id: rate, label: formatOnScale(quantity(rate, "Gbit/s"), BITS_PER_SECOND_1000) }))} value={valueIn(value, "Gbit/s")} onChange={(rate) => set(quantity(rate, "Gbit/s"))} />
       ),
       ringSize: (value, set) => <Choice label={<Term name="ring">Descriptors of the ring</Term>} name="Descriptors of the ring" options={RINGS.map((size) => ({ id: size, label: format(quantity(size, "count")) }))} value={value} onChange={set} />,
       bql: (value, set) => (

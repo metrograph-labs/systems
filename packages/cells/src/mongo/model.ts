@@ -1,8 +1,8 @@
 import type { Detector, KnobValues, Machine, Manifestation } from "@mark1russell7/algebra";
 import { detection, errnoOf, evaluate, overValues, timerOf, timerUnder, transitionOn } from "@mark1russell7/algebra";
 import { LINUX_TCP, MONGOD_REPL, MONGOD_SESSION, MONGODB_NODE } from "@mark1russell7/machines";
-import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { valueIn } from "@mark1russell7/quantity";
+import type { Extent } from "@mark1russell7/quantity";
+import { limitIn } from "@mark1russell7/quantity";
 import { HZ, LINUX_66, RTT_MS, given, ms, seconds } from "../catalog.ts";
 
 /**
@@ -110,8 +110,7 @@ export const spanOf = (doc: Machine, timer: string, values: KnobValues, fired?: 
 export const secondsOf = (values: Readonly<Record<string, Extent>>, name: string): number => {
   const value = values[name];
   if (value === undefined) throw new Error(`no value for ${name}`);
-  if (value.value === "infinite") return Number.POSITIVE_INFINITY;
-  return valueIn(value as Quantity, "s");
+  return limitIn(value, "s");
 };
 
 // ---------------------------------------------------------------------------------------------

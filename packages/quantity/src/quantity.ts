@@ -5,6 +5,8 @@ import type { MeasuredOn } from "./system.ts";
 import { UnitError } from "./system.ts";
 import { shownText } from "./unit-text.ts";
 import type { Kind } from "./units.ts";
+import { UNITS } from "./units.ts";
+import { convertOver, exactValue, limitOver, notFinite, resultIn } from "./values.ts";
 
 export type { MeasuredOn } from "./system.ts";
 
@@ -68,13 +70,11 @@ export const unitRefusal = (unit: string): UnitError | undefined => {
   }
 };
 
-const notFinite = (value: unknown, unit: string): RangeError => new RangeError(`not a finite amount: ${String(value)} ${shownText(unit)}`);
-
 /**
  * This function gives the reason that a number and a unit are no quantity, or undefined when they are one. The constructor, the guard and
  * the schemas use this one check.
  */
-const quantityRefusal = (value: number, unit: string): Error | undefined => (Number.isFinite(value) ? unitRefusal(unit) : notFinite(value, unit));
+const quantityRefusal = (value: number, unit: string): Error | undefined => (Number.isFinite(value) ? unitRefusal(unit) : new RangeError(notFinite(value, unit)));
 
 /** This function tells if a value from data is a quantity: a finite number and a canonical unit. */
 export const isQuantity = (value: unknown): value is Quantity => {
@@ -100,21 +100,11 @@ export const unbounded = (unit: string): Unbounded => ({
   unit: parseUnit(unit).symbol,
 });
 
-/** This function gives the exact value of an amount, or refuses a value that is not finite. */
-const exactValue = ({ value, unit }: Quantity): Rational => {
-  if (!Number.isFinite(value)) throw notFinite(value, unit);
-  return q.fromNumber(value);
-};
-
 /**
  * This function makes the amount of a result. Each operation ends here, thus each result is a quantity: its unit is canonical, and a value
  * past the largest double gives a `RangeError`.
  */
-const resultOf = (value: number, unit: string): Quantity => {
-  const { symbol } = parseUnit(unit);
-  if (!Number.isFinite(value)) throw new RangeError(`the result is past the largest double, in ${symbol}`);
-  return { value, unit: symbol };
-};
+const resultOf = (value: number, unit: string): Quantity => resultIn(value, parseUnit(unit).symbol);
 
 /**
  * This function gives an amount in a different unit. The work is exact, and the result is the nearest double. Two units that do not convert
@@ -123,15 +113,17 @@ const resultOf = (value: number, unit: string): Quantity => {
  *
  * @param on - The facts of the measured system. A jiffy needs the HZ of its kernel: `{ hz: 250 }`.
  */
-export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity => {
-  const unit = parseUnit(to).symbol;
-  if (amount.unit === unit) return amount;
-  return resultOf(q.toNumber(convertExact(exactValue(amount), amount.unit, unit, on)), unit);
-};
+export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity => convertOver(UNITS, amount, to, on);
 
 /** This function gives the number that a quantity is in a unit. */
 export const valueIn = (amount: Quantity, unit: string, on?: MeasuredOn): number =>
   convert(amount, unit, on).value;
+
+/**
+ * This function gives the number that an extent is in a unit, and `Infinity` for an extent with no limit. A timer, a cap and a
+ * comparison take this number as it is. A unit that the extent does not convert to gives a `UnitError`, also with no limit.
+ */
+export const limitIn = (extent: Extent, unit: string, on?: MeasuredOn): number => limitOver(UNITS, extent, unit, on);
 
 /** This function gives the reason that an amount in `from` has no value in `to`, or undefined when it has one. It does not throw. */
 export const whyNoValueIn = (from: string, to: string, on?: MeasuredOn): string | undefined => {
@@ -272,7 +264,7 @@ export const mean = (amounts: readonly Quantity[], unit?: string, on?: MeasuredO
     for (const amount of amounts) {
       const why = whyNotConvertible(amount.unit, target);
       if (why !== undefined) throw new UnitError(`cannot average ${shownText(amount.unit)} with ${target}: ${why}`, "not-convertible");
-      if (!Number.isFinite(amount.value)) throw notFinite(amount.value, target);
+      if (!Number.isFinite(amount.value)) throw new RangeError(notFinite(amount.value, target));
     }
     // the powers are relative to the largest level: the mean of one level is that level, and no power is past the largest double
     const largest = amounts.reduce((most, { value }) => Math.max(most, value), Number.NEGATIVE_INFINITY);

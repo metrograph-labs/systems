@@ -5,6 +5,7 @@ import {
   quantity,
   rationals as r,
   unbounded,
+  valueIn,
 } from "@mark1russell7/quantity";
 import type { Expr, Machine, TransitionDef } from "./machine.ts";
 import { FIRED, arr, exprKnobs, fromStates } from "./machine.ts";
@@ -1114,10 +1115,7 @@ const soonest = (a: Detector, b: Detector): number => {
     "unknown" in d.duration ? 2 : d.duration.value === "infinite" ? 1 : 0;
   if (rank(a) !== rank(b)) return rank(a) - rank(b);
   if (rank(a) !== 0) return a.timer.localeCompare(b.timer);
-  const seconds = (d: Detector) => {
-    const value = d.duration as Extent & { value: number };
-    return r.toNumber(convertExact(r.fromNumber(value.value), value.unit, "s"));
-  };
+  const seconds = (d: Detector): number => valueIn(d.duration as Quantity, "s");
   return seconds(a) - seconds(b) || a.timer.localeCompare(b.timer);
 };
 

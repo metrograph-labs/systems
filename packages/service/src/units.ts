@@ -9,6 +9,7 @@ import type { Cancel, Clock } from "./clock.ts";
 import type { ServiceDescription } from "./description.ts";
 import type { KnobRecord } from "./knobs.ts";
 import { boundedMillisecondsOf } from "./knobs.ts";
+import { markPastBound } from "./loop-metrics.ts";
 import type { Lifecycle } from "./lifecycle.ts";
 import type { RequestEnd } from "./requests.ts";
 import type { Principal, Scope } from "./scope.ts";
@@ -109,7 +110,10 @@ export const runUnit = async <U, F extends object>(run: UnitRun<U, F>): Promise<
   // the transport cannot read the idempotency of the route, thus a cut of its own does not go again
   const thrown = (error: unknown): UnitEnd => {
     if (work.signal.aborted) return { kind: "cut", cause: causeOf(work.signal), retryable: false };
-    if (scope.signal.aborted) return { kind: "failed", error: scope.signal.reason };
+    if (scope.signal.aborted) {
+      markPastBound(scope.signal.reason);
+      return { kind: "failed", error: scope.signal.reason };
+    }
     return { kind: "failed", error };
   };
   try {

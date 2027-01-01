@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Case } from "./loop-rig.ts";
 import { base, caseOf, fail, HORIZON, ms, pass, rig } from "./loop-rig.ts";
 import type { LoopRecord, RoundEnd } from "./loop.ts";
+import { markPastBound } from "./loop-metrics.ts";
 import { LOOP_BOUNDS, loopErrorType, loopMetrics } from "./otel.ts";
 import { seeded } from "./testing.ts";
 
@@ -224,6 +225,16 @@ describe("loopErrorType", () => {
 
   it("names a timeout, a blocked round and a round with no proof, then the class of the error, then _OTHER", () => {
     expect(loopErrorType(end({ timedOut: true, error: new Error("late") }))).toBe("timeout");
+    // a worker loop has its own bound: its round fails with the error of the deadline of its scope
+    const bound = new DOMException("The deadline passed.", "TimeoutError");
+    markPastBound(bound);
+    expect(loopErrorType(end({ error: bound }))).toBe("timeout");
+    // a call in the round has its own timeout: the round did not pass its bound
+    expect(loopErrorType(end({ error: new DOMException("The call is late.", "TimeoutError") }))).toBe("DOMException");
+    // another cause of an abort is not a timeout
+    const other = new Error("the work stopped itself");
+    markPastBound(other);
+    expect(loopErrorType(end({ error: other }))).toBe("Error");
     expect(loopErrorType(end({ blocked: true }))).toBe("blocked");
     const unproved = new Error("no proof");
     unproved.name = "UnprovedRoundError";

@@ -25,6 +25,23 @@ export interface LoopMetrics {
   readonly onTransition: (transition: Transition) => void;
 }
 
+/** This function tells if an error is the abort at a timeout. It does not tell whose timeout: a call in the work can have its own one. */
+export const isTimeout = (error: unknown): boolean => typeof error === "object" && error !== null && (error as { readonly name?: unknown }).name === "TimeoutError";
+
+/** This key is the same in each copy of the package. Thus the metrics of one copy can read an error of another copy. */
+const PAST_BOUND = Symbol.for("@mark1russell7/service/past-bound");
+
+/**
+ * This function marks the reason of the abort of a unit, if it is the abort at the bound of the unit. A worker loop bounds its
+ * rounds itself. Thus its loop core sees only the error, and not that the round passed its timeout.
+ */
+export const markPastBound = (reason: unknown): void => {
+  if (isTimeout(reason)) Object.defineProperty(reason, PAST_BOUND, { value: true, configurable: true });
+};
+
+/** This function tells if an error is the one of a unit that passed its own bound. */
+export const isPastBound = (error: unknown): boolean => typeof error === "object" && error !== null && PAST_BOUND in error;
+
 /**
  * This function gives the value of `error.type` for a failed round. A round past its timeout gives `timeout`. A
  * round that did not start because its lane was busy (the overlap `fail`) gives `blocked`. A round with no proof
@@ -32,7 +49,7 @@ export interface LoopMetrics {
  * `Error` gives `_OTHER`.
  */
 export const loopErrorType = (end: RoundEnd): string => {
-  if (end.timedOut) return "timeout";
+  if (end.timedOut || isPastBound(end.error)) return "timeout";
   if (end.blocked) return "blocked";
   return errorTypeOf(end.error);
 };
