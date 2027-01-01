@@ -3,7 +3,7 @@
 
 import { stepBand } from "../../harness/src/index.ts";
 import type { MemoryOomPrediction, MemoryPrediction, MemoryReading, MemoryStepReading, MemoryThrottlePrediction } from "../../harness/src/index.ts";
-import type { QueueTerm } from "../src/components/QueueResults.tsx";
+import type { QueueTerm } from "../src/lib/cell-copy.ts";
 import { round, secondsOf } from "./records.ts";
 import { termOf } from "./terms.ts";
 
@@ -16,6 +16,17 @@ const most = (values: readonly number[]): number | null => (values.length === 0 
  */
 const slackOf = (law: MemoryThrottlePrediction, step: MemoryStepReading): number =>
   Math.max(0, secondsOf(step.time)! - (secondsOf(stepBand(law, step.usage).band.high)! - secondsOf(law.quiet.high)!));
+
+/**
+ * This function gives the part of the sleeps that `memory.pressure` does not count, in seconds, or null with no pressure file.
+ * The sleeps are the low ends of the bands, as in the judge of the harness.
+ */
+const uncountedOf = (law: MemoryThrottlePrediction, reading: MemoryReading): number | null => {
+  const stall = secondsOf(reading.stall);
+  if (stall === null) return null;
+  const sleeps = reading.steps.filter((step) => step.read).reduce((sum, step) => sum + secondsOf(stepBand(law, step.usage).band.low)!, 0);
+  return round(Math.max(0, sleeps - stall));
+};
 
 const throttleTerms = (law: MemoryThrottlePrediction, readings: readonly MemoryReading[]): QueueTerm[] => {
   const high = law.limits.high ?? 0;
@@ -32,6 +43,7 @@ const throttleTerms = (law: MemoryThrottlePrediction, readings: readonly MemoryR
     termOf("the longest step below memory.high", "s", secondsOf(law.quiet.low)!, secondsOf(law.quiet.high)!, readings.map((reading) => most(read(reading).filter((step) => step.usage + law.drift <= high).map((step) => secondsOf(step.time)!)))),
     termOf("the longest step at the cap of the sleep", "s", secondsOf(cap.low)!, secondsOf(cap.high)!, readings.map((reading) => most(read(reading).filter((step) => step.usage >= law.capFrom).map((step) => secondsOf(step.time)!)))),
     termOf("the most slack that a step uses", "s", 0, secondsOf(law.quiet.high)!, readings.map((reading) => most(read(reading).map((step) => slackOf(law, step))))),
+    termOf("the sleep that memory.pressure does not count", "s", 0, 0, readings.map((reading) => uncountedOf(law, reading))),
   ];
 };
 

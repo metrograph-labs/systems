@@ -7,7 +7,7 @@ description: The PostgreSQL cells on the runners of GitHub, with node-postgres a
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 import Borders from "../../../components/Borders.tsx";
 
@@ -28,7 +28,7 @@ T01 is the direct pair. In T03, a router in the form of a cloud preset is betwee
 
 The machine documents give each band: `node-postgres`, `hikaricp-pgjdbc` and `postgres-session`, and the documents of the poolers. These are `pgbouncer-client`, `pgbouncer-server`, `pgpool-session`, `supavisor-client` and `supavisor-server`. The algebra composes each pool over Linux TCP.
 
-CI started the cells at main in the run <CiRuns of="pg" />, on the hosted runners of GitHub. The kernel is <Kernel of="pg" />. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the server, thus each of its runs has its own environment. Some T10 cells change the state of the pooler, and each of their runs has its own environment too.
+CI started the cells at main in the run <CiRuns of="pg" />, on the hosted runners of GitHub. The kernel is <Kernel of="pg" />. Each cell has <Count of="pg" what="runs" /> runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the server, thus each of its runs has its own environment. Some T10 cells change the state of the pooler, and each of their runs has its own environment too.
 
 <p><Outcome of="pg" /></p>
 
@@ -105,7 +105,7 @@ The noise of this run is <Read of="pg" at="noise" />, and each band includes it 
 ### Through Pgpool-II (T10)
 
 - **The FIN of the server ends the session of Pgpool-II (T10.defaults.29).** Pgpool-II closes the idle client of node-postgres. The client gets its end of file a median of <Read of="pg" cell="T10.defaults.29" /> after the FIN.
-  - In the run of 2026-12-07, the harness found no end of file for 1 run of 11, thus the cell failed. The verdict gave the finding "nothing detected the fault". The cause is in the kernel records of that run. Pgpool-II sent its error message, and the client closed its socket 0.4 ms before the FIN of Pgpool-II came. The harness read only a FIN on an open socket, thus it missed that end. The repair of the harness reads the two orders.
+  - In the run of 2026-12-07, the harness found no end of file for 1 run of 11, thus the cell failed. The verdict gave the finding "nothing detected the fault". The cause is in the kernel records of that run. Pgpool-II sent its error message, and the client closed its socket 0.4 ms before the FIN of Pgpool-II came. The harness read only a FIN on an open socket, thus it missed that end. The repair of the harness reads the two orders. With it, the cell holds in the run of 2026-12-26: each of the 11 counted runs got its end of file.
   - In the first run of the cells, each of the 11 runs got its end of file, with a median of 0.7 ms.
 - **A reload keeps the session.** The parent of Pgpool-II sends SIGHUP to each child, and a child in a session reads the configuration again in the loop of its query. The reply of a query of 5 s comes at <Read of="pg" cell="T10.defaults.8" />.
 - **Pgpool-II waits on a frozen server with no bound.** Nothing ends the query of HikariCP in 60 s.

@@ -1,23 +1,36 @@
 ---
 title: The parts of a network
-description: One visual for each kind of part of a network, from the program to the wire. Select a part to read its record, and play the path of one request.
+description: One visual for each level of a system, from the guest to the network beyond the wire. Select a part to read its record, and compare the time of each level.
 tableOfContents: false
 ---
 
 import AtlasCatalog from "../../../components/AtlasCatalog.tsx";
 import AtlasGauge from "../../../components/AtlasGauge.tsx";
 import AtlasIndex from "../../../components/AtlasIndex.tsx";
+import { LEVEL_RECORDS } from "../../../atlas/level-records.ts";
 
-The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts. This page shows the parts of one request.
+The atlas is one catalog of the parts of a network, with one visual for each kind of part. A visual of a system is a composition of the visuals of its parts. This page shows the parts of each level in three scenes, and the time of each level on one timeline.
 
-<AtlasIndex client:visible />
+<AtlasIndex client:visible records={LEVEL_RECORDS} />
 
 ## How to read the page
 
 - **The scene** has one row for each level, from the program at the top to the network at the bottom. A mark is a part, and its dot has the color of its state.
 - **The token** is the thing that moves: a call, a packet, a descriptor, an interrupt or a run of symbols. Press **Play** to move it.
-- **The stacked view** shows the same marks on plates, one above the other.
+- **The three scenes** are one request, a guest and the memory of a host. Together they have a part of each level.
+- **The stacked view** shows the same parts on plates in 3D, one plate for each level. Drag to turn it.
 - **The card** under the scene gives the record of the part that you select, with the source of each fact. A part can hold other parts. Select one to go inside.
+
+## The time of each level
+
+The timeline has one lane for each level, from the guest at the top to the path at the bottom. Each lane has its own event at 0 s, for example a packet that the path drops. The band shows when the level acts.
+
+- **The card** of a level gives the event, the record that the lane draws, its sources and its knobs.
+- **A dot** is the measured median of a cell. It shows only while the knobs have the settings of that cell. A level with no dot has no measured value here.
+- **The button "The records"** puts each knob back to the settings of its record.
+- **The table** gives the same bands and events as text.
+
+Three levels have a measured value: the program, the socket and the network stack. The other bands are computed, and no run in this repository measures them. Their settings are defaults of software, constants of a driver or the settings of a cell that has no record yet. The velocity in the cable is a typical value.
 
 ## The catalog
 
@@ -25,6 +38,6 @@ The atlas is one catalog of the parts of a network, with one visual for each kin
 
 ## The coverage
 
-Each concept of the glossary, each fault of the labs, each cell and each part needs a visual. The gauge counts them, and a test holds the list of the gaps.
+Each level, each concept of the glossary, each fault of the labs, each cell and each part needs a visual. The gauge counts them, and a test holds the list of the gaps.
 
 <AtlasGauge />

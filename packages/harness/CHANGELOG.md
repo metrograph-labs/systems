@@ -1,5 +1,78 @@
 # @mark1russell7/harness
 
+## 0.17.4
+
+### Patch Changes
+
+- 4d1cb6d: A `stall` takes `Cell.drops`: it then drops the segments in one direction only, and `Lab.heal` has an optional `direction` that removes the same rules. PATCH: a new feature before 1.0.0.
+- Updated dependencies [d9feea0]
+  - @mark1russell7/quantity@0.8.1
+
+## 0.17.3
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+  - @mark1russell7/prober@0.3.10
+
+## 0.17.2
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/prober@0.3.9
+
+## 0.17.1
+
+### Patch Changes
+
+- 1ac9ef0: `playFaults` starts each act at its own time from the start of the play. Each act waited its full time after the act before it, thus a play of more than one act was too long.
+  
+  The client of a lab with a radio forgets its last scan before it joins again. Before, a change of the radio soon after a join did not show the new use of the channel.
+
+## 0.17.0
+
+### Minor Changes
+
+- c0131c5: A topology can state faults of a host as data, each with its start and its end (`Topology.host`, `Topology.faults`):
+  
+  - a link that is down, and an address that two hosts have
+  - a fault at a server beside the path
+  - a bad or an empty lease, and IPv6 with no route or with a false router
+  - a false wall clock for the processes of the client
+  - a virtual radio with a weak signal, a busy channel or a refused passphrase
+  
+  `HOST_TOPOLOGIES` has one topology for each part of a host, `playFaults` applies the faults, and `hostProblems` checks them. A lab has `applyFault`, `liftFault`, `siblings` and `ipv6`, and a probe has `exec`. A maker of a `Lab`, a `Probe` or a `LabActs` gives the new members, and a reader of a `FaultPlace` can meet a sibling.
+
+## 0.16.48
+
+### Patch Changes
+
+- 9a14432: The first ping of a lab with a routed fabric waits until each leaf has its routes. Before, the ping went out while the routers started, and each cell on the fabric failed.
+- Updated dependencies [c5245a3]
+  - @mark1russell7/quantity@0.6.3
+
+## 0.16.47
+
+### Patch Changes
+
+- 244d8f0: The lab of an etcd cell checks each history with `historyVerdict` of `@mark1russell7/rigor-chaos`, in its own process. The image of the client does not hold a checker. The history format and the verdict stay the same.
+
+## 0.16.46
+
+### Patch Changes
+
+- 301a804: A lab of a merge after a partition between two sites (`openMergeLab`), with its record `harness-merge/1` and the check of the record against the law (`mergeRecordProblems`). The two peers are two programs, and `openMergePair` also starts them with no lab. `exchangeLaw` gives the time from the new connection to the merge. The control document adds a line with no copy of its branch.
+- 301a804: A signal, a write and a kill find a program that changes the name of its main thread. The injector and `killOf` compared only `/proc/PID/comm`, and Node calls its main thread `node-MainThread`. Now they also compare the file name of the first argument.
+
+## 0.16.45
+
+### Patch Changes
+
+- 4ce80b6: The kind tier opens each world of the harness. `openKindNetwork` opens a network of links with one pod for each node, and `runNetworkCase` does the same cases as on containerlab. A chain of `openKindTopology` can have a proxy, with its files, toxics, signals and console queries. `Lab.resources` and `Probe.resources` read the cgroup of a pod. The harness has new exports for a tier: `readerOver`, `ReaderSidecar`, `toxicArgs`, `consoleArgs`, `networkAskArgv`, `networkCertificate`, `networkSysctls`, `reachOver` and `serviceCommand`.
+
 ## 0.16.44
 
 ### Patch Changes

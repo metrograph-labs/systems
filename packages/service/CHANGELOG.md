@@ -1,5 +1,67 @@
 # @mark1russell7/service
 
+## 0.15.12
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+  - @mark1russell7/algebra@0.9.27
+
+## 0.15.11
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/algebra@0.9.26
+
+## 0.15.10
+
+### Patch Changes
+
+- 4438667: An install on Linux in a shell with no login session finishes when the linger of the user is on.
+  
+  - `installService` reads the file of systemd-logind for the linger, and starts `loginctl enable-linger` only when the linger is off.
+  - Each `systemctl --user` in such a shell gets `XDG_RUNTIME_DIR=/run/user/<uid>`. The new optional `uid` of `HostPorts` and `env` of `CommandOptions` give it.
+  - The problem of a failed command on Linux names the command that repairs it.
+
+## 0.15.9
+
+### Patch Changes
+
+- c5245a3: The host replaces a file with `@mark1russell7/files/atomic`. On Windows, a rename fails while another process reads the target, and the host now tries it again for 2 seconds. Before this change, the first refusal stopped a start. A file that exists keeps its mode, and the data is on the disk before the rename. PATCH: the public API does not change.
+- Updated dependencies [c5245a3]
+- Updated dependencies [c5245a3]
+  - @mark1russell7/algebra@0.9.25
+  - @mark1russell7/quantity@0.6.3
+
+## 0.15.8
+
+### Patch Changes
+
+- 0165dfd: New entry `/day-log`: `DayLog` keeps the records of a program in a folder, with one file of JSON lines for each UTC day. It deletes the files that are older than its count of days, and `read` gives the records of a span of time. PATCH: a new feature before 1.0.0.
+
+## 0.15.7
+
+### Patch Changes
+
+- a431b17: The README lists which entries a browser can load, which of them load a driver at the connect, and which need Node. A test holds the lists equal to a query over the imports. The README also tells the bytes that a page downloads, with a gate, and the event of each way to close a page. PATCH: the public API does not change.
+- Updated dependencies [4803bf3]
+  - @mark1russell7/quantity@0.6.2
+
+## 0.15.6
+
+### Patch Changes
+
+- 301a804: New entry `/read-keep`: `readKeep` shares one read between the calls with the same key, and keeps a good answer for a short time. `readKeepTelemetry` of the entry `/otel` gives its span, its duration and the count of its calls. PATCH: a new feature before 1.0.0.
+
+## 0.15.5
+
+### Patch Changes
+
+- 4ce80b6: The log of an elected arbiter can stay short. With the option `compactAfter` of the entry `/elected`, each voter puts a snapshot in the place of its old events. The snapshot keeps the events that still have an effect, each at its own position, and a voter that is far behind gets it from the writer. `VoterDisk` has the optional method `compact`, `AuthorityLog` has the optional method `base`, and the entry `/authority` has `liveEvents`. Update each host first, and set the option after that: an earlier version does not read the new message. The disk of the entry `/elected-sqlite` gets two more tables at its next open, and an earlier version does not open that file again.
+
 ## 0.15.4
 
 ### Patch Changes

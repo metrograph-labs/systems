@@ -2,6 +2,8 @@ import type { KernelRecord } from "@mark1russell7/prober";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import type { Profile, Schedule, ScheduleOptions } from "@mark1russell7/rigor-chaos";
+import type { HostParts, TimedFault } from "./host-faults.ts";
+import { hostProblems } from "./host-faults.ts";
 import { connectionsProblems } from "./load.ts";
 import type { FaultPulse, PulseStamp } from "./pulses.ts";
 import { pulsesProblems } from "./pulses.ts";
@@ -19,7 +21,9 @@ export type { KernelRecord };
  * - `rst` answers the next segment of the client with a reset, from the namespace of the target.
  *   It is the reference for the noise of the harness itself.
  * - `stall` is a black hole that stops by itself, `Cell.stall` after the client sends its
- *   request. The VM times it. It shows what recovers, and when.
+ *   request. The VM times it. It shows what recovers, and when. With `Cell.drops`, it drops the
+ *   segments in one direction only. A stall toward the client lets the first request arrive, but
+ *   its answer dies. With no ACK, TCP keeps the later requests in its send buffer.
  * - `fin` stops the process of the peer with SIGKILL, while its kernel stays up. The kernel closes its sockets
  *   with a FIN, or with a reset when unread data is in the queue.
  * - `unreachable` answers each segment from the observer with an ICMP unreachable (`Cell.icmp`).
@@ -166,7 +170,10 @@ export interface ProxyHop {
   readonly sysctls?: Readonly<Record<string, string>>;
   /** These are the settings of the proxy, for the manifest: for example its idle timeouts. */
   readonly settings?: Readonly<Record<string, string>>;
-  /** This name is the process of the proxy, as /proc/PID/comm holds it, for a signal of a `hop-event`. */
+  /**
+   * This name is the process of the proxy, for a signal of a `hop-event` or of a pulse. It is the name in /proc/PID/comm,
+   * or the file name of the first argument. Do not start the program with `exec`: a STOP does not reach the first process.
+   */
   readonly program?: string;
 }
 
@@ -252,6 +259,10 @@ export interface Topology {
   readonly name: string;
   readonly hops: readonly Hop[];
   readonly fabric?: Fabric;
+  /** These are the parts of the hosts for the host faults: siblings, a DHCP server, IPv6 and a false clock. */
+  readonly host?: HostParts;
+  /** These are the host faults of the topology, each with its start and its end. `playFaults` applies them. A cell of `runCell` has none. */
+  readonly faults?: readonly TimedFault[];
 }
 
 /**
@@ -494,8 +505,8 @@ export interface KvProbe {
 
 /**
  * A history verdict is the line of the checker of linearizability for the history of one run. The
- * result is `Ok`, `Illegal`, or `Unknown` at the timeout of a key. `illegal` names each key with
- * no linearization, and `undecided` each key at the timeout. `dropped` counts the failed operations
+ * result is `Ok`, `Illegal`, or `Unknown` at a limit of a key. `illegal` names each key with
+ * no linearization, and `undecided` each key at a limit. `dropped` counts the failed operations
  * and the unknown gets, which the check does not use, and `unknown` counts the open writes.
  */
 export interface HistoryVerdict {
@@ -1371,7 +1382,7 @@ export interface Target {
    */
   readonly lines?: true;
   /**
-   * This name is the server process, as /proc/PID/comm holds it. With it, a freeze of the target
+   * This name is the server process, as /proc/PID/comm or its first argument holds it. With it, a freeze of the target
    * stops this process with SIGSTOP from a sidecar in its process namespace, and the injector
    * stamps it. SIGCONT then thaws it. Without it, the freeze is the cgroup freezer, with no stamps.
    */
@@ -1449,6 +1460,7 @@ export interface ContainerLimits {
  * package of the harness, and in the package of the prober for `harness`. `grpc-go` is a server of
  * grpc-go and `etcd` is etcd on Alpine: each is a subject of a target (`Target.subject`).
  * `docker-proxy` is the userland proxy of Docker Engine 29.1.5, the program of a proxy hop.
+ * `services` is the servers and the readers of a local network, for the faults of a host (`HostParts`).
  * `lazyfs` is the FUSE file system LazyFS with Node.js 24, the image of the disk tier (`openDiskLab`).
  */
 export type Shipped =
@@ -1468,6 +1480,7 @@ export type Shipped =
   | "pgbouncer"
   | "pgpool"
   | "docker-proxy"
+  | "services"
   | "lazyfs";
 
 /**
@@ -1745,7 +1758,7 @@ export interface Cell {
   readonly stall?: Quantity;
   /** This code is the ICMP unreachable of an `unreachable` fault. */
   readonly icmp?: "host" | "net" | "port" | "admin";
-  /** This direction is the one that a `simplex` fault drops: the segments to the server, or to the client. */
+  /** This direction is the one that a `simplex` fault or a `stall` drops: the segments to the server, or to the client. A stall without it drops the two. */
   readonly drops?: "to-server" | "to-client";
   /** This length is the longest segment, in bytes, that an `mtu-blackhole` fault lets through to the observer. */
   readonly mtu?: number;
@@ -1915,15 +1928,25 @@ export interface HopPlace {
   readonly toward: "client" | "target";
 }
 
+/** A sibling place is a server beside the path, by its name (`HostParts.siblings`, or the name that `Lab.sibling` got). */
+export interface SiblingPlace {
+  readonly sibling: string;
+}
+
 /**
  * A fault place is the namespace that gets the rules of a fault. "target" and "client" are the two
  * ends. A hop place is a hop, with the side that the rules face. That side is the next hop toward
  * the client, or the next hop toward the target. The rules of a proxy act on its sockets. The
  * rules of a router act on what it forwards, by its device toward that side: the FORWARD chain.
  *
- * A group place is a part of a group, by its role.
+ * A group place is a part of a group, by its role. A sibling place is a server beside the path. Its rules
+ * face the client or the last hop, and the path to the target has no fault.
  */
-export type FaultPlace = "target" | "client" | HopPlace | GroupPlace;
+export type FaultPlace = "target" | "client" | HopPlace | GroupPlace | SiblingPlace;
+
+/** This function tells if a fault place is a sibling of a lab. */
+export const isSiblingPlace = (place: FaultPlace | undefined): place is SiblingPlace =>
+  typeof place === "object" && "sibling" in place;
 
 /** This function tells if a fault place is a hop of a topology. */
 export const isHopPlace = (place: FaultPlace | undefined): place is HopPlace =>
@@ -1964,6 +1987,8 @@ export const environmentProblems = (cell: Cell): string[] => [
   ...(cell.probe.streams ?? []).flatMap((stream) =>
     stream.connections === undefined ? [] : connectionsProblems(stream.connections).map((problem) => `${cell.name}: the stream ${stream.key}: ${problem}`),
   ),
+  ...(cell.topology === undefined ? [] : hostProblems(cell.topology).map((problem) => `${cell.name}: the topology: ${problem}`)),
+  ...((cell.topology?.faults?.length ?? 0) > 0 ? [`${cell.name}: a cell applies its own fault, and playFaults applies the host faults of a topology`] : []),
   ...pulsesProblems(cell).map((problem) => `${cell.name}: ${problem}`),
   ...(cell.prober === false ? kernelReads(cell).map((read) => `${cell.name}: a cell with no prober cannot have ${read}: its measure reads the records of the kernel`) : []),
 ];

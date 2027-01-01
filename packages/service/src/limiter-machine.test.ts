@@ -18,7 +18,7 @@ import {
   releaseLease,
   replay,
 } from "./index.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 /**
  * SYS-28: the machine of a key of the keyed limiter is a document. The takes of the real runtime

@@ -8,6 +8,7 @@
  * (`RIG_TERMS` of `@mark1russell7/harness/layers`). Each level names the words that it holds, and a test shows that each
  * word is on one level only.
  */
+import type { PartGlyph } from "@mark1russell7/visuals/capacity";
 import type { TermName } from "../components/Term.tsx";
 
 /** The levels, from the program at the top to the network beyond the wire. */
@@ -29,8 +30,8 @@ export type LevelId = (typeof LEVELS)[number]["id"];
 /** The place of each level in `LEVELS`. The level at the top has the place 0. */
 export const levelRank = (level: LevelId): number => LEVELS.findIndex((each) => each.id === level);
 
-/** The shape of a mark. A shape is one glyph, and many kinds of parts share it. */
-export type Shape = "program" | "core" | "memory" | "bus" | "ring" | "queue" | "hook" | "table" | "socket" | "device" | "chip" | "port" | "cable" | "switch";
+/** The shape of a mark. A shape is one glyph of the shared marks, and many kinds of parts share it. */
+export type Shape = PartGlyph;
 
 /** The source of a fact. A text names a document or a file. A link opens it. */
 export interface Source {

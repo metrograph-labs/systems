@@ -5,6 +5,9 @@
  * The probe drives the detection lab. A preset, a situation and a slider each change the answer of the closed form, and
  * the switch shows the timeline as a table.
  *
+ * The probe then opens a page with a sidebar in a frame at fourteen widths. The shared site bar is in the header of
+ * Starlight. Each link and each control must be in the header, and none can cover another.
+ *
  * The site check reads this TypeScript file directly. It removes the types and the `export` line, and it starts the
  * result as the body of an async function.
  */
@@ -66,5 +69,38 @@ click(button("Table") as Element);
 check("the switch shows the table", await until(() => $$(`${LAB} .sy-table tbody tr`).length >= 3), $$(`${LAB} .sy-table tbody tr`).length);
 click(button("Chart") as Element);
 check("the switch gives the chart again", await until(() => $(`${LAB} .sy-table`) === null && $$(`${LAB} svg`).length >= 2));
+
+// The header of a page with a sidebar holds the site bar, the search, the menu button and the theme. None covers another.
+const frame = document.createElement("iframe");
+frame.style.cssText = "position:fixed;left:0;top:0;height:700px;border:0";
+frame.width = "320";
+frame.src = new URL("atlas/parts/", document.baseURI).href;
+document.body.append(frame);
+const inFrame = (): Document | null => frame.contentDocument;
+check("the frame shows a page with the site bar", await until(() => inFrame()?.readyState === "complete" && inFrame()?.querySelector("header.header [data-site-bar]") !== null, 15_000), frame.src);
+for (const width of [320, 360, 390, 480, 510, 540, 570, 600, 639, 640, 800, 900, 1024, 1280]) {
+  frame.width = String(width);
+  await until(() => frame.contentWindow?.innerWidth === width);
+  const head = inFrame()?.querySelector("header.header")?.getBoundingClientRect();
+  // The sidebar has a menu button below 800 pixels. The theme has a control in the header from 800 pixels.
+  const wanted: readonly (readonly [name: string, selector: string])[] = [
+    ["the name", "header.header .spb-id"],
+    ...["Home", "Releases", "Status", "GitHub"].map((name) => [name, "header.header .spb-links a"] as const),
+    ["the search", "site-search > button"],
+    width < 800 ? ["the menu", "nav.sidebar > button"] : ["the theme", "header.header starlight-theme-select"],
+  ];
+  const named = wanted.map(([name, selector]) => {
+    const found = [...(inFrame()?.querySelectorAll(selector) ?? [])].filter((element) => !selector.endsWith(" a") || element.textContent?.trim() === name);
+    return { name, box: found.map((element) => element.getBoundingClientRect()).find((box) => box.width > 0 && box.height > 0) };
+  });
+  const absent = named.filter(({ box }) => box === undefined).map(({ name }) => `${name} is not on the screen`);
+  const parts = named.flatMap(({ name, box }) => (box === undefined ? [] : [{ name, box }]));
+  const faults = parts.flatMap(({ name, box }, index) => [
+    ...(head !== undefined && box.top >= head.top && box.bottom <= head.bottom && box.left >= 0 && box.right <= width ? [] : [`${name} is out of the header`]),
+    ...parts.slice(index + 1).filter((other) => Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 && Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1).map((other) => `${name} covers ${other.name}`),
+  ]);
+  check(`the header holds its parts at ${width}`, absent.length + faults.length === 0, [...absent, ...faults].join(", "));
+}
+frame.remove();
 
 export {};

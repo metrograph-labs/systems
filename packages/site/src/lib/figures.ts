@@ -1,23 +1,25 @@
 /**
  * The figures of the copies, as text. A page of results reads each number of its study from the copy that it shows.
- * These are the median of a cell, the day, the runs of CI and the count of each decision. A refresh moves the number
+ * These are the median of a cell, the day and the runs of CI. They are also the count of the cells, of their runs and of each decision. A refresh moves the number
  * with the copy, thus a person types no number of a run. `components/Figures.tsx` puts these texts in a page.
  *
  * A sentence about an earlier run keeps its numbers as text, with the date of that run: it is history, and no refresh
- * changes it. The test of this file refuses a typed number that is a time of the current copy.
+ * changes it. The test of this file refuses a typed number that is a time or a count of the current copy.
  */
 import faults from "../data/faults-2026-12-10.json";
-import grpc from "../data/grpc-2026-12-07.json";
-import http from "../data/http-2026-12-12.json";
+import grpc from "../data/grpc-2026-12-31.json";
+import http from "../data/http-2026-12-25.json";
 import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
-import pg from "../data/pg-2026-12-07.json";
-import portRange from "../data/port-range-2026-12-12.json";
+import pg from "../data/pg-2026-12-26.json";
+import portRange from "../data/port-range-2026-12-26.json";
 import r3 from "../data/r3-2026-12-18.json";
-import rabbitmq from "../data/rabbitmq-2026-12-12.json";
-import sentinel from "../data/sentinel-2026-12-12.json";
-import t15 from "../data/t15-2026-12-18.json";
-import topologies from "../data/topologies-2026-12-12.json";
+import rabbitmq from "../data/rabbitmq-2026-12-26.json";
+import recovery from "../data/recovery-2026-12-23.json";
+import pulsar from "../data/s2-pulsar-2026-12-18.json";
+import sentinel from "../data/sentinel-2026-12-25.json";
+import t15 from "../data/t15-2027-01-01.json";
+import topologies from "../data/topologies-2026-12-25.json";
 import { count, duration } from "./format.ts";
 import { STAGE_0 } from "./stage0.ts";
 import { fullNameOf, judgedOf, type StudyCell } from "./study.ts";
@@ -29,17 +31,36 @@ interface Study {
   readonly hz: number;
   /** These are the ids of the runs of CI that gave the records of the copy. */
   readonly workflowRuns?: readonly string[];
+  /** This is the count of the runs that the plan gives each cell. */
+  readonly runs?: number;
   readonly cells: readonly StudyCell[];
 }
 
+/** The copy of the recovery drills has other names for its day, its kernel and its run of CI. */
+const DRILLS = { ranAt: recovery.date, ...recovery.runner, workflowRuns: [String(recovery.workflow)], cells: recovery.cells };
+
 /** The copies of the studies that a refresh writes again, by the name of their page. */
-const STUDIES = { faults, topologies, sentinel, http, mongodb, pg, rabbitmq, grpc, kind, mesh: t15, r3, "port-range": portRange, calibration: STAGE_0 } as unknown as Readonly<Record<StudyName, Study>>;
+const PAGES = { faults, topologies, sentinel, http, mongodb, pg, rabbitmq, grpc, kind, mesh: t15, r3, "port-range": portRange, calibration: STAGE_0 } as unknown as Readonly<Record<PageName, Study>>;
+
+/**
+ * These copies are not the study of a page of figures. The study of Pulsar is one section of the page of Kubernetes. The page of
+ * the recovery drills shows its rungs and its times with components of its own.
+ */
+const OTHERS = { pulsar, recovery: DRILLS } as unknown as Readonly<Record<OtherName, Study>>;
+
+const STUDIES: Readonly<Record<StudyName, Study>> = { ...PAGES, ...OTHERS };
 
 /** The name of a page whose study a refresh writes again. */
-export type StudyName = "faults" | "topologies" | "sentinel" | "http" | "mongodb" | "pg" | "rabbitmq" | "grpc" | "kind" | "mesh" | "r3" | "port-range" | "calibration";
+export type PageName = "faults" | "topologies" | "sentinel" | "http" | "mongodb" | "pg" | "rabbitmq" | "grpc" | "kind" | "mesh" | "r3" | "port-range" | "calibration";
+
+/** The name of a copy that is a section of a page, or that has components of its own. */
+export type OtherName = "pulsar" | "recovery";
+
+/** The name of each copy that gives numbers to a text. */
+export type StudyName = PageName | OtherName;
 
 /** These are the names of the pages whose numbers come from their copy. */
-export const STUDY_NAMES = Object.keys(STUDIES) as readonly StudyName[];
+export const STUDY_NAMES = Object.keys(PAGES) as readonly PageName[];
 
 /**
  * This is the number of a cell that a figure shows:
@@ -138,6 +159,22 @@ export const copyNumberAt = (of: StudyName, path: string): string => {
 /** This function gives the cells of the copy of a page. */
 export const cellsOf = (of: StudyName): readonly StudyCell[] => studyOf(of).cells;
 
+/** This is what a page counts: the cells of its study, or the runs of each cell. */
+export type Counted = "cells" | "runs";
+
+/**
+ * This function gives the count of the cells of a study, or the count of the runs of each cell with its void runs. It stops
+ * when the cells do not have the same count of runs, because the text gives one number for each cell.
+ */
+export const countOf = (of: StudyName, what: Counted): number => {
+  const { cells, runs } = studyOf(of);
+  if (what === "cells") return cells.length;
+  const counts = new Set(cells.map((cell) => (judgedOf(cell).counted ?? 0) + (judgedOf(cell).voided ?? 0)));
+  const planned = runs ?? (counts.size === 1 ? [...counts][0] : undefined);
+  if (planned === undefined) throw new Error(`${of}: the cells have no one count of runs: ${[...counts].join(", ")}`);
+  return planned;
+};
+
 /** This function gives the day of the copy of a page. */
 export const dayOf = (of: StudyName): string => studyOf(of).ranAt;
 
@@ -187,10 +224,12 @@ export const outcomeOf = (of: StudyName, law = "the algebra"): Outcome => {
   const voided = judged.reduce((sum, each) => sum + (each.voided ?? 0), 0);
   return {
     cells:
-      holds === total
+      total === 1
+        ? `The cell ${holds === 1 ? `holds against the prediction of ${law}` : (WORDS[judged[0]?.decision ?? ""]?.[0] ?? "")}.`
+        : holds === total
         ? `Each of the ${total} cells holds against the prediction of ${law}.`
         : `Of the ${total} cells, ${holds} ${holds === 1 ? "holds" : "hold"} against the prediction of ${law}, and ${listed(others)}.`,
-    runs: `The cells have ${count(counted)} counted runs, and ${voided === 0 ? "no run is void" : voided === 1 ? "1 run is void" : `${count(voided)} runs are void`}.`,
+    runs: `${total === 1 ? "The cell has" : "The cells have"} ${count(counted)} counted runs, and ${voided === 0 ? "no run is void" : voided === 1 ? "1 run is void" : `${count(voided)} runs are void`}.`,
     failed: judged.filter((each) => each.decision === "fails").map((each) => each.key),
   };
 };

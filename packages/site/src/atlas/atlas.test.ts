@@ -1,12 +1,19 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { cubicAt } from "@mark1russell7/layout-contract";
 import { quantity, valueIn } from "@mark1russell7/quantity";
+import { checkMarks, checkParts, checkTokens, tokenPlace } from "@mark1russell7/visuals/marks";
+import { zoomPath } from "@mark1russell7/visuals/zoom";
 import { CATALOG, PARTS } from "./catalog.ts";
 import { GAUGE, KNOWN_GAPS, gaugeProblems, gaugeRows, gaugeTotals } from "./gauge.ts";
+import { LEVEL_VISUALS, levelScenes } from "./levels.ts";
+import { FIRST_VIEW, litAt, marksOf, movingAt, tokensOf, zoomOf } from "./marks.ts";
 import { LEVELS, catalogProblems, type Part } from "./part.ts";
-import { curveOf, insideOf, layoutOf, pointAt, sceneProblems, stackOf, stateOf, trailOf, withFault, type Scene } from "./scene.ts";
-import { REQUEST_SCENE, REQUEST_STORY, SCENES } from "./scenes.ts";
-import { endOf, inSequence, spansOf, storyProblems, tokensAt, totalsOf, type Hop, type Story } from "./story.ts";
+import { curveOf, layoutOf, sceneProblems, stateOf, withFault, type Scene } from "./scene.ts";
+import { REQUEST_SCENE, REQUEST_STORY } from "./request.ts";
+import { SCENES } from "./scenes.ts";
+import { endOf, inSequence, spansOf, storyProblems, totalsOf, type Hop, type Pace, type Story } from "./story.ts";
+import { WIRE_DEFAULTS, WIRE_PRESETS, wireOf } from "./wire.ts";
 
 const part = (id: string, more: Partial<Part> = {}): Part => ({ id, level: "device", title: id, short: id, shape: "device", what: "", ports: [], states: [{ id: "up", label: "up", tone: "good" }], facts: [], ...more });
 
@@ -37,9 +44,12 @@ describe("the catalog", () => {
   });
 
   it("opens a part into the parts inside it, and gives the way back", () => {
-    expect(insideOf(CATALOG, "nic").map((each) => each.id)).toContain("tx-ring");
-    expect(trailOf(CATALOG, "tx-ring").map((each) => each.id)).toEqual(["nic", "tx-ring"]);
-    expect(trailOf(CATALOG, "no such part")).toEqual([]);
+    const zoom = zoomOf(CATALOG);
+    expect(zoomPath(zoom, "nic").at(-1)!.children.map((each) => each.record)).toContain("tx-ring");
+    expect(zoomPath(zoom, "tx-ring").map((each) => each.record)).toEqual(["nic", "tx-ring"]);
+    expect(zoomPath(zoom, "no such part")).toEqual([]);
+    // the zoom shows each part of the catalog
+    expect(PARTS.filter((each) => zoomPath(zoom, each.id).at(-1)?.part !== each).map((each) => each.id)).toEqual([]);
   });
 });
 
@@ -110,17 +120,25 @@ describe("the places of the marks", () => {
     expect(boxes.get("next")!.y).toBe(boxes.get("low")!.y);
   });
 
-  it("are on the plates of the stacked view, and no plate meets the next one", () => {
+  it("are on the plates of the stacked view, and no plate hides the next one in the first view", () => {
     fc.assert(
-      fc.property(scenes, fc.integer({ min: 260, max: 1200 }), (scene, width) => {
-        const layout = layoutOf(scene, CATALOG, width);
-        const stack = stackOf(layout);
-        for (const plate of stack.plates) for (const corner of plate.corners) expect(corner.x >= -0.01 && corner.x <= width + 0.01 && corner.y <= stack.height).toBe(true);
-        stack.plates.slice(1).forEach((plate, index) => expect(plate.corners[0]!.y).toBeGreaterThan(stack.plates[index]!.corners[3]!.y));
-        for (const box of layout.boxes.values()) {
-          const { x, y } = stack.place({ x: box.x, y: box.y });
-          expect(x >= -0.01 && x <= width + 0.01 && y <= stack.height).toBe(true);
+      fc.property(fc.oneof(scenes, fc.constantFrom(...SCENES)), fc.constantFrom(360, 720), (scene, width) => {
+        const { parts, plates, links, signs } = marksOf(scene, CATALOG, width);
+        // the shared checks accept each record
+        expect([...checkParts([...parts, ...plates]), ...checkMarks([...links, ...signs])]).toEqual([]);
+        // the two views have the same parts and the same links, and each state has its sign
+        expect(parts.map((each) => each.record)).toEqual(scene.nodes.map((node) => node.id));
+        expect(links).toHaveLength(scene.links.length);
+        expect(signs).toHaveLength(scene.nodes.length + scene.links.filter((link) => link.cut === true).length);
+        for (const each of parts) {
+          const plate = plates.find(({ record }) => record === `level ${CATALOG.get(scene.nodes.find((node) => node.id === each.record)!.part)!.level}`)!;
+          expect(each.frame.at.y).toBeCloseTo(plate.frame.at.y + plate.height);
+          expect(Math.abs(each.frame.at.x) + each.width / 2).toBeLessThanOrEqual(plate.width / 2 + 0.01);
+          expect(Math.abs(each.frame.at.z) + each.depth / 2).toBeLessThanOrEqual(plate.depth / 2 + 0.01);
         }
+        // the height of an edge of a plate in the picture of the first view
+        const edge = ({ frame, depth }: (typeof plates)[number], side: 1 | -1): number => frame.at.y * Math.sin(FIRST_VIEW.polar) - side * (depth / 2) * Math.cos(FIRST_VIEW.polar);
+        plates.slice(1).forEach((plate, index) => expect(edge(plates[index]!, 1)).toBeGreaterThan(edge(plate, -1)));
       }),
       { seed: 158, numRuns: 100 },
     );
@@ -130,8 +148,8 @@ describe("the places of the marks", () => {
     const { boxes } = layoutOf(REQUEST_SCENE, CATALOG, 640);
     for (const link of REQUEST_SCENE.links) {
       const curve = curveOf(boxes.get(link.from)!, boxes.get(link.to)!);
-      expect(pointAt(curve, 0)).toEqual(curve[0]);
-      expect(pointAt(curve, 1)).toEqual(curve[3]);
+      expect(cubicAt(...curve, 0)).toEqual(curve[0]);
+      expect(cubicAt(...curve, 1)).toEqual(curve[3]);
     }
     // two marks of one line join at their sides
     const line = curveOf({ x: 200, y: 0, w: 100, h: 48 }, { x: 0, y: 0, w: 100, h: 48 });
@@ -156,10 +174,36 @@ describe("a story", () => {
   });
 
   it("moves the tokens of the hops that operate at one time, and none at the end", () => {
-    expect(tokensAt(story, "time", 0.015).map((token) => token.index)).toEqual([1, 2]);
-    expect(tokensAt(story, "steps", 0.5).map((token) => token.index)).toEqual([1]);
-    expect(tokensAt(story, "steps", 0.5)[0]!.share).toBeCloseTo(0.5);
-    expect(tokensAt(story, "steps", 1)).toEqual([]);
+    const marks = marksOf(REQUEST_SCENE, CATALOG, 720);
+    const moving = (pace: Pace, progress: number): string[] => movingAt(tokensOf(marks, story, pace), progress).map(({ mark }) => mark.record);
+    expect(moving("time", 0.015)).toEqual(["hop 2", "hop 3"]);
+    expect(moving("steps", 0.5)).toEqual(["hop 2"]);
+    expect(tokenPlace(tokensOf(marks, story, "steps")[1]!.mark, 0.5)!.part).toBeCloseTo(0.5);
+    expect(moving("steps", 1)).toEqual([]);
+  });
+
+  it("goes along each link of a hop, from end to end, and lights the parts behind it", () => {
+    const marks = marksOf(REQUEST_SCENE, CATALOG, 720);
+    const at = new Map(marks.parts.map(({ record, frame, height }) => [record, { ...frame.at, y: frame.at.y + height }]));
+    // the way goes against the direction of the links, and the last hop is work in one part
+    const back = tokensOf(marks, { headline: "", hops: [hop(0, 10, { from: "switch", via: ["cable"], to: "nic" }), hop(10, 20, { from: "nic", to: "nic" })] }, "steps");
+    expect(checkTokens(back.map(({ mark }) => mark))).toEqual([]);
+    expect(back[0]!.mark.hops.map(({ points }) => [points[0], points.at(-1)])).toEqual([[at.get("switch"), at.get("cable")], [at.get("cable"), at.get("nic")]]);
+    expect(tokenPlace(back[1]!.mark, 0.75)!.at).toEqual(at.get("nic"));
+    expect([0, 0.25, 0.5].map((progress) => [...litAt(back, progress)])).toEqual([["switch"], ["switch", "cable"], ["switch", "cable", "nic"]]);
+    expect(() => tokensOf(marks, { headline: "", hops: [hop(0, 1, { from: "program" })] }, "steps")).toThrow("no link joins program and cable");
+  });
+
+  it("gives tokens that the shared check accepts, at each pace", () => {
+    // a story of the wire has a time, and hops that take none of it
+    const wires = WIRE_PRESETS.map(({ settings }) => wireOf({ ...WIRE_DEFAULTS, ...settings }));
+    expect(wires.some((wire) => endOf(wire.story) > 0 && wire.story.hops.some(({ start, end }) => valueIn(start, "ns") === valueIn(end, "ns")))).toBe(true);
+    for (const { scene, story: each } of [{ scene: REQUEST_SCENE, story: REQUEST_STORY }, ...wires])
+      for (const pace of ["steps", "time"] as const) {
+        const tokens = tokensOf(marksOf(scene, CATALOG, 720), each, pace);
+        expect(checkTokens(tokens.map(({ mark }) => mark))).toEqual([]);
+        for (const progress of [0, 0.25, 0.5, 1]) for (const { mark } of movingAt(tokens, progress)) expect(Object.values(tokenPlace(mark, progress)!.at).every(Number.isFinite)).toBe(true);
+      }
   });
 
   it("counts its copies and its crosses", () => {
@@ -179,9 +223,19 @@ describe("the gauge", () => {
     expect(gaugeProblems(gaugeRows(GAUGE), KNOWN_GAPS)).toEqual([]);
   });
 
+  it.each(LEVELS.map(({ id }) => id))("finds the level %s when its visual goes", (id) => {
+    const rows = gaugeRows({ ...GAUGE, levels: levelScenes(LEVEL_VISUALS.filter(({ lens }) => lens.id !== id)) });
+    expect(gaugeProblems(rows, KNOWN_GAPS)).toEqual([`level ${id} has no visual`]);
+  });
+
+  it("does not count a level whose scene has no part of it, or whose visual has no source", () => {
+    const changed = LEVEL_VISUALS.map((visual) => (visual.lens.id === "guest" ? { ...visual, view: "request" as const } : visual.lens.id === "wire" ? { ...visual, sources: [] } : visual));
+    expect(gaugeProblems(gaugeRows({ ...GAUGE, levels: levelScenes(changed) }), KNOWN_GAPS)).toEqual(["level guest has no visual", "level wire has no visual"]);
+  });
+
   it("finds a new concept, a part in no scene, and a gap that is closed", () => {
-    const rows = gaugeRows({ parts: [part("a", { terms: ["RTO"] })], scenes: [], concepts: ["RTO", "MTU"], faults: new Map([["cut", []]]), cells: new Map([["C1", ["a"]]]) });
-    expect(gaugeProblems(rows, { "fault cut": "a reason", "concept RTO": "an old reason" })).toEqual(["concept MTU has no visual", "part a has no visual", "concept RTO is not a gap now: remove it from KNOWN_GAPS"]);
-    expect(gaugeTotals(rows)).toEqual([{ group: "concept", shown: 1, all: 2 }, { group: "fault", shown: 0, all: 1 }, { group: "cell", shown: 1, all: 1 }, { group: "part", shown: 0, all: 1 }]);
+    const rows = gaugeRows({ levels: new Map([["wire", ["request"]], ["guest", []]]), parts: [part("a", { terms: ["RTO"] })], scenes: [], concepts: ["RTO", "MTU"], faults: new Map([["cut", []]]), cells: new Map([["C1", ["a"]]]) });
+    expect(gaugeProblems(rows, { "fault cut": "a reason", "concept RTO": "an old reason" })).toEqual(["level guest has no visual", "concept MTU has no visual", "part a has no visual", "concept RTO is not a gap now: remove it from KNOWN_GAPS"]);
+    expect(gaugeTotals(rows)).toEqual([{ group: "level", shown: 1, all: 2 }, { group: "concept", shown: 1, all: 2 }, { group: "fault", shown: 0, all: 1 }, { group: "cell", shown: 1, all: 1 }, { group: "part", shown: 0, all: 1 }]);
   });
 });

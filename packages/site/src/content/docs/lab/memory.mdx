@@ -20,6 +20,17 @@ A program touches more memory until the limit of its <Term name="cgroup" /> stop
 - **The cards** below the timeline give each lane, with its knobs. Change a knob, and each time on the page changes.
 - **The presets** MEM.1 to MEM.5 are the settings of the cells of the harness.
 
+## The four controls of the kernel
+
+| Control | What it changes |
+| --- | --- |
+| Page cache at the start | The clean pages of files that the kernel gives back first. |
+| Files of a tmpfs, which the <Term name="reclaim" /> cannot free | The pages of `/dev/shm` and of each other tmpfs. They count in the cgroup, and with no swap they stay. |
+| Pressure stall in 1 s that tells a monitor | The <Term name="pressure trigger" />. The kernel sends an event when the stall in 1 s reaches this time. |
+| What the OOM killer takes | One task, or each task of the cgroup with <Term name="memory.oom.group" />. |
+
+No cell measures these files of a tmpfs, the trigger or the group kill. The page computes the three from the rules of the kernel.
+
 ## Who knows before the kill
 
 A program does not learn of its limit. Each allocation succeeds, because the kernel charges the memory when the program touches the page. Then SIGKILL ends the program, and the program cannot catch it.
@@ -42,6 +53,8 @@ Compare the first two presets. The program and the limit of 200 MiB are the same
 ## The measured values
 
 <MemoryResults />
+
+The tables come from the raw records of one run of CI, and a link gives that run. When a preset MEM.1 to MEM.5 is on, the cards show the medians of its cell beside the computed values. No other settings have a measured value.
 
 ## Where the numbers come from
 

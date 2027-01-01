@@ -1,0 +1,55 @@
+{
+  "packages": {
+    "algebra": {
+      "dir": "packages/algebra",
+      "mutate": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/index.ts"
+      ],
+      "vitestConfig": "vitest.mutation.config.ts",
+      "notRead": {
+        "src/clock-process.test.ts": "it starts a process that loads the source without the mutants",
+        "src/speed-cases.test.ts": "it examines the cases of the speed gate, not the source"
+      },
+      "stryker": {
+        "inPlace": true
+      },
+      "computedImports": {
+        "bench/speed-cases.ts": "the speed gate loads the source of two checkouts, and the lane does not start its test"
+      }
+    },
+    "harness": {
+      "dir": "packages/harness",
+      "mutate": [
+        "src/host-faults.ts",
+        "src/host-acts.ts",
+        "src/host-topologies.ts"
+      ],
+      "gate": 98,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "inPlace": true
+      }
+    },
+    "quantity": {
+      "dir": "packages/quantity",
+      "mutate": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/index.ts"
+      ],
+      "gate": 92,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "notRead": {
+        "src/speed-cases.test.ts": "it examines the cases of the speed gate, not the source"
+      },
+      "stryker": {
+        "inPlace": true
+      },
+      "computedImports": {
+        "bench/speed-cases.ts": "the speed gate loads the source of two checkouts, and the lane does not start its test"
+      }
+    }
+  }
+}

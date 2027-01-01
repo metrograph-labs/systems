@@ -1,6 +1,6 @@
 import type { Quantity } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
-import { testLogger } from "../testing.ts";
+import { testLogger } from "../fakes.ts";
 import type { FakeHost } from "./fakes.ts";
 import { fakeHost } from "./fakes.ts";
 import type { GroupSpec, GroupSupervisor, ProgramRestart, ProgramSpec, ProgramStart } from "./group.ts";

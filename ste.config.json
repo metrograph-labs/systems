@@ -5,6 +5,7 @@
     "CLAUDE.md",
     "docs/*.md",
     "packages/*/README.md",
+    "packages/*/bench/README.md",
     "packages/site/**/*.{md,mdx}",
     "packages/*/src/**/*.{ts,tsx}",
     "packages/*/*.config.{ts,mts}",

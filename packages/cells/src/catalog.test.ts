@@ -124,6 +124,16 @@ describe("the signalled targets", () => {
       expect(hop?.kind === "proxy" ? hop.command?.[0] : undefined, each.name).toBe("sh");
     }
   });
+
+  it("run each program of a pulse as the child of a shell, with no exec that makes it the first process (CHAOS.100)", () => {
+    const pulsed = ALL.flatMap((each) => (each.pulses ?? []).map(({ place }) => ({ each, place })));
+    expect(pulsed.some(({ each, place }) => each.name.startsWith("CHAOS.100") && place !== "target")).toBe(true);
+    for (const { each, place } of pulsed) {
+      const hop = place === "target" ? undefined : each.topology?.hops.find((h) => h.name === place.hop);
+      const command = place === "target" ? each.target.command : hop?.kind === "proxy" ? hop.command : undefined;
+      expect(command?.join(" "), each.name).toMatch(/^sh -c (?!.*\bexec )/s);
+    }
+  });
 });
 
 describe("the count of runs for a rate", () => {

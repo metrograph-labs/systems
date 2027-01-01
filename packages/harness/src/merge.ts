@@ -123,6 +123,17 @@ export const mergeLaw = (plan: MergePlan): MergeLaw => {
   return { a: end(2, plan.sent.b, plan.merge.a), b: end(2.5, plan.sent.a, plan.merge.b) };
 };
 
+/**
+ * This function gives the time in ms from the open connection to the merge, in each peer. It has no wait for a connection. After
+ * its connection, each peer waits one round trip for the first flight of the other one.
+ *
+ * The version of `b` is a packet of the flight of its update. Thus an update that almost fills a flight can need one round trip more.
+ */
+export const exchangeLaw = ({ trip, sent, merge }: Pick<MergePlan, "trip" | "sent" | "merge">): Readonly<Record<"a" | "b", number>> => ({
+  a: (1 + flightTrips(sent.b)) * trip + merge.a,
+  b: (1 + flightTrips(sent.a)) * trip + merge.b,
+});
+
 const text = new TextDecoder();
 const bytesOf = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
 
@@ -141,7 +152,10 @@ export const logDocument = (author: string): LogDocument => {
   const sorted = (): [string, string[]][] => [...logs].sort(([one], [two]) => (one < two ? -1 : 1));
   return {
     append(line) {
-      logs.set(author, [...(logs.get(author) ?? []), line]);
+      const lines = logs.get(author);
+      // the list grows in place: a copy for each line makes a long branch quadratic
+      if (lines === undefined) logs.set(author, [line]);
+      else lines.push(line);
     },
     version: () => bytesOf(Object.fromEntries(sorted().map(([name, lines]) => [name, lines.length]))),
     updateSince(version) {

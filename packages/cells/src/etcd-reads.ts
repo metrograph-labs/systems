@@ -32,7 +32,7 @@ import { ms, s } from "./catalog.ts";
  * law. The leader steps down at its check, and the follower loses its leader at its election timeout.
  */
 
-/** This folder is the build context of the client: the cells package, with the client and the checker. */
+/** This folder is the build context of the client: the cells package, with the client. */
 const CLIENT_CONTEXT = fileURLToPath(new URL("../", import.meta.url));
 
 /** These are the files that the Dockerfile of the client reads, in its context. */
@@ -41,10 +41,6 @@ const CLIENT_FILES = [
   "clients/etcd-kv/go.mod",
   "clients/etcd-kv/go.sum",
   "clients/etcd-kv/main.go",
-  "checkers/linearizability/go.mod",
-  "checkers/linearizability/go.sum",
-  "checkers/linearizability/history.go",
-  "checkers/linearizability/main.go",
 ];
 
 /** This port is the client port of each member. */
@@ -59,7 +55,7 @@ export const ETCD_CLUSTER: EtcdCluster = {
   programs: { server: "etcd" },
 };
 
-/** This image is the commander of the cluster: the client etcd-kv, the checker of linearizability and etcdctl. */
+/** This image is the commander of the cluster: the client etcd-kv and etcdctl. */
 export const ETCD_KV: ClientImage = {
   image: { kind: "build", name: "etcd-kv", context: CLIENT_CONTEXT, dockerfile: "clients/etcd-kv/Dockerfile", files: CLIENT_FILES },
   command: ["etcd-kv"],

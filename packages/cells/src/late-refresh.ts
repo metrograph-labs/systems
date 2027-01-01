@@ -50,8 +50,12 @@ const newestOf = (names: readonly string[], series: string): string | undefined 
     .sort()
     .at(-1);
 
+/** This function gives the day of the oldest copy of a late turn. */
+const oldestDay = ({ copies }: Late): string => copies.map((name) => name.slice(-"yyyy-mm-dd.json".length)).sort()[0] ?? "";
+
 /**
- * This function gives the turns of the last 4 weeks that brought no copy to main, oldest turn first. `names` are the files
+ * This function gives the turns of the last 4 weeks that brought no copy to main. The turn with the oldest copy is first,
+ * because the page of that copy reaches its limit first. `names` are the files
  * of the data folder of the site, and `branches` are the branches of the open pull requests.
  *
  * - A turn with an open pull request is not late, because its copy waits for a person.
@@ -69,5 +73,5 @@ export const lateOf = (at: Date, names: readonly string[], branches: readonly st
       return name !== undefined && name.slice(series.length + 1, -".json".length) < due ? [name] : [];
     });
     return copies.length === 0 ? [] : [{ selection: turn.selection, due, copies, start: turn.start }];
-  }).sort((a, b) => a.due.localeCompare(b.due));
+  }).sort((a, b) => oldestDay(a).localeCompare(oldestDay(b)) || a.due.localeCompare(b.due));
 };

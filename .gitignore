@@ -119,3 +119,7 @@ temp/
 *.tmp
 *.bak
 *.orig
+
+# Stryker writes its reports and its copies here.
+reports/
+.stryker-tmp/

@@ -168,7 +168,7 @@ describe("arithmetic", () => {
   it("averages a level by its energy, and refuses to add one", () => {
     // 60 and 70 dBA together are 67.4 dBA, not 65
     expect(mean([quantity(60, "dBA"), quantity(70, "dBA")]).value).toBeCloseTo(67.4, 1);
-    expect(() => add(quantity(60, "dBA"), quantity(60, "dBA"))).toThrow(/use meanLevel/);
+    expect(() => add(quantity(60, "dBA"), quantity(60, "dBA"))).toThrow(/use mean/);
     expect(mean([quantity(60, "min"), quantity(2, "h")], "min").value).toBe(90);
   });
 
@@ -274,6 +274,12 @@ describe("schemas", () => {
     const positive = quantitySchema("time", { positive: true });
     expect(positive.safeParse({ value: 0, unit: "min" }).success).toBe(false);
     expect(positive.safeParse({ value: 30, unit: "min" }).success).toBe(true);
+  });
+
+  it("reads the unit 1 of UCUM and OpenTelemetry as a ratio, which converts to a percentage", () => {
+    expect(convert(quantity(0.02, "1"), "%")).toEqual({ value: 2, unit: "%" });
+    expect(quantity(0.02, "1")).toEqual({ value: 0.02, unit: "ratio" });
+    expect(convert(quantity(2, "%"), "1")).toEqual({ value: 0.02, unit: "ratio" });
   });
 
   it("reads a value in the unit a reader computes in", () => {

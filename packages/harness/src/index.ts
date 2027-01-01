@@ -33,11 +33,16 @@ export {
 export type { SitesLab } from "./sites-lab.ts";
 export { SITES_IMAGES, openSitesLab } from "./sites-lab.ts";
 // The merge of two branches of a document after a partition: a transport with the document as a parameter, its law and a control
-// (`openMergePeer`, `mergeLaw`, `logDocument`).
+// (`openMergePeer`, `mergeLaw`, `logDocument`). A run has two programs and a partition (`openMergePair`), and a lab puts them into two
+// of the three sites (`openMergeLab`, `mergeRecordProblems`).
 export type { BranchDocument, Frame, FrameKind, LogDocument, MergeLaw, MergePlan } from "./merge.ts";
-export { FIRST_FLIGHT, FRAME_KINDS, FRAME_LIMIT, encodeFrame, flightTrips, frameReader, logDocument, mergeLaw } from "./merge.ts";
+export { FIRST_FLIGHT, FRAME_KINDS, FRAME_LIMIT, encodeFrame, exchangeLaw, flightTrips, frameReader, logDocument, mergeLaw } from "./merge.ts";
 export type { MergeEvent, MergePeer, MergePeerOptions, MergeTimers } from "./merge-peer.ts";
 export { openMergePeer } from "./merge-peer.ts";
+export type { DocumentModule, MergeExpectation, MergeLine, MergePair, MergePairOptions, MergePeerReading, MergeProgramConfig, MergeReading, MergeRun, MergeSite } from "./merge-run.ts";
+export { CONTROL_DOCUMENT, MERGE_SLACK_MS, editLine, mergeProgram, mergeReadingProblems, openMergePair } from "./merge-run.ts";
+export type { MergeLab, MergeRecord } from "./merge-lab.ts";
+export { MERGE_RECORD_FORMAT, MERGE_TIMERS, mergeRecordProblems, openMergeLab } from "./merge-lab.ts";
 // The path tier fails one path of an equal-cost set, and compares each flow with the path that the hash of the kernel picks
 // for it (`openPathLab`, `runPathFault`, `hitShare`).
 // A LAN lab opens a switched site from data: hosts, guests, VLANs and the rules of a router. It loses a host or a cable, and
@@ -153,9 +158,10 @@ export type {
   Target,
   Topology,
   Toxic,
+  SiblingPlace,
   WsProbe,
 } from "./cell.ts";
-export { CLIENT_CAPABILITIES, environmentProblems, isHopPlace, latestEndOf } from "./cell.ts";
+export { CLIENT_CAPABILITIES, environmentProblems, isHopPlace, isSiblingPlace, latestEndOf } from "./cell.ts";
 export type { CallReading, ProgramEvent, ReconnectReading } from "./application.ts";
 export {
   DROP_HANDLING,
@@ -259,9 +265,18 @@ export {
 } from "./verdict.ts";
 export type { Exec, HopParts, KernelFacts, LabActs, LabParts } from "./acts.ts";
 export { faultArgs, hzOf, kernelFacts, labActs, lostAtClock, stamped } from "./acts.ts";
-export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, ReaderSidecar, Sibling } from "./lab.ts";
-export { LISTING, PUMP, PUMP_SLACK, buildOf, clientOf, consoleArgs, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicArgs, toxicBody, withLimits, withPid } from "./lab.ts";
+export type { Agent, FaultOptions, FaultSide, HostSetting, Lab, LabOptions, Lines, Manifest, ManifestHop, NetworkFault, OpenLab, Probe, ReaderSidecar, Sibling, SiblingOptions } from "./lab.ts";
+export { LISTING, NETWORK_FAULTS, PUMP, PUMP_SLACK, buildOf, clientOf, consoleArgs, deviceOf, endpointAfter, execIn, harnessRecord, lines, openLab, readerOver, resourceReader, routesOf, runTopologyOf, shippedClientRecord, templated, toxicArgs, toxicBody, withLimits, withPid } from "./lab.ts";
 export { INSERT, RESTART, STANDBY_READY, cancelsOf, numbersOf, openStandby, pairArgs, pairOnce, standbyCommand } from "./standby.ts";
+export type { HostActs, HostPlaces, PlayedEdge, SiblingAct } from "./host-acts.ts";
+export { hostActs, playFaults } from "./host-acts.ts";
+export type { RadioPlace, RadioState } from "./host-radio.ts";
+export { RADIO_ADDRESS, RADIO_DEVICE, radioState } from "./host-radio.ts";
+export type { Lease, LeaseServer } from "./host-services.ts";
+export type { FaultEdge, HostFault, HostFaultKind, HostParts, Ipv6Fault, LeaseFault, RadioFault, RadioPart, SiblingPart, TimedFault } from "./host-faults.ts";
+export { IPV6_FAULTS, LEASE_FAULTS, faultEdges, hostFaultProblems, hostProblems } from "./host-faults.ts";
+export type { HostTopologyName } from "./host-topologies.ts";
+export { HOST_CLIENT, HOST_TOPOLOGIES, HOST_TOPOLOGY_NAMES, RESOLVER_ANSWER, RESOLVER_NAME } from "./host-topologies.ts";
 export type { ClockPair, FabricLab, FabricParts, LeafSessions, LeafViews, RouteLine, Router, SilenceDrops, Spine } from "./fabric.ts";
 export {
   DAEMONS,
@@ -462,6 +477,7 @@ export {
   planOf,
   programOf,
   routerImage,
+  servicesImage,
   shippedSource,
   subjectClient,
   subjectProblems,

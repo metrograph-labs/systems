@@ -8,17 +8,17 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
-1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
+1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The night of 2026-12-29 is the first green one with the locked p95 and p99 limits. A limit for each processor model and the step of the release workflow stay open.
 2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
 SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
 
-- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 waits for the test runner of the browser.
+- **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 is complete too, and the first front end is the page `lab/page` of the site.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
-- **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
-- **SYS-75** and **SYS-87:** their cells wait for free CI slots.
+- **SYS-69** and **SYS-75:** the workflow Studies starts the first read of their cells, from 2027-01-04.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
+- **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S3:** its items hold the work. S2 is done.
@@ -2655,9 +2655,17 @@ Each step is an item, in this order:
 
 The atlas has its pages: the parts, the wire, the host, the kernel, the virtual paths, the cells and a real host. The work that is left:
 
-- The marks, the tokens and the zoom move to `@mark1russell7/visuals`, and the stacked view moves to its 3D stage.
+- The small flat mark of a part, a box with a glyph and a name, moves to `@mark1russell7/visuals`. The tokens, the zoom, the signs and the 3D stage come from that package.
+- The timeline of the lenses moves to the lanes view of `@mark1russell7/visuals`. That view first needs a server render and groups of lanes (`notes/visuals-lens-lanes.md`).
 - The site draws the marks of its two charts of counted runs (`RowsChart` and `StallBand`), at the places of the dot plot of `@mark1russell7/visuals` (2026-12-23). They move when that chart has a server render, a link for each dot, and a sign for a run out of its band.
 - The egress cells of SYS-124 have no CI record.
+
+**The levels and the whole path (2026-12-28).**
+
+- The page of the whole path has five stages: the memory of the client, its port, the accept queue, its NIC and the request. An OOM kill ends the story at the first stage, and a slow queue in front of the NIC delays the request.
+- The page of the parts has one lane for each level, from the guest to the path. Each lane names its record and its sources. Three levels have a measured value of a cell: the program, the socket and the stack.
+- The gauge of the atlas counts the levels with a visual, and it shows no gap.
+- A test reads each band from the drawing of the two pages. It compares the band and its place with the laws of `@mark1russell7/algebra`, and it fails for a changed number.
 
 ### SYS-119 · The visuals: a lens contract and one shared timeline
 
@@ -2775,7 +2783,7 @@ One page shows all lenses on one timeline, with one control for each shared knob
 
 The page is [the whole path](https://metrograph-labs.github.io/systems/lab/path/). The contract gets a stage: a set of lenses and an exit, which passes at a band or ends the story. The function `sequence` puts the stages on one timeline. Each stage starts at the pass of the stage before it, and the stages after an end get no lanes.
 
-- The three stages are the port, the accept queue and the request. Each stage has the lenses of its own page.
+- The five stages are the memory of the client, the port, the accept queue, the NIC and the request. Each stage has the lenses of its own page. The page had three stages until 2026-12-28.
 - The fault starts at the start of the request. Thus a drain of the queue moves the fault and each time of the request.
 - The send of the client comes from the request, thus the page shows no knob for it.
 
@@ -2798,7 +2806,27 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
-The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
+The page has four named controls of the kernel:
+
+- **The page cache** at the start of the growth.
+- **The reclaim:** the files of a tmpfs, which it cannot free.
+- **The pressure stall** in 1 s that tells a monitor.
+- **The OOM killer:** it takes one task or the whole cgroup, by `memory.oom.group`.
+
+A test fails when the page has no control with one of these names. No cell measures the last three controls.
+
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operated first on 2026-12-30, and #926 has the first copy. The page has the limit of 30 days. No person starts a workflow for it.
+
+The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
+
+The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first copy, no cell had a measured value.
+
+**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
+
+- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. A possible cause is the exit of the first task. The scan of the OOM killer does not see a task that exits, and the pages of that task go back over some time. Then `c` meets the limit again before the pages are back. This cause predicts one kill when `c` waits after the first kill. No record shows this cause yet.
+
+What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -2830,7 +2858,7 @@ Part 2 is the egress tier of the harness 0.16.8 and the cells `EQ.1` to `EQ.7` (
 | `EQ.6` | tbf with a limit of 5000 B | 8 of 20 frames sent, 12 dropped |
 | `EQ.7` | tbf with a burst of 1500 B | a frame of 1501 B is dropped, the frames of 1500 B around it are sent |
 
-The first read of the seven cells checks the late slack against the records. Then the lens and its page come in part 3.
+The first read of the seven cells checks the late slack against the records. Round 0 of the refresh operates them, first on 2027-01-06. Then the lens and its page come in part 3.
 
 Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/lab/egress/) of the site. It has three lanes: the program, the qdisc and the device.
 
@@ -2840,6 +2868,8 @@ Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/
 - A chart under the timeline has one row for each datagram, from its send to its departure, and what the qdisc holds at each time.
 - The presets are the settings of `EQ.1` to `EQ.7`. A test holds each outcome and each departure of the page inside the law of its cell.
 - The page shows the newest copy of the records, `src/data/egress-<date>.json` of the site. With no copy, it says that the cells have no record.
+- At the settings of a cell, the qdisc lane shows the measured drops. The device lane shows the first measured departure and the last one.
+- The test `packages/site/scripts/egress-copy.test.ts` fails when a value of the page is not the value of the record. The exporter writes the same seal as for the memory.
 
 Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.19, and its lane on the page.
 
@@ -2850,8 +2880,8 @@ Part 4 is the law of the transmit ring in `@mark1russell7/algebra` 0.9.19, and i
 
 The work that is left:
 
-- The cells `EQ.1` to `EQ.7` have no record. A dispatch of the Cells workflow with `only: ^EQ[.]` gives the first one.
-- A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
+- The cells `EQ.1` to `EQ.7` have no record. They are in round 0 of the refresh of the studies, with `lab/egress` as their page. The job `export` of that round opens the pull request with the first copy.
+- A dispatch of the Cells workflow with `only: ^EQ[.]` gives an earlier record. A dispatch of the Copy workflow with `exporter: egress` then gives the file of the page.
 - The term "the latest departure after its law" of the copy checks the late slack of 2 ms.
 - The law of the ring has no cell. A veth has no ring, thus the cell needs a machine with a driver of a NIC. The guest of the VM tier is not that machine: a NIC that QEMU emulates has a ring but no wire with a rate. It takes each frame from the ring at once, and the law has the time of a frame on the wire. This text is an analysis, not a measurement.
 
@@ -2880,9 +2910,15 @@ The general parts go to `@mark1russell7/visuals`: the marks of a part, the token
 - A part has one record in `packages/site/src/atlas/`. A scene is a composition of parts, and a story moves the tokens on its links with the player of SYS-119.
 - The flat view and the stacked view read the same records. A card opens the parts inside a part.
 - Each level names its words of the network diagnosis and of the rig map. A test shows that each word of the rig map is on one level only.
-- The gauge counts the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
+- The gauge counts the levels, the concepts, the faults, the cells and the parts. Each gap has a reason, and a test fails for a new gap and for a gap that is closed.
 
-**What is left.** The marks, the tokens and the zoom move to `@mark1russell7/visuals` when this repository can use its version with the shared marks. The stacked view then moves to the 3D stage of that package.
+**The shared marks (2026-12-29).** The tokens, the zoom, the signs of the states and the marks of the stacked view come from `@mark1russell7/visuals`. The stacked view is on the 3D stage of that package.
+
+- `packages/site/src/atlas/marks.ts` maps a scene and its story to the shared records. A test gives each scene to the checks of the package.
+- The code of the stage loads when a reader opens the stacked view. With no WebGL 2, the page keeps the flat view and tells the cause.
+- The build of the site measures the first load of `atlas/parts`, and it fails above 290,000 bytes. The page has 281,288 bytes, and it had 276,660 before.
+
+**The small mark of a part (2026-12-29).** The flat view draws each part with `drawPartChip` of `@mark1russell7/visuals` 0.8.2, and the page has no glyph of its own. An idle part has a ring and a line of dashes, thus a reader needs no color. A mark has one width on a phone and on a wide screen, thus each short name of the catalog is complete. A long name of a record, for example of a pod, keeps its start and its end, and the title has the full name. Tests hold the names. The gate of the 3D stage is `packages/site/scripts/atlas-stack.test.ts`, in a real browser.
 
 ### SYS-157 · The physical layer and the kinds of NIC
 
@@ -3492,7 +3528,7 @@ Each request of the cells `SB.` is `DEBUG SLEEP 0.01`. Redis runs one command at
 
 Under the border, each arrival finds the server idle. Over the border, the queue grows by 20 requests each second. Thus arrival k waits `k · (10 ms − 1/120 s)` more than arrival 0. The low end of each band is the model at a service time of 10 ms. The high end is the model at 10.6 ms, plus 10 ms.
 
-The code of the cells is on main. What is left is their first read, by hand, with the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
+The code of the cells is on main. What is left is their first read. The workflow Studies starts it as `first-stable-border` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-70 · A metastable failure on MongoDB
 
@@ -3522,7 +3558,7 @@ Each control changes one term of `MS.loop`. The model of the server and its clie
 
 **The decision rule.** Each cell needs 4 counted runs. A cell with a void run gets one more dispatch, alone. Each window reads the pooled share of failed requests, and each run by itself. No limit changes after a result.
 
-**What is left.** The first dispatch in CI. No cell has a result yet.
+**What is left.** The first record in CI. No cell has a result yet. The workflow Studies starts it as `first-retry-storm` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-71 · Kafka: the writes at each `acks`
 
@@ -3627,13 +3663,13 @@ A linearizable read goes through the quorum, and a serializable read can be stal
 
 The work has three steps, each in its own PR:
 
-1. The checker: a program in Go over Porcupine v1.3.1, with a register for each key. It reads a history of JSON lines and prints one verdict line. CI runs its format check, its vet and its tests. It imports nothing from this repository, thus it can move whole to `mark1russell7/rigor`.
+1. The checker: a program in Go over Porcupine v1.3.1, with a register for each key. It reads a history of JSON lines and prints one verdict line. CI runs its format check, its vet and its tests. It imports nothing from this repository, thus it can move whole to `mark1russell7/rigor`. It moved on 2026-12-29: the checker is `historyVerdict` of `@mark1russell7/rigor-chaos`.
 2. A cluster of etcd in the harness: three members, each in its own network namespace, as the replica set of MongoDB. Thus the partition faults of a group act on one member, and its clients stay connected to it.
 3. The cells: clients write and read through each member, with linearizable reads and with serializable reads, before, during and after the partition of one member. The target gives its history to the checker, and the prediction comes before the first dispatch.
 
 Step 1 is [#374](https://github.com/metrograph-labs/systems/pull/374). Steps 2 and 3 are one PR, because a cluster with no cell has nothing that runs it.
 
-The cluster is `Cell.etcd`. Each member is an image with a shell, because the image of etcd has none. The commander is the image of `etcd-kv`, with the checker and etcdctl. The client runs in the namespace of the holder, and each worker talks to one member.
+The cluster is `Cell.etcd`. Each member is an image with a shell, because the image of etcd has none. The commander is the image of `etcd-kv`, with etcdctl. The client runs in the namespace of the holder, and each worker talks to one member.
 
 The four cells `LR` cut one member from the other members for 10 s. The client stays connected to it. The law comes from the source of etcd v3.6.15 and of Raft v3.6.0 (`packages/cells/src/etcd-reads.ts`):
 
@@ -3648,7 +3684,7 @@ A linearizable get needs a quorum of heartbeat acks, thus each get through the c
 
 A run is void when it has no operation of the cut member in the cut, or when the checker reaches its timeout.
 
-**What is left:** the first read of the four cells. One start of `cells.yml` by hand reads them, with `^LR[.]` in its input `only`.
+**What is left:** the first record of the four cells. The workflow Studies starts it as `first-linearizable-reads` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 The cluster is a group of the harness and not three members in one container. In one namespace the members share the loopback device, thus a cut of one member needs a rule for each process. The groups of the harness already have the faults, and each part has its own namespace.
 
@@ -3718,7 +3754,7 @@ A client and Redis connect through four FRR routers in containerlab. A bridge re
 
 The order of the timers has a gate from 2026-12-22, in the fabric tier (`fabric.yml`). The tier applies the same black hole with the hold timer alone and with BFD, and a TCP connection operates through each one. `detectorOrderProblems` compares the two records. The order held in the [first read](S7.md#the-first-slice-sys-77): BFD moved the leaves at 0.65 s, and the hold timer moved them at 5.41 s.
 
-What is left is the first read of the six cells `E3.`: the bridge of T01, the exact step of the ladder, and the control. One start of `cells.yml` by hand reads them with the two cells `SB.` of SYS-69. Its input `only` is `^(SB|E3)[.]`, and its input `shards` is 1.
+The last case of the same tier starts the six cells `E3.` between a client and Redis. They are the bridge of T01, the exact step of the ladder, and the control. `readFabric` compares their records with [the table of the three clocks](S7.md#the-first-slice-sys-77). It also examines that the control has no change of a route, no change of a session and no failed request. The six cells held on 2026-12-29, and S7 has [the measured times next to the prediction](S7.md#the-first-slice-sys-77).
 
 ### SYS-78 · One failed path of an equal-cost set
 
@@ -3791,6 +3827,15 @@ The hold saves the new connections, and it saves no open response. The law tells
 - The law stays. Four of the five runs with `Cluster` lost no new connection.
 - In the second read, two connections of a `Local` drain waited 1.06 s and then connected. That is a lost SYN that Linux sent again, not a path with no end.
 - The three failures of the third run have no such record, thus their cause has no proof. The client keeps the record for a later one.
+
+**The lost connections of the lab (2026-12-29).** Some runs were red, because new connections got no answer with no cause in the drain. The first drain of an announcer was good each time. The lab got readers of the counters and of the SYN packets at each hop, and [a red run](https://github.com/metrograph-labs/systems/actions/runs/52630633147) gave the cause:
+
+- After a withdraw, the first node does not see the end of the connections that moved. Its conntrack table keeps them in the state `ESTABLISHED`, with a NAT to the pod that is gone.
+- The client of the next drain got some of the same source ports. Its new SYN on such a port went to the old pod. A SYN that Linux sent again went there too.
+- The other counters did not grow: the queues of nfnetlink, the drops of conntrack, the drops of the links and the neighbors. The runner had no stall.
+- The counter `invalid` of conntrack grows by 80 to 130 on the second node in a good drain too. Those are the packets of the connections that moved, thus it is not a sign of this fault.
+
+The lab deletes the old flows before each drain, and it needs 10 new connections in a row through each path. [Twenty drains of MetalLB in a row](https://github.com/metrograph-labs/systems/actions/runs/52637099764) agreed with the law. Each drain after a withdraw found 9 to 15 old flows. The same run had a fault on purpose: a rule took the SYN packets of one path of kube-vip away. The check of the paths was then red. The cause fits the three failures of 2026-12-24 too, but those have no record of their packets.
 
 ### SYS-80 · Three sites: the writes when a route fails
 
@@ -3883,8 +3928,8 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 What is left:
 
 1. Done on 2026-12-24: `vm.yml` has the input `kernel`, and each value of HZ and each kernel has its own queue.
-2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
-3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
+2. Three starts of `vm.yml`, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms. The workflow Studies starts it as `first-tick` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
+3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time. The first read is `first-tick-kernel`.
 4. The name of the kernel versions in the machine documents, after the two reads.
 
 ### SYS-83 · A power-off: the writes in the page cache
@@ -3951,11 +3996,11 @@ A cell that holds on the two distributions tests a law. A cell that holds on one
 
 The kind package makes the two clusters from one scenario ([`distribution.ts`](../packages/kind/src/distribution.ts)). The lab starts k3s itself in the node image of kind. It does not use k3d, which is one more program to pin and has another node image. The binary of k3s is the one of the VM tier. Thus the item did not wait for SYS-85.
 
-A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the dispatch and its reading. The bands of the cells come from calibrations on kind.
+A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the first record and its reading. The workflow Studies starts it as `first-distributions` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)). The bands of the cells come from calibrations on kind.
 
 ### SYS-87 · Socket.IO: detection, reconnect and recovery
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** 
 - **Started:** 2026-11-09
@@ -3967,7 +4012,11 @@ Socket.IO is a target on E1, and it needs no new layer. Its documents give a pin
 The work has two slices:
 
 - **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. A dispatch of `^SIO` in CI holds each band.
-- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. The repeats of a stall in one direction stay for later.
+- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The cells `SIO U4` and `SIO U5` test the repeats: a stall toward the client only, where the first try arrives and its ack dies. The ACKs of TCP die too, thus TCP holds each later try. The law gives 1 repeat with 3 retries. With 2 retries, the client drops the event as lost, but the server has it one time. They have no record. Round 1 of the refresh operates the three cells, first on 2027-01-13.
+
+**What is left.** The read of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
+
+The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`, `SIO U4` and `SIO U5`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
 
 ### SYS-88 · Loro: a merge after a long partition
 
@@ -3982,7 +4031,32 @@ Loro is a CRDT library with no transport. Its claim is a fast merge of long bran
 
 The transport is in the harness (`packages/harness/src/merge.ts`, `merge-peer.ts`), and the document is a parameter of it. At a new connection, each peer sends its version, and the other one answers with the changes that this version does not have. The function `mergeLaw` gives the time from the heal to two equal documents. The document `logDocument` does almost no work in a merge, thus a run with it measures the transport alone. Tests over the loopback cut the route, also in the middle of an update.
 
-Three parts stay. The first is the adapter of Loro, with the package `loro-crdt` pinned in the lockfile. The second is a peer in the sites `a` and `b` of the sites lab, with a fault that also cuts the route through `c`. The third is the read of the law: first with the control, then with branches of 1,000, 10,000 and 100,000 edits.
+**The lab (2026-12-25).** `openMergeLab` puts one peer in the site `a` and one in the site `b` of the sites lab, with no store. The partition cuts the direct route and the route through `c` in one commit of iptables. The routers keep their sessions, thus the heal is one instant and no route must come back. Two pings and the count of the dropped packets show that each route is cut.
+
+The workflow `fabric.yml` reads the law with the control, for branches of 500, 10,000 and 100,000 edits. The law comes before the run:
+
+| Edits in each branch | Update | Round trips after the first flight | From the new connection to equal documents |
+| --- | --- | --- | --- |
+| 500 | 7 KB | 0 | 40 ms |
+| 10,000 | 140 KB | 3 | 160 ms |
+| 100,000 | 1.4 MB | 6 | 280 ms |
+
+**The first run (2026-12-25).** [The run](https://github.com/metrograph-labs/systems/actions/runs/51780837075) held the law in its three cases. Its smallest branch had 1,000 edits. The times are from the new connection to equal documents:
+
+| Edits in each branch | The law | Site `a` | Site `b` |
+| --- | --- | --- | --- |
+| 1,000 | 40 ms | 80.8 ms | 40.9 ms |
+| 10,000 | 161 ms | 162.1 ms | 161.9 ms |
+| 100,000 | 292 ms and 295 ms | 299.4 ms | 304.1 ms |
+
+With 1,000 edits, site `a` needed one more round trip. The update has 10 packets, and the version of `b` is one more packet of the same flight. The first flight of Linux has 10 packets. Thus this size is on a border, and the lab has 500 edits in its place.
+
+The gate adds the measured time of the merge and permits 100 ms for the machine. The procedures `lab.merge.law` and `lab.merge.check` give the law of a plan and the check of a record.
+
+What is left:
+
+- The adapter of Loro, with the package `loro-crdt` pinned in the lockfile. A document is the name of a module and its factory, thus the lab needs no change for it.
+- The read of the law with Loro, for the same three sizes.
 
 ### SYS-89 · Shadow: an agreement test
 
@@ -4040,14 +4114,14 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | Pacing | Cells | What the cell gives | Effect of the pacing |
 | --- | --- | --- | --- |
 | One request | 373 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
-| One gap | 64 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
+| One gap | 68 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
-| Timer | 231 | The cells of kind, and the 7 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
+| Timer | 233 | The cells of kind, and the 9 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
 | Open loop | 15 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
 
-The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
+The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `EF` of an event log on two hosts (`src/eventlog-pair.ts`) are in the same row. Each cell operates one failover, and it gives the count of the lost events and the first answer of the new primary in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
 
 The 13 cells of reply times on the stream client of the harness (`T01`, `CAL`, `E3.F1` and `OL`) also give an estimate of the open loop. The client waits its interval after each reply. Thus `closedLoopPlan` of `rigor-chaos` puts back each send that a stall hid, with that interval as the pause of the driver. The verdict gives the hidden sends, the pauses of the client and the spread of the estimate. The estimate is not a measure: the open-loop twin of SYS-68 stays the better measure. The 5 cells `K2.pause` have their own verdict of a pause.
 
@@ -4122,7 +4196,7 @@ The next world of that consumer gives a home router with NAT and DHCP, and two p
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
 
-The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos` with the next release of that package.
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.5, its newest release (2026-12-30). Thus the type goes into the repository of that package first.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
@@ -4292,6 +4366,30 @@ The limits are the accept queue, the port range, the conntrack table, the memory
 
 The test: a test of the harness holds each text equal to the table of S7. A test of the cells holds the faults and the limits of each layer equal to the cells of `ALL` and of the kind catalog. A type check holds each key of a measured prediction in `LIMITS` or in a list of the keys that are not limits. A new law of a limit thus fails the typecheck until `LIMITS` names it.
 
+### HOST-1 · The faults of a host as data, with a lab cell for each
+
+- **Status:** done
+- **Area:** harness
+- **Depends on:**
+- **Started:** 2026-12-29
+- **Shipped:** 2026-12-30
+- **Links:** [#907](https://github.com/metrograph-labs/systems/pull/907)
+
+A topology states the faults of a host as data, each with its start and its end (`Topology.host`, `Topology.faults`). `playFaults` applies them to a lab and lifts them. There are seven parts: the link, the address, the resolver, the lease, IPv6, the clock and the radio.
+
+Nine cells of `host-faults-lab.test.ts` read each part from inside the client, before the fault, during it and after the repair. They run in the job `probe` of `cells.yml`:
+
+- [Job 162861854902](https://github.com/metrograph-labs/systems/actions/runs/52628837342/job/162861854902) passed the nine cells at the first try. The longest cell with a host fault took 138 s.
+- [Job 162871941643](https://github.com/metrograph-labs/systems/actions/runs/52631822162/job/162871941643) applied no fault. The eight cells with a host fault were red.
+
+The procedures `lab.host.topology`, `lab.host.plan` and `lab.host.play` give the same over each transport. Three more gates hold the code:
+
+- **The context.** `host-propagation.test.ts` finds the trace and the request id of the caller at the work of each procedure: in process, over HTTP and over WebSocket. The repository serves no CLI and no MCP for them, and the test says so.
+- **The mutants.** The lane `harness` of `mutation.json` reads `host-faults.ts`, `host-acts.ts` and `host-topologies.ts`. The first score was 80.65 %. With the tests of the radio and with new tests, it is 98.60 % (848 of 860 mutants). The floor is 98 %. These scores come from runs on one computer before the request. The weekly run of `mutation.yml` applies the floor from its first run on main.
+- **The times.** Such a test found a fault: each act waited its full time after the act before it. An act starts at its own time since that repair.
+
+The limits: a weak radio loses no frame, and a busy channel is only the word of the access point. The path to the target stays on the wire.
+
 ## The items of the scale ladder
 
 A rung is one target at one power of ten, and an automatic test holds it. A number in a document is not a rung. The format of a ladder and `ladderVerdict` are in `rigor-bench`. These two items give the first records in that format, for a public service with no product code. The rungs above 1,000 tenants are not in these items.
@@ -4382,9 +4480,9 @@ From this change, the line of an open-loop cell has the load verdict. Its latenc
 
 **The ladder as a file.** `ladders/tenants.json` is the ladder of the reference service in the format `rigor-ladder/1`. Each rung has its limit of failed requests, and each rung with recovery drills also has their budgets. The value comes from `packages/cells/src/tenant-ladder.ts`, and a test holds the file equal to it. Thus a reader outside of this repository knows the rungs and the cells that hold them, with no code.
 
-**The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budget of failed requests. Its flip puts the fault of the night into each rung, one rung at a time.
+**The gates.** `packages/site/scripts/tenants.ts` reads the records of a night again and calls `ladderVerdict`. It exits with 1 when a locked rung has no record, or when a rung is not within its budgets of failed requests and latency. Its flip puts one fault for each budget into each rung, one at a time.
 
-With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also puts the fault into each rung.
+With `--drills`, the script gives the verdict of the full ladder, with the budgets of the recovery. A release needs `--max-age-days` too, thus an old night or an old drill cannot decide. The job `tenants` of `cells.yml` starts the script after each night, on the records of all the shards. It also does the flip.
 
 **The latency budgets (2026-12-24).** The code of the p95 and p99 budgets is in `packages/cells/src/tenant-latency.ts`, and its limits come after 5 nights. The job `tenants` writes one line for each rung: the top of the interval of the p95 and of the p99. The script `tenant-limits.ts` reads these lines from the logs of the nights. It gives each limit: the worst night plus the spread of the nights. A person puts its output in `LATENCY_LIMITS`, and from then the night and the ladder file hold the two budgets.
 
@@ -4396,7 +4494,52 @@ The law has no term from a measurement. An arrival in a freeze waits for the end
 
 The night does this cell after the rungs, and its flip also puts the fault into it. The first record comes from the next nightly run, or from a dispatch of `cells.yml` with `only` = `^CHAOS[.]`. The procedure `lab.chaos.law` gives the freezes and the law of each plan, before a run.
 
-Three parts of the item stay open: 5 nights of the latency lines, the step of the release workflow, and the first chaos record.
+**The first chaos night (2026-12-25).** The Cells run [51769305103](https://github.com/metrograph-labs/systems/actions/runs/51769305103) gave no chaos record. The injector found no process with the name `node`, because Node calls its main thread `node-MainThread`. The injector also compares the file name of the first argument since this correction. A second fault was behind the first one. `exec` made the service the first process of its container, and the kernel drops a STOP to that process. The service is thus the child of a shell. A test holds this for each program that a pulse stops.
+
+**The locked latency limits (2026-12-28).** The limits of the p95 and the p99 come from the 29 nights of 2026-11-29 to 2026-12-28. The records of the nights before the job `tenants` went through the same script. The readings are in `packages/cells/src/tenant-nights.json`, and a test holds the limits equal to them.
+
+| Tenants | Nights | Limit of the p95 | Limit of the p99 |
+| --- | --- | --- | --- |
+| 1 | 29 | 53.2 ms | 438.5 ms |
+| 10 | 28 | 89.3 ms | 337.9 ms |
+| 100 | 28 | 202.1 ms | 902.4 ms |
+| 1,000 | 29 | 938.3 ms | 1,233.4 ms |
+
+The rung of 10 tenants has no reading on 2026-12-09, and the rung of 100 tenants has none on 2026-12-11. The registry gave HTTP 500 for an image, thus the rung had no run.
+
+The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to 189 ms on different nights. Each reading in the file has the processor of its runner, and from this change the line of a night has it too. This table has the range of the nights at 1,000 tenants for each model:
+
+| Processor | Nights | p95 | p99 |
+| --- | --- | --- | --- |
+| Intel Xeon 6975P-C | 9 | 3.2 to 3.6 ms | 7.9 to 9.5 ms |
+| AMD EPYC 9V45 | 3 | 2.8 ms | 6.7 to 7.9 ms |
+| Intel Xeon 8573C | 5 | 7.5 to 12.6 ms | 20.1 to 62.2 ms |
+| Intel Xeon 8370C | 2 | 10.9 to 11.3 ms | 51.8 to 72.9 ms |
+| AMD EPYC 7763 | 7 | 13.6 to 28.2 ms | 40.1 to 188.9 ms |
+| AMD EPYC 9V74 | 3 | 54.3 to 470.5 ms | 235.7 to 620.0 ms |
+
+After 2026-12-14, no night had one of the two fast models. That is the step in the readings between 2026-12-14 and 2026-12-15, inside one commit.
+
+The nights from 2026-12-22 have a new commit. Two models have nights before that day and nights from that day. The p95 of the Xeon 8573C was 8.8 to 9.9 ms before that day, and 7.5 to 12.6 ms from that day. The p95 of the EPYC 7763 was 13.6 to 24.9 ms before it, and 18.9 to 28.2 ms from it.
+
+The three nights of the EPYC 9V74 are the nights of 2026-12-22, 2026-12-24 and 2026-12-28. Thus the readings alone do not separate that model from a change of the code. Its night of 2026-12-24 sets the two limits at 1,000 tenants.
+
+Thus the limits see only a very large loss of speed on a fast runner. At 1,000 tenants, a service with a p95 200 times slower stays within its limit. A limit for each processor model with 5 nights or more is the repair. On the Xeon 6975P-C, the same rule gives a limit of approximately 4 ms for the p95.
+
+The limits hold the 29 nights by their rule, thus those nights are no proof of them. With each night left out in turn, 4 of the 29 nights are over the limits of the other 28. Limits from the last ten nights only make 4 of the 19 older nights red.
+
+**The flip of each budget (2026-12-28).** Before this change, the flip saw only that a rung turned red. A lost p95 budget was thus hidden behind the p99. From this change, the flip puts one fault for each budget into each rung, and each budget must see its own fault. At 1 tenant, the fault of the failed requests gives "cannot decide", because the rung has only 638 arrivals. The ladder is red for that verdict too.
+
+**The chaos nights.** `CHAOS.100` held its bands on the nights of 2026-12-26, 2026-12-27 and 2026-12-28, for example in the run [52283048428](https://github.com/metrograph-labs/systems/actions/runs/52283048428). Each night had 11 counted runs and no void run.
+
+**The first green nights with the locked limits (2026-12-29 to 2026-12-31).** Each of the 4 rungs was within its 3 budgets in the runs [52503991577](https://github.com/metrograph-labs/systems/actions/runs/52503991577), [52732093197](https://github.com/metrograph-labs/systems/actions/runs/52732093197) and [52949559050](https://github.com/metrograph-labs/systems/actions/runs/52949559050). In each run, each fault of the flip turned the ladder red.
+
+Two parts of the item stay open:
+
+- a limit for each processor model
+- the step of the release workflow
+
+Since #885, the image of the service has an interceptor on each call. The 29 nights of the limits are older than that change, thus these three nights are the first readings with it. They stay within the limits. At 1,000 tenants, the p95 of the night of 2026-12-30 was 600.1 ms on an EPYC 9V74. The highest earlier value of that model was 470.5 ms.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
@@ -4408,6 +4551,10 @@ Three parts of the item stay open: 5 nights of the latency lines, the step of th
 - **Links:**
 
 SYS-93 adds a root override that sets `@mark1russell7/service` to `workspace:*`. Without it, `@procedures/peer` gets a second copy of the service. `CLI-117` makes the service a peer dependency of the client packages, in a MINOR release. This item takes that release and removes the override. The test: `pnpm why @mark1russell7/service` shows one copy, and the tests of the reference service pass.
+
+**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.5 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
+
+**What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes a release of the two packages and removes the override. The lockfile has 0.55.2 of each one, with a plain dependency.
 
 ### SYS-105 · A report of the API for each public package
 
@@ -4901,7 +5048,7 @@ The scope in a browser:
 
 The parts:
 
-1. **The browser gate.** The package gets a second project of Vitest in browser mode, with the Playwright provider. Chromium starts headless with `--disable-gpu`. Playwright is 1.64.0, the version of the site shots.
+1. **The browser gate.** The package gets a second project of Vitest in browser mode, with the Playwright provider. Chromium starts headless with `--disable-gpu`. Playwright is 1.66.1, from the lockfile.
    - The list of its test files is a query: each test file of the package whose imports reach no `node:` module. A new test of a browser entry thus joins the gate with no change to a list.
    - A floor holds the scope laws and the tests of the clock, the heartbeat, the backoff, the channel and the limiter in the list. A test that gets a `node:` import leaves the list, and the floor then fails.
    - The job operates in the CI workflow, in the check `CI OK`. This part needs no change to the code of the package.
@@ -4929,6 +5076,20 @@ The test of part 5 operates in Chromium and in WebKit, with the Playwright brows
 Parts 2 and 3 are features, thus each release is a PATCH before 1.0. The first front end starts after the gate of part 5 is green in CI.
 
 The state of 2026-12-22: parts 2, 3 and 4 are ready, with their tests. Part 5 is `packages/service/test/page/gate.ts`. Its five laws pass in a Chromium, with a return from the back/forward cache. Its job is `page.yml`, from 2026-12-24, in Chromium and in WebKit. In [its run](https://github.com/metrograph-labs/systems/actions/runs/51635804850), each law passed in Chromium, and in WebKit for the navigation and the return. WebKit ignored the close that Playwright asked for, thus another page closes that page. Part 1 waits for `@vitest/browser` in the lockfile. The type test against `page-lifecycle-tracker` is `packages/reference/src/page-lifecycle.test.ts`.
+
+The state of 2026-12-28:
+
+- **The gate of part 1** is `pnpm test:browser` of the service package. The query of `test/browser/files.ts` gives its 64 test files, and the floor of `browser-gate.test.ts` names 23 of them. Its job is `browser` of `ci.yml`, and the check `CI OK` needs it.
+- **The entries.** The same query gives the entries that a browser can load. The README of the package has the lists, and a test holds them equal to the query. The entry `/grpc` reads `Buffer` at its load, thus it is an entry for Node only.
+- **The bytes.** `browser-bytes.test.ts` builds the entry `/browser` and a page with a service. It fails above the limits of the README.
+- **The ways to close a page** are cases in `test/page/ways.ts`, each with its event. The page gate makes each one that the browser has.
+
+The state of 2026-12-29:
+
+- **The first front end** is the page `lab/page` of the site. Its service reads one small file of the site on a loop, and it closes with the page. The module is `packages/site/src/page-run/run.ts`.
+- **The proof** is `packages/site/scripts/page-run.test.ts`. It opens the page in a real browser and closes it in the three ways. After each close, no read comes, and each resource closed one time in the reverse order.
+- **The signals** go through `@mark1russell7/otel-ts` to an OTLP collector that the reader names. The page takes only a collector on the computer of the reader or on the site. With no collector, no signal leaves the page.
+- **Two gaps of the telemetry package.** Its `init` for browsers registers no global meter provider, thus the page registers one. Its last flush is in the task of `pagehide`, before the resources close. Thus the log of the end of a run has no order of the closes, and the page keeps that order in the local storage.
 
 ### SYS-108 · A new npm name for the state-machine package: `@mark1russell7/automata`
 
@@ -5207,7 +5368,10 @@ The parts:
    - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
    - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
    - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
-   - What is left: the network add-on in place of the reference add-on, and cells on real networks. Both need the first npm release of the network add-on in the lockfile.
+   - netdiag is the second add-on: `packages/cells/src/cause-netdiag.ts`. Its probes, readers, catalog and policy are the real code, and only the packets are of the simulated world. The procedure `lab.causes.sweep` takes it as the port `netdiag`, with its own limits.
+   - netdiag repairs six of the nine classes. Its first action is correct in 61% to 97% of the runs of a broken path, copy, link, resolver, name or certificate.
+   - It does not repair three classes. It reads a blip as a healthy network, thus it gives no action where a retry is correct. It reads each 5xx status as a fault of one copy. Thus it also changes the copy for an overload and for an error of each copy, which is a harmful action. The limits of these classes hold no gain until a release of netdiag tells them apart.
+   - What is left: cells on real networks, and the three classes in the catalog of netdiag.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 
@@ -5285,6 +5449,8 @@ The first part is in the catalog. The cell `RD.8000.restore` reads the free disk
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
+**The fit of the three sizes (2026-12-25).** A line of least squares through the three medians has a fixed part of 11.9 s and 12.2 s for each GB. The line is 3.0 s above the median at 1 GB, thus one line is not the law. Two lines go through the medians: 15.2 s + 6.2 s/GB up to 1 GB, then 8.4 s + 12.7 s/GB up to 8 GB. The plan of rung 10,000 takes them ([SYS-113](#sys-113--recovery-rung-10000)).
+
 **The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill. A test compares the two, and it fails when one of them loses the drill.
 
 The work:
@@ -5296,11 +5462,11 @@ The work:
 
 ### SYS-98 · Recovery rung 10
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-14
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service), [SYS-113](#sys-113--recovery-rung-10000)
 
 SYS-94 holds rungs 1, 100 and 1,000. Rung 10 is one process with an RPO of 1 h and an RTO of 1 h. Its newest backup is at most 55 minutes old, thus the backup has 5 minutes of room. It is the law of `RD.1` at 10 MB, on another schedule, and it operates on one runner. It needs only SYS-94. The milestone of the recovery rungs counts it as rung 4.
@@ -5326,7 +5492,7 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 
 - **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
 - **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too. The client was correct, and the harness got a rule for this case after the run.
-- **What is left.** A run of the drills with the new rule. The raw records of this run hold in 4 of 4 runs of each drill with it.
+- **The new rule.** The raw records of this run hold in 4 of 4 runs of each drill with it. The Sunday runs of the drills use it, first on 2026-12-27.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
@@ -5347,16 +5513,31 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 
 - **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
 - **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
-- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The size.** Each shard has 1,000 tenants, the size of `RD.1000.restore`. Five restores on one disk have 5,000 tenants. The largest drill with a record has 8,000 (`RD.8000.restore`), thus the forecast is inside the records.
 - **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
 
 | Loss | The cluster sees it | Restores on one disk | RTO by the law |
 | --- | --- | --- | --- |
-| One shard | 0 s | 1 | 32.5 s |
-| One node | 51.7 s | 5 | 142.5 s |
-| Each disk | 0 s | 5 | 90.8 s |
+| One shard | 0 s | 1 | 31.7 s |
+| One node | 51.7 s | 5 | 136.5 s |
+| Each disk | 0 s | 5 | 84.8 s |
 
-The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
+**The record and its gate.** `packages/cells/src/shard-drill.ts` has the record of one drill and the gate that reads the records. A record holds the accepted writes of each shard and the writes that the new store has. It also holds the commit, the load, the count of tenants and the two readings. The gate computes the two readings again from the writes, thus a record cannot state a better one. It holds only for five drills of five, from one commit, with each of the three losses. It uses the verdict of the ladder of recovery. An RPO above 10 s or an RTO above 300 s fails it, and no record also fails it.
+
+- The gate refuses a drill with a silence above 1 s in the 15 s before the fault, because a loss in a silence has no age. In the same 15 s, the writes must show at least half of the stated load.
+- It refuses a copy of a drill or of a shard, and it names a file that is not a record.
+- The procedure `lab.shards.check` gives the read, with a span, the count of the drills and the two readings as metrics. The command line is `shard-drill-cli.ts <folder>`, and it exits with 1 when the drills do not hold the rung. With `--flip`, it also puts a fault in each measure.
+- No workflow starts the gate yet. The step comes with the lab, because a gate with no record is always red.
+
+**The lab that makes the records.** No record exists, because a guest needs KVM and the workflow `k3s.yml` has no arm for shards. The arm has these parts:
+
+- Each shard is a Deployment of one MongoDB with a toleration of 0 s. Its data is on the disk of its node.
+- The vault of the backups is the disk of the runner, because the loss of each disk takes the two guests. A stream of `kubectl exec` brings the dump and each slice of the oplog there.
+- One writer for each shard is a pod on a node that stays. It prints one line for each accepted write, with its number and its time.
+- The fault deletes a shard with its disk, powers a guest off, or deletes the disk of each guest. The new pod restores its dump and its slices.
+- The writer then reads the numbers that the new store has. These lines give the record, and the gate reads the folder.
+
+The rung is not in the ladder. What is left is that lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 came first, because five restores at the same time are 5 GB on one disk. Its drill of 8,000 tenants holds, and the law goes through it.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
@@ -5486,27 +5667,33 @@ The order of the work:
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
-| 0 | `results/mongodb`, `results/faults`, `results/calibration` | 16 |
-| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http` | 13 |
+| 0 | `results/mongodb`, `results/faults`, `results/calibration`, `lab/egress` | 16 |
+| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery`, `results/socketio` | 16 |
 | 2 | `results/pg` | 17 |
-| 3 | `results/grpc` | 19 |
+| 3 | `results/grpc`, `lab/memory` | 19 |
 
 - The runner hours come from the seconds of each cell in the original runs (`refresh-cost.json`). A test simulates each shard of each round with these seconds, and each shard stays below 300 minutes.
 - The job `export` starts the exporter of each study of the round on the records of all its shards. It uploads the new data files as the artifact `refresh`. A pull request then moves each page to its new copy.
-- **The move of the pages.** On main, the job `export` moves the pages with `packages/site/scripts/open-refresh.ts` and opens the pull request. It does not merge the pull request. For a run of a different branch, a session downloads the artifact `refresh` and starts `packages/site/scripts/adopt.ts` on it. Each of the two scripts puts each copy into `src/data`, and each source of a page then names the new copy. The old file and its tests stay.
-  - A page reads each number of its study from its copy (`packages/site/src/lib/figures.ts`). These are the medians, the bands, the day, the kernel, the runs of CI and the counts. A test refuses a typed number that the copy gives.
+- **The move of the pages.** On main, the job `export` moves the pages with `packages/site/scripts/open-refresh.ts` and opens a draft pull request. It does not merge the pull request. For a run of a different branch, a session downloads the artifact `refresh`. In a checkout of that branch, it starts `packages/site/scripts/adopt.ts` on the artifact. Each of the two scripts puts each copy into `src/data`, and each source of a page then names the new copy. The old file and its tests stay.
+  - A page reads each number of its study from its copy (`packages/site/src/lib/figures.ts`). These are the medians, the bands, the day, the kernel, the runs of CI and the counts. A test refuses a typed number that the copy gives. Since 2026-12-29, it also refuses a typed count of runs or cells, and it reads each page that shows a copy.
+  - Since 2026-12-29, the two scripts first check that the copies are whole (`packages/site/scripts/round.ts`). Each study of the round has one copy, and each copy has each cell of its catalog with all of its runs. The check also reads the day, the age, the commit, the run of CI and the kernel. A round with a missing cell opens no pull request, and the job names the cell. The Friday start then takes that round again.
   - A sentence about an earlier run keeps its numbers and its day as text.
   - The report of the script lists each cell whose decision changed, and each line with the old day. A person examines these sentences before the merge.
+  - The script also writes the cells of the atlas from the new copies (`packages/site/scripts/atlas-cells-write.ts`). Before 2026-12-28 it did not, thus the pull requests of rounds 1 and 2 were red and their copies did not land.
   - A copy that no page shows stops the script. A test reads the page of each study of the plan, and the name that its exporter writes.
   - A token of a workflow cannot open a pull request that starts the checks. Thus the job uses the token of the version App, as `release.yml` does.
   - The job `export` of `cells.yml` and of `kind.yml` starts `open-refresh.ts` only on main. When the repository has no version App, a session starts `adopt.ts`.
 - The page `results/refresh` gives the limit and the rounds in public text. A test compares its table with the plan.
+- **The recovery drills.** The page `results/recovery` had no stamp and no limit, because no run wrote its copy again. The Sunday run is a lock on the budgets, and it writes no copy. Since 2026-12-28, round 1 operates the 9 drills and writes the copy, and the page has the limit of 30 days. The drills add 1.6 runner hours to the round.
+- **The age of each study.** The page `results/refresh` has a table from the stamps: each copy, its lab, its commit, its runs and the last day of its limit. The oldest copy is the first row. Each page with a limit names its lab under its stamp.
 - Three pages with a limit have no round: `results/r3`, `results/kind` and `results/mesh`. The workflow `studies.yml` operates them (step 4). A test of the site fails for a page with a limit that has no schedule and no entry in `UNSCHEDULED`. The pages `results/harness` and `results/cells` have no limit, thus they need no round.
 - **The studies that replace the lab machine.** Round 0 also operates stage 0 (`packages/cells/src/stage0.ts`), the two reference cells at 1, 4 and 8 environments at the same time. The exporter `calibration.ts` writes its copy.
   - The home page and `lab/detection` show the runs of four T01 cells, from the copy of `results/faults`. Thus they have the limit of 30 days.
   - The exporter `faults.ts` counts the firings of the timers of each cell. The page `results/timers` shows these counts from the first copy that has them.
   - `results/calibration` and `results/timers` show the runs of the lab machine until their first copy. That copy gives each page its limit, with no change of the site. By the plan, round 0 writes both copies on 2027-01-06.
   - The seconds of the cells of stage 0 are an estimate in `refresh-cost.json`, until round 0 measures them.
+  - After round 0, a session downloads the records of its shards and starts `packages/site/scripts/measured-seconds.ts` with the ID of the run. The script moves each estimated cell to its measured seconds, and it refuses a round with a missing cell. The cells of the memory move the same way after round 3. GitHub keeps the records for 30 days, thus the records of round 0 of 2027-01-06 stay until 2027-02-05.
+  - When the measured seconds change the runner hours of a round, a test of the site names the new row of the table on `results/refresh`.
 
 **The studies with a schedule of their own (step 4).** These studies do not fit in a round, thus each one gets a selection and a week in `own-refresh.ts`. The workflow `studies.yml` starts each Thursday. It asks the plan for the studies of the week, and it dispatches the workflow of each one. The weeks are the weeks of the rounds.
 
@@ -5523,6 +5710,14 @@ The order of the work:
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
 - By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
+
+**The first reads.** A refresh starts only cells that have a copy. Thus a new cell with no record waited for a person who starts it. From 2027-01-04, `studies.yml` also starts one first read each day at 15:12 UTC. The list is in `packages/cells/src/first-reads.ts`, and each entry names its item, its starts and the next step of its reader.
+
+- A person who reads a record writes the id of its run in `read` of the entry. Then the day of that entry starts nothing.
+- A cell of a round of the refresh has no entry here, because its round starts it. A test holds this.
+- An item cannot be done while its entry waits: a test compares the list with the status of each item here.
+- The schedule starts an entry two times at most: on its day `since`, and 7 days later. The second turn is for a first turn that failed. After it, the run warns each day until a person reads a record.
+- A start by hand takes the name of an entry, for example `selection=first-tick`. It has no limit.
 
 **The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
 
@@ -6174,6 +6369,8 @@ Not built yet:
 Q17 needs no solver, because a set difference gives its answers. SYS-75 needs a check of linearizability. A later transactional cell needs Elle.
 
 The choice: Option A, Porcupine, for SYS-75. It is a tool of CI and not a core piece: no package links it, and the repository already builds Go images. Check its license when SYS-75 adds it. The home of a general checker of histories is `mark1russell7/rigor`. Until rigor has it, the checker stays in its own folder of this repository, with no import of the code of this repository. Thus it can move whole.
+
+**After the move:** the checker is `historyVerdict` of `@mark1russell7/rigor-chaos`. It has the same history format, the same verdicts and the same known histories. It is Option C: rigor has packages in TypeScript only, and its tests compare the search with the definition. Version 0.5.3 has no check of transactions. The folder in Go is gone.
 
 - **Option A:** Porcupine, in Go. CI runs it as a program over each exported history. The harness already builds Go images.
 - **Option B:** Elle, in Clojure, with Jepsen on the JVM. It also checks transactions.

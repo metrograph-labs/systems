@@ -1,7 +1,7 @@
 /**
  * A scene of the atlas is a composition of parts: its nodes, and the links between them. A sample, a cell, an idea and a
- * real host all have this one form. This module is pure. It gives the places of the marks in the flat view and
- * in the stacked view. It also gives the point of a token on a link.
+ * real host all have this one form. This module is pure. It gives the places of the marks in the flat view. The marks of
+ * the two views are in `./marks.ts`.
  */
 import { LEVELS, levelRank, type LevelId, type Part, type PartFact, type PartState } from "./part.ts";
 
@@ -85,20 +85,6 @@ export const withFault = (scene: Scene, fault: { readonly states?: Readonly<Reco
 });
 
 // ---------------------------------------------------------------------------------------------
-// the zoom
-// ---------------------------------------------------------------------------------------------
-
-/** This function gives the parts that a part holds, in the sequence of the catalog. */
-export const insideOf = (catalog: Catalog, id: string): Part[] => [...catalog.values()].filter((part) => part.inside === id);
-
-/** This function gives the holders of a part, from the outermost one to the part itself. */
-export const trailOf = (catalog: Catalog, id: string): Part[] => {
-  const trail: Part[] = [];
-  for (let part = catalog.get(id); part !== undefined && !trail.includes(part); part = part.inside === undefined ? undefined : catalog.get(part.inside)) trail.unshift(part);
-  return trail;
-};
-
-// ---------------------------------------------------------------------------------------------
 // the places
 // ---------------------------------------------------------------------------------------------
 
@@ -126,6 +112,8 @@ export interface Layout {
 }
 
 const GAP = 12;
+/** each short name of the catalog fits in this width. `shortName` of `./marks.ts` makes a longer name of a record fit */
+const MARK_WIDTH = 124;
 const MARK_HEIGHT = 48;
 const BAND_HEAD = 22;
 /** the space between two lines of marks, where the links go */
@@ -138,7 +126,7 @@ const LINE_GAP = 20;
  * new line for its row.
  */
 export const layoutOf = (scene: Scene, catalog: Catalog, width: number): Layout => {
-  const mark = Math.min(width < 560 ? 104 : 124, width);
+  const mark = Math.min(MARK_WIDTH, width);
   const twoSides = scene.nodes.some((node) => node.side !== undefined);
   const levels = [...new Set(scene.nodes.map((node) => partOf(catalog, node).level))].sort((a, b) => levelRank(a) - levelRank(b));
   const boxes = new Map<string, Box>();
@@ -199,56 +187,4 @@ export const curveOf = (from: Box, to: Box): Curve => {
   const end = { x: b.x, y: down ? to.y : to.y + to.h };
   const reach = (end.y - start.y) / 2;
   return [start, { x: start.x, y: start.y + reach }, { x: end.x, y: end.y - reach }, end];
-};
-
-/** This function gives the point of a curve at a share of its length parameter, from 0 to 1. */
-export const pointAt = ([a, b, c, d]: Curve, share: number): Point => {
-  const t = Math.min(Math.max(share, 0), 1);
-  const u = 1 - t;
-  const mix = (key: "x" | "y"): number => u * u * u * a[key] + 3 * u * u * t * b[key] + 3 * u * t * t * c[key] + t * t * t * d[key];
-  return { x: mix("x"), y: mix("y") };
-};
-
-// ---------------------------------------------------------------------------------------------
-// the stacked view
-// ---------------------------------------------------------------------------------------------
-
-/** The share of a depth that goes to the right and down, on a plate of the stacked view. */
-const LEAN = 0.38;
-const FLAT = 0.62;
-const PLATE_GAP = 26;
-/** the height of a mark over its plate */
-export const LIFT = 9;
-
-/** The stacked view: each level is a plate, and the plates are one above the other. */
-export interface Stack {
-  readonly width: number;
-  readonly height: number;
-  readonly plates: ReadonlyArray<{ readonly level: LevelId; readonly title: string; readonly corners: readonly Point[] }>;
-  /** This function gives the place of a point of the flat view. */
-  readonly place: (point: Point) => Point;
-}
-
-/** This function gives the stacked view of a layout. It has the same marks and the same links, thus the two views show the same records. */
-export const stackOf = (layout: Layout): Stack => {
-  const deepest = Math.max(0, ...layout.bands.map((band) => band.h));
-  const scale = layout.width / (layout.width + deepest * LEAN);
-  const tops = new Map<LevelId, number>();
-  // the title of a plate is above the plate, thus no mark covers it
-  let top = PLATE_GAP;
-  for (const band of layout.bands) {
-    tops.set(band.level, top);
-    top += band.h * FLAT + PLATE_GAP;
-  }
-  const on = (band: LevelBand, x: number, depth: number): Point => ({ x: (x + (band.h - depth) * LEAN) * scale, y: tops.get(band.level)! + depth * FLAT });
-  const place = (point: Point): Point => {
-    const band = layout.bands.findLast((each) => point.y >= each.y) ?? layout.bands[0];
-    return band === undefined ? point : on(band, point.x, point.y - band.y);
-  };
-  return {
-    width: layout.width,
-    height: top,
-    plates: layout.bands.map((band) => ({ level: band.level, title: band.title, corners: [on(band, 0, 0), on(band, layout.width, 0), on(band, layout.width, band.h), on(band, 0, band.h)] })),
-    place,
-  };
 };

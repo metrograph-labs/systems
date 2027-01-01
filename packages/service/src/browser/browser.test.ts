@@ -1,40 +1,17 @@
-import { context, propagation, SpanKind } from "@opentelemetry/api";
-import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import { W3CTraceContextPropagator } from "@opentelemetry/core";
-import { captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
 import fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { BrowserHttpOptions, BrowserHttpSpec, BrowserWsOptions, BrowserWsSpec, HttpClient, WsReplies } from "../browser.ts";
-import { BEACON_LIMIT, beacon, browserHttpClient, browserWs, browserWsClient, fetchAgent, pageProcess, pageRuns } from "../browser.ts";
+import { describe, expect, it } from "vitest";
+import type { BrowserHttpSpec, BrowserWsOptions, BrowserWsSpec, HttpClient, WsReplies } from "../browser.ts";
+import { BEACON_LIMIT, beacon, browserWs, browserWsClient, fetchAgent, pageProcess, pageRuns } from "../browser.ts";
 import { textOfUtf8 } from "../bytes.ts";
-import type { LifecycleEvent, ServiceBuilder } from "../index.ts";
-import { tracedCallContext } from "../otel.ts";
+import type { ServiceBuilder } from "../index.ts";
 import type { Scope } from "../scope.ts";
 import { CAPS, exited, rig, run } from "../rig.ts";
-import { fakeClock } from "../testing.ts";
-import type { FetchAnswer } from "./fake.ts";
-import { fakeFetch, fakePage, fakeSockets } from "./fake.ts";
+import { fakeClock } from "../fakes.ts";
+import { fakeFetch, fakePage, fakeSockets, HTTP, http } from "./fake.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const ms = (value: number) => ({ value, unit: "ms" });
 const forever = () => new Promise<never>(() => {});
-
-const HTTP: BrowserHttpSpec = {
-  origin: "https://api.test",
-  system: null,
-  knobs: { request_timeout: ms(800), close_bound: ms(300) },
-  check: { method: "GET", path: "/health" },
-};
-/** a client over a fake `fetch`. The check answers 200, and `answer` gives each other answer */
-const http = (answer: (path: string) => FetchAnswer, spec: Partial<BrowserHttpSpec> = {}, more: Partial<BrowserHttpOptions> = {}) => {
-  const clock = fakeClock(1000);
-  const events: LifecycleEvent[] = [];
-  const fake = fakeFetch(({ url }) => (url.endsWith("/health") ? {} : answer(url.slice(HTTP.origin.length))));
-  const create = fetchAgent({ origin: HTTP.origin, fetch: fake.fetch });
-  const client = browserHttpClient("api", { ...HTTP, ...spec }, { clock, record: (event) => void events.push(event), create, ...more });
-  const stop = new AbortController();
-  return { clock, events, client, stop, calls: fake.calls, work: () => fake.calls.filter(({ url }) => !url.endsWith("/health")) };
-};
 
 const REPLIES: WsReplies<Uint8Array> = {
   reply: (data) => {
@@ -159,38 +136,6 @@ describe("the HTTP client of a page: its declaration", () => {
     const { client } = http(() => ({}));
     expect(client.meets.length).toBeGreaterThan(0);
     for (const meeting of client.meets) expect(meeting.detectors.every((each) => each.situation === "in flight"), meeting.manifestation).toBe(true);
-  });
-});
-
-describe("the telemetry of the HTTP client of a page", () => {
-  const capture = captureTelemetry();
-
-  beforeEach(() => {
-    context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-  });
-  afterEach(() => {
-    context.disable();
-    propagation.disable();
-  });
-
-  it("has a CLIENT span for each call, sends its traceparent through fetch, and marks a failure", async () => {
-    const tracer = capture.tracerProvider.getTracer("test");
-    const { client, stop, work } = http((path) => (path === "/bad" ? new TypeError("Failed to fetch") : {}), {}, { callContext: tracedCallContext({ tracer }) });
-    await client.handle.connect(stop.signal);
-    await capture.reset();
-    await tracer.startActiveSpan("click", async (click) => {
-      await client.request({ method: "GET", path: "/items" });
-      click.end();
-    });
-    await client.request({ method: "POST", path: "/bad" });
-    const spans = await capture.spans();
-    const get = spans.find((span) => span.name === "GET")!;
-    expect(get.kind).toBe(SpanKind.CLIENT);
-    expect(get.attributes).toMatchObject({ "server.address": "api.test", "server.port": 443, "http.response.status_code": 200 });
-    expect(work()[0]?.init.headers["traceparent"]).toBe(`00-${get.spanContext().traceId}-${get.spanContext().spanId}-01`);
-    expect(spans.find((span) => span.name === "POST")?.attributes["error.type"]).toBeDefined();
-    await client.handle.close();
   });
 });
 

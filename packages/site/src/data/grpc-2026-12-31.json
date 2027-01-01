@@ -1,0 +1,1480 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness",
+  "ranAt": "2026-12-31",
+  "commit": "7fe8ae2f03b0a03f20d63105ffa91bd46bafc4f3",
+  "workflowRuns": [
+    "52823109874"
+  ],
+  "units": "s",
+  "noise": 0.004,
+  "runs": 11,
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "target": "a server of grpc-go v1.84.0 and etcd v3.6.15, direct, through the router of a cloud, or through one proxy",
+  "clients": {
+    "grpc-js": "grpc-js 1.14.6 on Node 24.21.0"
+  },
+  "cells": [
+    {
+      "plan": "T01.defaults.38",
+      "catalog": "T01",
+      "name": "grpc-go: blackhole, idle: grpc-js has no keepalive, and nothing detects it",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.198",
+      "catalog": "T01",
+      "name": "grpc-go: rst, a call in flight",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the call with ECONNRESET. The band is 0 s to 2 ms after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.001321,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 1.32 ms, and its interval is 1.12 ms to 1.5 ms.",
+      "runs": [
+        [0.001369, 0.00234, 0.001027, 0.00121, 0.001321, 0.0015],
+        [0.001265, 0.001407, 0.001339, 0.001262, 0.001123]
+      ],
+      "warmups": [0.001155, 0.001059],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.199",
+      "catalog": "T01",
+      "name": "grpc-go: fin, idle: the killed server ends the connection with a FIN",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the killed server ends the idle connection with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000032,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 32 µs, and its interval is 22 µs to 46 µs.",
+      "runs": [
+        [0.000039],
+        [0.000022],
+        [0.000024],
+        [0.000023],
+        [0.000029],
+        [0.000043],
+        [0.000019],
+        [0.000046],
+        [0.000032],
+        [0.000051],
+        [0.000043]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.200",
+      "catalog": "T01",
+      "name": "grpc-go: unreachable-host, a call in flight, tcp_retries2 = 3",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.120002,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.120002, 3.119967, 3.120025, 3.120007, 3.119974, 3.120002],
+        [3.120001, 3.119986, 3.119996, 3.120024, 3.120016]
+      ],
+      "warmups": [3.119988, 3.120009],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.201",
+      "catalog": "T01",
+      "name": "grpc-go: freeze-process, a call in flight: no timer of grpc-js ends the call",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.202",
+      "catalog": "T01",
+      "name": "grpc-go: a 1 s stall, a call in flight",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.796,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.796 s after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.8
+      },
+      "median": 1.700974,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.8 s. The median is 1.701 s, and its interval is 1.692 s to 1.708 s.",
+      "runs": [
+        [1.691329, 1.707983, 1.691812, 1.702643, 1.700974, 1.695879],
+        [1.694412, 1.7082, 1.709427, 1.704045, 1.697224]
+      ],
+      "warmups": [1.706928, 1.664942],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.203",
+      "catalog": "T01",
+      "name": "grpc-go: event:idle, no fault, idle for 300 s: nothing ends the connection",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.205",
+      "catalog": "T01",
+      "name": "grpc-go: rst at the connect: the server refuses before the client starts",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.032,
+        "window": null,
+        "text": "The algebra predicts that the reset of the SYN fails the connect, and the first call fails at once with UNAVAILABLE. The band is 0 s to 32 ms after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.036
+      },
+      "median": 0.016773,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 36 ms. The median is 16.8 ms, and its interval is 16.5 ms to 24.4 ms.",
+      "runs": [
+        [0.024763, 0.016773, 0.024397, 0.016519, 0.016473, 0.016193],
+        [0.016531, 0.016816, 0.016743, 0.016834, 0.024357]
+      ],
+      "warmups": [0.016635, 0.016661],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.206",
+      "catalog": "T01",
+      "name": "grpc-go: app-stall, the server holds the reply 5 s: no timer of grpc-js ends the call",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "replies",
+        "low": 5,
+        "high": 5.032,
+        "window": 30,
+        "text": "The algebra predicts that no timer ends the call, and that the reply comes back after the hold of the server. The band of the reply is 5 s to 5.032 s after the send of the call. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 4.996,
+        "high": 5.036
+      },
+      "median": 5.005943,
+      "why": "11 of the 11 counted runs are in the band of 4.996 s to 5.036 s. The median is 5.006 s, and its interval is 5.006 s to 5.006 s.",
+      "runs": [
+        [5.006081, 5.0063, 5.005592, 5.005707, 5.0059, 5.006074],
+        [5.005943, 5.005568, 5.005907, 5.006366, 5.00606]
+      ],
+      "warmups": [5.006219, 5.00556],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.196",
+      "catalog": "T01",
+      "name": "etcd: blackhole, idle: grpc-js has no keepalive, and nothing detects it",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.162",
+      "catalog": "T01",
+      "name": "etcd: rst, a call in flight",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the call with ECONNRESET. The band is 0 s to 2 ms after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.001056,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 1.06 ms, and its interval is 966 µs to 1.36 ms.",
+      "runs": [
+        [0.000931, 0.001417, 0.001019, 0.001363, 0.001056, 0.000969],
+        [0.001047, 0.000966, 0.001152, 0.001126, 0.001083]
+      ],
+      "warmups": [0.000944, 0.000935],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.163",
+      "catalog": "T01",
+      "name": "etcd: fin, idle: the killed server ends the connection with a FIN",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the killed server ends the idle connection with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000057,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 57 µs, and its interval is 52 µs to 64 µs.",
+      "runs": [
+        [0.000068],
+        [0.000064],
+        [0.000062],
+        [0.000055],
+        [0.000057],
+        [0.000062],
+        [0.000049],
+        [0.000057],
+        [0.000052],
+        [0.000058],
+        [0.000057]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.197",
+      "catalog": "T01",
+      "name": "etcd: unreachable-host, a call in flight, tcp_retries2 = 3",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119994,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119011, 3.119999, 3.119999, 3.119973, 3.119994, 3.119995],
+        [3.119973, 3.120981, 3.119993, 3.120046, 3.119976]
+      ],
+      "warmups": [3.12009, 3.120011],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.164",
+      "catalog": "T01",
+      "name": "etcd: freeze-process, a call in flight: no timer of grpc-js ends the call",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.165",
+      "catalog": "T01",
+      "name": "etcd: a 1 s stall, a call in flight",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.796,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.796 s after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.8
+      },
+      "median": 1.70011,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.8 s. The median is 1.7 s, and its interval is 1.685 s to 1.703 s.",
+      "runs": [
+        [1.68521, 1.706994, 1.677934, 1.691794, 1.70011, 1.702056],
+        [1.702635, 1.701188, 1.687908, 1.685913, 1.700886]
+      ],
+      "warmups": [1.704393, 1.690563],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.166",
+      "catalog": "T01",
+      "name": "etcd: event:idle, no fault, idle for 300 s: nothing ends the connection",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.defaults.168",
+      "catalog": "T01",
+      "name": "etcd: rst at the connect: the server refuses before the client starts",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.032,
+        "window": null,
+        "text": "The algebra predicts that the reset of the SYN fails the connect, and the first call fails at once with UNAVAILABLE. The band is 0 s to 32 ms after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.036
+      },
+      "median": 0.011333,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 36 ms. The median is 11.3 ms, and its interval is 11.1 ms to 13.4 ms.",
+      "runs": [
+        [0.01121, 0.011237, 0.011091, 0.011481, 0.011462, 0.011307],
+        [0.0115, 0.01355, 0.011333, 0.01112, 0.013428]
+      ],
+      "warmups": [0.011388, 0.013672],
+      "voids": null
+    },
+    {
+      "plan": "T01.array.164",
+      "catalog": "T01",
+      "name": "etcd: freeze-process, a call in flight, under DP24: the keepalive of grpc-js at 60 s and 20 s ends the transport",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 79.988,
+        "high": 80.02,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of grpc-js gets no ACK for its PING in 20 s, and grpc-js closes the transport, and the kernel stamps its FIN. The band is 79.988 s to 80.02 s after the last segment with data from the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 79.984,
+        "high": 80.024
+      },
+      "median": 80.012344,
+      "why": "11 of the 11 counted runs are in the band of 79.984 s to 80.024 s. The median is 80.012 s, and its interval is 80.01 s to 80.013 s.",
+      "runs": [
+        [80.009139, 80.012603, 80.010659, 80.010594, 80.012344, 80.01275],
+        [80.013082, 80.013635, 80.013045, 80.011737, 80.009623]
+      ],
+      "warmups": [80.010527, 80.00998],
+      "voids": null
+    },
+    {
+      "plan": "T01.array.201",
+      "catalog": "T01",
+      "name": "grpc-go: freeze-process, a call in flight, under DP24: the keepalive of grpc-js at 300 s and 20 s ends the transport",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 319.988,
+        "high": 320.02,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of grpc-js gets no ACK for its PING in 20 s, and grpc-js closes the transport, and the kernel stamps its FIN. The band is 319.988 s to 320.02 s after the last segment with data from the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 319.984,
+        "high": 320.024
+      },
+      "median": 320.006116,
+      "why": "11 of the 11 counted runs are in the band of 319.984 s to 320.024 s. The median is 320.006 s, and its interval is 320.005 s to 320.007 s.",
+      "runs": [
+        [320.006619, 320.006617, 320.006496, 320.00621, 320.006502, 320.005868],
+        [320.001789, 320.006073, 320.005396, 320.005203, 320.006116]
+      ],
+      "warmups": [320.005619, 320.004966],
+      "voids": null
+    },
+    {
+      "plan": "T01.array.206",
+      "catalog": "T01",
+      "name": "grpc-go: app-stall, the server holds the reply 5 s, under DP44: a deadline of 4 s ends the call",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "array",
+      "prediction": {
+        "kind": "measured",
+        "low": null,
+        "high": null,
+        "window": 10,
+        "text": "The cell measures only: the deadline of grpc-js (DEADLINE_EXCEEDED) and the deadline of the call at the server of grpc-go (a RST_STREAM CANCEL, thus CANCELLED) end the call at the same time, 4 to 4.01 s after its send."
+      },
+      "decision": "measured",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": 4.002136,
+      "why": "The median is 4.002 s from the send of the request, and the counted runs measured 4.001 s to 4.005 s.",
+      "runs": [
+        [4.001705, 4.004183, 4.002136, 4.00261, 4.001388, 4.002508],
+        [4.002764, 4.002115, 4.001453, 4.005063, 4.001543]
+      ],
+      "warmups": [4.00507, 4.003901],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.163",
+      "catalog": "T01",
+      "name": "grpc-go: middlebox-forget, idle, the socket of the server, a keepalive of the listener of 15 s: inside O03 against the AWS NAT form at 35 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 150,
+        "text": "The algebra predicts that nothing detects the fault in a window of 150 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 150 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.164",
+      "catalog": "T01",
+      "name": "grpc-go: middlebox-forget, idle, the socket of the server, a keepalive of the listener of 45 s: outside O03 against the AWS NAT form at 35 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 59.999,
+        "high": 64.608,
+        "window": null,
+        "text": "The algebra predicts that the TCP keepalive of the listener of the server gets no answer, and the kernel of the server aborts its socket with ETIMEDOUT. The band is 59.999 s to 64.608 s after the last segment that the socket of the server got."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 59.995,
+        "high": 64.612
+      },
+      "median": 60.849808,
+      "why": "11 of the 11 counted runs are in the band of 59.995 s to 64.612 s. The median is 60.85 s, and its interval is 60.427 s to 64.381 s.",
+      "runs": [
+        [60.427487, 60.853368, 64.419164, 60.839306, 64.380692, 60.849808],
+        [60.387039, 60.801212, 64.374923, 60.781338, 64.328837]
+      ],
+      "warmups": [63.74847, 63.715978],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.165",
+      "catalog": "T01",
+      "name": "etcd: middlebox-forget, idle, the socket of the server: inside O03 for the probe of etcd at 30 s against the AWS NAT form at 45 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 150,
+        "text": "The algebra predicts that nothing detects the fault in a window of 150 s."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 150 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.166",
+      "catalog": "T01",
+      "name": "etcd: middlebox-forget, idle, the socket of the server: outside O03 for the probe of etcd at 30 s against the AWS NAT form at 20 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 164.999,
+        "high": 170.12,
+        "window": null,
+        "text": "The algebra predicts that the TCP keepalive of the listener of the server gets no answer, and the kernel of the server aborts its socket with ETIMEDOUT. The band is 164.999 s to 170.12 s after the last segment that the socket of the server got."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 164.995,
+        "high": 170.124
+      },
+      "median": 168.437391,
+      "why": "11 of the 11 counted runs are in the band of 164.995 s to 170.124 s. The median is 168.437 s, and its interval is 168.277 s to 168.608 s.",
+      "runs": [
+        [168.437391, 168.348197, 168.33673, 168.277369, 168.269183, 168.733155],
+        [168.608232, 168.540674, 168.488082, 168.493004, 168.434796]
+      ],
+      "warmups": [168.566315, 168.702598],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.209",
+      "catalog": "T01",
+      "name": "etcd: blackhole, idle, the socket of the server, a keepalive of gRPC of 10 s and 20 s, tcp_retries2 = 7 at the server: inside O17",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.945,
+        "high": 30.03,
+        "window": null,
+        "text": "The algebra predicts that the keepalive of gRPC at the server gets no ACK for its PING, and the server closes the connection, and the kernel stamps its FIN. The band is 29.945 s to 30.03 s after the last segment that the socket of the server got."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.941,
+        "high": 30.034
+      },
+      "median": 30.001742,
+      "why": "11 of the 11 counted runs are in the band of 29.941 s to 30.034 s. The median is 30.002 s, and its interval is 30.001 s to 30.003 s.",
+      "runs": [
+        [30.001458, 30.002742, 30.002078, 30.002026, 30.001742, 30.001517],
+        [30.001853, 30.002774, 30.001536, 30.001644, 30.001295]
+      ],
+      "warmups": [30.001555, 30.002234],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.210",
+      "catalog": "T01",
+      "name": "etcd: blackhole, idle, the socket of the server, a keepalive of gRPC of 10 s and 120 s, tcp_retries2 = 7 at the server: outside O17",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 51,
+        "high": 108.288,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with ETIMEDOUT. The band is 51 s to 108.288 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 50.996,
+        "high": 108.292
+      },
+      "median": 52.128016,
+      "why": "11 of the 11 counted runs are in the band of 50.996 s to 108.292 s. The median is 52.128 s, and its interval is 52.072 s to 52.512 s.",
+      "runs": [
+        [52.192006, 52.183984, 52.136024, 52.128003, 52.128016, 52.095977],
+        [52.079994, 52.536025, 52.071986, 52.03198, 52.512003]
+      ],
+      "warmups": [52.144008, 52.031973],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.225",
+      "catalog": "T01",
+      "name": "grpc-go: blackhole, idle, the socket of the server, TCP_USER_TIMEOUT 20 s: inside O25 against the keepalive of the listener (15 s, 15 s, 9)",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 29.999,
+        "high": 31.024,
+        "window": null,
+        "text": "The algebra predicts that the TCP keepalive of the listener of the server gets no answer, and the kernel of the server aborts its socket with ETIMEDOUT. The band is 29.999 s to 31.024 s after the last segment that the socket of the server got."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.995,
+        "high": 31.028
+      },
+      "median": 30.650672,
+      "why": "11 of the 11 counted runs are in the band of 29.995 s to 31.028 s. The median is 30.651 s, and its interval is 30.533 s to 30.832 s.",
+      "runs": [
+        [30.842473, 30.572698, 30.776579, 30.533357, 30.785652, 30.53375],
+        [30.658919, 30.387832, 30.650672, 30.831646, 30.609777]
+      ],
+      "warmups": [30.853588, 30.728323],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.226",
+      "catalog": "T01",
+      "name": "grpc-go: blackhole, idle, the socket of the server, TCP_USER_TIMEOUT 160 s: outside O25 against the keepalive of the listener (15 s, 15 s, 9)",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 164.999,
+        "high": 170.632,
+        "window": null,
+        "text": "The algebra predicts that the TCP keepalive of the listener of the server gets no answer, and the kernel of the server aborts its socket with ETIMEDOUT. The band is 164.999 s to 170.632 s after the last segment that the socket of the server got."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 164.995,
+        "high": 170.636
+      },
+      "median": 168.964778,
+      "why": "11 of the 11 counted runs are in the band of 164.995 s to 170.636 s. The median is 168.965 s, and its interval is 168.769 s to 169.053 s.",
+      "runs": [
+        [169.055969, 169.053276, 169.010627, 169.029157, 168.964778, 168.981681],
+        [168.787192, 168.769317, 168.785211, 168.770154, 168.74306]
+      ],
+      "warmups": [168.768161, 168.843308],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.229",
+      "catalog": "T01",
+      "name": "grpc-go: a call held 30 s, the keepalive of grpc-js at 6 s: inside O26 against a MinTime of 5 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "replies",
+        "low": 30,
+        "high": 30.032,
+        "window": 60,
+        "text": "The algebra predicts that no timer ends the call, and that the reply comes back after the hold of the server. The band of the reply is 30 s to 30.032 s after the send of the call. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 29.996,
+        "high": 30.036
+      },
+      "median": 30.002871,
+      "why": "11 of the 11 counted runs are in the band of 29.996 s to 30.036 s. The median is 30.003 s, and its interval is 30.003 s to 30.003 s.",
+      "runs": [
+        [30.002965, 30.003503, 30.002342, 30.002871, 30.003078, 30.003251],
+        [30.002548, 30.002898, 30.002742, 30.002628, 30.002704]
+      ],
+      "warmups": [30.003687, 30.00251],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.230",
+      "catalog": "T01",
+      "name": "grpc-go: a call held 30 s, the keepalive of grpc-js at 4 s: outside O26 against a MinTime of 5 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 16,
+        "high": 16.198,
+        "window": null,
+        "text": "The algebra predicts that the server counts three PINGs as strikes, and it sends GOAWAY too_many_pings and closes the connection. The band is 16 s to 16.198 s after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 15.996,
+        "high": 16.202
+      },
+      "median": 16.029524,
+      "why": "11 of the 11 counted runs are in the band of 15.996 s to 16.202 s. The median is 16.03 s, and its interval is 16.027 s to 16.035 s.",
+      "runs": [
+        [16.028599, 16.031203, 16.023632, 16.031673, 16.027513, 16.029524],
+        [16.034513, 16.029014, 16.026892, 16.035052, 16.035272]
+      ],
+      "warmups": [16.027438, 16.024551],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.231",
+      "catalog": "T01",
+      "name": "etcd: a Watch, the keepalive of grpc-js at 6 s: inside O26 against the MinTime of etcd, 5 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 40,
+        "text": "The algebra predicts that nothing detects the fault in a window of 40 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 40 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T01.border-off.232",
+      "catalog": "T01",
+      "name": "etcd: a Watch, the keepalive of grpc-js at 4 s: outside O26 against the MinTime of etcd, 5 s",
+      "group": "T01",
+      "client": "grpc-js",
+      "stage": "border",
+      "prediction": {
+        "kind": "detects",
+        "low": 16,
+        "high": 16.198,
+        "window": null,
+        "text": "The algebra predicts that the server counts three PINGs as strikes, and it sends GOAWAY too_many_pings and closes the connection. The band is 16 s to 16.198 s after the start of the client."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 15.996,
+        "high": 16.202
+      },
+      "median": 16.040514,
+      "why": "11 of the 11 counted runs are in the band of 15.996 s to 16.202 s. The median is 16.041 s, and its interval is 16.037 s to 16.042 s.",
+      "runs": [
+        [16.041355, 16.035724, 16.050361, 16.041601, 16.040023, 16.040954],
+        [16.040514, 16.037543, 16.037263, 16.041237, 16.038896]
+      ],
+      "warmups": [16.039187, 16.039611],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.17",
+      "catalog": "T03",
+      "name": "grpc-go: unreachable-host at the router, a call in flight, tcp_retries2 = 3, Azure NAT form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 3,
+        "high": 3.329,
+        "window": null,
+        "text": "The algebra predicts that the retransmissions of the kernel give up with EHOSTUNREACH. The band is 3 s to 3.329 s after the first retransmission of the RTO timer."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 2.996,
+        "high": 3.333
+      },
+      "median": 3.119993,
+      "why": "11 of the 11 counted runs are in the band of 2.996 s to 3.333 s. The median is 3.12 s, and its interval is 3.12 s to 3.12 s.",
+      "runs": [
+        [3.119994, 3.119995, 3.120016, 3.120021, 3.119992, 3.119992],
+        [3.119993, 3.120055, 3.119031, 3.11999, 3.119993]
+      ],
+      "warmups": [3.119998, 3.119991],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.18",
+      "catalog": "T03",
+      "name": "grpc-go: blackhole at the router, idle: nothing at the client detects it, Azure LB with TCP reset",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 60,
+        "text": "The algebra predicts that nothing detects the fault in a window of 60 s. The router forgets the flow 39.956 s to 41.162 s after the last segment that the client got. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 60 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.19",
+      "catalog": "T03",
+      "name": "grpc-go: middlebox-forget, idle for 700 s: the probes of the listener of grpc-go keep the flow, GCP firewall form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 700,
+        "text": "The algebra predicts that nothing detects the fault in a window of 700 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 700 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.20",
+      "catalog": "T03",
+      "name": "grpc-go: event:idle, no fault, idle for 300 s, a plain router",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 300,
+        "text": "The algebra predicts that nothing detects the fault in a window of 300 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 300 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.46",
+      "catalog": "T03",
+      "name": "grpc-go: a 1 s stall at the router, a call in flight, Azure NAT form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "recovers",
+        "low": 1.604,
+        "high": 1.796,
+        "window": 20,
+        "text": "The algebra predicts that the reply comes back at the third firing of the RTO timer. The band is 1.604 s to 1.796 s after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 1.6,
+        "high": 1.8
+      },
+      "median": 1.691286,
+      "why": "11 of the 11 counted runs are in the band of 1.6 s to 1.8 s. The median is 1.691 s, and its interval is 1.687 s to 1.7 s.",
+      "runs": [
+        [1.688041, 1.696835, 1.70002, 1.688895, 1.698996, 1.691286],
+        [1.686593, 1.683011, 1.688769, 1.700825, 1.698894]
+      ],
+      "warmups": [1.684305, 1.717981],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.47",
+      "catalog": "T03",
+      "name": "grpc-go: rst at the router, a call in flight, AWS NAT form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.002,
+        "window": null,
+        "text": "The algebra predicts that the reset answers the call with ECONNRESET. The band is 0 s to 2 ms after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.006
+      },
+      "median": 0.001211,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 6 ms. The median is 1.21 ms, and its interval is 885 µs to 1.49 ms.",
+      "runs": [
+        [0.00084, 0.001406, 0.001091, 0.001492, 0.001002, 0.001211],
+        [0.001254, 0.000885, 0.001119, 0.001235, 0.001612]
+      ],
+      "warmups": [0.000999, 0.000922],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.48",
+      "catalog": "T03",
+      "name": "grpc-go: simplex-to-client at the router, a call in flight: nothing at the client detects it, AWS NAT form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 51.447,
+        "high": 56.026,
+        "window": null,
+        "text": "The algebra predicts that the router resets the first retransmission of the client after the end of the CLOSE timeout of conntrack with ECONNRESET. The band is 51.447 s to 56.026 s after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 51.443,
+        "high": 56.03
+      },
+      "median": 53.49027,
+      "why": "11 of the 11 counted runs are in the band of 51.443 s to 56.03 s. The median is 53.49 s, and its interval is 53.295 s to 53.705 s.",
+      "runs": [
+        [53.46003, 53.294562, 53.549761, 53.408847, 53.706193, 53.513983],
+        [53.254464, 53.558793, 53.382969, 53.704936, 53.49027]
+      ],
+      "warmups": [53.455249, 53.755736],
+      "voids": null
+    },
+    {
+      "plan": "T03.defaults.49",
+      "catalog": "T03",
+      "name": "grpc-go: fin, idle: the killed server ends the connection with a FIN, AWS NAT form",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.012,
+        "window": null,
+        "text": "The algebra predicts that the FIN of the killed server ends the idle connection with an end of file. The band is 0 s to 12 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.016
+      },
+      "median": 0.000097,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 16 ms. The median is 97 µs, and its interval is 75 µs to 117 µs.",
+      "runs": [
+        [0.000117],
+        [0.000071],
+        [0.000103],
+        [0.000088],
+        [0.000075],
+        [0.000097],
+        [0.000102],
+        [0.000105],
+        [0.000096],
+        [0.000085],
+        [0.000119]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T03.array.68",
+      "catalog": "T03",
+      "name": "grpc-go: middlebox-forget, idle for 400 s, under DP11: the probes of the listener of grpc-go keep the flow through the conntrack at 350 s",
+      "group": "T03",
+      "client": "grpc-js",
+      "stage": "array",
+      "prediction": {
+        "kind": "silent",
+        "low": null,
+        "high": null,
+        "window": 400,
+        "text": "The algebra predicts that nothing detects the fault in a window of 400 s. The prediction has no failed call or socket error after the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": null,
+      "median": null,
+      "why": "Nothing detected the fault in the 11 counted runs, each of 400 s.",
+      "runs": [
+        [null, null, null, null, null, null],
+        [null, null, null, null, null]
+      ],
+      "warmups": [null, null],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.31",
+      "catalog": "T02",
+      "name": "grpc-go: through Envoy 1.39, rst at the server, a call in flight: Envoy answers UNAVAILABLE",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.024,
+        "window": null,
+        "text": "The algebra predicts that Envoy answers the reset of its upstream with its own reply, on the open connection of the client with UNAVAILABLE. The band is 0 s to 24 ms after the send of the call."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.028
+      },
+      "median": 0.003392,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 28 ms. The median is 3.39 ms, and its interval is 3.06 ms to 4.03 ms.",
+      "runs": [
+        [0.003011, 0.004026, 0.003496, 0.003056, 0.004338, 0.003799],
+        [0.003165, 0.00331, 0.003491, 0.003392, 0.0033]
+      ],
+      "warmups": [0.003755, 0.003855],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.35",
+      "catalog": "T02",
+      "name": "grpc-go: through Toxiproxy 2.12, idle: SIGTERM stops Toxiproxy, and its exit closes the connection",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.034,
+        "window": null,
+        "text": "The algebra predicts that the exit of the stopped Toxiproxy closes the idle connection with an end of file. The band is 0 s to 34 ms after the start of the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.038
+      },
+      "median": 0.001062,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 38 ms. The median is 1.06 ms, and its interval is 926 µs to 1.41 ms.",
+      "runs": [
+        [0.001062],
+        [0.001061],
+        [0.001801],
+        [0.000851],
+        [0.001253],
+        [0.000926],
+        [0.001189],
+        [0.000981],
+        [0.001241],
+        [0.00141],
+        [0.000957]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.36",
+      "catalog": "T02",
+      "name": "grpc-go: through docker-proxy 29.1, idle: Docker stops docker-proxy with SIGINT, as at a restart of the container",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.034,
+        "window": null,
+        "text": "The algebra predicts that the exit of the stopped docker-proxy closes the idle connection with an end of file. The band is 0 s to 34 ms after the start of the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.038
+      },
+      "median": 0.000735,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 38 ms. The median is 735 µs, and its interval is 527 µs to 956 µs.",
+      "runs": [
+        [0.000888],
+        [0.000527],
+        [0.000648],
+        [0.000956],
+        [0.000735],
+        [0.000472],
+        [0.00105],
+        [0.000832],
+        [0.000698],
+        [0.000735],
+        [0.000654]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.48",
+      "catalog": "T02",
+      "name": "grpc-go: through Toxiproxy 2.12, fin, idle: the killed server ends the connection, and Toxiproxy closes both sockets",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 0,
+        "high": 0.024,
+        "window": null,
+        "text": "The algebra predicts that Toxiproxy passes the FIN of the killed server as a close of the client with an end of file. The band is 0 s to 24 ms after the close of the socket of the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": -0.004,
+        "high": 0.028
+      },
+      "median": 0.000155,
+      "why": "11 of the 11 counted runs are in the band of −4 ms to 28 ms. The median is 155 µs, and its interval is 130 µs to 217 µs.",
+      "runs": [
+        [0.000126],
+        [0.000227],
+        [0.000155],
+        [0.000131],
+        [0.000211],
+        [0.000158],
+        [0.000136],
+        [0.000185],
+        [0.000217],
+        [0.00013],
+        [0.000149]
+      ],
+      "warmups": [null, null, null, null, null, null, null, null, null, null, null],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.41",
+      "catalog": "T02",
+      "name": "grpc-go: through Caddy 2.11, an idle gap of 5 min: Caddy sends GOAWAY, and grpc-js drops the transport",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 299.998,
+        "high": 300.022,
+        "window": null,
+        "text": "The algebra predicts that Caddy sends GOAWAY at its idle timeout, and grpc-js drops the transport (READY to IDLE). The band is 299.998 s to 300.022 s after the last segment with data from the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 299.994,
+        "high": 300.026
+      },
+      "median": 300.006992,
+      "why": "11 of the 11 counted runs are in the band of 299.994 s to 300.026 s. The median is 300.007 s, and its interval is 300.004 s to 300.007 s.",
+      "runs": [
+        [300.006992],
+        [300.000941],
+        [300.007028],
+        [300.007745],
+        [300.006975],
+        [300.007164],
+        [300.006859],
+        [300.006627],
+        [300.003776],
+        [300.007263],
+        [300.007]
+      ],
+      "warmups": [300.005961, 300.005856, 300.005833, 300.005534, 300.005718, 300.005185, 300.005322, 300.000984, 300.005254, 300.005428, 300.005502],
+      "voids": null
+    },
+    {
+      "plan": "T02.defaults.34",
+      "catalog": "T02",
+      "name": "grpc-go: through nginx 1.29.6, a call in flight: its worker stops 90 s, and at the resume nginx answers 504 before it reads the reply",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "defaults",
+      "prediction": {
+        "kind": "detects",
+        "low": 90,
+        "high": 90.024,
+        "window": null,
+        "text": "The algebra predicts that the read timer of nginx comes due in the stop of its worker. At the resume, nginx answers 504 before it reads the reply in the socket, and grpc-js fails the call with UNAVAILABLE. The band is 90 s to 90.024 s after the start of the fault."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 89.996,
+        "high": 90.028
+      },
+      "median": 90.002252,
+      "why": "11 of the 11 counted runs are in the band of 89.996 s to 90.028 s. The median is 90.002 s, and its interval is 90.002 s to 90.003 s.",
+      "runs": [
+        [90.002503, 90.002195, 90.002355, 90.002252, 90.002042, 90.002285],
+        [90.002381, 90.002042, 90.002047, 90.002549, 90.002061]
+      ],
+      "warmups": [90.002315, 90.002041],
+      "voids": null
+    },
+    {
+      "plan": "T02.array.77",
+      "catalog": "T02",
+      "name": "grpc-go: through Traefik 3.7, a reload in an idle gap: the reload sends nothing, and the GOAWAY of the idle timeout comes 180 s after the last stream",
+      "group": "T02",
+      "client": "grpc-js",
+      "stage": "array",
+      "prediction": {
+        "kind": "detects",
+        "low": 179.998,
+        "high": 180.112,
+        "window": null,
+        "text": "The algebra predicts that the reload sends nothing, and Traefik sends GOAWAY at its idle timeout, and grpc-js drops the transport (READY to IDLE). The band is 179.998 s to 180.112 s after the last segment with data from the server."
+      },
+      "decision": "holds",
+      "counted": 11,
+      "voided": 0,
+      "band": {
+        "low": 179.994,
+        "high": 180.116
+      },
+      "median": 180.053009,
+      "why": "11 of the 11 counted runs are in the band of 179.994 s to 180.116 s. The median is 180.053 s, and its interval is 180.001 s to 180.086 s.",
+      "runs": [
+        [180.060484, 180.053009, 180.001493, 180.003839, 180.086368, 180.001219],
+        [180.067761, 180.09029, 180.001602, 180.001084, 180.081706]
+      ],
+      "warmups": [180.001476, 180.001445],
+      "voids": null
+    }
+  ]
+}

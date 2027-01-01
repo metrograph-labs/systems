@@ -1,0 +1,37 @@
+---
+// The age of each study, oldest first, from the stamps of the site. The build starts in the folder of this package.
+import { join } from "node:path";
+import { ageRows } from "../lib/ages.ts";
+
+const REPOSITORY = "https://github.com/metrograph-labs/systems";
+const rows = ageRows(join(process.cwd(), "src/data"));
+/** This function gives the link from the page of the ages to the page of a study. */
+const linkOf = (page: string): string => (page === "index" ? "../../" : `../../${page}/`);
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Page</th>
+      <th>Runs from</th>
+      <th>Last day</th>
+      <th>Lab</th>
+      <th>Commit</th>
+      <th>Runs of CI</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((row) => (
+        <tr>
+          <td><a href={linkOf(row.page)}>{row.page === "index" ? "home" : row.page.split("/").at(-1)}</a></td>
+          <td>{row.day}</td>
+          <td>{row.last}</td>
+          <td>{row.lab === undefined ? "–" : <code>{row.lab}</code>}</td>
+          <td>{row.commit === undefined ? "–" : <a href={`${REPOSITORY}/commit/${row.commit}`}><code>{row.commit.slice(0, 7)}</code></a>}</td>
+          <td>{row.runs.map((run, at) => <>{at === 0 ? "" : ", "}<a href={`${REPOSITORY}/actions/runs/${run}`}>{run}</a></>)}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

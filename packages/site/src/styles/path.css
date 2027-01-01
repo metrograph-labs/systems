@@ -481,6 +481,25 @@
   margin-top: var(--space-3);
 }
 
+/* the event, the record and the sources of a level */
+.rp-source {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.rp-source p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rp-source .sy-button {
+  margin-top: var(--space-2);
+}
+
 .rp-optional {
   display: flex;
   align-items: center;
@@ -609,7 +628,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
-  padding: 0;
+  padding: var(--space-3) var(--space-4) 0;
   list-style: none;
 }
 
@@ -873,6 +892,11 @@
 .mg-cache {
   fill: var(--series-3);
   background: var(--series-3);
+}
+
+.mg-tmpfs {
+  fill: var(--series-2);
+  background: var(--series-2);
 }
 
 .mg-other {

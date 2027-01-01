@@ -1,0 +1,9 @@
+{
+  "name": "systems-cells-eventlog-pair",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mark1russell7/sqlite": "0.10.8",
+    "@procedures/eventlog": "0.77.0"
+  }
+}

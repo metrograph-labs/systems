@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { PART_GLYPHS } from "@mark1russell7/visuals/capacity";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../atlas/catalog.ts";
 import { CELLS } from "../atlas/cells.ts";
@@ -6,50 +8,117 @@ import { HOST_DEFAULTS, hostOf, trainOf } from "../atlas/host.ts";
 import { FAILOVER_DEFAULTS, failoverTimes } from "../atlas/failover.ts";
 import { FLOW_DEFAULTS, chosenPacket, flowsOf } from "../atlas/flows.ts";
 import { KERNEL_DEFAULTS, hostById, kernelPath } from "../atlas/kernel.ts";
-import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/scenes.ts";
+import { REQUEST_SCENE, REQUEST_STORY } from "../atlas/request.ts";
 import { SAMPLE_CLUSTER, SAMPLE_HOST } from "../atlas/samples/host.ts";
-import { withFault } from "../atlas/scene.ts";
+import { clusterView, readClusterText } from "../atlas/real.ts";
+import { LINK_STYLES, chipOf, marksOf, nodeLabel, tokensOf } from "../atlas/marks.ts";
+import { partOf, sceneProblems, withFault, type Scene } from "../atlas/scene.ts";
+import { SCENES } from "../atlas/scenes.ts";
+import { LEVEL_RECORDS, levelRecordsOf } from "../atlas/level-records.ts";
+import { LEVEL_DEFAULTS, LEVEL_VIEWS, LEVEL_VISUALS, levelLanes } from "../atlas/levels.ts";
+import { LEVELS } from "../atlas/part.ts";
+import { controlsOf } from "../model/lens.ts";
 import AtlasCatalog from "./AtlasCatalog.tsx";
 import AtlasGauge from "./AtlasGauge.tsx";
 import AtlasCellsStage, { AtlasIdeas, CellRecord, medianText, plotOf } from "./AtlasCells.tsx";
 import AtlasHost, { AtlasMemory, RingChart } from "./AtlasHost.tsx";
 import AtlasIndex from "./AtlasIndex.tsx";
+import { LevelsTable, Sources } from "./AtlasLevels.tsx";
 import AtlasKernel, { AtlasConnect, RuleTable } from "./AtlasKernel.tsx";
 import AtlasNics from "./AtlasNics.tsx";
 import AtlasReal, { RealCluster, RealHost } from "./AtlasReal.tsx";
+import AtlasStack, { STACK_LINES } from "./AtlasStack.tsx";
 import AtlasStage, { HopTable, PartCard, SceneDrawing } from "./AtlasStage.tsx";
 import { AtlasDataplane, AtlasFailover, AtlasFlows, AtlasGuest, FlowChart, GuestTable, SpanChart } from "./AtlasVirtual.tsx";
 import AtlasWire from "./AtlasWire.tsx";
 
 const count = (html: string, text: string): number => html.split(text).length - 1;
-const drawing = (stacked: boolean, progress: number, scene = REQUEST_SCENE): string =>
-  renderToStaticMarkup(<SceneDrawing scene={scene} story={REQUEST_STORY} pace="steps" progress={progress} stacked={stacked} width={640} selected="nic" select={() => undefined} label="the scene" />);
+const drawing = (progress: number, scene = REQUEST_SCENE, story = REQUEST_STORY, width = 640): string =>
+  renderToStaticMarkup(<SceneDrawing scene={scene} tokens={tokensOf(marksOf(scene, CATALOG, 720), story, "steps")} progress={progress} width={width} selected="nic" select={() => undefined} label="the scene" />);
+const still = (scene: Scene, width = 640): string => renderToStaticMarkup(<SceneDrawing scene={scene} tokens={[]} progress={0} width={width} selected={null} select={() => undefined} label="the scene" />);
+/** The names that the marks of a drawing show. */
+const namesOf = (html: string): string[] => [...html.matchAll(/ font-size="13">([^<]*)<\/text>/g)].map(([, name]) => name!);
 
 describe("the drawing of a scene", () => {
-  it("has the same marks and the same links in the two views", () => {
-    for (const html of [drawing(false, 1), drawing(true, 1)]) {
-      expect(count(html, 'class="at-mark"')).toBe(REQUEST_SCENE.nodes.length);
-      expect(count(html, 'class="at-link"')).toBe(REQUEST_SCENE.links.length);
-      expect(html.match(/aria-label="[^"]+: [^"]+"/g)?.length).toBeGreaterThanOrEqual(REQUEST_SCENE.nodes.length);
-    }
-    expect(count(drawing(true, 1), 'class="at-plate"')).toBe(new Set(REQUEST_SCENE.nodes.map((node) => CATALOG.get(node.part)?.level)).size);
+  it("has one mark for each node and one line for each link", () => {
+    const html = drawing(1);
+    expect(count(html, 'class="at-mark"')).toBe(REQUEST_SCENE.nodes.length);
+    expect(count(html, 'class="at-link"')).toBe(REQUEST_SCENE.links.length);
+    // the flat view and the 3D stage take the style of a link from one table, and the sheet has a rule for each broken line
+    for (const { kind } of REQUEST_SCENE.links) expect(html).toContain(`data-kind="${kind}" data-style="${LINK_STYLES[kind]}"`);
+    const sheet = readFileSync(new URL("../styles/atlas.css", import.meta.url), "utf8");
+    expect(Object.values(LINK_STYLES).filter((style) => style !== "solid" && !sheet.includes(`.at-link[data-style="${style}"]`))).toEqual([]);
+    expect(html.match(/aria-label="[^"]+: [^"]+"/g)?.length).toBeGreaterThanOrEqual(REQUEST_SCENE.nodes.length);
+  });
+
+  it("stays in the place of the stacked view until the stage is open", () => {
+    const marks = marksOf(REQUEST_SCENE, CATALOG, 720);
+    const html = renderToStaticMarkup(<AtlasStack scene={REQUEST_SCENE} marks={marks} tokens={[]} progress={1} selected="nic" select={() => undefined} label="the scene" flat={<p>the flat view</p>} />);
+    expect(html).toContain("the flat view");
+    expect(html).toContain(STACK_LINES.loads);
+    expect(html).toContain('data-state="loads"');
   });
 
   it("shows the token on its hop, and lights the parts behind it", () => {
-    const html = drawing(false, 0.3);
-    expect(count(html, 'class="at-token"')).toBe(1);
-    expect(html).toContain("The kernel looks for the route of the destination.");
+    const html = drawing(0.3);
+    // the shared drawing makes the tokens: its sign, its color and its title
+    expect(count(html, 'data-token="moves"')).toBe(1);
+    expect(html).toMatch(/<title>The kernel looks for the route of the destination: \d+%\. A [a-z ]+\.<\/title><circle data-sign="disc"[^>]* fill="var\(--[a-z0-9-]+\)"/);
     // the program, the socket and TCP
     expect(count(html, 'data-lit="true"')).toBe(3);
-    expect(count(drawing(false, 1), 'class="at-token"')).toBe(0);
-    expect(count(drawing(false, 1), 'data-lit="true"')).toBe(9);
+    expect(count(drawing(1), "data-token=")).toBe(0);
+    expect(count(drawing(1), 'data-lit="true"')).toBe(9);
   });
 
   it("marks a cut link and the state of a part", () => {
-    const html = drawing(false, 1, withFault(REQUEST_SCENE, { states: { cable: "cut" }, cuts: [["nic", "cable"]] }));
+    const html = drawing(1, withFault(REQUEST_SCENE, { states: { cable: "cut" }, cuts: [["nic", "cable"]] }));
     expect(count(html, 'data-cut="true"')).toBe(1);
     expect(count(html, 'class="at-cut"')).toBe(1);
-    expect(html).toContain('aria-label="A copper cable: cut"');
+    expect(html).toContain('aria-label="Copper, A copper cable: cut"');
+    expect(html).toContain("<title>Copper: cut. A copper cable.</title>");
+  });
+
+  it("starts the label of a part with the text that its mark shows, also for a long name", () => {
+    const [node] = REQUEST_SCENE.nodes;
+    const pod = { ...node!, label: "coredns-7db6d8ff4d-abcde" };
+    expect(chipOf(CATALOG, pod).label).toBe("coredns…abcde");
+    expect(nodeLabel(CATALOG, pod)).toMatch(/^coredns…abcde, coredns-7db6d8ff4d-abcde: /);
+    for (const each of [pod, ...SCENES.flatMap((scene) => scene.nodes)]) expect(nodeLabel(CATALOG, each).startsWith(chipOf(CATALOG, each).label)).toBe(true);
+  });
+
+  it("draws each part with the glyph and the sign of the shared mark", () => {
+    const html = drawing(1);
+    for (const node of REQUEST_SCENE.nodes) {
+      const { shape } = partOf(CATALOG, node);
+      expect(html).toContain(`<path data-glyph="${shape}" d="${PART_GLYPHS[shape]}"`);
+    }
+    // an idle part has a ring and long dashes, thus a reader needs no color
+    const [idle] = SCENES.flatMap((scene) => scene.nodes.flatMap((node) => (node.state === "idle" ? [{ ...scene, nodes: [node], links: [] }] : [])));
+    const mark = still(idle!);
+    expect(mark).toContain('data-tone="idle"');
+    expect(mark).toContain('data-sign="ring"');
+    expect(mark).toMatch(/<rect [^>]*stroke-dasharray="8 4"/);
+  });
+
+  it.each([288, 358, 640, 1100])("shows the full name of each part at a width of %i px", (width) => {
+    // the shared mark makes a long name shorter, and then two parts can show one name
+    const cut = [REQUEST_SCENE, ...SCENES].flatMap((scene) => {
+      const names = namesOf(still(scene, width));
+      expect(names).toHaveLength(scene.nodes.length);
+      return names.filter((name) => name.includes("…"));
+    });
+    expect(cut).toEqual([]);
+  });
+
+  it("shows different names for the pods of one Deployment, and the full name in the title", () => {
+    const pods = ["coredns-7db6d8ff4d-abcde", "coredns-7db6d8ff4d-fghij"];
+    const { cluster } = readClusterText(JSON.stringify({ items: [{ kind: "Node", metadata: { name: "kind-control-plane" } }, ...pods.map((name) => ({ kind: "Pod", metadata: { name, namespace: "kube-system" } }))] }));
+    const { scene } = clusterView(cluster, "kube-system")!;
+    for (const width of [288, 640]) {
+      const html = still(scene, width);
+      expect(namesOf(html)).toEqual(["kind-co…plane", "coredns…abcde", "coredns…fghij"]);
+      for (const name of [...pods, "kind-control-plane"]) expect(html).toContain(`, ${name}.</title>`);
+    }
   });
 });
 
@@ -84,7 +153,46 @@ describe("the pages of the atlas", () => {
 
   it("show the catalog by level, and the gauge with its gaps", () => {
     expect(count(renderToStaticMarkup(<AtlasCatalog />), "<tr>")).toBeGreaterThan(9);
-    expect(renderToStaticMarkup(<AtlasGauge />)).toContain("Concepts of the glossary");
+    const gauge = renderToStaticMarkup(<AtlasGauge />);
+    expect(gauge).toContain("Concepts of the glossary");
+    expect(gauge).toContain(`Levels with a visual: <strong>${LEVELS.length}</strong> of ${LEVELS.length}`);
+    expect(gauge).toContain("The atlas has no gap.");
+  });
+
+  it("opens a source with no scheme from the home page, and a web address as it is", () => {
+    const html = renderToStaticMarkup(<Sources sources={[{ text: "The cells", href: "results/pg/" }, { text: "The document", href: "https://example.com/a" }, { text: "A book" }]} />);
+    expect(html).toContain('<a href="/results/pg/">The cells</a>');
+    expect(html).toContain('<a href="https://example.com/a">The document</a>');
+    expect(html).not.toContain(">A book</a>");
+  });
+
+  it("show each level: a lane with a band, a card with its record, its sources and a knob, and a scene with a part of it", () => {
+    const html = renderToStaticMarkup(<AtlasIndex records={LEVEL_RECORDS} />);
+    const levels = html.slice(html.indexOf('aria-label="The time of each level"'));
+    for (const { title } of LEVELS) {
+      expect(levels).toContain(`<title>${title}: `);
+      const card = levels.slice(levels.indexOf(`class="rp-card"`)).split("<section").find((part) => part.includes(`aria-label="${title}"`))!;
+      expect(card, title).toMatch(/Record: .+Sources: .+ More: /);
+      expect(card, title).toMatch(/<input type="range"|aria-pressed/);
+      expect(card, title).toContain("Show the parts: ");
+    }
+    for (const { label, scene } of LEVEL_VIEWS) {
+      expect(html).toContain(`>${label}</button>`);
+      expect(sceneProblems(scene, CATALOG)).toEqual([]);
+    }
+    const table = renderToStaticMarkup(<LevelsTable lanes={levelLanes(LEVEL_DEFAULTS, LEVEL_RECORDS)} />);
+    expect(count(table, "<tr>")).toBe(LEVELS.length + 1);
+    expect(table).toContain("10.502 s (median of 11 runs)");
+  });
+
+  it("have one control for each knob of the levels", () => {
+    const lenses = LEVEL_VISUALS.map(({ lens }) => lens);
+    const controls = [...controlsOf(lenses).values()].flat();
+    expect(controls.toSorted()).toEqual([...new Set(lenses.flatMap(({ knobs }) => knobs))].toSorted());
+  });
+
+  it("stop at a cell of a level that the file does not have", () => {
+    expect(() => levelRecordsOf({ shapes: [], cells: [] })).toThrow(/has no median/);
   });
 
   it("show one frame on a wire, with the knobs of each medium", () => {
@@ -171,8 +279,8 @@ describe("the pages of the atlas", () => {
   it("move a token along each link of a hop with nodes between its ends", () => {
     const { scene, story } = hostOf(HOST_DEFAULTS);
     const doorbell = story.hops.findIndex((hop) => hop.to === "bar");
-    const at = (share: number): string => renderToStaticMarkup(<SceneDrawing scene={scene} story={story} pace="steps" progress={(doorbell + share) / story.hops.length} stacked={false} width={640} selected={null} select={() => undefined} label="" />);
-    const token = (html: string): string => /at-token"[^>]*cx="([\d.]+)" cy="([\d.]+)"/.exec(html)!.slice(1).join(" ");
+    const at = (share: number): string => drawing((doorbell + share) / story.hops.length, scene, story);
+    const token = (html: string): string => /data-token="moves">.*?cx="([\d.]+)" cy="([\d.]+)"/.exec(html)!.slice(1).join(" ");
     expect(new Set([0.01, 0.49, 0.51, 0.99].map((share) => token(at(share)))).size).toBe(4);
     // the root complex lights at one half of the hop
     expect(count(at(0.51), 'data-lit="true"') - count(at(0.49), 'data-lit="true"')).toBe(1);

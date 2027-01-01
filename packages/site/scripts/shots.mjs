@@ -97,7 +97,9 @@ for (const viewport of VIEWPORTS) {
             if (wide.length >= 4) break;
           }
         }
-        return { width, scroll: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, wide };
+        // the time from the start of the load to the first text or image, in milliseconds
+        const paint = Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? Number.NaN);
+        return { width, paint, scroll: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, wide };
       });
       const stem = `${(page.replace(/\/$/, "") || "home").replaceAll("/", "-")}-${viewport.name}-${scheme}`;
       await tab.screenshot({ path: path.join(out, `${stem}.jpg`), type: "jpeg", quality: 72, fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height: Math.min(measured.height, MAX_HEIGHT) } });
@@ -129,10 +131,10 @@ lines.push(wider.length ? `## Pages wider than their screen (${wider.length})` :
 for (const row of wider) lines.push(`- \`${row.page || "/"}\` ${row.viewport} ${row.scheme}: ${row.scroll} px for a screen of ${row.width} px. ${row.wide.join("; ")}`);
 lines.push("", failing.length ? `## Pages with an error (${failing.length})` : "## No page has an error", "");
 for (const row of failing) lines.push(`- \`${row.page || "/"}\` ${row.viewport} ${row.scheme}: ${row.errors.slice(0, 3).join(" | ")}`);
-lines.push("", "## The height of each page", "", "| Page | Phone | Desktop |", "| --- | --- | --- |");
+lines.push("", "## The height and the first paint of each page", "", "| Page | Phone | Desktop | First paint, phone | First paint, desktop |", "| --- | --- | --- | --- | --- |");
 for (const page of pages) {
-  const at = (viewport) => rows.find((row) => row.page === page && row.viewport === viewport && row.scheme === "light")?.height ?? "";
-  lines.push(`| \`${page || "/"}\` | ${at("phone")} px | ${at("desktop")} px |`);
+  const at = (viewport, value) => rows.find((row) => row.page === page && row.viewport === viewport && row.scheme === "light")?.[value] ?? "";
+  lines.push(`| \`${page || "/"}\` | ${at("phone", "height")} px | ${at("desktop", "height")} px | ${at("phone", "paint")} ms | ${at("desktop", "paint")} ms |`);
 }
 const report = `${lines.join("\n")}\n`;
 await writeFile(path.join(out, "report.md"), report);

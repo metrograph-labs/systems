@@ -1,15 +1,16 @@
 // The entry "@mark1russell7/quantity/schema": the zod schemas of the amounts. The root entry of
 // the package does not import zod.
 import { z } from "zod";
-import { tryParseUnit } from "./parse.ts";
+import { UnitError, parseUnit, sameVector, tryParseUnit } from "./parse.ts";
 import type { Extent, Quantity, Unknown } from "./quantity.ts";
-import { STATISTICS } from "./quantity.ts";
+import { STATISTICS, whyNoValueIn } from "./quantity.ts";
 import type { Kind } from "./units.ts";
+import { KINDS } from "./units.ts";
 
 export type KindOrDerived = Kind | "derived";
 
 const checkUnit =
-  (kinds: readonly KindOrDerived[]) =>
+  (kinds: readonly KindOrDerived[], target: string | undefined) =>
   (unit: string, ctx: z.RefinementCtx): void => {
     const parsed = tryParseUnit(unit);
     if (parsed === undefined) {
@@ -21,6 +22,9 @@ const checkUnit =
         code: "custom",
         message: `${unit} is a ${parsed.kind}, and this is a ${kinds.join(" or ")}`,
       });
+    } else if (target !== undefined) {
+      const why = whyNoValueIn(unit, target);
+      if (why !== undefined) ctx.addIssue({ code: "custom", message: `${unit} does not convert to ${target}: ${why}` });
     }
   };
 
@@ -30,14 +34,39 @@ const listOf = (kinds: Kinds | undefined): readonly KindOrDerived[] =>
 const named = (kinds: readonly KindOrDerived[]): string =>
   kinds.length === 0 ? "any" : kinds.join("|");
 
-/** This schema accepts a canonical unit, of one of these kinds when it names kinds. */
-export const unitSchema = (kinds?: Kinds): z.ZodType<string, string> =>
-  z
-    .string()
-    .superRefine(checkUnit(listOf(kinds)))
-    .meta({ unit: named(listOf(kinds)) });
+export interface UnitOptions {
+  /**
+   * This text is the unit that each accepted unit converts to, for example `s`. A kind is only a dimension: the kind `time` has
+   * `s/{request}`, and that unit does not convert to `s`. With this option, `valueIn` has a number for each accepted amount.
+   */
+  readonly convertsTo?: string;
+}
 
-export interface QuantityOptions {
+/**
+ * This function gives the option with the canonical spelling of its unit. A unit with the dimension of none of the kinds gives a
+ * `UnitError`, because such a schema accepts nothing.
+ */
+const targetOf = (kinds: readonly KindOrDerived[], { convertsTo }: UnitOptions): UnitOptions => {
+  if (convertsTo === undefined) return {};
+  const { symbol, vector, kind } = parseUnit(convertsTo);
+  const fits = kinds.length === 0 || kinds.some((each) => (each === "derived" ? kind === each : sameVector(KINDS[each], vector)));
+  if (!fits) throw new UnitError(`${symbol} is a ${kind}, and no unit of the kind ${kinds.join(" or ")} converts to it`);
+  return { convertsTo: symbol };
+};
+
+/**
+ * This schema accepts a canonical unit, of one of these kinds when it names kinds. It throws a `UnitError` when the unit of
+ * `convertsTo` is not in the table, or when no unit of the kinds converts to it.
+ */
+export const unitSchema = (kinds?: Kinds, options: UnitOptions = {}): z.ZodType<string, string> => {
+  const target = targetOf(listOf(kinds), options);
+  return z
+    .string()
+    .superRefine(checkUnit(listOf(kinds), target.convertsTo))
+    .meta({ unit: named(listOf(kinds)), ...target });
+};
+
+export interface QuantityOptions extends UnitOptions {
   /** The amount is more than zero: the duration of a visit, a price. */
   readonly positive?: boolean;
   /** The amount is zero or more: the fat in a food. */
@@ -48,7 +77,8 @@ const quantities = new WeakSet<z.ZodType>();
 
 /**
  * This schema accepts `{ value, unit }`: a finite amount in a canonical unit of these kinds, or of
- * all kinds when it names none. Its input type is its output type, thus a schema that contains it
+ * all kinds when it names none. A kind does not say that the amount converts to the usual unit of the
+ * kind: the option `convertsTo` does. Its input type is its output type, thus a schema that contains it
  * keeps a typed input.
  */
 export const quantitySchema = (
@@ -62,17 +92,17 @@ export const quantitySchema = (
         ? z.number().nonnegative()
         : z.number();
   const schema = z
-    .strictObject({ value, unit: unitSchema(kinds) })
-    .meta({ quantity: named(listOf(kinds)) });
+    .strictObject({ value, unit: unitSchema(kinds, options) })
+    .meta({ quantity: named(listOf(kinds)), ...targetOf(listOf(kinds), options) });
   quantities.add(schema);
   return schema;
 };
 
 /** This schema accepts a quantity, or no limit at all: `{ "value": "infinite", "unit": "s" }`. */
-export const extentSchema = (kinds?: Kinds): z.ZodType<Extent, Extent> => {
+export const extentSchema = (kinds?: Kinds, options: UnitOptions = {}): z.ZodType<Extent, Extent> => {
   const schema = z
-    .strictObject({ value: z.union([z.number(), z.literal("infinite")]), unit: unitSchema(kinds) })
-    .meta({ quantity: named(listOf(kinds)), unbounded: true });
+    .strictObject({ value: z.union([z.number(), z.literal("infinite")]), unit: unitSchema(kinds, options) })
+    .meta({ quantity: named(listOf(kinds)), unbounded: true, ...targetOf(listOf(kinds), options) });
   quantities.add(schema);
   return schema;
 };

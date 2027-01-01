@@ -405,13 +405,13 @@ The entry `@mark1russell7/algebra/availability` gives the chance that copies of 
 - **Causes in order.** A placement has a list of causes and a list of copies. A cause can be in other causes: a region is in its provider. Each cause names only causes before it, thus the causes have no cycle.
 - **Shared failure.** A copy needs causes. When a cause fails, each cause in it and each copy that needs it fail too. Each cause and each copy also fails on its own, independently of the others.
 - **Time.** A copy waits for its rank, then it sends after a delay. The points of a CDF give the distribution of the delay. Between two points, the model uses the chance of the lower point. Thus the result is a lower bound.
-- **At least k copies.** `sendChance(placement, { atLeast, within })` gives the chance that `atLeast` copies or more send within `within` seconds. It conditions on each cause that two or more copies share. Then the Poisson binomial law of [`@mark1russell7/rigor-statistics`](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) gives the count of the copies that send.
+- **At least k copies.** `sendChance(placement, { atLeast, within })` gives the chance that `atLeast` copies or more send within `within` seconds. Each copy is a set of parts: its causes, its host and its delay. `setsReliability` of [`@mark1russell7/rigor-statistics`](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) gives the chance that `atLeast` sets or more work. Copies that share no cause in part use the Poisson binomial law of the same package.
 - **Intervals.** A chance can be an interval `{ lo, hi }`, for example a Wilson interval of a measured rate. The result is then an interval. The model is coherent: a smaller chance of failure does not make the result smaller.
 - **The limit of more copies.** `neverDownChances` gives the chance when one cause or one copy does not fail on its own. A shared cause with a large gap limits the gain of more copies.
 - **Problems.** `placementProblems` gives each problem of a placement. `sendChance` refuses a placement with a problem.
-- **One shared core.** With `atLeast` 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the path sets of a graph. The probability core of the two functions moves to `@mark1russell7/rigor-statistics`. Then each package uses that core, and its tests stay the same.
+- **Graphs.** With `atLeast` 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the path sets of a graph.
 
-The model has no shared cause of delay: the delays are independent when the state of each cause is known. The time grows with 2 to the count of the causes that two or more copies share in part. A cause that each copy shares costs one step.
+The model has no shared cause of delay: the delays are independent when the state of each cause is known. The time grows with 2 to the count of the causes that two or more copies share in part. A cause that each copy shares costs one step. With `atLeast` 2 or more and causes that copies share in part, a query over 200 copies can take some tenths of a second.
 
 ```ts
 import { neverDownChances, sendChance } from "@mark1russell7/algebra/availability";
@@ -439,7 +439,7 @@ neverDownChances(placement, { within: 60 })[3]; // the cause push: { lo: 0.9986,
 pnpm add @mark1russell7/algebra zod
 ```
 
-The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount. The entry of the availability uses `@mark1russell7/rigor-statistics` for the Poisson binomial law.
+The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount. The entry of the availability uses `@mark1russell7/rigor-statistics` for the chance that sets of parts work.
 
 The root entry has the machine types, the consistency checks and the algebra. It does not import `zod`.
 
@@ -453,10 +453,43 @@ The root entry has the machine types, the consistency checks and the algebra. It
 | `@mark1russell7/algebra/replay` | The replay of a trace against a machine document | No |
 | `@mark1russell7/algebra/run` | The run of a live instance of a machine document | No |
 | `@mark1russell7/algebra/schema` | `machineSchema`, the schema of a machine document | Yes |
+| `@mark1russell7/algebra/structure` | The durations, the instants, the days and the intervals of time as data, with their laws | No |
 
 The schema is in the entry `@mark1russell7/algebra/schema`. That entry uses `zod` as an optional peer dependency, as `@mark1russell7/quantity/schema` does. An application that does not parse documents can install the package without `zod`.
 
 **From 0.7 to 0.8.** The root entry does not give `machineSchema`. Import it from `@mark1russell7/algebra/schema`.
+
+## The time and its laws
+
+The entry `/structure` has the types of the time as data. Each type has its values, its JSON, its operations and the laws that it claims. The clock does not import it. Since 0.9.25.
+
+```ts
+import { instantNanos } from "@mark1russell7/algebra/clock";
+import { dayIntervals, dayOf, dayStart, durationBetween, intersectionOf, shiftInstant, unionOf } from "@mark1russell7/algebra/structure";
+
+const hour = 3_600_000_000_000n; // a duration is a count of nanoseconds
+const noon = instantNanos("2026-03-08T12:00:00Z")!; // an instant is a count of nanoseconds from 1970
+durationBetween(noon, shiftInstant(hour, noon)); // the hour again
+
+const from = dayStart("2026-03-08", "America/New_York")!; // a day has an instant only in a zone
+dayOf(from, "Europe/Berlin"); // "2026-03-08"
+const day = dayIntervals("2026-03-08", "America/New_York")!; // one interval of 23 hours
+
+unionOf([{ from: noon, to: noon + hour }], [{ from: noon + 2n * hour, to: noon + 3n * hour }]); // two intervals
+intersectionOf(day, [{ from: noon, to: noon + 48n * hour }]); // from noon to the end of the day
+```
+
+- **Durations.** A duration has a sign. The durations are a commutative group under the sum, and their order is total. `DURATION_TO_AMOUNT` is the map to the exact amounts of time of `@mark1russell7/quantity/structure`.
+- **Instants.** The order of the instants is total. Two instants have no sum: a duration acts on an instant, and `durationBetween` gives the duration between two instants.
+- **Days.** A calendar day is a text, and an instant is a `bigint`. `dayStartsIn(zone)` gives the map from the days to their first instants, and the map keeps the order.
+- **The day of a clock change.** `dayIntervals` gives 23 or 25 hours for it. A day that the zone skipped has no interval, for example 2011-12-30 in `Pacific/Apia`.
+- **Intervals.** An interval has its start, and it does not have its end. The union of two intervals with a gap is not one interval, thus `unionOf` gives a list in order. `intersectionOf` gives a list too, and the empty list is the empty set.
+
+`dayOf` gives the day that the clock shows. A clock can go back across 00:00, for example in `America/St_Johns` on 2010-11-07. It then shows the day before again for a short time. `dayIntervals` counts that time to the new day.
+
+`INSTANT_RFC3339` has the texts of the years 1 to 9999. Its `encode` gives a `RangeError` for each other instant.
+
+`TYPES` lists each type for a tool that examines the laws. The days have the maps of UTC, New York, Berlin and Sydney there.
 
 ## Example
 
@@ -485,6 +518,8 @@ detection(tcp, idle, { name: "blackhole", passes: [] }, values).first?.timer; //
 The replay tests use a machine with its own names, and they hold the entry of the replay without zod. The tests of the run use a lock, a call with a backoff and a connection with a keepalive, on the fake clock. Each run of the lock with 4 steps or fewer replays against its document with no problem. A test of the root entry fails if the root imports zod.
 
 The tests of the availability compare `sendChance` with the sum over each state. They do this for each structure of 3 causes and 3 copies, and for 5 causes and 5 copies with waits and delays.
+
+The tests of the structures give each type to `checkPackage` of `@mark1russell7/structures/catalog`, which examines each claimed law on random values. They also give `checkClaims` a wrong operation for each law, and the law then fails. The laws of the days use the two days of the clock change in New York, Berlin and Sydney.
 
 The tests of the algebra on the real documents are in `@mark1russell7/machines`.
 

@@ -13,6 +13,7 @@ import { fakeClock } from "../testing.ts";
 import type { WsClientSpec, WsConnectOptions } from "../websocket.ts";
 import { nodeWs, wsClient } from "../websocket.ts";
 import { fakeWsServer } from "../websocket/fake.ts";
+import { nodeResolve } from "./path.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const ms = (value: number) => ({ value, unit: "ms" });
@@ -224,5 +225,12 @@ describe("the diagnosis of a WebSocket client", () => {
     await clock.advance(5000);
     expect(records.some(({ failure }) => failure.timedOut && failure.cause === "no open connection in connect_bound")).toBe(true);
     await client.handle.close();
+  });
+});
+
+// this test is not in path.test.ts, because a browser operates that file and has no resolver
+describe("the resolver of the platform", () => {
+  it("reads the addresses of a host", async () => {
+    expect((await nodeResolve("localhost")).map((one) => one.address)).toEqual(expect.arrayContaining([expect.stringMatching(/^(127\.0\.0\.1|::1)$/)]));
   });
 });

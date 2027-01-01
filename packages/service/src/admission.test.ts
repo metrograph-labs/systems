@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { AdmissionRecord, Admitted, Resources, Shed } from "./admission.ts";
 import { openAdmission, runAdmitted, wholeCost } from "./admission.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 
 const setup = (size: Resources = { memory: 10, loop: 50 }, length = 2, wait = 100) => {
   const clock = fakeClock();

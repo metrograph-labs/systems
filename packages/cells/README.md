@@ -316,13 +316,26 @@ The cells `EL.1` to `EL.11` (SYS-73) ask when a lock holder loses its etcd lease
 - **The verdict.** The store has no other writer, thus each cell counts exact revisions from the head at its start. A time is a boolean field of its line, and the raw times stay in the line.
 - **The runs.** The target stays up between the runs of an environment. Each scenario stops its clients and revokes each lease before its last line.
 
+## The failover cells of an event log
+
+The cells `EF.1` to `EF.4` ask what a failover of an event log on two hosts costs. They measure the events that it loses and the time with no primary. The log is `openReplicatedLog` of `@procedures/eventlog`, with a SQLite file on each host.
+
+- **The target.** `targets/eventlog-pair` starts three hosts, each with its own process and its own file: a primary, its replica and a spare. A writer sends one event after the other, and it sends an event again until it gets an answer.
+- **The watch.** The package starts no failover by itself. The watch of the lab asks the primary for its state each 200 ms. After five misses, it makes the replica the primary, with the spare as the new replica.
+- **The kill.** `EF.2` kills the primary under writes. No event that the replica confirmed is lost, and none comes two times. The new primary gives its first answer from 780 to 1,800 ms after the kill.
+- **The freeze.** `EF.3` freezes the primary, and thaws it after the failover. It accepts one event that waits only for its file, and this event is lost. The epoch then fences each later append.
+- **The cut.** `EF.4` cuts the primary from its replica, then kills it. Three events that waited only for the file are lost. An event that waits for the replica gets an error and not an answer, thus the writer sends it again.
+- **The third host.** After a failover, an event with the durability `replica` needs a new replica. Thus the log accepts no such event until a third host is there.
+- **The law.** The durability of an event type sets its loss. The period and the misses of the watch set the time. The margin of 700 ms has no source.
+- **The test.** `src/eventlog-pair.test.ts` operates the same program with no container, and it compares each line with the law. The cells judge the upper end of the time.
+
 ## The read cells of etcd
 
 The cells `LR.1` to `LR.4` (SYS-75) ask if a read through a member cut from the other members gives a stale value. A checker of linearizability judges the history of each run.
 
 - **The cluster.** Three members of etcd v3.6.15 at its defaults, each the etcd image of the harness in its own network namespace (`Cell.etcd`).
 - **The client.** `clients/etcd-kv` is a program in Go on clientv3. Six workers talk to the three members, two to each one. Each worker puts a unique value or gets one of eight keys, each 20 ms. Each operation has a deadline of 1 s.
-- **The checker.** `checkers/linearizability` is a program in Go over Porcupine v1.3.1, with a register for each key. It reads the history as JSON lines and prints one verdict line. A failed operation has no effect, and an unknown put can take effect at each time after its call.
+- **The checker.** The harness gives the history to `historyVerdict` of `@mark1russell7/rigor-chaos`, with a register for each key. A failed operation has no effect, and an unknown put can take effect at each time after its call.
 - **The cut.** A partition cuts one member from the other members for 10 s, and its clients stay connected to it. `LR.1` and `LR.3` cut a follower, and `LR.2` and `LR.4` cut the leader.
 - **The law.** A linearizable get needs a quorum of heartbeat acks, thus each get through the cut member fails (`LR.1`, `LR.2`: `Ok`). A serializable get reads the local store of the member, and the other members accept puts. Thus a get after a put reads the old value (`LR.3`, `LR.4`: `Illegal`). Each term cites etcd v3.6.15 or Raft v3.6.0 by file and line, in the comment of `src/etcd-reads.ts`.
 - **The verdict.** Each run gives one verdict. A run with no operation of the cut member in the cut is void, and so is a run whose check reaches its timeout.

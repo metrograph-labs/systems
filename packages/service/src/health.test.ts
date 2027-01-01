@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Check, Coupling, Poll, ServiceBuilder, Timing } from "./index.ts";
 import { redact, service } from "./index.ts";
-import type { FakeClock, ScriptedCheck } from "./testing.ts";
-import { fakeClock, scriptedCheck, seeded } from "./testing.ts";
+import type { FakeClock, ScriptedCheck } from "./fakes.ts";
+import { fakeClock, scriptedCheck, seeded } from "./fakes.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
 const POLL: Poll = { interval: s(5), jitter: 0.2, timeout: s(4) };

@@ -1,6 +1,13 @@
 import { utf8 } from "../bytes.ts";
-import type { PageEvents, PageLifecycleSource } from "./page.ts";
+import type { LifecycleEvent } from "../events.ts";
+import type { FakeClock } from "../fakes.ts";
+import { fakeClock } from "../fakes.ts";
+import type { HttpClient } from "../http-client/client.ts";
 import type { FetchInit, FetchLike, FetchedResponse } from "./fetch-agent.ts";
+import { fetchAgent } from "./fetch-agent.ts";
+import type { BrowserHttpOptions, BrowserHttpSpec } from "./http.ts";
+import { browserHttpClient } from "./http.ts";
+import type { PageEvents, PageLifecycleSource } from "./page.ts";
 import type { PageSocket, PageSocketConstructor } from "./ws.ts";
 
 /**
@@ -86,6 +93,38 @@ export const fakeFetch = (answer: (call: FetchCall) => FetchAnswer): { readonly 
         });
       }),
   };
+};
+
+const ms = (value: number) => ({ value, unit: "ms" });
+
+/** This declaration is the HTTP client of the tests. */
+export const HTTP: BrowserHttpSpec = {
+  origin: "https://api.test",
+  system: null,
+  knobs: { request_timeout: ms(800), close_bound: ms(300) },
+  check: { method: "GET", path: "/health" },
+};
+
+/** An HTTP client over the fake `fetch`, with its clock, its events and the calls that it made. */
+export interface HttpRig {
+  readonly clock: FakeClock;
+  readonly events: readonly LifecycleEvent[];
+  readonly client: HttpClient<Uint8Array>;
+  readonly stop: AbortController;
+  readonly calls: readonly FetchCall[];
+  /** This method gives the calls that are not the check. */
+  work(): FetchCall[];
+}
+
+/** This function makes a client over the fake `fetch`. The check answers 200, and `answer` gives each other answer. */
+export const http = (answer: (path: string) => FetchAnswer, spec: Partial<BrowserHttpSpec> = {}, more: Partial<BrowserHttpOptions> = {}): HttpRig => {
+  const clock = fakeClock(1000);
+  const events: LifecycleEvent[] = [];
+  const fake = fakeFetch(({ url }) => (url.endsWith("/health") ? {} : answer(url.slice(HTTP.origin.length))));
+  const create = fetchAgent({ origin: HTTP.origin, fetch: fake.fetch });
+  const client = browserHttpClient("api", { ...HTTP, ...spec }, { clock, record: (event) => void events.push(event), create, ...more });
+  const stop = new AbortController();
+  return { clock, events, client, stop, calls: fake.calls, work: () => fake.calls.filter(({ url }) => !url.endsWith("/health")) };
 };
 
 /** A fake WebSocket of a browser, with the frames that the page sent. */

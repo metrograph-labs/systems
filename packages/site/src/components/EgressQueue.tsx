@@ -11,14 +11,17 @@
  */
 import { useMemo, useState, type ReactElement } from "react";
 import { format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import type { QueueCopy } from "../lib/cell-copy.ts";
 import { say, type Lane, type LaneNames } from "../model/lens.ts";
-import { EGRESS_DEFAULTS, EGRESS_LENSES, EGRESS_PRESETS, UDP_HEADERS, egressModel, headlineOf, limitText, sec, type BacklogStep, type EgressLaneId, type EgressModel, type EgressSettings, type Qdisc, type TrainBurst } from "../model/lenses/egress.ts";
+import { EGRESS_DEFAULTS, EGRESS_PRESETS, UDP_HEADERS, egressLenses, egressModel, headlineOf, limitText, sec, type BacklogStep, type EgressLaneId, type EgressModel, type EgressSettings, type Qdisc, type TrainBurst } from "../model/lenses/egress.ts";
 import { AmountKnob, Choice, CountKnob, LensKnobs, OptionalTimeKnob, TimeKnob, mtuKnob, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, usePlayer, type Scale } from "./Lens.tsx";
+import { EGRESS_COPY } from "./EgressResults.tsx";
 import { useWidth } from "./Strip.tsx";
 import Term from "./Term.tsx";
 
-const LENSES = EGRESS_LENSES;
+// the names and the knobs of a lens do not change with the copy of the cells
+const LENSES = egressLenses(null);
 const ORDER: readonly EgressLaneId[] = ["program", "qdisc", "ring", "device"];
 /** The least end of the axis, in nanoseconds: a story of one frame on a fast link still has a readable axis. */
 const LEAST_END = 1e5;
@@ -94,9 +97,10 @@ const LINKS = [0.1, 1, 2.5, 10];
 
 /**
  * The controls of the knobs for the settings. The tbf has no delay and no limit in packets, and netem has no
- * bucket. The pfifo has no rate and no delay: the link behind its ring has the rate.
+ * bucket. The pfifo has no rate and no delay: the link behind its ring has the rate. The page of the whole path shows
+ * the same controls.
  */
-const knobsOf = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
+export const egressKnobs = (settings: EgressSettings): KnobRegistry<EgressSettings> => {
   const common: KnobRegistry<EgressSettings> = {
     train: (value, set) => <TrainControl value={value} room={bytes(settings.mtu) - UDP_HEADERS} onChange={set} />,
     recverr: (value, set) => (
@@ -368,18 +372,21 @@ function FramesTable(props: { readonly model: EgressModel }): ReactElement {
 // the page
 // ---------------------------------------------------------------------------------------------
 
-export default function EgressQueue(): ReactElement {
-  const [settings, setSettings] = useState<EgressSettings>(EGRESS_DEFAULTS);
-  const [preset, setPreset] = useState<string | null>("defaults");
+/** The page of the egress queue. `copy` gives the medians of the cells, and `start` is the preset that the page opens with. */
+export default function EgressQueue(props: { readonly copy?: QueueCopy | null; readonly start?: string }): ReactElement {
+  const { copy = EGRESS_COPY, start = "defaults" } = props;
+  const [settings, setSettings] = useState<EgressSettings>(() => EGRESS_PRESETS.find((each) => each.id === start)?.settings ?? EGRESS_DEFAULTS);
+  const [preset, setPreset] = useState<string | null>(start);
   const [scale, setScale] = useState<Scale>("linear");
   const [table, setTable] = useState(false);
-  const lanes = useMemo(() => ORDER.flatMap((id): Array<Lane<EgressLaneId>> => LENSES[id].lanes(settings)), [settings]);
+  const lenses = useMemo(() => egressLenses(copy), [copy]);
+  const lanes = useMemo(() => ORDER.flatMap((id): Array<Lane<EgressLaneId>> => lenses[id].lanes(settings)), [lenses, settings]);
   const model = egressModel(settings);
   // the axis holds the whole story: the last departure or the last send
   const least = useMemo(() => sec(Math.max(model.end, LEAST_END)), [model.end]);
   const player = usePlayer();
   const axis = useMemo(() => axisOf(lanes, null, scale, least), [lanes, scale, least]);
-  const registry = knobsOf(settings);
+  const registry = egressKnobs(settings);
 
   const change = (next: Partial<EgressSettings>): void => {
     setSettings((now) => ({ ...now, ...next }));

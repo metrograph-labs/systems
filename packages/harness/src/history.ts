@@ -1,3 +1,4 @@
+import { historyVerdict, parseHistory } from "@mark1russell7/rigor-chaos";
 import type { Cell, HistoryVerdict, ProbeEvent, Run } from "./cell.ts";
 import type { Measured } from "./observe.ts";
 
@@ -70,6 +71,15 @@ export const historyOf = (events: readonly ProbeEvent[]): HistoryLine[] =>
 /** This function gives a history as the input of the checker: one JSON line for each operation. */
 export const historyText = (history: readonly HistoryLine[]): string => history.map((line) => `${JSON.stringify(line)}\n`).join("");
 
+/**
+ * This function checks a history for linearizability, and gives its verdict. `timeoutMs` is the longest check of one key. The
+ * checker is `historyVerdict` of rigor-chaos, with a register for each key. It throws for a line that is not an operation.
+ */
+export const checkHistory = (history: string, timeoutMs: number): HistoryVerdict => {
+  const { ev: _ev, ...verdict } = historyVerdict(parseHistory(history), { timeoutMs });
+  return verdict;
+};
+
 const VERDICTS: ReadonlySet<string> = new Set(["Ok", "Illegal", "Unknown"]);
 
 /** This function reads the line of the checker from its output: the last line whose `ev` is `checked`. It gives null without one. */
@@ -121,7 +131,7 @@ const atMember = (at: unknown, host: string): boolean => {
  * This function measures one run of an etcd cluster against its cell. The run is void when the
  * client wrote no ready line or no done line, thus the history can miss an operation. It is void
  * when the fault has no stamp, and when no operation of the cut member came in the hold. It is
- * void when the checker gave no verdict, or reached its timeout on a key. A verdict other than the
+ * void when the checker gave no verdict, or reached a limit on a key: its time, or its count of pairs. A verdict other than the
  * one of the prediction (`history`) is a finding.
  */
 export const measureEtcd = (cell: Cell, run: Run): Measured & { readonly history: HistoryMeasured } => {
@@ -158,7 +168,7 @@ export const measureEtcd = (cell: Cell, run: Run): Measured & { readonly history
     if (fault === null) return "the fault has no stamp";
     if (held.length === 0) return `no operation at the cut member ${member ?? "(none)"} came in the hold`;
     if (verdict === null) return "the checker gave no verdict";
-    if (verdict.result === "Unknown") return `the check reached its timeout on ${verdict.undecided.join(", ") || "a key"}`;
+    if (verdict.result === "Unknown") return `the check reached a limit on ${verdict.undecided.join(", ") || "a key"}`;
     return null;
   };
   const why = voidOf();

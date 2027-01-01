@@ -40,6 +40,7 @@ import * as scopeEntry from "./scope.ts";
 import * as throttleEntry from "./throttle.ts";
 import * as wsEntry from "./websocket.ts";
 import * as livenessEntry from "./liveness.ts";
+import * as readKeepEntry from "./read-keep.ts";
 import * as threadEntry from "./thread.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,7 +124,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts", "file-log.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts", "file-log.ts", "day-log.ts", "read-keep.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -632,9 +633,9 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
 });
 
 describe("the host entry: Node only, and its effects go through ports (SYS-36)", () => {
-  it("loads only node: built-ins, quantity, the clock, the layers of collections and the escape of text, and no fakes of its tests", () => {
+  it("loads only node: built-ins, quantity, the clock, the layers of collections, the atomic write of files and the escape of text, and no fakes of its tests", () => {
     const { files, packages } = reach("host.ts");
-    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
+    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/files/atomic", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
     expect(files.filter((file) => file.includes("fake"))).toEqual([]);
   });
 
@@ -702,7 +703,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
     // the loop metrics take only the types of the loop core: the entry does not load the core
     // the metrics of an arbiter and of an admission take only the types of the entries /authority and /admission
     expect(reach("otel.ts")).toEqual({
-      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "elected-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
+      files: ["admission-metrics.ts", "authority-metrics.ts", "clock.ts", "diagnosis-telemetry.ts", "elected-telemetry.ts", "fallback-telemetry.ts", "graph-live-telemetry.ts", "graph-runner/telemetry.ts", "loop-metrics.ts", "otel.ts", "read-keep-telemetry.ts", "rollout-telemetry.ts", "runner-metrics.ts", "scope.ts", "thread-telemetry.ts", "verdict-telemetry.ts"],
       packages: ["@mark1russell7/algebra/clock", "@mark1russell7/otel-ts/context", "@mark1russell7/otel-ts/incoming-span", "@mark1russell7/otel-ts/semconv", "@mark1russell7/otel-ts/spans", "@mark1russell7/text", "@opentelemetry/api"],
     });
     // the context and span entries of otel-ts load only the API, not the SDKs of otel-ts
@@ -719,6 +720,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "LOOP_BOUNDS",
       "NODE_STEP_BOUNDS",
       "POOL_BOUNDS",
+      "READ_KEEP_BOUNDS",
       "SERVICE_METER",
       "SERVICE_TRACER",
       "THREAD_BOUNDS",
@@ -734,6 +736,7 @@ describe("the otel entry: the only entry that loads the API of OpenTelemetry, an
       "graphTelemetry",
       "loopErrorType",
       "loopMetrics",
+      "readKeepTelemetry",
       "rolloutTelemetry",
       "runScope",
       "runnerInstruments",
@@ -1054,6 +1057,25 @@ describe("the thread entry: Node only, one worker thread with typed jobs", () =>
   });
 });
 
+describe("the read-keep entry: a client in a browser can import it", () => {
+  it("loads only the clock: no node: module and no API of OpenTelemetry", () => {
+    expect(reach("read-keep.ts")).toEqual({ files: ["clock.ts", "read-keep.ts"], packages: ["@mark1russell7/algebra/clock"] });
+    expect(reachAll("read-keep.ts")).toEqual([]);
+  });
+
+  it("gives its function, and the root does not give it", () => {
+    expect(Object.keys(readKeepEntry)).toEqual(["readKeep"]);
+    expect(root).not.toHaveProperty("readKeep");
+  });
+
+  it("is in the build and in the manifest, for the source and for npm", () => {
+    expect(readFileSync(join(here, "..", "tsdown.config.ts"), "utf8")).toContain('"src/read-keep.ts"');
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./read-keep"]).toBe("./src/read-keep.ts");
+    expect(manifest.publishConfig.exports["./read-keep"]).toEqual({ types: "./build/read-keep.d.ts", default: "./build/read-keep.js" });
+  });
+});
+
 describe("the liveness entry: Node only, a check that ends a process that hangs", () => {
   it("loads only three node: modules beside the heartbeat and the loop core: no API of OpenTelemetry", () => {
     expect(reachAll("liveness.ts")).toEqual(["node:fs", "node:os", "node:worker_threads"]);
@@ -1078,6 +1100,15 @@ describe("the liveness entry: Node only, a check that ends a process that hangs"
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
     expect(manifest.exports["./file-log"]).toBe("./src/file-log.ts");
     expect(manifest.publishConfig.exports["./file-log"]).toEqual({ types: "./build/file-log.d.ts", default: "./build/file-log.js" });
+  });
+
+  it("has a day log entry that loads only node:fs and node:path", () => {
+    expect(reach("day-log.ts")).toEqual({ files: ["day-log.ts"], packages: ["@mark1russell7/algebra/clock", "node:fs", "node:path"] });
+    expect(reachAll("day-log.ts")).toEqual(["node:fs", "node:path"]);
+    expect(readFileSync(join(here, "..", "tsdown.config.ts"), "utf8")).toContain('"src/day-log.ts"');
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./day-log"]).toBe("./src/day-log.ts");
+    expect(manifest.publishConfig.exports["./day-log"]).toEqual({ types: "./build/day-log.d.ts", default: "./build/day-log.js" });
   });
 
   it("gives its functions, and the root does not give them", () => {

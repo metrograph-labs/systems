@@ -11,14 +11,16 @@
  * Five lanes tell the story:
  *
  * - The programs touch their pages. No call of a program fails, and SIGKILL gives it no last word.
- * - The page cache gives its clean pages back first.
+ * - The page cache gives its clean pages back first. The reclaim cannot free the files of a tmpfs.
  * - The throttle of `memory.high` puts a program to sleep on its way back to user space.
- * - The pressure stall information counts each sleep, thus a monitor can read it.
- * - The OOM killer of `memory.max` takes one task.
+ * - The pressure stall information counts each sleep, thus a monitor can read it. A trigger tells a monitor of it.
+ * - The OOM killer of `memory.max` takes one task, or each task of the cgroup with `memory.oom.group`.
  */
 import { memcgSleepBounds, memcgThrottle, oomBadness, oomVictim, type OomTask } from "@mark1russell7/algebra";
 import { BYTES_1024, format, formatOnScale, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import type { QueueCellCopy, QueueCopy } from "../../lib/cell-copy.ts";
 import { bandOf, memo, say, type Fact, type Lane, type Lens, type Mark } from "../lens.ts";
+import { cellAt, measuredOf, termAt } from "../measured.ts";
 
 // ---------------------------------------------------------------------------------------------
 // the settings
@@ -39,8 +41,14 @@ export interface MemorySettings {
   readonly pace: Quantity;
   /** the clean pages of files that the cgroup holds at the start */
   readonly pageCache: Quantity;
+  /** the files of a tmpfs in the cgroup, for example `/dev/shm`. With no swap, the reclaim cannot free them. 0 B is none */
+  readonly tmpfs: Quantity;
   readonly memoryHigh: Quantity;
   readonly memoryMax: Quantity;
+  /** `memory.oom.group`: with `true`, the OOM killer ends each task of the cgroup and not one */
+  readonly oomGroup: boolean;
+  /** the stall in one window of 1 s that gives an event to a monitor of `memory.pressure`. 0 s is no monitor */
+  readonly psiTrigger: Quantity;
   readonly hz: number;
 }
 
@@ -65,8 +73,11 @@ export const MEMORY_DEFAULTS: MemorySettings = {
   programs: [{ name: "app", size: MiB(250), adj: 0 }],
   pace: quantity(50, "MiB/s"),
   pageCache: MiB(60),
+  tmpfs: OFF,
   memoryHigh: OFF,
   memoryMax: MiB(200),
+  oomGroup: false,
+  psiTrigger: quantity(150, "ms"),
   hz: 1000,
 };
 
@@ -78,6 +89,8 @@ export const MEMORY_DEFAULTS: MemorySettings = {
 export interface MemoryPoint {
   readonly t: number;
   readonly cache: number;
+  /** the files of a tmpfs, which no reclaim frees */
+  readonly tmpfs: number;
   /** the resident pages of each program */
   readonly rss: readonly number[];
 }
@@ -99,6 +112,8 @@ export interface Candidate {
 export interface Kill {
   readonly t: number;
   readonly victim: number | null;
+  /** this value tells if the kill ends the container: the killer takes the parent, or `memory.oom.group` is on */
+  readonly whole: boolean;
   readonly candidates: readonly Candidate[];
 }
 
@@ -122,6 +137,8 @@ export interface MemoryModel {
   readonly stall: number;
   /** the most stall in a window of 10 s, in seconds */
   readonly worst: number;
+  /** the time at which the stall of the last second reaches the trigger of the monitor, in seconds, or null */
+  readonly triggered: number | null;
   readonly peak: number;
   readonly end: number;
   readonly high: number | null;
@@ -130,8 +147,8 @@ export interface MemoryModel {
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
-/** This function gives the usage of a point: the other pages, the page cache and the memory of each program. */
-export const usageOf = (point: MemoryPoint): number => OTHER_PAGES + point.cache + sum(point.rss);
+/** This function gives the usage of a point: the other pages, the page cache, the tmpfs and the memory of each program. */
+export const usageOf = (point: MemoryPoint): number => OTHER_PAGES + point.cache + point.tmpfs + sum(point.rss);
 
 /** the window of the pressure fact: the shortest window of `memory.pressure` */
 const WINDOW = 10;
@@ -150,6 +167,36 @@ const worstOf = (sleeps: readonly Sleep[]): number => {
   return most;
 };
 
+/** the window of the trigger of a monitor, in seconds */
+export const TRIGGER_WINDOW = 1;
+/** the kernel reads a trigger this many times in each window: `UPDATES_PER_WINDOW` of `kernel/sched/psi.c` */
+const TRIGGER_UPDATES = 10;
+
+/**
+ * This function gives the time at which the stall of the last window reaches the trigger, in seconds, or null. The stall
+ * of a window only grows in a sleep. Thus the time is in the first sleep whose end has the stall of the trigger.
+ */
+const triggeredOf = (sleeps: readonly Sleep[], trigger: number): number | null => {
+  if (trigger <= 0) return null;
+  let from = 0;
+  for (const [index, last] of sleeps.entries()) {
+    const end = last.t + last.length;
+    // a sleep that the window of the start of this sleep still holds counts in the search below
+    while (sleeps[from]!.t + sleeps[from]!.length <= last.t - TRIGGER_WINDOW) from++;
+    const stallAt = (at: number): number => sum(sleeps.slice(from, index + 1).map((sleep) => Math.max(0, Math.min(at, sleep.t + sleep.length) - Math.max(at - TRIGGER_WINDOW, sleep.t))));
+    if (stallAt(end) < trigger - 1e-9) continue;
+    let low = last.t;
+    let high = end;
+    for (let step = 0; step < 40; step++) {
+      const mid = (low + high) / 2;
+      if (stallAt(mid) < trigger) low = mid;
+      else high = mid;
+    }
+    return high;
+  }
+  return null;
+};
+
 /** This function gives a task as the OOM killer sees it. One page table maps 512 pages. */
 const taskOf = (rss: number, adj: number): OomTask => ({ rss, swap: 0, pageTables: Math.ceil(rss / 512) * PAGE, adj });
 
@@ -158,7 +205,7 @@ const taskOf = (rss: number, adj: number): OomTask => ({ rss, swap: 0, pageTable
  * the order of the kernel:
  *
  * 1. At `memory.max`, the charge takes the pages that are left. Then it reclaims page cache. With no cache
- *    left, the OOM killer takes one task.
+ *    left, the OOM killer takes one task. With `memory.oom.group`, the other tasks of the cgroup go with it.
  * 2. Above `memory.high`, the program reclaims its debt, and it goes on while a reclaim frees pages and the
  *    delay gives a sleep. With no cache left, it sleeps for the delay of the law.
  */
@@ -175,14 +222,15 @@ export const memoryModel = memo((settings: MemorySettings): MemoryModel => {
   let highEvents = 0;
   // the cache at the start fits under each limit, as a cgroup that read its files before
   const least = Math.min(high ?? Number.POSITIVE_INFINITY, max ?? Number.POSITIVE_INFINITY);
-  let cache = Math.min(pagesOf(settings.pageCache), Math.max(0, least - OTHER_PAGES));
+  const tmpfs = Math.min(pagesOf(settings.tmpfs), Math.max(0, least - OTHER_PAGES));
+  let cache = Math.min(pagesOf(settings.pageCache), Math.max(0, least - OTHER_PAGES - tmpfs));
   let t = 0;
   let over: number | null = null;
   let reclaim: { first: number; last: number } | null = null;
   let freed = 0;
-  const points: MemoryPoint[] = [{ t, cache, rss: [...rss] }];
-  const usage = (): number => OTHER_PAGES + cache + sum(rss);
-  const mark = (): void => void points.push({ t, cache, rss: [...rss] });
+  const points: MemoryPoint[] = [{ t, cache, tmpfs, rss: [...rss] }];
+  const usage = (): number => OTHER_PAGES + cache + tmpfs + sum(rss);
+  const mark = (): void => void points.push({ t, cache, tmpfs, rss: [...rss] });
   const free = (pages: number): number => {
     const got = Math.min(cache, pages);
     if (got === 0) return 0;
@@ -196,7 +244,9 @@ export const memoryModel = memo((settings: MemorySettings): MemoryModel => {
     // the scan sees the parent first
     const seen = [{ index: null, name: "the parent", task: taskOf(PARENT_PAGES, 0) }, ...running];
     const chosen = oomVictim(seen.map((each) => each.task), max!, PAGE)!;
-    return { t, victim: seen[chosen]!.index, candidates: seen.map((each) => ({ name: each.name, points: oomBadness(each.task, max!, PAGE) })) };
+    const victim = seen[chosen]!.index;
+    // the parent is PID 1 of the container: each process of the container ends with it. The group of the kill has the parent
+    return { t, victim, whole: victim === null || settings.oomGroup, candidates: seen.map((each) => ({ name: each.name, points: oomBadness(each.task, max!, PAGE) })) };
   };
 
   let alive = true;
@@ -214,8 +264,7 @@ export const memoryModel = memo((settings: MemorySettings): MemoryModel => {
           const taken = kill();
           mark();
           kills.push(taken);
-          if (taken.victim === null) {
-            // the parent is PID 1 of the container: each process of the container ends with it
+          if (taken.victim === null || taken.whole) {
             alive = false;
             outcomes.forEach((outcome, n) => {
               if (outcome === "held") outcomes[n] = "killed";
@@ -266,6 +315,7 @@ export const memoryModel = memo((settings: MemorySettings): MemoryModel => {
     highEvents,
     stall: sum(sleeps.map((sleep) => sleep.length)),
     worst: worstOf(sleeps),
+    triggered: triggeredOf(sleeps, valueIn(settings.psiTrigger, "s")),
     peak: Math.max(...points.map(usageOf)),
     end: t,
     high,
@@ -288,7 +338,9 @@ export const pagesText = (pages: number): string => sizeText(ofPages(pages));
 const limitText = (pages: number | null): string => (pages === null ? "max, no limit" : pagesText(pages));
 
 const names = (settings: MemorySettings, model: MemoryModel): string =>
-  model.kills.map((kill) => (kill.victim === null ? "the parent of the container" : settings.programs[kill.victim]!.name)).join(", then ");
+  model.kills
+    .map((kill) => (kill.victim === null ? "the parent of the container" : `${settings.programs[kill.victim]!.name}${kill.whole ? " and each other task of the cgroup" : ""}`))
+    .join(", then ");
 
 /** This function gives the headline of the page: what the limits do to the programs, and when. */
 export const headlineOf = (settings: MemorySettings): string => {
@@ -306,6 +358,9 @@ export const headlineOf = (settings: MemorySettings): string => {
 // the lanes
 // ---------------------------------------------------------------------------------------------
 
+/** The page with the tables of the cells MEM.1 to MEM.5. */
+const PAGE_OF_CELLS = "lab/memory/";
+
 export type MemoryLaneId = "programs" | "cache" | "throttle" | "pressure" | "oom";
 
 const programsLane = (settings: MemorySettings): Lane<"programs"> => {
@@ -315,7 +370,7 @@ const programsLane = (settings: MemorySettings): Lane<"programs"> => {
       const start = model.starts[index] ?? null;
       return start === null ? [] : [{ t: sec(start), label: `${program.name} starts to touch ${sizeText(program.size)}`, kind: "send" }];
     }),
-    ...model.kills.map((kill): Mark => ({ t: sec(kill.t), label: `SIGKILL to ${kill.victim === null ? "each program" : settings.programs[kill.victim]!.name}`, kind: "fire" })),
+    ...model.kills.map((kill): Mark => ({ t: sec(kill.t), label: `SIGKILL to ${kill.victim === null || kill.whole ? "each program" : settings.programs[kill.victim]!.name}`, kind: "fire" })),
   ];
   const facts: Fact[] = [
     ...settings.programs.map((program, index) => ({ label: program.name, value: `${sizeText(program.size)}, ${model.outcomes[index]!}` })),
@@ -337,12 +392,20 @@ const cacheLane = (settings: MemorySettings): Lane<"cache"> => {
     { label: "At the start", value: pagesText(start) },
     { label: "Given back", value: pagesText(model.freed) },
     { label: "At the end", value: pagesText(model.points.at(-1)!.cache) },
+    { label: "The reclaim cannot free", value: pagesText(model.points[0]!.tmpfs) },
   ];
   const asked = pagesOf(settings.pageCache);
-  const warning = start < asked ? `A page cache of ${pagesText(asked)} does not fit under the limit. The page starts with ${pagesText(start)}.` : null;
+  const tmpfs = model.points[0]!.tmpfs;
+  const askedFiles = pagesOf(settings.tmpfs);
+  const cut = [
+    ...(tmpfs < askedFiles ? [`A tmpfs of ${pagesText(askedFiles)} does not fit under the limit. The page starts with ${pagesText(tmpfs)}.`] : []),
+    ...(start < asked ? [`A page cache of ${pagesText(asked)} does not fit under the limit. The page starts with ${pagesText(start)}.`] : []),
+  ];
+  const warning = cut.length === 0 ? null : cut.join(" ");
   const base = { id: "cache" as const, facts, measured: [], warning };
+  const held = tmpfs === 0 ? "" : ` It cannot free the ${pagesText(tmpfs)} of the tmpfs, because no swap is there.`;
   if (model.reclaim === null) {
-    const summary = start === 0 ? "The cgroup holds no page cache, thus a reclaim finds nothing to free." : "The usage stays below each limit, thus the cgroup keeps its page cache.";
+    const summary = start === 0 ? `The cgroup holds no clean page cache, thus a reclaim finds nothing to free.${held}` : "The usage stays below each limit, thus the cgroup keeps its page cache.";
     return { ...base, verdict: "silent", band: null, summary, marks: [] };
   }
   const { first, last } = model.reclaim;
@@ -350,14 +413,16 @@ const cacheLane = (settings: MemorySettings): Lane<"cache"> => {
     ...base,
     verdict: "detects",
     band: bandOf(sec(first), sec(last)),
-    summary: `The reclaim takes clean pages of files first. It frees ${pagesText(model.freed)} from ${say(sec(first))} to ${say(sec(last))}, and the programs do not sleep for it.`,
+    summary: `The reclaim takes clean pages of files first. It frees ${pagesText(model.freed)} from ${say(sec(first))} to ${say(sec(last))}, and the programs do not sleep for it.${held}`,
     marks: [{ t: sec(first), label: "The first reclaim of page cache", kind: "detect" }],
   };
 };
 
-const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
+const throttleLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"throttle"> => {
   const model = memoryModel(settings);
-  const base = { id: "throttle" as const, measured: [], warning: null };
+  const longest = Math.max(0, ...model.sleeps.map((sleep) => sleep.length));
+  const measured = measuredOf(PAGE_OF_CELLS, cell, "the longest step at the cap of the sleep", `a sleep of ${say(sec(longest))}`);
+  const base = { id: "throttle" as const, measured, warning: null };
   if (model.high === null) {
     return { ...base, verdict: "silent", band: null, summary: "memory.high is off, thus no program slows before memory.max.", facts: [{ label: "memory.high", value: limitText(null) }], marks: [] };
   }
@@ -375,7 +440,6 @@ const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
     return { ...base, verdict: "silent", band: null, summary, facts, marks: [] };
   }
   const last = model.sleeps.at(-1)!;
-  const longest = Math.max(...model.sleeps.map((sleep) => sleep.length));
   const marks: Mark[] = [{ t: sec(first.t), label: `The first sleep, ${say(sec(first.length))}`, kind: "detect" }];
   const capped = model.sleeps.find((sleep) => sleep.length === 2);
   if (capped !== undefined) marks.push({ t: sec(capped.t), label: "The first sleep of 2 s", kind: "fire" });
@@ -389,14 +453,16 @@ const throttleLane = (settings: MemorySettings): Lane<"throttle"> => {
   };
 };
 
-const pressureLane = (settings: MemorySettings): Lane<"pressure"> => {
+const pressureLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"pressure"> => {
   const model = memoryModel(settings);
+  const trigger = valueIn(settings.psiTrigger, "s");
   const facts: Fact[] = [
     { label: "Total stall", value: say(sec(model.stall)) },
     { label: "Most stall in 10 s", value: say(sec(model.worst)) },
+    { label: "Trigger of the monitor", value: trigger > 0 ? `${say(settings.psiTrigger)} of stall in ${say(sec(TRIGGER_WINDOW))}` : "off" },
     ...(model.end > 0 ? [{ label: "Share of the growth", value: format(quantity((100 * model.stall) / model.end, "%"), { digits: 1 }) }] : []),
   ];
-  const base = { id: "pressure" as const, facts, measured: [], warning: null };
+  const base = { id: "pressure" as const, facts, measured: measuredOf(PAGE_OF_CELLS, cell, "the sleep that memory.pressure does not count", say(sec(0))), warning: null };
   const first = model.sleeps[0];
   if (first === undefined) {
     const late = model.kills.length > 0 ? "No program sleeps, thus the pressure gives no sign before the kill." : "No program sleeps, thus the pressure stays at 0.";
@@ -405,31 +471,45 @@ const pressureLane = (settings: MemorySettings): Lane<"pressure"> => {
   const last = model.sleeps.at(-1)!;
   const kill = model.kills[0];
   const before = kill === undefined ? "" : ` The first stall comes ${say(sec(kill.t - first.t))} before the kill.`;
+  const late = TRIGGER_WINDOW / TRIGGER_UPDATES;
+  const event = trigger <= 0 ? "" : model.triggered === null ? " The stall does not reach the trigger, thus the monitor gets no event." : ` The trigger of the monitor is true at ${say(sec(model.triggered))}, and the event comes ${say(sec(late))} later at the most.`;
   return {
     ...base,
     verdict: "detects",
     band: bandOf(sec(first.t), sec(last.t + last.length)),
-    summary: `memory.pressure counts each sleep as a stall, thus a monitor can see the growth.${before}`,
-    marks: [{ t: sec(first.t), label: "The first stall in memory.pressure", kind: "detect" }],
+    summary: `memory.pressure counts each sleep as a stall, thus a monitor can see the growth.${before}${event}`,
+    marks: [
+      { t: sec(first.t), label: "The first stall in memory.pressure", kind: "detect" },
+      ...(model.triggered === null ? [] : [{ t: sec(model.triggered), label: "The trigger of the monitor is true", kind: "fire" as const }]),
+    ],
   };
 };
 
-const oomLane = (settings: MemorySettings): Lane<"oom"> => {
+/** This function gives the measured kills of each program that the model kills, or that the OOM killer took in a run. */
+const killsMeasured = (settings: MemorySettings, model: MemoryModel, cell: QueueCellCopy | null): Lane<"oom">["measured"] =>
+  settings.programs.flatMap((program, index) => {
+    const name = `the kills of the task ${program.name}`;
+    const kills = model.kills.filter((kill) => kill.victim === index).length;
+    return kills === 0 && (termAt(cell, name)?.median ?? 0) === 0 ? [] : measuredOf(PAGE_OF_CELLS, cell, name, count(kills));
+  });
+
+const oomLane = (settings: MemorySettings, cell: QueueCellCopy | null): Lane<"oom"> => {
   const model = memoryModel(settings);
   const kill = model.kills[0];
   const facts: Fact[] = [
     { label: "memory.max", value: limitText(model.max) },
+    { label: "memory.oom.group", value: settings.oomGroup ? "1, each task of the cgroup" : "0, one task" },
     { label: "Most memory", value: pagesText(model.peak) },
     ...(kill === undefined ? [] : kill.candidates.map((each) => ({ label: `Points of ${each.name}`, value: each.points === undefined ? "none, at −1000" : count(each.points) }))),
   ];
-  const base = { id: "oom" as const, facts, measured: [], warning: model.max === null ? "memory.max is off. A growth with no end then fills the host, and the OOM killer of the host takes a task." : null };
+  const base = { id: "oom" as const, facts, measured: killsMeasured(settings, model, cell), warning: model.max === null ? "memory.max is off. A growth with no end then fills the host, and the OOM killer of the host takes a task." : null };
   if (kill === undefined) return { ...base, verdict: "silent", band: null, summary: "The usage does not need more than memory.max, thus the OOM killer does not start.", marks: [] };
-  const who = kill.victim === null ? "the parent, PID 1 of the container, and each program ends with it" : `${settings.programs[kill.victim]!.name}, the task with the most points`;
+  const who = kill.victim === null ? "the parent, PID 1 of the container, and each program ends with it" : `${settings.programs[kill.victim]!.name}, the task with the most points${kill.whole ? ", and each other task of the cgroup with it" : ""}`;
   return {
     ...base,
     verdict: "detects",
     band: bandOf(sec(kill.t), sec(model.kills.at(-1)!.t)),
-    summary: `The cgroup is full and has no page cache to give back. The OOM killer takes ${who}.${model.kills.length > 1 ? ` It takes ${times(model.kills.length, "task")} in total.` : ""}`,
+    summary: `The cgroup is full and has no clean page cache to give back. The OOM killer takes ${who}.${model.kills.length > 1 ? ` It takes ${times(model.kills.length, "task")} in total.` : ""}`,
     marks: model.kills.map((each) => ({ t: sec(each.t), label: `The OOM killer takes ${each.victim === null ? "the parent" : settings.programs[each.victim]!.name}`, kind: "detect" })),
   };
 };
@@ -458,6 +538,8 @@ export const MEMORY_PRESETS: readonly MemoryPreset[] = [
   { id: "defaults", label: "A limit alone", settings: MEMORY_DEFAULTS, cell: null, note: "A program of 250 MiB in a container of 200 MiB, with no memory.high. This is what most containers have." },
   { id: "soft", label: "A throttle first", settings: { ...MEMORY_DEFAULTS, memoryHigh: MiB(180) }, cell: null, note: "The same program with memory.high at 180 MiB. The kill comes later, and the pressure tells of it before." },
   { id: "cache", label: "The cache gives way", settings: { ...MEMORY_DEFAULTS, programs: [{ name: "app", size: MiB(150), adj: 0 }], memoryHigh: MiB(180) }, cell: null, note: "A program of 150 MiB fits, because the kernel takes page cache back." },
+  { id: "tmpfs", label: "The reclaim finds nothing", settings: { ...MEMORY_DEFAULTS, programs: [{ name: "app", size: MiB(150), adj: 0 }], pageCache: OFF, tmpfs: MiB(60) }, cell: null, note: "The same 60 MiB as files of a tmpfs. The reclaim cannot free them, thus a program of 150 MiB does not fit." },
+  { id: "group", label: "The whole cgroup goes", settings: { ...MEMORY_DEFAULTS, programs: [{ name: "app", size: MiB(150), adj: 0 }, { name: "helper", size: MiB(100), adj: 0 }], oomGroup: true }, cell: null, note: "With memory.oom.group, the OOM killer ends each task of the cgroup. No part of a program stays." },
   { id: "mem1", label: "MEM.1", settings: cell({ programs: [inPages("grow", 28_400)], memoryHigh: MiB(100) }), cell: "MEM.1", note: "The settings of the cell MEM.1: a growth above memory.high of 100 MiB, to the sleeps of 2 s." },
   { id: "mem2", label: "MEM.2", settings: cell({ programs: [inPages("grow", 13_360)], memoryHigh: MiB(50) }), cell: "MEM.2", note: "The settings of the cell MEM.2: the same law at half the pages." },
   { id: "mem3", label: "MEM.3", settings: oom(inPages("a", 10_000), inPages("b", 30_000), inPages("c", 15_000)), cell: "MEM.3", note: "The settings of the cell MEM.3: the largest task goes, and not the task that asks for the memory." },
@@ -469,8 +551,11 @@ export const MEMORY_PRESETS: readonly MemoryPreset[] = [
 // the lenses
 // ---------------------------------------------------------------------------------------------
 
-/** The five lenses of the memory of a cgroup. The measured values come with the copy of the MEM cells. */
-export const MEMORY_LENSES = {
+/** This function gives the cell of the copy whose settings are these. The bands of a cell are for one HZ, thus the page and the runs need the same HZ. */
+const memoryCellAt = (copy: QueueCopy | null, settings: MemorySettings): QueueCellCopy | null => (copy === null || copy.hz !== settings.hz ? null : cellAt(copy, MEMORY_PRESETS, settings));
+
+/** This function gives the five lenses of the memory of a cgroup, with the measured values of a copy. With no copy, no lane has one. */
+export const memoryLenses = (copy: QueueCopy | null) => ({
   programs: {
     id: "programs",
     names: { title: "The programs", label: "Programs", short: "Prog", term: null },
@@ -480,25 +565,28 @@ export const MEMORY_LENSES = {
   cache: {
     id: "cache",
     names: { title: "The page cache", label: "Page cache", short: "Cache", term: "page cache" },
-    knobs: ["pageCache"],
+    knobs: ["pageCache", "tmpfs"],
     lanes: (settings) => [cacheLane(settings)],
   },
   throttle: {
     id: "throttle",
     names: { title: "The throttle", label: "Throttle", short: "High", term: "memory.high" },
     knobs: ["memoryHigh", "hz"],
-    lanes: (settings) => [throttleLane(settings)],
+    lanes: (settings) => [throttleLane(settings, memoryCellAt(copy, settings))],
   },
   pressure: {
     id: "pressure",
     names: { title: "The pressure", label: "Pressure", short: "PSI", term: "memory.pressure" },
-    knobs: [],
-    lanes: (settings) => [pressureLane(settings)],
+    knobs: ["psiTrigger"],
+    lanes: (settings) => [pressureLane(settings, memoryCellAt(copy, settings))],
   },
   oom: {
     id: "oom",
     names: { title: "The OOM killer", label: "OOM killer", short: "OOM", term: "OOM killer" },
-    knobs: ["memoryMax"],
-    lanes: (settings) => [oomLane(settings)],
+    knobs: ["memoryMax", "oomGroup"],
+    lanes: (settings) => [oomLane(settings, memoryCellAt(copy, settings))],
   },
-} as const satisfies Record<MemoryLaneId, Lens<MemorySettings, MemoryLaneId>>;
+} as const satisfies Record<MemoryLaneId, Lens<MemorySettings, MemoryLaneId>>);
+
+/** The five lenses with no copy: the page of the whole path and the atlas have settings of their own, and no cell has them. */
+export const MEMORY_LENSES = memoryLenses(null);

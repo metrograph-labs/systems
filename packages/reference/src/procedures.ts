@@ -9,6 +9,7 @@
 import type { HostPolicy, Principal, ProcedureContext } from "@procedures/client";
 import { ProcedureRegistry, ServerError, createEventBus, defineProcedure, hostPolicy } from "@procedures/client";
 import { z } from "zod";
+import { callTelemetry } from "./call-telemetry.ts";
 import type { DocStore } from "./store.ts";
 
 /** The bus of the events of the service. The root of the client names its class `EventBus`, thus this file names the interface by its maker. */
@@ -83,6 +84,7 @@ export const reference = (store: DocStore, tenants: Readonly<Record<string, stri
   const registry = new ProcedureRegistry();
   registry.registerAll(docProcedures(store, bus));
   const policy = hostPolicy({
+    interceptors: [callTelemetry()],
     principalOf: (credentials) => {
       const token = credentials.bearer ?? credentials.query?.["token"];
       const tenant = token === undefined ? undefined : byToken.get(token);

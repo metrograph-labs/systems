@@ -1,6 +1,6 @@
 # The client etcd-kv
 
-This program is the client of the read cells of etcd (SYS-75). It is clientv3 of etcd v3.6.15. It writes a history that the [checker of linearizability](../../checkers/linearizability/README.md) reads.
+This program is the client of the read cells of etcd (SYS-75). It is clientv3 of etcd v3.6.15. It writes a history that the checker of linearizability of [`@mark1russell7/rigor-chaos`](https://github.com/mark1russell7/rigor/tree/main/packages/chaos#a-history-of-operations) reads.
 
 ```sh
 etcd-kv http://e1:2379,http://e2:2379,http://e3:2379 --prefix r0-0- --reads serializable
@@ -46,4 +46,4 @@ Each line is one JSON object with `ev` and `t`, the time on CLOCK_MONOTONIC in n
 
 ## The image
 
-The Dockerfile in this folder builds the commander of the cells. Its context is the cells package. It holds `etcd-kv`, `linearizability` and `etcdctl`. The build fails on a source that `gofmt` or `go vet` refuses.
+The Dockerfile in this folder builds the commander of the cells. Its context is the cells package. It holds `etcd-kv` and `etcdctl`. The build fails on a source that `gofmt` or `go vet` refuses.

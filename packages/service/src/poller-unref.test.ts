@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Clock } from "./clock.ts";
 import { poller } from "./poller.ts";
-import { fakeClock } from "./testing.ts";
+import { fakeClock } from "./fakes.ts";
 import type { Poll } from "./timing.ts";
 
 /**

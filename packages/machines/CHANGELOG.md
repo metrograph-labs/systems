@@ -1,5 +1,21 @@
 # @mark1russell7/machines
 
+## 0.4.17
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+  - @mark1russell7/algebra@0.9.27
+
+## 0.4.16
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/algebra@0.9.26
+
 ## 0.4.15
 
 ### Patch Changes

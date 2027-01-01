@@ -39,6 +39,8 @@ export interface FakeHostOptions {
   readonly homeDir?: string | undefined;
   /** The default is `test`. */
   readonly user?: string | undefined;
+  /** This number is the ID of the user. Without it, the ports have no `uid`. */
+  readonly uid?: number | undefined;
   /** This record names the host process. The default is the ID 100, which started at the wall time 0. */
   readonly self?: ProcessMark | undefined;
   /** This time is the wall time at the clock time 0, in milliseconds after the epoch. The default is 1 000 000 000 000. */
@@ -278,6 +280,7 @@ export const fakeHost = (options: FakeHostOptions = {}): FakeHost => {
     env: options.env ?? {},
     homeDir: options.homeDir ?? "/home/test",
     user: () => options.user ?? "test",
+    ...(options.uid === undefined ? {} : { uid: () => options.uid ?? null }),
     ...(options.logger === undefined ? {} : { logger: options.logger }),
   };
 

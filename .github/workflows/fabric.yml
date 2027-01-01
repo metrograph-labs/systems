@@ -23,12 +23,21 @@ on:
       - "packages/harness/src/fabric.ts"
       - "packages/harness/src/fabric-tier.ts"
       - "packages/harness/src/lan.ts"
+      - "packages/harness/src/merge.ts"
+      - "packages/harness/src/merge-peer.ts"
+      - "packages/harness/src/merge-run.ts"
+      - "packages/harness/src/merge-lab.ts"
       - "packages/harness/src/network.ts"
       - "packages/harness/src/network-lab.ts"
       - "packages/harness/src/path-tier.ts"
       - "packages/harness/src/sites.ts"
       - "packages/harness/src/sites-lab.ts"
       - "packages/harness/src/fabric-tier.test.ts"
+      - "packages/cells/src/fabric.ts"
+      - "packages/cells/src/fabric-clocks.ts"
+      - "packages/cells/src/fabric-procedures.ts"
+      - "packages/cells/src/fabric-cli.ts"
+      - "packages/cells/src/run.test.ts"
       - "packages/harness/image/native/src/bin/inject.rs"
 
 permissions:
@@ -56,19 +65,28 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+        uses: mark1russell7/template/.github/actions/changes@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           paths: |
             .github/workflows/fabric.yml
             packages/harness/src/fabric.ts
             packages/harness/src/fabric-tier.ts
             packages/harness/src/lan.ts
+            packages/harness/src/merge.ts
+            packages/harness/src/merge-peer.ts
+            packages/harness/src/merge-run.ts
+            packages/harness/src/merge-lab.ts
             packages/harness/src/network.ts
             packages/harness/src/network-lab.ts
             packages/harness/src/path-tier.ts
             packages/harness/src/sites.ts
             packages/harness/src/sites-lab.ts
             packages/harness/src/fabric-tier.test.ts
+            packages/cells/src/fabric.ts
+            packages/cells/src/fabric-clocks.ts
+            packages/cells/src/fabric-procedures.ts
+            packages/cells/src/fabric-cli.ts
+            packages/cells/src/run.test.ts
             packages/harness/image/native/src/bin/inject.rs
             pnpm-lock.yaml
 
@@ -82,19 +100,25 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       # The same version and checksum as the routers of the cells of layer E3 (cells.yml)
       - name: The pinned containerlab
         run: |
           deb=containerlab_0.82.0_linux_amd64.deb
-          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
+          curl --max-time 120 -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/$deb" "https://github.com/srl-labs/containerlab/releases/download/v0.82.0/$deb"
           echo "770e18f19ef75732eb9f4e362541f509abb2b6eeadde2d5c98140190b19b519a  $RUNNER_TEMP/$deb" | sha256sum -c -
-          sudo apt-get install -y -qq "$RUNNER_TEMP/$deb"
+      - name: The install of containerlab
+        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+        timeout-minutes: 10
+        with:
+          packages: ${{ runner.temp }}/containerlab_0.82.0_linux_amd64.deb
+      - name: The version of containerlab
+        run: |
           echo "containerlab: $(containerlab version | sed -n 's/^ *version: *//p')"
       # The image of the harness builds once in the step. One lab serves each case.
       - name: The self-test of the fabric tier
@@ -118,6 +142,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           needs: ${{ toJSON(needs) }}

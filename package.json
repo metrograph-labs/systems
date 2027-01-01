@@ -18,17 +18,23 @@
     "check:api": "api-report check"
   },
   "sitePages": {
-    "bareErrors": "fail"
+    "bareErrors": "fail",
+    "labels": "fail",
+    "oneBar": "fail"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
-    "@mark1russell7/api-report": "^0.5.0",
-    "@mark1russell7/conventions": "^0.70.1",
-    "@mark1russell7/cue": "^6.0.0",
-    "@mark1russell7/ste-lint": "^0.12.0",
+    "@mark1russell7/api-report": "^0.7.3",
+    "@mark1russell7/conventions": "^0.74.20",
+    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/rigor-mutation": "^0.4.7",
+    "@mark1russell7/ste-lint": "^0.14.0",
     "@mark1russell7/template-cli": "^0.2.0",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
   },
   "apiReport": {
     "packages": [
@@ -78,12 +84,6 @@
       "no-console": {
         "baseline": 0,
         "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts, and the start script of an image writes its log to stderr. A baseline of 0 holds it."
-      },
-      "service-otel": {
-        "known": [
-          "@systems/reference server-telemetry"
-        ],
-        "reason": "This server package has no telemetry. Remove the entry together with the change that adds it."
       }
     }
   }

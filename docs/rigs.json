@@ -44,7 +44,7 @@
       ]
     },
     {
-      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "The cells of SYS-77 operate on a dispatch. The gate of the order of the timers is the fabric tier.",
+      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "path": "packages/harness/src/fabric.ts", "runs": ["ci:fabric.yml", "ci:cells.yml"], "state": "built", "gated": true, "note": "The last case of the fabric tier starts the six cells of SYS-77 and compares their records with the prediction. A dispatch of cells.yml starts them too.",
       "cells": [
         { "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }
       ]
@@ -74,7 +74,13 @@
       ]
     },
     {
-      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. A router of FRRouting has a session with each node of a kind cluster. The workflow bgp.yml operates the six drains.",
+      "id": "systems.merge", "title": "Two sites with a partition between them: the time from the heal to two equal documents (SYS-88)", "path": "packages/harness/src/merge-lab.ts", "runs": ["ci:fabric.yml"], "state": "built", "gated": true,
+      "cells": [
+        { "env": ["fabric"], "fault": ["partition"], "layer": ["L3"], "load": ["constant"] }
+      ]
+    },
+    {
+      "id": "systems.bgp", "title": "A VIP over BGP: the withdraw of a route and the drain of a pod, with MetalLB and kube-vip (SYS-79)", "path": "packages/kind/src/bgp-lab.ts", "state": "planned", "gated": true, "note": "The lab and its law are built. A router of FRRouting has a session with each node of a kind cluster. The workflow bgp.yml operates the eight drains. Before each drain, the lab deletes the old flows and checks each path.",
       "cells": [
         { "env": ["fabric"], "fault": ["route-flap"], "layer": ["L3"], "load": ["constant"] }
       ]

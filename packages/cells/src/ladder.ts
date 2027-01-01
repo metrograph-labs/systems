@@ -35,6 +35,7 @@ export const REFERENCE_FILES: readonly string[] = [
   "src/procedures.ts",
   "src/store.ts",
   "src/mongo-store.ts",
+  "src/call-telemetry.ts",
 ];
 
 /** This build is the image of the reference service: Node, the sources, and the packages of its lockfile. */
@@ -161,13 +162,17 @@ export const ladderStreams = (rung: Rung): readonly LoadStream[] => {
  * This function gives the hop of the reference service for a rung. The service reads the address of
  * the replica set from a file, because the lab writes the address of the next hop only into files.
  * The file of the tenants names each tenant of the rung.
+ *
+ * The service is the child of a shell. The kernel drops a STOP to the first process of a namespace, and the chaos
+ * schedule (`chaos.ts`) stops the service. The shell gives a TERM to the service and waits for its end, thus the container
+ * stops with no delay.
  */
 export const referenceHop = (rung: Rung): ProxyHop => ({
   name: "reference",
   kind: "proxy",
   image: REFERENCE_BUILD,
   port: PORT,
-  command: ["sh", "-c", `set -a; . ${MONGO_ENV}; exec node /srv/src/main.ts`],
+  command: ["sh", "-c", `set -a; . ${MONGO_ENV}; node /srv/src/main.ts & trap "kill $!; wait $!" TERM; wait $!`],
   environment: { PORT: String(PORT), HOST: "0.0.0.0", TENANTS: TENANTS_PATH, MONGO_REPLICA_SET: SET_NAME, MONGO_DATABASE: "reference" },
   files: {
     [MONGO_ENV]: "MONGO_HOST={{next.host}}\nMONGO_PORT={{next.port}}\n",

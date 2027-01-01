@@ -1,9 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { writeFileAtomicSync } from "@mark1russell7/files/atomic";
 
 /**
  * A tool is a binary that the lab downloads, at one pinned release, for each platform. The lab
@@ -178,13 +179,10 @@ export const sha256 = (bytes: Uint8Array): string => createHash("sha256").update
 export const toolPath = (tool: Tool, key: string = platformKey(), cache: string = cacheFolder()): string =>
   join(cache, "tools", `${tool.name}-${tool.version}-${key}`, key.startsWith("win32") ? `${tool.name}.exe` : tool.name);
 
-/** This function writes a file through a partial file, thus a stop in the middle leaves no file at the path. */
+/** This function writes a file in one step, thus a stop in the middle leaves no file at the path. */
 export const writeWhole = (path: string, bytes: Uint8Array, executable: boolean): void => {
   mkdirSync(dirname(path), { recursive: true });
-  const partial = `${path}.partial`;
-  writeFileSync(partial, bytes);
-  if (executable) chmodSync(partial, 0o755);
-  renameSync(partial, path);
+  writeFileAtomicSync(path, bytes, executable ? { mode: 0o755 } : {});
 };
 
 /** These are the waits in ms before the second and the third try of a download. A runner can fail to connect for a moment. */

@@ -7,7 +7,7 @@ import { CONVERGE_MS } from "./group.ts";
 import { harnessImage, imageOf } from "./image.ts";
 import type { Manifest } from "./lab.ts";
 import { STOP, buildOf, clientOf, containers, harnessRecord, lines, netnsOf, output, withPid } from "./lab.ts";
-import { historyOf, historyText, verdictOfText } from "./history.ts";
+import { checkHistory, historyOf, historyText } from "./history.ts";
 import { clockOffsetOf } from "./replset.ts";
 import { substrateHere } from "./substrate.ts";
 
@@ -19,9 +19,9 @@ import { substrateHere } from "./substrate.ts";
  * connected to it.
  *
  * The client of each run is the image of `etcd-kv` (`Cell.client`). Each worker of it talks to one
- * member. Its lines give the history of the run, and the checker of linearizability in the commander
- * judges it. The commander is the same image: it holds `etcdctl` and the checker. A run has no
- * prober: the history is the measure, and no socket is.
+ * member. Its lines give the history of the run, and the checker of linearizability of rigor-chaos
+ * judges it. The commander is the same image: it holds `etcdctl`. A run has no prober: the history
+ * is the measure, and no socket is.
  */
 
 /**
@@ -175,7 +175,7 @@ export interface EtcdLab {
   lift(kind: GroupNetworkFault, part: string, cuts: NonNullable<GroupPlace["cuts"]>, at?: number): Promise<Stamp>;
   /** This method sends a signal to the server process of a member, at once or at an instant of the VM. */
   signal(part: string, signal: "STOP" | "CONT", at?: number): Promise<Stamp>;
-  /** This method gives a history to the checker of linearizability, and gives its verdict, or null with no verdict. */
+  /** This method gives a history to the checker of linearizability, and gives its verdict. A lab with no verdict gives null. */
   check(history: string): Promise<HistoryVerdict | null>;
   manifest(sysctls: Readonly<Record<string, string>>): Promise<Manifest>;
   close(): Promise<void>;
@@ -196,8 +196,7 @@ export const CHECK_TIMEOUT = "60s";
  *   its name. A log consumer reads its lines. The lab waits until the cluster is whole and calm.
  * - an injector sidecar for each member, in its network and process namespaces.
  * - a client that holds its own network namespace, with a privileged sidecar for its sysctls.
- * - the commander, from the image of the client: `etcdctl` reads the status of the members, and the
- *   checker judges each history.
+ * - the commander, from the image of the client: `etcdctl` reads the status of the members.
  */
 export const openEtcdLab = async (etcd: EtcdCluster, kind: ClientImage): Promise<EtcdLab> => {
   const image = await harnessImage();
@@ -374,12 +373,7 @@ export const openEtcdLab = async (etcd: EtcdCluster, kind: ClientImage): Promise
         return stamped(injectorOf(part), ["/opt/harness/inject", "signal", etcd.programs.server, signal, ...after(at)]);
       },
       async check(history) {
-        const path = `/tmp/history-${Date.now()}.jsonl`;
-        await commander.copyContentToContainer([{ content: history, target: path }]);
-        // exit 0 is Ok, 1 is Illegal or Unknown, and 2 is a history that the checker refuses
-        const result = await commander.exec(["sh", "-c", `linearizability -timeout ${CHECK_TIMEOUT} < ${path}; code=$?; rm -f ${path}; exit $code`]);
-        if (result.exitCode !== 0 && result.exitCode !== 1) throw new Error(`the checker exited ${result.exitCode}: ${result.output.trim().slice(0, 500)}`);
-        return verdictOfText(result.stdout);
+        return checkHistory(history, Number.parseFloat(CHECK_TIMEOUT) * 1000);
       },
       async manifest(sysctls) {
         const config = await output(admin, ["zcat", "/proc/config.gz"]).catch(() => "");
