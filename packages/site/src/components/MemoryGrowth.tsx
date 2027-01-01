@@ -9,13 +9,14 @@
  */
 import { useMemo, useState, type PointerEvent, type ReactElement } from "react";
 import { format, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import type { QueueCopy } from "../lib/cell-copy.ts";
 import { say, type Lane, type LaneNames } from "../model/lens.ts";
 import {
   MEMORY_DEFAULTS,
-  MEMORY_LENSES,
   MEMORY_PRESETS,
   OTHER_PAGES,
   headlineOf,
+  memoryLenses,
   memoryModel,
   pagesText,
   sec,
@@ -30,9 +31,11 @@ import {
 import { AmountKnob, CountKnob, LensKnobs, OptionalAmountKnob, hzKnob, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, usePlayer, type Axis, type Scale } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
+import { MEMORY_COPY } from "./MemoryResults.tsx";
 import Term from "./Term.tsx";
 
-const LENSES = MEMORY_LENSES;
+// the names and the knobs of a lens do not change with the copy of the cells
+const LENSES = memoryLenses(null);
 const ORDER: readonly MemoryLaneId[] = ["programs", "cache", "throttle", "pressure", "oom"];
 const namesOf = (id: string): LaneNames => LENSES[id as MemoryLaneId].names;
 
@@ -60,7 +63,8 @@ function ProgramsControl(props: { readonly value: readonly Program[]; readonly o
   );
 }
 
-const KNOBS: KnobRegistry<MemorySettings> = {
+/** The control of each knob of the memory. The page of the whole path shows the same controls. */
+export const MEMORY_KNOBS: KnobRegistry<MemorySettings> = {
   programs: (value, set) => <ProgramsControl value={value} onChange={set} />,
   pace: (value, set) => <AmountKnob label="How fast a program touches memory" value={value} unit="MiB/s" min={1} max={1000} onChange={set} />,
   pageCache: (value, set) => <OptionalAmountKnob label={<Term name="page cache">Page cache at the start</Term>} name="Page cache at the start" value={value} unit="MiB" min={1} max={400} onValue={60} print={sizeText} onChange={set} />,
@@ -333,12 +337,15 @@ function GrowthTables(props: { readonly settings: MemorySettings; readonly model
 // the page
 // ---------------------------------------------------------------------------------------------
 
-export default function MemoryGrowth(): ReactElement {
-  const [settings, setSettings] = useState<MemorySettings>(MEMORY_DEFAULTS);
-  const [preset, setPreset] = useState<string | null>("defaults");
+/** The page of the memory. `copy` gives the medians of the cells, and `start` is the preset that the page opens with. */
+export default function MemoryGrowth(props: { readonly copy?: QueueCopy | null; readonly start?: string }): ReactElement {
+  const { copy = MEMORY_COPY, start = "defaults" } = props;
+  const [settings, setSettings] = useState<MemorySettings>(() => MEMORY_PRESETS.find((each) => each.id === start)?.settings ?? MEMORY_DEFAULTS);
+  const [preset, setPreset] = useState<string | null>(start);
   const [scale, setScale] = useState<Scale>("linear");
   const [table, setTable] = useState(false);
-  const lanes = useMemo(() => ORDER.flatMap((id): Array<Lane<MemoryLaneId>> => LENSES[id].lanes(settings)), [settings]);
+  const lenses = useMemo(() => memoryLenses(copy), [copy]);
+  const lanes = useMemo(() => ORDER.flatMap((id): Array<Lane<MemoryLaneId>> => lenses[id].lanes(settings)), [lenses, settings]);
   const model = memoryModel(settings);
   // the axis holds the whole growth: a throttled growth is long after its first sleep
   const least = useMemo(() => sec(Math.max(model.end, 1e-3)), [model.end]);
@@ -412,7 +419,7 @@ export default function MemoryGrowth(): ReactElement {
         {lanes.map((lane) => (
           <li key={lane.id}>
             <LaneCard lane={lane} names={namesOf(lane.id)} lit={isLit(lane, axis, player.progress)} first={first === lane.id}>
-              <LensKnobs registry={KNOBS} knobs={LENSES[lane.id].knobs} settings={settings} change={change} />
+              <LensKnobs registry={MEMORY_KNOBS} knobs={LENSES[lane.id].knobs} settings={settings} change={change} />
             </LaneCard>
           </li>
         ))}

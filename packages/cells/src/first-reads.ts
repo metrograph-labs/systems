@@ -6,8 +6,8 @@ import { labSpans } from "./lab-span.ts";
 import type { Start } from "./own-refresh.ts";
 
 /**
- * A first read is the first record of some cells in CI. The refresh of a study starts after its page has a copy, thus no
- * schedule starts a cell with no record. Without a first read, such a cell waits for a person who starts it by hand.
+ * A first read is the first record in CI of some cells that no round of the refresh operates (refresh.ts). Without a first
+ * read, such a cell waits for a person who starts it by hand.
  *
  * The workflow Studies starts one first read each day, in the order of the list. An entry that a person read keeps its place
  * with the run in `read`, and its day starts nothing. Thus a change of one entry does not move the day of another one.
@@ -45,16 +45,13 @@ const TICK_CELLS = "^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tc
 const vm = (inputs: Readonly<Record<string, string>>): Start => ({ workflow: "vm.yml", inputs: { only: TICK_CELLS, arms: "e4 e4", ...inputs } });
 
 /** This is the first day of the entries of the first list. */
-const SINCE = "2026-12-26";
+const SINCE = "2027-01-04";
 
 /** These are the first reads. Each day of the schedule has one entry, in this order. */
 export const FIRST_READS: readonly FirstRead[] = [
   { name: "first-stable-border", item: "SYS-69", since: SINCE, starts: [cells("^SB[.]", 1)], next: "Write the two distributions in the item, and compare them with the law of the queue." },
-  { name: "first-fabric", item: "SYS-77", since: SINCE, starts: [cells("^E3[.]", 1)], next: "Compare the times of the three T01 cells with the same cells on E1." },
   { name: "first-retry-storm", item: "SYS-70", since: SINCE, starts: [cells("^MS[.]", 2)], next: "Write if the storm continues after its trigger, with its 95 % interval." },
   { name: "first-linearizable-reads", item: "SYS-75", since: SINCE, starts: [cells("^LR[.]", 1)], next: "Write the verdict of the checker for each of the four histories." },
-  { name: "first-stream-stall", item: "SYS-87", since: SINCE, starts: [cells("^SIO (D3|U[45])", 1)], next: "Write if the session came back after the lull, and the lost and the repeated events of each cell." },
-  { name: "first-egress", item: "SYS-124", since: SINCE, starts: [cells("^EQ[.]", 1)], next: "Start copy.yml with exporter egress and the id of the run." },
   { name: "first-distributions", item: "SYS-86", since: SINCE, starts: [{ workflow: "kind.yml", inputs: { only: DISTRIBUTIONS_NAME, shards: "2", minutes: "180" } }], next: "Compare each cell on kind with the same cell on k3s." },
   { name: "first-tick", item: "SYS-82", since: SINCE, starts: ["100", "250", "1000"].map((hz) => vm({ hz })), next: "Give the three records to hz-cli.ts." },
   { name: "first-tick-kernel", item: "SYS-82", since: SINCE, starts: ["100", "250", "1000"].map((hz) => vm({ hz, kernel: "6.12.123" })), next: "Give the three records to hz-cli.ts, and compare them with the kernel of the gate." },

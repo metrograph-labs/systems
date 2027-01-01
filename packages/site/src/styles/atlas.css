@@ -16,12 +16,6 @@
   opacity: 0.5;
 }
 
-.at-plate {
-  fill: var(--color-surface-sunken);
-  stroke: var(--color-rule);
-  opacity: 0.8;
-}
-
 .at-level {
   font-size: 11px;
   font-weight: 600;
@@ -38,11 +32,11 @@
   stroke-width: 3;
 }
 
-.at-link[data-kind="bus"] {
+.at-link[data-style="dashed"] {
   stroke-dasharray: 8 3;
 }
 
-.at-link[data-kind="lookup"] {
+.at-link[data-style="dotted"] {
   stroke-dasharray: 2 4;
 }
 
@@ -65,88 +59,75 @@
   outline: none;
 }
 
-.at-face {
+/* The shared drawing gives the box, the glyph, the sign and the name. These rules give the box its face, and the inks of the site. */
+.at-mark rect {
   fill: var(--color-surface);
-  stroke: var(--color-rule-strong);
-  stroke-width: 1;
 }
 
-.at-side {
-  fill: var(--color-rule);
-  stroke: var(--color-rule-strong);
-  stroke-width: 0.5;
-}
-
-.at-glyph {
-  fill: none;
+.at-mark [data-glyph] {
   stroke: var(--color-ink-secondary);
   stroke-width: 1.4;
 }
 
-.at-name {
+.at-mark text {
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
   fill: var(--color-ink);
 }
 
-.at-tone {
-  fill: var(--status-neutral);
-}
-
-.at-mark[data-tone="good"] .at-tone {
-  fill: var(--status-good);
-}
-
-.at-mark[data-tone="warning"] .at-tone {
-  fill: var(--status-warning);
-}
-
-.at-mark[data-tone="critical"] .at-tone {
-  fill: var(--status-critical);
-}
-
-.at-mark[data-tone="warning"] .at-face {
+.at-mark[data-tone="warning"] rect {
   fill: var(--status-warning-wash);
   stroke: var(--status-warning);
 }
 
-.at-mark[data-tone="critical"] .at-face {
+.at-mark[data-tone="critical"] rect {
   fill: var(--status-critical-wash);
   stroke: var(--status-critical);
   stroke-dasharray: 5 3;
 }
 
-.at-mark[data-lit] .at-face {
+.at-mark[data-lit] rect {
   stroke: var(--series-1);
   stroke-width: 1.5;
 }
 
-.at-mark[data-selected] .at-face,
-.at-mark:focus-visible .at-face {
+.at-mark[data-selected] rect,
+.at-mark:focus-visible rect {
   stroke: var(--color-accent);
   stroke-width: 2.5;
 }
 
-.at-token {
-  fill: var(--series-1);
+/* The shared drawing gives each token its color. The line keeps a token clear above a mark. */
+.at-tokens circle {
   stroke: var(--color-surface);
   stroke-width: 2;
 }
 
-.at-token[data-token="descriptor"] {
-  fill: var(--series-3);
+/* The 3D stage of the stacked view. It fills this box, and its labels need the position. */
+.at-stack {
+  position: relative;
+  height: clamp(360px, 65vh, 640px);
+  --labels-ink: var(--color-ink);
+  --labels-halo: var(--color-surface);
+  --labels-size: 12px;
 }
 
-.at-token[data-token="interrupt"] {
-  fill: var(--series-2);
+.at-stack:not([data-state="open"]) {
+  display: none;
 }
 
-.at-token[data-token="symbols"] {
-  fill: var(--series-7);
+.at-stack .visuals-label[data-kind="part"] {
+  font-weight: 600;
 }
 
-.at-token[data-token="call"] {
-  fill: var(--color-ink-secondary);
+.at-stack .visuals-label[data-kind="level"] {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.at-stack-line {
+  margin: var(--space-2) 0;
 }
 
 .at-hop {

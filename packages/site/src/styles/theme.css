@@ -34,6 +34,9 @@
   --sl-color-red: var(--color-mark);
   --sl-color-red-low: var(--color-mark-wash);
   --sl-color-red-high: var(--color-mark);
+  /* The shared site bar (site-bar in .github/site.json) has the colors of the page, in both themes */
+  --site-bar-bg: var(--color-page);
+  --site-bar-rule: var(--color-rule);
   --sl-shadow-sm: none;
   --sl-shadow-md: none;
 
@@ -71,17 +74,51 @@ header.header {
   border-bottom: 1px solid var(--color-rule);
 }
 
-.site-title {
-  gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--color-ink);
+/* The shared site bar is in the header, so the header gives its background and its rule. */
+header.header .spb {
+  background: none;
+  border-bottom: 0;
 }
 
-.site-title img {
-  height: 1.75rem;
+header.header .spb-in {
+  padding: 0;
+}
+
+/*
+ * On a phone, the bar has two rows: the name, then the links. The search and the menu button are beside the name.
+ * The header keeps a free space at its end for the menu button. The links go into that space, so they stay in one row.
+ */
+@media (max-width: 39.99rem) {
+  :root:root {
+    --sl-nav-height: 5.25rem;
+  }
+
+  header.header div.header {
+    position: relative;
+    align-items: start;
+  }
+
+  header.header .title-wrapper {
+    flex: 1;
+    overflow: visible;
+  }
+
+  /* The links always start a new row, also when the name and the links fit in one row. */
+  header.header .spb-links {
+    flex: 0 0 100%;
+    flex-wrap: nowrap;
+  }
+
+  header.header site-search button[data-open-modal] {
+    position: absolute;
+    inset-block-start: -0.5rem;
+    inset-inline-end: 0;
+    height: 2rem;
+  }
+
+  nav.sidebar > button[popovertarget] {
+    top: 0.25rem;
+  }
 }
 
 site-search button[data-open-modal] {

@@ -6,126 +6,176 @@
 
 ## . (build/index.d.ts): names
 
-ATOMS: build/units.d.ts#ATOMS
-type Atom: build/dimensions.d.ts#Atom
-BASES: build/dimensions.d.ts#BASES
-BYTES_1000: build/format.d.ts#BYTES_1000
-BYTES_1024: build/format.d.ts#BYTES_1024
-type Base: build/dimensions.d.ts#Base
-type Component: build/system.d.ts#Component
-DIMENSIONLESS_ATOMS: build/time-atoms.d.ts#DIMENSIONLESS_ATOMS
-DURATION_MS: build/format.d.ts#DURATION_MS
-type Extent: build/quantity.d.ts#Extent
-FREQUENCY_ATOMS: build/time-atoms.d.ts#FREQUENCY_ATOMS
-type FormatOptions: build/format.d.ts#FormatOptions
-KINDS: build/dimensions.d.ts#KINDS
-KIND_NAMES: build/dimensions.d.ts#KIND_NAMES
-type Kind: build/dimensions.d.ts#Kind
-type MeasuredOn: build/system.d.ts#MeasuredOn
-type Quantity: build/quantity.d.ts#Quantity
+ATOMS: .#ATOMS
+type Atom: .#Atom
+BASES: .#BASES
+BYTES_1000: .#BYTES_1000
+BYTES_1024: .#BYTES_1024
+type Base: .#Base
+type Component: .#Component
+DIMENSIONLESS_ATOMS: .#DIMENSIONLESS_ATOMS
+DURATION_MS: .#DURATION_MS
+type Extent: .#Extent
+FREQUENCY_ATOMS: .#FREQUENCY_ATOMS
+type FormatOptions: .#FormatOptions
+KINDS: .#KINDS
+KIND_NAMES: .#KIND_NAMES
+type Kind: .#Kind
+type MeasuredOn: .#MeasuredOn
+type Quantity: .#Quantity
 type Rational: @mark1russell7/rational#Rational (external)
-SPELLINGS: build/units.d.ts#SPELLINGS
-STATISTICS: build/quantity.d.ts#STATISTICS
-type Scale: build/format.d.ts#Scale
-type ScaleCompound: build/format.d.ts#ScaleCompound
-type ScaleStep: build/format.d.ts#ScaleStep
-type Statistic: build/quantity.d.ts#Statistic
-TIME_ATOMS: build/time-atoms.d.ts#TIME_ATOMS
-UNITS: build/units.d.ts#UNITS
-type Unbounded: build/quantity.d.ts#Unbounded
-type Unit: build/system.d.ts#Unit
-UnitError: build/system.d.ts#UnitError
-type UnitSystem: build/system.d.ts#UnitSystem
-type Unknown: build/quantity.d.ts#Unknown
-type Vector: build/dimensions.d.ts#Vector
-add: build/quantity.d.ts#add$1
-atomAbove: build/parse.d.ts#atomAbove
-atomBySymbol: build/units.d.ts#atomBySymbol
-canonicalUnit: build/parse.d.ts#canonicalUnit
-compare: build/quantity.d.ts#compare
-convert: build/quantity.d.ts#convert
-convertExact: build/parse.d.ts#convertExact
-convertible: build/parse.d.ts#convertible
-divide: build/quantity.d.ts#divide
-divideUnits: build/parse.d.ts#divideUnits
-factorOf: build/parse.d.ts#factorOf
-format: build/format.d.ts#format
-formatDuration: build/format.d.ts#formatDuration
-formatOnScale: build/format.d.ts#formatOnScale
-formatUnit: build/format.d.ts#formatUnit
-isCanonicalUnit: build/parse.d.ts#isCanonicalUnit
-isQuantity: build/quantity.d.ts#isQuantity
-isUnbounded: build/quantity.d.ts#isUnbounded
-kindOf: build/parse.d.ts#kindOf
-kindOfQuantity: build/quantity.d.ts#kindOfQuantity
-lookupAtom: build/units.d.ts#lookupAtom
-max: build/quantity.d.ts#max
-mean: build/quantity.d.ts#mean
-min: build/quantity.d.ts#min
-multiply: build/quantity.d.ts#multiply
-multiplyUnits: build/parse.d.ts#multiplyUnits
-parseUnit: build/parse.d.ts#parseUnit
-quantity: build/quantity.d.ts#quantity
-ratio: build/quantity.d.ts#ratio
+SPELLINGS: .#SPELLINGS
+STATISTICS: .#STATISTICS
+type Scale: .#Scale
+type ScaleCompound: .#ScaleCompound
+type ScaleStep: .#ScaleStep
+type Statistic: .#Statistic
+TIME_ATOMS: .#TIME_ATOMS
+UNITS: .#UNITS
+type Unbounded: .#Unbounded
+type Unit: .#Unit
+UnitError: .#UnitError
+type UnitSystem: .#UnitSystem
+type Unknown: .#Unknown
+type Vector: .#Vector
+add: .:add#add$1
+atomAbove: .#atomAbove
+atomBySymbol: .#atomBySymbol
+canonicalUnit: .#canonicalUnit
+compare: .#compare
+convert: .#convert
+convertExact: .#convertExact
+convertible: .#convertible
+divide: .#divide
+divideUnits: .#divideUnits
+factorOf: .#factorOf
+format: .#format
+formatDuration: .#formatDuration
+formatOnScale: .#formatOnScale
+formatUnit: .#formatUnit
+hasValueIn: .#hasValueIn
+isCanonicalUnit: .#isCanonicalUnit
+isQuantity: .#isQuantity
+isUnbounded: .#isUnbounded
+kindOf: .#kindOf
+kindOfQuantity: .#kindOfQuantity
+lookupAtom: .#lookupAtom
+max: .#max
+mean: .#mean
+min: .#min
+multiply: .#multiply
+multiplyUnits: .#multiplyUnits
+parseUnit: .#parseUnit
+quantity: .#quantity
+ratio: .#ratio
 rationals: @mark1russell7/rational#* (external)
-round: build/quantity.d.ts#round
-sameVector: build/system.d.ts#sameVector
-scale: build/quantity.d.ts#scale
-sub: build/quantity.d.ts#sub$1
-sum: build/quantity.d.ts#sum
-toNanoseconds: build/quantity.d.ts#toNanoseconds
-tryParseUnit: build/parse.d.ts#tryParseUnit
-unbounded: build/quantity.d.ts#unbounded
-unitSystem: build/system.d.ts#unitSystem
-valueIn: build/quantity.d.ts#valueIn
-whyNotConvertible: build/parse.d.ts#whyNotConvertible
+round: .#round
+sameVector: .#sameVector
+scale: .#scale
+sub: .:sub#sub$1
+sum: .#sum
+toNanoseconds: .#toNanoseconds
+tryParseUnit: .#tryParseUnit
+unbounded: .#unbounded
+unitSystem: .#unitSystem
+valueIn: .#valueIn
+whyNotConvertible: .#whyNotConvertible
 
 ## ./schema (build/schema.d.ts): names
 
-KindOrDerived: build/schema.d.ts#KindOrDerived
-QuantityOptions: build/schema.d.ts#QuantityOptions
-extentSchema: build/schema.d.ts#extentSchema
-isQuantitySchema: build/schema.d.ts#isQuantitySchema
-quantitySchema: build/schema.d.ts#quantitySchema
-statisticSchema: build/schema.d.ts#statisticSchema
-unitSchema: build/schema.d.ts#unitSchema
-unknownSchema: build/schema.d.ts#unknownSchema
+KindOrDerived: ./schema#KindOrDerived
+QuantityOptions: ./schema#QuantityOptions
+UnitOptions: ./schema#UnitOptions
+extentSchema: ./schema#extentSchema
+isQuantitySchema: ./schema#isQuantitySchema
+quantitySchema: ./schema#quantitySchema
+statisticSchema: ./schema#statisticSchema
+unitSchema: ./schema#unitSchema
+unknownSchema: ./schema#unknownSchema
+
+## ./structure (build/structure.d.ts): names
+
+AMOUNTS: ./structure#AMOUNTS
+AMOUNT_JSON: ./structure#AMOUNT_JSON
+AMOUNT_MUL: ./structure#AMOUNT_MUL
+AMOUNT_TO_DIMENSION: ./structure#AMOUNT_TO_DIMENSION
+AMOUNT_TYPE: ./structure#AMOUNT_TYPE
+type Amount: ./structure#Amount
+AmountChoice: ./structure#AmountChoice
+AmountGroup: ./structure#AmountGroup
+AmountJson: ./structure#AmountJson
+AmountLattice: ./structure#AmountLattice
+AmountScale: ./structure#AmountScale
+AmountType: ./structure#AmountType
+Constant: ./structure#Constant
+DIMENSIONS: ./structure#DIMENSIONS
+DIMENSION_MUL: ./structure#DIMENSION_MUL
+DIMENSION_TEXT: ./structure#DIMENSION_TEXT
+DIMENSION_TYPE: ./structure#DIMENSION_TYPE
+Decoded: ./structure#Decoded
+type Dimension: ./structure#Dimension
+Domain: ./structure#Domain
+Draw: ./structure#Draw
+NAMED_DIMENSIONS: ./structure#NAMED_DIMENSIONS
+Operation: ./structure#Operation
+TYPES: ./structure#TYPES
+WRITTEN_TIMES: ./structure#WRITTEN_TIMES
+WRITTEN_TIME_ADD: ./structure#WRITTEN_TIME_ADD
+WRITTEN_TIME_JSON: ./structure#WRITTEN_TIME_JSON
+WRITTEN_TIME_TO_AMOUNT: ./structure#WRITTEN_TIME_TO_AMOUNT
+WRITTEN_TIME_TYPE: ./structure#WRITTEN_TIME_TYPE
+addAmounts: ./structure#addAmounts
+amountOf: ./structure#amountOf
+amountsOf: ./structure#amountsOf
+compareAmounts: ./structure#compareAmounts
+equalAmounts: ./structure#equalAmounts
+invertDimension: ./structure#invertDimension
+isDimension: ./structure#isDimension
+multiplyAmounts: ./structure#multiplyAmounts
+multiplyDimensions: ./structure#multiplyDimensions
+negateAmount: ./structure#negateAmount
+normalUnit: ./structure#normalUnit
+quantityOf: ./structure#quantityOf
+scaleAmount: ./structure#scaleAmount
 
 ## ./time (build/time.d.ts): names
 
-type Atom: build/dimensions.d.ts#Atom
-type Base: build/dimensions.d.ts#Base
-type Component: build/system.d.ts#Component
-DIMENSIONLESS_ATOMS: build/time-atoms.d.ts#DIMENSIONLESS_ATOMS
-FREQUENCY_ATOMS: build/time-atoms.d.ts#FREQUENCY_ATOMS
-type Kind: build/dimensions.d.ts#Kind
-type MeasuredOn: build/system.d.ts#MeasuredOn
-type Quantity: build/quantity.d.ts#Quantity
+type Atom: .#Atom
+type Base: .#Base
+type Component: .#Component
+DIMENSIONLESS_ATOMS: .#DIMENSIONLESS_ATOMS
+FREQUENCY_ATOMS: .#FREQUENCY_ATOMS
+type Kind: .#Kind
+type MeasuredOn: .#MeasuredOn
+type Quantity: .#Quantity
 type Rational: @mark1russell7/rational#Rational (external)
-TIME_ATOMS: build/time-atoms.d.ts#TIME_ATOMS
-TIME_SPELLINGS: build/time-atoms.d.ts#TIME_SPELLINGS
-TIME_UNITS: build/time.d.ts#TIME_UNITS
-type Unit: build/system.d.ts#Unit
-UnitError: build/system.d.ts#UnitError
-type UnitSystem: build/system.d.ts#UnitSystem
-type Vector: build/dimensions.d.ts#Vector
-canonicalUnit: build/time.d.ts#canonicalUnit
-convertExact: build/time.d.ts#convertExact
-convertible: build/time.d.ts#convertible
-divideUnits: build/time.d.ts#divideUnits
-isCanonicalUnit: build/time.d.ts#isCanonicalUnit
-kindOf: build/time.d.ts#kindOf
-multiplyUnits: build/time.d.ts#multiplyUnits
-parseUnit: build/time.d.ts#parseUnit
+TIME_ATOMS: .#TIME_ATOMS
+TIME_SPELLINGS: ./time#TIME_SPELLINGS
+TIME_UNITS: ./time#TIME_UNITS
+type Unit: .#Unit
+UnitError: .#UnitError
+type UnitSystem: .#UnitSystem
+type Vector: .#Vector
+canonicalUnit: ./time#canonicalUnit
+convertExact: ./time#convertExact
+convertible: ./time#convertible
+divideUnits: ./time#divideUnits
+isCanonicalUnit: ./time#isCanonicalUnit
+kindOf: ./time#kindOf
+multiplyUnits: ./time#multiplyUnits
+parseUnit: ./time#parseUnit
 rationals: @mark1russell7/rational#* (external)
-sameVector: build/system.d.ts#sameVector
-tryParseUnit: build/time.d.ts#tryParseUnit
-unitSystem: build/system.d.ts#unitSystem
-whyNotConvertible: build/time.d.ts#whyNotConvertible
+sameVector: .#sameVector
+tryParseUnit: ./time#tryParseUnit
+unitSystem: .#unitSystem
+whyNotConvertible: ./time#whyNotConvertible
 
 ## Declarations
 
-### build/dimensions.d.ts#Atom
+### .#ATOMS
+export declare const ATOMS: readonly Atom[];
+
+### .#Atom
 export interface Atom {
   readonly symbol: string;
   readonly name: string;
@@ -142,52 +192,83 @@ export interface Atom {
   readonly aliases?: readonly string[];
 }
 
-### build/dimensions.d.ts#BASES
+### .#BASES
 export declare const BASES: readonly ["time", "length", "mass", "temperature", "data", "money", "current"];
 
-### build/dimensions.d.ts#Base
-export type Base = (typeof BASES)[number];
-
-### build/dimensions.d.ts#KINDS
-export declare const KINDS: Readonly<Record<Kind, Vector>>;
-
-### build/dimensions.d.ts#KIND_NAMES
-export declare const KIND_NAMES: readonly Kind[];
-
-### build/dimensions.d.ts#Kind
-export type Kind = "time" | "length" | "mass" | "temperature" | "data" | "money" | "count" | "ratio" | "level" | "frequency" | "transfer-rate" | "data-rate" | "speed" | "area" | "volume" | "energy" | "power" | "current" | "voltage" | "charge" | "resistance" | "specific-power" | "specific-volume-rate" | "money-rate" | "energy-price";
-
-### build/dimensions.d.ts#Vector
-export type Vector = Readonly<Partial<Record<Base, number>>>;
-
-### build/format.d.ts#BYTES_1000
+### .#BYTES_1000
 export declare const BYTES_1000: Scale;
 
-### build/format.d.ts#BYTES_1024
+### .#BYTES_1024
 export declare const BYTES_1024: Scale;
 
-### build/format.d.ts#DURATION_MS
+### .#Base
+export type Base = (typeof BASES)[number];
+
+### .#Component
+export interface Component {
+  readonly atom?: Atom;
+  readonly annotation?: string;
+  readonly exponent: number;
+}
+
+### .#DIMENSIONLESS_ATOMS
+export declare const DIMENSIONLESS_ATOMS: readonly Atom[];
+
+### .#DURATION_MS
 export declare const DURATION_MS: Scale;
 
-### build/format.d.ts#FormatOptions
+### .#Extent
+export type Extent = Quantity | Unbounded;
+
+### .#FREQUENCY_ATOMS
+export declare const FREQUENCY_ATOMS: readonly Atom[];
+
+### .#FormatOptions
 export interface FormatOptions {
   readonly digits?: number;
+  readonly significant?: number;
   readonly signed?: boolean;
 }
 
-### build/format.d.ts#Scale
+### .#KINDS
+export declare const KINDS: Readonly<Record<Kind, Vector>>;
+
+### .#KIND_NAMES
+export declare const KIND_NAMES: readonly Kind[];
+
+### .#Kind
+export type Kind = "time" | "length" | "mass" | "temperature" | "data" | "money" | "count" | "ratio" | "level" | "frequency" | "transfer-rate" | "data-rate" | "speed" | "area" | "volume" | "energy" | "power" | "current" | "voltage" | "charge" | "resistance" | "specific-power" | "specific-volume-rate" | "money-rate" | "energy-price";
+
+### .#MeasuredOn
+export interface MeasuredOn {
+  readonly hz?: number | undefined;
+}
+
+### .#Quantity
+export interface Quantity {
+  readonly value: number;
+  readonly unit: string;
+}
+
+### .#SPELLINGS
+export declare const SPELLINGS: Readonly<Record<string, string>>;
+
+### .#STATISTICS
+export declare const STATISTICS: readonly ["exact", "at-least", "at-most", "mean", "p50", "p90", "p99", "p999", "min", "max"];
+
+### .#Scale
 export interface Scale {
   readonly steps: readonly ScaleStep[];
   readonly compound?: ScaleCompound;
 }
 
-### build/format.d.ts#ScaleCompound
+### .#ScaleCompound
 export interface ScaleCompound {
   readonly units: readonly string[];
   readonly parts?: number;
 }
 
-### build/format.d.ts#ScaleStep
+### .#ScaleStep
 export interface ScaleStep {
   readonly unit: string;
   readonly digits?: number;
@@ -195,181 +276,22 @@ export interface ScaleStep {
   readonly fixed?: boolean;
 }
 
-### build/format.d.ts#format
-export declare const format: (amount: Extent | Unknown, options?: FormatOptions) => string;
-
-### build/format.d.ts#formatDuration
-export declare const formatDuration: (amount: Quantity, parts?: number) => string;
-
-### build/format.d.ts#formatOnScale
-export declare const formatOnScale: (amount: Quantity, scale: Scale) => string;
-
-### build/format.d.ts#formatUnit
-export declare const formatUnit: (unit: string, many?: boolean) => string;
-
-### build/parse.d.ts#atomAbove
-export declare function atomAbove(unit: Unit | string, base: Base): string | undefined;
-
-### build/parse.d.ts#canonicalUnit
-export declare const canonicalUnit: (spelling: string) => string;
-
-### build/parse.d.ts#convertExact
-export declare const convertExact: (value: Rational, from: string, to: string, on?: MeasuredOn) => Rational;
-
-### build/parse.d.ts#convertible
-export declare const convertible: (from: string, to: string) => boolean;
-
-### build/parse.d.ts#divideUnits
-export declare const divideUnits: (a: string, b: string) => string;
-
-### build/parse.d.ts#factorOf
-export declare const factorOf: (from: string, to: string) => number;
-
-### build/parse.d.ts#isCanonicalUnit
-export declare const isCanonicalUnit: (spelling: string) => boolean;
-
-### build/parse.d.ts#kindOf
-export declare const kindOf: (spelling: string) => Kind | "derived";
-
-### build/parse.d.ts#multiplyUnits
-export declare const multiplyUnits: (a: string, b: string) => string;
-
-### build/parse.d.ts#parseUnit
-export declare const parseUnit: (spelling: string) => Unit;
-
-### build/parse.d.ts#tryParseUnit
-export declare const tryParseUnit: (spelling: string) => Unit | undefined;
-
-### build/parse.d.ts#whyNotConvertible
-export declare const whyNotConvertible: (from: string, to: string) => string | undefined;
-
-### build/quantity.d.ts#Extent
-export type Extent = Quantity | Unbounded;
-
-### build/quantity.d.ts#Quantity
-export interface Quantity {
-  readonly value: number;
-  readonly unit: string;
-}
-
-### build/quantity.d.ts#STATISTICS
-export declare const STATISTICS: readonly ["exact", "at-least", "at-most", "mean", "p50", "p90", "p99", "p999", "min", "max"];
-
-### build/quantity.d.ts#Statistic
+### .#Statistic
 export type Statistic = (typeof STATISTICS)[number];
 
-### build/quantity.d.ts#Unbounded
+### .#TIME_ATOMS
+export declare const TIME_ATOMS: readonly Atom[];
+
+### .#UNITS
+export declare const UNITS: UnitSystem;
+
+### .#Unbounded
 export interface Unbounded {
   readonly value: "infinite";
   readonly unit: string;
 }
 
-### build/quantity.d.ts#Unknown
-export interface Unknown {
-  readonly unknown: string;
-  readonly unit?: string | undefined;
-}
-
-### build/quantity.d.ts#add$1
-declare const add$1: (a: Quantity, b: Quantity) => Quantity;
-
-### build/quantity.d.ts#compare
-export declare const compare: (a: Extent, b: Extent) => number;
-
-### build/quantity.d.ts#convert
-export declare const convert: (amount: Quantity, to: string, on?: MeasuredOn) => Quantity;
-
-### build/quantity.d.ts#divide
-export declare const divide: (a: Quantity, b: Quantity) => Quantity;
-
-### build/quantity.d.ts#isQuantity
-export declare const isQuantity: (value: unknown) => value is Quantity;
-
-### build/quantity.d.ts#isUnbounded
-export declare const isUnbounded: (extent: Extent) => extent is Unbounded;
-
-### build/quantity.d.ts#kindOfQuantity
-export declare const kindOfQuantity: (amount: Quantity | Unbounded) => Kind | "derived";
-
-### build/quantity.d.ts#max
-export declare const max: <T extends Extent>(a: T, b: T) => T;
-
-### build/quantity.d.ts#mean
-export declare const mean: (amounts: readonly Quantity[], unit?: string) => Quantity;
-
-### build/quantity.d.ts#min
-export declare const min: <T extends Extent>(a: T, b: T) => T;
-
-### build/quantity.d.ts#multiply
-export declare const multiply: (a: Quantity, b: Quantity) => Quantity;
-
-### build/quantity.d.ts#quantity
-export declare const quantity: (value: number, unit: string) => Quantity;
-
-### build/quantity.d.ts#ratio
-export declare const ratio: (a: Quantity, b: Quantity, on?: MeasuredOn) => Quantity;
-
-### build/quantity.d.ts#round
-export declare const round: (amount: Quantity, decimals?: number) => Quantity;
-
-### build/quantity.d.ts#scale
-export declare const scale: (amount: Quantity, by: number) => Quantity;
-
-### build/quantity.d.ts#sub$1
-declare const sub$1: (a: Quantity, b: Quantity) => Quantity;
-
-### build/quantity.d.ts#sum
-export declare const sum: (amounts: readonly Quantity[], unit?: string) => Quantity;
-
-### build/quantity.d.ts#toNanoseconds
-export declare const toNanoseconds: (amount: Quantity, on?: MeasuredOn) => number;
-
-### build/quantity.d.ts#unbounded
-export declare const unbounded: (unit: string) => Unbounded;
-
-### build/quantity.d.ts#valueIn
-export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) => number;
-
-### build/schema.d.ts#KindOrDerived
-export type KindOrDerived = Kind | "derived";
-
-### build/schema.d.ts#QuantityOptions
-export interface QuantityOptions {
-  readonly positive?: boolean;
-  readonly nonnegative?: boolean;
-}
-
-### build/schema.d.ts#extentSchema
-export declare const extentSchema: (kinds?: Kinds) => z.ZodType<Extent, Extent>;
-
-### build/schema.d.ts#isQuantitySchema
-export declare const isQuantitySchema: (schema: z.ZodType) => boolean;
-
-### build/schema.d.ts#quantitySchema
-export declare const quantitySchema: (kinds?: Kinds, options?: QuantityOptions) => z.ZodType<Quantity, Quantity>;
-
-### build/schema.d.ts#statisticSchema
-export declare const statisticSchema: z.ZodEnum<{ [K in (typeof STATISTICS)[number]]: K; }>;
-
-### build/schema.d.ts#unitSchema
-export declare const unitSchema: (kinds?: Kinds) => z.ZodType<string, string>;
-
-### build/schema.d.ts#unknownSchema
-export declare const unknownSchema: z.ZodType<Unknown, Unknown>;
-
-### build/system.d.ts#Component
-export interface Component {
-  readonly atom?: Atom;
-  readonly annotation?: string;
-  readonly exponent: number;
-}
-
-### build/system.d.ts#MeasuredOn
-export interface MeasuredOn {
-  readonly hz?: number | undefined;
-}
-
-### build/system.d.ts#Unit
+### .#Unit
 export interface Unit {
   readonly symbol: string;
   readonly components: readonly Component[];
@@ -383,12 +305,12 @@ export interface Unit {
   readonly param?: "hz";
 }
 
-### build/system.d.ts#UnitError
+### .#UnitError
 export declare class UnitError extends Error {
   override readonly name = "UnitError";
 }
 
-### build/system.d.ts#UnitSystem
+### .#UnitSystem
 export interface UnitSystem {
   readonly atoms: readonly Atom[];
   readonly atomBySymbol: ReadonlyMap<string, Atom>;
@@ -406,68 +328,606 @@ export interface UnitSystem {
   readonly divideUnits: (a: string, b: string) => string;
 }
 
-### build/system.d.ts#sameVector
-export declare const sameVector: (a: Vector, b: Vector) => boolean;
+### .#Unknown
+export interface Unknown {
+  readonly unknown: string;
+  readonly unit?: string | undefined;
+}
 
-### build/system.d.ts#unitSystem
-export declare const unitSystem: (atoms: readonly Atom[], spellings?: Readonly<Record<string, string>>) => UnitSystem;
+### .#Vector
+export type Vector = Readonly<Partial<Record<Base, number>>>;
 
-### build/time-atoms.d.ts#DIMENSIONLESS_ATOMS
-export declare const DIMENSIONLESS_ATOMS: readonly Atom[];
+### .#atomAbove
+export declare function atomAbove(unit: Unit | string, base: Base): string | undefined;
 
-### build/time-atoms.d.ts#FREQUENCY_ATOMS
-export declare const FREQUENCY_ATOMS: readonly Atom[];
-
-### build/time-atoms.d.ts#TIME_ATOMS
-export declare const TIME_ATOMS: readonly Atom[];
-
-### build/time-atoms.d.ts#TIME_SPELLINGS
-export declare const TIME_SPELLINGS: Readonly<Record<string, string>>;
-
-### build/time.d.ts#TIME_UNITS
-export declare const TIME_UNITS: UnitSystem;
-
-### build/time.d.ts#canonicalUnit
-export declare const canonicalUnit: (spelling: string) => string;
-
-### build/time.d.ts#convertExact
-export declare const convertExact: (value: Rational$1, from: string, to: string, on?: MeasuredOn) => Rational$1;
-
-### build/time.d.ts#convertible
-export declare const convertible: (from: string, to: string) => boolean;
-
-### build/time.d.ts#divideUnits
-export declare const divideUnits: (a: string, b: string) => string;
-
-### build/time.d.ts#isCanonicalUnit
-export declare const isCanonicalUnit: (spelling: string) => boolean;
-
-### build/time.d.ts#kindOf
-export declare const kindOf: (spelling: string) => Kind | "derived";
-
-### build/time.d.ts#multiplyUnits
-export declare const multiplyUnits: (a: string, b: string) => string;
-
-### build/time.d.ts#parseUnit
-export declare const parseUnit: (spelling: string) => Unit;
-
-### build/time.d.ts#tryParseUnit
-export declare const tryParseUnit: (spelling: string) => Unit | undefined;
-
-### build/time.d.ts#whyNotConvertible
-export declare const whyNotConvertible: (from: string, to: string) => string | undefined;
-
-### build/units.d.ts#ATOMS
-export declare const ATOMS: readonly Atom[];
-
-### build/units.d.ts#SPELLINGS
-export declare const SPELLINGS: Readonly<Record<string, string>>;
-
-### build/units.d.ts#UNITS
-export declare const UNITS: UnitSystem;
-
-### build/units.d.ts#atomBySymbol
+### .#atomBySymbol
 export declare const atomBySymbol: ReadonlyMap<string, Atom>;
 
-### build/units.d.ts#lookupAtom
+### .#canonicalUnit
+export declare const canonicalUnit: (spelling: string) => string;
+
+### .#compare
+export declare const compare: (a: Extent, b: Extent) => number;
+
+### .#convert
+export declare const convert: (amount: Quantity, to: string, on?: MeasuredOn) => Quantity;
+
+### .#convertExact
+export declare const convertExact: (value: Rational, from: string, to: string, on?: MeasuredOn) => Rational;
+
+### .#convertible
+export declare const convertible: (from: string, to: string) => boolean;
+
+### .#divide
+export declare const divide: (a: Quantity, b: Quantity) => Quantity;
+
+### .#divideUnits
+export declare const divideUnits: (a: string, b: string) => string;
+
+### .#factorOf
+export declare const factorOf: (from: string, to: string) => number;
+
+### .#format
+export declare const format: (amount: Extent | Unknown, options?: FormatOptions) => string;
+
+### .#formatDuration
+export declare const formatDuration: (amount: Quantity, parts?: number) => string;
+
+### .#formatOnScale
+export declare const formatOnScale: (amount: Quantity, scale: Scale) => string;
+
+### .#formatUnit
+export declare const formatUnit: (unit: string, many?: boolean) => string;
+
+### .#hasValueIn
+export declare const hasValueIn: (amount: Extent, unit: string, on?: MeasuredOn) => boolean;
+
+### .#isCanonicalUnit
+export declare const isCanonicalUnit: (spelling: string) => boolean;
+
+### .#isQuantity
+export declare const isQuantity: (value: unknown) => value is Quantity;
+
+### .#isUnbounded
+export declare const isUnbounded: (extent: Extent) => extent is Unbounded;
+
+### .#kindOf
+export declare const kindOf: (spelling: string) => Kind | "derived";
+
+### .#kindOfQuantity
+export declare const kindOfQuantity: (amount: Quantity | Unbounded) => Kind | "derived";
+
+### .#lookupAtom
 export declare const lookupAtom: (spelling: string) => Atom | undefined;
+
+### .#max
+export declare const max: <T extends Extent>(a: T, b: T) => T;
+
+### .#mean
+export declare const mean: (amounts: readonly Quantity[], unit?: string) => Quantity;
+
+### .#min
+export declare const min: <T extends Extent>(a: T, b: T) => T;
+
+### .#multiply
+export declare const multiply: (a: Quantity, b: Quantity) => Quantity;
+
+### .#multiplyUnits
+export declare const multiplyUnits: (a: string, b: string) => string;
+
+### .#parseUnit
+export declare const parseUnit: (spelling: string) => Unit;
+
+### .#quantity
+export declare const quantity: (value: number, unit: string) => Quantity;
+
+### .#ratio
+export declare const ratio: (a: Quantity, b: Quantity, on?: MeasuredOn) => Quantity;
+
+### .#round
+export declare const round: (amount: Quantity, decimals?: number) => Quantity;
+
+### .#sameVector
+export declare const sameVector: (a: Vector, b: Vector) => boolean;
+
+### .#scale
+export declare const scale: (amount: Quantity, by: number) => Quantity;
+
+### .#sum
+export declare const sum: (amounts: readonly Quantity[], unit?: string) => Quantity;
+
+### .#toNanoseconds
+export declare const toNanoseconds: (amount: Quantity, on?: MeasuredOn) => number;
+
+### .#tryParseUnit
+export declare const tryParseUnit: (spelling: string) => Unit | undefined;
+
+### .#unbounded
+export declare const unbounded: (unit: string) => Unbounded;
+
+### .#unitSystem
+export declare const unitSystem: (atoms: readonly Atom[], spellings?: Readonly<Record<string, string>>) => UnitSystem;
+
+### .#valueIn
+export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) => number;
+
+### .#whyNotConvertible
+export declare const whyNotConvertible: (from: string, to: string) => string | undefined;
+
+### ./schema#KindOrDerived
+export type KindOrDerived = Kind | "derived";
+
+### ./schema#QuantityOptions
+export interface QuantityOptions extends UnitOptions {
+  readonly positive?: boolean;
+  readonly nonnegative?: boolean;
+}
+
+### ./schema#UnitOptions
+export interface UnitOptions {
+  readonly convertsTo?: string;
+}
+
+### ./schema#extentSchema
+export declare const extentSchema: (kinds?: Kinds, options?: UnitOptions) => z.ZodType<Extent, Extent>;
+
+### ./schema#isQuantitySchema
+export declare const isQuantitySchema: (schema: z.ZodType) => boolean;
+
+### ./schema#quantitySchema
+export declare const quantitySchema: (kinds?: Kinds, options?: QuantityOptions) => z.ZodType<Quantity, Quantity>;
+
+### ./schema#statisticSchema
+export declare const statisticSchema: z.ZodEnum<{ [K in (typeof STATISTICS)[number]]: K; }>;
+
+### ./schema#unitSchema
+export declare const unitSchema: (kinds?: Kinds, options?: UnitOptions) => z.ZodType<string, string>;
+
+### ./schema#unknownSchema
+export declare const unknownSchema: z.ZodType<Unknown, Unknown>;
+
+### ./structure#AMOUNTS
+export declare const AMOUNTS: {
+  readonly name: "Amount";
+  readonly description: "the exact amounts of all dimensions, each in its normal unit";
+  readonly exact: true;
+  readonly equals: typeof equalAmounts;
+  readonly contains: ({ value, unit }: Amount) => boolean;
+  readonly sample: (random: Draw) => Amount;
+  readonly show: (amount: Amount) => string;
+};
+
+### ./structure#AMOUNT_JSON
+export declare const AMOUNT_JSON: AmountJson;
+
+### ./structure#AMOUNT_MUL
+export declare const AMOUNT_MUL: {
+  readonly level: "monoid";
+  readonly name: "Amount (×)";
+  readonly carrier: typeof AMOUNTS;
+  readonly op: {
+    readonly name: "mul";
+    readonly symbol: "×";
+    readonly arity: 2;
+    readonly apply: typeof multiplyAmounts;
+  };
+  readonly identity: {
+    readonly name: "one";
+    readonly symbol: "1";
+    readonly arity: 0;
+    readonly value: Amount;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#AMOUNT_TO_DIMENSION
+export declare const AMOUNT_TO_DIMENSION: {
+  readonly level: "homomorphism";
+  readonly name: "Amount → Dimension";
+  readonly carrier: typeof AMOUNTS;
+  readonly source: typeof AMOUNT_MUL;
+  readonly target: typeof DIMENSION_MUL;
+  readonly map: {
+    readonly name: "dimension";
+    readonly symbol: "dim";
+    readonly arity: 1;
+    readonly apply: ({ unit }: Amount) => Dimension;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#AMOUNT_TYPE
+export declare const AMOUNT_TYPE: {
+  readonly name: "Amount";
+  readonly domain: typeof AMOUNTS;
+  readonly codecs: readonly [typeof AMOUNT_JSON];
+  readonly structures: readonly [typeof AMOUNT_MUL];
+  readonly maps: readonly [typeof AMOUNT_TO_DIMENSION];
+};
+
+### ./structure#Amount
+export interface Amount {
+  readonly value: Rational;
+  readonly unit: Dimension;
+}
+
+### ./structure#AmountChoice
+export interface AmountChoice {
+  readonly level: "semigroup";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly op: Operation<[Amount, Amount], Amount>;
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+}
+
+### ./structure#AmountGroup
+export interface AmountGroup {
+  readonly level: "group";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly op: Operation<[Amount, Amount], Amount>;
+  readonly identity: Constant<Amount>;
+  readonly inverse: Operation<[Amount], Amount>;
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+    readonly inverseClosed: true;
+    readonly leftInverse: true;
+    readonly rightInverse: true;
+  };
+}
+
+### ./structure#AmountJson
+export interface AmountJson {
+  readonly level: "codec";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly encode: Operation<[Amount], {
+    readonly value: string;
+    readonly unit: string;
+  }>;
+  readonly decode: Operation<[unknown], Decoded<Amount>>;
+  readonly foreign: readonly unknown[];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+}
+
+### ./structure#AmountLattice
+export interface AmountLattice {
+  readonly level: "lattice";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly leq: Operation<[Amount, Amount], boolean>;
+  readonly meet: AmountChoice;
+  readonly join: AmountChoice;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly total: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+}
+
+### ./structure#AmountScale
+export interface AmountScale {
+  readonly level: "action";
+  readonly name: string;
+  readonly carrier: Domain<Amount>;
+  readonly actor: typeof RATIONAL_MUL;
+  readonly act: Operation<[Rational, Amount], Amount>;
+  readonly over: AmountGroup;
+  readonly claims: {
+    readonly actionClosed: true;
+    readonly actionIdentity: true;
+    readonly actionAssociative: true;
+    readonly actionDistributive: true;
+  };
+}
+
+### ./structure#AmountType
+export interface AmountType {
+  readonly name: string;
+  readonly domain: Domain<Amount>;
+  readonly codecs: readonly [AmountJson];
+  readonly structures: readonly [AmountGroup, AmountLattice, AmountScale];
+  readonly maps: readonly [];
+}
+
+### ./structure#Constant
+export interface Constant<T> {
+  readonly name: string;
+  readonly symbol: string;
+  readonly arity: 0;
+  readonly value: T;
+}
+
+### ./structure#DIMENSIONS
+export declare const DIMENSIONS: {
+  readonly name: "Dimension";
+  readonly description: "the dimensions of the amounts, each as the text of its normal unit";
+  readonly exact: true;
+  readonly equals: (a: Dimension, b: Dimension) => boolean;
+  readonly contains: (value: Dimension) => boolean;
+  readonly sample: (random: Draw) => Dimension;
+  readonly show: (dimension: Dimension) => string;
+};
+
+### ./structure#DIMENSION_MUL
+export declare const DIMENSION_MUL: {
+  readonly level: "group";
+  readonly name: "Dimension (×)";
+  readonly carrier: typeof DIMENSIONS;
+  readonly op: {
+    readonly name: "mul";
+    readonly symbol: "×";
+    readonly arity: 2;
+    readonly apply: typeof multiplyDimensions;
+  };
+  readonly identity: {
+    readonly name: "plain number";
+    readonly symbol: "1";
+    readonly arity: 0;
+    readonly value: Dimension;
+  };
+  readonly inverse: {
+    readonly name: "invert";
+    readonly symbol: "⁻¹";
+    readonly arity: 1;
+    readonly apply: typeof invertDimension;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+    readonly inverseClosed: true;
+    readonly leftInverse: true;
+    readonly rightInverse: true;
+  };
+};
+
+### ./structure#DIMENSION_TEXT
+export declare const DIMENSION_TEXT: {
+  readonly level: "codec";
+  readonly name: "Dimension as text";
+  readonly carrier: typeof DIMENSIONS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (dimension: Dimension) => Dimension;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Dimension>;
+  };
+  readonly foreign: readonly ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{of 1RM}", "dB", "degC", "toString", 1, null];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#DIMENSION_TYPE
+export declare const DIMENSION_TYPE: {
+  readonly name: "Dimension";
+  readonly domain: typeof DIMENSIONS;
+  readonly codecs: readonly [typeof DIMENSION_TEXT];
+  readonly structures: readonly [typeof DIMENSION_MUL];
+  readonly maps: readonly [];
+};
+
+### ./structure#Decoded
+export type Decoded<T> = {
+  readonly tag: "ok";
+  readonly value: T;
+} | {
+  readonly tag: "err";
+  readonly error: string;
+};
+
+### ./structure#Dimension
+export type Dimension = string;
+
+### ./structure#Domain
+export interface Domain<T> {
+  readonly name: string;
+  readonly description: string;
+  readonly exact: true;
+  readonly equals: (a: T, b: T) => boolean;
+  readonly contains: (value: T) => boolean;
+  readonly sample: (random: Draw) => T;
+  readonly show: (value: T) => string;
+}
+
+### ./structure#Draw
+export type Draw = Parameters<typeof RATIONALS.sample>[0];
+
+### ./structure#NAMED_DIMENSIONS
+export declare const NAMED_DIMENSIONS: ReadonlyArray<readonly [name: string, dimension: Dimension]>;
+
+### ./structure#Operation
+export interface Operation<Arguments extends readonly unknown[], Result> {
+  readonly name: string;
+  readonly symbol: string;
+  readonly arity: Arguments["length"];
+  readonly apply: (...values: Arguments) => Result;
+}
+
+### ./structure#TYPES
+export declare const TYPES: ReadonlyArray<AmountType | typeof AMOUNT_TYPE | typeof DIMENSION_TYPE | typeof WRITTEN_TIME_TYPE>;
+
+### ./structure#WRITTEN_TIMES
+export declare const WRITTEN_TIMES: {
+  readonly name: "written time";
+  readonly description: "the exact times, each in the unit that a document has";
+  readonly exact: true;
+  readonly equals: typeof equalAmounts;
+  readonly contains: (value: Amount) => boolean;
+  readonly sample: (random: Draw) => Amount;
+  readonly show: (amount: Amount) => string;
+};
+
+### ./structure#WRITTEN_TIME_ADD
+export declare const WRITTEN_TIME_ADD: {
+  readonly level: "semigroup";
+  readonly name: "written time (+)";
+  readonly carrier: typeof WRITTEN_TIMES;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Amount, b: Amount) => Amount;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [Amount, Amount];
+    readonly note: "the sum has the unit of the first time: 90 min against 3/2 h";
+  }];
+};
+
+### ./structure#WRITTEN_TIME_JSON
+export declare const WRITTEN_TIME_JSON: AmountJson;
+
+### ./structure#WRITTEN_TIME_TO_AMOUNT
+export declare const WRITTEN_TIME_TO_AMOUNT: {
+  readonly level: "homomorphism";
+  readonly name: "written time → time in s";
+  readonly carrier: typeof WRITTEN_TIMES;
+  readonly source: typeof WRITTEN_TIME_ADD;
+  readonly target: AmountGroup;
+  readonly map: {
+    readonly name: "normal form";
+    readonly symbol: "norm";
+    readonly arity: 1;
+    readonly apply: ({ value, unit }: Amount) => Amount;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+  };
+};
+
+### ./structure#WRITTEN_TIME_TYPE
+export declare const WRITTEN_TIME_TYPE: {
+  readonly name: "written time";
+  readonly domain: typeof WRITTEN_TIMES;
+  readonly codecs: readonly [typeof WRITTEN_TIME_JSON];
+  readonly structures: readonly [typeof WRITTEN_TIME_ADD];
+  readonly maps: readonly [typeof WRITTEN_TIME_TO_AMOUNT];
+};
+
+### ./structure#addAmounts
+export declare const addAmounts: (a: Amount, b: Amount) => Amount;
+
+### ./structure#amountOf
+export declare const amountOf: ({ value, unit }: Quantity, on?: MeasuredOn) => Amount;
+
+### ./structure#amountsOf
+export declare const amountsOf: (dimension: Dimension, title?: string) => AmountType;
+
+### ./structure#compareAmounts
+export declare const compareAmounts: (a: Amount, b: Amount) => -1 | 0 | 1;
+
+### ./structure#equalAmounts
+export declare const equalAmounts: (a: Amount, b: Amount) => boolean;
+
+### ./structure#invertDimension
+export declare const invertDimension: (dimension: Dimension) => Dimension;
+
+### ./structure#isDimension
+export declare const isDimension: (value: unknown) => value is Dimension;
+
+### ./structure#multiplyAmounts
+export declare const multiplyAmounts: (a: Amount, b: Amount) => Amount;
+
+### ./structure#multiplyDimensions
+export declare const multiplyDimensions: (a: Dimension, b: Dimension) => Dimension;
+
+### ./structure#negateAmount
+export declare const negateAmount: (a: Amount) => Amount;
+
+### ./structure#normalUnit
+export declare const normalUnit: (unit: string) => Dimension;
+
+### ./structure#quantityOf
+export declare const quantityOf: (amount: Amount, unit: string, on?: MeasuredOn) => Quantity;
+
+### ./structure#scaleAmount
+export declare const scaleAmount: (by: Rational, amount: Amount) => Amount;
+
+### ./time#TIME_SPELLINGS
+export declare const TIME_SPELLINGS: Readonly<Record<string, string>>;
+
+### ./time#TIME_UNITS
+export declare const TIME_UNITS: UnitSystem;
+
+### ./time#canonicalUnit
+export declare const canonicalUnit: (spelling: string) => string;
+
+### ./time#convertExact
+export declare const convertExact: (value: Rational$1, from: string, to: string, on?: MeasuredOn) => Rational$1;
+
+### ./time#convertible
+export declare const convertible: (from: string, to: string) => boolean;
+
+### ./time#divideUnits
+export declare const divideUnits: (a: string, b: string) => string;
+
+### ./time#isCanonicalUnit
+export declare const isCanonicalUnit: (spelling: string) => boolean;
+
+### ./time#kindOf
+export declare const kindOf: (spelling: string) => Kind | "derived";
+
+### ./time#multiplyUnits
+export declare const multiplyUnits: (a: string, b: string) => string;
+
+### ./time#parseUnit
+export declare const parseUnit: (spelling: string) => Unit;
+
+### ./time#tryParseUnit
+export declare const tryParseUnit: (spelling: string) => Unit | undefined;
+
+### ./time#whyNotConvertible
+export declare const whyNotConvertible: (from: string, to: string) => string | undefined;
+
+### .:add#add$1
+declare const add$1: (a: Quantity, b: Quantity) => Quantity;
+
+### .:sub#sub$1
+declare const sub$1: (a: Quantity, b: Quantity) => Quantity;

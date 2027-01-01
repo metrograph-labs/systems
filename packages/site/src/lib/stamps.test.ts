@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkFreshness, failingCases, parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
-import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, LIMIT_START, LIMIT_WORKFLOW, NOT_STAMPED, newestSeriesFile, OWN_WORKFLOW, runOf, siteDataStamps, stampOfPage, versionsIn, waitingPages } from "./stamps.ts";
+import { dateInName, enginesOf, HOME_LAB_FILE, homeStamp, homeStampHtml, LIMIT_START, LIMIT_WORKFLOW, NOT_STAMPED, newestSeriesFile, OWN_WORKFLOW, runOf, siteDataStamps, SOCKETIO_ENGINES, stampOfPage, versionsIn, waitingPages } from "./stamps.ts";
 
 const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 const RESULTS = fileURLToPath(new URL("../content/docs/results/", import.meta.url));
@@ -68,10 +68,11 @@ describe("the stamps of the site", () => {
     for (const run of stamps.pages.flatMap((page) => page.runs)) expect(run.date.slice(0, 10)).toBe(dateInName(run.id));
   });
 
-  it("stamps each page of results, or names its reason", () => {
+  it("stamps each page of results, or names its reason, or waits for the first copy of its cells", () => {
     const pages = readdirSync(RESULTS).map((name) => `results/${name.replace(/\.mdx$/, "")}`);
     const stamped = new Set(stamps.pages.map((page) => page.page.replace(/\/index\.html$/, "")));
-    expect(pages.filter((page) => !stamped.has(page) && NOT_STAMPED[page] === undefined)).toEqual([]);
+    const waiting = new Set(waitingPages(DATA).map((page) => page.replace(/\/index\.html$/, "")));
+    expect(pages.filter((page) => !stamped.has(page) && NOT_STAMPED[page] === undefined && !waiting.has(page))).toEqual([]);
     expect(Object.keys(NOT_STAMPED).filter((page) => stamped.has(page))).toEqual([]);
   });
 
@@ -95,25 +96,35 @@ describe("the stamps of the site", () => {
     const ageOf = (id: string) => stampOfPage(folder, id);
     try {
       cpSync(DATA, folder, { recursive: true });
-      for (const name of readdirSync(folder).filter((each) => /^(?:calibration|memory)-/.test(each))) rmSync(join(folder, name));
+      for (const name of readdirSync(folder).filter((each) => /^(?:calibration|memory|egress|socketio)-/.test(each))) rmSync(join(folder, name));
       const faults = JSON.parse(readFileSync(join(folder, HOME_LAB_FILE), "utf8")) as { cells: object[] };
       const write = (cells: object[]): void => writeFileSync(join(folder, HOME_LAB_FILE), JSON.stringify({ ...faults, cells }));
       write(faults.cells.map((cell) => ({ ...cell, timers: undefined })));
-      expect(waitingPages(folder)).toEqual(["results/calibration/index.html", "results/timers/index.html", "lab/memory/index.html"]);
-      // the page of the memory shows no measured value before its first copy, thus it has no stamp
-      expect(ageOf("lab/memory")).toBeUndefined();
+      expect(waitingPages(folder)).toEqual(["results/calibration/index.html", "results/timers/index.html", "lab/memory/index.html", "lab/egress/index.html", "results/socketio/index.html"]);
+      // a page with no copy shows no measured value, thus it has no stamp
+      for (const id of ["lab/memory", "lab/egress", "results/socketio"]) expect(ageOf(id), id).toBeUndefined();
       for (const id of ["results/calibration", "results/timers"]) expect(ageOf(id), id).toMatchObject({ runs: [{ id: "harness-2026-10-13.json" }], noLimit: {} });
 
       write(faults.cells.map((cell) => ({ ...cell, timers: { firings: 1 } })));
       for (const day of ["2027-01-06", "2027-02-03"]) writeFileSync(join(folder, `calibration-${day}.json`), JSON.stringify({ ranAt: day, target: "redis:7.4", kernel: "7.0.0" }));
       for (const day of ["2026-12-30", "2027-01-27"]) writeFileSync(join(folder, `memory-${day}.json`), JSON.stringify({ ranAt: day, kernel: "7.0.0" }));
+      expect(waitingPages(folder)).toEqual(["lab/egress/index.html", "results/socketio/index.html"]);
+      writeFileSync(join(folder, "egress-2027-01-06.json"), JSON.stringify({ ranAt: "2027-01-06", kernel: "7.0.0" }));
+      writeFileSync(join(folder, "socketio-2027-01-13.json"), JSON.stringify({ ranAt: "2027-01-13", kernel: "7.0.0" }));
       expect(waitingPages(folder)).toEqual([]);
+      expect(ageOf("results/socketio")).toMatchObject({ runs: [{ id: "socketio-2027-01-13.json", engines: { kernel: "7.0.0", ...SOCKETIO_ENGINES } }], limit: { days: 30 } });
+      expect(ageOf("lab/egress")).toMatchObject({ runs: [{ id: "egress-2027-01-06.json", engines: { kernel: "7.0.0" } }], limit: { days: 30 } });
       expect(ageOf("lab/memory")).toMatchObject({ runs: [{ id: "memory-2027-01-27.json", engines: { kernel: "7.0.0" } }], limit: { days: 30 } });
       expect(ageOf("results/calibration")).toMatchObject({ runs: [{ id: "calibration-2027-02-03.json" }], limit: { days: 30 } });
       expect(ageOf("results/timers")).toMatchObject({ runs: [{ id: HOME_LAB_FILE }], limit: { days: 30 } });
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
+  });
+
+  it("gives the page of Socket.IO the versions that the subject pins", () => {
+    const { dependencies } = JSON.parse(readFileSync(new URL("../../../cells/targets/socketio/package.json", import.meta.url), "utf8")) as { dependencies: Record<string, string> };
+    expect(dependencies).toMatchObject(SOCKETIO_ENGINES);
   });
 
   it("names the study of a page in plain words", () => {

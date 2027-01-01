@@ -27,13 +27,15 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^7.0.0",
+    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@opentelemetry/api-logs": "^0.223.0",
     "@opentelemetry/context-async-hooks": "^3.1.1",
     "@opentelemetry/sdk-logs": "^3.1.1",
     "@opentelemetry/sdk-metrics": "^3.1.1",
     "@opentelemetry/sdk-trace": "^3.1.1",
+    "@procedures/peer": "^0.55.0",
     "@types/node": "^26.6.4",
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "^5.0.3",

@@ -13,9 +13,10 @@ import { ALL } from "./all.ts";
 import { FIRST_READS, FIRST_READ_CRON, FIRST_READ_TURNS, type FirstRead, firstReadAt, firstReadOf, firstReadProcedures } from "./first-reads.ts";
 import { DISTRIBUTIONS_NAME, distributionCells } from "./kind-distributions.ts";
 import { KIND_CATALOG } from "./kinds.ts";
+import { REFRESH_CELLS } from "./refresh.ts";
 
 const DAY = 86_400_000;
-const START = Date.parse("2026-12-28T15:12:00Z");
+const START = Date.parse("2027-01-04T15:12:00Z");
 const root = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const starts = FIRST_READS.flatMap((entry) => entry.starts.map((start) => ({ entry, start })));
 
@@ -43,6 +44,15 @@ describe("the first reads", () => {
     }
     const cells = starts.filter(({ start }) => start.workflow === "cells.yml").map(({ start }) => new RegExp(start.inputs["only"]!));
     for (const cell of ALL) expect(cells.filter((only) => only.test(cell.name)).length, cell.name).toBeLessThanOrEqual(1);
+  });
+
+  it("start no cell that a round of the refresh operates, because the round gives that record", () => {
+    const rounds = Object.values(REFRESH_CELLS);
+    for (const { entry, start } of starts.filter(({ start }) => start.workflow === "cells.yml")) {
+      const only = new RegExp(start.inputs["only"]!);
+      const twice = ALL.filter((cell) => only.test(cell.name) && rounds.some((round) => round.test(cell.name)));
+      expect(twice.map((cell) => cell.name), entry.name).toEqual([]);
+    }
   });
 
   it("give the cells of the two distributions time to end on each shard", () => {

@@ -120,7 +120,7 @@ const VISIT: VisitInput = {
 
 const INTERFACES = () => ({ eth0: [{ address: "192.0.2.10", cidr: "192.0.2.10/24", internal: false }] });
 
-/** This function gives a world that shows the signs of \`as\` when its fault is \`cause\`: each probe of the add-on finds a wrong cause. */
+/** This function gives a world that shows the signs of `as` when its fault is `cause`: each probe of the add-on finds a wrong cause. */
 const misreadWorld = (world: CauseWorld, { cause, as }: Misread): CauseWorld => {
   const sense: CauseSense = (signs, readings) => {
     const { [cause]: _, ...rest } = signs;

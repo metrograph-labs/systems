@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_STAMP_SCHEMA, renderDataStamp } from "@mark1russell7/site-pages";
 import type { DataLimit, DataRun, DataStamps, NoAgeLimit, PageStamp } from "@mark1russell7/site-pages";
-import { newestCopy } from "./newest-copy.ts";
+import { newestName } from "./newest-copy.ts";
 import { hasTiming } from "./timing.ts";
 
 const DATA_URL = "https://github.com/metrograph-labs/systems/blob/main/packages/site/src/data";
@@ -46,7 +46,10 @@ export const LIMIT_WORKFLOW = ".github/workflows/cells.yml";
 /** The workflow with the schedule of the studies that do not fit in a round (own-refresh.ts of the cells). */
 export const OWN_WORKFLOW = ".github/workflows/studies.yml";
 
-const limit = (reason: string): DataLimit => ({ days: 30, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
+/** This is the age limit of each study, in days. The script of a round refuses a copy that is older. */
+export const LIMIT_DAYS = 30;
+
+const limit = (reason: string): DataLimit => ({ days: LIMIT_DAYS, reason, workflow: LIMIT_WORKFLOW, ruling: LIMIT_RULING, startsAt: LIMIT_START });
 
 /** The reasons of the limits, from the first read of the 17 pages in SYS-101. */
 const OWN_CODE = limit("The subject is code of this repository, thus a change of the code can change the numbers.");
@@ -89,10 +92,7 @@ const FAULTS = "faults-2026-12-10.json";
 const LAB_RUNS = lab("harness-2026-10-13.json", LAB_TARGET);
 
 /** This function gives the newest copy of a series in the folder, or null before its first copy. */
-const newestOf = (folder: string, series: string): string | null => {
-  const copies = readdirSync(folder).filter((name) => name.startsWith(`${series}-`) && /^-\d{4}-\d{2}-\d{2}\.json$/.test(name.slice(series.length)));
-  return newestCopy(Object.fromEntries(copies.map((name) => [name, name])));
-};
+const newestOf = (folder: string, series: string): string | null => newestName(readdirSync(folder), series);
 
 /** This function gives the study of the calibration: the newest copy of stage 0 in the folder, else the runs of the lab machine. */
 const calibrationOf = (folder: string): Study => {
@@ -103,44 +103,59 @@ const calibrationOf = (folder: string): Study => {
 /** This function gives the study of the timers. It is the copy of the network failures when that copy has the firings, else the runs of the lab machine. */
 const timersOf = (folder: string): Study => (hasTiming(read(folder, FAULTS)) ? study(OWN_CODE, file(FAULTS)) : study(TIMERS, LAB_RUNS));
 
-/**
- * This function gives the study of the memory: the newest copy of its cells. Before the first copy, the page shows no
- * measured value and has no study. The first copy gives the page its limit, with no change of this file.
- */
-const memoryOf = (folder: string): Readonly<Record<string, Study>> => {
-  const newest = newestOf(folder, "memory");
-  return newest === null ? {} : { "lab/memory": study(KERNEL, file(newest)) };
+/** The versions of the Socket.IO subject. The file `packages/cells/targets/socketio/package.json` pins them, and a test holds the two together. */
+export const SOCKETIO_ENGINES = { "socket.io": "4.8.4", "socket.io-client": "4.8.4" } as const;
+
+/** The pages whose cells get their first copy from a round, with the series and the limit of each copy. */
+const FIRST_COPIES: Readonly<Record<string, { readonly series: string; readonly limit: DataLimit; readonly engines?: Readonly<Record<string, string>> }>> = {
+  "lab/memory": { series: "memory", limit: KERNEL },
+  "lab/egress": { series: "egress", limit: KERNEL },
+  "results/socketio": { series: "socketio", limit: PINNED, engines: SOCKETIO_ENGINES },
 };
+
+/**
+ * This function gives the study of each page of `FIRST_COPIES`: the newest copy of the cells. Before its first copy, a
+ * page shows no measured value and has no study. The first copy gives the page its limit, with no change of this file.
+ */
+const firstCopiesOf = (folder: string): Readonly<Record<string, Study>> =>
+  Object.fromEntries(
+    Object.entries(FIRST_COPIES).flatMap(([id, { series, limit, engines }]) => {
+      const newest = newestOf(folder, series);
+      return newest === null ? [] : [[id, study(limit, { ...file(newest), ...(engines === undefined ? {} : { engines }) })]];
+    }),
+  );
 
 /** This function gives the data files of each page with a fixed study, by the id of the page. */
 const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
-  ...memoryOf(folder),
+  ...firstCopiesOf(folder),
   "lab/detection": study(OWN_CODE, file(FAULTS)),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
   "results/calibration": calibrationOf(folder),
   "results/cells": study(HISTORY, LAB_RUNS),
   "results/timers": timersOf(folder),
   "results/faults": study(OWN_CODE, file(FAULTS)),
-  "results/topologies": study(OWN_CODE, file("topologies-2026-12-12.json")),
-  "results/sentinel": study(PINNED, file("sentinel-2026-12-12.json")),
-  "results/http": study(PINNED, file("http-2026-12-12.json")),
+  "results/topologies": study(OWN_CODE, file("topologies-2026-12-25.json")),
+  "results/sentinel": study(PINNED, file("sentinel-2026-12-25.json")),
+  "results/http": study(PINNED, file("http-2026-12-25.json")),
   "results/r3": study({ ...OWN_CODE, workflow: OWN_WORKFLOW }, file("r3-2026-12-18.json")),
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
-  "results/pg": study(PINNED, file("pg-2026-12-07.json")),
-  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-12.json")),
-  "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
-  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
-  "results/port-range": study(KERNEL, file("port-range-2026-12-12.json")),
+  "results/pg": study(PINNED, file("pg-2026-12-26.json")),
+  "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-26.json")),
+  "results/grpc": study(PINNED, file("grpc-2026-12-31.json")),
+  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2027-01-01.json")),
+  "results/recovery": study(PINNED, file("recovery-2026-12-23.json")),
+  "results/port-range": study(KERNEL, file("port-range-2026-12-26.json")),
 });
 
 /**
  * This function gives the pages that wait for the first copy of their study from a runner. A page of results shows the
- * runs of the lab machine until then, and the page of the memory shows no measured value.
+ * runs of the lab machine until then. The pages of `FIRST_COPIES` show no measured value.
  */
 export const waitingPages = (folder: string): readonly string[] => {
   const ages = Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) });
   const lab = ages.flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
-  return "lab/memory" in memoryOf(folder) ? lab : [...lab, "lab/memory/index.html"];
+  const pages = firstCopiesOf(folder);
+  return [...lab, ...Object.keys(FIRST_COPIES).flatMap((id) => (id in pages ? [] : [`${id}/index.html`]))];
 };
 
 /**
@@ -155,7 +170,6 @@ const KIND_FIRST = "kind-2026-12-18.json";
 
 /** The pages of results with no stamp, each with its reason. */
 export const NOT_STAMPED: Readonly<Record<string, string>> = {
-  "results/recovery": "A scheduled run replaces its data each Sunday, and its first scheduled run is on 2026-11-08. The limit of this page follows that run.",
   "results/ci": "The ledger counts the runs of the workflows, and it names no engine. The page says the period of its runs.",
   "results/refresh": "The page gives the schedule of the refresh of the studies, and it names no engine.",
 };
@@ -178,6 +192,8 @@ interface StudyData {
   readonly client?: string;
   readonly clients?: Readonly<Record<string, string>>;
   readonly kernel?: string;
+  /** The export of the recovery drills puts the kernel here, and not in `kernel`. */
+  readonly runner?: { readonly kernel: string };
   readonly kubernetes?: string;
   readonly kind?: string;
   /** The commit of the code that operated. An export writes it from the records, and a copy of old records has none. */
@@ -199,7 +215,7 @@ export function enginesOf(data: StudyData): Record<string, string> {
     const version = data[name];
     if (version !== undefined) engines[name] = version.replace(/^v/, "");
   }
-  const kernels = data.kernel?.split(" and ") ?? [];
+  const kernels = (data.kernel ?? data.runner?.kernel)?.split(" and ") ?? [];
   if (kernels.length === 1 && kernels[0] !== undefined) engines["kernel"] = kernels[0];
   for (const [index, kernel] of kernels.length > 1 ? kernels.entries() : []) engines[`runner-${index + 1}/kernel`] = kernel;
   return engines;

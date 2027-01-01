@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/service": "workspace:^",
     "@opentelemetry/api": "^1.10.0",
     "@procedures/client": "^0.55.0",
@@ -18,8 +19,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^7.0.0",
-    "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",

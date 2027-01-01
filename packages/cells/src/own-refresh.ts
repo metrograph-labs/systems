@@ -22,7 +22,7 @@ export interface OwnRefresh {
   readonly exporter: string;
   /** This is the series of the copy: the exporter writes `<series>-<day>.json`. */
   readonly series: string;
-  readonly cells: readonly { readonly name: string }[];
+  readonly cells: readonly { readonly name: string; readonly runs: number }[];
   readonly round: number;
   readonly shards: number;
 }

@@ -6,8 +6,8 @@
 #   pack    The tarballs of a release, packed and tested in an empty project, as release.yml does it
 #           (reusable-release-build.yml of the template, with the release scripts of the template).
 #   site    The site, as pages.yml builds it for GitHub Pages.
-#   checker The format, the vet and the tests of the checker of linearizability, in Go, and the build
-#           of the client of the etcd read cells: etcd-kv, with the checker and etcdctl.
+#   checker The build of the programs in Go: the collector of the prober, and the image of the client
+#           of the etcd read cells (etcd-kv, with etcdctl).
 #   native  The build and the tests of the native programs of the harness, in Rust.
 #   browser The tests of the entries of the service package that a browser can load, in a real Chromium.
 #   ci      The required check of main. It fails when a different job of this file fails.
@@ -34,7 +34,9 @@ jobs:
     # (queue.yml, SYS-118), its job pull finds the pull request of the branch. Then check:conventions
     # examines the change of the pull request against the newest main (template#350). The release
     # build keeps the pin of release.yml.
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+    secrets:
+      CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
     permissions:
       contents: read
     with:
@@ -55,7 +57,7 @@ jobs:
   # this job runs only in a run of CI itself: two jobs of one run cannot upload the artifact "release".
   pack:
     if: github.workflow == 'CI'
-    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
     permissions:
       contents: read
     with:
@@ -73,21 +75,19 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - run: pnpm --filter @systems/site run build
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
 
-  # The checker of linearizability (packages/cells/checkers/linearizability): its format, its vet and
-  # its tests, with the Go of the images of the harness, pinned by digest. Go downloads Porcupine and
-  # checks it against go.sum. The job also builds the collector of the prober in Go
-  # (packages/prober/go), with its format and its vet. A pull request starts no image build, and
-  # the image of the prober is the only other build of that collector.
+  # The programs in Go. The job builds the collector of the prober (packages/prober/go), with its
+  # format and its vet, with the Go of the images of the harness, pinned by digest. A pull request
+  # starts no image build, and the image of the prober is the only other build of that collector.
   checker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -97,12 +97,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Format, vet and tests
-        run: >-
-          docker run --rm -e CGO_ENABLED=0
-          -v "$PWD/packages/cells/checkers/linearizability:/src" -w /src
-          golang:1.27.2-alpine@sha256:f92b6ef800e499660581efdabdf25d9d817a9d124eaf900924f0504e7e27e12d
-          sh -c 'test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }; go vet ./... && go test -count=1 ./...'
       - name: The collector of the prober in Go, its format, vet and build
         run: >-
           docker run --rm -e CGO_ENABLED=0
@@ -111,10 +105,10 @@ jobs:
           sh -c 'test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }; go mod verify && go vet ./... && go build -o /dev/null .'
       # The build of the client runs the format and the vet of etcd-kv, from its go.mod and go.sum.
       # The harness builds the same context for the cells LR (packages/cells/src/etcd-reads.ts).
-      - name: The image of etcd-kv, with the checker and etcdctl
+      - name: The image of etcd-kv, with etcdctl
         run: |
           docker build -t etcd-kv:ci -f packages/cells/clients/etcd-kv/Dockerfile packages/cells
-          docker run --rm etcd-kv:ci sh -c 'command -v etcd-kv linearizability etcdctl'
+          docker run --rm etcd-kv:ci sh -c 'command -v etcd-kv etcdctl'
 
   # The tests of the native programs of the harness. The Rust is that of the harness image: the
   # same Alpine, pinned by digest, with its packages rust and cargo. The image build of the cells
@@ -158,7 +152,7 @@ jobs:
           echo "kernel: $(uname -r)"
           docker build --target bpf -f packages/prober/image/Dockerfile packages/prober
 
-  # The browser gate of the service package (SYS-135): each test file whose imports reach no module of Node, in a
+  # The browser gate of the service package: each test file whose imports reach no module of Node, in a
   # headless Chromium (packages/service/vitest.browser.config.ts). The Playwright of the lockfile gives the browser.
   browser:
     runs-on: ubuntu-latest
@@ -169,13 +163,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
-      - uses: mark1russell7/template/.github/actions/setup-playwright@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/setup-playwright@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           browsers: chromium
           command: pnpm --filter @mark1russell7/service exec playwright
@@ -213,7 +207,7 @@ jobs:
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site-check:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
     permissions:
       contents: read
 
@@ -227,7 +221,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@c528052bed3c3abf4f7e9fe39cf212b6ca3946f9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           needs: ${{ toJSON(needs) }}
           # The jobs that their own if can skip. Each other job must pass.

@@ -286,6 +286,18 @@ export const drainOf = (plan: DrainPlan, trigger: WithdrawTrigger): DrainPredict
   return { withdraw, refused: withdraw.hi > close ? { lo: close, hi: withdraw.hi } : null, broken: withdraw };
 };
 
+/** One packet of a connection at one hop: a SYN, a SYN-ACK or a reset. Its time is in ms from the deletion of the pod. */
+export interface BgpHop {
+  readonly t: number;
+  /** The network namespace: the client, the router or a worker. */
+  readonly place: string;
+  readonly device: string;
+  readonly way: "in" | "out";
+  readonly from: string;
+  readonly to: string;
+  readonly kind: "SYN" | "SYN-ACK" | "RST";
+}
+
 /** One request of the client, with its times in ms from the deletion of the pod. */
 export interface BgpRequest {
   readonly t: number;
@@ -297,6 +309,10 @@ export interface BgpRequest {
   readonly connected?: number | null | undefined;
   /** The time of the whole answer of a failed request, after its limit, or null with no answer. */
   readonly answered?: number | null | undefined;
+  /** The source port of a failed request at the client. */
+  readonly port?: number | null | undefined;
+  /** The packets of a failed request at each hop. */
+  readonly hops?: readonly BgpHop[] | undefined;
 }
 
 /** One long response, with the time of its end in ms from the deletion of the pod. `ok` is true for a response with each byte. */
@@ -305,6 +321,19 @@ export interface BgpStream {
   readonly ok: boolean;
   readonly pod: string | null;
   readonly message: string | null;
+  /** The source port of a failed response at the client. */
+  readonly port?: number | null | undefined;
+  /** The packets of a failed response at each hop. */
+  readonly hops?: readonly BgpHop[] | undefined;
+}
+
+/** The check of the lab before a run. A run starts after some good connections in a row through each path. */
+export interface BgpCheck {
+  /** The flows of each worker that kept their NAT to a pod of an earlier run. The lab deletes them before the run. */
+  readonly stale: Readonly<Record<string, number>>;
+  /** The new connections of the check, and those of them with no answer in the time limit. */
+  readonly connections: number;
+  readonly lost: number;
 }
 
 /** The format of the record of one run. */
@@ -324,6 +353,16 @@ export interface BgpRecord {
   readonly drained: string;
   /** The time of the first change of the route to the VIP in the router, in ms from the deletion, or null. */
   readonly withdrawn: number | null;
+  /** The state of the lab before the run. A record from before 2026-12-29 has none. */
+  readonly check?: BgpCheck | undefined;
+  /** The longest time in ms between the starts of two requests. The client starts one each 50 ms. */
+  readonly stallMs?: number | undefined;
+  /**
+   * The growth of the counters of each place in the run (`bgp-counters.ts`). A counter that did not grow is not in it.
+   * Some names are marks of the read. `read.failed` is for a place with no answer, and `<source>.absent` for a source with no
+   * answer. `reader.ended` is for a place whose packets are not complete.
+   */
+  readonly counters?: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined;
   readonly requests: readonly BgpRequest[];
   readonly streams: readonly BgpStream[];
 }

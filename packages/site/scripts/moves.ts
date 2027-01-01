@@ -4,6 +4,7 @@
 
 import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { datedName } from "../src/lib/newest-copy.ts";
 import { fullNameOf, judgedOf, type StudyCell } from "../src/lib/study.ts";
 
 /** One copy of a refresh: the series of its study and the day of its run, from its name. */
@@ -52,13 +53,11 @@ export function turnsOf(old: string, copy: string): Turn[] {
     .filter((turn) => turn.from !== turn.to);
 }
 
-const DATED = /^([a-z0-9][a-z0-9-]*?)-(\d{4}-\d{2}-\d{2})\.json$/;
-
 /** This function gives the series and the day of a copy from its name. A name with no day stops the move. */
 export function copyOf(name: string): Copy {
-  const match = DATED.exec(name);
-  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`The copy ${name} has no day in its name.`);
-  return { name, series: match[1], date: match[2] };
+  const dated = datedName(name);
+  if (dated === null) throw new Error(`The copy ${name} has no day in its name.`);
+  return { name, ...dated };
 }
 
 /** The kinds of source file that can name a data file of a page. */
@@ -97,7 +96,7 @@ export const isGlobbed = (texts: readonly string[], series: string): boolean => 
 };
 
 /** This function gives the data files of a series in a folder. */
-const filesOf = (data: string, series: string): string[] => readdirSync(data).filter((name) => DATED.test(name) && copyOf(name).series === series);
+const filesOf = (data: string, series: string): string[] => readdirSync(data).filter((name) => datedName(name)?.series === series);
 
 /** This function gives the old data files of a series that the sources name, oldest first. */
 export function namedFiles(texts: readonly string[], series: string): string[] {
@@ -129,7 +128,7 @@ export const showsNewest = (site: string, page: string, series: string): boolean
  * that names the newest older file of its series names the copy. `pages` gives the page of each series, relative to
  * the site, for example `src/content/docs/results/http.mdx`. Its first sentence gets the day of the copy, and each other
  * line with the old day goes to `review`. The cells with a different decision go to `turns`. A copy that no source names or
- * finds by a glob stops the move, because no page shows it.
+ * finds by a glob stops the move, because no page shows it. A copy that is older than the copy of its page stops it too.
  */
 export function moveCopies(site: string, copies: string, pages: Readonly<Record<string, string>>): Move[] {
   const data = join(site, "src", "data");
@@ -142,6 +141,9 @@ export function moveCopies(site: string, copies: string, pages: Readonly<Record<
     const globbed = literal.length === 0 && isGlobbed(texts, copy.series);
     const named = globbed ? filesOf(data, copy.series).sort() : literal;
     const older = named.filter((each) => copyOf(each).date < copy.date);
+    const newer = named.filter((each) => copyOf(each).date > copy.date).at(-1);
+    // the copy of an old run must not take the place of a newer one
+    if (newer !== undefined) throw new Error(`The page of the series ${copy.series} shows ${newer} already, thus the older copy ${name} moves no page.`);
     const first = globbed && older.length === 0 && !named.includes(name);
     if (older.length === 0 && !named.includes(name) && !first) throw new Error(`No page shows the series ${copy.series}, thus the copy ${name} has no page.`);
     const from = named.includes(name) ? undefined : older.at(-1);

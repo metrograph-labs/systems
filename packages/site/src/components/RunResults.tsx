@@ -8,13 +8,13 @@
  * The scores of S6 for the S2 cells have their own copy too.
  */
 import type { ReactElement } from "react";
-import grpc from "../data/grpc-2026-12-07.json";
-import http from "../data/http-2026-12-12.json";
+import grpc from "../data/grpc-2026-12-31.json";
+import http from "../data/http-2026-12-25.json";
 import kind from "../data/kind-2026-12-18.json";
 import mongodb from "../data/mongodb-2026-12-10.json";
-import pg from "../data/pg-2026-12-07.json";
+import pg from "../data/pg-2026-12-26.json";
 import r3 from "../data/r3-2026-12-18.json";
-import rabbitmq from "../data/rabbitmq-2026-12-12.json";
+import rabbitmq from "../data/rabbitmq-2026-12-26.json";
 import S2 from "../data/s2-2026-10-26.json";
 import s2Partition from "../data/s2-partition-2026-10-26.json";
 import s2PartitionChecked from "../data/s2-partition-session-check-2026-10-26.json";
@@ -37,8 +37,8 @@ import s2DependencyCilium from "../data/s2-dependency-cilium-2026-10-27.json";
 import s2FlappingCilium from "../data/s2-flapping-cilium-2026-10-27.json";
 import s2GateCilium from "../data/s2-gate-cilium-2026-10-27.json";
 import s6 from "../data/s6-2026-10-27.json";
-import t15 from "../data/t15-2026-12-18.json";
-import sentinel from "../data/sentinel-2026-12-12.json";
+import t15 from "../data/t15-2027-01-01.json";
+import sentinel from "../data/sentinel-2026-12-25.json";
 import { count as digits, duration, reading } from "../lib/format.ts";
 import { axisOf, code, joined, predictionText, runsText } from "./CellFrame.tsx";
 import Frame, { type ReadoutItem } from "./Frame.tsx";

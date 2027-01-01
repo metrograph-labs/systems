@@ -5,7 +5,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { udpFrameLength } from "@mark1russell7/algebra";
 import { LATE, scheduleOf, type EgressSpec } from "../../cells/src/egress.ts";
 import type { EgressPacketLaw, EgressPrediction, EgressReading } from "../../harness/src/index.ts";
-import type { QueueTerm } from "../src/components/QueueResults.tsx";
+import type { QueueTerm } from "../src/lib/cell-copy.ts";
 import { round, secondsOf } from "./records.ts";
 import { termOf } from "./terms.ts";
 

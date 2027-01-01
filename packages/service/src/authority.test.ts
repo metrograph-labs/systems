@@ -3,7 +3,7 @@
 import { machineProblems } from "@mark1russell7/algebra";
 import { fakeClock } from "@mark1russell7/algebra/clock";
 import { replay, type Transition } from "@mark1russell7/algebra/replay";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Arbiter, AuthorityLog, AuthorityOptions, AuthorityRecord, GrantFrame, Lease } from "./authority.ts";
 import {
   AUTHORITY_MACHINES,
@@ -296,8 +296,7 @@ describe("a duplicate answer of the log: another open wrote the same event", () 
 
 describe("the instance of a process in its transitions", () => {
   it("comes from the log, thus two copies of this package do not give the same instance", async () => {
-    // the query makes a second module, also in a browser: there, vi.resetModules() keeps the first one
-    vi.resetModules();
+    // The query gives a second module in Node and in a browser. A reset of the modules has no effect on the modules that a browser loaded.
     const second = "./authority.ts?copy";
     const copy = (await import(/* @vite-ignore */ second)) as typeof import("./authority.ts");
     expect(copy.openAuthority).not.toBe(openAuthority);

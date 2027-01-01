@@ -1,4 +1,4 @@
-// The browser gate (SYS-135, part 1): the query that gives the test files which a browser can operate. A test file
+// The browser gate: the query that gives the test files which a browser can operate. A test file
 // is in the list when no import that loads code at run time reaches a module of Node, through this package and through
 // each package that it takes. Thus a new test of a browser entry joins the gate with no change to a list.
 //
@@ -35,8 +35,14 @@ const STATIC = [
 /** The form that loads a module at a call. The code of the package loads its Node drivers so, and only a test always makes the call. */
 const LAZY = /\bimport\(\s*["']([^"'\n]+)["']\s*\)/g;
 
+/** The form of a driver in this package: the name goes through a variable, thus the types of an optional peer stay out of the build. */
+const DRIVER = /\bconst specifier(?:\s*:\s*string)?\s*=\s*["']([^"'\n]+)["']/g;
+
 /** The globals that only Node has. The setup file of the gate gives an empty `process.env`, thus a read of it is no stop. */
 const GLOBAL = /(?<![\w$.."'`/-])(Buffer|setImmediate|clearImmediate|__dirname|process(?!\.env\b))(?=[.(])/;
+
+/** A constant that takes such a global at the load of its file, for example `export const NONE = Buffer.alloc(0)`. A function takes it only at a call. A page has no `process`, thus a read of `process.env` counts here too: the setup file of the gate hides it. */
+export const AT_LOAD: RegExp = /^(?:export )?const [^=\n]*=(?![^\n]*=>)[^\n]*?(?<![\w$."'`/-])(Buffer|setImmediate|process)(?=[.(])/m;
 
 const specifiers = (source: string, forms: readonly RegExp[]): string[] => forms.flatMap((form) => [...source.matchAll(form)].map((match) => match[1]!));
 
@@ -172,10 +178,11 @@ const shipped = (): ReadonlySet<string> => {
 };
 let entries: ReadonlySet<string> | undefined;
 
-/** This function gives the first global of Node in a test or in a helper of the tests, or nothing for each other file. */
+/** This function gives the first global of Node in a file of the package, or nothing. The code of an entry can take one in a function, because a function can look for it first. */
 const globalOf = (file: string): string | undefined => {
-  if (!file.startsWith(PACKAGE) || file.includes("node_modules") || (entries ??= shipped()).has(file)) return undefined;
-  return GLOBAL.exec(code(readFileSync(file, "utf8")).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""'))?.[1];
+  if (!file.startsWith(PACKAGE) || file.includes("node_modules")) return undefined;
+  const form = (entries ??= shipped()).has(file) ? AT_LOAD : GLOBAL;
+  return form.exec(code(readFileSync(file, "utf8")).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""'))?.[1];
 };
 
 /** This function gives the nearest cause that keeps a file out of the browser, or nothing. The search is breadth-first. */
@@ -188,7 +195,6 @@ export const stopOf = (file: string): Stop | undefined => {
   };
   const queue = [file];
   for (const at of queue) {
-    // the globals count in the tests and in their helpers: the code of the package looks for a global before it uses it
     const own = globalOf(at);
     if (own !== undefined) return { what: own, path: pathTo(at) };
     for (const specifier of loads(at)) {
@@ -216,3 +222,43 @@ export const testFiles = (): ReadonlyMap<string, Stop | undefined> => {
 
 /** This function gives the test files that a browser can operate. */
 export const browserFiles = (): string[] => [...testFiles()].flatMap(([name, stop]) => (stop === undefined ? [name] : []));
+
+/** The facts of one entry of the package for a browser. */
+export interface EntryFacts {
+  /** This is the cause that stops the load of the entry in a browser. An entry with no stop loads in a browser. */
+  readonly stop: Stop | undefined;
+  /** These modules load only at a call, for example `node:http` at a dial. A browser has none of the modules of Node, thus such a call needs a port of the browser. */
+  readonly atCall: readonly string[];
+}
+
+/** This function gives the modules outside the package that an entry loads only at a call. The search stays in the files of the package. */
+const atCallOf = (entry: string): string[] => {
+  const seen = new Set([entry]);
+  const found = new Set<string>();
+  for (const at of seen) {
+    const source = code(readFileSync(at, "utf8"));
+    for (const [form, lazy] of [[STATIC, false], [[LAZY, DRIVER], true]] as const)
+      for (const specifier of specifiers(source, form)) {
+        const next = specifier.startsWith(".") ? fileOf(resolve(dirname(at), specifier)) : undefined;
+        if (next?.endsWith(".ts") === true) seen.add(next);
+        else if (next === undefined && lazy) found.add(specifier);
+      }
+  }
+  return [...found].sort();
+};
+
+/** This function gives each entry of the manifest with its facts, by its name: `.`, `./clock` and so on. */
+export const entryFiles = (): ReadonlyMap<string, EntryFacts> =>
+  new Map(
+    Object.entries((manifestIn(PACKAGE).exports ?? {}) as Readonly<Record<string, Target>>)
+      .flatMap(([name, target]): [string, EntryFacts][] => {
+        const file = targetOf(target);
+        if (file?.endsWith(".ts") !== true) return [];
+        const path = resolve(PACKAGE, file);
+        return [[name, { stop: stopOf(path), atCall: atCallOf(path) }]];
+      })
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+
+/** This function gives the entries that a browser can load. */
+export const browserEntries = (): string[] => [...entryFiles()].flatMap(([name, { stop }]) => (stop === undefined ? [name] : []));

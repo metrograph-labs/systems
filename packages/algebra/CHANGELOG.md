@@ -1,5 +1,36 @@
 # @mark1russell7/algebra
 
+## 0.9.27
+
+### Patch Changes
+
+- bcaef7e: The list `TYPES` of the entry `/structure` has the types of `@mark1russell7/structures/catalog`. Before, TypeScript refused it as the argument of `checkPackage`: the result of `encode` had the type `unknown`, and not a type of JSON. Each `encode` now has the type of its JSON, for example a text. The values do not change.
+  
+  `INSTANT_RFC3339.encode` of `@mark1russell7/algebra` gives a `RangeError` for an instant out of the years 1 to 9999. Before, it gave `undefined`, which is not JSON.
+  
+  The package `@mark1russell7/quantity` has breaking changes, in one type only. A codec of your own with the type `AmountJson` must give `{ value, unit }` with two texts from `encode`.
+  
+  The law tests of the two packages now use `checkPackage` and `checkClaims` of `@mark1russell7/structures`. The local copy of the laws is not there now.
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+
+## 0.9.26
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+
+## 0.9.25
+
+### Patch Changes
+
+- c5245a3: The new entry `@mark1russell7/algebra/structure` gives the types of the time as data with their laws. The durations are a group with a total order, and a duration acts on an instant. A calendar day and an instant are two types, and the map between them needs a time zone. A set of intervals has a union and an intersection. The root entry and the entry `/clock` do not import the new entry.
+  
+  PATCH: a new feature before 1.0.0.
+- Updated dependencies [c5245a3]
+  - @mark1russell7/quantity@0.6.3
+
 ## 0.9.24
 
 ### Patch Changes

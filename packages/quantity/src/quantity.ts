@@ -69,10 +69,14 @@ export const isQuantity = (value: unknown): value is Quantity => {
   );
 };
 
-/** This function makes a quantity, and checks that it has a finite value and a canonical unit. */
+/**
+ * This function makes a quantity, and checks that it has a finite value and a canonical unit. The unit `1` of UCUM and
+ * OpenTelemetry is a ratio, thus `quantity(0.02, "1")` has the unit `ratio` and converts to 2 %. Each other alias gives a `UnitError`.
+ */
 export const quantity = (value: number, unit: string): Quantity => {
   if (!Number.isFinite(value))
     throw new RangeError(`not a finite amount: ${String(value)} ${unit}`);
+  if (unit === "1") return { value, unit: "ratio" };
   if (!isCanonicalUnit(unit)) {
     throw new UnitError(`${unit} is not a canonical unit; write ${parseUnit(unit).symbol}`);
   }
@@ -97,36 +101,111 @@ export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity
 export const valueIn = (amount: Quantity, unit: string, on?: MeasuredOn): number =>
   convert(amount, unit, on).value;
 
+/** This function gives the reason that an amount in `from` has no value in `to`, or undefined when it has one. It does not throw. */
+export const whyNoValueIn = (from: string, to: string, on?: MeasuredOn): string | undefined => {
+  const why = whyNotConvertible(from, to);
+  if (why !== undefined) return why;
+  // `convert` does not calculate for one unit, thus a jiffy is a jiffy at each HZ
+  if (from === parseUnit(to).symbol) return undefined;
+  const { hz } = on ?? {};
+  if (hz !== undefined && Number.isInteger(hz) && hz > 0) return undefined;
+  const loose = [from, to].find((unit) => parseUnit(unit).param === "hz");
+  return loose === undefined ? undefined : `the size of ${loose} depends on the HZ of the kernel`;
+};
+
+/**
+ * This function tells if `valueIn` gives a number for an amount and a unit. It does not throw, thus a guard of data can use it.
+ * The kind of a unit is only its dimension: `s/{request}` has the kind `time`, and it does not convert to `s`.
+ *
+ * - An amount with no limit has no number, thus the result is false.
+ * - A jiffy needs the HZ of the kernel (`on`). Without it, the result is false for a different unit.
+ */
+export const hasValueIn = (amount: Extent, unit: string, on?: MeasuredOn): boolean =>
+  Number.isFinite(amount.value) && whyNoValueIn(amount.unit, unit, on) === undefined;
+
 const exact = (amount: Quantity, unit: string): Rational =>
   convertExact(q.fromNumber(amount.value), amount.unit, unit);
 
 const refuseLevel = (unit: string, what: string): void => {
   if (parseUnit(unit).log) {
-    throw new UnitError(`${what} of levels in ${unit} is not a level: use meanLevel`);
+    throw new UnitError(`${what} of levels in ${unit} is not a level: use mean`);
   }
 };
 
-/** This function gives a + b in the unit of a. It is exact for decimal inputs, thus money adds to the cent. */
+/** The unit of the difference of two absolute temperatures. It has no offset. */
+const DIFFERENCE_UNIT = "K";
+
+/** This function tells if an amount in a unit is a point: an absolute temperature in a unit with an offset, for example `degC`. */
+const isPoint = (unit: string): boolean => parseUnit(unit).offset !== undefined;
+
+/** This function converts a difference: 10 K is 18 `degF`, because the offset of `degF` has no effect. The amount is not a point. */
+const exactDifference = (amount: Quantity, unit: string): Rational =>
+  isPoint(unit) ? q.sub(exact(amount, unit), convertExact(q.ZERO, amount.unit, unit)) : exact(amount, unit);
+
+const refuseSumOfPoints = (a: string, b: string): never => {
+  throw new UnitError(
+    `a sum of absolute temperatures in ${a === b ? a : `${a} and ${b}`} has no meaning: add a difference in ${DIFFERENCE_UNIT}`,
+  );
+};
+
+/**
+ * This function gives a + b in the unit of a. It is exact for decimal inputs, thus money adds to the cent.
+ *
+ * An amount in a unit with an offset (`degC`, `degF`) is a point, and an amount in `K` is a difference. A point and a difference give a
+ * point in the unit of the point, in each order: 20 `degC` and 10 `K` give 30 `degC`. The sum of two points gives a `UnitError`.
+ *
+ * An amount in `K` has no mark that tells an absolute temperature from a difference. Thus do not convert a point to `K` before a sum.
+ */
 export const add = (a: Quantity, b: Quantity): Quantity => {
   refuseLevel(a.unit, "a sum");
-  return { value: q.toNumber(q.add(exact(a, a.unit), exact(b, a.unit))), unit: a.unit };
+  if (isPoint(b.unit)) return isPoint(a.unit) ? refuseSumOfPoints(a.unit, b.unit) : add(b, a);
+  return { value: q.toNumber(q.add(exact(a, a.unit), exactDifference(b, a.unit))), unit: a.unit };
 };
 
+/**
+ * This function gives a - b in the unit of a. The difference of two points is an amount in `K`: 20 `degC` less 15 `degC` is 5 `K`.
+ * A point less a difference is a point. A difference less a point gives a `UnitError`.
+ */
 export const sub = (a: Quantity, b: Quantity): Quantity => {
   refuseLevel(a.unit, "a difference");
-  return { value: q.toNumber(q.sub(exact(a, a.unit), exact(b, a.unit))), unit: a.unit };
+  if (isPoint(b.unit)) {
+    if (!isPoint(a.unit)) {
+      throw new UnitError(
+        `an amount in ${a.unit} less an absolute temperature in ${b.unit} has no meaning: convert the two amounts to one unit`,
+      );
+    }
+    return { value: q.toNumber(q.sub(exact(a, DIFFERENCE_UNIT), exact(b, DIFFERENCE_UNIT))), unit: DIFFERENCE_UNIT };
+  }
+  return { value: q.toNumber(q.sub(exact(a, a.unit), exactDifference(b, a.unit))), unit: a.unit };
 };
 
-/** This function gives the sum in `unit`, or in the unit of the first amount. An empty sum needs `unit`. */
+/**
+ * This function gives the sum in `unit`, or in the unit of the first amount. An empty sum needs `unit`.
+ *
+ * A sum can have one point and its differences, as in `add`. Without `unit`, the result is in the unit of the point. Two points give a
+ * `UnitError`. Differences alone are not a point, thus a `unit` with an offset then gives a `UnitError` too.
+ */
 export const sum = (amounts: readonly Quantity[], unit?: string): Quantity => {
-  const target = unit === undefined ? amounts[0]?.unit : parseUnit(unit).symbol;
+  const [point, second] = amounts.filter((amount) => isPoint(amount.unit));
+  if (point !== undefined && second !== undefined) return refuseSumOfPoints(point.unit, second.unit);
+  const target = unit === undefined ? (point ?? amounts[0])?.unit : parseUnit(unit).symbol;
   if (target === undefined) throw new UnitError("an empty sum needs a unit");
   refuseLevel(target, "a sum");
-  const total = amounts.reduce((acc, amount) => q.add(acc, exact(amount, target)), q.ZERO);
+  if (point === undefined && isPoint(target)) {
+    throw new UnitError(`a sum of differences is no absolute temperature in ${target}: use ${DIFFERENCE_UNIT}`);
+  }
+  const total = amounts.reduce(
+    (acc, amount) => q.add(acc, amount === point ? exact(amount, target) : exactDifference(amount, target)),
+    q.ZERO,
+  );
   return { value: q.toNumber(total), unit: target };
 };
 
-/** This function gives the arithmetic mean. For a logarithmic level, it gives the energy mean: 10·log10 of the mean power. */
+/**
+ * This function gives the arithmetic mean. For a logarithmic level, it gives the energy mean: 10·log10 of the mean power. The mean of
+ * absolute temperatures is an absolute temperature. An amount in `K` next to an amount in `degC` or `degF` is a difference, as in
+ * `add`. Thus the mean of the two gives a `UnitError`.
+ */
 export const mean = (amounts: readonly Quantity[], unit?: string): Quantity => {
   const target = unit === undefined ? amounts[0]?.unit : parseUnit(unit).symbol;
   if (target === undefined || amounts.length === 0) throw new UnitError("a mean of nothing");
@@ -139,6 +218,13 @@ export const mean = (amounts: readonly Quantity[], unit?: string): Quantity => {
     const power =
       amounts.reduce((acc, amount) => acc + 10 ** (amount.value / 10), 0) / amounts.length;
     return { value: 10 * Math.log10(power), unit: target };
+  }
+  const point = amounts.find((amount) => isPoint(amount.unit));
+  const difference = amounts.find((amount) => !isPoint(amount.unit));
+  if (point !== undefined && difference !== undefined) {
+    throw new UnitError(
+      `a mean of an absolute temperature in ${point.unit} and a difference in ${difference.unit} has no meaning: convert the amounts to one unit`,
+    );
   }
   const total = amounts.reduce((acc, amount) => q.add(acc, exact(amount, target)), q.ZERO);
   return { value: q.toNumber(q.div(total, q.rational(BigInt(amounts.length)))), unit: target };
@@ -157,11 +243,15 @@ export const max = <T extends Extent>(a: T, b: T): T => (compare(a, b) >= 0 ? a 
 
 /**
  * This function multiplies an amount by a plain number: a count of probes, or a share. A factor
- * that is not finite gives a `UnitError`.
+ * that is not finite gives a `UnitError`. An absolute temperature gives one too, because its zero is not
+ * a zero of the amount: 2 times 20 `degC` is not 40 `degC`.
  */
 export const scale = (amount: Quantity, by: number): Quantity => {
   if (!Number.isFinite(by))
     throw new UnitError(`cannot scale ${String(amount.value)} ${amount.unit} by ${String(by)}`);
+  if (isPoint(amount.unit)) {
+    throw new UnitError(`a multiple of an absolute temperature in ${amount.unit} has no meaning: convert it to K`);
+  }
   return {
     value: q.toNumber(q.mul(q.fromNumber(amount.value), q.fromNumber(by))),
     unit: amount.unit,
@@ -208,7 +298,7 @@ export const divide = (a: Quantity, b: Quantity): Quantity => {
 export const ratio = (a: Quantity, b: Quantity, on?: MeasuredOn): Quantity => {
   for (const { unit } of [a, b]) {
     refuseLevel(unit, "a ratio");
-    if (parseUnit(unit).offset !== undefined) {
+    if (isPoint(unit)) {
       throw new UnitError(`a ratio of absolute temperatures in ${unit} has no meaning: convert them to K`);
     }
   }
@@ -217,17 +307,35 @@ export const ratio = (a: Quantity, b: Quantity, on?: MeasuredOn): Quantity => {
   return quantity(q.toNumber(q.div(part, q.fromNumber(b.value))), "ratio");
 };
 
+/** This number is the most decimal places of an amount. It is the limit of `Intl.NumberFormat` too. */
+export const MAX_PLACES = 100;
+
+/**
+ * This function refuses a count of digits that is not a whole number from `least` to 100, with a `RangeError`. The exact work makes a
+ * power of 10, thus a large count from an input stops the process for seconds. The check comes before that work.
+ */
+export const checkCount = (count: number, what: string, least = 0): void => {
+  if (!Number.isInteger(count) || count < least || count > MAX_PLACES) {
+    throw new RangeError(`${what} (${String(count)}) must be a whole number from ${least} to ${MAX_PLACES}`);
+  }
+};
+
 /**
  * This function rounds a value to `places` decimal places, exactly, with a half going up, as `Math.round` does.
  * It rounds the exact value and not a product of doubles: 1.005 is 100.5 hundredths and gives 1.01. The double
- * 1.005 * 100 is 100.49999999999999, and `Math.round` of it gives 1.
+ * 1.005 * 100 is 100.49999999999999, and `Math.round` of it gives 1. A count of places that is not a whole number from 0 to
+ * 100 gives a `RangeError`.
  */
 export const roundExact = (value: Rational, places: number): Rational => {
+  checkCount(places, "the count of decimal places");
   const factor = q.pow(q.rational(10n), places);
   return q.div(q.floor(q.add(q.mul(value, factor), q.rational(1n, 2n))), factor);
 };
 
-/** This function rounds an amount to the decimals that its unit keeps (money to the cent), or to `decimals`. */
+/**
+ * This function rounds an amount to the decimals that its unit keeps (money to the cent), or to `decimals`. The number `decimals` is
+ * a whole number from 0 to 100, or the result is a `RangeError`.
+ */
 export const round = (amount: Quantity, decimals?: number): Quantity => {
   const places = decimals ?? parseUnit(amount.unit).components[0]?.atom?.decimals ?? undefined;
   if (places === undefined) return amount;

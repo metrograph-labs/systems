@@ -6,17 +6,17 @@
 
 ## . (build/index.d.ts): names
 
-CollectorLine: build/index.d.ts#CollectorLine
-KernelRecord: build/index.d.ts#KernelRecord
-RECORD_KINDS: build/index.d.ts#RECORD_KINDS
-RecordKind: build/index.d.ts#RecordKind
+CollectorLine: .#CollectorLine
+KernelRecord: .#KernelRecord
+RECORD_KINDS: .#RECORD_KINDS
+RecordKind: .#RecordKind
 
 ## Declarations
 
-### build/index.d.ts#CollectorLine
+### .#CollectorLine
 export type CollectorLine = "begin" | "clock" | "fail" | "undecodable";
 
-### build/index.d.ts#KernelRecord
+### .#KernelRecord
 export interface KernelRecord {
   readonly ev: RecordKind | CollectorLine | string;
   readonly mono: number;
@@ -57,8 +57,8 @@ export interface KernelRecord {
   readonly [field: string]: unknown;
 }
 
-### build/index.d.ts#RECORD_KINDS
+### .#RECORD_KINDS
 export declare const RECORD_KINDS: readonly ["state", "accept", "retrans", "rst_tx", "rst_rx", "error", "destroy", "tw_enter", "tw_kill", "req_new", "rst_v4", "probe", "rx", "timer", "tx"];
 
-### build/index.d.ts#RecordKind
+### .#RecordKind
 export type RecordKind = (typeof RECORD_KINDS)[number];

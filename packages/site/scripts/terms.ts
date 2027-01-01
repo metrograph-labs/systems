@@ -3,7 +3,7 @@
 // component QueueResults of the site shows the terms.
 
 import { basename, dirname } from "node:path";
-import type { QueueTerm } from "../src/components/QueueResults.tsx";
+import type { QueueTerm } from "../src/lib/cell-copy.ts";
 import { middle } from "./records.ts";
 
 /** This function gives one term from its band and the value of each counted run. */

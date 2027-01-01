@@ -1,9 +1,6 @@
 // The cells of the atlas against the cells of the labs. This test reads the source of the labs, thus it is a test of the scripts.
 
 import { describe, expect, it } from "vitest";
-import { ALL } from "../../cells/src/all.ts";
-import { KIND_CATALOGS } from "../../cells/src/kind-runs.ts";
-import { R3_CELLS } from "../../cells/src/r3.ts";
 import { DISK_TIER_KINDS } from "../../harness/src/disk.ts";
 import { RIG_TERMS } from "../../harness/src/layers.ts";
 import { CATALOG } from "../src/atlas/catalog.ts";
@@ -12,47 +9,9 @@ import { FAULTS } from "../src/atlas/faults.ts";
 import { FAULT_SHAPES, play } from "../src/atlas/lab.ts";
 import { sceneProblems, stateOf } from "../src/atlas/scene.ts";
 import { storyProblems } from "../src/atlas/story.ts";
-import { COPIES, KIND_CELLS, cellId, kindCellId, type Copy } from "../src/components/RunResults.tsx";
-import acceptQueue from "../src/data/accept-queue-2026-11-16.json";
-import faults from "../src/data/faults-2026-12-10.json";
-import portRange from "../src/data/port-range-2026-12-12.json";
-import recovery from "../src/data/recovery-2026-12-23.json";
-import topologies from "../src/data/topologies-2026-12-12.json";
-import { atlasCells, detectorOf, shapeOf, type Measured } from "./atlas-cells.ts";
-
-// a refresh catalog has the cells of an earlier catalog again, with new predictions: the first one is the cell of the page
-const KINDS = [...new Map([...Object.values(KIND_CATALOGS).flat()].reverse().map((cell) => [cell.name, cell])).values()].reverse();
-const LAB = [...ALL, ...R3_CELLS];
-
-const times = (runs: ReadonlyArray<number | null>): number[] => runs.filter((run) => run !== null);
-
-/** The records of the harness cells by the name of the cell. A copy keeps a short name, and its plan id starts the full name. */
-const records = new Map<string, Measured>();
-for (const cell of faults.cells) records.set(`T01 ${cell.name}`, { decision: cell.verdict.decision, median: cell.verdict.median, runs: times(cell.runs.map((run) => run.elapsed)), href: "results/faults/" });
-for (const cell of topologies.cells) records.set(`${cell.catalog} ${cell.name}`, { decision: cell.verdict.decision, median: cell.verdict.median, runs: times(cell.runs.map((run) => run.elapsed)), href: "results/topologies/" });
-for (const cell of recovery.cells) records.set(cell.name, { decision: cell.decision, median: cell.median, runs: times(cell.runs.flat()), href: "results/recovery/" });
-for (const cell of portRange.cells) records.set(cell.plan, { decision: cell.result.decision, median: null, runs: [], href: "results/port-range/" });
-for (const cell of acceptQueue.cells) records.set(cell.id, { decision: cell.result.decision, median: null, runs: [], href: "lab/queue/" });
-
-const copies = (Object.keys(COPIES) as Copy[]).flatMap((copy) => COPIES[copy].map((cell) => ({ copy, cell, plan: `${cell.plan ?? cell.catalog} `, end: cell.name.replace(/^(grpc-go|etcd): /, "") })));
-const byId = new Map(KIND_CELLS.map((cell) => [cell.id, cell]));
-const byName = new Map(KIND_CELLS.map((cell) => [cell.name, cell]));
-
-const measured = ({ name, id }: { readonly name: string; readonly id?: string }): Measured | undefined => {
-  if (id !== undefined) {
-    const cell = byName.get(name) ?? byId.get(id);
-    return cell === undefined ? undefined : { decision: cell.decision, median: cell.median, runs: times(cell.values), ...(cell.unit === "s" ? {} : { unit: cell.unit }), href: `results/${cell.template === "T15" ? "mesh" : "kind"}/#${kindCellId(cell)}` };
-  }
-  const own = records.get(name) ?? records.get(name.split(" ")[0]!.replace(/:$/, ""));
-  if (own !== undefined) return own;
-  const found = copies.find(({ plan, end }) => name.startsWith(plan) && name.endsWith(end));
-  return found === undefined ? undefined : { decision: found.cell.decision, median: found.cell.median, runs: times(found.cell.runs.flat()), href: `results/${found.copy}/#${cellId(found.cell)}` };
-};
-
-const made = atlasCells(LAB, KINDS, measured);
-
-/** The file has one shape or one cell on each line, thus a change of a cell is a change of one line. */
-const textOfCells = `{\n  "shapes": [\n${made.shapes.map((shape) => `    ${JSON.stringify(shape)}`).join(",\n")}\n  ],\n  "cells": [\n${made.cells.map((cell) => `    ${JSON.stringify(cell)}`).join(",\n")}\n  ]\n}\n`;
+import { cellId } from "../src/components/RunResults.tsx";
+import { detectorOf, shapeOf } from "./atlas-cells.ts";
+import { copies, KINDS, LAB, made, textOfCells } from "./atlas-composition.ts";
 
 describe("the cells of the atlas", () => {
   it("are the cells of the labs", async () => {
@@ -68,13 +27,13 @@ describe("the cells of the atlas", () => {
   it("find a record for each cell of a copy", () => {
     const hrefs = new Set(made.cells.map((cell) => cell.href));
     const lost = copies.filter(({ copy, cell }) => !hrefs.has(`results/${copy}/#${cellId(cell)}`)).map(({ copy, plan, end }) => `${copy} ${plan}${end}`);
-    // the two cells of MongoDB got a new keepalive after their record, thus the record is not of these cells
-    expect(lost).toMatchInlineSnapshot(`
-      [
-        "mongodb T01.border-off.19 blackhole, idle, keepAliveInitialDelay 258 s, below a level of the timer wheel",
-        "mongodb T01.border-off.20 blackhole, idle, keepAliveInitialDelay 260 s, above a level of the timer wheel",
-      ]
-    `);
+    // a cell that got a new name after its record is not in the copy of today. The next copy has the new name, thus this
+    // list can be too long, but a cell outside it is a fault
+    const renamed = [
+      "mongodb T01.border-off.19 blackhole, idle, keepAliveInitialDelay 258 s, below a level of the timer wheel",
+      "mongodb T01.border-off.20 blackhole, idle, keepAliveInitialDelay 260 s, above a level of the timer wheel",
+    ];
+    expect(lost.filter((cell) => !renamed.includes(cell))).toEqual([]);
   });
 
   it("give each shape a scene and a story with no problem", () => {

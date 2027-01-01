@@ -7,7 +7,7 @@ description: The HTTP cells on the runners of GitHub, with the server of Node 24
 
 import RunResults, { RaceBorder } from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 
 <Summary of="http" />
@@ -16,7 +16,7 @@ import CellMap from "../../../components/CellMap.tsx";
 
 These are the results of the HTTP cells, from <Day of="http" />. The server is the `http.Server` of Node 24.21.0, as a script on the stock Node image. The clients are the `http.Agent` of Node 24.21.0, an HTTP/1.1 `Client` of undici 8.12.2 and the `http.Transport` of Go 1.27.2. The cells of T01 are a direct pair. The cells of T03 put a NAT router between the client and the server.
 
-CI started the cells on the hosted runners of GitHub. The kernel is <Kernel of="http" />, and the coarse clock of the kernel has a step of 1 ms. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A refresh round at main did the cells, in the run <CiRuns of="http" />.
+CI started the cells on the hosted runners of GitHub. The kernel is <Kernel of="http" />, and the coarse clock of the kernel has a step of 1 ms. Each cell has <Count of="http" what="runs" /> runs in 2 fresh environments, with one warm-up run in each environment. A refresh round at main did the cells, in the run <CiRuns of="http" />.
 
 <p><Outcome of="http" /></p>
 

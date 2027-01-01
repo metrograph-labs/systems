@@ -7,7 +7,7 @@ description: The RabbitMQ cells on the runners of GitHub, with amqplib 2.2.0 aga
 
 import RunResults from "../../../components/RunResults.tsx";
 import { Summary } from "../../../components/Ledger.tsx";
-import { CiRuns, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
+import { CiRuns, Count, Day, Kernel, Outcome, Read } from "../../../components/Figures.tsx";
 import CellMap from "../../../components/CellMap.tsx";
 import Borders from "../../../components/Borders.tsx";
 
@@ -22,7 +22,7 @@ These are the results of the RabbitMQ cells, from <Day of="rabbitmq" />. The bro
 
 The machine documents give each band: `amqplib` and `rabbitmq-connection` for T01, and `aten` and `ra-member` for the cluster. Each fact comes from the source at its tag. The algebra composes the documents of T01 over Linux TCP.
 
-CI started the cells at main in the refresh round <CiRuns of="rabbitmq" />, on the hosted runners of GitHub. The kernel is <Kernel of="rabbitmq" />. Each cell has 11 runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the broker, thus each of its runs has its own environment.
+CI started the cells at main in the refresh round <CiRuns of="rabbitmq" />, on the hosted runners of GitHub. The kernel is <Kernel of="rabbitmq" />. Each cell has <Count of="rabbitmq" what="runs" /> runs in 2 fresh environments, with one warm-up run in each environment. A `fin` stops the broker, thus each of its runs has its own environment.
 
 <p><Outcome of="rabbitmq" /></p>
 
@@ -43,7 +43,7 @@ CI started the cells at main in the refresh round <CiRuns of="rabbitmq" />, on t
 - **A silent leader goes 6 s to 8 s after the fault.** With the client on a follower, the first confirm after a freeze of the node of the leader came at <Read of="rabbitmq" cell="freeze-process at the node of the leader, 20 s" />. It came at <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" /> after a black hole, and at <Read of="rabbitmq" cell="T11.defaults.76" /> after a complete partition. The band is <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="law-low" /> to <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="law-high" />.
 - **The old leader steps down only when it sees the new term.** A leader of Ra ignores the failure detector, thus in a minority it stays the leader and commits nothing. After a black hole of 20 s it stepped down <Read of="rabbitmq" cell="blackhole at the node of the leader, cut from each node and the client, 20 s" stat="stage:old-leader-steps-down" /> after the fault: the link of the distribution retransmits after the heal.
 - **A step-down and a drain take milliseconds.** A transfer of the leadership gave the first confirm <Read of="rabbitmq" cell="T11.defaults.7" /> after the old leader gave the leadership away. A drain does not transfer the leadership: it stops the member of the leader. A follower then elects after its shortest timeout, and the first confirm came <Read of="rabbitmq" cell="T11.defaults.79" /> after it saw the leader go down.
-  - In the run of 2026-11-18, the drain at the node of the leader (T11.defaults.79) failed. One run of 11 got its first confirm at 506 ms, over the top of the band at 298 ms.
+  - In the run of 2026-11-18, the drain at the node of the leader (T11.defaults.79) failed. On 2026-11-18, one run of 11 got its first confirm at 506 ms, over the top of the band at 298 ms.
 - **A cut of one follower gives no new leader.** The cut follower asks for pre-votes, and the other follower declines each one, because the log of the cut follower falls behind. The confirms go on: the next one came <Read of="rabbitmq" cell="T11.defaults.77" /> after a cut in two directions, and <Read of="rabbitmq" cell="T11.defaults.78" /> after a cut in one direction.
 - **With the client on the node of the leader, only the heartbeat of amqplib moves it.** The queue fails over in 6 s to 8 s, but the connection of the client to the silent node stays open. The heartbeat of amqplib ends it after 3 minutes. The client then connects to the next node, and its first confirm came at <Read of="rabbitmq" cell="freeze-process at the node of the leader, the client on it, 200 s" /> after a freeze and at <Read of="rabbitmq" cell="blackhole at the node of the leader, the client on it, 200 s" /> after a black hole.
 - **The queue kept each publish that it confirmed.** No run of the cluster lost a confirmed publish.

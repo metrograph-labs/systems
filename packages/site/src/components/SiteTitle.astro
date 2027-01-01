@@ -1,0 +1,24 @@
+---
+/**
+ * The place of the shared site bar (site-bar in .github/site.json) in the header of Starlight. The bar has the name of the
+ * site and its links, so it takes the place of the title. Thus a page has one bar, with the search and the theme in it.
+ * A local build and a printed page have no bar. Their header shows the name of the site.
+ */
+const { siteTitle } = Astro.locals.starlightRoute;
+---
+
+<div class="bar-place" data-site-bar-place data-pagefind-ignore><span class="no-bar" translate="no">{siteTitle}</span></div>
+
+<style>
+  .no-bar {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  /* The bar is not on paper, so a printed page keeps the name. */
+  @media screen {
+    .bar-place:has(:global([data-site-bar])) .no-bar {
+      display: none;
+    }
+  }
+</style>

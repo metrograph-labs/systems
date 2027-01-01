@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testLogger } from "../testing.ts";
+import { testLogger } from "../fakes.ts";
 import { discoveryOf, parseDiscovery, readDiscovery, removeDiscovery, writeDiscovery } from "./discovery.ts";
 import { fakeHost } from "./fakes.ts";
 

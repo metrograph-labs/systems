@@ -2,7 +2,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 import { browserFiles } from "./test/browser/files.ts";
 
-// The browser gate (SYS-135, part 1): the tests of the entries that a browser can load, in a real Chromium.
+// The browser gate: the tests of the entries that a browser can load, in a real Chromium.
 // `pnpm test:browser` starts it. `pnpm test` does not: it operates the same files in Node. The query of
 // test/browser/files.ts gives the files, and src/browser-gate.test.ts holds its floor.
 export default defineConfig({

@@ -20,6 +20,20 @@
           "limit": 0.01
         },
         {
+          "kind": "quantile",
+          "measure": "latency p95",
+          "unit": "ms",
+          "quantile": 0.95,
+          "limit": 53.2
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p99",
+          "unit": "ms",
+          "quantile": 0.99,
+          "limit": 438.5
+        },
+        {
           "kind": "worst",
           "measure": "rpo",
           "unit": "s",
@@ -75,6 +89,20 @@
           "kind": "rate",
           "measure": "failed requests",
           "limit": 0.005
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p95",
+          "unit": "ms",
+          "quantile": 0.95,
+          "limit": 89.3
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p99",
+          "unit": "ms",
+          "quantile": 0.99,
+          "limit": 337.9
         },
         {
           "kind": "worst",
@@ -134,6 +162,20 @@
           "limit": 0.001
         },
         {
+          "kind": "quantile",
+          "measure": "latency p95",
+          "unit": "ms",
+          "quantile": 0.95,
+          "limit": 202.1
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p99",
+          "unit": "ms",
+          "quantile": 0.99,
+          "limit": 902.4
+        },
+        {
           "kind": "worst",
           "measure": "rpo",
           "unit": "s",
@@ -189,6 +231,20 @@
           "kind": "rate",
           "measure": "failed requests",
           "limit": 0.001
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p95",
+          "unit": "ms",
+          "quantile": 0.95,
+          "limit": 938.3
+        },
+        {
+          "kind": "quantile",
+          "measure": "latency p99",
+          "unit": "ms",
+          "quantile": 0.99,
+          "limit": 1233.4
         },
         {
           "kind": "worst",

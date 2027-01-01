@@ -186,6 +186,17 @@ describe("the move of the pages of a refresh", () => {
     expect(showsNewest(site, page, "egress")).toBe(false);
   });
 
+  it("refuses a copy that is older than the copy of its page, also for a series that a source reads by a glob", () => {
+    writeFileSync(join(copies, "http-2026-10-10.json"), "{}\n");
+    expect(() => moveCopies(site, copies, PAGES)).toThrow("The page of the series http shows http-2026-10-17.json already, thus the older copy http-2026-10-10.json moves no page.");
+    rmSync(join(copies, "http-2026-10-10.json"));
+    put("src/lib/newest.ts", 'import.meta.glob("../data/memory-*.json");\n');
+    put("src/data/memory-2026-12-30.json", "{}\n");
+    writeFileSync(join(copies, "memory-2026-12-02.json"), "{}\n");
+    expect(() => moveCopies(site, copies, PAGES)).toThrow("shows memory-2026-12-30.json already");
+    expect(existsSync(join(site, "src/data/memory-2026-12-02.json"))).toBe(false);
+  });
+
   it("refuses a copy that no page shows, before it writes a file", () => {
     writeFileSync(join(copies, "pg-2026-11-11.json"), "{}\n");
     expect(() => moveCopies(site, copies, PAGES)).toThrow(/No page shows the series pg/);

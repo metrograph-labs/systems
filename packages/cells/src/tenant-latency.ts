@@ -36,10 +36,18 @@ export type LatencyLimit = Readonly<Record<LatencyMeasure["key"], number>>;
 export type LatencyLimits = ReadonlyMap<number, LatencyLimit>;
 
 /**
- * The locked limits. The map is empty until 5 nights have a reading. `pnpm exec tsx
- * packages/site/scripts/tenant-limits.ts` gives its entries from the logs of the nights.
+ * The locked limits, from the 29 nights of 2026-11-29 to 2026-12-28 in `tenant-nights.json`. `pnpm exec tsx
+ * packages/site/scripts/tenant-limits.ts` gives the entries and the file from the logs of the nights. A test compares the two.
+ *
+ * The limits are wide, because the runners differ. At 1,000 tenants, one commit of the service had a p99 from 7 ms to
+ * 189 ms on different nights.
  */
-export const LATENCY_LIMITS: LatencyLimits = new Map();
+export const LATENCY_LIMITS: LatencyLimits = new Map([
+  [1, { p95: 53.2, p99: 438.5 }],
+  [10, { p95: 89.3, p99: 337.9 }],
+  [100, { p95: 202.1, p99: 902.4 }],
+  [1000, { p95: 938.3, p99: 1233.4 }],
+]);
 
 /** The latencies of the counted runs of a rung in ms, and the age of each arrival with no reply. */
 const latenciesOf = (runs: readonly Measured[]): { readonly values: readonly number[]; readonly censored: readonly number[] } => {
@@ -68,10 +76,12 @@ export interface NightLatency {
   readonly replies: number;
   readonly p95: number | null;
   readonly p99: number | null;
+  /** The model of the processor of the runner, or null when the night does not name it. The latency depends on it. */
+  readonly processor: string | null;
 }
 
 /** This function gives the reading of each rung in one night. An arrival with no reply has no upper limit, thus it reads as infinite. */
-export const nightLatencies = (runs: ReadonlyMap<number, readonly Measured[]>, commit: string, at: string): readonly NightLatency[] =>
+export const nightLatencies = (runs: ReadonlyMap<number, readonly Measured[]>, commit: string, at: string, processors: ReadonlyMap<number, string> = new Map()): readonly NightLatency[] =>
   RUNGS.flatMap((rung) => {
     const found = runs.get(rung.tenants);
     if (found === undefined) return [];
@@ -82,7 +92,7 @@ export const nightLatencies = (runs: ReadonlyMap<number, readonly Measured[]>, c
       const { high } = quantileInterval(all, quantile);
       return Number.isFinite(high) ? high : null;
     };
-    return [{ tenants: rung.tenants, commit, at, replies: values.length, p95: top(0.95), p99: top(0.99) }];
+    return [{ tenants: rung.tenants, commit, at, replies: values.length, p95: top(0.95), p99: top(0.99), processor: processors.get(rung.tenants) ?? null }];
   });
 
 /** The start of the line that a night writes for each rung. */
@@ -107,7 +117,9 @@ export const readNights = (text: string): readonly NightLatency[] => {
     const reading = JSON.parse(line.slice(at + LINE.length)) as Partial<Record<keyof NightLatency, unknown>>;
     const good = RUNGS.some((rung) => rung.tenants === reading.tenants) && typeof reading.commit === "string" && typeof reading.at === "string" && typeof reading.replies === "number" && isQuantile(reading.p95) && isQuantile(reading.p99);
     if (!good) throw new Error(`not a reading of a night: ${line.slice(at)}`);
-    nights.set(`${reading.tenants} ${reading.at}`, reading as NightLatency);
+    // the lines before 2026-12-29 do not name the processor
+    const processor = typeof reading.processor === "string" ? reading.processor : null;
+    nights.set(`${reading.tenants} ${reading.at}`, { ...(reading as NightLatency), processor });
   }
   return [...nights.values()];
 };

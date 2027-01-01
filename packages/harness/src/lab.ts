@@ -28,7 +28,13 @@ import type {
 } from "./cell.ts";
 import type { FabricLab } from "./fabric.ts";
 import { FABRIC_CLIENT, FABRIC_DEVICE, FABRIC_TARGET, openFabric } from "./fabric.ts";
-import { SHIPPED_CLIENTS, buildRecordOf, harnessImage, harnessVersion, imageOf, routerImage, shippedSource, targetImageOf, targetSourceOf, type BuildRecord } from "./image.ts";
+import type { HostPlaces, SiblingAct } from "./host-acts.ts";
+import { takeLease } from "./host-acts.ts";
+import type { RadioPlace, Radios } from "./host-radio.ts";
+import { openRadios, startRadio } from "./host-radio.ts";
+import type { HostFault } from "./host-faults.ts";
+import { clockWrite, deadAddress, hostProblems, ipv6Address, ipv6AddressCommands, ipv6HostRoute, ipv6Network, ipv6RouterRoutes } from "./host-faults.ts";
+import { SHIPPED_CLIENTS, buildRecordOf, harnessImage, harnessVersion, imageOf, routerImage, servicesImage, shippedSource, targetImageOf, targetSourceOf, type BuildRecord } from "./image.ts";
 import { layerOf } from "./layers.ts";
 import type { HostLimits, ResourceOptions, ResourceReader, ResourceReading } from "./resources.ts";
 import { RESOURCES_EVENT, hostLimitsOf, resourceArgs, resourceReadingIn, resourceReadingOf } from "./resources.ts";
@@ -65,8 +71,24 @@ const TAIL_LINES = 60;
 /** This count is how many lines of the output of a proxy hop the lab keeps, for a write that the proxy confirms. */
 const OUTPUT_LINES = 2000;
 
+/** This path is the library of the false clock in the services image. */
+const CLOCK_LIBRARY = "/opt/services/clock.so";
+/** This path is the library of the false clock in the container of a client. */
+const CLOCK_PRELOAD = "/harness-clock.so";
+/** This path is the offset of the false clock in the container of a client. */
+const CLOCK_FILE = "/harness-clock";
+
+/** This function gives the false router its link-local address of IPv6: a sender of router notices needs one. It has no route and forwards no packet. */
+const falseRouter = async (exec: Exec): Promise<Exec> => {
+  await exec(["sysctl", "-q", "-w", "net.ipv6.conf.all.disable_ipv6=0", "net.ipv6.conf.eth0.disable_ipv6=0"]);
+  return exec;
+};
+
 /** This time is how long a write of a hop waits for the line that confirms it, in milliseconds. */
 const CONFIRM_MS = 10_000;
+
+/** These are the network faults that the injector of a lab applies. */
+export const NETWORK_FAULTS = ["blackhole", "rst", "reject", "mtu", "fin-ack", "silence"] as const;
 
 /**
  * A network fault is a fault that the injector applies as a filter rule. It is a black hole (both
@@ -77,7 +99,7 @@ const CONFIRM_MS = 10_000;
  * A silence drops each packet of the namespace of a hop, in its three chains, and it names no peer.
  * The links stay up and ARP continues, thus a connect through a silent router times out.
  */
-export type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+export type NetworkFault = (typeof NETWORK_FAULTS)[number];
 
 /**
  * These are the options of a network fault: its direction and its protocol. A reject takes a code,
@@ -291,6 +313,8 @@ export interface Probe {
   /** This method freezes the client with the cgroup freezer: its process stops, and its kernel continues to answer. */
   freeze(): Promise<void>;
   thaw(): Promise<void>;
+  /** This method starts a command in the container of the client, and gives its standard output. It throws for an exit code that is not 0. */
+  exec(argv: readonly string[]): Promise<string>;
   /** This method stops the process of the client with SIGKILL. Its kernel then closes its socket with a FIN, or a reset. */
   kill(): Promise<void>;
   readonly events: readonly ProbeEvent[];
@@ -313,12 +337,21 @@ export interface Agent {
   stop(): Promise<void>;
 }
 
-/** A sibling is a server that a lab starts on the network of the target, for example a standby. */
+/** A sibling is a server that a lab starts beside the path, for example a standby or a resolver. */
 export interface Sibling {
   readonly ip: string;
+  /** This address is the address of IPv6 of the sibling, in a lab with `HostParts.ipv6`. */
+  readonly ipv6?: string;
   readonly netns: number;
   /** This method starts a command in the sibling, and gives its standard output. */
   exec(argv: readonly string[]): Promise<string>;
+}
+
+/** This place tells the network of a sibling, and the name that a fault uses for it (`SiblingPlace`). */
+export interface SiblingOptions {
+  readonly name?: string;
+  /** This side is the network of the sibling. The default is the network of the target. */
+  readonly side?: "client" | "target";
 }
 
 /** These are the options of a lab (`openLab`). */
@@ -356,8 +389,23 @@ export interface Lab {
    * namespace with `pid`. Its command keeps it up, for example `sleep infinity`.
    */
   agent(image: string, command: readonly string[], options?: { readonly pid?: boolean }): Promise<Agent>;
-  /** This method starts a sibling, and waits for a line of its log. */
-  sibling(image: string, command: readonly string[], ready: string): Promise<Sibling>;
+  /**
+   * This method starts a sibling, and waits for a line of its log. With a name, a fault can act on it
+   * (`fault`, `netem` and `applyFault`).
+   */
+  sibling(image: string, command: readonly string[], ready: string, options?: SiblingOptions): Promise<Sibling>;
+  /** These are the siblings that have a name, by that name. The siblings of `HostParts` are here when the lab opens. */
+  readonly siblings: Readonly<Record<string, Sibling>>;
+  /** These are the addresses of IPv6 of the two ends, in a lab with `HostParts.ipv6`. */
+  readonly ipv6?: { readonly client: string; readonly target: string };
+  /**
+   * This method applies a host fault (`HostFault`). The topology names the parts that the fault needs
+   * (`Topology.host`). The fault of a lease or of a router notice returns when the client has its outcome.
+   * The stamps are two reads of the clock of the kernel around the commands.
+   */
+  applyFault(fault: HostFault): Promise<{ t0: number; t1: number }>;
+  /** This method ends a host fault, and the state of the client before the fault comes back. */
+  liftFault(fault: HostFault): Promise<{ t0: number; t1: number }>;
   /** This method starts a command in the target, and gives its standard output. */
   exec(argv: readonly string[]): Promise<string>;
   /** These are all the records that the prober wrote, in sequence. */
@@ -406,7 +454,8 @@ export interface Lab {
   /**
    * This method resolves the neighbors of the path in the two directions, with a ping from each
    * namespace. Without it, the first connection of an environment waits for ARP. Under a netem
-   * delay, that wait is one more delayed round, and its round trip and RTO are longer.
+   * delay, that wait is one more delayed round, and its round trip and RTO are longer. On a fabric,
+   * the method first waits for the routes of each leaf.
    */
   warm(): Promise<void>;
   /** This method runs commands in the target before a client connects, each as argv. */
@@ -805,6 +854,8 @@ export const execIn = (container: StartedTestContainer): Exec => (argv) => outpu
  * target and each later hop see the router as the peer.
  */
 export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [], options = {}): Promise<Lab> => {
+  const problems = topology === undefined ? [] : hostProblems(topology);
+  if (problems.length > 0) throw new RangeError(`openLab: ${problems.join(". ")}.`);
   const image = await harnessImage();
   const { clientImage, command, clientKind, capabilities, source } = await clientOf(kind);
   const hops = topology?.hops ?? [];
@@ -819,9 +870,15 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
   // the values of the host that this lab changed, which each path out of the lab puts back
   let restoreHost: () => Promise<readonly HostSetting[]> = () => Promise.resolve([]);
   let fabric: FabricLab | undefined;
+  let radios: Radios | undefined;
   const close = async () => {
     // a value of the host outlives the lab: the failure of the restore is the failure of the close, after the containers stop
     const restored = await restoreHost().then(
+      () => null,
+      (error: unknown) => error,
+    );
+    // the module of the radios also outlives the lab, and the container that unloads it stops with the others
+    const unloaded = await (radios?.close() ?? Promise.resolve()).then(
       () => null,
       (error: unknown) => error,
     );
@@ -830,6 +887,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
     for (const container of opened.reverse()) await container.stop(STOP).catch(() => undefined);
     for (const network of networks.reverse()) await network.stop().catch(() => undefined);
     if (restored !== null) throw restored;
+    if (unloaded !== null) throw unloaded;
   };
   /** This function gives the address of a container on a network, as Docker has it at this time. A container can join a network after its start. */
   const ipOn = async (container: StartedTestContainer, network: StartedNetwork): Promise<string> => {
@@ -844,12 +902,14 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       runtime.network.getById(network.getId()),
       [],
     );
-  const subnetOf = async (network: StartedNetwork): Promise<string> => {
+  /** This function gives a value of the first address range of a network. */
+  const rangeOf = async (network: StartedNetwork, value: "Subnet" | "Gateway"): Promise<string> => {
     const info = await runtime.network.getById(network.getId()).inspect();
-    const subnet = (info as { IPAM?: { Config?: Array<{ Subnet?: string }> } }).IPAM?.Config?.[0]?.Subnet;
-    if (subnet === undefined) throw new Error(`${network.getName()} has no subnet`);
-    return subnet;
+    const found = (info as { IPAM?: { Config?: Array<{ Subnet?: string; Gateway?: string }> } }).IPAM?.Config?.[0]?.[value];
+    if (found === undefined) throw new Error(`${network.getName()} has no ${value.toLowerCase()}`);
+    return found;
   };
+  const subnetOf = (network: StartedNetwork): Promise<string> => rangeOf(network, "Subnet");
   try {
     // network j joins element j and element j + 1: 0 is the client, i + 1 is hop i, the last is the target
     for (let at = 0; at <= hops.length; at += 1) networks.push(await new Network().start());
@@ -1048,6 +1108,137 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       for (const key of Object.keys(hop.hop.sysctls)) hop.sysctls[key] = await output(where, ["sysctl", "-n", key]);
     }
 
+    // the parts of the hosts for the host faults: only a topology that names them has them
+    const parts = topology?.host ?? {};
+    const clientNetwork = networks[0]!;
+    const privileged = async (container: StartedTestContainer): Promise<Exec> => {
+      const sidecar = await new GenericContainer(image).withNetworkMode(`container:${container.getId()}`).withPrivilegedMode().start();
+      opened.push(sidecar);
+      return execIn(sidecar);
+    };
+    /** This function starts the services image: on the network of the client, or in the namespace of a container. */
+    const startService = async (inside?: StartedTestContainer): Promise<StartedTestContainer> => {
+      const base = new GenericContainer(await servicesImage()).withPrivilegedMode();
+      const container = await (inside === undefined ? base.withNetwork(clientNetwork) : base.withNetworkMode(`container:${inside.getId()}`)).start();
+      opened.push(container);
+      return container;
+    };
+    const service = async (inside?: StartedTestContainer): Promise<Exec> => execIn(await startService(inside));
+    const run = async (exec: Exec, commands: readonly (readonly string[])[]): Promise<void> => {
+      for (const command of commands) await exec(command);
+    };
+    // the addresses of IPv6 go in by hand: the chain has the same addresses in each lab, and Docker adds no address and no translation
+    const ends6 = { client: ipv6Address(0, "near"), target: ipv6Address(hops.length, "far") };
+    const route6 = hops.length === 0 ? [ipv6Network(0), "dev", device] : ipv6HostRoute(device, ipv6Address(0, "far"));
+    if (parts.ipv6 === true) {
+      // the default of accept_ra comes from the machine, and a false router needs a client that takes notices
+      await run(execIn(admin), [...ipv6AddressCommands(device, ends6.client), ["sysctl", "-q", "-w", `net.ipv6.conf.${device}.accept_ra=1`]]);
+      const target = await privileged(server);
+      await run(target, ipv6AddressCommands(device, ends6.target));
+      for (const [at, hop] of inChain.entries()) {
+        const router = execIn(hop.box);
+        await run(router, ipv6AddressCommands(hop.devices.client, ipv6Address(at, "far")));
+        await run(router, ipv6AddressCommands(hop.devices.target, ipv6Address(at + 1, "near")));
+        await run(router, [["sysctl", "-q", "-w", "net.ipv6.conf.all.forwarding=1"], ...ipv6RouterRoutes(at, networks.length)]);
+      }
+      if (hops.length > 0) {
+        await execIn(admin)(["ip", "-6", "route", "replace", ...route6]);
+        await target(["ip", "-6", "route", "replace", ...ipv6HostRoute(device, ipv6Address(hops.length, "near"))]);
+      }
+    }
+    const siblings: Record<string, Sibling> = {};
+    const siblingActs = new Map<string, () => Promise<SiblingAct>>();
+    let siblingCount = 0;
+    const startSibling: Lab["sibling"] = async (siblingImage, argv, ready, { name, side = "target" } = {}) => {
+      if (name !== undefined && siblingActs.has(name)) throw new Error(`the lab has a sibling ${name} already`);
+      const network = side === "client" ? clientNetwork : last;
+      const started = await new GenericContainer(siblingImage)
+        .withNetwork(network)
+        .withWaitStrategy(Wait.forLogMessage(ready))
+        .withCommand([...argv])
+        .start();
+      opened.push(started);
+      let act: Promise<SiblingAct> | undefined;
+      // the sidecar of the sibling starts at the first fault: a sibling with no fault has no other container
+      const acts = (): Promise<SiblingAct> => {
+        act ??= privileged(started).then((exec) => ({ exec, device: "eth0", peer: side === "client" || inChain.length === 0 ? clientIp : inChain.at(-1)!.ip.target }));
+        return act;
+      };
+      let ipv6: string | undefined;
+      if (parts.ipv6 === true) {
+        const at = side === "client" ? 0 : hops.length;
+        ipv6 = ipv6Address(at, siblingCount);
+        siblingCount += 1;
+        const { exec } = await acts();
+        await run(exec, ipv6AddressCommands("eth0", ipv6));
+        if (hops.length > 0) await exec(["ip", "-6", "route", "replace", ...ipv6HostRoute("eth0", ipv6Address(at, side === "client" ? "far" : "near"))]);
+      }
+      const sibling: Sibling = {
+        ip: await ipOn(started, network),
+        ...(ipv6 === undefined ? {} : { ipv6 }),
+        netns: await netnsOf(started),
+        exec: (command) => output(started, [...command]),
+      };
+      if (name !== undefined) {
+        siblings[name] = sibling;
+        siblingActs.set(name, acts);
+      }
+      return sibling;
+    };
+    for (const part of parts.siblings ?? []) await startSibling(await imageOf(part.image), part.command, part.ready, { name: part.name, side: part.side });
+    const services = parts.dhcp === undefined && parts.ipv6 !== true && parts.clock !== true && parts.radio === undefined ? undefined : await service(client);
+    // the library of the false clock, as the services image built it: one file for glibc and for musl
+    const clockLibrary = parts.clock === true ? Buffer.from(await services!(["base64", CLOCK_LIBRARY]), "base64") : undefined;
+    let clockOffset = 0n;
+    /** These are the containers of the clients that operate, for a move of their clock. */
+    const clocked = new Set<StartedTestContainer>();
+    let accessPoint: RadioPlace | undefined;
+    if (parts.radio !== undefined) {
+      const box = await startService();
+      const pidOf = async (container: StartedTestContainer): Promise<number> => (await runtime.container.inspect(runtime.container.getById(container.getId()))).State.Pid;
+      // the network and the processes of the machine: a radio starts there, and moves by the process id of a container
+      const machine = await withPid(new GenericContainer(await servicesImage()).withNetworkMode("host").withPrivilegedMode(), "host").start();
+      opened.push(machine);
+      const ap = execIn(box);
+      radios = await openRadios(execIn(machine), { ap: { exec: ap, pid: await pidOf(box) }, client: { exec: services!, pid: await pidOf(client) } });
+      accessPoint = { ap, part: parts.radio, signal: radios.signal };
+      await startRadio(services!, accessPoint);
+    }
+    const places: HostPlaces = {
+      clientIp,
+      async sibling(name) {
+        const acts = siblingActs.get(name);
+        if (acts === undefined) throw new Error(`the lab has no sibling ${name}`);
+        return acts();
+      },
+      ...(services === undefined ? {} : { services }),
+      ...(parts.dhcp === undefined
+        ? {}
+        : {
+            dhcp: {
+              exec: await service(),
+              router: inChain[0]?.ip.client ?? (await rangeOf(clientNetwork, "Gateway")),
+              dead: deadAddress(await subnetOf(clientNetwork)),
+              lease: valueIn(parts.dhcp.lease, "s"),
+            },
+          }),
+      ...(parts.ipv6 === true ? { route6, notices: await falseRouter(await service()) } : {}),
+      ...(parts.clock === true
+        ? {
+            async clock(offset: bigint) {
+              clockOffset = offset;
+              for (const container of clocked) {
+                // a client whose program ended has no clock to move
+                const { State } = await runtime.container.inspect(runtime.container.getById(container.getId()));
+                if (State.Running) await output(container, clockWrite(CLOCK_FILE, offset));
+              }
+            },
+          }
+        : {}),
+      ...(accessPoint === undefined ? {} : { radio: accessPoint }),
+    };
+    if (parts.dhcp !== undefined) await takeLease(places, device, "good");
+
     const netns = {
       client: await netnsOf(admin),
       target: await netnsOf(injector),
@@ -1109,6 +1300,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       targetPeer,
       devices: { client: device, target: device },
       hops: inChain.map((hop) => ({ name: hop.hop.name, kind: hop.hop.kind, exec: execIn(hop.injector), peer: hop.peer, devices: hop.devices })),
+      host: places,
     });
     let hostAdmin: StartedTestContainer | undefined;
     let cgroupAdmin: StartedTestContainer | undefined;
@@ -1139,6 +1331,11 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
       kernel: records.seen,
       ...(fabric === undefined ? {} : { fabric }),
       ...acts,
+      // the routers of a fabric start before their routes are there: a ping before that gets no reply
+      async warm() {
+        await fabric?.ready();
+        await acts.warm();
+      },
       async hostSysctl(settings) {
         if (settings.length === 0) return;
         // privileged and on the network of the host, and only when a cell asks for it: a value of the host applies to each container
@@ -1164,19 +1361,9 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
         const hop = toxiproxy();
         return stamped(execIn(hop.injector), toxicArgs(hop.hop.api, toxic));
       },
-      async sibling(siblingImage, argv, ready) {
-        const started = await new GenericContainer(siblingImage)
-          .withNetwork(last)
-          .withWaitStrategy(Wait.forLogMessage(ready))
-          .withCommand([...argv])
-          .start();
-        opened.push(started);
-        return {
-          ip: await ipOn(started, last),
-          netns: await netnsOf(started),
-          exec: (command) => output(started, [...command]),
-        };
-      },
+      sibling: startSibling,
+      siblings,
+      ...(parts.ipv6 === true ? { ipv6: ends6 } : {}),
       async agent(agentImage, argv, options = {}) {
         const Shared = shared(GenericContainer);
         const seen = lines<{ readonly ev: string }>();
@@ -1266,12 +1453,23 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
         const events = lines<ProbeEvent>();
         // the readers of the resources of this client, which the stop of the probe stops
         const own: ResourceReader[] = [];
-        const prober = withLimits(new GenericContainer(clientImage), limits)
+        let prober = withLimits(new GenericContainer(clientImage), limits)
           .withNetworkMode(`container:${client.getId()}`)
           .withCommand([...command, ...args])
           .withCopyContentToContainer(files.map((file) => ({ ...file })))
           .withLogConsumer(events.consume);
+        if (clockLibrary !== undefined) {
+          const offset = Buffer.alloc(8);
+          offset.writeBigInt64LE(clockOffset);
+          prober = prober
+            .withCopyContentToContainer([
+              { content: clockLibrary, target: CLOCK_PRELOAD, mode: 0o755 },
+              { content: offset, target: CLOCK_FILE, mode: 0o666 },
+            ])
+            .withEnvironment({ LD_PRELOAD: CLOCK_PRELOAD, HARNESS_CLOCK: CLOCK_FILE });
+        }
         const container = await (capabilities === undefined ? prober : prober.withAddedCapabilities(...capabilities)).start();
+        if (clockLibrary !== undefined) clocked.add(container);
         if (cgroup !== undefined) {
           // privileged in the cgroup namespace of the host, with no network, and only when a cell asks for it
           if (cgroupAdmin === undefined) {
@@ -1295,11 +1493,14 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
               .getById(container.getId())
               .unpause()
               .then(() => undefined),
-          kill: () =>
-            runtime.container
+          exec: (argv) => output(container, [...argv]),
+          kill() {
+            clocked.delete(container);
+            return runtime.container
               .getById(container.getId())
               .kill({ signal: "SIGKILL" })
-              .then(() => undefined),
+              .then(() => undefined);
+          },
           async resources(options) {
             // the client is in the network namespace of its holder, thus the reader names the holder
             const reader = await resourceReader(container.getId(), options, client.getId());
@@ -1309,6 +1510,7 @@ export const openLab: OpenLab = async (target, kind = "tcp", topology, setup = [
           },
           // a killed client has no container to stop
           async stop() {
+            clocked.delete(container);
             for (const reader of own.splice(0)) await reader.stop();
             await container.stop(STOP).catch(() => undefined);
           },

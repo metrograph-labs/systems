@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { GroupReading } from "@mark1russell7/harness";
 import { valueIn } from "@mark1russell7/quantity";
 import { checkLadder, ladderVerdict, type RungRecord } from "@mark1russell7/rigor-bench";
@@ -122,11 +122,15 @@ describe("the ladder of recovery", () => {
     expect(verdict.failed).toBe(true);
   });
 
-  it("holds each locked rung with the last record of the drills, thus a tighter budget fails each pull request", () => {
-    const copy = JSON.parse(readFileSync(new URL("../../site/src/data/recovery-2026-12-23.json", import.meta.url), "utf8")) as { readonly records: RungRecord[] };
-    const verdict = recoveryVerdict(copy.records, copy.records[0]!.at);
-    expect(verdict.reason).toBe("Each of the 4 locked rungs is within.");
-    expect(verdict.failed).toBe(false);
+  it("holds each rung that was within in the last copy of the drills, thus a tighter budget fails each pull request", () => {
+    const folder = new URL("../../site/src/data/", import.meta.url);
+    const names = readdirSync(folder).filter((name) => /^recovery-\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort();
+    type Copy = { readonly records: RungRecord[]; readonly verdict: { readonly rungs: readonly { readonly rung: string; readonly outcome: string }[] } };
+    const copyOf = (name: string) => JSON.parse(readFileSync(new URL(name, folder), "utf8")) as Copy;
+    const within = (rungs: Copy["verdict"]["rungs"]): string[] => rungs.filter((each) => each.outcome === "within").map((each) => each.rung);
+    // a rung that a run of the drills lost is a result of that run, and the page shows it. It does not fail the tests
+    for (const copy of [copyOf("recovery-2026-12-23.json"), copyOf(names.at(-1)!)]) expect(within(recoveryVerdict(copy.records, copy.records[0]!.at).rungs)).toEqual(expect.arrayContaining(within(copy.verdict.rungs)));
+    expect(within(copyOf("recovery-2026-12-23.json").verdict.rungs)).toEqual(["1", "10", "100", "1000"]);
   });
 
   it("turns each locked rung beyond under the fault of each measure (SYS-99)", () => {
