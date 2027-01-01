@@ -20,6 +20,7 @@ export const LABS: Readonly<Record<string, string>> = {
   http: "refresh-1",
   "port-range": "refresh-1",
   recovery: "refresh-1",
+  socketio: "refresh-1",
   pg: "refresh-2",
   grpc: "refresh-3",
   memory: "refresh-3",

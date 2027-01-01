@@ -77,6 +77,7 @@ export default defineConfig({
             "results/mesh",
             "results/kind",
             "results/r3",
+            "results/socketio",
             "results/port-range",
             "results/timers",
             "results/harness",
