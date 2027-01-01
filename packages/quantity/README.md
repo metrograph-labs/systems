@@ -100,6 +100,31 @@ format(convert(add(idle, probes), "min")); // "131.25 min"
 quantitySchema("time").parse({ value: 5, unit: "hr" }); // fails: write h, not hr
 ```
 
+## Which version a change gets
+
+Before 1.0.0, the range `^0.7.0` accepts each 0.7.x and not 0.8.0. Thus each MINOR cuts off all callers until they change their range. Only a break gets a MINOR.
+
+| Change | Level |
+| --- | --- |
+| An export, an option or a field goes away, gets a new name or gets a narrower type. | MINOR |
+| The package refuses an amount or a unit text that it accepted, and the old result was usable. | MINOR |
+| A correct result changes, for example the factor of a unit. | MINOR |
+| An error that the documentation names gets a different class. | MINOR, but not alone |
+| The lowest version of Node.js goes up. | MINOR |
+| A new unit, spelling, export or option, and each old call gives its old result. | PATCH |
+| A wrong result becomes correct. | PATCH |
+| A limit refuses a text that stopped the process, as in 0.6.1. | PATCH |
+| An error gets the class that the documentation names, or a class with no documentation changes. | PATCH |
+
+The class of an error is a part of the API only when this file or a doc comment names it. A refused unit is a `UnitError`. An amount that is not finite, a divisor of 0 and a wrong count of digits are a `RangeError`.
+
+A changed class of one error is not a reason for a MINOR of its own: it waits for the next break. Version 0.6.0 was a MINOR for one class that no documentation named. Thus the range `^0.5.0` did not accept the repair in 0.6.1.
+
+- When the level is not clear, the change is a break.
+- A repair goes out as a PATCH before the next MINOR, thus a caller gets it with a plain update.
+- Breaks wait for one another and go out in one MINOR. Its changelog has the words "has breaking changes" and names each break.
+- After a MINOR, one round moves the range of each dependent. Without that round, an application gets more than one copy of the package.
+
 ## Tests
 
 `pnpm --filter @mark1russell7/quantity test` starts the tests. `pnpm --filter @mark1russell7/quantity build` writes the package for npm into `build/`.
