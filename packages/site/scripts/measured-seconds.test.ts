@@ -12,14 +12,15 @@ const text = readFileSync(new URL("../../cells/src/refresh-cost.json", import.me
 const real = JSON.parse(text) as Cost;
 const STAGE_0 = STAGE_0_CELLS.map((cell) => cell.name);
 const MEMORY = MEMORY_CELLS.map((cell) => cell.name);
-const studies = REFRESHES.map((study) => study.cells.map((cell) => cell.name));
+const studies = REFRESHES.map((study) => study.cells);
+const RUNS = new Map(studies.flat().map((cell) => [cell.name, cell.runs] as const));
 
 /** The cost before the first round of stage 0 and of the memory. A later round changes the file, and not this test. */
 const cost: Cost = { runs: [1], seconds: { "a measured cell": 40 }, planned: { rule: "an estimate", seconds: Object.fromEntries([...STAGE_0, ...MEMORY].map((name) => [name, 900])) } };
 
 const timedOf = (name: string, seconds: number): Timed => {
   const started = Date.parse("2027-01-06T13:00:00.000Z");
-  return { code: { commit: "a".repeat(40), dirty: false }, cell: { name }, at: { started: new Date(started).toISOString(), ended: new Date(started + seconds * 1000).toISOString() } };
+  return { code: { commit: "a".repeat(40), dirty: false }, cell: { name, runs: RUNS.get(name) ?? 1 }, at: { started: new Date(started).toISOString(), ended: new Date(started + seconds * 1000).toISOString() } };
 };
 
 const PAGE = "packages/site/src/content/docs/results/refresh.mdx";
@@ -95,13 +96,18 @@ describe("the measured seconds of a round", () => {
     expect(withFirst({ debug: true })).toThrow("the copy cannot name the commit of its code");
     expect(withFirst({ code: { commit: "a".repeat(40), dirty: true } })).toThrow("the checkout has changes");
     expect(withFirst({ code: { commit: "b".repeat(40), dirty: false } })).toThrow("the records disagree on the commit of the code");
-    const old = STAGE_0.map((name) => ({ cell: { name }, at: timedOf(name, 100).at }));
+    const old = STAGE_0.map((name) => ({ cell: timedOf(name, 100).cell, at: timedOf(name, 100).at }));
     expect(() => moved("77", old)).toThrow("name no commit of their code");
+  });
+
+  it("refuse a dispatch with a different count of runs, because its seconds are not those of a round", () => {
+    const double = STAGE_0.map((name) => ({ ...timedOf(name, 100), cell: { name, runs: 60 } }));
+    expect(() => moved("77", double)).toThrow(`${STAGE_0[0]}: the record has 60 runs, and the plan has 30`);
   });
 
   it("refuse a record with no length", () => {
     expect(() => secondsOfRecord(timedOf("a cell", 0))).toThrow("no length");
-    expect(() => secondsOfRecord({ cell: { name: "a cell" }, at: { started: "", ended: "" } })).toThrow("no length");
+    expect(() => secondsOfRecord({ cell: { name: "a cell", runs: 1 }, at: { started: "", ended: "" } })).toThrow("no length");
   });
 
   it("go from the shards to the copies, and from there into the cost file, where no other line changes", () =>
@@ -142,7 +148,7 @@ describe("the measured seconds of a round", () => {
   });
 
   it("give a cell with no seconds the mean of its study", () => {
-    const studyOf = (...names: string[]) => [{ round: 0, cells: names.map((name) => ({ name })) }];
+    const studyOf = (...names: string[]) => [{ round: 0, cells: names.map((name) => ({ name, runs: 1 })) }];
     const hours: Cost = { runs: [], seconds: { a: 3600 }, planned: { rule: "", seconds: { b: 10_800 } } };
     expect(hoursOf(hours, studyOf("a", "b", "c")).get(0)).toBe(6);
     expect(() => hoursOf(hours, studyOf("c"))).toThrow("has no cell with seconds");

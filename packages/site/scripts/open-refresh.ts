@@ -31,6 +31,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { errorMessage } from "@mark1russell7/text";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
 import { moveCopies, pagesOf, reportOf, type Move } from "./moves.ts";
@@ -99,18 +100,27 @@ export const branchOf = ({ selection, runId }: OpenInputs): string => {
 /** This function gives the title of the pull request: the series of its copies. */
 export const titleOf = (moves: readonly Move[]): string => `data(site): fresh runs of ${moves.map((move) => move.copy.series).join(", ")}`;
 
-/** This function gives the lines of the cells that got measured seconds. A round with no such cell has no line. */
-export const secondsReportOf = (measured: readonly string[]): string =>
-  measured.length === 0 ? "" : ["", "These cells had only an estimate of their time. This round measured them:", "", ...measured.map((line) => `- ${line}`), ""].join("\n");
+/**
+ * This function moves the measured seconds and gives the text about them. A round with no new cell has no text. The seconds
+ * are a side figure of the plan, thus their failure does not stop the move of good copies: the text names the failure.
+ */
+export const secondsReportOf = (measure: () => readonly string[]): string => {
+  try {
+    const measured = measure();
+    return measured.length === 0 ? "" : ["", "These cells had only an estimate of their time. This round measured them:", "", ...measured.map((line) => `- ${line}`), ""].join("\n");
+  } catch (error) {
+    return `\nThe measured seconds of the round did not move, thus its new cells keep their estimates: ${errorMessage(error).split("\n")[0]}. The log of the job has the cause.\n`;
+  }
+};
 
 /** This function gives the text of the pull request: the run, what a person does, the report of the moves, and the measured seconds. */
-export const bodyOf = (inputs: OpenInputs, moves: readonly Move[], measured: readonly string[] = []): string =>
+export const bodyOf = (inputs: OpenInputs, moves: readonly Move[], seconds = ""): string =>
   [
     `The run [${inputs.runId}](https://github.com/${inputs.repository}/actions/runs/${inputs.runId}) did the studies of \`${inputs.selection}\` again. This pull request moves each page to its new copy. The numbers of a page come from its copy.`,
     "",
     "Each study has its copy, and each copy has each cell of its catalog with all of its runs. Before the merge, a person reads the lines below, if there are any. A sentence can make a claim that the new copy does not support. The checks stop a page that names a cell with no time in the copy.",
     "",
-    reportOf(moves) + secondsReportOf(measured),
+    reportOf(moves) + seconds,
   ].join("\n");
 
 /** This function checks the round, moves the pages, commits them, pushes the branch, and opens or updates the draft pull request. */
@@ -127,7 +137,7 @@ export const openRefresh = (inputs: OpenInputs, { check, git, gh, move, derive, 
   const moves = move();
   // a test holds each derived file to the copies, thus a move with no new atlas gives a red pull request
   derive();
-  const measured = measure();
+  const seconds = secondsReportOf(measure);
   if (git(["status", "--porcelain", "--", ...PATHS]).trim() === "") return { action: "none", line: "No copy changed, thus the job opens no pull request." };
   const bot = `${inputs.appSlug}[bot]`;
   const user = gh(["api", `users/${bot}`, "--jq", ".id"]).trim();
@@ -140,7 +150,7 @@ export const openRefresh = (inputs: OpenInputs, { check, git, gh, move, derive, 
   gh(["auth", "setup-git"]);
   git(["push", "--force", "origin", `HEAD:refs/heads/${branch}`]);
   const at = ["-R", inputs.repository];
-  const text = ["--title", title, "--body", bodyOf(inputs, moves, measured)];
+  const text = ["--title", title, "--body", bodyOf(inputs, moves, seconds)];
   const open = gh(["pr", "list", ...at, "--head", branch, "--state", "open", "--json", "number", "--jq", ".[0].number // empty"]).trim();
   if (open !== "") {
     gh(["pr", "edit", open, ...at, ...text]);

@@ -13,7 +13,8 @@
 // Then it writes the runner hours of each round on the page results/refresh. A cell with measured seconds keeps them.
 //
 // A study with a record for only a part of its planned cells stops `read`, and it names each missing cell. It also stops
-// at a record that names no commit of its code, at a checkout with changes, and at records of two commits. The records do
+// at a record that names no commit of its code, at a checkout with changes, and at records of two commits. A record with a
+// count of runs that is not the count of the plan stops it too, because its seconds are not those of a round. The records do
 // not name their run, thus the caller gives its ID. For a round of an earlier day, a person downloads its records:
 //
 //   gh run download <run> -R metrograph-labs/systems -p 'cells-*' -D <records folder>
@@ -26,7 +27,7 @@ import { commitOf, readFolders, runnerOf } from "./records.ts";
 
 /** This is the part of a raw record that gives its seconds and the commit of its code. A local debug run marks its record so. */
 export interface Timed {
-  readonly cell: { readonly name: string };
+  readonly cell: { readonly name: string; readonly runs: number };
   readonly at: { readonly started: string; readonly ended: string };
   readonly code?: RecordCode;
   readonly debug?: boolean;
@@ -45,10 +46,16 @@ export interface Measured {
   readonly seconds: Readonly<Record<string, number>>;
 }
 
-/** This is one study of a round, with the names of its cells. */
+/** This is one cell of the plan, with the count of its runs. */
+export interface PlannedRuns {
+  readonly name: string;
+  readonly runs: number;
+}
+
+/** This is one study of a round, with its cells. */
 export interface RoundStudy {
   readonly round: number;
-  readonly cells: readonly { readonly name: string }[];
+  readonly cells: readonly PlannedRuns[];
 }
 
 /** The path of the measured seconds in the folder of the copies. The folder of its own keeps it apart from the copies of the studies. */
@@ -68,11 +75,11 @@ export const secondsOfRecord = (record: Timed): number => {
 };
 
 /**
- * This function gives the seconds of each planned cell with a record. The studies are the names of the cells of each
- * study. It gives undefined when no record is of a planned cell, because most rounds measure nothing new. It refuses
- * records with no commit, and a study with only a part of its cells.
+ * This function gives the seconds of each planned cell with a record. The studies are the cells of each study. It gives
+ * undefined when no record is of a planned cell, because most rounds measure nothing new. It refuses records with no
+ * commit, a study with only a part of its cells, and a cell with a count of runs that is not in the plan.
  */
-export const measuredOf = (cost: Cost, runs: readonly string[], records: readonly Timed[], studies: readonly (readonly string[])[]): Measured | undefined => {
+export const measuredOf = (cost: Cost, runs: readonly string[], records: readonly Timed[], studies: readonly (readonly PlannedRuns[])[]): Measured | undefined => {
   const strange = runs.filter((run) => !/^\d+$/.test(run));
   if (runs.length === 0 || strange.length > 0) throw new Error(`${strange.join(", ")}: a run ID is a number`);
   const planned = new Set(Object.keys(cost.planned.seconds));
@@ -80,8 +87,11 @@ export const measuredOf = (cost: Cost, runs: readonly string[], records: readonl
   if (own.length === 0) return undefined;
   if (commitOf(own).commit === undefined) throw new Error(`the records of the run ${runs.join(" and ")} name no commit of their code`);
   const measured = new Map(own.map((record) => [record.cell.name, secondsOfRecord(record)] as const));
-  const missing = studies.flatMap((names) => (names.some((name) => measured.has(name)) ? names.filter((name) => planned.has(name) && !measured.has(name)) : []));
+  const missing = studies.flatMap((cells) => (cells.some(({ name }) => measured.has(name)) ? cells.filter(({ name }) => planned.has(name) && !measured.has(name)).map(({ name }) => name) : []));
   if (missing.length > 0) throw new Error(`the run ${runs.join(" and ")} has no record of ${missing.join(", ")}`);
+  const runsOf = new Map(studies.flat().map(({ name, runs: count }) => [name, count] as const));
+  const other = own.filter(({ cell }) => cell.runs !== runsOf.get(cell.name)).map(({ cell }) => `${cell.name}: the record has ${cell.runs} runs, and the plan has ${runsOf.get(cell.name) ?? "no such cell"}`);
+  if (other.length > 0) throw new Error(other.join(". "));
   return { runs: runs.map(Number), seconds: Object.fromEntries(measured) };
 };
 
@@ -131,7 +141,7 @@ export const readSeconds = async (root: string, copies: string, runs: readonly s
   const { REFRESHES } = await import("../../cells/src/refresh.ts");
   const cost = JSON.parse(readFileSync(join(root, COST), "utf8")) as Cost;
   const records = [...readFolders<Timed, { readonly name: string }>(folders).values()].map((found) => found.record);
-  const measured = measuredOf(cost, runs, records, REFRESHES.map((study) => study.cells.map((cell) => cell.name)));
+  const measured = measuredOf(cost, runs, records, REFRESHES.map((study) => study.cells));
   if (measured === undefined) return [];
   const file = join(copies, SECONDS_FILE);
   mkdirSync(dirname(file), { recursive: true });

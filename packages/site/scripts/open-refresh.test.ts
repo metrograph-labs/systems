@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { moveCopies, type Move } from "./moves.ts";
 import { COST } from "./measured-seconds.ts";
-import { annotationOf, bodyOf, branchOf, DERIVE, MOVED, openRefresh, PATHS, summaryOf, titleOf, type OpenInputs } from "./open-refresh.ts";
+import { annotationOf, bodyOf, branchOf, DERIVE, measureIn, MOVED, openRefresh, PATHS, summaryOf, titleOf, type OpenInputs } from "./open-refresh.ts";
 
 const INPUTS: OpenInputs = { selection: "refresh-2", repository: "owner/name", runId: "77", appSlug: "robot" };
 const MOVES: readonly Move[] = [
@@ -146,6 +146,30 @@ describe("the pull request of a refresh", () => {
     expect(bodies[0]).toContain(`This round measured them:\n\n- ${line}\n`);
     expect(bodyOf(INPUTS, MOVES)).not.toContain("This round measured them");
   });
+
+  it("opens the pull request of good copies when the seconds do not move, and its text names the failure", () => {
+    const bodies: string[] = [];
+    const tools = toolsOf();
+    const gh = (args: readonly string[]): string => {
+      if (args[1] === "create") bodies.push(args.at(-1) ?? "");
+      return tools.gh(args);
+    };
+    const measure = (): never => {
+      throw new Error("the page has no row\nat a line");
+    };
+    expect(openRefresh(INPUTS, { ...tools, gh, measure }).action).toBe("opened");
+    expect(bodies[0]).toContain("keep their estimates: the page has no row. The log of the job");
+  });
+
+  it("starts the real script of the seconds, which changes nothing for copies with no seconds", () => {
+    const folder = mkdtempSync(join(tmpdir(), "no-seconds-"));
+    try {
+      // a wrong word for the step exits with 2, and then the start throws
+      expect(measureIn(folder)).toEqual([]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   it("updates the open pull request at a second attempt of the run", () => {
     const tools = toolsOf({ open: "9\n" });

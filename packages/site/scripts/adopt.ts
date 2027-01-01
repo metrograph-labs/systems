@@ -48,7 +48,7 @@ const main = (): number => {
   }
   const { moves } = adopted;
   // the folder of a round also has the seconds of each cell that had only an estimate
-  const text = reportOf(moves) + secondsReportOf(measureIn(copies));
+  const text = reportOf(moves) + secondsReportOf(() => measureIn(copies));
   if (report === undefined) process.stdout.write(text);
   else writeFileSync(report, text);
   // the atlas is written from the copies, thus it is written again in a process that reads the new files
