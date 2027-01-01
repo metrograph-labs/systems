@@ -83,7 +83,7 @@ export interface AmountJson {
   readonly level: "codec";
   readonly name: string;
   readonly carrier: Domain<Amount>;
-  readonly encode: Operation<[Amount], unknown>;
+  readonly encode: Operation<[Amount], { readonly value: string; readonly unit: string }>;
   readonly decode: Operation<[unknown], Decoded<Amount>>;
   readonly foreign: readonly unknown[];
   readonly claims: { readonly encodesToJson: true; readonly decodesBack: true; readonly refusesForeign: true };
@@ -336,7 +336,7 @@ export const DIMENSION_TEXT = {
   level: "codec",
   name: "Dimension as text",
   carrier: DIMENSIONS as typeof DIMENSIONS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: (dimension: Dimension): unknown => dimension },
+  encode: { name: "encode", symbol: "encode", arity: 1, apply: (dimension: Dimension): Dimension => dimension },
   decode: {
     name: "decode",
     symbol: "decode",

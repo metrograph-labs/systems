@@ -13,6 +13,7 @@ import { T03_HIKARI } from "./pg/t03.ts";
 import { T10_HIKARI, T10_PG } from "./pg/t10.ts";
 import { PORT_RANGE_CELLS } from "./port-range.ts";
 import { RECOVERY_CELLS, RECOVERY_SIZE_CELLS } from "./recovery.ts";
+import { SOCKETIO_CELLS } from "./socketio.ts";
 import { STAGE_0_CELLS } from "./stage0.ts";
 import { T01_AMQP } from "./rabbit/t01.ts";
 import { T11_RABBIT } from "./rabbit/t11.ts";
@@ -58,8 +59,8 @@ export const REFRESH_SHARDS = 8;
 
 /**
  * These are the studies that the rounds operate. The file refresh-cost.json gives the measured seconds of each cell.
- * Round 0 takes approximately 16 runner hours, round 1 15, round 2 17 and round 3 19. Stage 0 and the cells
- * of the memory and of the egress queue have planned seconds until their first run in a round.
+ * Round 0 takes approximately 16 runner hours, round 1 16, round 2 17 and round 3 19. Stage 0 and the cells
+ * of the memory, of the egress queue and of Socket.IO have planned seconds until their first run in a round.
  */
 export const REFRESHES: readonly Refresh[] = [
   { page: "results/mongodb/index.html", cells: MONGO_CELLS, exporter: "mongodb", round: 0 },
@@ -72,6 +73,7 @@ export const REFRESHES: readonly Refresh[] = [
   { page: "results/http/index.html", cells: HTTP_HARNESS_CELLS, exporter: "http", round: 1 },
   { page: "results/port-range/index.html", cells: PORT_RANGE_CELLS, exporter: "port-range", round: 1 },
   { page: "results/recovery/index.html", cells: [...RECOVERY_CELLS, ...RECOVERY_SIZE_CELLS], exporter: "recovery", round: 1 },
+  { page: "results/socketio/index.html", cells: SOCKETIO_CELLS, exporter: "socketio", round: 1 },
   { page: "results/pg/index.html", cells: [...T01_PG, ...T01_HIKARI, ...T03_HIKARI, ...T10_PG, ...T10_HIKARI], exporter: "pg", round: 2 },
   { page: "results/grpc/index.html", cells: [...T01_GRPC, ...T03_GRPC, ...T02_GRPC], exporter: "grpc", round: 3 },
   { page: "lab/memory/index.html", cells: MEMORY_CELLS, exporter: "memory", round: 3 },

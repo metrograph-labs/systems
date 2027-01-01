@@ -208,8 +208,8 @@ importers:
         specifier: ^0.4.7
         version: 0.4.9(vitest@5.1.2)
       '@mark1russell7/ste-lint':
-        specifier: ^0.12.0
-        version: 0.12.2
+        specifier: ^0.14.0
+        version: 0.14.0
       '@mark1russell7/template-cli':
         specifier: ^0.2.0
         version: 0.2.0
@@ -250,6 +250,9 @@ importers:
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.2.13)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
+      '@mark1russell7/structures':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -562,6 +565,9 @@ importers:
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.0
         version: 0.2.0(@mark1russell7/rigor-chaos@0.3.3)(@mark1russell7/rigor-generators@0.1.19)(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.10.0)(@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0))(fast-check@4.11.0)
+      '@mark1russell7/structures':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -2205,6 +2211,10 @@ packages:
     resolution: {integrity: sha512-3oKnBCxZi5ChjRmxP3lMFsWTRZuhHvt8I7ZHIr2UmgPQR5VrY/qJDKF6k9m8IqFq4958m0Z1+8BDa0SqXe/Ymw==}
     engines: {node: '>=22'}
 
+  '@mark1russell7/files@0.1.0':
+    resolution: {integrity: sha512-fLusqxHmmj9l5xy/ZTrTUoBp/hoZwP9kRDvElFcD58FQviSw60UFg8/jyPZIXMD7Yvsw0DgvIATVl+kYPtZy0w==}
+    engines: {node: '>=22'}
+
   '@mark1russell7/geo@0.5.31':
     resolution: {integrity: sha512-MMf97SQ4VQ6ibG30Eud3w1dAir6lvsUSGIeitFCAOdGEUv34SUu+oK+ch14u28KUJ6b4kY4nRjP5nTDVcu+HLg==}
     engines: {node: '>=22.12'}
@@ -2470,13 +2480,17 @@ packages:
       '@opentelemetry/api':
         optional: true
 
-  '@mark1russell7/ste-lint@0.12.2':
-    resolution: {integrity: sha512-dBS4IZ8ZLDyY1W52TBBU2vAClvhIIJleGgfoiW+wp29khWpLiBQAFDZ4iIz9N85h/sZr8EVQ3dC6VEO2KFQnBA==}
-    engines: {node: '>=22'}
+  '@mark1russell7/ste-lint@0.14.0':
+    resolution: {integrity: sha512-4NHybRMSYyP96WXs9WKPISe6ZjEGADMMnyTWnav/puPVIL8iPCAqNKelzuok8lLPbOQLaEqNKAqnIaI2uf4y7Q==}
+    engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
   '@mark1russell7/strategy-space@0.1.3':
     resolution: {integrity: sha512-d4CjXn9fVxMqTJXcuk5C8rVc8B/fPbZkeL9nsZTyLGLnuzaXl4mUHMJXxzV1zkhQKZnMnvY27WDSOO0mAPtdFQ==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/structures@0.2.0':
+    resolution: {integrity: sha512-wZv7B8pntUZIacmvbbuOSOu7K7oTOK8Lf9IfNo/vyP12hxjZon69da1N5wBnVr9g3nVWLmX0eqp0FNkYpiYI2Q==}
     engines: {node: '>=22'}
 
   '@mark1russell7/template-cli@0.2.0':
@@ -7115,6 +7129,8 @@ snapshots:
 
   '@mark1russell7/files@0.0.2': {}
 
+  '@mark1russell7/files@0.1.0': {}
+
   '@mark1russell7/geo@0.5.31(zod@4.6.7)':
     dependencies:
       '@mark1russell7/collections': 0.12.5(zod@4.6.7)
@@ -7334,16 +7350,22 @@ snapshots:
       '@mark1russell7/otel-ts': 0.16.9(82e2879fdb02da9d55b86872fc70376a)
       '@opentelemetry/api': 1.10.0
 
-  '@mark1russell7/ste-lint@0.12.2':
+  '@mark1russell7/ste-lint@0.14.0':
     dependencies:
-      '@babel/parser': 7.29.21
-      '@mark1russell7/files': 0.0.13
+      '@babel/parser': 8.1.9
+      '@mark1russell7/files': 0.1.0
       js-tokens: 10.0.3
 
   '@mark1russell7/strategy-space@0.1.3':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.13
       '@mark1russell7/rigor-statistics': 0.2.2
+
+  '@mark1russell7/structures@0.2.0':
+    dependencies:
+      '@mark1russell7/integer': 0.1.4
+      '@mark1russell7/rational': 0.1.8
+      '@mark1russell7/rigor-generators': 0.2.13
 
   '@mark1russell7/template-cli@0.2.0':
     dependencies:

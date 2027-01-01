@@ -1,6 +1,8 @@
-# The mutation tests of the algebra package (reusable-mutation.yml of the template). The lane file mutation.json has each
-# module of the package as one part, on one runner. Stryker operates in place, because the Vitest config of the package
-# reads the coverage floors at the root. The lane has no gate yet: the first full run gives the baseline. A run with no score fails.
+# The mutation tests of the algebra package, of the host faults of the harness and of the quantity package
+# (reusable-mutation.yml of the template). The lane file mutation.json has each package as one part, and each part has its own
+# runner. Stryker operates in place, because the tests and the Vitest config of a package read files at the root. The harness and
+# the quantity package have a gate. The algebra package has no gate yet: the first full run gives the baseline. A run with no
+# score fails.
 # A pull request that changes the lane or the test config starts a dry run: the tests under Stryker, with
 # no mutant. Each other pull request starts the plan only. A person starts a full run on a branch with:
 # gh workflow run mutation.yml --ref <branch>
@@ -30,10 +32,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The plan, one runner for the tests, and the gate.
-  STATED_JOBS: 3
+  # The plan, one runner for the tests of each package, and the gate.
+  STATED_JOBS: 5
   STATED_JOB_MINUTES: 120
-  STATED_REASON: one runner for the mutants of algebra
+  STATED_REASON: one runner for the mutants of each package - algebra, the host faults and quantity
 
 jobs:
   changes:
@@ -54,6 +56,8 @@ jobs:
             .github/workflows/mutation.yml
             packages/algebra/vitest.mutation.config.ts
             packages/algebra/fast-check.config.ts
+            packages/harness/vitest.mutation.config.ts
+            packages/quantity/vitest.mutation.config.ts
             pnpm-lock.yaml
 
   mutation:
