@@ -11,6 +11,8 @@ export interface MemoryStepReading {
   readonly time: Quantity;
   /** This count is the rise of the event `high` in the step. */
   readonly high: number;
+  /** This count is the rise of the usage in the step, in pages. */
+  readonly rise: number;
   /** This choice says that the judge read the step: its usage rose by one batch. */
   readonly read: boolean;
 }
@@ -77,11 +79,14 @@ const around = (expected: MemoryThrottlePrediction, usage: number): { readonly b
   return { below, above: above ?? steps.at(-1) ?? null };
 };
 
-/** This function gives the band of a step whose charge left the usage from `usage` to `usage + drift`, and the bounds of its events `high`. */
-export const stepBand = (
-  expected: MemoryThrottlePrediction,
-  usage: number,
-): { readonly band: QueueBand; readonly high: { readonly low: number; readonly high: number } } => {
+/** This record is the law of one step: the band of its time, and the bounds of its events `high`. */
+export interface MemoryStepLaw {
+  readonly band: QueueBand;
+  readonly high: { readonly low: number; readonly high: number };
+}
+
+/** This function gives the law of one charge that left the usage from `usage` to `usage + drift`. */
+const chargeLaw = (expected: MemoryThrottlePrediction, usage: number): MemoryStepLaw => {
   const low = around(expected, usage);
   const high = around(expected, usage + expected.drift);
   const lowStep = low.below;
@@ -101,6 +106,39 @@ export const stepBand = (
 
 const seconds = (time: Quantity): number => valueIn(time, "s");
 
+/**
+ * This function gives the band of a step that left the usage from `usage` to `usage + drift`, and the bounds of its
+ * events `high`. Each charge of the step has its own sleep and its own events, and each charge before the last one
+ * ended one page lower. The high end of the band holds the slack of one step, and not one slack for each charge.
+ */
+export const stepBand = (expected: MemoryThrottlePrediction, usage: number, charges = 1): MemoryStepLaw => {
+  if (charges === 1) return chargeLaw(expected, usage);
+  const laws = Array.from({ length: charges }, (_, index) => chargeLaw(expected, usage - index));
+  const sum = (of: (law: MemoryStepLaw) => number): number => laws.reduce((total, law) => total + of(law), 0);
+  const time = (value: number): Quantity => quantity(Math.round(value * 1e6) / 1e6, "s");
+  return {
+    band: {
+      low: time(sum((law) => seconds(law.band.low))),
+      high: time(sum((law) => seconds(law.band.high)) - (charges - 1) * seconds(expected.quiet.high)),
+    },
+    high: { low: sum((law) => law.high.low), high: sum((law) => law.high.high) },
+  };
+};
+
+/**
+ * This function gives the count of the batches that a step charged. A charge takes one batch for one page, and the CPU
+ * keeps the other pages in its stock. That stock has a slot for 7 cgroups (`NR_MEMCG_STOCK`). When one more cgroup charges on
+ * the same CPU, the kernel empties a slot, and the pages of that slot leave the usage (`refill_stock` and `drain_stock` of
+ * `mm/memcontrol.c`, Linux v7.0). A sleep gives the other cgroups the time to do that. Then the next page charges one more
+ * batch, and the task sleeps again.
+ *
+ * Such a step has two signs, and the two must agree. Its events `high` are more than one charge gives. Its usage rose by
+ * one page more than one batch for each more charge: one batch less one page goes back, and one batch comes. A step with
+ * one sign only has one charge, thus the judge then names the step.
+ */
+export const chargesOf = (expected: MemoryThrottlePrediction, step: MemoryStepReading): number =>
+  step.high > chargeLaw(expected, step.usage).high.high ? Math.max(1, step.rise - expected.batch + 1) : 1;
+
 /** This function reads each step of a growth: its usage, its time, and the rise of its events `high`. */
 const stepsOf = (events: readonly ProbeEvent[], start: number, startHigh: number, batch: number, drift: number): MemoryStepReading[] => {
   let usage = start;
@@ -115,6 +153,7 @@ const stepsOf = (events: readonly ProbeEvent[], start: number, startHigh: number
       usage: now,
       time: quantity(Math.round((numberOr(line, "ns") ?? 0) / 1e3) / 1e6, "s"),
       high: events - high,
+      rise,
       read: Math.abs(rise - batch) <= drift,
     });
     usage = now;
@@ -132,7 +171,7 @@ const throttleFindings = (read: MemoryReading, expected: MemoryThrottlePredictio
   let least = 0;
   for (const step of read.steps) {
     if (!step.read) continue;
-    const { band, high } = stepBand(expected, step.usage);
+    const { band, high } = stepBand(expected, step.usage, chargesOf(expected, step));
     if (!inside(step.time, band)) off.push(`the step to ${step.usage} pages took ${seconds(step.time)} s, outside ${bandWords(band)}`);
     if (step.high < high.low || step.high > high.high)
       off.push(`the step to ${step.usage} pages added ${step.high} events high, not ${high.low === high.high ? high.low : `${high.low} to ${high.high}`}`);
@@ -163,8 +202,8 @@ const oomFindings = (read: MemoryReading, expected: MemoryOomPrediction): string
  * when the client wrote an error or no `done` line, or when the cgroup reads other limits than the
  * cell. A throttle run is also void when the client did not lock its pages, or on a kernel with
  * another HZ. It is void too when the judge reads less than `read` of its steps above `memory.high`.
- * A step is not read when its usage did not rise by one batch: then a reclaim freed pages, or the
- * step charged two batches.
+ * A step is not read when its usage did not rise by one batch. Then a reclaim freed pages, or the
+ * usage rose by two batches. The judge reads a step of `chargesOf`: its usage rose by one batch and one page.
  */
 export const measureMemory = (run: Run, expected: MemoryPrediction): Measured => {
   const { events, kernel } = run;

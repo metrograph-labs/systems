@@ -54,6 +54,13 @@ Compare the first two presets. The program and the limit of 200 MiB are the same
 
 <MemoryResults />
 
+The five cells fail in the record of 2026-12-30. Linux 7.0 does two things that the law of that day did not have:
+
+- **MEM.1 and MEM.2: a second sleep.** Each CPU keeps charged pages in a stock with a slot for 7 cgroups. While the program sleeps, another cgroup can take its slot, and the kernel gives 63 pages back. The next page then charges one more batch, and the program sleeps again. The judge of the cells has this rule since 2027-01-01, and this table comes from the judge before it.
+- **MEM.3 to MEM.5: a second kill.** The OOM killer does not see a process that exits. The pages of that process are not free at that point. Thus a program that still waits for memory can start one more kill.
+
+No trace shows the two causes yet. The code of Linux gives them, and the record agrees with them.
+
 The tables come from the raw records of one run of CI, and a link gives that run. When a preset MEM.1 to MEM.5 is on, the cards show the medians of its cell beside the computed values. No other settings have a measured value.
 
 ## Where the numbers come from
@@ -70,4 +77,4 @@ Each amount prints through `@mark1russell7/quantity`.
 - The programs grow one after the other. Two programs that grow at the same time pay their debts at the same time.
 - The other pages are 7.8 MiB, as a first value of the cells. They hold the parent, shared code, page tables and kernel memory.
 - The parent is PID 1 of the container. When the OOM killer takes it, each process of the container ends.
-- After a kill, the memory of the process is free at once here. The kernel frees it in a few milliseconds.
+- After a kill, the memory of the process is free at once here. The kernel frees it in a few milliseconds, and Linux 7.0 can end a second process in that time.

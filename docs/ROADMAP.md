@@ -17,7 +17,7 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69** and **SYS-75:** the workflow Studies starts the first read of their cells, from 2027-01-04.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The sources of Linux 7.0 give the two causes. The judge has the first one, and the next record decides it.
 - **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
@@ -2829,12 +2829,20 @@ The cards of the lens take the measured medians from the copy, at the settings o
 
 The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first copy, no cell had a measured value.
 
-**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
+**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider.
 
-- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
-- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. A possible cause is the exit of the first task. The scan of the OOM killer does not see a task that exits, and the pages of that task go back over some time. Then `c` meets the limit again before the pages are back. This cause predicts one kill when `c` waits after the first kill. No record shows this cause yet.
+- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. The cause in the sources is the stock of charged pages of a CPU. It has 7 slots (`NR_MEMCG_STOCK`), and a charge of one more cgroup empties a slot (`refill_stock` and `drain_stock` of `mm/memcontrol.c`). In a sleep, 63 pages go back. The next page then charges 64 pages, and the task sleeps again. Thus the usage of such a step rises by 65 pages, not by 64.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. The cause in the sources is the exit of the first task. In `do_exit`, the count of its live threads goes to 0 before `exit_mm` frees its pages. From that point, `css_task_iter_advance` of `kernel/cgroup/cgroup.c` hides the task from the scan of the OOM killer. The scan then does not stop at the first victim, and it takes the next task. Linux 7.0 and 7.1 have this rule, and 6.19 does not have it. Thus this cause predicts one kill on 6.19. A wait of `c` cannot prevent the second kill, because `c` is in one charge in the kernel for that time.
 
-What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
+**The first cause is in the judge (2027-01-01).** The function `chargesOf` of the harness reads a step of two charges from two signs: one page more, and two times the events `high`. The time of the step must then be the time of two sleeps. A step with one sign only fails as before. The record agrees:
+
+- The four steps that the record names with a time outside the law have the time of two sleeps. A test holds the four times.
+- The three steps of `MEM.1` end at 28,185, 29,274 and 29,723 pages. Between two of them, the usage rises by a multiple of 64 pages and one page more.
+
+What is left:
+
+- **`MEM.1` and `MEM.2`:** the next record of round 3 decides them. An export of the run 52823109874 with the new judge gives the same answer earlier. GitHub keeps its raw records until 2027-01-29.
+- **`MEM.3` to `MEM.5`:** the cells need a law with the second kill. Its bands change, thus the copy of the page must come from a new export in the same change. A run on a kernel before 7.0 is the control: it must give one kill.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
