@@ -9,8 +9,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // A bundle for a browser takes the entry of the times because it is small. These limits hold the size of a bundle with
 // the conversions of an amount, with its copy of the rational arithmetic. A change that needs more bytes changes a limit
 // here, and the change then shows in its review.
-const MINIFIED_LIMIT = 12_000;
-const GZIP_LIMIT = 4_900;
+//
+// The bundle has 14,489 bytes, and 6,008 bytes after gzip. The exact conversion alone had 11,158 bytes before the rule
+// for rare units (systems#940), and that rule added 2,640 bytes. The conversions of an amount add 680 bytes.
+const MINIFIED_LIMIT = 14_800;
+const GZIP_LIMIT = 6_150;
 
 /** The conversions of an amount add less than this to a bundle that has `convertExact` already: a copy by hand saves nothing. */
 const ADDED_LIMIT = 600;
