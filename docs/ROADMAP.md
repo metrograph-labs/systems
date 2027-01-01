@@ -4571,7 +4571,7 @@ Since #885, the image of the service has an interceptor on each call. The 29 nig
 
 SYS-93 adds a root override that sets `@mark1russell7/service` to `workspace:*`. Without it, `@procedures/peer` gets a second copy of the service. `CLI-117` makes the service a peer dependency of the client packages, in a MINOR release. This item takes that release and removes the override. The test: `pnpm why @mark1russell7/service` shows one copy, and the tests of the reference service pass.
 
-**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.5 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
+**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.6 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
 
 **What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes a release of the two packages and removes the override. The lockfile has 0.55.2 of each one, with a plain dependency.
 
