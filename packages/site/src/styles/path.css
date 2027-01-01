@@ -894,6 +894,11 @@
   background: var(--series-3);
 }
 
+.mg-tmpfs {
+  fill: var(--series-2);
+  background: var(--series-2);
+}
+
 .mg-other {
   fill: var(--status-neutral);
   background: var(--status-neutral);

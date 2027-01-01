@@ -2804,6 +2804,15 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
+The page has four named controls of the kernel:
+
+- **The page cache** at the start of the growth.
+- **The reclaim:** the files of a tmpfs, which it cannot free.
+- **The pressure stall** in 1 s that tells a monitor.
+- **The OOM killer:** it takes one task or the whole cgroup, by `memory.oom.group`.
+
+A test fails when the page has no control with one of these names. No cell measures the last three controls.
+
 The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operated first on 2026-12-30, and #926 has the first copy. The page has the limit of 30 days. No person starts a workflow for it.
 
 The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
@@ -2813,7 +2822,7 @@ The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the p
 **The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
 
 - **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
-- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The cause is not known.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. A possible cause is the exit of the first task. The scan of the OOM killer does not see a task that exits, and the pages of that task go back over some time. Then `c` meets the limit again before the pages are back. This cause predicts one kill when `c` waits after the first kill. No record shows this cause yet.
 
 What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
 
@@ -4103,14 +4112,14 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | Pacing | Cells | What the cell gives | Effect of the pacing |
 | --- | --- | --- | --- |
 | One request | 373 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
-| One gap | 64 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
+| One gap | 68 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
 | Timer | 233 | The cells of kind, and the 9 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
 | Open loop | 15 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
 
-The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
+The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `EF` of an event log on two hosts (`src/eventlog-pair.ts`) are in the same row. Each cell operates one failover, and it gives the count of the lost events and the first answer of the new primary in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
 
 The 13 cells of reply times on the stream client of the harness (`T01`, `CAL`, `E3.F1` and `OL`) also give an estimate of the open loop. The client waits its interval after each reply. Thus `closedLoopPlan` of `rigor-chaos` puts back each send that a stall hid, with that interval as the pause of the driver. The verdict gives the hidden sends, the pauses of the client and the spread of the estimate. The estimate is not a measure: the open-loop twin of SYS-68 stays the better measure. The 5 cells `K2.pause` have their own verdict of a pause.
 
@@ -5511,7 +5520,22 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 | One node | 51.7 s | 5 | 136.5 s |
 | Each disk | 0 s | 5 | 84.8 s |
 
-The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 came first, because five restores at the same time are 5 GB on one disk. Its drill of 8,000 tenants holds, and the law goes through it.
+**The record and its gate.** `packages/cells/src/shard-drill.ts` has the record of one drill and the gate that reads the records. A record holds the accepted writes of each shard and the writes that the new store has. It also holds the commit, the load, the count of tenants and the two readings. The gate computes the two readings again from the writes, thus a record cannot state a better one. It holds only for five drills of five, from one commit, with each of the three losses. It uses the verdict of the ladder of recovery. An RPO above 10 s or an RTO above 300 s fails it, and no record also fails it.
+
+- The gate refuses a drill with a silence above 1 s in the 15 s before the fault, because a loss in a silence has no age. In the same 15 s, the writes must show at least half of the stated load.
+- It refuses a copy of a drill or of a shard, and it names a file that is not a record.
+- The procedure `lab.shards.check` gives the read, with a span, the count of the drills and the two readings as metrics. The command line is `shard-drill-cli.ts <folder>`, and it exits with 1 when the drills do not hold the rung. With `--flip`, it also puts a fault in each measure.
+- No workflow starts the gate yet. The step comes with the lab, because a gate with no record is always red.
+
+**The lab that makes the records.** No record exists, because a guest needs KVM and the workflow `k3s.yml` has no arm for shards. The arm has these parts:
+
+- Each shard is a Deployment of one MongoDB with a toleration of 0 s. Its data is on the disk of its node.
+- The vault of the backups is the disk of the runner, because the loss of each disk takes the two guests. A stream of `kubectl exec` brings the dump and each slice of the oplog there.
+- One writer for each shard is a pod on a node that stays. It prints one line for each accepted write, with its number and its time.
+- The fault deletes a shard with its disk, powers a guest off, or deletes the disk of each guest. The new pod restores its dump and its slices.
+- The writer then reads the numbers that the new store has. These lines give the record, and the gate reads the folder.
+
+The rung is not in the ladder. What is left is that lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 came first, because five restores at the same time are 5 GB on one disk. Its drill of 8,000 tenants holds, and the law goes through it.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
