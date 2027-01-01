@@ -7,6 +7,7 @@
 ## . (build/index.d.ts): names
 
 ATOMS: .#ATOMS
+type AmountPart: .#AmountPart
 type Atom: .#Atom
 BASES: .#BASES
 BITS_1000: .#BITS_1000
@@ -15,9 +16,11 @@ BYTES_1000: .#BYTES_1000
 BYTES_1024: .#BYTES_1024
 type Base: .#Base
 type Component: .#Component
+DATA_UNIT_SYMBOLS: .#DATA_UNIT_SYMBOLS
 DIMENSIONLESS_ATOMS: .#DIMENSIONLESS_ATOMS
 DURATION_MS: .#DURATION_MS
 DURATION_NS: .#DURATION_NS
+type DataUnit: .#DataUnit
 type Extent: .#Extent
 FREQUENCY_ATOMS: .#FREQUENCY_ATOMS
 type FormatOptions: .#FormatOptions
@@ -25,6 +28,9 @@ KINDS: .#KINDS
 KIND_NAMES: .#KIND_NAMES
 type Kind: .#Kind
 type MeasuredOn: .#MeasuredOn
+type PairChoice: .#PairChoice
+type PairOperation: .#PairOperation
+type Plurals: .#Plurals
 type Quantity: .#Quantity
 type Rational: @mark1russell7/rational#Rational (external)
 SPELLINGS: .#SPELLINGS
@@ -32,12 +38,16 @@ STATISTICS: .#STATISTICS
 type Scale: .#Scale
 type ScaleCompound: .#ScaleCompound
 type ScaleStep: .#ScaleStep
+type ShowOptions: .#ShowOptions
 type Statistic: .#Statistic
 TIME_ATOMS: .#TIME_ATOMS
+TIME_UNIT_SYMBOLS: .#TIME_UNIT_SYMBOLS
+type TimeUnit: .#TimeUnit
 UNITS: .#UNITS
 type Unbounded: .#Unbounded
 type Unit: .#Unit
 UnitError: .#UnitError
+type UnitErrorCode: .#UnitErrorCode
 type UnitSystem: .#UnitSystem
 type Unknown: .#Unknown
 type Vector: .#Vector
@@ -55,9 +65,12 @@ factorOf: .#factorOf
 format: .#format
 formatDuration: .#formatDuration
 formatOnScale: .#formatOnScale
+formatOnScaleToParts: .#formatOnScaleToParts
+formatToParts: .#formatToParts
 formatUnit: .#formatUnit
 hasValueIn: .#hasValueIn
 isCanonicalUnit: .#isCanonicalUnit
+isInUnits: .#isInUnits
 isQuantity: .#isQuantity
 isUnbounded: .#isUnbounded
 kindOf: .#kindOf
@@ -69,6 +82,7 @@ mean: .#mean
 min: .#min
 multiply: .#multiply
 multiplyUnits: .#multiplyUnits
+parseQuantity: .#parseQuantity
 parseUnit: .#parseUnit
 quantity: .#quantity
 ratio: .#ratio
@@ -81,7 +95,10 @@ sum: .#sum
 toNanoseconds: .#toNanoseconds
 tryParseUnit: .#tryParseUnit
 unbounded: .#unbounded
+unitErrorCode: .#unitErrorCode
+unitKey: .#unitKey
 unitSystem: .#unitSystem
+unitsOfKind: .#unitsOfKind
 valueIn: .#valueIn
 whyNotConvertible: .#whyNotConvertible
 
@@ -160,6 +177,7 @@ TIME_UNITS: ./time#TIME_UNITS
 type Unbounded: .#Unbounded
 type Unit: .#Unit
 UnitError: .#UnitError
+type UnitErrorCode: .#UnitErrorCode
 type UnitSystem: .#UnitSystem
 type Vector: .#Vector
 canonicalUnit: ./time#canonicalUnit
@@ -176,6 +194,8 @@ parseUnit: ./time#parseUnit
 rationals: @mark1russell7/rational#* (external)
 sameVector: .#sameVector
 tryParseUnit: ./time#tryParseUnit
+unitErrorCode: .#unitErrorCode
+unitKey: ./time#unitKey
 unitSystem: .#unitSystem
 valueIn: ./time#valueIn
 whyNotConvertible: ./time#whyNotConvertible
@@ -184,6 +204,12 @@ whyNotConvertible: ./time#whyNotConvertible
 
 ### .#ATOMS
 export declare const ATOMS: readonly Atom[];
+
+### .#AmountPart
+export interface AmountPart {
+  readonly type: "minusSign" | "plusSign" | "currency" | "number" | "unit" | "literal";
+  readonly value: string;
+}
 
 ### .#Atom
 export interface Atom {
@@ -196,7 +222,7 @@ export interface Atom {
   readonly log?: true;
   readonly counts?: string;
   readonly apart?: string;
-  readonly percent?: true;
+  readonly share?: true;
   readonly param?: "hz";
   readonly decimals?: number;
   readonly aliases?: readonly string[];
@@ -227,6 +253,9 @@ export interface Component {
   readonly exponent: number;
 }
 
+### .#DATA_UNIT_SYMBOLS
+export declare const DATA_UNIT_SYMBOLS: readonly ["bit", "kbit", "Mbit", "Gbit", "Tbit", "B", "kB", "MB", "GB", "TB", "PB", "KiB", "MiB", "GiB", "TiB", "PiB"];
+
 ### .#DIMENSIONLESS_ATOMS
 export declare const DIMENSIONLESS_ATOMS: readonly Atom[];
 
@@ -236,17 +265,19 @@ export declare const DURATION_MS: Scale;
 ### .#DURATION_NS
 export declare const DURATION_NS: Scale;
 
+### .#DataUnit
+export type DataUnit = (typeof DATA_UNIT_SYMBOLS)[number];
+
 ### .#Extent
-export type Extent = Quantity | Unbounded;
+export type Extent<U extends string = string> = Quantity<U> | Unbounded<U>;
 
 ### .#FREQUENCY_ATOMS
 export declare const FREQUENCY_ATOMS: readonly Atom[];
 
 ### .#FormatOptions
-export interface FormatOptions {
+export interface FormatOptions extends ShowOptions {
   readonly digits?: number;
   readonly significant?: number;
-  readonly signed?: boolean;
 }
 
 ### .#KINDS
@@ -263,10 +294,25 @@ export interface MeasuredOn {
   readonly hz?: number | undefined;
 }
 
+### .#PairChoice
+export interface PairChoice {
+  <T extends Extent>(a: T, b: T): T;
+  <T extends Extent>(a: T, b: T, on: MeasuredOn | undefined): T;
+}
+
+### .#PairOperation
+export interface PairOperation {
+  (a: Quantity, b: Quantity): Quantity;
+  (a: Quantity, b: Quantity, on: MeasuredOn | undefined): Quantity;
+}
+
+### .#Plurals
+export type Plurals = Readonly<Record<string, string>>;
+
 ### .#Quantity
-export interface Quantity {
+export interface Quantity<U extends string = string> {
   readonly value: number;
-  readonly unit: string;
+  readonly unit: U;
 }
 
 ### .#SPELLINGS
@@ -295,19 +341,31 @@ export interface ScaleStep {
   readonly fixed?: boolean;
 }
 
+### .#ShowOptions
+export interface ShowOptions {
+  readonly signed?: boolean;
+  readonly plurals?: Plurals;
+}
+
 ### .#Statistic
 export type Statistic = (typeof STATISTICS)[number];
 
 ### .#TIME_ATOMS
 export declare const TIME_ATOMS: readonly Atom[];
 
+### .#TIME_UNIT_SYMBOLS
+export declare const TIME_UNIT_SYMBOLS: readonly ["ns", "us", "ms", "s", "min", "h", "d", "wk", "mo", "yr", "jiffy"];
+
+### .#TimeUnit
+export type TimeUnit = (typeof TIME_UNIT_SYMBOLS)[number];
+
 ### .#UNITS
 export declare const UNITS: UnitSystem;
 
 ### .#Unbounded
-export interface Unbounded {
+export interface Unbounded<U extends string = string> {
   readonly value: "infinite";
-  readonly unit: string;
+  readonly unit: U;
 }
 
 ### .#Unit
@@ -327,7 +385,12 @@ export interface Unit {
 ### .#UnitError
 export declare class UnitError extends Error {
   override readonly name = "UnitError";
+  readonly code: UnitErrorCode;
+  constructor(message: string, code?: UnitErrorCode);
 }
+
+### .#UnitErrorCode
+export type UnitErrorCode = "unknown-unit" | "not-canonical" | "not-convertible" | "level" | "offset" | "parameter" | "limit" | "empty" | "inexact" | "refused";
 
 ### .#UnitSystem
 export interface UnitSystem {
@@ -338,6 +401,7 @@ export interface UnitSystem {
   readonly tryParseUnit: (spelling: string) => Unit | undefined;
   readonly isCanonicalUnit: (spelling: string) => boolean;
   readonly canonicalUnit: (spelling: string) => string;
+  readonly unitKey: (spelling: string) => string;
   readonly kindOf: (spelling: string) => Kind | "derived";
   readonly whyNotConvertible: (from: string, to: string) => string | undefined;
   readonly convertible: (from: string, to: string) => boolean;
@@ -366,7 +430,7 @@ export declare const atomBySymbol: ReadonlyMap<string, Atom>;
 export declare const canonicalUnit: (spelling: string) => string;
 
 ### .#compare
-export declare const compare: (a: Extent, b: Extent) => number;
+export declare const compare: (a: Extent, b: Extent, on?: MeasuredOn) => number;
 
 ### .#convert
 export declare const convert: (amount: Quantity, to: string, on?: MeasuredOn) => Quantity;
@@ -390,19 +454,28 @@ export declare const factorOf: (from: string, to: string) => number;
 export declare const format: (amount: Extent | Unknown, options?: FormatOptions) => string;
 
 ### .#formatDuration
-export declare const formatDuration: (amount: Quantity, parts?: number) => string;
+export declare const formatDuration: (amount: Quantity, parts?: number, on?: MeasuredOn) => string;
 
 ### .#formatOnScale
-export declare const formatOnScale: (amount: Extent, scale: Scale) => string;
+export declare const formatOnScale: (amount: Extent, scale: Scale, options?: ShowOptions) => string;
+
+### .#formatOnScaleToParts
+export declare const formatOnScaleToParts: (amount: Extent, scale: Scale, options?: ShowOptions) => readonly AmountPart[];
+
+### .#formatToParts
+export declare const formatToParts: (amount: Extent | Unknown, options?: FormatOptions) => readonly AmountPart[];
 
 ### .#formatUnit
-export declare const formatUnit: (unit: string, many?: boolean) => string;
+export declare const formatUnit: (unit: string, many?: boolean, plurals?: Plurals) => string;
 
 ### .#hasValueIn
 export declare const hasValueIn: (amount: Extent, unit: string, on?: MeasuredOn) => boolean;
 
 ### .#isCanonicalUnit
 export declare const isCanonicalUnit: (spelling: string) => boolean;
+
+### .#isInUnits
+export declare const isInUnits: <U extends string>(value: unknown, units: readonly U[]) => value is Quantity<U>;
 
 ### .#isQuantity
 export declare const isQuantity: (value: unknown) => value is Quantity;
@@ -423,19 +496,22 @@ export declare const limitIn: (extent: Extent, unit: string, on?: MeasuredOn) =>
 export declare const lookupAtom: (spelling: string) => Atom | undefined;
 
 ### .#max
-export declare const max: <T extends Extent>(a: T, b: T) => T;
+export declare const max: PairChoice;
 
 ### .#mean
-export declare const mean: (amounts: readonly Quantity[], unit?: string) => Quantity;
+export declare const mean: (amounts: readonly Quantity[], unit?: string, on?: MeasuredOn) => Quantity;
 
 ### .#min
-export declare const min: <T extends Extent>(a: T, b: T) => T;
+export declare const min: PairChoice;
 
 ### .#multiply
 export declare const multiply: (a: Quantity, b: Quantity) => Quantity;
 
 ### .#multiplyUnits
 export declare const multiplyUnits: (a: string, b: string) => string;
+
+### .#parseQuantity
+export declare const parseQuantity: (text: string) => Quantity | undefined;
 
 ### .#parseUnit
 export declare const parseUnit: (spelling: string) => Unit;
@@ -456,7 +532,7 @@ export declare const sameVector: (a: Vector, b: Vector) => boolean;
 export declare const scale: (amount: Quantity, by: number) => Quantity;
 
 ### .#sum
-export declare const sum: (amounts: readonly Quantity[], unit?: string) => Quantity;
+export declare const sum: (amounts: readonly Quantity[], unit?: string, on?: MeasuredOn) => Quantity;
 
 ### .#toNanoseconds
 export declare const toNanoseconds: (amount: Quantity, on?: MeasuredOn) => number;
@@ -467,8 +543,17 @@ export declare const tryParseUnit: (spelling: string) => Unit | undefined;
 ### .#unbounded
 export declare const unbounded: (unit: string) => Unbounded;
 
+### .#unitErrorCode
+export declare const unitErrorCode: (error: unknown) => UnitErrorCode | undefined;
+
+### .#unitKey
+export declare const unitKey: (spelling: string) => string;
+
 ### .#unitSystem
 export declare const unitSystem: (atoms: readonly Atom[], spellings?: Readonly<Record<string, string>>) => UnitSystem;
+
+### .#unitsOfKind
+export declare const unitsOfKind: (kind: Kind | "derived") => readonly string[];
 
 ### .#valueIn
 export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) => number;
@@ -491,7 +576,7 @@ export interface UnitOptions {
 }
 
 ### ./schema#extentSchema
-export declare const extentSchema: (kinds?: Kinds, options?: UnitOptions) => z.ZodType<Extent, Extent>;
+export declare const extentSchema: (kinds?: Kinds, options?: QuantityOptions) => z.ZodType<Extent, Extent>;
 
 ### ./schema#isQuantitySchema
 export declare const isQuantitySchema: (schema: z.ZodType) => boolean;
@@ -752,7 +837,7 @@ export declare const DIMENSION_TEXT: {
     readonly arity: 1;
     readonly apply: (json: unknown) => Decoded<Dimension>;
   };
-  readonly foreign: readonly ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{of 1RM}", "dB", "degC", "toString", 1, null];
+  readonly foreign: readonly ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{}", "dB", "degC", "toString", 1, null];
   readonly claims: {
     readonly encodesToJson: true;
     readonly decodesBack: true;
@@ -954,6 +1039,9 @@ export declare const parseUnit: (spelling: string) => Unit;
 ### ./time#tryParseUnit
 export declare const tryParseUnit: (spelling: string) => Unit | undefined;
 
+### ./time#unitKey
+export declare const unitKey: (spelling: string) => string;
+
 ### ./time#valueIn
 export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) => number;
 
@@ -961,7 +1049,7 @@ export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) 
 export declare const whyNotConvertible: (from: string, to: string) => string | undefined;
 
 ### .:add#add$1
-declare const add$1: (a: Quantity, b: Quantity) => Quantity;
+declare const add$1: PairOperation;
 
 ### .:sub#sub$1
-declare const sub$1: (a: Quantity, b: Quantity) => Quantity;
+declare const sub$1: PairOperation;

@@ -8,6 +8,7 @@ import {
   convert,
   factorOf,
   formatOnScale,
+  formatOnScaleToParts,
   limitIn,
   quantity,
   unbounded,
@@ -28,6 +29,25 @@ describe("the number of an extent", () => {
     for (const read of [limitIn, time.limitIn]) {
       expect(() => read(unbounded("s"), "count")).toThrow(UnitError);
       expect(() => read(quantity(1, "s"), "count")).toThrow(UnitError);
+    }
+  });
+
+  it("has one refusal for the two kinds of extent, also for a jiffy with no HZ", () => {
+    const refusal = (run: () => number): string => {
+      try {
+        return String(run());
+      } catch (error) {
+        return String(error);
+      }
+    };
+    for (const read of [limitIn, time.limitIn]) {
+      for (const [from, to] of [["s", "count"], ["jiffy", "s"]] as const) {
+        const text = refusal(() => read(unbounded(from), to));
+        expect(text).toMatch(/^UnitError: /);
+        expect(text).toBe(refusal(() => read(quantity(1, from), to)));
+      }
+      expect(read(unbounded("jiffy"), "s", { hz: 250 })).toBe(Number.POSITIVE_INFINITY);
+      expect(read(unbounded("jiffy"), "jiffy")).toBe(Number.POSITIVE_INFINITY);
     }
   });
 });
@@ -60,6 +80,13 @@ describe("the conversions of the entry of the times", () => {
   it("give a jiffy its time by the HZ of the kernel only", () => {
     expect(time.valueIn({ value: 250, unit: "jiffy" }, "s", { hz: 250 })).toBe(1);
     expect(() => time.valueIn({ value: 250, unit: "jiffy" }, "s")).toThrow(UnitError);
+  });
+
+  it("refuse a value that is not finite and a result past the largest double, with the text of the root entry", () => {
+    for (const read of [valueIn, time.valueIn]) {
+      expect(() => read({ value: Number.NaN, unit: "s" }, "ms")).toThrow(new RangeError("not a finite amount: NaN s"));
+      expect(() => read(quantity(1e308, "h"), "ms")).toThrow(new RangeError("the result is past the largest double, in ms"));
+    }
   });
 
   it("refuse a unit outside their table", () => {
@@ -95,5 +122,7 @@ describe("the scales of a small time and of bits", () => {
     expect(formatOnScale(unbounded("s"), DURATION_NS)).toBe("∞ s");
     expect(formatOnScale(unbounded("bit/s"), BITS_PER_SECOND_1000)).toBe("∞ bit/s");
     expect(() => formatOnScale(unbounded("s"), BITS_1000)).toThrow(UnitError);
+    expect(formatOnScale(unbounded("s"), DURATION_NS, { signed: true })).toBe("+∞ s");
+    expect(formatOnScaleToParts(unbounded("s"), DURATION_NS).map((part) => part.value).join("")).toBe("∞ s");
   });
 });

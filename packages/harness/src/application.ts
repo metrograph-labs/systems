@@ -1,6 +1,7 @@
 import type { Quantity } from "@mark1russell7/quantity";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import type { Cell, Jitter, KernelRecord, ProbeEvent, Reconnects, Run } from "./cell.ts";
+import { newState, oldState } from "./end-of-file.ts";
 import { NOISE } from "./verdict.ts";
 
 /**
@@ -46,10 +47,6 @@ const dropWindow = (delta: Quantity): number => Math.max(valueIn(DROP_HANDLING, 
 
 /** This function gives the interval between two instants on the one clock, in seconds to the microsecond. */
 const between = (from: number, to: number): Quantity => quantity(Math.round((to - from) / 1e3) / 1e6, "s");
-
-/** This function gives the state of a state record after the change, and before it. TCP_ESTABLISHED is 1, TCP_SYN_SENT 2. */
-const newState = (record: KernelRecord): number | undefined => (record as { readonly new?: number }).new;
-const oldState = (record: KernelRecord): number | undefined => (record as { readonly old?: number }).old;
 
 /**
  * A program event is a line of the program of the observer, with the kernel's stamp of its act.

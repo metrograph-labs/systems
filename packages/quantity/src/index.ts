@@ -27,7 +27,7 @@ export {
 } from "./units.ts";
 export type { UnitSystem } from "./system.ts";
 export { unitSystem } from "./system.ts";
-export type { Component, Unit } from "./parse.ts";
+export type { Component, Unit, UnitErrorCode } from "./parse.ts";
 export {
   UnitError,
   atomAbove,
@@ -42,9 +42,11 @@ export {
   parseUnit,
   sameVector,
   tryParseUnit,
+  unitErrorCode,
+  unitKey,
   whyNotConvertible,
 } from "./parse.ts";
-export type { Extent, MeasuredOn, Quantity, Statistic, Unbounded, Unknown } from "./quantity.ts";
+export type { Extent, MeasuredOn, PairChoice, PairOperation, Quantity, Statistic, Unbounded, Unknown } from "./quantity.ts";
 export {
   STATISTICS,
   add,
@@ -70,5 +72,21 @@ export {
   unbounded,
   valueIn,
 } from "./quantity.ts";
-export type { FormatOptions, Scale, ScaleCompound, ScaleStep } from "./format.ts";
-export { BITS_1000, BITS_PER_SECOND_1000, BYTES_1000, BYTES_1024, DURATION_MS, DURATION_NS, format, formatDuration, formatOnScale, formatUnit } from "./format.ts";
+export type { AmountPart, FormatOptions, Plurals, Scale, ScaleCompound, ScaleStep, ShowOptions } from "./format.ts";
+export {
+  BITS_1000,
+  BITS_PER_SECOND_1000,
+  BYTES_1000,
+  BYTES_1024,
+  DURATION_MS,
+  DURATION_NS,
+  format,
+  formatDuration,
+  formatOnScale,
+  formatOnScaleToParts,
+  formatToParts,
+  formatUnit,
+} from "./format.ts";
+export { parseQuantity } from "./read.ts";
+export type { DataUnit, TimeUnit } from "./symbols.ts";
+export { DATA_UNIT_SYMBOLS, TIME_UNIT_SYMBOLS, isInUnits, unitsOfKind } from "./symbols.ts";

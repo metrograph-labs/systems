@@ -53,12 +53,18 @@ The noise of this run is <Read of="grpc" at="noise" />, and each band includes i
 
 The plan of R3 has more cells over these systems. The catalogs give a reason for each cell that waits:
 
-- A restart of the server at its own address, and a fault timed to a reply, need features that the harness does not have.
+- A restart of the server at its own address needs a feature that the harness does not have.
 - A block of the event loop of Node waits for a document of how late the timers of Node are after it.
 - grpc-js sets TCP_NODELAY on each connection, thus a write-write-read does not wait for Nagle.
-- etcd holds no reply of a call by itself. Caddy 2.11 serves no gRPC at its defaults: that cell is a cell of T02.
+- etcd answers a Check at once and commits nothing for it, thus no kill can come between a commit and its reply. Caddy 2.11 serves no gRPC at its defaults: that cell is a cell of T02.
 - In T02, a tuple of the plan whose target is Caddy waits, because Caddy serves no gRPC by itself. The array cell of nginx waits: DP08 sets a keepalive of the upstream, where nginx 1.29.6 and 1.29.7 differ. Traefik, Envoy and docker-proxy count no request at their defaults, thus the cells of maxRequestsPerSocket wait.
-- The array stage gives each cell at the defaults a practice profile. Two profiles set knobs of grpc-js, and their three cells start: DP24 (a keepalive of 60 s or 300 s) and DP44 (a deadline of 4 s). The other profiles set no knob that a cell reads, thus 14 array cells are aliases of their cells at the defaults. 10 array cells wait for the reason of their cell.
+- The array stage gives each cell at the defaults a practice profile. Two profiles set knobs of grpc-js, and their three cells start: DP24 (a keepalive of 60 s or 300 s) and DP44 (a deadline of 4 s). The other profiles set no knob that a cell reads, thus 16 array cells are aliases of their cells at the defaults. 8 array cells wait for the reason of their cell.
+
+Three more cells of T01 and T03 start, and no run has measured them yet:
+
+- a kill of grpc-go while it holds a reply
+- a stop of etcd for 5 s with a call in flight
+- a long reply through a router that drops long segments.
 
 ## T01: the direct pair
 

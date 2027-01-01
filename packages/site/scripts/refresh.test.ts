@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,7 @@ import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES, UNSCHEDULED } from "../../cells/src/refresh.ts";
 import { siteDataStamps, waitingPages } from "../src/lib/stamps.ts";
 import { changedFiles, snapshot } from "./copies.ts";
+import { secondsIn, start, type Host } from "./refresh.ts";
 
 const DATA = fileURLToPath(new URL("../src/data/", import.meta.url));
 const PAGE = fileURLToPath(new URL("../src/content/docs/results/refresh.mdx", import.meta.url));
@@ -58,6 +59,55 @@ describe("the refresh of the studies", () => {
     for (const each of own) expect(text, each.selection).toContain(`| \`${each.selection}\` | [${each.page.split("/")[1]}](../${each.page.split("/")[1]}/) | ${each.round} | ${each.shards} |`);
     for (const each of UNSCHEDULED) expect(text, each.page).toContain(each.page === "index.html" ? "the home page" : `/${each.page.split("/")[1]}/)`);
   });
+});
+
+describe("the script of the job export", () => {
+  const ENV = { GITHUB_RUN_ID: "77" };
+  /** This function starts the script with programs that record their calls. */
+  const started = (selection: string, { failed = [] as readonly string[], stops = false } = {}) => {
+    const calls: string[] = [];
+    let text = "";
+    const host: Host = {
+      copies: (exporters) => (calls.push(`copies ${exporters.join(" ")}`), { copies: ["a.json"], failed }),
+      seconds: (out, runs, folders) => {
+        calls.push(`seconds ${[out, ...runs, ...folders].join(" ")}`);
+        if (stops) throw new Error("a study with a part of its cells");
+      },
+    };
+    const code = start([selection, "out", "cells-0", "cells-1"], ENV, host, (each) => (text += each));
+    return { calls, code, text };
+  };
+
+  it("writes the seconds of the new cells of a round after its copies, from all the shards", () => {
+    const { calls, code } = started("refresh-0");
+    expect(calls).toEqual(["copies mongodb faults calibration egress", "seconds out 77 cells-0 cells-1"]);
+    expect(code).toBe(0);
+  });
+
+  it("writes no seconds for a study with a schedule of its own", () => {
+    for (const each of OWN_REFRESHES) expect(started(each.selection).calls, each.selection).toHaveLength(1);
+  });
+
+  it("exits with 1 when an exporter or the seconds stop, and names which one", () => {
+    expect(started("refresh-0", { stops: true })).toMatchObject({ code: 1, text: expect.stringContaining("no measured seconds") });
+    expect(started("refresh-0", { failed: ["faults"] })).toMatchObject({ code: 1, text: expect.stringContaining("no new copy for results/faults") });
+    expect(() => started("refresh-9")).toThrow("has no study");
+    expect(start(["refresh-0"], ENV, { copies: () => ({ copies: [], failed: [] }), seconds: () => {} }, () => {})).toBe(2);
+  });
+
+  it("starts the real script of the seconds, which writes no file for a cell with measured seconds", () => {
+    const folder = mkdtempSync(join(tmpdir(), "site-seconds-"));
+    try {
+      writeFileSync(join(folder, "summary.ndjson"), "");
+      writeFileSync(join(folder, "runner.txt"), "kernel: 7.0.0-1\nCONFIG_HZ: CONFIG_HZ=1000\n");
+      const before = readdirSync(folder);
+      // a wrong word for the step exits with 2, and then the start throws
+      secondsIn(folder, ["77"], [folder]);
+      expect(readdirSync(folder)).toEqual(before);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 30_000);
 });
 
 describe("the copies of a refresh", () => {

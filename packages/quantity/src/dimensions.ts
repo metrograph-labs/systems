@@ -2,22 +2,27 @@ import type { Rational } from "@mark1russell7/rational";
 import { fromDecimal } from "@mark1russell7/rational";
 
 /**
- * These are the base dimensions. A dimension is an exponent vector over them, as in SI, with two
- * more: data (the bit) and money. Each currency is money with a name of its own (`Atom.apart`),
- * because currencies have no fixed rate. Thus a price in EUR is money, and it does not convert to
- * USD. Counts and ratios have no dimension, thus a duration times a
- * count is still a duration. The electric current (the ampere) is the last base, thus a volt is
- * a watt per ampere.
+ * These are the base dimensions. A dimension is an exponent vector over them. Five are bases of SI: time, length, mass, temperature and
+ * electric current. Two are not: data (the bit) and money. Two bases of SI are missing, because no unit of the package needs them: the
+ * amount of substance (the mole) and the luminous intensity (the candela).
+ *
+ * Each currency is money with a name of its own (`Atom.apart`), because currencies have no fixed rate. Thus a price in EUR is money, and
+ * it does not convert to USD. Counts and ratios have no dimension, thus a duration times a count is still a duration.
  */
 export const BASES = ["time", "length", "mass", "temperature", "data", "money", "current"] as const;
+/** This word is the name of a base dimension. */
 export type Base = (typeof BASES)[number];
+/** This record gives the exponent of each base dimension. A base that is not there has the exponent 0. */
 export type Vector = Readonly<Partial<Record<Base, number>>>;
 
 /**
  * A kind is a named dimension, which is what a schema asks for: "a time", "an amount of money".
  * A kind has one vector, and a vector can have more than one kind. A transfer rate is a frequency
- * of transfers, and it stays apart, thus 8 GT/s is not a clock. A unit with no dimension is a
- * count, a ratio or a level, by what it is made of.
+ * of transfers, and it stays apart, thus 8 GT/s is not a clock.
+ *
+ * A unit with no dimension is a `level` when it is logarithmic. It is a `count` when it counts something or has only counts as its factors.
+ * A share (`%`) and a quotient of two equal dimensions (`m/km`) are a `ratio`. An exchange rate (`EUR/USD`) and a steradian are `derived`,
+ * because each of them stays apart from a plain number.
  */
 export type Kind =
   | "time"
@@ -46,6 +51,7 @@ export type Kind =
   | "money-rate"
   | "energy-price";
 
+/** This table gives the vector of each kind. */
 export const KINDS: Readonly<Record<Kind, Vector>> = {
   time: { time: 1 },
   length: { length: 1 },
@@ -82,6 +88,7 @@ export const KINDS: Readonly<Record<Kind, Vector>> = {
   "energy-price": { money: 1, mass: -1, length: -2, time: 2 },
 };
 
+/** This list has the names of the kinds, in the order of the table. */
 export const KIND_NAMES: readonly Kind[] = Object.keys(KINDS) as Kind[];
 
 /** An atom is one named unit. Its factor converts one of it to the base units of its vector, exactly. */
@@ -108,8 +115,8 @@ export interface Atom {
    * rate. A steradian is apart from a plain ratio.
    */
   readonly apart?: string;
-  /** A percentage makes a unit with no dimension a ratio. */
-  readonly percent?: true;
+  /** This flag tells that the unit is a share of something: `%`, `ppm` or `ratio`. Its unit is a ratio, and `%{1RM}` is a share of a 1RM. */
+  readonly share?: true;
   /** Its size changes with the system that it measures: a jiffy is 1/HZ seconds. */
   readonly param?: "hz";
   /** An amount keeps this many decimal places: money keeps the cent. */
@@ -128,7 +135,7 @@ export const atom = (
   vector: Vector,
   factor: Rational,
   extra: Omit<Partial<Atom>, "symbol" | "name" | "vector" | "factor"> = {},
-): Atom => ({ symbol, name, vector, factor, ...extra });
+): Atom => Object.freeze({ symbol, name, vector: Object.freeze(vector), factor: Object.freeze(factor), ...extra });
 
 /** The base of mass is the gram, thus a joule (kg·m²/s²) is 1000 base units. */
 export const JOULE: Rational = decimal("1000");
