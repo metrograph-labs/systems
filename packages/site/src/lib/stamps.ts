@@ -135,7 +135,7 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
   "results/pg": study(PINNED, file("pg-2026-12-26.json")),
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-26.json")),
   "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
-  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
+  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2027-01-01.json")),
   "results/recovery": study(PINNED, file("recovery-2026-12-23.json")),
   "results/port-range": study(KERNEL, file("port-range-2026-12-26.json")),
 });
