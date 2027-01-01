@@ -1,5 +1,13 @@
 # @mark1russell7/service
 
+## 0.15.12
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+  - @mark1russell7/algebra@0.9.27
+
 ## 0.15.11
 
 ### Patch Changes
