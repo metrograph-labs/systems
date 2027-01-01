@@ -5690,8 +5690,9 @@ The order of the work:
   - The exporter `faults.ts` counts the firings of the timers of each cell. The page `results/timers` shows these counts from the first copy that has them.
   - `results/calibration` and `results/timers` show the runs of the lab machine until their first copy. That copy gives each page its limit, with no change of the site. By the plan, round 0 writes both copies on 2027-01-06.
   - The seconds of the cells of stage 0 are an estimate in `refresh-cost.json`, until round 0 measures them.
-  - After round 0, a session downloads the records of its shards and starts `packages/site/scripts/measured-seconds.ts` with the ID of the run. The script moves each estimated cell to its measured seconds, and it refuses a round with a missing cell. The cells of the memory move the same way after round 3. GitHub keeps the records for 30 days, thus the records of round 0 of 2027-01-06 stay until 2027-02-05.
-  - When the measured seconds change the runner hours of a round, a test of the site names the new row of the table on `results/refresh`.
+  - Since 2027-01-01, the job `export` of a round measures these cells, and no session downloads the records. The script `refresh.ts` starts `packages/site/scripts/measured-seconds.ts` on the records of all the shards. The artifact `refresh` then has the seconds next to the copies. The script refuses a study with a missing cell.
+  - The pull request of the round moves each estimated cell to its measured seconds in `refresh-cost.json`. It also writes the runner hours of each round on `results/refresh`. Before this change, new seconds had the risk of a red test on that table.
+  - Round 3 of 2026-12-30 operated before this change, thus the cells of the memory still have an estimate. Their next round measures them, on 2027-01-27. To take the seconds of the earlier run, a session starts `measured-seconds.ts` on its records. GitHub keeps these records until 2027-01-29.
 
 **The studies with a schedule of their own (step 4).** These studies do not fit in a round, thus each one gets a selection and a week in `own-refresh.ts`. The workflow `studies.yml` starts each Thursday. It asks the plan for the studies of the week, and it dispatches the workflow of each one. The weeks are the weeks of the rounds.
 
