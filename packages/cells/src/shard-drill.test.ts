@@ -190,6 +190,22 @@ describe("the procedure and the command of the gate", () => {
     expect(recorded).toEqual([["lab.shards.rpo", 6], ["lab.shards.rto", NO_SERVICE]]);
   });
 
+  it("puts a fault in each measure, with a span that is red when the gate stays green", async () => {
+    const capture = captureTelemetry();
+    captures.push(capture);
+    const registry = shardDrillRegistry({ meter: capture.meterProvider.getMeter("test"), tracer: capture.tracerProvider.getTracer("test") });
+    const flip = async (drills: readonly ShardDrill[]) => outputValue(await invokePath(["lab", "shards", "flip"], { drills: JSON.parse(JSON.stringify(drills)) as unknown, now: NOW }, { registry }));
+    const red = (await flip(five())) as { readonly flips: readonly { readonly measure: string; readonly red: boolean }[] };
+    expect(red.flips.map((each) => each.red)).toEqual([true, true, true, true]);
+    // with no drill there is no record to change, thus no measure turns red
+    const none = (await flip([])) as typeof red;
+    expect(none.flips.map((each) => each.red)).toEqual([false, false, false, false]);
+    expect((await capture.spans()).map((span) => [span.name, span.status.code])).toEqual([
+      ["lab.shards.flip", SpanStatusCode.UNSET],
+      ["lab.shards.flip", SpanStatusCode.ERROR],
+    ]);
+  });
+
   it("exits with 1 for a folder whose drills do not hold the rung, and with 0 for one that does", async () => {
     const folder = mkdtempSync(join(tmpdir(), "shard-drill-"));
     const write = (drills: readonly ShardDrill[]): void => drills.forEach((drill, index) => writeFileSync(join(folder, `${index}.json`), JSON.stringify(drill)));
