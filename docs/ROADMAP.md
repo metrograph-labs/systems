@@ -2810,6 +2810,13 @@ The cards of the lens take the measured medians from the copy, at the settings o
 
 The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
 
+**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
+
+- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The cause is not known.
+
+What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
+
 ### SYS-124 · The NIC: a lens, its law and its cells
 
 - **Status:** in progress
