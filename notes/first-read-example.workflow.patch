@@ -1,0 +1,9 @@
+diff --git a/.github/workflows/studies.yml b/.github/workflows/studies.yml
+index 0080805..1eaf374 100644
+--- a/.github/workflows/studies.yml
++++ b/.github/workflows/studies.yml
+@@ -16,3 +16,3 @@
+ #   gh workflow run studies.yml -R metrograph-labs/systems -f selection=refresh-mesh
+-#   gh workflow run studies.yml -R metrograph-labs/systems -f selection=first-egress
++#   gh workflow run studies.yml -R metrograph-labs/systems -f selection=first-tick
+ name: Studies

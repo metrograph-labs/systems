@@ -569,7 +569,9 @@
    "SIO D4 the server streams, recovery 2 s, stall 5.6 s": 240,
    "SIO U1 the client streams, no retries, stall 5.6 s": 240,
    "SIO U2 the client streams, 3 retries, stall 5.6 s": 240,
-   "SIO U3 the client streams, 2 retries, stall 5.6 s": 240
+   "SIO U3 the client streams, 2 retries, stall 5.6 s": 240,
+   "SIO U4 the client streams, 3 retries, stall 5.6 s toward the client": 240,
+   "SIO U5 the client streams, 2 retries, stall 5.6 s toward the client": 240
   }
  }
 }

@@ -27,14 +27,17 @@ const far = (ev: string, mono: number, more: object = {}): KernelRecord => ({ ..
 const seg = { seg: { seq: 1, len: { value: 40, unit: "B" } } };
 const middleOf = (band: { readonly low: Parameters<typeof valueIn>[0]; readonly high: Parameters<typeof valueIn>[0] }): number => Math.round(((valueIn(band.low, "s") + valueIn(band.high, "s")) / 2) * SECOND);
 
-/** This function gives the lines of a stream: the receiver gets each event, but not the first `lost` events after the first one. */
-const streamOf = (cell: Cell, lost: number): { readonly emitted: ProbeEvent[]; readonly got: ProbeEvent[] } => {
+/**
+ * This function gives the lines of a stream: the receiver gets each event, but not the first `lost` events after the first one.
+ * It gets the first event `repeats` times more, before the next event.
+ */
+const streamOf = (cell: Cell, lost: number, repeats: number): { readonly emitted: ProbeEvent[]; readonly got: ProbeEvent[] } => {
   const count = cell.probe.count ?? 0;
   const numbers = Array.from({ length: count }, (_, at) => at + 1);
   const at = (n: number): number => READY + n * MS;
   // the last event always arrives, because the harness waits for it
   const gone = count === 2 ? [1].slice(0, lost) : numbers.slice(1, 1 + lost);
-  return { emitted: numbers.map((n) => line("emitted", at(n), { n })), got: numbers.filter((n) => !gone.includes(n)).map((n) => line("got", at(n) + 1, { n })) };
+  return { emitted: numbers.map((n) => line("emitted", at(n), { n })), got: [...Array.from({ length: repeats }, (_, more) => line("got", at(1) + 2 + more, { n: 1 })), ...numbers.filter((n) => !gone.includes(n)).map((n) => line("got", at(n) + 1, { n }))].sort((a, b) => a.t - b.t) };
 };
 
 /**
@@ -59,7 +62,7 @@ export const socketIoRun = (cell: Cell, index: number, hz: number, { late = 0, l
   });
   const { delivery } = law;
   const middle = delivery === undefined ? 0 : Math.round((delivery.lost.low + delivery.lost.high) / 2);
-  const stream = streamOf(cell, lost ?? middle);
+  const stream = streamOf(cell, lost ?? middle, delivery?.duplicates.low ?? 0);
   const byClient = cell.probe.sender !== "target";
   const drop = fin ? [] : [line("drop", end - MS / 100, { conn: 1, ...named })];
   const beats = server ? [line("ping", PING, { conn: 1, ...named })] : [line("write", PONG, { conn: 1, ...named, type: "pong" })];
