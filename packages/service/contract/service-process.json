@@ -5,7 +5,7 @@
     "PORT": "the port of the transport http. 0 selects a free port",
     "HEALTH_PORT": "the port of the health server. 0 selects a free port",
     "SERVICE_GIVEN": "the field given of a scenario as JSON, or not set",
-    "OTEL_EXPORTER_OTLP_ENDPOINT": "the base URL of the OTLP receiver. Without it, nothing leaves the process. With it, the program declares one more phase, flush the output, with the cap 1 s: a service with no such phase exits before its last records leave",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "the base URL of the OTLP receiver. Without it, nothing leaves the process. With it, the program declares one more phase, flush the output, with the cap 1 s: a service with no such phase exits before its last records leave. It also runs the loop of the field loop",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "the suite gives http/json"
   },
   "output": {
@@ -13,12 +13,13 @@
     "lines": {
       "part": "the use of a part, with a text of scenarios.parts. The parts listen health and start http also have the field port",
       "phase": "the start of a phase of the shutdown, with a name of lifecycle.stages",
-      "check": "the answer to a line of the input, with the same fields"
+      "check": "the answer to a line of the input, with the same fields",
+      "round": "the start of a round of the loop, with its number from 1"
     }
   },
   "input": {
     "rule": "one JSON object on each line of stdin. The end of stdin has no effect",
-    "lines": { "check": "the name of a dependency, with the field becomes: ok or error. Each later round of its check gives that result" }
+    "lines": { "check": "the name of a dependency, with the field becomes: ok, error or timeout. Each later round of its check gives that result. With timeout, the dependency gives no answer, and the check waits for its abort" }
   },
   "requests": {
     "bind": "127.0.0.1",
@@ -37,6 +38,15 @@
       "spans": { "input": ["timing", "poll", "by"], "output": ["fail", "recover"] },
       "abort": { "input": ["capMs", "window", "floor"], "output": ["atMs"] }
     }
+  },
+  "loop": {
+    "rule": "one lane, from the end of a round to the start of the next one. The first round starts after the startup. Each round passes at once, and the slow round has more work than its timeout permits",
+    "name": "sweep",
+    "sleepMs": 50,
+    "timeoutMs": 100,
+    "backoff": { "base": 100, "factor": 2, "cap": 1000, "jitter": { "kind": "add", "amount": 100 } },
+    "slowRound": 2,
+    "slowMs": 1000
   },
   "telemetry": {
     "otherMethod": "_OTHER",

@@ -25,6 +25,9 @@ export interface LoopMetrics {
   readonly onTransition: (transition: Transition) => void;
 }
 
+/** This function tells if an error is the abort at a timeout. A worker loop bounds its rounds itself, thus its loop core sees only this error. */
+export const isTimeout = (error: unknown): boolean => typeof error === "object" && error !== null && (error as { readonly name?: unknown }).name === "TimeoutError";
+
 /**
  * This function gives the value of `error.type` for a failed round. A round past its timeout gives `timeout`. A
  * round that did not start because its lane was busy (the overlap `fail`) gives `blocked`. A round with no proof
@@ -32,7 +35,7 @@ export interface LoopMetrics {
  * `Error` gives `_OTHER`.
  */
 export const loopErrorType = (end: RoundEnd): string => {
-  if (end.timedOut) return "timeout";
+  if (end.timedOut || isTimeout(end.error)) return "timeout";
   if (end.blocked) return "blocked";
   return errorTypeOf(end.error);
 };

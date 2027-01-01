@@ -6,16 +6,18 @@ import { writeSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 import { valueIn } from "@mark1russell7/quantity";
 import { backoffBand, backoffDelay, backoffProblems } from "../../src/backoff.ts";
 import { handle, httpTransport, probeServer } from "../../src/http.ts";
-import { cooperativeAbortAt, service } from "../../src/index.ts";
+import { cooperativeAbortAt, service, workerLoop } from "../../src/index.ts";
 import type { TransportImpl } from "../../src/lifecycle.ts";
 import { failSpan, recoverSpan } from "../../src/timing.ts";
 import type { Scenario } from "./contract.ts";
 import type { Break, VectorLine } from "./process-suite.ts";
 
 const s = (value: number) => ({ value, unit: "s" });
+const ms = (value: number) => ({ value, unit: "ms" });
 /** This is the fault of a broken copy, or undefined. The suite must find a difference for each fault of `BREAKS`. */
 const broken = process.env["SERVICE_BREAK"] as Break | undefined;
 /** This function writes one line with no buffer, thus the last line before an exit is not lost. */
@@ -54,7 +56,12 @@ const serve = async (): Promise<void> => {
     },
     close: () => line({ part: `close ${name}` }),
   });
-  const check = (name: "db" | "cache") => () => (state[name] === "ok" ? Promise.resolve() : Promise.reject(new Error(`${name} does not answer`)));
+  const check = (name: "db" | "cache") => async (signal: AbortSignal) => {
+    if (state[name] === "ok") return;
+    // a step that gets no answer waits for its abort
+    if (state[name] === "timeout") await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+    throw new Error(`${name} does not answer`);
+  };
 
   const web = createServer();
   const transport = httpTransport(web, { server_idle_close: s(5), server_idle_sweep_interval: s(0.2), server_retry_after: s(1) }, {
@@ -85,7 +92,7 @@ const serve = async (): Promise<void> => {
   };
   const probes = probeServer({ port: Number(process.env["HEALTH_PORT"] ?? 0), host: "127.0.0.1", server_retry_after: s(1) });
 
-  const poll = { interval: s(1), jitter: 0.2, timeout: s(0.4) };
+  const poll = { interval: s(1), jitter: 0.2, timeout: s(broken === "check timeout" ? 30 : 0.4) };
   const declared = service("svc");
   const db = () => declared.dependency("db", { system: null, knobs: {}, operations: { SELECT: { idempotent: true }, INSERT: { idempotent: false } } }, dependency("db"));
   const cache = () => declared.dependency("cache", { system: null, knobs: {}, operations: { GET: { idempotent: true } } }, dependency("cache"));
@@ -118,8 +125,24 @@ const serve = async (): Promise<void> => {
   svc.controller("stats").requires("cache").route("GET /stats", { idempotent: true });
   const caps = { "fail readiness": broken === "hold" ? 0.1 : 1, "stop intake": 1, drain: 4, "close transports": 1, "stop the poller": 1, "tear down dependencies": 1, "close the health server": 1 } as const;
   for (const [stage, cap] of Object.entries(caps)) svc.phase(stage as keyof typeof caps, s(cap));
-  // without this phase, the process exits before the last spans and metrics leave
-  if (process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] && broken !== "flush") svc.phase("flush the output", s(1));
+  if (process.env["OTEL_EXPORTER_OTLP_ENDPOINT"]) {
+    // without this phase, the process exits before the last spans and metrics leave
+    if (broken !== "flush") svc.phase("flush the output", s(1));
+    // the loop is for the telemetry only, thus a life with no receiver does not have it
+    let rounds = 0;
+    const sweep = workerLoop(
+      { worker_sleep: ms(50), unit_processing_time: ms(broken === "round timeout" ? 30_000 : 100), retry_base: ms(100), retry_cap: s(1), close_bound: s(1), concurrency: { value: 1, unit: "count" } },
+      {
+        iteration: async ({ signal }) => {
+          rounds += 1;
+          line({ round: rounds });
+          // the second round has more work than its timeout permits
+          if (rounds === 2) await sleep(1000, undefined, { signal });
+        },
+      },
+    );
+    svc.worker("sweep", sweep.knobs, sweep);
+  }
   if (broken !== "exit code") for (const [trigger, code] of Object.entries(given.exitCodes ?? {})) svc.exitCode(trigger as "SIGINT", code);
 
   lines().on("line", (text) => {

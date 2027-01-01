@@ -68,7 +68,7 @@ pnpm add @mark1russell7/quantity zod
 
 The entry `@mark1russell7/quantity/time` has a smaller table: the times, the frequencies and the units with no dimension (`count`, `ratio`, `%`, `ppm`, `ppb`, `dBA`, `dB`). It converts these units exactly, as the root entry does. A bundle for a browser that converts only times and counts uses this entry. Its code is smaller than the code of the full table. A unit outside the table, for example `m` or `USD`, gives a `UnitError`.
 
-That entry also has the conversions of an amount over its own table: `valueIn`, `convert`, `limitIn` and `factorOf`. With these four functions and the rational arithmetic, a minified bundle has 11.7 kB (4.7 kB after gzip). From the root entry, the same four functions give 17.5 kB (6.6 kB after gzip). A test holds the two sizes.
+That entry also has the conversions of an amount over its own table: `valueIn`, `convert`, `limitIn` and `factorOf`. With these four functions and the rational arithmetic, a minified bundle has 14.5 kB (6.0 kB after gzip). From the root entry, the same four functions give 19.4 kB (7.7 kB after gzip). A test holds the two sizes.
 
 `unitSystem(atoms, spellings)` makes the functions of the units (`parseUnit`, `convertExact` and the others) over a table that you choose. `UNITS` is the system of the full table, and `TIME_UNITS` is the system of the entry of the times. The arithmetic, the texts and the schemas use the full table only. A whole spelling of your table must name a unit of the table, and it must have no meaning without the list.
 

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 const INTERVAL: Duration = Duration::from_secs(1);
 const JITTER: f64 = 0.2;
-const TIMEOUT: Duration = Duration::from_millis(400);
+pub const TIMEOUT: Duration = Duration::from_millis(400);
 const RECOVER_AFTER: u32 = 1;
 const STARTUP: Duration = Duration::from_secs(10);
 
@@ -37,24 +37,51 @@ impl Latch {
     }
 }
 
+/// What a dependency does with a round trip. The input of the program sets it.
+#[derive(Clone, Copy)]
+pub enum Answer {
+    Ok,
+    Error,
+    /// No answer comes.
+    Nothing,
+}
+
 /// A dependency with its check `round-trip`.
 pub struct Dependency {
     pub name: &'static str,
-    /// The input of the program sets what the dependency answers.
-    pub answers: AtomicBool,
+    answer: Mutex<Answer>,
     latch: Mutex<Latch>,
+    /// The longest time of one round trip.
+    timeout: Duration,
 }
 
 impl Dependency {
-    pub fn new(name: &'static str, fail_after: u32) -> Self {
-        Self { name, answers: AtomicBool::new(true), latch: Mutex::new(Latch { tripped: true, against: 0, fail_after }) }
+    pub fn new(name: &'static str, fail_after: u32, timeout: Duration) -> Self {
+        Self { name, answer: Mutex::new(Answer::Ok), latch: Mutex::new(Latch { tripped: true, against: 0, fail_after }), timeout }
     }
 
-    /// Does one round trip, and gives its result to the latch. A round trip after its timeout is a failure.
-    pub fn check(&self) {
-        let start = Instant::now();
-        let passed = self.answers.load(Ordering::SeqCst) && start.elapsed() <= TIMEOUT;
-        lock(&self.latch).poll(passed);
+    pub fn becomes(&self, answer: Answer) {
+        *lock(&self.answer) = answer;
+    }
+
+    /// Does one round trip. It waits for an answer up to the deadline, as a read with a socket time-out does. The stop ends the
+    /// wait: it gives None, because a round trip that the shutdown ends tells nothing about the dependency.
+    fn round_trip(&self, deadline: Instant, stop: &Stop) -> Option<bool> {
+        // the lock must not stay for the wait, because the input sets the next answer
+        let answer = *lock(&self.answer);
+        match answer {
+            Answer::Ok => Some(true),
+            Answer::Error => Some(false),
+            Answer::Nothing if stop.sleep_until(deadline) => None,
+            Answer::Nothing => Some(false),
+        }
+    }
+
+    /// Does one round trip in its timeout, and gives its result to the latch.
+    pub fn check(&self, stop: &Stop) {
+        if let Some(passed) = self.round_trip(Instant::now() + self.timeout, stop) {
+            lock(&self.latch).poll(passed);
+        }
     }
 
     /// Checks the dependency at each interval with its jitter, until the stop.
@@ -65,7 +92,7 @@ impl Dependency {
             if stop.sleep_until(next) {
                 return;
             }
-            self.check();
+            self.check(stop);
         }
     }
 

@@ -11,9 +11,10 @@ mod health;
 mod http;
 mod life;
 mod policy;
+mod rounds;
 mod telemetry;
 
-use health::{Controller, Dependency, Health};
+use health::{Answer, Controller, Dependency, Health};
 use http::{Request, Response, Server};
 use life::{Requests, Stop};
 use serde_json::{json, Value};
@@ -142,6 +143,7 @@ fn phase(name: &str, cap: Duration, work: impl FnOnce() -> bool + Send + 'static
 
 /// Runs the service for its whole life, and gives its exit code.
 fn serve() -> Result<i32, String> {
+    let (starting, began) = (Instant::now(), SystemTime::now());
     let set = block_signals();
     let given: Value = match std::env::var("SERVICE_GIVEN") {
         Ok(text) => serde_json::from_str(&text).map_err(|error| format!("SERVICE_GIVEN is not JSON: {error}"))?,
@@ -155,8 +157,10 @@ fn serve() -> Result<i32, String> {
     thread::spawn(move || signals(set, first, repeat_exits));
 
     let fail_after = if broken("readiness") { 1 } else { 3 };
+    // a check with the longer time waits for its answer past the whole life of a test
+    let check_timeout = if broken("check timeout") { health::TIMEOUT * 75 } else { health::TIMEOUT };
     let names = if broken("sequence") { ["cache", "db"] } else { ["db", "cache"] };
-    let dependencies: Vec<Arc<Dependency>> = names.into_iter().map(|name| Arc::new(Dependency::new(name, fail_after))).collect();
+    let dependencies: Vec<Arc<Dependency>> = names.into_iter().map(|name| Arc::new(Dependency::new(name, fail_after, check_timeout))).collect();
     let requests = Arc::new(Requests::default());
     let health = Arc::new(Health {
         dependencies: dependencies.clone(),
@@ -171,7 +175,11 @@ fn serve() -> Result<i32, String> {
         for text in io::stdin().lines().map_while(Result::ok) {
             let Ok(change) = serde_json::from_str::<Value>(&text) else { continue };
             let Some(dependency) = input.iter().find(|each| change["check"] == each.name) else { continue };
-            dependency.answers.store(change["becomes"] == "ok", Ordering::SeqCst);
+            dependency.becomes(match change["becomes"].as_str() {
+                Some("ok") => Answer::Ok,
+                Some("timeout") => Answer::Nothing,
+                _ => Answer::Error,
+            });
             line(&change);
         }
     });
@@ -201,7 +209,8 @@ fn serve() -> Result<i32, String> {
             Err(error) => failure = Some(format!("the transport http: {error}")),
         }
     }
-    let (polls, exports) = (Arc::new(Stop::default()), Arc::new(Stop::default()));
+    let (polls, exports, sweeps) = (Arc::new(Stop::default()), Arc::new(Stop::default()), Arc::new(Stop::default()));
+    let mut sweeper = None;
     let mut pollers = Vec::new();
     if let Some(telemetry) = telemetry.clone() {
         let stop = Arc::clone(&exports);
@@ -212,15 +221,24 @@ fn serve() -> Result<i32, String> {
     let mut failed = false;
     if let Some(cause) = &failure {
         eprintln!("svc: the startup failed: {cause}");
+        if let Some(telemetry) = &telemetry {
+            telemetry.service_started(began, starting.elapsed(), true);
+        }
         failed = true;
     } else {
         for dependency in &dependencies {
-            dependency.check();
+            dependency.check(&polls);
             let (own, stop) = (Arc::clone(dependency), Arc::clone(&polls));
             pollers.push(thread::spawn(move || own.poll(&stop)));
         }
         requests.open();
         health.started.store(true, Ordering::SeqCst);
+        // the loop is for the telemetry only, thus a life with no receiver does not have it
+        if let Some(telemetry) = telemetry.clone() {
+            telemetry.service_started(began, starting.elapsed(), false);
+            let (stop, timeout) = (Arc::clone(&sweeps), if broken("round timeout") { DRAIN } else { rounds::TIMEOUT });
+            sweeper = Some(thread::spawn(move || rounds::run(&telemetry, &stop, timeout, |round| line(&json!({ "round": round })))));
+        }
         // a signal in the startup waits here, thus the shutdown starts after the startup ends
         let signal = trigger.recv().map_err(|_| String::from("the thread of the signals ended"))?;
         if !broken("exit code") {
@@ -236,6 +254,7 @@ fn serve() -> Result<i32, String> {
 
     let (server, own) = (transport.clone(), Arc::clone(&requests));
     failed |= !phase("stop intake", SECOND, move || {
+        sweeps.stop();
         if let Some(server) = server {
             line(&json!({ "part": "stop intake http" }));
             own.close();
@@ -248,9 +267,10 @@ fn serve() -> Result<i32, String> {
     failed |= !phase("drain", DRAIN + SECOND / 2, move || {
         if started {
             line(&json!({ "part": "drain http" }));
-            return own.drain(DRAIN, policy::cooperative_abort_at(DRAIN, COOPERATIVE_WINDOW_S, true));
         }
-        true
+        let drained = !started || own.drain(DRAIN, policy::cooperative_abort_at(DRAIN, COOPERATIVE_WINDOW_S, true));
+        // a round in flight ends at its timeout
+        sweeper.map_or(true, |rounds| rounds.join().is_ok()) && drained
     });
     let server = transport.clone();
     failed |= !phase("close transports", SECOND, move || {

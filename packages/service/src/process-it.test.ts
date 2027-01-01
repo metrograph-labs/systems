@@ -5,9 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "tsdown";
 import { beforeAll, describe, expect, it } from "vitest";
-import { compare, tableOf } from "../test/contract/compare.ts";
+import { compare, ruleDifferences, tableOf } from "../test/contract/compare.ts";
 import type { ServiceContract } from "../test/contract/contract.ts";
-import { BREAKS, type Break, differencesOf, live, type Subject, telemetryDifferences, vectorDifferences } from "../test/contract/process-suite.ts";
+import { BREAKS, type Break, differencesOf, exportDifferences, type Fault, live, type Subject, telemetryDifferences, vectorDifferences } from "../test/contract/process-suite.ts";
 
 /**
  * SYS-21, A14, SYS-126 and SYS-134: child processes on the process of Node, opt-in with PROCESS_IT=1.
@@ -147,10 +147,14 @@ const RUST: Subject = { name: "Rust", command: join(PILOT, "target", "release", 
 /** In CI, no cargo is a failure and not a skip: the gate of the pilot must not go away in silence. */
 const CARGO = process.env["CI"] !== undefined || spawnSync("cargo", ["--version"]).status === 0;
 
+/** A receiver gives this status to records that it cannot read. Another try gives the same answer. */
+const REFUSED = 400;
+
 /** This function gives the differences of one copy in the part of the suite that finds a fault. */
-const partOf = async (subject: Subject, part: (typeof BREAKS)[Break]): Promise<readonly string[]> => {
+const partOf = async (subject: Subject, part: Fault["part"]): Promise<readonly string[]> => {
   if (part === "vectors") return vectorDifferences(subject, contract);
   if (part === "telemetry") return telemetryDifferences(subject, contract);
+  if (part === "export") return exportDifferences(subject, contract, REFUSED);
   const scenario = contract.scenarios[part]!;
   return differencesOf(scenario, await live(subject, scenario, contract));
 };
@@ -168,17 +172,23 @@ for (const subject of [NODE, RUST])
       expect(await vectorDifferences(subject, contract)).toEqual([]);
     }, 30_000);
 
-    it("exports the span and the metric of a request", async () => {
+    it("exports the spans and the metrics of a request and of a loop", async () => {
       expect(await telemetryDifferences(subject, contract)).toEqual([]);
     }, 30_000);
+
+    it.each([REFUSED, ...contract.telemetry.export.retried.slice(-1)])("drops or sends again the spans of an export with the status %i, and keeps the later spans", async (status) => {
+      expect(await exportDifferences(subject, contract, status)).toEqual([]);
+    }, 60_000);
 
     it.each(contract.scenarios.map((scenario) => [scenario.name, scenario] as const))("lives: %s", async (_name, scenario) => {
       expect(differencesOf(scenario, await live(subject, scenario, contract))).toEqual([]);
     }, 60_000);
 
-    it.each(Object.entries(BREAKS) as [Break, (typeof BREAKS)[Break]][])("finds the fault of a broken copy: %s", async (fault, part) => {
+    const faults = (Object.entries(BREAKS) as [Break, Fault][]).filter(([, { only }]) => only === undefined || only === subject.name);
+    it.each(faults)("finds the fault of a broken copy: %s", async (fault, { part, shows }) => {
       const copy: Subject = { ...subject, name: `${subject.name}, broken`, env: { SERVICE_BREAK: fault } };
-      expect(await partOf(copy, part)).not.toEqual([]);
+      // another difference does not show that the suite sees the fault
+      expect(await partOf(copy, part)).toContainEqual(expect.stringMatching(shows));
     }, 60_000);
   });
 
@@ -197,5 +207,6 @@ describe.skipIf(!RUN || !LINUX || !CARGO)("the two programs at three loads", () 
     const summary = process.env["GITHUB_STEP_SUMMARY"];
     if (summary) appendFileSync(summary, `### The service contract: Node.js and Rust\n\n${table}\n`);
     expect(runs.filter(({ failures }) => failures > 0)).toEqual([]);
+    expect(ruleDifferences(runs, NODE.name, RUST.name)).toEqual([]);
   }, 900_000);
 });

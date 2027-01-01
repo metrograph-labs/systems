@@ -162,6 +162,27 @@ const SCENARIOS: readonly Scenario[] = [
     answers: [],
     exit: { code: 130, afterMs: [1000, 10_000] },
   },
+  {
+    name: "a dependency that gives no answer: each check ends at its timeout, and the readiness fails in the span of the timeouts",
+    steps: [
+      { check: "db", becomes: "timeout" },
+      // 3 polls of 1 s with a jitter of 20 % and a timeout of 0.4 s fail in 2 s to 4 s
+      { wait: 1900 },
+      { probe: "readiness", status: 200 },
+      { wait: 2200 },
+      { probe: "readiness", status: 503 },
+      { probe: "readiness", controller: "stats", status: 200 },
+      { probe: "liveness", status: 200 },
+      { check: "db", becomes: "ok" },
+      { wait: 1300 },
+      { probe: "readiness", status: 200 },
+      { signal: "SIGTERM" },
+    ],
+    parts: [...STARTED, ...STOPPED],
+    phases: PHASES,
+    answers: [],
+    exit: { code: 0, afterMs: [1000, 10_000] },
+  },
 ];
 
 /** A backoff vector gives a policy, a try and a random number, with the delay and its band in milliseconds. */
@@ -246,6 +267,9 @@ const ABORT_VECTORS: readonly AbortVector[] = [
   { capMs: 4000, window: { value: "infinite", unit: "s" }, floor: "half", atMs: 2000 },
   { capMs: 4000, window: { value: "infinite", unit: "s" }, floor: "none", atMs: 0 },
 ];
+
+/** These statuses of a receiver ask for the same records again. They are the list of the OTLP specification. */
+const RETRIED = [429, 502, 503, 504];
 
 /** An instrument is one metric: its kind, its unit, the bounds of its buckets and the attributes that its points can have. */
 export interface Instrument {
@@ -374,9 +398,10 @@ export const serviceContract = (reference: ServiceDescription) => ({
         attributes: ["http.request.method", "url.path", "url.scheme", "network.protocol.version", "http.route", "http.response.status_code", "error.type"],
       },
       { of: "a round of a loop", name: "<loop> round", kind: "INTERNAL", parent: "none: a new trace with a link to its cause", attributes: ["loop.name", "loop.lane", "loop.round", "error.type"] },
+      { of: "the startup, which is the cause of each loop", name: "<service> start", kind: "INTERNAL", parent: "none: a new trace", attributes: ["error.type"] },
     ],
     errorType: { timeout: "a round past its timeout", blocked: "a round that did not start, because its lane was busy", unproved: "a round with no proof", _OTHER: "a failure with no class of its own" },
-    export: { protocol: "OTLP", variable: "OTEL_EXPORTER_OTLP_ENDPOINT", without: "nothing leaves the process" },
+    export: { protocol: "OTLP", variable: "OTEL_EXPORTER_OTLP_ENDPOINT", without: "nothing leaves the process", retried: RETRIED, refused: "each other status that is not 2xx drops the records of its request, because the receiver refuses them again. The later records go in a new request" },
   },
   machines: { ...MACHINES, loop: LOOP_MACHINE, drain: drainMachine(reference) },
   scenarios: SCENARIOS,

@@ -32,20 +32,32 @@ export type VectorLine =
   | { readonly kind: "spans"; readonly timing: Timing; readonly poll: Poll; readonly by: FailsBy }
   | { readonly kind: "abort"; readonly capMs: number; readonly window: Extent; readonly floor: CooperativeFloor };
 
-/**
- * These are the faults of a broken copy of the Node.js program, each with the part of the contract that finds it: the number of
- * a scenario, the vectors or the telemetry. A suite that passes each program shows nothing, thus each fault must give a difference.
- */
+/** A fault of a broken copy, with what the suite must find. */
+export interface Fault {
+  /** The part of the suite that finds it: the number of a scenario, or one of the other parts. */
+  readonly part: number | "vectors" | "telemetry" | "export";
+  /** One of the differences matches this text. Another difference does not show that the suite found the fault. */
+  readonly shows: RegExp;
+  /** The subject with this fault. Without it, each subject has the fault. */
+  readonly only?: string;
+}
+
+/** These are the faults of a broken copy. A suite that passes each program shows nothing, thus each fault must give its difference. */
 export const BREAKS = {
-  sequence: 0,
-  hold: 0,
-  readiness: 2,
-  cut: 3,
-  repeat: 5,
-  "exit code": 6,
-  backoff: "vectors",
-  flush: "telemetry",
-} as const;
+  sequence: { part: 0, shows: /^the parts: / },
+  hold: { part: 0, shows: /^the time to the exit: / },
+  readiness: { part: 2, shows: /^\/readiness after \d+ ms: 503, and the contract has 200$/ },
+  cut: { part: 3, shows: /^the answers: / },
+  repeat: { part: 5, shows: /^the exit code: 0, and the contract has 1$/ },
+  "exit code": { part: 6, shows: /^the exit code: 0, and the contract has 130$/ },
+  // a program that waits for its hung check does not fail. A program that counts each later poll as a failure does not recover
+  "check timeout": { part: 7, shows: /^\/readiness after \d+ ms: (200, and the contract has 503|503, and the contract has 200)$/ },
+  backoff: { part: "vectors", shows: /^\{"kind":"delay"/ },
+  flush: { part: "telemetry", shows: /^no span GET \/things / },
+  "round timeout": { part: "telemetry", shows: /^the metric loop\.failures: / },
+  // the exporter of OpenTelemetry has no such fault to select
+  resend: { part: "export", shows: /^after the status 400: the span GET \/things came again/, only: "Rust" },
+} as const satisfies Readonly<Record<string, Fault>>;
 export type Break = keyof typeof BREAKS;
 
 /** The time above an upper bound that the suite permits, in milliseconds: `tolerance.late` of the process rules. */
@@ -289,13 +301,26 @@ interface OtlpSpan {
   readonly name: string;
   readonly kind: number | string;
   readonly traceId: string;
+  readonly spanId: string;
   readonly parentSpanId?: string;
+  readonly startTimeUnixNano: string;
+  readonly endTimeUnixNano: string;
+  readonly links?: readonly { readonly traceId: string; readonly spanId: string }[];
   readonly attributes?: readonly OtlpAttribute[];
+}
+interface OtlpPoint {
+  readonly attributes?: readonly OtlpAttribute[];
+  readonly count?: number | string;
+  readonly sum?: number;
+  readonly explicitBounds?: readonly number[];
+  readonly asInt?: number | string;
+  readonly asDouble?: number;
 }
 interface OtlpMetric {
   readonly name: string;
   readonly unit?: string;
-  readonly histogram?: { readonly dataPoints: readonly { readonly count: number | string; readonly explicitBounds?: readonly number[]; readonly attributes?: readonly OtlpAttribute[] }[] };
+  readonly histogram?: { readonly dataPoints: readonly OtlpPoint[] };
+  readonly sum?: { readonly isMonotonic?: boolean; readonly dataPoints: readonly OtlpPoint[] };
 }
 interface OtlpBody {
   readonly resourceSpans?: readonly { readonly resource: { readonly attributes: readonly OtlpAttribute[] }; readonly scopeSpans: readonly { readonly scope: { readonly name: string }; readonly spans: readonly OtlpSpan[] }[] }[];
@@ -307,23 +332,98 @@ const PARENT = "b7ad6b7169203331";
 const UNKNOWN_METHOD = "PURGE";
 /** This value is `http.request.method` of a metric for a method that is not known: `telemetry.otherMethod` of the process rules. */
 export const OTHER_METHOD = "_OTHER";
+/** These values are fields of `loop` of the process rules: the loop that a program runs when it exports its telemetry. */
+export const LOOP = { name: "sweep", timeoutMs: 100, slowRound: 2, backoffMs: 100 };
+/** The suite stops the program after this round: a round that passed, the slow round and a round after its backoff. */
+const LAST_ROUND = LOOP.slowRound + 1;
+
+const attributesOf = (attributes: readonly OtlpAttribute[] = []): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(attributes.map(({ key, value }) => [key, value["stringValue"] ?? Number(value["intValue"] ?? value["doubleValue"])]));
+const jsonText = (value: unknown): string => JSON.stringify(value) ?? "nothing";
+
+/** This function tells each difference of the spans and of the metrics of the loop. */
+const loopDifferences = (contract: ServiceContract, spans: readonly OtlpSpan[], metrics: readonly OtlpMetric[]): readonly string[] => {
+  const found: string[] = [];
+  const same = (what: string, expected: unknown, actual: unknown): void => {
+    if (jsonText(expected) !== jsonText(actual)) found.push(`${what}: ${jsonText(actual)}, and the contract has ${jsonText(expected)}`);
+  };
+  const on = { "loop.name": LOOP.name, "loop.lane": 0 };
+  const rounds = spans.filter(({ name }) => name === `${LOOP.name} round`).sort((left, right) => Number(BigInt(left.startTimeUnixNano) - BigInt(right.startTimeUnixNano)));
+  if (rounds.length < LAST_ROUND) return [`the spans of the loop: ${rounds.length}, and the suite saw ${LAST_ROUND} rounds or more`];
+  const starts = spans.filter(({ name }) => name === "svc start");
+  same("the spans of the startup", 1, starts.length);
+  for (const [at, span] of rounds.entries()) {
+    const round = at + 1;
+    const name = `the span of the round ${round}`;
+    same(`${name}, its attributes`, { ...on, "loop.round": round, ...(round === LOOP.slowRound ? { "error.type": "timeout" } : {}) }, attributesOf(span.attributes));
+    same(`${name}, its kind`, true, span.kind === 1 || span.kind === "SPAN_KIND_INTERNAL");
+    // an empty parent is no parent: the JSON of protobuf can have each of the two
+    same(`${name}, its parent`, "", span.parentSpanId ?? "");
+    same(`${name}, its link`, starts.map(({ traceId, spanId }) => [traceId, spanId]), (span.links ?? []).map(({ traceId, spanId }) => [traceId, spanId]));
+  }
+  same("the traces of the rounds", rounds.length, new Set(rounds.map(({ traceId }) => traceId)).size);
+  const [slow, next] = [rounds[LOOP.slowRound - 1]!, rounds[LOOP.slowRound]!];
+  const waited = Number(BigInt(next.startTimeUnixNano) - BigInt(slow.endTimeUnixNano)) / 1e6;
+  // the start of a span has the precision of 1 ms
+  if (waited < LOOP.backoffMs - 1) found.push(`the backoff after the slow round: ${waited} ms, and the contract has ${LOOP.backoffMs} ms or more`);
+
+  /** This function compares one metric of the loop, and each of its points with its value. */
+  const metric = (name: string, values: readonly { readonly failed?: boolean; readonly value: number }[]): readonly OtlpPoint[] => {
+    const rule = contract.telemetry.metrics.find((each) => each.name === name)!;
+    const sent = metrics.findLast((each) => each.name === name);
+    const points = (rule.kind === "histogram" ? sent?.histogram : sent?.sum)?.dataPoints ?? [];
+    const valueOf = (point: OtlpPoint): number => Number(rule.kind === "histogram" ? point.count : (point.asInt ?? point.asDouble));
+    const sorted = (all: readonly { readonly on: object; readonly value: number }[]): readonly string[] => all.map((each) => jsonText(each)).sort();
+    same(
+      `the metric ${name}`,
+      sorted(values.map(({ failed, value }) => ({ on: { ...on, ...(failed === true ? { "error.type": "timeout" } : {}) }, value }))),
+      sorted(points.map((point) => ({ on: attributesOf(point.attributes), value: valueOf(point) }))),
+    );
+    if (sent === undefined) return points;
+    same(`the unit of ${name}`, rule.unit, sent.unit);
+    if (rule.kind === "histogram") for (const point of points) same(`the buckets of ${name}`, rule.bounds, point.explicitBounds);
+    // the JSON of protobuf can leave out a false value
+    else same(`the sum of ${name} only grows`, rule.kind === "counter", sent.sum?.isMonotonic ?? false);
+    return points;
+  };
+  metric("loop.rounds", [{ value: rounds.length }]);
+  metric("loop.failures", [{ failed: true, value: 1 }]);
+  const late = metric("loop.lateness", [{ value: rounds.length }]);
+  if (late.some(({ sum }) => sum === undefined || sum < 0)) found.push(`the lateness is below 0: ${jsonText(late.map(({ sum }) => sum))}`);
+  const took = metric("loop.round.duration", [{ value: rounds.length - 1 }, { failed: true, value: 1 }]);
+  const slowest = took.find(({ attributes }) => "error.type" in attributesOf(attributes))?.sum ?? 0;
+  // a timer of Node.js can come up to 1 ms early on the clock of its process
+  if (slowest * 1000 < LOOP.timeoutMs - 1) found.push(`the duration of the slow round: ${slowest} s, and its timeout is ${LOOP.timeoutMs} ms`);
+  metric("loop.inflight", [{ value: 0 }]);
+  return found;
+};
+
+const ACCEPTED = { status: 200, fields: { "content-type": "application/json" }, body: "{}" };
+/** This function starts a receiver of OTLP that accepts each request, after the first replies of `traces`. */
+const startReceiver = (traces: readonly { readonly status: number }[] = []) =>
+  startScriptedServer({
+    routes: ["/v1/traces", "/v1/metrics", "/v1/logs"].map((path) => ({
+      method: "POST",
+      path,
+      replies: path === "/v1/traces" ? [...traces.map(({ status }) => ({ ...ACCEPTED, status })), ACCEPTED] : [ACCEPTED],
+    })),
+  });
+const exportsTo = (url: string): Readonly<Record<string, string>> => ({ OTEL_EXPORTER_OTLP_ENDPOINT: url, OTEL_EXPORTER_OTLP_PROTOCOL: "http/json" });
 
 /**
- * This function sends one request with a trace to the subject, stops the subject, and reads the OTLP records that it
- * exported. It tells each difference of the server span and of the metric of the request.
+ * This function sends one request with a trace to the subject, waits for three rounds of its loop, and stops it. It then reads
+ * the OTLP records that the subject exported. It tells each difference of the spans and of the metrics of the request and of the loop.
  */
 export const telemetryDifferences = async (subject: Subject, contract: ServiceContract): Promise<readonly string[]> => {
-  const accepted = { status: 200, fields: { "content-type": "application/json" }, body: "{}" };
-  const receiver = await startScriptedServer({
-    routes: ["/v1/traces", "/v1/metrics", "/v1/logs"].map((path) => ({ method: "POST", path, replies: [accepted] })),
-  });
-  const running = startSubject(subject, { OTEL_EXPORTER_OTLP_ENDPOINT: receiver.url, OTEL_EXPORTER_OTLP_PROTOCOL: "http/json" });
+  const receiver = await startReceiver();
+  const running = startSubject(subject, exportsTo(receiver.url));
   try {
     const http = await running.until((line) => line["part"] === "start http");
     if (http === undefined) return ["the program ended before its transport started"];
     await ask(http["port"] as number, "GET", "/things", { traceparent: `00-${TRACE}-${PARENT}-01` });
     // the semantic conventions do not have this method. A client can send each text here, thus a metric does not keep it
     await ask(http["port"] as number, UNKNOWN_METHOD, "/things");
+    await running.until((line) => Number(line["round"]) >= LAST_ROUND);
     running.child.kill("SIGTERM");
     await running.exited;
     const bodies = receiver.requests.map((each) => JSON.parse(each.body) as OtlpBody);
@@ -348,7 +448,8 @@ export const telemetryDifferences = async (subject: Subject, contract: ServiceCo
     }
     const metrics = bodies.flatMap((body) => (body.resourceMetrics ?? []).flatMap((each) => each.scopeMetrics)).filter(({ scope }) => scope.name === contract.telemetry.scope.meter);
     const rule = contract.telemetry.metrics.find(({ name }) => name === "http.server.request.duration")!;
-    const metric = metrics.flatMap((each) => each.metrics).find(({ name }) => name === rule.name);
+    // each export has the whole count, thus the last one has each request
+    const metric = metrics.flatMap((each) => each.metrics).findLast(({ name }) => name === rule.name);
     const points = metric?.histogram?.dataPoints ?? [];
     const methodOf = (each: (typeof points)[number]): unknown => each.attributes?.find(({ key }) => key === "http.request.method")?.value["stringValue"];
     const point = points.find((each) => methodOf(each) === "GET");
@@ -360,8 +461,50 @@ export const telemetryDifferences = async (subject: Subject, contract: ServiceCo
       same("the count of the metric", 1, Number(point.count));
       same("the methods of the metric", ["GET", OTHER_METHOD], points.map(methodOf).sort());
     }
+    found.push(...loopDifferences(contract, spans.map(({ span }) => span), metrics.flatMap((each) => each.metrics)));
     const known = new Set(contract.telemetry.metrics.map(({ name }) => name));
     for (const { name } of metrics.flatMap((each) => each.metrics)) if (!known.has(name)) found.push(`the metric ${name} is not in the contract`);
+    return found;
+  } finally {
+    running.child.kill("SIGKILL");
+    await receiver.close();
+  }
+};
+
+/** The trace of the request after the first export. */
+const LATER_TRACE = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+/**
+ * This function gives one status to the first export of the spans, and accepts each later one. It tells a difference when the
+ * subject loses a later span, sends the refused spans again, or does not send again the spans that the receiver asks for.
+ */
+export const exportDifferences = async (subject: Subject, contract: ServiceContract, status: number): Promise<readonly string[]> => {
+  const receiver = await startReceiver([{ status }]);
+  const running = startSubject(subject, exportsTo(receiver.url));
+  const sent = (): readonly string[] => receiver.requests.filter(({ target }) => target === "/v1/traces").map(({ body }) => body);
+  const exports = async (count: number): Promise<boolean> => {
+    for (const until = performance.now() + PATIENCE_MS; sent().length < count; await sleep(20)) if (performance.now() > until) return false;
+    return true;
+  };
+  try {
+    const http = await running.until((line) => line["part"] === "start http");
+    if (http === undefined) return ["the program ended before its transport started"];
+    const port = http["port"] as number;
+    const again = contract.telemetry.export.retried.includes(status);
+    const what = `after the status ${status}`;
+    await ask(port, "GET", "/things", { traceparent: `00-${TRACE}-${PARENT}-01` });
+    if (!(await exports(1))) return [`no export of the spans in ${PATIENCE_MS} ms`];
+    if (!sent()[0]!.includes(TRACE)) return ["the first export has no span GET /things"];
+    await ask(port, "GET", "/things", { traceparent: `00-${LATER_TRACE}-${PARENT}-01` });
+    // the stop must not cut the wait for the next try
+    if (again && !(await exports(2))) return [`${what}: no second export in ${PATIENCE_MS} ms`];
+    running.child.kill("SIGTERM");
+    await running.exited;
+    const later = sent().slice(1).join("\n");
+    const found: string[] = [];
+    if (!later.includes(LATER_TRACE)) found.push(`${what}: the later span GET /things did not come`);
+    if (again && !later.includes(TRACE)) found.push(`${what}: the span GET /things did not come again`);
+    if (!again && later.includes(TRACE)) found.push(`${what}: the span GET /things came again`);
     return found;
   } finally {
     running.child.kill("SIGKILL");

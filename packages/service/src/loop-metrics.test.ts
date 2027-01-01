@@ -224,6 +224,8 @@ describe("loopErrorType", () => {
 
   it("names a timeout, a blocked round and a round with no proof, then the class of the error, then _OTHER", () => {
     expect(loopErrorType(end({ timedOut: true, error: new Error("late") }))).toBe("timeout");
+    // a worker loop has its own bound: its round fails with the error of the deadline of its scope
+    expect(loopErrorType(end({ error: new DOMException("The deadline passed.", "TimeoutError") }))).toBe("timeout");
     expect(loopErrorType(end({ blocked: true }))).toBe("blocked");
     const unproved = new Error("no proof");
     unproved.name = "UnprovedRoundError";

@@ -129,6 +129,27 @@ export const compare = async (subjects: readonly Subject[], rates: readonly numb
   return runs;
 };
 
+/** The pilot can use at most this part of the resident memory of Node.js: the rule 2 of docs/SERVICE-CONTRACT.md. */
+export const MEMORY_SHARE = 1 / 4;
+
+/**
+ * This function tells each load where the medians break the rule 2 or the rule 3 of docs/SERVICE-CONTRACT.md. The rule 2 compares the
+ * resident memory at each load, and the rule 3 compares the CPU time at each load with requests.
+ */
+export const ruleDifferences = (runs: readonly Run[], base: string, pilot: string): readonly string[] => {
+  const rates = [...new Set(runs.map(({ rate }) => rate))];
+  return rates.flatMap((rate) => {
+    const middle = (subject: string, of: (run: Run) => number): number => median(runs.filter((run) => run.rate === rate && run.subject === subject).map(of));
+    const [memory, limit] = [middle(pilot, (run) => run.memory.rss), middle(base, (run) => run.memory.rss) * MEMORY_SHARE];
+    const [cpu, most] = [middle(pilot, (run) => run.cpuMsPerS), middle(base, (run) => run.cpuMsPerS)];
+    // the two forms find a median that is not a number too
+    return [
+      ...(memory <= limit ? [] : [`rule 2 at ${rate} requests a second: ${(memory / MIB).toFixed(1)} MiB, and the limit is ${(limit / MIB).toFixed(1)} MiB`]),
+      ...(rate === 0 || cpu <= most ? [] : [`rule 3 at ${rate} requests a second: ${cpu.toFixed(1)} ms of CPU time each second, and the limit is ${most.toFixed(1)} ms`]),
+    ];
+  });
+};
+
 const cell = (values: readonly (number | null)[], places: number): string => {
   const known = values.filter((value) => value !== null);
   if (known.length === 0) return "none";

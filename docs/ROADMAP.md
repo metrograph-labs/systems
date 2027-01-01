@@ -6375,7 +6375,7 @@ Built:
 - The pilot in `packages/service/pilot/`: the reference service with each function of its declaration.
 - A comparison in the workflow `process.yml`: the resident memory, the start time and the CPU time of the two programs at three loads.
 
-The decision of 2027-01-01: the services of today stay with Node.js. The pilot uses at most 1/41 of the memory and 1/9 of the CPU time. No examined service passes the rule on drivers and copies.
+The decision of 2027-01-01: the services of today stay with Node.js. The pilot uses at most 1/41 of the memory and 1/9 of the CPU time. The rule on drivers and copies is false for one examined service. For the larger one it has no proof, because nobody counted its copies for each computer.
 
 ## Decisions for Mark
 

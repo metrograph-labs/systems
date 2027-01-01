@@ -77,7 +77,7 @@ import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, C
 import { roundTraces } from "./diagnosis-telemetry.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
-import { errorTypeOf, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
+import { errorTypeOf, isTimeout, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
 export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, ClientRpcOutcome, ClientRpcSpan, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
@@ -275,9 +275,6 @@ export interface TracedCallContextOptions {
   /** This function gives the time in milliseconds for the durations of the metrics. The default is `performance.now()`. */
   readonly now?: (() => number) | undefined;
 }
-
-/** This function tells if a reason of an abort is the timeout of a scope. */
-const isTimeout = (reason: unknown): boolean => typeof reason === "object" && reason !== null && (reason as { readonly name?: unknown }).name === "TimeoutError";
 
 /** This function sets the status of a span to ERROR, with the attribute `error.type`. */
 const failSpan = (span: Span, type: string, message?: string): void => {
