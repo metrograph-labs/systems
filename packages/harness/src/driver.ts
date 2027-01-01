@@ -2,6 +2,7 @@ import type { Quantity } from "@mark1russell7/quantity";
 import { quantity, valueIn } from "@mark1russell7/quantity";
 import type { Cell, DriverBand, KernelRecord, LineCount, LineMatch, ProbeEvent, Reference, Run } from "./cell.ts";
 import { requestFirst } from "./cell.ts";
+import { finOf, newState, oldState, outsetOf } from "./end-of-file.ts";
 import type { Measured, Outcome } from "./observe.ts";
 import { INJECT, delayVoids, noiseOf } from "./verdict.ts";
 
@@ -147,15 +148,6 @@ const kernelOf = (run: Run, role: string, at: number): { socket: DriverSocket | 
   return { socket, place: socket === undefined ? undefined : placeOf(run, run.netns, (record) => record.src === socket.local) };
 };
 
-const newState = (record: KernelRecord): number | undefined => (record as { readonly new?: number }).new;
-const oldState = (record: KernelRecord): number | undefined => (record as { readonly old?: number }).old;
-
-/** This function gives the instant that a run starts to look for its outcome. It is the fault, the reply before it, or the start of the client. */
-const outsetOf = (run: Run): number => {
-  const ready = run.events.find((event) => event.ev === "ready");
-  return run.fault?.t0 ?? ready?.t ?? run.events[0]?.t ?? 0;
-};
-
 /**
  * This function gives the instant of a reference in a run, on a socket of the driver:
  * - `last-received`: the last segment that the socket received before the fault held. A band of
@@ -236,29 +228,6 @@ const lineAfter = (events: readonly ProbeEvent[], match: LineMatch, after: numbe
 const nameOf = (line: ProbeEvent, match: LineMatch): string => String(fieldOf(line, match.name ?? "name") ?? line.ev);
 
 /**
- * This function gives the arrival of the FIN of the peer after an instant. On an open socket, it is
- * the change to CLOSE_WAIT. A peer can also send an error message before its FIN, as Pgpool-II does.
- * A client that reads the message can close first, and its socket then does not go to CLOSE_WAIT.
- * The FIN of the peer is then the change to CLOSING, or the start of TIME_WAIT (`tw_enter`).
- * The kernel also writes `tw_enter` for a FIN that did not come, with the state FIN_WAIT2.
- * A close of the client with no data from the peer before it is an act of the client, not an end.
- * The run stops the client at its end (the `done` line), and a close after that line is not an end.
- */
-const finOf = (run: Run, records: readonly KernelRecord[], after: number): number | undefined => {
-  const later = records.filter((record) => record.mono > after);
-  const closeWait = later.find((record) => record.ev === "state" && newState(record) === 8)?.mono;
-  if (closeWait !== undefined) return closeWait;
-  const stop = run.events.find((event) => event.ev === "done")?.t ?? Infinity;
-  const own = later.find((record) => record.ev === "state" && oldState(record) === 1 && newState(record) === 4)?.mono;
-  if (own === undefined || own >= stop) return undefined;
-  const told = later.some((record) => record.ev === "rx" && record.mono < own && (record.seg?.len.value ?? 0) > 0);
-  if (!told) return undefined;
-  return later.find(
-    (record) => record.mono > own && ((record.ev === "state" && newState(record) === 11) || (record.ev === "tw_enter" && record["x"] === 6)),
-  )?.mono;
-};
-
-/**
  * This function gives the report of the kernel on a socket after an instant. It is an error or the
  * end of the file (`finOf`), the first of the two. With neither, a close of the socket in SYN_SENT
  * is the end. The program gave up on its connect, and the kernel reports no error and sends no FIN.
@@ -266,7 +235,7 @@ const finOf = (run: Run, records: readonly KernelRecord[], after: number): numbe
  */
 const reportOf = (run: Run, place: KernelPlace, after: number): { at: number; outcome: Outcome } | undefined => {
   const error = place.records.find((record) => record.mono > after && record.ev === "error" && (record.err ?? 0) !== 0);
-  const fin = finOf(run, place.records, after);
+  const fin = finOf(run.events, place.records, after);
   if (error !== undefined && (fin === undefined || error.mono < fin))
     return { at: error.mono, outcome: { kind: "error", errno: ERRNO[error.err!] ?? `E${error.err}` } };
   if (fin !== undefined) return { at: fin, outcome: { kind: "eof" } };

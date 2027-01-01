@@ -18,7 +18,7 @@ import type { Distribution } from "./distribution.ts";
 import { distributionProblems } from "./distribution.ts";
 import { createK3sCluster } from "./k3s-cluster.ts";
 import type { Step, Target } from "./faults.ts";
-import { NODE, POD, POD_LINK, VERSION, deletes as deletesAPod, dnsCommands, faultSpan, middleboxCommands, middleboxRemoval, placementOf, planOf, sysctlCommand } from "./faults.ts";
+import { NODE, POD, POD_LINK, VERSION, deletes as deletesAPod, dnsCommands, faultSpan, middleboxCommands, middleboxRemoval, placementOf, planOf, rulesWriterOf, sysctlCommand } from "./faults.ts";
 import { labBuildRecord, labImage } from "./image.ts";
 import type { MeshImages } from "./istio.ts";
 import { EDS_EVERY, ISTIO_IMAGES, LDS_EVERY, MESH_IMAGES, followsZtunnel, installMesh, meshKey, pollsListeners, serverCluster, setZtunnelEnv, ztunnelCertificates } from "./istio.ts";
@@ -642,13 +642,15 @@ const doStep = async (ctx: Context, step: Step, replicas: readonly Replica[], ba
       const redis = [...ctx.tracker.pods.values()].find((pod) => pod.labels["app"] === REDIS && !pod.del)!;
       return { node: redis.node!, pid: await lab.pidOf(redis.node!, namespace, redis.name, REDIS), pod: redis };
     }
-    // the target kube-proxy: the kube-proxy of the first worker. The dataplane cilium has no kube-proxy.
-    if (cluster.scenario.kubeProxy === null) throw new Error(`${ctx.cell.name}: the target kube-proxy needs kube-proxy, and the dataplane ${cluster.scenario.dataplane} has none`);
+    // the program that writes the rules of the first worker: kube-proxy, or the agent of Cilium in the dataplane cilium
+    const { label, container } = rulesWriterOf(which, cluster.scenario.dataplane, ctx.cell.name);
     const worker = cluster.nodes[1] ?? cluster.nodes[0]!;
-    const proxy = JSON.parse(
-      await cluster.kubectl(["-n", "kube-system", "get", "pods", "-l", "k8s-app=kube-proxy", "--field-selector", `spec.nodeName=${worker}`, "-o", "json"]),
+    const writers = JSON.parse(
+      await cluster.kubectl(["-n", "kube-system", "get", "pods", "-l", label, "--field-selector", `spec.nodeName=${worker}`, "-o", "json"]),
     ) as { items: Array<{ metadata: { name: string } }> };
-    return { node: worker, pid: await lab.pidOf(worker, "kube-system", proxy.items[0]!.metadata.name, "kube-proxy"), pod: null };
+    const writer = writers.items[0];
+    if (writer === undefined) throw new Error(`no pod of ${which} is on ${worker}`);
+    return { node: worker, pid: await lab.pidOf(worker, "kube-system", writer.metadata.name, container), pod: null };
   };
   switch (step.do) {
     case "kubectl": {

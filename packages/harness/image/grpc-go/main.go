@@ -13,15 +13,17 @@
 // negative --listener-keepalive turns the TCP keepalive of the accepted connections off.
 //
 // The server serves grpc.health.v1.Health. Check of the service "" answers SERVING at once. Check of
-// "hold:<ms>" holds its reply for that time, or until the client ends the call. Any other service is
-// NOT_FOUND. Watch sends SERVING and then holds the stream open until the client ends it.
+// "hold:<ms>" holds its reply for that time, or until the client ends the call. Check of
+// "long:<bytes>" answers SERVING at once with that many bytes more: an unknown field, which each
+// client of gRPC skips. Any other service is NOT_FOUND. Watch sends SERVING and then holds the stream
+// open until the client ends it.
 //
 // With --fail-file, the server also serves the service "liveness", the seam of a liveness restart.
 // Check of "liveness" answers NOT_SERVING while the file at PATH exists, and SERVING when it does not.
 // Check of "" still answers SERVING. Without the flag, "liveness" is NOT_FOUND, as each other service.
 //
 // The lines: listening (the ready line of the target), accept (each connection, with its addresses),
-// hold, held and hold-ended (a held reply), watch and watch-ended, not-serving (each NOT_SERVING
+// hold, held and hold-ended (a held reply), long (a long reply), watch and watch-ended, not-serving (each NOT_SERVING
 // reply of "liveness"), and stopping. At SIGTERM or SIGINT, the server writes stopping and then calls
 // GracefulStop: it closes its listener, sends GOAWAY on each connection and waits for each call in
 // flight.
@@ -33,6 +35,7 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -100,7 +103,21 @@ func emit(ev string, fields map[string]any) {
 	os.Stdout.Write(append(out, '\n'))
 }
 
-// health is the health service of the server, with a held reply for a cell.
+// longest is the most bytes that a long reply adds. A client of gRPC refuses a message of more than
+// 4 MiB at its defaults.
+const longest = 4_000_000
+
+// longReply gives a SERVING reply with size bytes more, in the field 15 of the message. The message has
+// no such field, thus a client skips it.
+func longReply(size int) *healthpb.HealthCheckResponse {
+	reply := &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_SERVING}
+	// the tag of field 15 with the wire type 2, then the length, then the bytes
+	raw := binary.AppendUvarint([]byte{15<<3 | 2}, uint64(size))
+	reply.ProtoReflect().SetUnknown(append(raw, make([]byte, size)...))
+	return reply
+}
+
+// health is the health service of the server, with a held reply and a long reply for a cell.
 type health struct {
 	healthpb.UnimplementedHealthServer
 }
@@ -121,6 +138,14 @@ func (health) Check(ctx context.Context, request *healthpb.HealthCheckRequest) (
 			return &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_NOT_SERVING}, nil
 		}
 		return &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_SERVING}, nil
+	}
+	if text, ok := strings.CutPrefix(service, "long:"); ok {
+		size, err := strconv.Atoi(text)
+		if err != nil || size < 0 || size > longest {
+			return nil, status.Errorf(codes.InvalidArgument, "the service long:<bytes> needs a whole number of bytes up to %d", longest)
+		}
+		emit("long", map[string]any{"bytes": size})
+		return longReply(size), nil
 	}
 	text, ok := strings.CutPrefix(service, "hold:")
 	if !ok {

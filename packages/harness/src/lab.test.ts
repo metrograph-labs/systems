@@ -460,6 +460,69 @@ describe.skipIf(!RUN)("a lab on Docker (HARNESS_LAB=1)", () => {
     expect(result.runs[0]?.server?.filter((line) => line.ev === "hold" || line.ev === "held").map((line) => line.ev)).toEqual(["hold", "held"]);
   }, 900_000);
 
+  it("gets a long reply of the server of grpc-go, and grpc-js skips the field that makes it long", async () => {
+    const s = (value: number) => ({ value, unit: "s" });
+    const cell: Cell = {
+      name: "lab grpc-js to grpc-go-server, a reply of 2 MB",
+      target: GRPC_GO,
+      sysctls: {},
+      probe: { mode: "inflight", keepalive: false, driver: { name: "grpc", replyBytes: 2_000_000 } },
+      fault: "app-stall",
+      prediction: {
+        detects: false,
+        window: s(5),
+        replies: { low: s(0), high: s(2) },
+        driver: { socket: "connection", reply: { from: "request-sent", ends: { ev: "ack", where: { n: 2 } } } },
+      },
+      runs: 1,
+      environments: 1,
+    };
+    const result = await keptRun(cell);
+    expect(result.measured[0]).toMatchObject({ void: null, finding: null });
+    expect(result.runs[0]?.events.find((event) => event.ev === "ack" && event["n"] === 2)).toMatchObject({ status: "SERVING" });
+    expect(result.runs[0]?.server?.find((line) => line.ev === "long")).toMatchObject({ bytes: 2_000_000 });
+  }, 900_000);
+
+  it("kills the server of grpc-go while it holds a reply, and the call in flight ends with an end of file", async () => {
+    const s = (value: number) => ({ value, unit: "s" });
+    const cell: Cell = {
+      name: "lab grpc-js to grpc-go-server, fin, a call in flight",
+      target: GRPC_GO,
+      sysctls: {},
+      probe: { mode: "inflight", keepalive: false, driver: { name: "grpc", hold: s(5) } },
+      fault: "fin",
+      prediction: { detects: true, timer: "the server ends the connection", errno: "EOF", from: "peer-closed", low: s(0), high: s(1), driver: { socket: "connection" } },
+      runs: 1,
+      environments: 1,
+    };
+    const result = await keptRun(cell);
+    expect(result.measured[0]).toMatchObject({ void: null, finding: null });
+    expect(result.runs[0]?.events.find((event) => event.ev === "fail" && event["n"] === 2)).toMatchObject({ name: "UNAVAILABLE" });
+    expect(result.runs[0]?.server?.filter((line) => line.ev === "hold" || line.ev === "held").map((line) => line.ev)).toEqual(["hold"]);
+  }, 900_000);
+
+  it("holds the reply of etcd with a stop of its process, and the reply comes after the stop", async () => {
+    const s = (value: number) => ({ value, unit: "s" });
+    const cell: Cell = {
+      name: "lab grpc-js to etcd, a stop of 2 s",
+      target: ETCD,
+      sysctls: {},
+      probe: { mode: "inflight", keepalive: false, driver: { name: "grpc" } },
+      fault: "freeze-process",
+      hold: s(2),
+      prediction: {
+        detects: false,
+        window: s(10),
+        replies: { low: s(2), high: s(2.1) },
+        driver: { socket: "connection", reply: { from: "fault", ends: { ev: "ack", where: { n: 2 } } } },
+      },
+      runs: 1,
+      environments: 1,
+    };
+    const result = await keptRun(cell);
+    expect(result.measured[0]).toMatchObject({ void: null, finding: null });
+  }, 900_000);
+
   it("connects grpc-js to etcd, and a stop of etcd ends the idle connection with an end of file", async () => {
     const s = (value: number) => ({ value, unit: "s" });
     const cell: Cell = {
