@@ -16,9 +16,8 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-135** (P1): the service package in a browser. Its design passed review on 2026-11-18 (#610). Parts 2 to 5 are complete. Part 1 is complete too, and the first front end is the page `lab/page` of the site.
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
-- **SYS-69:** the two cells `SB`. They wait for free CI slots.
+- **SYS-69** and **SYS-75:** the workflow Studies starts the first read of their cells, from 2027-01-04.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
-- **SYS-75:** its cells wait for free CI slots.
 - **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
@@ -2848,7 +2847,7 @@ Part 2 is the egress tier of the harness 0.16.8 and the cells `EQ.1` to `EQ.7` (
 | `EQ.6` | tbf with a limit of 5000 B | 8 of 20 frames sent, 12 dropped |
 | `EQ.7` | tbf with a burst of 1500 B | a frame of 1501 B is dropped, the frames of 1500 B around it are sent |
 
-The first read of the seven cells checks the late slack against the records. Then the lens and its page come in part 3.
+The first read of the seven cells checks the late slack against the records. Round 0 of the refresh operates them, first on 2027-01-06. Then the lens and its page come in part 3.
 
 Part 3 is the page [the egress queue](https://metrograph-labs.github.io/systems/lab/egress/) of the site. It has three lanes: the program, the qdisc and the device.
 
@@ -3518,7 +3517,7 @@ Each request of the cells `SB.` is `DEBUG SLEEP 0.01`. Redis runs one command at
 
 Under the border, each arrival finds the server idle. Over the border, the queue grows by 20 requests each second. Thus arrival k waits `k · (10 ms − 1/120 s)` more than arrival 0. The low end of each band is the model at a service time of 10 ms. The high end is the model at 10.6 ms, plus 10 ms.
 
-The code of the cells is on main. What is left is their first read, by hand: one start of `cells.yml` with the input `only` `^SB[.]`. The fabric tier starts the cells `E3.` of [SYS-77](#sys-77--the-first-fabric-bfd-against-the-bgp-hold-timer). No scheduled selection holds them: `night` holds the budgets of the service, and `drills` holds the drills of recovery.
+The code of the cells is on main. What is left is their first read. The workflow Studies starts it as `first-stable-border` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-70 · A metastable failure on MongoDB
 
@@ -3548,7 +3547,7 @@ Each control changes one term of `MS.loop`. The model of the server and its clie
 
 **The decision rule.** Each cell needs 4 counted runs. A cell with a void run gets one more dispatch, alone. Each window reads the pooled share of failed requests, and each run by itself. No limit changes after a result.
 
-**What is left.** The first dispatch in CI. No cell has a result yet.
+**What is left.** The first record in CI. No cell has a result yet. The workflow Studies starts it as `first-retry-storm` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 ### SYS-71 · Kafka: the writes at each `acks`
 
@@ -3674,7 +3673,7 @@ A linearizable get needs a quorum of heartbeat acks, thus each get through the c
 
 A run is void when it has no operation of the cut member in the cut, or when the checker reaches its timeout.
 
-**What is left:** the first read of the four cells. One start of `cells.yml` by hand reads them, with `^LR[.]` in its input `only`.
+**What is left:** the first record of the four cells. The workflow Studies starts it as `first-linearizable-reads` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
 
 The cluster is a group of the harness and not three members in one container. In one namespace the members share the loopback device, thus a cut of one member needs a rule for each process. The groups of the harness already have the faults, and each part has its own namespace.
 
@@ -3918,8 +3917,8 @@ The cells, their predictions and their check are ready from 2026-12-22: [the jif
 What is left:
 
 1. Done on 2026-12-24: `vm.yml` has the input `kernel`, and each value of HZ and each kernel has its own queue.
-2. Three starts of `vm.yml` by hand, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms.
-3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time.
+2. Three starts of `vm.yml`, with the input `hz` at 100, 250 and 1000. The input `only` is `^(HZ[.]|T01 client (idle, blackhole|in flight, blackhole, tcp_retries2 = 3|in flight, a 1 s stall)$)`, and the input `arms` is `e4 e4`. Then `hz-cli.ts` compares the folders of the arms. The workflow Studies starts it as `first-tick` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)).
+3. The same three starts with `6.12.123` in the input `kernel`. The file `packages/harness/vm/linux.json` pins that kernel from 2026-12-22. Its checksum comes from the package index of NixOS, and the build compares it with the source of kernel.org. No run built that kernel at this time. The first read is `first-tick-kernel`.
 4. The name of the kernel versions in the machine documents, after the two reads.
 
 ### SYS-83 · A power-off: the writes in the page cache
@@ -3986,11 +3985,11 @@ A cell that holds on the two distributions tests a law. A cell that holds on one
 
 The kind package makes the two clusters from one scenario ([`distribution.ts`](../packages/kind/src/distribution.ts)). The lab starts k3s itself in the node image of kind. It does not use k3d, which is one more program to pin and has another node image. The binary of k3s is the one of the VM tier. Thus the item did not wait for SYS-85.
 
-A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the dispatch and its reading. The bands of the cells come from calibrations on kind.
+A dispatch of `kind.yml` with `only=distributions` does 11 cells of the gate on the two distributions. The gate of a pull request does the calibration of iptables on k3s. Cilium, Istio, a VIP, Pulsar and a freeze of kube-proxy are left out, each with its reason in `distributionProblems`. What is left is the first record and its reading. The workflow Studies starts it as `first-distributions` from 2027-01-04 ([the first reads](#sys-101--a-30-day-limit-for-the-studies-of-the-site-that-depend-on-current-code)). The bands of the cells come from calibrations on kind.
 
 ### SYS-87 · Socket.IO: detection, reconnect and recovery
 
-- **Status:** later
+- **Status:** in progress
 - **Area:** catalogs
 - **Depends on:** 
 - **Started:** 2026-11-09
@@ -4002,9 +4001,11 @@ Socket.IO is a target on E1, and it needs no new layer. Its documents give a pin
 The work has two slices:
 
 - **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. A dispatch of `^SIO` in CI holds each band.
-- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. The repeats of a stall in one direction stay for later.
+- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The cells `SIO U4` and `SIO U5` test the repeats: a stall toward the client only, where the first try arrives and its ack dies. The ACKs of TCP die too, thus TCP holds each later try. The law gives 1 repeat with 3 retries. With 2 retries, the client drops the event as lost, but the server has it one time. They have no record. Round 1 of the refresh operates the three cells, first on 2027-01-13.
 
-The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
+**What is left.** The read of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
+
+The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`, `SIO U4` and `SIO U5`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
 
 ### SYS-88 · Loro: a merge after a long partition
 
@@ -4106,7 +4107,7 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
 | Closed loop, history | 4 | The verdict of the checker of linearizability on the history of a run | A stall lowers the operations in the cut. The verdict reads no time, thus a run with no operation in the cut is void. |
-| Timer | 231 | The cells of kind, and the 7 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
+| Timer | 233 | The cells of kind, and the 9 delivery cells `SIO` of SYS-87, each send started by a timer | No send waits for a reply. The record keeps no planned time. A delivery cell gives counts of events, not times. |
 | Open loop | 15 | A distribution from each planned time, with a band and a gate | None. The record keeps each planned time, and a stall counts in each arrival that it delays. |
 
 The 9 cells `T14.count` of SYS-67 are in the row of one gap. Each cell sends one logical request, and it gives the count of the sends of the chain. The 7 cells `WC` of SYS-74 are in the same row. Each cell gives a count of events, or the compaction error. The 11 cells `EL` of SYS-73 are in the same row. Each cell operates one scenario, and it gives counts of events and the end of one lease in a band. The 4 cells `LADDER` of SYS-93 are in the row of the open loop. Each cell gives the share of failed arrivals against a limit, and a distribution with no band. The 2 cells `SB` of SYS-69 are in the same row. Each cell gives a distribution with a band, on one side of the border of a stable system. The cell `CHAOS.100` of SYS-93 is in the same row. It gives a distribution with a band under a plan of freezes.
@@ -4539,6 +4540,10 @@ Since #885, the image of the service has an interceptor on each call. The 29 nig
 - **Links:**
 
 SYS-93 adds a root override that sets `@mark1russell7/service` to `workspace:*`. Without it, `@procedures/peer` gets a second copy of the service. `CLI-117` makes the service a peer dependency of the client packages, in a MINOR release. This item takes that release and removes the override. The test: `pnpm why @mark1russell7/service` shows one copy, and the tests of the reference service pass.
+
+**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.5 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
+
+**What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes a release of the two packages and removes the override. The lockfile has 0.55.2 of each one, with a plain dependency.
 
 ### SYS-105 · A report of the API for each public package
 
@@ -5352,7 +5357,10 @@ The parts:
    - Each of the nine cells fails both laws when the port reads its cause wrong. A probe with no budget fails law 3.
    - The floor of an action is `harm / (gain + harm)` of its costs. A test compares it with a grid of floors on calibrated probabilities.
    - The first read found a rule for an add-on. The `until` of a verdict also ends a park, thus the facts of a park must hold for longer. With 3 s, a loop came back later than with no add-on.
-   - What is left: the network add-on in place of the reference add-on, and cells on real networks. The add-on is on npm: `diagnosisPort` of `@mark1russell7/netdiag` fills the port from version 0.13.6 (2026-12-22). It is not in the lockfile of this repository. `CausePort` of `causes.ts` is the place where the cells take it.
+   - netdiag is the second add-on: `packages/cells/src/cause-netdiag.ts`. Its probes, readers, catalog and policy are the real code, and only the packets are of the simulated world. The procedure `lab.causes.sweep` takes it as the port `netdiag`, with its own limits.
+   - netdiag repairs six of the nine classes. Its first action is correct in 61% to 97% of the runs of a broken path, copy, link, resolver, name or certificate.
+   - It does not repair three classes. It reads a blip as a healthy network, thus it gives no action where a retry is correct. It reads each 5xx status as a fault of one copy. Thus it also changes the copy for an overload and for an error of each copy, which is a harmful action. The limits of these classes hold no gain until a release of netdiag tells them apart.
+   - What is left: cells on real networks, and the three classes in the catalog of netdiag.
 
 ### SYS-94 · Recovery drills: the writes that a restore loses, and the time to service
 
@@ -5430,6 +5438,8 @@ The first part is in the catalog. The cell `RD.8000.restore` reads the free disk
 
 **The result.** The run [51321103240](https://github.com/metrograph-labs/systems/actions/runs/51321103240) of 2026-12-23 holds the drill in 4 of 4 counted runs, and no run is void. The median is 114.69 s, in the band of 60 to 180 s. The ratio to the 1 GB restore is 5.29, in the band of 2.7 to 8.2. Each run lost 177 to 189 writes, each one after the last backup. The page of the recovery shows the record.
 
+**The fit of the three sizes (2026-12-25).** A line of least squares through the three medians has a fixed part of 11.9 s and 12.2 s for each GB. The line is 3.0 s above the median at 1 GB, thus one line is not the law. Two lines go through the medians: 15.2 s + 6.2 s/GB up to 1 GB, then 8.4 s + 12.7 s/GB up to 8 GB. The plan of rung 10,000 takes them ([SYS-113](#sys-113--recovery-rung-10000)).
+
 **The Sunday run (2026-12-25).** The job of that run took 101 minutes with the drill, and its limit is 340 minutes. Thus the selection `drills` and the schedule of the Sunday hold the drill. A test compares the two, and it fails when one of them loses the drill.
 
 The work:
@@ -5441,11 +5451,11 @@ The work:
 
 ### SYS-98 · Recovery rung 10
 
-- **Status:** in progress
+- **Status:** done
 - **Area:** catalogs
 - **Depends on:** SYS-94
 - **Started:** 2026-11-14
-- **Shipped:**
+- **Shipped:** 2026-12-25
 - **Links:** [SYS-94](#sys-94--recovery-drills-the-writes-that-a-restore-loses-and-the-time-to-service), [SYS-113](#sys-113--recovery-rung-10000)
 
 SYS-94 holds rungs 1, 100 and 1,000. Rung 10 is one process with an RPO of 1 h and an RTO of 1 h. Its newest backup is at most 55 minutes old, thus the backup has 5 minutes of room. It is the law of `RD.1` at 10 MB, on another schedule, and it operates on one runner. It needs only SYS-94. The milestone of the recovery rungs counts it as rung 4.
@@ -5471,7 +5481,7 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 
 - **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
 - **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too. The client was correct, and the harness got a rule for this case after the run.
-- **What is left.** A run of the drills with the new rule. The raw records of this run hold in 4 of 4 runs of each drill with it.
+- **The new rule.** The raw records of this run hold in 4 of 4 runs of each drill with it. The Sunday runs of the drills use it, first on 2026-12-27.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
@@ -5492,16 +5502,16 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 
 - **The toleration.** Kubernetes gives each pod a toleration of 300 s for an unreachable node. That is the whole RTO. Thus the pod of a shard sets its own toleration.
 - **The StatefulSet.** It does not replace the pod of a lost node until the old pod is gone. Thus a shard is a Deployment, or an operator sets the taint `node.kubernetes.io/out-of-service`.
-- **The size.** Ten shards of 1,000 tenants have the size of `RD.1000.restore`, the largest drill with a record.
+- **The size.** Each shard has 1,000 tenants, the size of `RD.1000.restore`. Five restores on one disk have 5,000 tenants. The largest drill with a record has 8,000 (`RD.8000.restore`), thus the forecast is inside the records.
 - **The disk.** The restores on one node share its disk. More shards do not make the loss of a node shorter, and more nodes do.
 
 | Loss | The cluster sees it | Restores on one disk | RTO by the law |
 | --- | --- | --- | --- |
-| One shard | 0 s | 1 | 32.5 s |
-| One node | 51.7 s | 5 | 142.5 s |
-| Each disk | 0 s | 5 | 90.8 s |
+| One shard | 0 s | 1 | 31.7 s |
+| One node | 51.7 s | 5 | 136.5 s |
+| Each disk | 0 s | 5 | 84.8 s |
 
-The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
+The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 came first, because five restores at the same time are 5 GB on one disk. Its drill of 8,000 tenants holds, and the law goes through it.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
@@ -5674,6 +5684,14 @@ The order of the work:
 - The job `export` of `kind.yml` writes the new copy, as the job of the rounds does. `adopt.ts` moves the page.
 - `UNSCHEDULED` is empty, because `studies.yml` starts the three pages. A test fails when the two disagree.
 - By the plan, the first starts are 2026-12-31 (mesh), 2027-01-07 (kind and R3) and 2027-01-14 (Pulsar). The copies of 2026-12-18 reach their limit on 2027-01-17.
+
+**The first reads.** A refresh starts only cells that have a copy. Thus a new cell with no record waited for a person who starts it. From 2027-01-04, `studies.yml` also starts one first read each day at 15:12 UTC. The list is in `packages/cells/src/first-reads.ts`, and each entry names its item, its starts and the next step of its reader.
+
+- A person who reads a record writes the id of its run in `read` of the entry. Then the day of that entry starts nothing.
+- A cell of a round of the refresh has no entry here, because its round starts it. A test holds this.
+- An item cannot be done while its entry waits: a test compares the list with the status of each item here.
+- The schedule starts an entry two times at most: on its day `since`, and 7 days later. The second turn is for a first turn that failed. After it, the run warns each day until a person reads a record.
+- A start by hand takes the name of an entry, for example `selection=first-tick`. It has no limit.
 
 **The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
 

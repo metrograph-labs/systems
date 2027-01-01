@@ -1,5 +1,5 @@
 import { isHopPlace, isSiblingPlace } from "./cell.ts";
-import type { FaultPlace, Hop, HopPlace, KernelRecord, Target } from "./cell.ts";
+import type { Cell, FaultPlace, Hop, HopPlace, KernelRecord, Target } from "./cell.ts";
 import type { HostActs, HostPlaces, SiblingAct } from "./host-acts.ts";
 import { hostActs } from "./host-acts.ts";
 import type { FaultOptions, NetworkFault } from "./lab.ts";
@@ -109,6 +109,17 @@ export const setSysctls = async (exec: Exec, values: Readonly<Record<string, str
   return read;
 };
 
+/**
+ * This function gives the direction of a drop of one direction (`Cell.drops`), relative to the namespace of its rule. In
+ * the target, or at a hop toward the client, the segments to the server come in. In the client, they go out. Without
+ * `drops`, the rule acts on the two directions, and the function gives undefined.
+ */
+export const dropDirection = (drops: Cell["drops"], at: FaultPlace): FaultOptions["direction"] => {
+  if (drops === undefined) return undefined;
+  const towardServerComesIn = at === "target" || (isHopPlace(at) && at.toward === "client");
+  return (drops === "to-server") === towardServerComesIn ? "in" : "out";
+};
+
 /** These are the acts of a lab that a tier does only through its parts. The text of each one is at `Lab`. */
 export interface LabActs extends HostActs {
   sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
@@ -121,7 +132,7 @@ export interface LabActs extends HostActs {
   kill(): Promise<void>;
   fault(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<{ t0: number; t1: number }>;
   lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{ t0: number; t1: number }>;
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{ t0: number; t1: number }>;
   netem(spec: string | null, at?: FaultPlace): Promise<{ t0: number; t1: number }>;
   offload(on: boolean, at?: FaultPlace): Promise<void>;
   warm(): Promise<void>;
@@ -216,9 +227,9 @@ export const labActs = (parts: LabParts): LabActs => {
       }
       return read;
     },
-    async heal(at, when) {
+    async heal(at, when, { direction } = {}) {
       const [where, peer, via] = await placeOf(at);
-      return stamped(where, ["/opt/harness/inject", "clear", peer, "--at", String(Math.round(when)), ...via]);
+      return stamped(where, ["/opt/harness/inject", "clear", peer, "--at", String(Math.round(when)), ...(direction === undefined ? [] : ["--direction", direction]), ...via]);
     },
     async offload(on, at = "target") {
       // at a hop, the two devices: a router merges what it receives (GRO) and forwards it whole

@@ -58,7 +58,7 @@ describe("the page of Socket.IO shows the records of a run", () => {
     const ids = STUDY.map((each) => each.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.slice(0, 5)).toEqual(["SIO.1", "SIO.2", "SIO.3", "SIO.4", "SIO.5"]);
-    expect(ids).toEqual(expect.arrayContaining(["D1", "D2", "D3", "D4", "U1", "U2", "U3"].map((plan) => `SIO.${plan}`)));
+    expect(ids).toEqual(expect.arrayContaining(["D1", "D2", "D3", "D4", "U1", "U2", "U3", "U4", "U5"].map((plan) => `SIO.${plan}`)));
   });
 
   it("shows the prediction and the measured values of each cell, with the link to the run", () => {
@@ -83,6 +83,10 @@ describe("the page of Socket.IO shows the records of a run", () => {
     // 2 retries lose the event in flight, and 3 retries keep it
     expect(shownValue(copy, "SIO.U3", "the events that the receiver lost")).toBe(1);
     expect(shownValue(copy, "SIO.U2", "the events that the receiver lost")).toBe(0);
+    // a stall toward the client only: 3 retries give the event one time more, and 2 retries give it one time
+    expect(shownValue(copy, "SIO.U4", "the events that the receiver got again")).toBe(1);
+    expect(shownValue(copy, "SIO.U5", "the events that the receiver got again")).toBe(0);
+    expect(shownValue(copy, "SIO.U5", "the events that the receiver lost")).toBe(0);
   });
 
   it("moves with a record that changes, and says when the change is outside the prediction", () => {
