@@ -85,7 +85,7 @@ addAmounts(half, amountOf(quantity(1, "km"))); // fails: two dimensions
 - **Temperatures.** `amountOf` gives an absolute temperature in kelvins, and the group adds kelvins. Thus 10 °C + 10 °C gives 566.3 K, and not 20 °C. The order is the usual one.
 - **Levels.** A level in decibels has no exact amount, thus `amountOf` gives a `UnitError`.
 
-`TYPES` lists each type with its domain, its JSON and its structures. A structure is plain data with its operations and the laws that it claims. The tests examine each claimed law on random values, and they show that a wrong operation breaks it.
+`TYPES` lists each type with its domain, its JSON and its structures. A structure is plain data with its operations and the laws that it claims. `TYPES` has the form of a type library, thus `checkPackage` of `@mark1russell7/structures/catalog` reads it. The tests give each type to `checkPackage`, which examines each claimed law on random values. `checkClaims` of the same package shows that a wrong operation breaks its law.
 
 ## Example
 

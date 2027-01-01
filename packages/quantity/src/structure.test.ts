@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import * as rationals from "@mark1russell7/rational";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
 import { equivariant, invariant, relationProperty } from "@mark1russell7/rigor-testkit/metamorphic";
+import type { AnyStructure } from "@mark1russell7/structures/catalog";
+import { checkClaims, checkPackage } from "@mark1russell7/structures/catalog";
+import { lawFailures } from "@mark1russell7/structures/laws";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { brokenLaws, brokenLawsOfType, brokenNames } from "../test/laws.ts";
 import { ATOMS, KIND_NAMES, add, convertExact, convertible, kindOf, multiply, parseUnit, quantity } from "./index.ts";
 import type { Amount } from "./structure.ts";
 import {
@@ -18,6 +21,7 @@ import {
   WRITTEN_TIMES,
   WRITTEN_TIME_ADD,
   WRITTEN_TIME_TO_AMOUNT,
+  WRITTEN_TIME_TYPE,
   addAmounts,
   amountOf,
   amountsOf,
@@ -32,6 +36,11 @@ import {
 } from "./structure.ts";
 
 const SEED = 20261229;
+/** The run of the law checks of `@mark1russell7/structures`. Each law gets its own seed from this seed, its path and its name. */
+const LAW_RUN = { seed: SEED, samples: 200 };
+const MANIFEST = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as Parameters<typeof checkPackage>[0];
+/** This function gives the names of the claimed laws that fail, in a structure and in its parts. */
+const failedLaws = (structure: AnyStructure): readonly string[] => lawFailures(checkClaims(structure, LAW_RUN)).map(({ law }) => law);
 const seeds = (label: string): { seed: number; numRuns: number } => ({ seed: deriveSeed(SEED, label), numRuns: 300 });
 const { rational, toString: textOf } = rationals;
 const amount = (n: bigint, d: bigint, unit: string): Amount => ({ value: rational(n, d), unit });
@@ -63,7 +72,7 @@ const spelledUnits = fc
 
 describe("the laws of the entry /structure", () => {
   it.each(TYPES.map((type) => [type.name, type] as const))("%s has each law that it claims", (_, type) => {
-    expect(brokenLawsOfType(type)).toEqual([]);
+    expect(checkPackage(MANIFEST, { TYPES: [type] }, LAW_RUN).problems).toEqual([]);
   });
 
   it("has one type for each named dimension, and all their names are different", () => {
@@ -120,18 +129,26 @@ describe("a wrong operation breaks its law", () => {
     ["commutative", "a product of dimensions that joins the texts", { ...DIMENSION_MUL, op: { ...DIMENSION_MUL.op, apply: (a: string, b: string) => `${a}·${b}` } }],
     ["leftInverse", "an inverse of a dimension that keeps the signs", { ...DIMENSION_MUL, inverse: { ...DIMENSION_MUL.inverse, apply: (a: string) => a } }],
     ["keepsOperations", "a normal form with no factor", { ...WRITTEN_TIME_TO_AMOUNT, map: { ...WRITTEN_TIME_TO_AMOUNT.map, apply: ({ value }: Amount) => ({ value, unit: "s" }) } }],
-    ["sampleIsMember", "a domain with a sampler of minutes", { name: "domain", carrier: { ...type.domain, sample: () => amount(1n, 1n, "min") }, claims: { sampleIsMember: true } }],
-    ["equalsItself", "an equality of objects that is never true", { name: "domain", carrier: { ...type.domain, equals: () => false }, claims: { equalsItself: true } }],
-    ["showAgrees", "a text with no value", { name: "domain", carrier: { ...type.domain, show: () => "an amount" }, claims: { showAgrees: true } }],
   ];
 
   it.each(cases)("%s: %s", (law, _, structure) => {
-    expect(brokenNames(structure)).toContain(law);
+    expect(failedLaws(structure as AnyStructure)).toContain(law);
+  });
+
+  it.each([
+    ["sampleIsMember", "a domain with a sampler of minutes", { sample: () => amount(1n, 1n, "min") }],
+    ["equalsItself", "an equality of objects that is never true", { equals: () => false }],
+    ["showAgrees", "a text with no value", { show: () => "an amount" }],
+  ] as const)("%s: %s", (law, _, fault) => {
+    const domain = { ...type.domain, ...fault };
+    const wrong = { ...type, domain, codecs: [{ ...json, carrier: domain }], structures: [{ ...group, carrier: domain }] };
+    const failed = lawFailures(checkPackage(MANIFEST, { TYPES: [wrong] }, LAW_RUN).reports);
+    expect(failed.map((report) => `${report.path}: ${report.law}`)).toContain(`${type.name}/domain: ${law}`);
   });
 
   it("finds a refutation of a law that holds", () => {
     const sum = { ...WRITTEN_TIME_ADD, op: { ...WRITTEN_TIME_ADD.op, apply: (a: Amount, b: Amount) => addAmounts(WRITTEN_TIME_TO_AMOUNT.map.apply(a), WRITTEN_TIME_TO_AMOUNT.map.apply(b)) } };
-    expect(brokenLaws(sum)).toEqual(["written time (+): commutative holds, and it is refuted"]);
+    expect(checkPackage(MANIFEST, { TYPES: [{ ...WRITTEN_TIME_TYPE, structures: [sum] }] }, LAW_RUN).problems).toEqual(["written time (+): the refutation of commutative holds"]);
   });
 
   it("names each claimed law of the entry in the cases above, or has the same check in another structure", () => {
