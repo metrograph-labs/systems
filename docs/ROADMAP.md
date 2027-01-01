@@ -4543,7 +4543,7 @@ SYS-93 adds a root override that sets `@mark1russell7/service` to `workspace:*`.
 
 **The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.5 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
 
-**What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes that release and removes the override.
+**What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes a release of the two packages and removes the override. The lockfile has 0.55.2 of each one, with a plain dependency.
 
 ### SYS-105 · A report of the API for each public package
 
@@ -5690,7 +5690,7 @@ The order of the work:
 - A person who reads a record writes the id of its run in `read` of the entry. Then the day of that entry starts nothing.
 - A cell of a round of the refresh has no entry here, because its round starts it. A test holds this.
 - An item cannot be done while its entry waits: a test compares the list with the status of each item here.
-- The schedule starts an entry two times at most, from its day `since`. The second turn is for a first turn that failed.
+- The schedule starts an entry two times at most: on its day `since`, and 7 days later. The second turn is for a first turn that failed. After it, the run warns each day until a person reads a record.
 - A start by hand takes the name of an entry, for example `selection=first-tick`. It has no limit.
 
 **The second start of a failed turn (step 5).** A turn that fails gives no copy, and its next turn comes 28 days later. The last copy is then 28 days old, thus the limit of 30 days comes two days later. Two rounds failed in this way:
