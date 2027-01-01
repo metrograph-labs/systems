@@ -22,11 +22,11 @@ The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC. There a
 | Round | Studies | Runner hours |
 | --- | --- | --- |
 | 0 | [mongodb](../mongodb/), [faults](../faults/), [calibration](../calibration/), [egress](../../lab/egress/) | 16 |
-| 1 | [rabbitmq](../rabbitmq/), [sentinel](../sentinel/), [topologies](../topologies/), [http](../http/), [port-range](../port-range/), [recovery](../recovery/), [socketio](../socketio/) | 16 |
+| 1 | [rabbitmq](../rabbitmq/), [sentinel](../sentinel/), [topologies](../topologies/), [http](../http/), [port-range](../port-range/), [recovery](../recovery/), [socketio](../socketio/) | 17 |
 | 2 | [pg](../pg/) | 17 |
 | 3 | [grpc](../grpc/), [memory](../../lab/memory/) | 20 |
 
-The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. A cell that no round has operated has an estimate there. For stage 0, on the page of the calibration, the estimate is an upper one. For the cells of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/), it comes from the window of each run. For the cells of [Socket.IO](../socketio/), the run of 2026-11-09 gives the estimate of six delivery cells. The estimate of the cell D3 and of the detection cells is a calculation, because that run did not have them. The pull request of a round replaces each estimate with the seconds of its records. It also writes the runner hours of this table again.
+The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. A cell that no round has operated has an estimate there. For stage 0, on the page of the calibration, the estimate is an upper one. For the cells of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/), it comes from the window of each run. For the cells of [Socket.IO](../socketio/), the run of 2026-11-09 gives the estimate of six delivery cells. The estimate of the cell D3, of the detection cells and of the slow link is a calculation, because that run did not have them. The pull request of a round replaces each estimate with the seconds of its records. It also writes the runner hours of this table again.
 
 The study of the network failures shows on more pages than its own. The [detection lab](../../lab/detection/) and the home page show the runs of four of its cells. The page of the [timers](../timers/) counts the firings of the timers in all its cells. Thus one round refreshes these pages together.
 

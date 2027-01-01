@@ -10,8 +10,10 @@ import { socketIoTermsOf } from "./socketio-terms.ts";
 const DELIVERY = /^([DU]\d+) (.+)$/;
 
 /** This function tells what a cell tests, from its workload, its observer and its fault. */
-const whyOf = ({ mode, observer, fault }: SocketIoSpec): string => {
+const whyOf = ({ mode, observer, fault, tries }: SocketIoSpec): string => {
   if (mode === "stream") return "A stall of the network crosses a stream of numbered events. The cell counts what the receiver lost and what it got again.";
+  if (fault === "netem")
+    return tries === undefined ? "The delay is less than the wait for a pong. Each ping comes in time, and the connection stays." : "The delay is more than the wait for a pong. The client drops a connection whose server is alive.";
   if (observer === "server") return "Only the timer of the server for a pong can find this fault.";
   return fault === "fin" ? "The kernel tells the client of the FIN at once. The reconnect then waits its backoff before each try." : "Only the timer of the client for a ping can find this fault.";
 };
