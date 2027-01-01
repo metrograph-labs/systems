@@ -18,7 +18,8 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
 - **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
-- **SYS-75** and **SYS-87:** their cells wait for free CI slots.
+- **SYS-75:** its cells wait for free CI slots.
+- **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S3:** its items hold the work. S2 is done.
@@ -5629,8 +5630,8 @@ The order of the work:
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
-| 0 | `results/mongodb`, `results/faults`, `results/calibration` | 16 |
-| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery` | 15 |
+| 0 | `results/mongodb`, `results/faults`, `results/calibration`, `lab/egress` | 16 |
+| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery`, `results/socketio` | 16 |
 | 2 | `results/pg` | 17 |
 | 3 | `results/grpc`, `lab/memory` | 19 |
 

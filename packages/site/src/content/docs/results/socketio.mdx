@@ -7,7 +7,7 @@ description: When a Socket.IO client and its server see a dead connection, how l
 
 import SocketIoResults from "../../../components/SocketIoResults.tsx";
 
-A server and a client of Socket.IO 4.8.4 keep one WebSocket open. The server sends a ping each 2 s, and the client waits 1 s for it. A cell breaks that connection in one way, and it measures what the two programs do.
+A server and a client of Socket.IO 4.8.4 keep one WebSocket open. The server sends a ping each 2 s, and it waits 1 s for the pong. The client drops the connection when it reads no ping for 3 s, the sum of the two times. A cell breaks that connection in one way, and it measures what the two programs do.
 
 The predictions come from three machine documents of `@mark1russell7/machines`: `socketio-client`, `socketio-server` and `socketio-session`. Each document has the timers of the source code of its package, with the bounds of a timer of Node.js.
 
