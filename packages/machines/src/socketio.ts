@@ -42,6 +42,13 @@ const PING_WAIT = "ping_interval + ping_timeout";
 const BACKOFF = "reconnection_delay * pow(2, fired)";
 /** This text is the wait of try n + 1 of the reconnect with no jitter, in ms. */
 const RECONNECT_WAIT = `min(${BACKOFF}, reconnection_delay_max)`;
+/**
+ * This text is the shortest wait of try n + 1, in ms. The jitter takes its most from the backoff,
+ * and the cap comes after it. Thus the wait is at the cap when the backoff less its jitter is.
+ */
+const RECONNECT_SHORTEST = `min((1 - randomization_factor) * ${BACKOFF}, reconnection_delay_max)`;
+/** This text is the longest wait of try n + 1, in ms: the jitter adds its most, and the cap holds it. */
+const RECONNECT_LONGEST = `min((1 + randomization_factor) * ${BACKOFF}, reconnection_delay_max)`;
 
 /**
  * This document is the connection of the Manager of socket.io-client 4.8.4 over engine.io-client
@@ -53,8 +60,10 @@ const RECONNECT_WAIT = `min(${BACKOFF}, reconnection_delay_max)`;
  * - The close of the client is close() of ws: a close frame. The socket stays open below it until
  *   the peer answers, or for the close timeout of ws (30 s).
  * - Each close starts the reconnect of the Manager, when it is on. The wait of try n + 1 is
- *   min(reconnectionDelay × 2^n, reconnectionDelayMax), with a jitter of ± randomizationFactor of
- *   the backoff before its cap. An open sets n to 0, and so does each close of an open connection.
+ *   min(backoff ± jitter, reconnectionDelayMax). The backoff is reconnectionDelay × 2^n, and the
+ *   jitter is at most randomizationFactor × the backoff. The cap comes after the jitter, thus no
+ *   wait is longer than reconnectionDelayMax. An open sets n to 0, and so does each close of an open
+ *   connection.
  * - Each try has a time limit (`timeout` of the Manager).
  * - A call with an acknowledgement has its own time limit, and the connection stays.
  * - The state is the field `_readyState` and the flag `_reconnecting` of the Manager. The map
@@ -156,13 +165,13 @@ export const SOCKETIO_CLIENT: Machine = machineSchema.parse({
     },
     reconnect: {
       duration: { expr: RECONNECT_WAIT, unit: "ms" },
-      lateness: { expr: `randomization_factor * ${BACKOFF} + ${late(RECONNECT_WAIT)}`, unit: "ms" },
-      early: { expr: `randomization_factor * ${BACKOFF} + ${EARLY}`, unit: "ms" },
+      lateness: { expr: `${RECONNECT_LONGEST} - ${RECONNECT_WAIT} + ${late(RECONNECT_LONGEST)}`, unit: "ms" },
+      early: { expr: `${RECONNECT_WAIT} - ${RECONNECT_SHORTEST} + ${EARLY}`, unit: "ms" },
       arms: ["enter:RECONNECTING"],
       cancels: ["close"],
       fires: "reconnect-due",
       backoff: { resets: ["open", "drop"] },
-      note: "the jitter adds or subtracts at most randomizationFactor × the backoff before its cap: both bounds",
+      note: "the jitter adds or subtracts at most randomizationFactor × the backoff, and the cap comes after it: both bounds",
     },
     connect: {
       duration: { knob: "connect_timeout", unit: "ms" },

@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import type { KnobValues, Manifestation, Recovery } from "@mark1russell7/algebra";
+import type { KnobValues, Machine, Manifestation, Recovery } from "@mark1russell7/algebra";
 import { errnoOf, overValues, recovery as recoveryOf, stackedDetection, timerOf, timerUnder } from "@mark1russell7/algebra";
 import type { Cell, CountBand, DeliveryPrediction, Fault, Prediction, Reconnects, Subject, Target, WsProbe } from "@mark1russell7/harness";
 import { DROP_HANDLING, QUIET_MS, programOf, subjectClient } from "@mark1russell7/harness";
@@ -83,9 +83,12 @@ export interface SocketIoSpec {
   readonly drops?: "to-client";
   /**
    * This time is a quiet time of the client before `ready`, in milliseconds. The fault then comes
-   * that time after the start of a stream of the target.
+   * that time after the start of a stream of the target. An idle client writes `ready` at its first
+   * ping after the quiet time.
    */
   readonly lull?: number;
+  /** This delay is the slow link of a `netem` fault: netem on the egress of the server, in milliseconds. */
+  readonly delay?: number;
 }
 
 /** This folder is the context of the build of the subject. */
@@ -143,6 +146,38 @@ export const RECONNECT = { initialDelay: 500, maxDelay: 4000, attempts: 10, jitt
 export const CLIENT: SocketIoClientSettings = { reconnect: RECONNECT, requestTimeout: 60_000, connectionTimeout: 10_000 };
 /** This client does not reconnect: a cell on the server side. */
 export const STAYING_CLIENT: SocketIoClientSettings = { ...CLIENT, reconnect: null };
+/** This function gives the default of a knob of a document, as a number in the unit of the knob. */
+const defaultOf = (doc: Machine, knob: string): number => {
+  const value = doc.knobs[knob]?.default;
+  if (typeof value !== "number") throw new Error(`${doc.id}: the knob ${knob} has no default that is a number`);
+  return value;
+};
+/** These are the default times of the ping in the document of the server: a ping each 25 s, and 20 s for its pong. */
+export const DEFAULT_PING: SocketIoServerSettings = {
+  pingInterval: defaultOf(SOCKETIO_SERVER, "ping_interval"),
+  pingTimeout: defaultOf(SOCKETIO_SERVER, "ping_timeout"),
+  recovery: null,
+};
+/**
+ * These are the settings of the client at the defaults of its document. The first wait is 1 s, the
+ * cap is 5 s and the jitter is 0.5. The document has no limit of tries, and no time limit of a call.
+ * The cells time fewer than 10 tries and send no call, thus these two settings of `CLIENT` stay.
+ */
+export const DEFAULT_CLIENT: SocketIoClientSettings = {
+  reconnect: {
+    initialDelay: defaultOf(SOCKETIO_CLIENT, "reconnection_delay"),
+    maxDelay: defaultOf(SOCKETIO_CLIENT, "reconnection_delay_max"),
+    attempts: RECONNECT.attempts,
+    jitter: defaultOf(SOCKETIO_CLIENT, "randomization_factor"),
+  },
+  requestTimeout: CLIENT.requestTimeout,
+  connectionTimeout: defaultOf(SOCKETIO_CLIENT, "connect_timeout"),
+};
+/**
+ * This time is the quiet time of a client at the default ping, in milliseconds. The harness waits
+ * 15 s and this time for `ready`, and the client writes it at its first ping, 25 s after its start.
+ */
+const DEFAULT_LULL = 20_000;
 /** These are the knobs of Linux TCP that keep the kernel out of the way: the give-up of a write comes 102.2 s after its first retransmission. */
 export const QUIET = { tcp_retries2: count(8) };
 
@@ -263,11 +298,71 @@ export const DELIVERY_SPECS: readonly SocketIoSpec[] = [
 ];
 
 /**
+ * These are the cells at the defaults of the documents.
+ * - A black hole. The client drops the connection 45 s after the last ping that it read. The server
+ *   drops it 20 s after its first ping without an answer.
+ * - A FIN with five refused tries. The waits have the default jitter: 0.5 s to 1.5 s, 1 s to 3 s,
+ *   2 s to 5 s and 4 s to 5 s. The fifth wait is 5 s with no random part, because the cap comes
+ *   after the jitter.
+ */
+export const DEFAULT_SPECS: readonly SocketIoSpec[] = [
+  {
+    name: "client idle, blackhole, the default ping and reconnect",
+    fault: "blackhole",
+    manifestation: "blackhole",
+    observer: "client",
+    mode: "idle",
+    client: DEFAULT_CLIENT,
+    server: DEFAULT_PING,
+    linux: QUIET,
+    tries: 1,
+    lull: DEFAULT_LULL,
+  },
+  {
+    name: "server idle, blackhole, the default ping",
+    fault: "blackhole",
+    manifestation: "blackhole",
+    observer: "server",
+    mode: "idle",
+    client: STAYING_CLIENT,
+    server: DEFAULT_PING,
+    linux: QUIET,
+    lull: DEFAULT_LULL,
+  },
+  {
+    name: "client idle, fin of the server, the default reconnect, five tries refused",
+    fault: "fin",
+    manifestation: "fin",
+    observer: "client",
+    mode: "idle",
+    client: DEFAULT_CLIENT,
+    server: PING,
+    linux: QUIET,
+    tries: 5,
+  },
+];
+
+/** These are the parts of each cell of a slow link: each segment of the server comes later, and none is lost. */
+const SLOW = { fault: "netem", manifestation: "blackhole", observer: "client", mode: "idle", client: CLIENT, server: PING, linux: QUIET } as const;
+
+/**
+ * These are the cells of a slow link. The delay starts at the fault, and `slowLinkOf` gives its law
+ * from the timers of the documents.
+ * - A delay below pingTimeout: each ping comes in time, and nothing drops the connection.
+ * - A delay above pingTimeout: the client drops a connection whose server is alive.
+ */
+export const SLOW_SPECS: readonly SocketIoSpec[] = [
+  { ...SLOW, name: "client idle, a slow link of 0.5 s, ping 2 s and 1 s", delay: 500 },
+  { ...SLOW, name: "client idle, a slow link of 1.5 s, ping 2 s and 1 s", delay: 1500, tries: 1 },
+];
+
+/**
  * The Socket.IO catalog. Each cell stands for a claim of the heartbeat or the reconnect.
  * - A black hole, idle or with a call in flight, and a frozen server. The client drops the
  *   connection pingInterval + pingTimeout after the last ping that it read. The kernel waits longer.
  * - A FIN. The kernel tells the client at once, and the reconnect waits its backoff.
  * - The server. It drops a silent client pingTimeout after the first ping without an answer.
+ * - The defaults (`DEFAULT_SPECS`), and a slow link (`SLOW_SPECS`).
  */
 export const SOCKETIO_SPECS: readonly SocketIoSpec[] = [
   {
@@ -324,6 +419,8 @@ export const SOCKETIO_SPECS: readonly SocketIoSpec[] = [
     server: PING,
     linux: QUIET,
   },
+  ...DEFAULT_SPECS,
+  ...SLOW_SPECS,
   ...DELIVERY_SPECS,
 ];
 
@@ -624,6 +721,41 @@ export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): De
 };
 
 /**
+ * This function tells what a slow link does to an idle client, at a round trip in seconds. The delay
+ * is on each segment of the server, and it starts between two pings. All times count from the last
+ * pong of the client before the delay.
+ *
+ * - The server writes its next ping pingInterval after it reads that pong. The client reads the ping
+ *   the delay later.
+ * - The client drops the connection pingInterval + pingTimeout after that pong. Thus the ping comes
+ *   too late when the delay is more than pingTimeout. Each side has its own Node timer, thus the
+ *   edge has a width: the function throws for a delay in it.
+ * - A client in time writes its pong at once, and its timer starts again. The next ping has the same
+ *   delay. Thus a link that carries one ping carries each later ping.
+ * - The pong timer of the server has the same limit: the pong comes back the delay after its ping. It
+ *   fires within some milliseconds of the timer of the client, and its close frame comes the delay
+ *   later. Thus only the client is an observer of this fault, and the function throws for the server.
+ */
+export const slowLinkOf = (spec: SocketIoSpec, rtt: number): "in time" | "too late" => {
+  if (spec.delay === undefined || spec.fault !== "netem") throw new Error(`${spec.name}: the law of a slow link needs a delay and the fault "netem"`);
+  if (spec.observer !== "client" || spec.mode !== "idle") throw new Error(`${spec.name}: the law of a slow link reads an idle client only`);
+  const delay = spec.delay / 1000;
+  const ping = timerOf(SOCKETIO_SERVER, "ping", serverValues(spec));
+  const wait = timerOf(SOCKETIO_CLIENT, "ping", clientValues(spec));
+  const arrives: Band = {
+    low: seconds(ping.duration, "ping") - seconds(ping.early, "ping's early bound") + delay,
+    high: seconds(ping.duration, "ping") + seconds(ping.lateness, "ping's lateness") + delay + rtt,
+  };
+  const drops: Band = {
+    low: seconds(wait.duration, "the wait for a ping") - seconds(wait.early, "the early bound of the wait for a ping"),
+    high: seconds(wait.duration, "the wait for a ping") + seconds(wait.lateness, "the lateness of the wait for a ping") + valueIn(DROP_HANDLING, "s"),
+  };
+  if (arrives.high < drops.low) return "in time";
+  if (arrives.low > drops.high) return "too late";
+  throw new Error(`${spec.name}: the delayed ping can come on each side of the drop of the client (${arrives.low} s to ${arrives.high} s, and ${drops.low} s to ${drops.high} s)`);
+};
+
+/**
  * This function gives the prediction of a cell at a round trip in ms. It composes the document of
  * the client, or of the server, over Linux TCP:
  * - A FIN arrives at once: an end of file one way after the close of the peer.
@@ -633,11 +765,14 @@ export const deliveryOf = (spec: SocketIoSpec, detection: Band, rtt: number): De
  *   the pong, then starts its timer. A stream of the server brings data after it, thus the last
  *   data is not the reference. The server counts from its ping.
  * - A cell with a stream also gives its delivery law (`deliveryOf`).
+ * - A slow link that is in time gives no detection (`slowLinkOf`). One that is too late is a silent
+ *   path for the wait of the client: no ping comes before its end.
  * - The kernel stamps a drop at that act, after the program handled the firing of its timer. Thus
  *   the high bound of a drop adds the handling time of the program (`DROP_HANDLING` of the harness).
  */
 export const predictSocketIoAt = (spec: SocketIoSpec, rttMs: number): Prediction => {
   const rtt = rttMs / 1000;
+  if (spec.delay !== undefined && slowLinkOf(spec, rtt) === "in time") return { detects: false, window: q(WINDOW) };
   const reconnects = reconnectsOf(spec);
   const server = spec.observer === "server";
   const doc = server ? SOCKETIO_SERVER : SOCKETIO_CLIENT;
@@ -734,6 +869,7 @@ export const socketIoCellOf = (spec: SocketIoSpec): Cell => {
     },
     fault: spec.fault,
     ...(spec.stall === undefined ? {} : { stall: q(spec.stall) }),
+    ...(spec.delay === undefined ? {} : { netem: `delay ${spec.delay}ms` }),
     ...(spec.drops === undefined ? {} : { drops: spec.drops }),
     prediction: predictSocketIo(spec),
     ...(server ? { observer: "server" as const, targetSysctls: namespace } : {}),
