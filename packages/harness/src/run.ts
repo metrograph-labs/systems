@@ -7,6 +7,7 @@ import { environmentProblems, isHopPlace, latestEndOf, requestFirst } from "./ce
 import { streamEnded, streamOf } from "./delivery.ts";
 import { drillOnce } from "./drill.ts";
 import { countOf, longestOf, settled as driverSettled } from "./driver.ts";
+import { finOf, outsetOf } from "./end-of-file.ts";
 import { laterMove } from "./fabric.ts";
 import { groupOnce, openGroupLab } from "./group.ts";
 import type { FaultOptions, Lab, Manifest, OpenLab, Probe } from "./lab.ts";
@@ -171,8 +172,9 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
     return args;
   }
   if (probe.driver?.name === "grpc") {
-    // grpc-js: its channel options and the deadline of a call, and the hold of the reply in flight
+    // grpc-js: its channel options and the deadline of a call, and the hold or the length of the reply in flight
     if (probe.driver.hold !== undefined) args.push("--hold-ms", String(valueIn(probe.driver.hold, "ms")));
+    if (probe.driver.replyBytes !== undefined) args.push("--reply-bytes", String(probe.driver.replyBytes));
     if (probe.driver.op !== undefined) args.push("--op", probe.driver.op);
     if (cell.before === true) args.push("--before");
     if (cell.driverOptions !== undefined) args.push("--options", JSON.stringify(cell.driverOptions));
@@ -203,10 +205,23 @@ const probeArgs = (cell: Cell, lab: Lab): string[] => {
 };
 
 /**
- * This function waits for an error on the socket of the observer, or for its end of file
- * (CLOSE_WAIT, state 8). The prober records both. A cell whose observer is the server, or a proxy
- * of a topology, waits for that. A target with its own detector can also drop the connection
- * itself (`dropped`). The promise resolves after `within` ms at the latest.
+ * This function tells if the socket of the observer of a run has its error or its end of file
+ * (`finOf`). The prober records both.
+ */
+export const observerEnded = (cell: Cell, run: Run): boolean => {
+  const at = socketOf(cell, run);
+  if (at === undefined) return false;
+  const records = run.kernel.filter((record) => record.netns === at.netns && record.cookie === at.cookie);
+  return (
+    records.some((record) => record.ev === "error" && (record.err ?? 0) !== 0) ||
+    finOf(run.events, records, Number.NEGATIVE_INFINITY, outsetOf(run)) !== undefined
+  );
+};
+
+/**
+ * This function waits for the end of the socket of the observer (`observerEnded`). A cell whose
+ * observer is the server, or a proxy of a topology, waits for that. A target with its own detector
+ * can also drop the connection itself (`dropped`). The promise resolves after `within` ms at the latest.
  */
 const observerError = (
   cell: Cell,
@@ -217,18 +232,7 @@ const observerError = (
   new Promise((resolve) => {
     const started = Date.now();
     const look = () => {
-      const run = partial();
-      const at = socketOf(cell, run);
-      const seen =
-        at !== undefined &&
-        run.kernel.some(
-          (record) =>
-            record.netns === at.netns &&
-            record.cookie === at.cookie &&
-            ((record.ev === "error" && (record.err ?? 0) !== 0) ||
-              (record.ev === "state" && (record as { readonly new?: number }).new === 8)),
-        );
-      if (seen || dropped() || Date.now() - started > within) resolve();
+      if (observerEnded(cell, partial()) || dropped() || Date.now() - started > within) resolve();
       else setTimeout(look, 50);
     };
     look();
@@ -700,7 +704,7 @@ const once = async (
           const within = latestEndOf(prediction) * 2_000 + 10_000;
           if (cell.observer !== undefined && cell.observer !== "client") {
             // a target with its own detector writes a drop line when it drops the connection itself
-            await observerError(cell, partial, within, () => lab.server.slice(serverFrom).some((line) => line.ev === "drop"));
+            await observerError(cell, () => ({ ...partial(), fault }), within, () => lab.server.slice(serverFrom).some((line) => line.ev === "drop"));
           } else if (http && cell.probe.mode !== "idle") {
             // an HTTP client can send the request again on a new connection: its outcome ends the run
             await probe.until(HTTP_DONE, within).catch(() => undefined);

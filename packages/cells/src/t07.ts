@@ -27,9 +27,10 @@ const PAUSE: Readonly<Record<KubeProxyMode, readonly [string, string | null]>> =
   nftables: ["T07.defaults.28", "hapi-21"],
 };
 
-/** This pause of kube-proxy on one node starts 0.5 s before the deletion and holds 5 s. */
-const PAUSE_HOLD = s(5);
-const PAUSE_LEAD = s(0.5);
+/** This pause of the program that writes the rules of one node starts 0.5 s before the deletion (`PAUSE_LEAD`) and holds 5 s. */
+export const PAUSE_HOLD = s(5);
+/** This time is from the start of the pause to the deletion. */
+export const PAUSE_LEAD = s(0.5);
 
 /** A service cell is a part of a cell whose server is the service, thus it has a declaration. */
 type ServiceCell = Omit<KindCell, "id" | "name" | "trigger" | "prediction" | "declaration"> & { readonly declaration: Declaration };

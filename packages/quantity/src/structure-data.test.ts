@@ -155,7 +155,7 @@ describe("the dimensions", () => {
   });
 
   it("refuse these texts, with one reason", () => {
-    const foreign = ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{of 1RM}", "dB", "degC", "toString"];
+    const foreign = ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{}", "dB", "degC", "toString"];
     expect(DIMENSION_TEXT.foreign).toEqual([...foreign, 1, null]);
     for (const value of DIMENSION_TEXT.foreign) {
       expect(DIMENSION_TEXT.decode.apply(value)).toEqual({ tag: "err", error: "a dimension is the text of a normal unit" });

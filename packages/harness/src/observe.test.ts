@@ -471,6 +471,55 @@ describe("a run measured against its cell, from the kernel's own records", () =>
     expect(reset.finding).toBe("it ended with ECONNRESET, not EOF");
   });
 
+  describe("the FIN of a peer whose message makes the observer close first", () => {
+    const FIN: Cell = {
+      ...KEEPALIVE,
+      name: "fin after a message",
+      fault: "fin",
+      prediction: { detects: true, timer: "rx.fin", errno: "EOF", from: "peer-closed", low: s(0), high: s(0.001) },
+    };
+    const killed = T + 1e9;
+    const rx = (mono: number, more: Partial<KernelRecord> = {}) => k("rx", mono, { seg: { len: { value: 106, unit: "B" } } as NonNullable<KernelRecord["seg"]>, ...more });
+    /** This function gives the records of one end that reads a message and closes, and then gets the FIN. */
+    const crossed = (more: Partial<KernelRecord> = {}) => [
+      rx(killed + 20_000, more),
+      state(killed + 40_000, 1, 4, more),
+      state(killed + 60_000, 4, 5, more),
+      k("tw_enter", killed + 61_000, { ...more, ...({ x: 6 } as unknown as Partial<KernelRecord>) }),
+    ];
+    const peerClose = state(killed, 1, 4, { netns: NETNS + 1, cookie: 99, src: "172.21.0.2:6379", dst: LOCAL });
+    const eof: ProbeEvent = { ev: "eof", t: killed + 50_000 };
+
+    it("is an end of file at the arrival of that FIN, and not at the line of the client", () => {
+      const read = measure(FIN, run([...client, eof], [...reply, peerClose, ...crossed()], null));
+      expect(read).toMatchObject({ outcome: { kind: "eof" }, elapsed: s(0.000061), void: null, finding: null });
+    });
+
+    it("is an end of file of a server too, which writes no line", () => {
+      const SERVER: Cell = { ...FIN, observer: "server" };
+      const there = { netns: NETNS + 1, cookie: 99, src: "172.21.0.2:6379", dst: LOCAL };
+      const here = state(killed, 1, 4);
+      const read = measure(SERVER, run(client, [...reply, here, ...crossed(there)], null));
+      expect(read).toMatchObject({ outcome: { kind: "eof" }, elapsed: s(0.000061), void: null, finding: null });
+    });
+
+    it("is no end when the harness stops a client that wrote no line of its end", () => {
+      const quiet: Cell = { ...FIN, prediction: { detects: false, window: s(5) } };
+      expect(measure(quiet, run(client, [...reply, ...crossed()], null))).toMatchObject({ outcome: { kind: "silent" }, finding: null });
+    });
+
+    it("is the error of the client when the client closes for that error", () => {
+      const read = measure(FIN, run([...client, { ev: "error", t: killed + 30_000, errno: "EPROTO" }], [...reply, peerClose, ...crossed()], null));
+      expect(read.outcome).toEqual({ kind: "error", errno: "EPROTO" });
+    });
+
+    it("is the own close of the observer when the prediction says that close", () => {
+      const CLOSED: Cell = { ...FIN, prediction: { ...(FIN.prediction as Extract<Cell["prediction"], { detects: true }>), errno: "CLOSED" } };
+      const read = measure(CLOSED, run(client, [...reply, peerClose, ...crossed()], null));
+      expect(read).toMatchObject({ outcome: { kind: "closed" }, elapsed: s(0.00004), finding: null });
+    });
+  });
+
   it("records the reply time of each request of a stream, and judges none of them", () => {
     const STREAM: Cell = {
       ...KEEPALIVE,

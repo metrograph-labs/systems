@@ -70,7 +70,7 @@ describe("the option convertsTo of the schemas", () => {
     expect(issues("s/{request}")).toEqual(["s/{request} does not convert to s: s/{request} counts request^-1 and s nothing in particular"]);
     expect(issues("jiffy")).toEqual(["jiffy does not convert to s: the size of jiffy depends on the HZ of the kernel"]);
     // the first reason is the kind
-    expect(issues("kg")).toEqual(["kg is a mass, and this is a time"]);
+    expect(issues("kg")).toEqual(["kg has the kind mass, and this field takes the kind time"]);
   });
 
   it("works for an extent and for a unit alone", () => {
@@ -87,7 +87,7 @@ describe("the option convertsTo of the schemas", () => {
     expect(quantitySchema("time", { convertsTo: "hr" }).safeParse({ value: 5, unit: "s" }).success).toBe(true);
     expect(() => quantitySchema("time", { convertsTo: "fortnight" })).toThrow(UnitError);
     // a schema that accepts nothing is an error of its author
-    expect(() => quantitySchema("time", { convertsTo: "kg" })).toThrow(/kg is a mass, and no unit of the kind time converts to it/);
+    expect(() => quantitySchema("time", { convertsTo: "kg" })).toThrow(/kg has the kind mass, and no unit of the kind time converts to it/);
     expect(() => extentSchema(["time", "derived"], { convertsTo: "kg" })).toThrow(UnitError);
     expect(quantitySchema(["mass", "time"], { convertsTo: "kg" }).safeParse({ value: 5, unit: "g" }).success).toBe(true);
     expect(quantitySchema("ratio", { convertsTo: "count" }).safeParse({ value: 5, unit: "%" }).success).toBe(true);

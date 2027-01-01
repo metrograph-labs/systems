@@ -1,5 +1,5 @@
 // client-grpc HOST PORT --mode idle|inflight|stream [--interval-ms N] [--max-s N] [--go PATH] [--before]
-//             [--options JSON] [--hold-ms N] [--op check|watch]
+//             [--options JSON] [--hold-ms N] [--reply-bytes N] [--op check|watch]
 //
 // The client of a gRPC cell: grpc-js 1.14.6 on Node 24.21.0, with one channel to one server and no TLS.
 // Each event is a JSON line with `ev` and `t`, the time on CLOCK_MONOTONIC in nanoseconds
@@ -11,7 +11,9 @@
 // SERVING. The messages are encoded here: a HealthCheckRequest has one string (field 1), and a
 // HealthCheckResponse has one enum (field 1). Operation 1 makes the connection: the channel connects
 // at its first call. With --hold-ms, the call in flight asks for the service `hold:<ms>`, and the
-// server of the harness holds its reply for that time. Another server answers NOT_FOUND to it.
+// server of the harness holds its reply for that time. With --reply-bytes, it asks for the service
+// `long:<bytes>`, and that server answers at once with so many bytes more, in a field that this
+// client skips. Another server answers NOT_FOUND to each of them.
 // With --op watch, the operation in flight is a stream of grpc.health.v1.Health/Watch. The server sends
 // SERVING, and the stream stays open: a stream for the policy of a server for the PINGs of a client.
 //
@@ -64,6 +66,11 @@ const max = Number(flag("--max-s") ?? 120) * 1000;
 const go = flag("--go") ?? "/tmp/go";
 const before = argv.includes("--before");
 const hold = flag("--hold-ms");
+const replyBytes = flag("--reply-bytes");
+if (hold !== undefined && replyBytes !== undefined) {
+  emit("fail", { why: "--hold-ms or --reply-bytes, not both" });
+  process.exit(1);
+}
 const op = flag("--op") ?? "check";
 if (op !== "check" && op !== "watch") {
   emit("fail", { why: "--op check|watch" });
@@ -141,7 +148,7 @@ const bootId = () => {
     return null;
   }
 };
-emit("start", { boot_id: bootId(), client: "grpc", driver: version, node: process.versions.node, mode, op, options, hold: hold === undefined ? null : Number(hold) });
+emit("start", { boot_id: bootId(), client: "grpc", driver: version, node: process.versions.node, mode, op, options, hold: hold === undefined ? null : Number(hold), ...(replyBytes === undefined ? {} : { replyBytes: Number(replyBytes) }) });
 
 // ---- the messages of grpc.health.v1, encoded by hand
 const encodeRequest = (service) => {
@@ -249,7 +256,8 @@ if (mode === "stream") {
           resolve();
         }, 2);
       });
-      const error = op === "watch" ? await watchOf(2) : await operate(2, hold === undefined ? "" : `hold:${hold}`);
+      const service = hold !== undefined ? `hold:${hold}` : replyBytes !== undefined ? `long:${replyBytes}` : "";
+      const error = op === "watch" ? await watchOf(2) : await operate(2, service);
       if (error === null) emit("data", { n: 2 });
       else emit("error", { errno: errnoOf(error), message: error.details ?? error.message });
     }

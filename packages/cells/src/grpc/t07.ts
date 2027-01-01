@@ -1,11 +1,13 @@
 import { recovery, timerOf } from "@mark1russell7/algebra";
-import type { KindCell, KubeProxyMode, Prediction, Propagation, TriggerKind } from "@mark1russell7/kind";
+import type { Dataplane, KindCell, Prediction, Propagation, TriggerKind } from "@mark1russell7/kind";
 import { kubeletBand } from "@mark1russell7/kind";
 import { GRPC_JS, LINUX_TCP } from "@mark1russell7/machines";
+import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import { LINUX_66, given, seconds } from "../catalog.ts";
 import { PROPAGATION, T07_WORKLOAD, WORKERS, afterSync, kubeDefaults, s, say } from "../kind.ts";
 import type { Alias, Waiting } from "../mongo/cells.ts";
+import { PAUSE_HOLD, PAUSE_LEAD } from "../t07.ts";
 import { grpcValues } from "./t01.ts";
 
 /**
@@ -121,6 +123,31 @@ export const stalledConnect = (hi: number): number => {
 };
 
 /**
+ * This function gives the latest end of a connect that nothing answers, in seconds after its first
+ * SYN: the timer `syn_giveup` of Linux TCP. At its end, the connect fails with `ETIMEDOUT`. The
+ * backoff of grpc-js counts from the start of that connect, thus it is at its end already (`backoffOf`).
+ *
+ * Such a connect goes to an old pod that is gone. In iptables and nftables, conntrack keeps the NAT
+ * of its first SYN. The longest wait of the SYN timer is 64 s, and an entry in `SYN_SENT` lives for
+ * 120 s after its last SYN. Thus each SYN of that connect goes to the old pod. In Cilium, the socket
+ * LB gives the address of the pod to the socket at the `connect()`, thus each SYN goes to the pod too.
+ * The next connect has a new socket and a new port, and the rules then select a live pod.
+ *
+ * A node can answer a SYN to an address that is gone with an ICMP error. Then the connect ends
+ * earlier. Thus this time is a bound, and not the time of each connect.
+ */
+export const givenUpConnect = (): number => {
+  const bounds = timerOf(LINUX_TCP, "syn_giveup", KIND_LINUX);
+  return us(seconds(bounds.duration, "the end of a connect that nothing answers") + seconds(bounds.lateness, "how late that connect ends"));
+};
+
+/** This function tells why each SYN of a connect goes to an old pod that is gone, in a dataplane that is not IPVS. */
+const gonePod = (mode: Dataplane): string =>
+  mode === "cilium"
+    ? "the socket LB of Cilium selects the pod at the connect, thus each SYN of that connect goes to the pod"
+    : "conntrack keeps the NAT of its first SYN for 120 s after each SYN (nf_conntrack_tcp_timeout_syn_sent), and the longest wait of the SYN timer is 64 s, thus each SYN of that connect goes to the pod";
+
+/**
  * This function gives the time from the deletion to the SIGTERM of grpc-go, from the source of the
  * kubelet of v1.37.0 (`pkg/kubelet/kuberuntime/kuberuntime_container.go`):
  * - `killContainer` starts the preStop hook only when the grace is more than zero (lines 895–898).
@@ -146,7 +173,7 @@ const sigtermOf = (pod: KindCell["pod"]): number => {
  *
  * In a rolling update, the connect can also go to an old pod that is gone (`stalledConnect`). Then
  * the window closes at the later of the two ends. Only IPVS expires the entry of a SYN to a pod that
- * it dropped. Conntrack keeps the NAT of such a SYN (`SYN_SENT`), thus a rolling update of the other modes has no model here.
+ * it dropped. In each other dataplane, that connect ends only when the kernel gives it up (`givenUpConnect`).
  */
 export const grpcDeletion = (cell: Pick<KindCell, "pod" | "mode">, propagation: Propagation = PROPAGATION[cell.mode], each = false): Prediction => {
   const preStop = valueIn(cell.pod.preStop, "s");
@@ -180,8 +207,14 @@ export const grpcDeletion = (cell: Pick<KindCell, "pod" | "mode">, propagation: 
     why: text,
   });
   if (!each) return window(refused, why);
-  if (cell.mode !== "ipvs")
-    throw new Error(`a rolling update of ${cell.mode} with SIGTERM before the propagation: conntrack keeps the NAT of a SYN to an old pod that is gone, and no model gives that window`);
+  if (cell.mode !== "ipvs") {
+    const given = givenUpConnect();
+    const late = us(refused + given);
+    return window(
+      late,
+      `${why}. A rolling update deletes each old pod in turn, thus each old pod has a window of its own. The connect can also go to an old pod of an earlier deletion while the rules still have it. A pod that is gone gives no answer: ${gonePod(cell.mode)}. The calls wait in the queue of the channel until the connect ends or their timeout. The kernel gives up a connect with no answer ${say(s(given))} after its first SYN at the most (tcp_syn_retries and tcp_syn_linear_timeouts at their defaults). The next connect has a new port and goes to a live pod. Thus the window closes ${say(s(late))} after the deletion at the most`,
+    );
+  }
   const stall = stalledConnect(hi);
   const end = Math.max(refused, us(hi + stall));
   const first = timerOf(LINUX_TCP, "syn_retransmit", KIND_LINUX, 0);
@@ -233,10 +266,64 @@ export const grpcRestart = (cell: Pick<KindCell, "pod">): Prediction => {
   };
 };
 
+/**
+ * This function gives the prediction of a crash of grpc-go: SIGKILL to its process from the node. No
+ * GOAWAY goes out. The kernel closes each socket of the process. Thus grpc-js sees the end of its
+ * connection at once, and the calls in flight on it fail. The next call of each client of that pod
+ * connects again. The rules still select the pod, thus that connect can go to it. The pod refuses it
+ * until its new container listens. The rules drop the pod when the kubelet sees the exit at its relist.
+ * No document bounds that relist or the start of the new container. Thus the window has no end.
+ */
+export const grpcCrash = (): Prediction => ({
+  kind: "window",
+  nodes: "all",
+  start: { from: "fault", band: { lo: s(0), hi: s(0) } },
+  end: null,
+  certain: false,
+  why: "The lab stops the process of grpc-go with SIGKILL, thus no GOAWAY goes out. The kernel closes each socket of the process, and the calls in flight on them fail. A client on the pod connects again at its next call, and the rules still select the pod, thus that connect can go to it. Until the new container listens, the pod refuses it, and each call of that client fails at once until its next connect, after the backoff of grpc-js. No document bounds the relist of the kubelet that sees the exit, nor the time to the listener of the new container, thus the window has no end",
+});
+
+/**
+ * This function gives the prediction of a deletion of a pod of grpc-go while the program that writes
+ * the rules of one node pauses. The pause starts `lead` before the deletion and holds for `hold`. On
+ * each other node, the window is the window of a deletion. On the paused node, the rules select the
+ * pod until the end of the pause and one propagation. A connect of that node before then can go to the pod:
+ * - The pod refuses it while it still has its network. Then grpc-js waits its backoff (`lastWait`).
+ * - The pod that is gone gives no answer, and the kernel gives the connect up (`givenUpConnect`).
+ *
+ * The last such connect starts by the end of the propagation after the pause. Thus the window counts from
+ * the end of the pause. It closes after the longest wait of the backoff and the give-up of the connect.
+ */
+export const grpcPause = (cell: Pick<KindCell, "pod" | "mode">, lead: Quantity, hold: Quantity): Prediction => {
+  const propagation = PROPAGATION[cell.mode];
+  const hi = valueIn(propagation.hi, "s");
+  const resume = us(valueIn(hold, "s") - valueIn(lead, "s"));
+  const sync = us(resume + hi);
+  const sigterm = sigtermOf(cell.pod);
+  if (sigterm > sync)
+    return {
+      kind: "none",
+      why: `grpc-go gets SIGTERM ${say(s(sigterm))} after the deletion, after the paused node syncs (${say(s(sync))} after the deletion at the most, ${propagation.from})`,
+    };
+  const last = lastWait(sync);
+  const wait = backoffOf(last);
+  const given = givenUpConnect();
+  const end = us(hi + wait.hi + given);
+  const writer = cell.mode === "cilium" ? "The agent of Cilium" : "kube-proxy";
+  return {
+    kind: "window",
+    nodes: "all",
+    start: { from: "intake", band: { lo: s(0), hi: s(sync) } },
+    end: { from: "resume", band: { lo: s(0), hi: s(end) } },
+    certain: false,
+    why: `grpc-go gets SIGTERM at the deletion (no preStop), closes its listener and sends GOAWAY. A client on that pod connects again. ${writer} of one node pauses from ${say(lead)} before the deletion for ${say(hold)}, thus the rules of that node select the pod until ${say(s(resume))} after the deletion and one propagation (${say(propagation.hi)} at the most, ${propagation.from}). A connect of that node can go to the pod in that time. The pod refuses it while it has its network, and the calls fail until the next connect, ${say(s(us(wait.hi)))} later at the most (the wait ${last} of the backoff of grpc-js). A pod that is gone gives no answer: ${gonePod(cell.mode)}. The kernel gives up that connect ${say(s(given))} after its first SYN at the most, and the next connect goes to a live pod. Thus the window closes ${say(s(end))} after the end of the pause at the most`,
+  };
+};
+
 /** A spec is one cell: its cell of the plan, its mode, its trigger, its pod and its name. */
 interface Spec {
   readonly id: string;
-  readonly mode: KubeProxyMode;
+  readonly mode: Dataplane;
   readonly trigger: TriggerKind;
   readonly pod: KindCell["pod"];
   readonly name: string;
@@ -272,6 +359,14 @@ export const T07_GRPC_SPECS: readonly Spec[] = [
     name: "T07 iptables, gRPC, rolling update: a preStop of 60 s in a grace of 30 s (DP29)",
   },
   { id: "T07.defaults.35", mode: "nftables", trigger: "liveness-restart", pod: kubeDefaults(2), name: "T07 nftables, gRPC, liveness restart: GOAWAY at SIGTERM, the endpoint stays ready" },
+  { id: "T07.defaults.17", mode: "cilium", trigger: "crash", pod: kubeDefaults(2), name: "T07 cilium, gRPC, crash of the server process: no GOAWAY" },
+  {
+    id: "T07.defaults.20",
+    mode: "cilium",
+    trigger: "freeze-process",
+    pod: kubeDefaults(2),
+    name: "T07 cilium, gRPC, pod deletion while the agent of Cilium pauses 5 s on one node: GOAWAY at SIGTERM, no preStop",
+  },
 ];
 
 /** This function gives the cell of a spec. */
@@ -284,7 +379,7 @@ const cellOf = (spec: Spec): KindCell => {
     substitutes: null,
     mode: spec.mode,
     workers: WORKERS,
-    trigger: { kind: spec.trigger },
+    trigger: spec.trigger === "freeze-process" ? { kind: spec.trigger, hold: PAUSE_HOLD, lead: PAUSE_LEAD } : { kind: spec.trigger },
     pod: spec.pod,
     declaration: null,
     workload: T07_WORKLOAD,
@@ -294,7 +389,12 @@ const cellOf = (spec: Spec): KindCell => {
   // a rolling update deletes each old pod in turn, while the sync for a new pod runs or in the wait after
   // it: its removal waits for that sync and minSyncPeriod (`afterSync`), and each old pod has a window of its own
   const rolling = spec.trigger === "rolling-update";
-  if (rolling) return { ...cell, prediction: grpcDeletion(cell, afterSync(spec.mode), true) };
+  if (rolling) {
+    if (spec.mode === "cilium") throw new Error(`${spec.id}: afterSync gives the propagation of a rolling update for a mode of kube-proxy only`);
+    return { ...cell, prediction: grpcDeletion(cell, afterSync(spec.mode), true) };
+  }
+  if (spec.trigger === "crash") return { ...cell, prediction: grpcCrash() };
+  if (spec.trigger === "freeze-process") return { ...cell, prediction: grpcPause(cell, PAUSE_LEAD, PAUSE_HOLD) };
   // the kubelet stops the container and starts it again: no deletion, and the endpoint stays ready
   return { ...cell, prediction: spec.trigger === "liveness-restart" ? grpcRestart(cell) : grpcDeletion(cell) };
 };
@@ -318,12 +418,10 @@ export const T07_GRPC_ALIASES: readonly Alias[] = [
   },
 ];
 
-const CILIUM = "the kind lab has the dataplane of kube-proxy only: no Cilium";
+const NO_PROFILE = "This catalog has no record of the practice profile of the cell, thus it does not know which knobs the profile sets";
 
 /** These are the cells of the plan over grpc-go in T07 that this catalog does not start, each with its reason. */
 export const T07_GRPC_WAITING: readonly Waiting[] = [
-  { plan: "T07.defaults.17", trigger: "event:crash", why: CILIUM },
-  { plan: "T07.array.17", trigger: "event:crash", why: CILIUM },
-  { plan: "T07.defaults.20", trigger: "freeze-process", why: CILIUM },
-  { plan: "T07.array.20", trigger: "freeze-process", why: CILIUM },
+  { plan: "T07.array.17", trigger: "event:crash", why: `as T07.defaults.17, under a practice profile. ${NO_PROFILE}` },
+  { plan: "T07.array.20", trigger: "freeze-process", why: `as T07.defaults.20, under a practice profile. ${NO_PROFILE}` },
 ];

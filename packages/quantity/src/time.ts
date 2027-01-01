@@ -1,9 +1,9 @@
 // @mark1russell7/quantity/time: the units of time, of frequency and the units with no dimension.
 //
 // This entry converts times, rates and counts exactly, as the root entry does, but its table has
-// only these units. A bundle that converts only times and counts uses this entry, because the full
-// table of the root entry adds 3.8 kB of minified code. A spelling of a unit outside the
-// table (m, kB, USD) gives a UnitError here.
+// only these units. A bundle that converts only times and counts uses this entry, because it does not
+// get the full table of the root entry. A spelling of a unit outside the table (m, kB, USD) gives a
+// UnitError here.
 
 import type { Rational } from "@mark1russell7/rational";
 import type { Kind } from "./dimensions.ts";
@@ -15,8 +15,8 @@ export type { Rational } from "@mark1russell7/rational";
 // the exact arithmetic itself, for an engine that computes with amounts
 export * as rationals from "@mark1russell7/rational";
 export type { Atom, Base, Kind, Vector } from "./dimensions.ts";
-export type { Component, MeasuredOn, Unit, UnitSystem } from "./system.ts";
-export { UnitError, sameVector, unitSystem } from "./system.ts";
+export type { Component, MeasuredOn, Unit, UnitErrorCode, UnitSystem } from "./system.ts";
+export { UnitError, sameVector, unitErrorCode, unitSystem } from "./system.ts";
 export type { Quantity } from "./quantity.ts";
 export { DIMENSIONLESS_ATOMS, FREQUENCY_ATOMS, TIME_ATOMS, TIME_SPELLINGS } from "./time-atoms.ts";
 
@@ -38,12 +38,17 @@ export const isCanonicalUnit: (spelling: string) => boolean = TIME_UNITS.isCanon
 /** This function gives the canonical spelling of a unit: "hr" is "h". */
 export const canonicalUnit: (spelling: string) => string = TIME_UNITS.canonicalUnit;
 
+/** This function gives one text for each unit, whatever the order of its factors, as `unitKey` of the root entry does. */
+export const unitKey: (spelling: string) => string = TIME_UNITS.unitKey;
+
+/** This function gives the kind of a unit from its dimensions only, as `kindOf` of the root entry does. */
 export const kindOf: (spelling: string) => Kind | "derived" = TIME_UNITS.kindOf;
 
 /** This function gives the reason that `from` cannot become `to`, or undefined when it can. */
 export const whyNotConvertible: (from: string, to: string) => string | undefined =
   TIME_UNITS.whyNotConvertible;
 
+/** This function tells if `from` can become `to`. A spelling that names no unit of this table gives false, not an error. */
 export const convertible: (from: string, to: string) => boolean = TIME_UNITS.convertible;
 
 /** This function converts a value in one unit, exactly, into another unit. */

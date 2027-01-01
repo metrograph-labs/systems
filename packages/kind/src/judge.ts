@@ -41,6 +41,7 @@ export type {
   WindowPrediction,
   Workload,
 } from "./cell.ts";
+export { CA_BACKDATE } from "./certificates.ts";
 export { CLIENT, HEALTH_PORT, LB_CLASS, LOG_LABEL, OUTSIDE, PORT, REDIS, SERVER, VIP_ANNOTATION } from "./names.ts";
 export * from "./observe.ts";
 export type {

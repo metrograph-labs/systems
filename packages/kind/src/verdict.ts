@@ -1,6 +1,7 @@
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
 import { backlogEnd, requestBand, seconds, secondsOf } from "./bands.ts";
+import { certificateProblem } from "./certificates.ts";
 import type { BacklogTerm, Cycle, KindCell, KindRun, Prediction, Reference, ResetReuse, WindowPrediction } from "./cell.ts";
 import { PORT, SERVER } from "./names.ts";
 import type { Line, Period, PropagationSource, Request, Sessions } from "./observe.ts";
@@ -534,8 +535,18 @@ const countOf = (
   return failed >= band.lo && failed <= band.hi ? { ok: true, why: `in ${at}` } : { ok: false, why: `${failed} failed requests, outside ${at}` };
 };
 
-/** This function judges one run against the prediction of its cell. */
-export const checkRun =(cell: KindCell, run: KindRun): RunCheck => {
+/**
+ * This function judges one run against the prediction of its cell. A run of a certificate expiry also needs
+ * certificates with the lifetime of its cell (`certificateProblem`).
+ */
+export const checkRun = (cell: KindCell, run: KindRun): RunCheck => {
+  const check = checkPrediction(cell, run);
+  const problem = certificateProblem(cell, run);
+  return problem === null ? check : { ...check, ok: false, why: check.ok ? problem : `${check.why}, and ${problem}` };
+};
+
+/** This function judges one run against the prediction of its cell only. */
+const checkPrediction = (cell: KindCell, run: KindRun): RunCheck => {
   const lines = run.lines as readonly Line[];
   const facts = factsOf(cell, run);
   const failures = failuresOf(lines).filter((request) => request.t >= run.start && request.t <= run.end);

@@ -59,9 +59,9 @@ describe("multiplyUnits", () => {
     expect(isCanonicalUnit(product)).toBe(true);
   });
 
-  it("gives count when each factor cancels", () => {
-    expect(multiplyUnits("{request}/s", "s/{request}")).toBe("count");
-    expect(divideUnits("B/{request}", "B/{request}")).toBe("count");
+  it("gives ratio, a plain number, when each factor cancels", () => {
+    expect(multiplyUnits("{request}/s", "s/{request}")).toBe("ratio");
+    expect(divideUnits("B/{request}", "B/{request}")).toBe("ratio");
   });
 
   it("gives a unit that converts to the unit of the instance", () => {
@@ -88,15 +88,15 @@ describe("multiplyUnits", () => {
     expect(time.divideUnits("{rep}", "min")).toBe("{rep}/min");
     expect(() => time.multiplyUnits("ms", "m")).toThrow(UnitError);
     const bare = unitSystem(TIME_ATOMS.filter((atom) => atom.symbol !== "count"));
-    expect(() => bare.divideUnits("s", "s")).toThrow(/no unit count/);
+    expect(() => bare.divideUnits("s", "s")).toThrow(/no unit ratio/);
   });
 
   it("has the laws of multiplication for each pair and each triple of the units of the test", () => {
     // a jiffy converts only with the HZ of the kernel
     const on = { hz: 250 };
     for (const a of UNITS_OF_TEST) {
-      // a unit divided by itself is the unit 1
-      expect(divideUnits(a, a)).toBe("count");
+      // a unit divided by itself is a plain number
+      expect(divideUnits(a, a)).toBe("ratio");
       for (const b of UNITS_OF_TEST) {
         const ab = multiplyUnits(a, b);
         const ba = multiplyUnits(b, a);

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { INJECT } from "@mark1russell7/harness";
 import { ETCD_SERVER, GRPC_GO_SERVER, GRPC_JS } from "@mark1russell7/machines";
+import { valueIn } from "@mark1russell7/quantity";
 import { RUNS } from "../catalog.ts";
 import {
   ETCD_PORT,
   GRPC_HOLD,
   GRPC_PORT,
+  INJECT_LATE,
   GRPC_O17_RETRIES,
   GRPC_MIN_TIME,
   GRPC_ROUTER,
@@ -94,6 +97,32 @@ describe("the gRPC catalog of T01", () => {
     for (const plan of ["T01.defaults.203", "T01.defaults.166"]) expect(cell(plan).prediction, plan).toMatchObject({ detects: false, window: { value: 300, unit: "s" } });
     // the keepalive of each server comes after 2 h with no read
     for (const doc of [GRPC_GO_SERVER, ETCD_SERVER]) expect(doc.knobs["keepalive_time"]?.default, doc.id).toBe(7200);
+  });
+
+  it("holds the reply of etcd with a stop of its process, and counts the reply from the stop", () => {
+    const held = cell("T01.defaults.169");
+    // etcd has no hold of its own: the client asks for none, and the harness stops the process for the hold
+    expect(held).toMatchObject({ fault: "freeze-process", hold: { value: GRPC_HOLD, unit: "s" }, target: { program: "etcd" }, probe: { mode: "inflight" } });
+    expect(held.probe.driver).toEqual({ name: "grpc" });
+    expect(INJECT_LATE).toBe(valueIn(INJECT, "s"));
+    const { prediction } = held;
+    if (prediction.detects !== false || prediction.replies === undefined) throw new Error("a silent prediction with a reply");
+    expect(prediction.driver?.reply).toEqual({ from: "fault", ends: { ev: "ack", where: { n: 2 } } });
+    expect(prediction.replies.low).toEqual({ value: GRPC_HOLD, unit: "s" });
+    expect(prediction.replies.high.value).toBeGreaterThan(GRPC_HOLD + INJECT_LATE);
+    expect(prediction.replies.high.value).toBeLessThan(GRPC_HOLD + 0.1);
+    // a Watch of etcd stays open by itself: no stop
+    expect(cell("T01.border-off.231")).toMatchObject({ fault: "app-stall", probe: { driver: { op: "watch" } } });
+    expect(cell("T01.border-off.231")).not.toHaveProperty("hold");
+  });
+
+  it("kills the server of grpc-go while it holds the reply: the FIN ends the call as it ends an idle connection", () => {
+    const killed = cell("T01.defaults.207");
+    expect(killed).toMatchObject({ fault: "fin", probe: { mode: "inflight", driver: { name: "grpc", hold: { value: GRPC_HOLD, unit: "s" } } }, environments: RUNS });
+    expect(killed.prediction).toEqual(cell("T01.defaults.199").prediction);
+    expect(cell("T01.defaults.199").probe.driver).toEqual({ name: "grpc" });
+    // etcd answers Check at once: no kill can come between its commit and its reply
+    expect(T01_GRPC_WAITING.find((each) => each.plan === "T01.defaults.170")?.why).toMatch(/commits nothing for it/);
   });
 
   it("gives each cell of the array stage a cell, an alias of its cell at the defaults, or the reason of that cell", () => {
