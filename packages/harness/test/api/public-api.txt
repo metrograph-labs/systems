@@ -967,6 +967,173 @@ sharesPlans: ./shares#sharesPlans
 sharesTrace: ./shares#sharesTrace
 sweepShares: ./shares#sweepShares
 
+## Names: form 2
+
+Direction: @mark1russell7/rigor-chaos#Direction
+DiskFault: @mark1russell7/rigor-chaos#DiskFault
+DiskFaultKind: @mark1russell7/rigor-chaos#DiskFaultKind
+FaultPlan: @mark1russell7/rigor-chaos#FaultPlan
+FaultWindow: @mark1russell7/rigor-chaos#FaultWindow
+KernelRecord: @mark1russell7/prober#KernelRecord
+LoadMeasure: @mark1russell7/rigor-chaos#LoadMeasure
+Profile: @mark1russell7/rigor-chaos#Profile
+Quantity: @mark1russell7/quantity#Quantity
+Readable: node:stream#Readable
+Schedule: @mark1russell7/rigor-chaos#Schedule
+ScheduleOptions: @mark1russell7/rigor-chaos#ScheduleOptions
+StartedTestContainer: testcontainers#StartedTestContainer
+Testcontainers: testcontainers#*
+Writable: node:stream#Writable
+z: zod#z
+
+## Private declarations
+
+### ~#Bracket
+interface Bracket {
+  readonly t0: number;
+  readonly t1: number;
+}
+
+### ~#CpuTime
+interface CpuTime {
+  readonly steal: number;
+  readonly total: number;
+}
+
+### ~#MemberMark
+interface MemberMark {
+  readonly ids: readonly number[];
+  readonly message: RegExp;
+  readonly at: "old" | "other";
+}
+
+### ~#NetworkActs
+type NetworkActs = Pick<Lab, "fault" | "lift" | "netem">;
+
+### ~#Stamped
+interface Stamped {
+  readonly t0: number;
+  readonly t1: number;
+}
+
+### ~#VM_SERVICE_SUBJECTS
+declare const VM_SERVICE_SUBJECTS: readonly ["redis-always", "redis-no", "etcd-fsync"];
+
+### ~#VmGroup
+interface VmGroup {
+  readonly format: "harness-vm-group/1";
+  readonly error: string | null;
+  readonly boots: readonly VmBoot[];
+  readonly clockSteps: readonly VmGroupClockStep[];
+  readonly powerOffs: readonly VmGroupPowerOff[];
+}
+
+### ~#VmGroupClockStep
+interface VmGroupClockStep {
+  readonly index: number;
+  readonly stepMs: number;
+  readonly measuredMs: number;
+  readonly leases: readonly VmGroupLease[];
+  readonly terms: readonly [number, number];
+}
+
+### ~#VmGroupLease
+interface VmGroupLease {
+  readonly system: VmGroupLeaseSystem;
+  readonly heldMs: number | null;
+}
+
+### ~#VmGroupLeaseCase
+interface VmGroupLeaseCase {
+  readonly kind: "group-lease";
+  readonly name: string;
+  readonly system: VmGroupLeaseSystem;
+  readonly stepMs: number;
+  readonly runsMin: number;
+  readonly heldMs: readonly [number, number];
+  readonly sameTerm?: true;
+}
+
+### ~#VmGroupLeaseSystem
+type VmGroupLeaseSystem = "etcd-group" | "redis-primary" | "redis-replica";
+
+### ~#VmGroupLossCase
+interface VmGroupLossCase extends Pick<VmLossCase, "name" | "runsMin" | "ackedMin" | "lostMs"> {
+  readonly kind: "group-loss";
+  readonly subject: VmGroupSubject;
+  readonly side: "without" | "base" | "fault";
+}
+
+### ~#VmGroupPowerOff
+interface VmGroupPowerOff {
+  readonly index: number;
+  readonly bootMs: number;
+  readonly stallMs: number;
+  readonly without: readonly VmLoss[];
+  readonly base: readonly VmLoss[];
+  readonly fault: readonly VmLoss[];
+}
+
+### ~#VmGroupStallCase
+interface VmGroupStallCase {
+  readonly kind: "group-stall";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly stallMs: readonly [number, number];
+}
+
+### ~#VmGroupSubject
+type VmGroupSubject = "etcd-group" | "redis-group-always" | "redis-group-no";
+
+### ~#VmHostGapCase
+interface VmHostGapCase {
+  readonly kind: "host-gap";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly at: "control" | "gone" | "back";
+  readonly gapMaxMs: number;
+}
+
+### ~#VmHostLossCase
+interface VmHostLossCase extends Pick<VmLossCase, "name" | "runsMin" | "ackedMin" | "lostMs"> {
+  readonly kind: "host-loss";
+  readonly subject: VmServiceSubject;
+}
+
+### ~#VmHostOutageCase
+interface VmHostOutageCase {
+  readonly kind: "host-outage";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly outageMs: readonly [number, number];
+}
+
+### ~#VmHostPathCase
+interface VmHostPathCase {
+  readonly kind: "host-path";
+  readonly name: string;
+  readonly runsMin: number;
+  readonly phase: VmNicPhaseName;
+  readonly by: "primary" | "standby";
+}
+
+### ~#VmHostSharedCase
+interface VmHostSharedCase {
+  readonly kind: "host-shared";
+  readonly name: string;
+  readonly fault: VmSharedFault["kind"];
+  readonly runsMin: number;
+  readonly ackedMin: number;
+  readonly afterMaxMs: number;
+}
+
+### ~#VmHostStreamCase
+interface VmHostStreamCase {
+  readonly kind: "host-stream";
+  readonly name: string;
+  readonly runsMin: number;
+}
+
 ## Declarations
 
 ### .#AWS_FROM

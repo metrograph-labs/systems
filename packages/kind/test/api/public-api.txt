@@ -641,6 +641,43 @@ upgradeCell: .#upgradeCell
 ztunnelPodsOf: .#ztunnelPodsOf
 ztunnelReplaced: .#ztunnelReplaced
 
+## Names: form 2
+
+BuildImage: @mark1russell7/harness#BuildImage
+BuildRecord: @mark1russell7/harness#BuildRecord
+CheckFn: @mark1russell7/service#CheckFn
+Client: @mark1russell7/harness#Client
+ClientImage: @mark1russell7/harness#ClientImage
+Coupling: @mark1russell7/service#Coupling
+Extent: @mark1russell7/quantity#Extent
+Finding: @mark1russell7/service#Finding
+Gate: @mark1russell7/service#Gate
+HealthServer: @mark1russell7/service#HealthServer
+Lab: @mark1russell7/harness#Lab
+LabOptions: @mark1russell7/harness#LabOptions
+Network: @mark1russell7/harness#Network
+NetworkLab: @mark1russell7/harness#NetworkLab
+NetworkLabOptions: @mark1russell7/harness#NetworkLabOptions
+NetworkService: @mark1russell7/harness#NetworkService
+Poll: @mark1russell7/service#Poll
+Quantity: @mark1russell7/quantity#Quantity
+RecordCode: @mark1russell7/harness#RecordCode
+RedisClient: @mark1russell7/service/redis#RedisClient
+RedisKnobs: @mark1russell7/service/redis#RedisKnobs
+Scenario: @mark1russell7/service#Scenario
+ServiceBuilder: @mark1russell7/service#ServiceBuilder
+ServiceDescription: @mark1russell7/service#ServiceDescription
+SessionCheckKnobs: @mark1russell7/service/http-client#SessionCheckKnobs
+Stage: @mark1russell7/service#Stage
+StopWay: @mark1russell7/service#StopWay
+Substrate: @mark1russell7/harness#Substrate
+Target$1: @mark1russell7/harness#Target
+Timing: @mark1russell7/service#Timing
+Topology: @mark1russell7/harness#Topology
+TransportImpl: @mark1russell7/service#TransportImpl
+Verdict: @mark1russell7/service#Verdict
+z: zod#z
+
 ## Declarations
 
 ### .#ACCESS_LOG_FORMAT
