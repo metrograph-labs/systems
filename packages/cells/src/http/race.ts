@@ -10,7 +10,7 @@ import {
   nodeLateSeconds,
 } from "@mark1russell7/machines";
 import type { Extent, Unknown } from "@mark1russell7/quantity";
-import { valueIn } from "@mark1russell7/quantity";
+import { limitIn } from "@mark1russell7/quantity";
 import { HZ } from "../catalog.ts";
 import type { AgentSettings, NodeServerSettings, UndiciSettings } from "./settings.ts";
 import { hintOf } from "./settings.ts";
@@ -144,8 +144,7 @@ export const outcomeOf = (client: HttpClient, ordering: Ordering, method: "GET" 
 const secondsOf = (extent: Extent | Unknown | undefined, what: string): number => {
   if (extent === undefined) return 0;
   if ("unknown" in extent) throw new Error(`${what}: ${extent.unknown}`);
-  if (extent.value === "infinite") return Number.POSITIVE_INFINITY;
-  return valueIn(extent, "s");
+  return limitIn(extent, "s");
 };
 
 /** This function gives the interval of a timer of a document: its duration less how early it fires, to its duration plus how late. */

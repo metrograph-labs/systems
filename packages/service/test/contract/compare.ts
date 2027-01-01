@@ -8,10 +8,13 @@ import { readFileSync } from "node:fs";
 import { Agent, request } from "node:http";
 import { performance } from "node:perf_hooks";
 import { type Completion, constant, latencyQuantile, measureLoad, schedule } from "@mark1russell7/rigor-chaos";
+import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
 import { median } from "@mark1russell7/rigor-statistics";
 import { type Subject, ask, startSubject } from "./process-suite.ts";
 
 const MIB = 1024 * 1024;
+/** A program that does not pass its startup probe in this time is an error. */
+const STARTUP_MS = 20_000;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** This is the memory of a process in bytes, from `/proc/<pid>/smaps_rollup`. */
@@ -66,7 +69,12 @@ export const measure = async (subject: Subject, rate: number, ms: number): Promi
   const agent = new Agent({ keepAlive: true, maxSockets: 32 });
   try {
     const health = (await running.until((line) => line["part"] === "listen health"))!["port"] as number;
-    while ((await ask(health, "GET", "/startup"))?.status !== 200) await sleep(1);
+    while ((await ask(health, "GET", "/startup").catch(() => null))?.status !== 200) {
+      if (running.child.exitCode !== null || running.child.signalCode !== null)
+        throw new Error(`${subject.name} ended in its startup: the code ${running.child.exitCode}, the signal ${running.child.signalCode}`);
+      if (performance.now() - running.startedAt > STARTUP_MS) throw new Error(`${subject.name} did not end its startup in ${STARTUP_MS} ms`);
+      await sleep(1);
+    }
     const startMs = performance.now() - running.startedAt;
     const http = (await running.until((line) => line["part"] === "start http"))!["port"] as number;
     const cpu = (): number => ticksOf(readFileSync(`/proc/${running.child.pid}/stat`, "utf8")) * msPerTick;
@@ -128,8 +136,11 @@ const cell = (values: readonly (number | null)[], places: number): string => {
   return `${middle} (${low} to ${high})`;
 };
 
-/** This function gives the runs as a Markdown table: the median of each number, with the lowest and the highest one. */
-export const tableOf = (runs: readonly Run[]): string => {
+/**
+ * This function gives the runs as a Markdown table: the median of each number, with the lowest and the highest one. The line below
+ * the table names the computer, because the CPU times of two models do not compare.
+ */
+export const tableOf = (runs: readonly Run[], { cpu, cores, node } = benchEnv()): string => {
   const keys = [...new Set(runs.map(({ rate, subject }) => JSON.stringify([rate, subject])))];
   const rows = keys.map((key) => {
     const [rate, subject] = JSON.parse(key) as [number, string];
@@ -148,6 +159,8 @@ export const tableOf = (runs: readonly Run[]): string => {
     "| Requests a second | Program | Runs | Resident MiB | Anonymous MiB | Start ms | CPU ms of the start | CPU ms each second of load | p99 ms |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows,
+    "",
+    `The computer: ${cpu}, ${cores} processors, Node.js ${node}.`,
     "",
   ].join("\n");
 };

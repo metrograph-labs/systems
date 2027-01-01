@@ -6,7 +6,7 @@ use crate::life::{lock, random, random_bits, Stop};
 use crate::policy::Backoff;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -16,8 +16,14 @@ const BOUNDS: [f64; 14] = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75
 /// The spans that wait for an export. A later span is dropped, thus a receiver that is down costs no more memory.
 const WAITING: usize = 2048;
 const PERIOD: Duration = Duration::from_secs(5);
-/// The longest time of one export. It is below the cap of the phase `flush the output`.
+/// The longest time of one export, with its two requests. The last export can wait for one that runs, and the two are
+/// below the cap of the phase `flush the output`.
 const EXPORT: Duration = Duration::from_millis(400);
+/// The longest answer of a receiver that the program reads.
+const ANSWER_BYTES: usize = 64 * 1024;
+
+/// The methods of the semantic conventions. A metric gives `_OTHER` for each other method, thus a client cannot add points.
+static METHODS: [&str; 10] = ["CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "TRACE", "QUERY"];
 
 #[derive(Default)]
 struct Point {
@@ -27,7 +33,7 @@ struct Point {
 }
 
 /// The attributes of a point: the method, the status, the version and the route.
-type Key = (String, u16, &'static str, Option<&'static str>);
+type Key = (&'static str, u16, &'static str, Option<&'static str>);
 
 #[derive(Default)]
 struct Records {
@@ -48,6 +54,11 @@ pub struct Telemetry {
 
 fn nanos(at: SystemTime) -> String {
     at.duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos().to_string()
+}
+
+/// The value of `http.request.method` of a metric.
+fn method_of(method: &str) -> &'static str {
+    METHODS.iter().copied().find(|known| *known == method).unwrap_or("_OTHER")
 }
 
 fn text(key: &str, value: &str) -> Value {
@@ -100,7 +111,7 @@ impl Telemetry {
         let called = request.header("traceparent").and_then(parent);
         let sampled = called.as_ref().map_or(true, |(_, _, sampled)| *sampled);
         let mut records = lock(&self.records);
-        let point = records.points.entry((request.method.clone(), status, request.version, route)).or_default();
+        let point = records.points.entry((method_of(&request.method), status, request.version, route)).or_default();
         point.count += 1;
         point.sum += seconds;
         // a bucket holds the values up to its bound, and the bound too
@@ -184,6 +195,7 @@ impl Telemetry {
     /// Sends the spans that wait and the points that changed. After a failure, the spans wait for the next export.
     pub fn export(&self) -> io::Result<()> {
         let _one = lock(&self.exports);
+        let until = Instant::now() + EXPORT;
         let (spans, metrics) = {
             let mut records = lock(&self.records);
             if !records.changed && records.spans.is_empty() {
@@ -197,7 +209,7 @@ impl Telemetry {
         let mut result = Ok(());
         if !spans.is_empty() {
             let body = json!({ "resourceSpans": [{ "resource": resource, "scopeSpans": [{ "scope": scope, "spans": spans }] }] });
-            result = self.post("/v1/traces", &body.to_string());
+            result = self.post("/v1/traces", &body.to_string(), until);
             if result.is_err() {
                 let mut records = lock(&self.records);
                 let newer = std::mem::replace(&mut records.spans, spans);
@@ -206,34 +218,52 @@ impl Telemetry {
             }
         }
         let body = json!({ "resourceMetrics": [{ "resource": resource, "scopeMetrics": [{ "scope": scope, "metrics": metrics }] }] });
-        let sent = self.post("/v1/metrics", &body.to_string());
+        let sent = self.post("/v1/metrics", &body.to_string(), until);
         if sent.is_err() {
             lock(&self.records).changed = true;
         }
         result.and(sent)
     }
 
-    fn post(&self, path: &str, body: &str) -> io::Result<()> {
+    /// Sends one request, and reads the status of its answer. Each step ends at `until`.
+    fn post(&self, path: &str, body: &str, until: Instant) -> io::Result<()> {
         let address = self.host.to_socket_addrs()?.next().ok_or_else(|| io::Error::other("the endpoint has no address"))?;
-        let mut stream = TcpStream::connect_timeout(&address, EXPORT)?;
-        stream.set_read_timeout(Some(EXPORT))?;
-        stream.set_write_timeout(Some(EXPORT))?;
+        let mut stream = TcpStream::connect_timeout(&address, left(until)?)?;
         let head = format!(
             "POST {}{path} HTTP/1.1\r\nhost: {}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
             self.base,
             self.host,
             body.len(),
         );
-        stream.write_all(head.as_bytes())?;
-        stream.write_all(body.as_bytes())?;
-        let mut reader = BufReader::new(stream);
-        let mut first = String::new();
-        reader.read_line(&mut first)?;
-        // the rest of the answer has no use. To read it ends the connection with no reset
-        let _ = io::copy(&mut reader.take(64 * 1024), &mut io::sink());
+        let request = [head.as_bytes(), body.as_bytes()].concat();
+        let mut sent = 0;
+        while sent < request.len() {
+            stream.set_write_timeout(Some(left(until)?))?;
+            match stream.write(&request[sent..])? {
+                0 => return Err(io::Error::from(io::ErrorKind::WriteZero)),
+                count => sent += count,
+            }
+        }
+        // the request asks for a close, thus the answer ends with the connection. To read all of it ends the connection with no reset
+        let mut answer: Vec<u8> = Vec::new();
+        let mut part = [0u8; 4096];
+        while answer.len() < ANSWER_BYTES {
+            let read = left(until).and_then(|left| {
+                stream.set_read_timeout(Some(left))?;
+                stream.read(&mut part)
+            });
+            match read {
+                Ok(0) => break,
+                Ok(count) => answer.extend_from_slice(&part[..count]),
+                // the status is here, and only the end of the connection is late
+                Err(_) if answer.contains(&b'\n') => break,
+                Err(error) => return Err(error),
+            }
+        }
+        let first = String::from_utf8_lossy(&answer).lines().next().unwrap_or_default().to_string();
         match first.split_whitespace().nth(1) {
             Some(status) if status.starts_with('2') => Ok(()),
-            _ => Err(io::Error::other(format!("the receiver answered {}", first.trim()))),
+            _ => Err(io::Error::other(format!("the receiver answered {first}"))),
         }
     }
 
@@ -251,6 +281,15 @@ impl Telemetry {
             failures = if self.export().is_ok() { 0 } else { failures + 1 };
         }
     }
+}
+
+/// The time up to a deadline. After the deadline it is an error, because a socket refuses a time-out of zero.
+fn left(until: Instant) -> io::Result<Duration> {
+    let left = until.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        return Err(io::Error::from(io::ErrorKind::TimedOut));
+    }
+    Ok(left)
 }
 
 /// The path of a route, for example `/things` of `GET /things`.

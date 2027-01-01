@@ -205,7 +205,13 @@ export const live = async (subject: Subject, scenario: Scenario, contract: Servi
           running.child.kill(each.signal);
         } else if ("probe" in each) {
           const path = `/${each.probe}${each.controller === undefined ? "" : `/${each.controller}`}`;
-          const answer = await ask(health["port"] as number, "GET", path);
+          const asked = performance.now();
+          let answer = await ask(health["port"] as number, "GET", path);
+          // a probe comes a short time after the upper bound of a span. Before the signal, a late timer of a poll gets the tolerance
+          while (answer?.status !== each.status && signalAt === null && performance.now() - asked < LATE_MS) {
+            await sleep(20);
+            answer = await ask(health["port"] as number, "GET", path);
+          }
           const type = String(answer?.headers["content-type"]);
           if (answer?.status !== each.status) probes.push(`${path} after ${Math.round(performance.now() - planned)} ms: ${answer?.status}, and the contract has ${each.status}`);
           else if (type !== contract.checks.probes.contentType) probes.push(`${path}: the type ${type}, and the contract has ${contract.checks.probes.contentType}`);
@@ -298,6 +304,9 @@ interface OtlpBody {
 
 const TRACE = "0af7651916cd43dd8448eb211c80319c";
 const PARENT = "b7ad6b7169203331";
+const UNKNOWN_METHOD = "PURGE";
+/** This value is `http.request.method` of a metric for a method that is not known: `telemetry.otherMethod` of the process rules. */
+export const OTHER_METHOD = "_OTHER";
 
 /**
  * This function sends one request with a trace to the subject, stops the subject, and reads the OTLP records that it
@@ -313,6 +322,8 @@ export const telemetryDifferences = async (subject: Subject, contract: ServiceCo
     const http = await running.until((line) => line["part"] === "start http");
     if (http === undefined) return ["the program ended before its transport started"];
     await ask(http["port"] as number, "GET", "/things", { traceparent: `00-${TRACE}-${PARENT}-01` });
+    // the semantic conventions do not have this method. A client can send each text here, thus a metric does not keep it
+    await ask(http["port"] as number, UNKNOWN_METHOD, "/things");
     running.child.kill("SIGTERM");
     await running.exited;
     const bodies = receiver.requests.map((each) => JSON.parse(each.body) as OtlpBody);
@@ -338,13 +349,16 @@ export const telemetryDifferences = async (subject: Subject, contract: ServiceCo
     const metrics = bodies.flatMap((body) => (body.resourceMetrics ?? []).flatMap((each) => each.scopeMetrics)).filter(({ scope }) => scope.name === contract.telemetry.scope.meter);
     const rule = contract.telemetry.metrics.find(({ name }) => name === "http.server.request.duration")!;
     const metric = metrics.flatMap((each) => each.metrics).find(({ name }) => name === rule.name);
-    const point = metric?.histogram?.dataPoints[0];
+    const points = metric?.histogram?.dataPoints ?? [];
+    const methodOf = (each: (typeof points)[number]): unknown => each.attributes?.find(({ key }) => key === "http.request.method")?.value["stringValue"];
+    const point = points.find((each) => methodOf(each) === "GET");
     if (metric === undefined || point === undefined) found.push(`no histogram ${rule.name}`);
     else {
       same("the unit of the metric", rule.unit, metric.unit);
       same("the buckets of the metric", "bounds" in rule ? rule.bounds : undefined, point.explicitBounds);
       same("the attributes of the metric", named(rule.attributes), namesOf(point.attributes));
       same("the count of the metric", 1, Number(point.count));
+      same("the methods of the metric", ["GET", OTHER_METHOD], points.map(methodOf).sort());
     }
     const known = new Set(contract.telemetry.metrics.map(({ name }) => name));
     for (const { name } of metrics.flatMap((each) => each.metrics)) if (!known.has(name)) found.push(`the metric ${name} is not in the contract`);

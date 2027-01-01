@@ -72,6 +72,9 @@ The pilot is a program of the repository only. The npm package does not contain 
 
 This split is of one larger service on this runtime. The service holds its records in memory. The first two rows are from one computer on 2027-01-01, with three runs each. The other rows are from one CI run of 2026-12-31, with one run each and with the CPU profiler on. Thus the difference between the two groups is an estimate.
 
+- **The first two rows:** `node --expose-gc packages/service/test/contract/module-memory.mjs [the path of a module]` gives one run. The module is the run module of the service. Later runs of the first row gave 47 MiB to 52 MiB.
+- **The other rows:** they come from [run 53070442845](https://github.com/metrograph-labs/alerts/actions/runs/53070442845) of the public repository `alerts`.
+
 | State of the process | Resident MiB | Heap MiB |
 | --- | --- | --- |
 | Node.js 26 with no program | 47 | 4 |

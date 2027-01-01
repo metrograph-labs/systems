@@ -6353,6 +6353,21 @@ Not built yet:
 
 - The costs of the timed run from the laws of `@mark1russell7/capacity`.
 
+## The contract of a service in more than one language
+
+The contract of a service is data: its lifecycle, checks, loops, backoff and telemetry. The document is [SERVICE-CONTRACT.md](SERVICE-CONTRACT.md).
+
+Built:
+
+- The contract files in `packages/service/contract/`, one for the rules on a fake clock and one for a real process.
+- One suite that runs the process contract against the Node.js service and against a pilot in Rust. Each fault of a list in a program makes the suite fail.
+- The pilot in `packages/service/pilot/`: the reference service with each function of its declaration.
+- A comparison in the workflow `process.yml`: the resident memory, the start time and the CPU time of the two programs at three loads.
+
+Not built yet:
+
+- The decision: Rust for named services, or Node.js for all. The numbers come from CI, and the document has the four rules.
+
 ## Decisions for Mark
 
 ### D-CHECKER · The checker of linearizability and of transactions

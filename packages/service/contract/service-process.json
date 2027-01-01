@@ -38,9 +38,13 @@
       "abort": { "input": ["capMs", "window", "floor"], "output": ["atMs"] }
     }
   },
+  "telemetry": {
+    "otherMethod": "_OTHER",
+    "rule": "a metric has this value of http.request.method for a method that the semantic conventions do not have. Thus a client cannot add points with no limit"
+  },
   "tolerance": {
     "unit": "ms",
     "late": 1000,
-    "reason": "a real clock and a shared computer start a timer late, and never early. The suite permits this time above each upper bound"
+    "reason": "a real clock and a shared computer start a timer late, and never early. The suite permits this time above each upper bound: at the exit, and at each probe before the first signal"
   }
 }
