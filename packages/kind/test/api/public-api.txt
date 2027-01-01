@@ -26,6 +26,7 @@ type BgpRecord: .#BgpRecord
 type BgpRequest: .#BgpRequest
 type BgpStream: .#BgpStream
 type Broker: .#Broker
+CA_BACKDATE: .#CA_BACKDATE
 CHANNEL_USE: .#CHANNEL_USE
 CILIUM_CHART: .#CILIUM_CHART
 CILIUM_CONFIG_KEYS: .#CILIUM_CONFIG_KEYS
@@ -478,6 +479,7 @@ type BacklogTerm: .#BacklogTerm
 type Backoff: .#Backoff
 type Band: .#Band
 type BandV1: .#BandV1
+CA_BACKDATE: .#CA_BACKDATE
 CLIENT: .#CLIENT
 type CellPhase: .#CellPhase
 type CellStop: .#CellStop
@@ -783,6 +785,9 @@ interface Broker {
   readonly ip: string;
   readonly ready: boolean;
 }
+
+### .#CA_BACKDATE
+declare const CA_BACKDATE: Quantity;
 
 ### .#CHANNEL_USE
 export declare const CHANNEL_USE: Quantity;
@@ -2077,7 +2082,7 @@ declare const TCP_STATE: {
 export declare const TICK: Quantity;
 
 ### .#Target
-type Target = "server" | "redis" | "kube-proxy" | "broker" | "servers" | "clients" | "speaker";
+type Target = "server" | "redis" | "kube-proxy" | "cilium-agent" | "broker" | "servers" | "clients" | "speaker";
 
 ### .#Template
 type Template = "T07" | "T15" | "T18";

@@ -23,6 +23,7 @@ import type { DeliveryReading } from "./delivery.ts";
 import { deliveryFinding, deliveryOf, streamOf } from "./delivery.ts";
 import type { DriverStepTime } from "./driver.ts";
 import { countFinding, measureDriver, proxiedClose } from "./driver.ts";
+import { finOf, newState, oldState, outsetOf } from "./end-of-file.ts";
 import type { HistoryMeasured } from "./history.ts";
 import { measureEtcd } from "./history.ts";
 import type { ConntrackReading } from "./conntrack.ts";
@@ -229,10 +230,6 @@ const ERRNO: Readonly<Record<number, string>> = {
 /** This function gives the interval between two instants on the one clock, in seconds to the microsecond. */
 const between = (from: number, to: number): Quantity =>
   quantity(Math.round((to - from) / 1e3) / 1e6, "s");
-
-/** These functions give the states of a state record: before the change, and after it. TCP_ESTABLISHED is 1, TCP_CLOSE_WAIT 8. */
-const oldState = (record: KernelRecord): number | undefined => (record as { readonly old?: number }).old;
-const newState = (record: KernelRecord): number | undefined => (record as { readonly new?: number }).new;
 
 const count = (event: ProbeEvent | undefined, field: string): number =>
   event === undefined ? 0 : Number(event[field] ?? 0);
@@ -686,16 +683,20 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
   const seen = remote
     ? undefined
     : events.find((event) => (event.ev === "error" || event.ev === "eof") && event.t < stop);
-  // an end of file without an error is the change of state that the FIN of the peer makes, from
-  // ESTABLISHED to CLOSE_WAIT, as the kernel stamps it
-  const closeWait = socket.find((record) => record.ev === "state" && newState(record) === 8 && record.mono < stop);
-  // a close of the observer itself, for a prediction that says it: from ESTABLISHED to FIN_WAIT1,
-  // the FIN that its pool sends when it closes an idle connection
-  const own =
+  // a close of the observer itself: from ESTABLISHED to FIN_WAIT1. It is an outcome only for a prediction
+  // that says it, for example the FIN that a pool sends when it closes an idle connection
+  const ownClose = socket.find((record) => record.ev === "state" && oldState(record) === 1 && newState(record) === 4 && record.mono < stop);
+  const predicted =
     (cell.prediction.detects === true && cell.prediction.errno === "CLOSED") ||
-    (cell.prediction.detects === null && cell.prediction.ends === "own-close")
-      ? socket.find((record) => record.ev === "state" && oldState(record) === 1 && newState(record) === 4 && record.mono < stop)
-      : undefined;
+    (cell.prediction.detects === null && cell.prediction.ends === "own-close");
+  const own = predicted ? ownClose : undefined;
+  // an end of file without an error is the arrival of the FIN of the peer, as the kernel stamps it. When
+  // the observer closed first, that FIN can also be the answer to a predicted close, to a close for an
+  // error, or to the end of a client that the harness stops. A client that read the end writes its `eof` line
+  const arrived = finOf(events, socket, Number.NEGATIVE_INFINITY, outsetOf(run));
+  const crossed = arrived !== undefined && ownClose !== undefined && ownClose.mono < arrived;
+  const counts = !crossed || (!predicted && (remote || seen?.ev === "eof"));
+  const fin = arrived !== undefined && arrived < stop && counts ? arrived : undefined;
   // an error after that own close is what the close draws, not a detection. The run lifts its fault
   // after the outcome: a frozen broker then thaws, sees the FIN, and resets the socket (linger 0)
   const reported = anError !== undefined && own !== undefined && own.mono < anError.mono ? undefined : anError;
@@ -705,7 +706,7 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
   // a line of the client names the connection by its local address, and a line of a server by its
   // peer. That peer is the peer of the socket of the server: the last hop of a topology
   const named = server ? (socket.find((record) => record.dst !== undefined)?.dst ?? local) : local;
-  const kernelEnded = reported?.mono ?? closeWait?.mono ?? own?.mono ?? seen?.t;
+  const kernelEnded = reported?.mono ?? fin ?? own?.mono ?? seen?.t;
   // the window of each pairing of a line with its act: δ_abs, or the jitter of the program in this run
   const paired = pairingOf(cell, run).delta;
   const first = dropOf(lines, socket, named, paired);
@@ -715,7 +716,7 @@ const measureSocket = (cell: Cell, run: Run): Measured => {
     ? { kind: "dropped" }
     : reported !== undefined
       ? { kind: "error", errno: ERRNO[reported.err!] ?? `E${reported.err}` }
-      : closeWait !== undefined || seen?.ev === "eof"
+      : fin !== undefined || seen?.ev === "eof"
         ? { kind: "eof" }
         : own !== undefined
           ? { kind: "closed" }

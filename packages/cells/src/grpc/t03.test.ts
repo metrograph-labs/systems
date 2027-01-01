@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HZ } from "../catalog.ts";
 import { PRESETS } from "../mongo/t03.ts";
-import { T01_GRPC } from "./t01.ts";
+import { GRPC_LONG_REPLY, GRPC_MTU, SILENT_WINDOW, T01_GRPC } from "./t01.ts";
 import { T03_GRPC, T03_GRPC_ALIASES, T03_GRPC_ARRAY_SPECS, T03_GRPC_SPECS, T03_GRPC_WAITING } from "./t03.ts";
 
 const cell = (plan: string) => {
@@ -56,6 +56,17 @@ describe("the gRPC catalog of T03", () => {
     expect(simplex.prediction.low.value).toBeLessThan(53.4);
     expect(simplex.prediction.high.value).toBeGreaterThan(53.4);
     expect(simplex.prediction.high.value).toBeLessThan(58);
+  });
+
+  it("drops the long segments of a long reply at the router, and nothing at the client ends the call", () => {
+    const mtu = cell("T03.defaults.16");
+    expect(mtu).toMatchObject({ fault: "mtu-blackhole", mtu: GRPC_MTU, faultAt: { hop: "nat", toward: "target" }, probe: { mode: "inflight" } });
+    expect(mtu.probe.driver).toEqual({ name: "grpc", replyBytes: GRPC_LONG_REPLY });
+    // the reply is many segments, and grpc-js accepts it: the limit of one message is 4 MiB
+    expect(GRPC_LONG_REPLY).toBeGreaterThan(100 * GRPC_MTU);
+    expect(GRPC_LONG_REPLY).toBeLessThan(4 * 1024 * 1024);
+    // the reply in the window is a finding: the long segments then passed the router
+    expect(mtu.prediction).toMatchObject({ detects: false, window: { value: SILENT_WINDOW, unit: "s" }, driver: { socket: "connection", quiet: [{ ev: "ack", where: { n: 2 } }, { ev: "fail" }, { ev: "socket-error" }] } });
   });
 
   it("keeps an idle flow through each preset: the listener of grpc-go probes each 15 s", () => {

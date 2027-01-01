@@ -2,7 +2,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import type { Declaration } from "./cell.ts";
 import { DESIGN, KUBE_PROBE, cellOf } from "./cells.fixture.ts";
-import { deletes, faultSpan, planOf } from "./faults.ts";
+import { deletes, faultSpan, planOf, rulesWriterOf } from "./faults.ts";
 import { clientObjects, namespaceOf, serverObjects } from "./manifests.ts";
 import {
   DOCUMENTED,
@@ -131,6 +131,15 @@ describe("the fault mapping", () => {
     expect(() => planOf({ ...flapping, trigger: { ...flapping.trigger, flaps: [{ rest: s(0), hold: s(27) }] } })).toThrow("each flap has a rest and a hold above zero");
   });
 
+  it("finds the program that writes the rules of a node in the pod of its dataplane", () => {
+    for (const mode of ["iptables", "ipvs", "nftables"] as const) {
+      expect(rulesWriterOf("kube-proxy", mode, "a cell")).toEqual({ label: "k8s-app=kube-proxy", container: "kube-proxy" });
+      expect(() => rulesWriterOf("cilium-agent", mode, "a cell")).toThrow(`a cell: the dataplane ${mode} has no cilium-agent`);
+    }
+    expect(rulesWriterOf("cilium-agent", "cilium", "a cell")).toEqual({ label: "k8s-app=cilium", container: "cilium-agent" });
+    expect(() => rulesWriterOf("kube-proxy", "cilium", "a cell")).toThrow("a cell: the dataplane cilium has no kube-proxy");
+  });
+
   it("maps each trigger to its acts", () => {
     expect(planOf(cellOf("pod-deletion")).inject).toEqual([{ do: "kubectl", args: ["-n", "{namespace}", "delete", "pod", "{pod}", "--wait=false"] }]);
     expect(planOf(cellOf("crash")).inject).toEqual([{ do: "signal", target: "server", signal: "SIGKILL" }]);
@@ -138,6 +147,10 @@ describe("the fault mapping", () => {
     expect(pause.inject.map((step) => step.do)).toEqual(["pause", "wait", "kubectl"]);
     expect(pause.inject[0]).toEqual({ do: "pause", target: "kube-proxy", time: s(5) });
     expect(pause.inject[1]).toEqual({ do: "wait", time: s(0.5) });
+    // the dataplane cilium has no kube-proxy: its agent writes the rules of the node
+    const agent = planOf({ ...cellOf("freeze-process"), mode: "cilium" });
+    expect(agent.inject[0]).toEqual({ do: "pause", target: "cilium-agent", time: s(5) });
+    expect(agent.inject.slice(1)).toEqual(pause.inject.slice(1));
     const frozen = planOf(cellOf("freeze-process", DESIGN, "T18"));
     expect(frozen).toEqual({
       inject: [{ do: "signal", target: "redis", signal: "SIGSTOP" }],

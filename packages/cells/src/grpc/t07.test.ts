@@ -4,7 +4,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import { PROPAGATION, afterSync, kubeDefaults, s } from "../kind.ts";
 import { T07_CELLS } from "../t07.ts";
-import { FIRST_BACKOFF, T07_GRPC, T07_GRPC_ALIASES, T07_GRPC_SPECS, T07_GRPC_WAITING, backoffOf, grpcDeletion, lastWait, stalledConnect, synWaitOf } from "./t07.ts";
+import { FIRST_BACKOFF, T07_GRPC, T07_GRPC_ALIASES, T07_GRPC_SPECS, T07_GRPC_WAITING, backoffOf, givenUpConnect, grpcDeletion, grpcPause, lastWait, stalledConnect, synWaitOf } from "./t07.ts";
 
 /** These are the cells of R3's plan over grpc-go-server in T07 (plan.json): a client of gRPC in pods on each node. */
 const DEFAULTS = [4, 10, 12, 17, 20, 35, 38] as const;
@@ -103,8 +103,80 @@ describe("the gRPC catalog of T07", () => {
     // first pod 1.118 s to 1.276 s after its deletion, and the connect came 2.055 s to 2.101 s after the second
     const propagation = valueIn(afterSync("ipvs").hi, "s");
     expect(2.101).toBeLessThan(propagation + stalledConnect(propagation));
-    // conntrack keeps the NAT of a SYN to an old pod that is gone: no model gives that window
-    expect(() => grpcDeletion({ pod: kubeDefaults(2), mode: "iptables" }, afterSync("iptables"), true)).toThrow(/no model/);
+  });
+
+  it("ends the window of a rolling update at the give-up of the connect, when the rules keep the pod of a SYN (iptables and nftables)", () => {
+    // 5 waits of 1 s, then 2, 4, 8, 16, 32 and 64 s: the connect of Linux 6.6 ends after 131 s
+    expect(givenUpConnect()).toBeGreaterThan(131);
+    expect(givenUpConnect()).toBeLessThan(140);
+    for (const mode of ["iptables", "nftables"] as const) {
+      const prediction = grpcDeletion({ pod: kubeDefaults(2), mode }, afterSync(mode), true);
+      expect(prediction, mode).toMatchObject({ kind: "window", nodes: "all", each: true, start: { from: "intake" }, end: { from: "deletion" }, certain: false });
+      if (prediction.kind !== "window") throw new Error("a window");
+      const propagation = valueIn(afterSync(mode).hi, "s");
+      expect(valueIn(prediction.end!.band.hi, "s"), mode).toBeCloseTo(propagation + backoffOf(lastWait(propagation)).hi + givenUpConnect(), 5);
+      expect(prediction.why, mode).toMatch(/conntrack keeps the NAT of its first SYN/);
+    }
+    // IPVS expires the entry of that SYN, thus its window stays short
+    const ipvs = grpcDeletion({ pod: kubeDefaults(2), mode: "ipvs" }, afterSync("ipvs"), true);
+    if (ipvs.kind !== "window") throw new Error("a window");
+    expect(valueIn(ipvs.end!.band.hi, "s")).toBeLessThan(5);
+  });
+
+  it("gives a crash of grpc-go in Cilium a window from the kill, with no end", () => {
+    const crash = cell("T07.defaults.17");
+    expect(crash).toMatchObject({ mode: "cilium", trigger: { kind: "crash" }, pod: { replicas: 2 } });
+    expect(crash.prediction).toMatchObject({ kind: "window", nodes: "all", start: { from: "fault", band: { lo: s(0), hi: s(0) } }, end: null, certain: false });
+    expect(crash.prediction).not.toHaveProperty("afterReset");
+    expect(planOf(crash).inject).toEqual([{ do: "signal", target: "server", signal: "SIGKILL" }]);
+  });
+
+  it("gives a deletion behind a paused agent of Cilium a window to the give-up of a connect after the pause", () => {
+    const paused = cell("T07.defaults.20");
+    expect(paused).toMatchObject({ mode: "cilium", trigger: { kind: "freeze-process", hold: s(5) } });
+    expect(planOf(paused).inject[0]).toEqual({ do: "pause", target: "cilium-agent", time: s(5) });
+    expect(paused.prediction).toMatchObject({ kind: "window", nodes: "all", start: { from: "intake" }, end: { from: "resume" }, certain: false });
+    if (paused.prediction.kind !== "window") throw new Error("a window");
+    const hi = valueIn(PROPAGATION.cilium.hi, "s");
+    const lead = valueIn(paused.trigger.lead!, "s");
+    expect(valueIn(paused.prediction.start.band.hi, "s")).toBeCloseTo(5 - lead + hi, 6);
+    expect(valueIn(paused.prediction.end!.band.hi, "s")).toBeCloseTo(hi + backoffOf(lastWait(5 - lead + hi)).hi + givenUpConnect(), 5);
+    // a preStop of 20 s outlasts the pause: SIGTERM comes after the paused node syncs
+    expect(grpcPause({ pod: cell("T07.array.4").pod, mode: "cilium" }, s(lead), s(5)).kind).toBe("none");
+  });
+
+  it("judges the failures of a deletion behind a paused agent from the GOAWAY to the end of the window", () => {
+    const paused = cell("T07.defaults.20");
+    if (paused.prediction.kind !== "window") throw new Error("a window");
+    const target = { pod: "lab-a", node: "w1", ip: "10.244.1.5", version: "1" };
+    const end = 1000 * valueIn(paused.prediction.end!.band.hi, "s");
+    const rules = (t: number, b: string[]) => ({ ev: "rules", t, prev: t - 50, node: "w1", b });
+    const run = (failedAt: number): KindRun => ({
+      env: 0,
+      index: 0,
+      warmup: false,
+      start: 0,
+      end: 160_000,
+      acts: { fault: 1000, heal: null, resume: 6000 },
+      target,
+      paused: "w1",
+      replicas: [target],
+      void: null,
+      lines: [
+        rules(900, ["10.244.1.5:8080", "10.244.2.7:8080"]),
+        { ev: "pod", t: 1510, type: "MODIFIED", name: "lab-a", node: "w1", ip: target.ip, del: true, ready: false, phase: "Running", cs: [], labels: { app: "lab" } },
+        { ev: "stopping", t: 1560, p: "lab-a" },
+        rules(6200, ["10.244.2.7:8080"]),
+        { ev: "req", t: failedAt, d: 0.4, o: "refused", p: "client-x", n: "w1", lp: 40312 },
+      ],
+      dropped: {},
+    });
+    // the pod refuses a connect while the agent pauses, and a call waits for a connect with no answer after it
+    expect(judgeKind(paused, [run(4000)]).decision).toBe("holds");
+    expect(judgeKind(paused, [run(60_000)]).decision).toBe("holds");
+    // a failure before the GOAWAY, and one after the kernel gave each such connect up
+    expect(judgeKind(paused, [run(1000)]).decision).toBe("fails");
+    expect(judgeKind(paused, [run(6000 + end + 400)]).decision).toBe("fails");
   });
 
   it("predicts no failure when the kubelet stops a preStop of 60 s at the grace of 30 s (DP29)", () => {
