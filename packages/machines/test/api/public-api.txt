@@ -77,6 +77,11 @@ nodeTimerLateness: .#nodeTimerLateness
 undiciFastEarly: .#undiciFastEarly
 undiciFastLateness: .#undiciFastLateness
 
+## Names: form 2
+
+Expr: @mark1russell7/algebra#Expr
+Machine: @mark1russell7/algebra#Machine
+
 ## Declarations
 
 ### .#AMQPLIB

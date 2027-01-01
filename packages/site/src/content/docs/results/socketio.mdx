@@ -19,6 +19,8 @@ The predictions come from three machine documents of `@mark1russell7/machines`: 
 - **A slow link.** Two cells delay each segment of the server, and they lose none. A delay of 0.5 s is less than the wait for the pong, thus the connection stays. A delay of 1.5 s is more, and the client drops a connection whose server is alive.
 - **The delivery.** A stream of numbered events crosses a stall of 5.6 s. In D1 to D4 the server sends the events, and in U1 to U5 the client sends them. The stall of U4 and U5 drops only the segments to the client. Each cell counts the events that the receiver lost, and the events that it got again.
 
+The server keeps its sessions in the in-memory adapter of `socket.io-adapter` 2.5.9. No cell measures another adapter.
+
 The delivery depends on two settings:
 
 | Cells | Setting | Prediction |

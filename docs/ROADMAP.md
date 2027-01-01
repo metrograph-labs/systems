@@ -17,7 +17,7 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69** and **SYS-75:** the workflow Studies starts the first read of their cells, from 2027-01-04.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The sources of Linux 7.0 give the two causes. The judge has the first one, and the next record decides it.
 - **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
@@ -2641,6 +2641,7 @@ Each step is an item, in this order:
 - A catalog of the layers and of the parts of a network has a gauge of its coverage.
 - Each lens shows the computed band, the measured values of the cells and the facts of a network diagnosis.
 - SYS-120 to SYS-124 use the contract of today until the move.
+- **Done on 2027-01-01:** `packages/site/src/model/lens.ts` has no code of its own. It gives the names of `@mark1russell7/visuals/lens`, and `lens-home.test.ts` fails when a copy comes back.
 
 The next steps: SYS-120 part 2 (#567), SYS-121 part 2 (#566), SYS-122 (#569) and SYS-123 part 2 (#571) shipped on 2026-11-16. SYS-124 has the laws of the egress queue and of the transmit ring, and its page. Its cells have no record. The measured values of the accept queue shipped on 2026-11-16 (#581). The measured values of the port range and the memory come next.
 
@@ -2829,12 +2830,21 @@ The cards of the lens take the measured medians from the copy, at the settings o
 
 The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first copy, no cell had a measured value.
 
-**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
+**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider.
 
-- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
-- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. A possible cause is the exit of the first task. The scan of the OOM killer does not see a task that exits, and the pages of that task go back over some time. Then `c` meets the limit again before the pages are back. This cause predicts one kill when `c` waits after the first kill. No record shows this cause yet.
+- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. The cause in the sources is the stock of charged pages of a CPU. It has 7 slots (`NR_MEMCG_STOCK`), and a charge of one more cgroup empties a slot (`refill_stock` and `drain_stock` of `mm/memcontrol.c`). In a sleep, 63 pages go back. The next page then charges 64 pages, and the task sleeps again. Thus the usage of such a step rises by 65 pages, not by 64.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. The cause in the sources is the exit of the first task. In `do_exit`, the count of its live threads goes to 0 before `exit_mm` frees its pages. From that point, `css_task_iter_advance` of `kernel/cgroup/cgroup.c` hides the task from the scan of the OOM killer. The scan then does not stop at the first victim, and it takes the next task. Linux 7.0 and 7.1 have this rule, and 6.19 does not have it. Thus this cause predicts one kill on 6.19. A wait of `c` cannot prevent the second kill, because `c` is in one charge in the kernel for that time.
 
-What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
+**The first cause is in the judge (2027-01-01).** The function `chargesOf` of the harness reads the count of charges of a step from its events `high`. The time of the step must then be the time of that count of sleeps. Only a step with a sleep can have more than one charge. A run fails when more than one half of those steps do. The record agrees:
+
+- The four steps that the record names with a time outside the law have the time of two sleeps. A test holds the four times.
+- The three steps of `MEM.1` end at 28,185, 29,274 and 29,723 pages. Between two of them, the usage rises by a multiple of 64 pages and one page more.
+- One run of `MEM.2` has two such steps, at 13,008 and 15,050 pages. The usage between them rises by 32 batches less 6 pages. Thus the usage also drifts, and the judge does not ask for an exact rise of one step.
+
+What is left:
+
+- **`MEM.1` and `MEM.2`:** the next record of round 3 decides them. An export of the run 52823109874 cannot do that. The exporter stops when its verdict is not the verdict in `summary.ndjson` of the run.
+- **`MEM.3` to `MEM.5`:** the cells need a law with the second kill. Its bands change, thus the copy of the page must come from a new export in the same change. A run on a kernel before 7.0 is the control: it must give one kill.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -4022,7 +4032,10 @@ The work has two slices:
 - **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. Five more cells have no record: three at the default times of the documents, and two on a slow link. `docs/S7.md` gives the prediction of each one before its run.
 - **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The cells `SIO U4` and `SIO U5` test the repeats: a stall toward the client only, where the first try arrives and its ack dies. The ACKs of TCP die too, thus TCP holds each later try. The law gives 1 repeat with 3 retries. With 2 retries, the client drops the event as lost, but the server has it one time. They have no record. Round 1 of the refresh operates them, first on 2027-01-13.
 
-**What is left.** The read of the five cells of slice 1 with no record, and of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
+**What is left.**
+
+- The read of the five cells of slice 1 with no record, and of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
+- The recovery of more adapters. The cells have one adapter, the in-memory one of socket.io-adapter 2.5.9. An adapter that keeps its sessions in a different program needs a target with that program. It also needs a machine document from its source, and cells of its own.
 
 The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`, `SIO U4` and `SIO U5`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
 
@@ -4560,7 +4573,7 @@ Since #885, the image of the service has an interceptor on each call. The 29 nig
 
 SYS-93 adds a root override that sets `@mark1russell7/service` to `workspace:*`. Without it, `@procedures/peer` gets a second copy of the service. `CLI-117` makes the service a peer dependency of the client packages, in a MINOR release. This item takes that release and removes the override. The test: `pnpm why @mark1russell7/service` shows one copy, and the tests of the reference service pass.
 
-**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.5 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
+**The state on 2027-01-01.** One of the two packages is ready. `@procedures/peer` 0.77.0 has the service as a peer dependency. `@procedures/client` 0.77.6 still has it as a plain dependency (`^0.15.8`). Without the override, `@procedures/client` thus gets its own copy from npm.
 
 **What is left.** The client repository makes the service a peer dependency of `@procedures/client` too. This item then takes a release of the two packages and removes the override. The lockfile has 0.55.2 of each one, with a plain dependency.
 

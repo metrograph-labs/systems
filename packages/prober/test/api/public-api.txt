@@ -11,6 +11,10 @@ KernelRecord: .#KernelRecord
 RECORD_KINDS: .#RECORD_KINDS
 RecordKind: .#RecordKind
 
+## Names: form 2
+
+Quantity: @mark1russell7/quantity#Quantity
+
 ## Declarations
 
 ### .#CollectorLine

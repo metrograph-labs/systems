@@ -190,6 +190,19 @@ unitKey: ./time#unitKey
 unitSystem: .#unitSystem
 whyNotConvertible: ./time#whyNotConvertible
 
+## Names: form 2
+
+RATIONALS: @mark1russell7/rational/structure#RATIONALS
+RATIONAL_MUL: @mark1russell7/rational/structure#RATIONAL_MUL
+Rational: @mark1russell7/rational#Rational
+Rational$1: @mark1russell7/rational#Rational
+z: zod#z
+
+## Private declarations
+
+### ~#Kinds
+type Kinds = KindOrDerived | readonly KindOrDerived[];
+
 ## Declarations
 
 ### .#ATOMS
