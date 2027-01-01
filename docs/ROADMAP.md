@@ -5501,7 +5501,20 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 | One node | 51.7 s | 5 | 142.5 s |
 | Each disk | 0 s | 5 | 90.8 s |
 
-The rung is not in the ladder. What is left is the lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
+**The record and its gate.** `packages/cells/src/shard-drill.ts` has the record of one drill and the gate that reads the records. A record holds the accepted writes of each shard and the writes that the new store has. It also holds the commit, the load, the count of tenants and the two readings. The gate computes the two readings again from the writes, thus a record cannot state a better one. It holds only for five drills of five, from one commit, with each of the three losses. It uses the verdict of the ladder of recovery. An RPO above 10 s or an RTO above 300 s fails it, and no record also fails it.
+
+- The gate refuses a drill whose writers are silent at the fault, because such a drill loses nothing.
+- The procedure `lab.shards.check` gives the read, with a span, the count of the drills and the two readings as metrics. The command line is `shard-drill-cli.ts <folder>`, and it exits with 1 when the drills do not hold the rung.
+
+**The lab that makes the records.** No record exists, because a guest needs KVM and the workflow `k3s.yml` has no arm for shards. The arm has these parts:
+
+- Each shard is a Deployment of one MongoDB with a toleration of 0 s. Its data is on the disk of its node.
+- The vault of the backups is the disk of the runner, because the loss of each disk takes the two guests. A stream of `kubectl exec` brings the dump and each slice of the oplog there.
+- One writer for each shard is a pod on a node that stays. It prints one line for each accepted write, with its number and its time.
+- The fault deletes a shard with its disk, powers a guest off, or deletes the disk of each guest. The new pod restores its dump and its slices.
+- The writer then reads the numbers that the new store has. These lines give the record, and the gate reads the folder.
+
+The rung is not in the ladder. What is left is that lab on the two guests of `k3s.yml`. It writes a slice of the oplog of each shard each 5 s, and it applies the three losses. Three numbers of the plan have no record, and the lab reads them. They are the memory of a shard, the time of a slice and the start of a pod. The read of SYS-97 comes first, because five restores at the same time are 5 GB on one disk.
 
 ### SYS-99 · The scheduled cells can fail on a failing cell
 
