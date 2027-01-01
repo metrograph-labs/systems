@@ -65,7 +65,15 @@ export const LATE_MS = 1000;
 /** A program that does not reach a point of its life in this time is a difference. */
 const PATIENCE_MS = 20_000;
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * This function waits for the whole time on the clock of `performance.now()`. One timer of Node.js can end up to 2 ms early on
+ * that clock, and then a signal of a scenario comes before its time.
+ */
+const sleep = async (ms: number): Promise<void> => {
+  const end = performance.now() + ms;
+  do await new Promise((resolve) => setTimeout(resolve, Math.ceil(Math.max(0, end - performance.now()))));
+  while (performance.now() < end);
+};
 
 type Line = Readonly<Record<string, unknown>>;
 
