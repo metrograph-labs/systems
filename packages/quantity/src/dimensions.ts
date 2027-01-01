@@ -20,7 +20,7 @@ export type Vector = Readonly<Partial<Record<Base, number>>>;
  * A kind has one vector, and a vector can have more than one kind. A transfer rate is a frequency
  * of transfers, and it stays apart, thus 8 GT/s is not a clock.
  *
- * A unit with no dimension is a `level` when it is logarithmic, and a `count` when it counts something or has only counts as its factors.
+ * A unit with no dimension is a `level` when it is logarithmic. It is a `count` when it counts something or has only counts as its factors.
  * A share (`%`) and a quotient of two equal dimensions (`m/km`) are a `ratio`. An exchange rate (`EUR/USD`) and a steradian are `derived`,
  * because each of them stays apart from a plain number.
  */

@@ -29,8 +29,9 @@ export type Prefix = keyof typeof PREFIXES;
 const MICRO = ["µ", "μ"];
 
 /**
- * This function makes the units of an atom with some prefixes, in the order of the prefixes. Each of them reads its name (`kilowatt`), the
- * name with each other word of the atom (`kilowatts`), the code of UCUM for the atom with the prefix (`kBy`), and the spellings of `more`.
+ * This function makes the units of an atom with some prefixes, in the order of the prefixes. Each of them reads its name
+ * (`kilowatt`) and the name with each other word of the atom (`kilowatts`). It also reads the code of UCUM with the prefix (`kBy`) and the
+ * spellings of `more`.
  * All the other facts of the atom stay, for example what it counts.
  *
  * @param base - The atom with no prefix

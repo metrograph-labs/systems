@@ -14,8 +14,8 @@ import { ATOMS } from "./units.ts";
  * A dimension is the text of the normal unit of an amount. It is `m/s^2` for an acceleration, `{request}/s` for a rate of requests, and
  * `ratio` for a plain number. Two units convert to each other exactly when they have the same dimension.
  *
- * A dimension is the text of a unit, thus it has the limits of a unit: its exponents add to 99 at most, each without its sign, and its text
- * has 256 characters at most. A product above a limit has no dimension, and it gives a `UnitError` with the code `limit`.
+ * A dimension is the text of a unit, thus it has the limits of a unit. Its exponents add to 99 at most, each
+ * without its sign. Its text has 256 characters at most. A product above a limit has no dimension, and it gives a `UnitError` with the code `limit`.
  */
 export type Dimension = string;
 

@@ -13,7 +13,7 @@ interface Field {
   readonly properties?: Readonly<Record<string, Field>>;
 }
 
-const fieldOf = (schema: z.ZodType): Field => z.toJSONSchema(schema) as Field;
+const jsonSchemaOf = (schema: z.ZodType): Field => z.toJSONSchema(schema) as Field;
 const KIND_NAMES: readonly KindOrDerived[] = [...(Object.keys(KINDS) as KindOrDerived[]), "derived"];
 
 describe("isQuantitySchema", () => {
@@ -46,7 +46,7 @@ describe("isQuantitySchema", () => {
 
 describe("the JSON Schema of a unit", () => {
   it("tells how to write a unit", () => {
-    const unit = fieldOf(quantitySchema("money-rate")).properties?.["unit"];
+    const unit = jsonSchemaOf(quantitySchema("money-rate")).properties?.["unit"];
     expect(unit?.type).toBe("string");
     expect(unit?.description).toMatch(/^The canonical spelling of a unit of the kind money-rate\./);
     expect(unit?.examples).toEqual(["USD/mo", "EUR/yr"]);
@@ -54,7 +54,7 @@ describe("the JSON Schema of a unit", () => {
 
   it.each(KIND_NAMES)("has examples that the field accepts: %s", (kind) => {
     const schema = unitSchema(kind);
-    const { examples = [] } = fieldOf(schema);
+    const { examples = [] } = jsonSchemaOf(schema);
     expect(examples.length).toBeGreaterThan(0);
     for (const unit of examples) {
       expect(schema.safeParse(unit).success, unit).toBe(true);
@@ -64,7 +64,7 @@ describe("the JSON Schema of a unit", () => {
 
   it("has only examples that convert to the unit of convertsTo", () => {
     for (const convertsTo of ["s", "s/{request}", "%", "jiffy"]) {
-      const { examples = [] } = fieldOf(unitSchema(undefined, { convertsTo }));
+      const { examples = [] } = jsonSchemaOf(unitSchema(undefined, { convertsTo }));
       expect(examples).toContain(convertsTo);
       for (const unit of examples) expect(whyNotConvertible(unit, convertsTo)).toBeUndefined();
     }

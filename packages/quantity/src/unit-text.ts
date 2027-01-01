@@ -75,7 +75,8 @@ export const joinFactors = (top: readonly string[], bottom: readonly string[]): 
 export const powerText = (factor: string, power: number | bigint): string => (power === 1 || power === 1n ? factor : `${factor}^${power}`);
 
 /**
- * This function gives a text from an input as a message shows it: at most 60 characters, and each control character as an escape of JSON.
+ * This function gives a text from an input as a message shows it. It has at most 60 characters, and each control character is an
+ * escape of JSON.
  * Thus an input cannot fill a log or write a false line into it.
  */
 export const shownText = (text: string): string => {

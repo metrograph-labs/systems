@@ -28,8 +28,8 @@ const checkUnit =
 type Kinds = KindOrDerived | readonly KindOrDerived[];
 
 /**
- * This function gives the list of the kinds of a schema. No argument means each kind. An empty list gives a `RangeError`: it names no kind,
- * thus a list from data that lost its kinds does not open the field to each unit.
+ * This function gives the list of the kinds of a schema. No argument means each kind. An empty list names no kind, thus it gives a `RangeError`.
+ * A list from data that lost its kinds then does not open the field to each unit.
  */
 const listOf = (kinds: Kinds | undefined): readonly KindOrDerived[] => {
   if (kinds === undefined) return [];

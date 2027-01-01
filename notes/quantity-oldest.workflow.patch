@@ -1,0 +1,66 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index d261a90b..e34047a4 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -175,11 +175,32 @@ jobs:
+           command: pnpm --filter @mark1russell7/service exec playwright
+       - run: pnpm --filter @mark1russell7/service run test:browser
+ 
++  # The oldest versions that the manifest of quantity promises: Node.js 22.19 (engines) and zod 4.1.0 (the peer range). The
++  # other jobs use the newest of each. The step add changes only the checkout of the runner.
++  quantity-oldest:
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    permissions:
++      contents: read
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 22.19.0
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - run: pnpm --filter @mark1russell7/quantity add --save-dev --save-exact zod@4.1.0
++      - run: pnpm --filter @mark1russell7/quantity run typecheck
++      - run: pnpm --filter @mark1russell7/quantity run test
++
+   # The required check of main (the ruleset ci-required). Its name stays "ci". It fails when a job
+   # fails or stops. The job pack can be skipped only in a release run.
+   ci:
+     if: ${{ !cancelled() }}
+-    needs: [checks, pack, site, checker, native, bpf, browser]
++    needs: [checks, pack, site, checker, native, bpf, browser, quantity-oldest]
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     permissions: {}
+@@ -193,15 +214,17 @@ jobs:
+           NATIVE: ${{ needs.native.result }}
+           BPF: ${{ needs.bpf.result }}
+           BROWSER: ${{ needs.browser.result }}
++          QUANTITY_OLDEST: ${{ needs.quantity-oldest.result }}
+           WORKFLOW: ${{ github.workflow }}
+         run: |
+-          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF, browser: $BROWSER"
++          echo "checks: $CHECKS, pack: $PACK, site: $SITE, checker: $CHECKER, native: $NATIVE, bpf: $BPF, browser: $BROWSER, quantity-oldest: $QUANTITY_OLDEST"
+           test "$CHECKS" = success
+           test "$SITE" = success
+           test "$CHECKER" = success
+           test "$NATIVE" = success
+           test "$BPF" = success
+           test "$BROWSER" = success
++          test "$QUANTITY_OLDEST" = success
+           if [ "$WORKFLOW" = CI ]; then test "$PACK" = success; else test "$PACK" = skipped; fi
+ 
+   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
+@@ -216,7 +239,7 @@ jobs:
+   ci-ok:
+     name: CI OK
+     if: ${{ !cancelled() }}
+-    needs: [checks, pack, site, checker, native, bpf, browser, ci, site-check]
++    needs: [checks, pack, site, checker, native, bpf, browser, quantity-oldest, ci, site-check]
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     permissions: {}

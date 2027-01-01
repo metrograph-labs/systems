@@ -75,8 +75,8 @@ const amountIn = (text: string): Quantity | undefined => {
 
 /**
  * This function reads an amount from a text: "1.5 KiB", "$1,234.56/mo", "34.5%", "72°F", "120/min". It also reads a compound: "2 h 11 min 15 s",
- * "2 days 3 h", "5 ft 10 in". A text that is no amount gives undefined. It is the other direction of `format`, `formatOnScale` and
- * `formatDuration`: the amount is the shown amount, thus the digits that a rounding took away do not come back.
+ * "2 days 3 h", "5 ft 10 in". A text that is no amount gives undefined. It is the other direction of `format`,
+ * `formatOnScale` and `formatDuration`. The amount is the shown amount, thus the digits that a rounding took away do not come back.
  *
  * - The unit of the result is canonical: "2 hours" gives `h`. A compound is in its smallest unit: "2 min 5 s" gives 125 `s`.
  * - A number with no unit gives `ratio`. `format` shows a `count` in the same form, thus a text cannot tell one from the other.

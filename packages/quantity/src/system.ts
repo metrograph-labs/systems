@@ -82,10 +82,11 @@ export interface UnitSystem {
    */
   readonly canonicalUnit: (spelling: string) => string;
   /**
-   * This function gives one text for each unit, whatever the order of its factors: `kW·h` and `h·kW` have the same key, and so do
+   * This function gives one text for each unit, whatever the order of its factors. `kW·h` and `h·kW` have the same key, and so do
    * `m·m` and `m^2`. Use it as the key of a map. A different unit of the same size has a different key: `J` is not `W·s`.
    */
   readonly unitKey: (spelling: string) => string;
+  /** This function gives the named dimension of a unit, or `derived` when its dimension has no name. */
   readonly kindOf: (spelling: string) => Kind | "derived";
   /**
    * This function gives the reason that `from` cannot become `to`, or undefined when it can. A spelling that names no unit

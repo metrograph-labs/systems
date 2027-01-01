@@ -134,7 +134,7 @@ const write = (shown: string, unit: string, plurals?: Plurals): Written => {
   return { lead: "", shown, gap: tight ? "" : " ", unit: text };
 };
 
-const textOf = ({ lead, shown, gap, unit }: Written): string => `${lead}${shown}${gap}${unit}`;
+const writtenText = ({ lead, shown, gap, unit }: Written): string => `${lead}${shown}${gap}${unit}`;
 
 /** A text of an amount before its parts are joined: the sign, and one written amount or each part of a compound. */
 interface Text {
@@ -142,7 +142,7 @@ interface Text {
   readonly parts: readonly Written[];
 }
 
-const joined = ({ sign, parts }: Text): string => `${sign}${parts.length === 1 ? textOf(parts[0] as Written) : parts.map(textOf).join(" ")}`;
+const joined = ({ sign, parts }: Text): string => `${sign}${parts.length === 1 ? writtenText(parts[0] as Written) : parts.map(writtenText).join(" ")}`;
 
 const partsOf = ({ sign, parts }: Text): AmountPart[] => {
   const all: AmountPart[] = sign === "" ? [] : [{ type: sign === "-" ? "minusSign" : "plusSign", value: sign }];
@@ -351,7 +351,7 @@ const startOf = (filled: number, count: number, parts: number): number => (fille
 /**
  * The text of a compound for an amount, with its sign. Each whole part comes from the exact amount, and only the last part is rounded. Thus
  * 2 `yr` is "2 years", although a year is no whole number of months and days. A last part that fills the unit above goes into that unit:
- * 59 min 59.6 s is 1 h, never 59 min 60 s.
+ * 59 min 59.6 s is 1 h, and not 59 min 60 s.
  */
 const compoundText = (amount: Quantity, compound: ScaleCompound, options: ShowOptions): Text => {
   const { units } = compound;
@@ -427,6 +427,11 @@ interface StepPlan {
   readonly q: number;
   /** The size of one unit of the next step in the step unit, or undefined when no step is above. */
   readonly next: Rational | undefined;
+  /**
+   * An amount of this many step units or more fills the next step, whatever its rounding is: a rounding moves it by 1/2 at most. The
+   * number is twice the size of the next step, and 2 or more.
+   */
+  readonly passed: number;
 }
 
 /** The plan of a compound for amounts in one unit. */
@@ -464,7 +469,9 @@ const planOf = (unit: string, scale: Scale): Plan | null => {
     const ratio = ratioOf(unit, step.unit);
     if (ratio === undefined) return null;
     const next = nextAbove(scale, index);
-    stepPlans.push({ step: { ...step }, p: ratio[0], q: ratio[1], next: next === undefined ? undefined : sizeIn(next, step.unit) });
+    const size = next === undefined ? undefined : sizeIn(next, step.unit);
+    const passed = size === undefined ? Number.POSITIVE_INFINITY : 2 * Math.max(1, q.toNumber(size));
+    stepPlans.push({ step: { ...step }, p: ratio[0], q: ratio[1], next: size, passed });
   }
   if (compound === undefined) return { steps: stepPlans, compound: undefined };
   const smallestUnit = compound.units.at(-1) as string;
@@ -579,8 +586,9 @@ const fastOnScale = (amount: Quantity, scale: Scale, { signed, plurals }: ShowOp
   if (plan === null) return undefined;
   const negative = amount.value < 0;
   const magnitude = Math.abs(amount.value);
-  for (const { step, p, q, next } of plan.steps) {
+  for (const { step, p, q, next, passed } of plan.steps) {
     const near = nearOf(magnitude, p, q);
+    if (near.x >= passed) continue;
     const places = placesNear(step, near);
     if (places === undefined) return undefined;
     const rounded = roundNear(near, places);
