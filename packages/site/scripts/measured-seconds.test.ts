@@ -52,6 +52,7 @@ const inRoot = async (use: (root: string, copies: string, before: Cost) => unkno
     const isStage0 = new Set(STAGE_0);
     const before: Cost = {
       ...real,
+      runs: [1],
       seconds: Object.fromEntries(Object.entries(real.seconds).filter(([name]) => !isStage0.has(name))),
       planned: { ...real.planned, seconds: { ...real.planned.seconds, ...cost.planned.seconds } },
     };
