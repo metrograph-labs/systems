@@ -2150,10 +2150,12 @@ The PING frames of HTTP/2, the keepalive of gRPC and the enforcement policy of a
   - T07.defaults.17 is a crash of grpc-go in the dataplane `cilium`. T07.defaults.20 is a pod deletion while the agent of Cilium pauses 5 s on one node. In Cilium, the lab pauses `cilium-agent` and not kube-proxy.
   - T07.array.17 and .20 still wait: this catalog has no record of their practice profiles.
   - A rolling update with SIGTERM before the propagation has a window in iptables and nftables too. Conntrack keeps the NAT of a SYN to an old pod that is gone. Thus that connect ends only at the give-up of the kernel, 131 s after its first SYN at the defaults.
+  - No cell uses this window yet: the rolling update of T07.array.46 has a preStop longer than the propagation, and T07.defaults.12 is IPVS. Thus only unit tests examine it.
   - T01.defaults.207 kills grpc-go while it holds the reply of a call. T01.defaults.169 holds etcd for 5 s with SIGSTOP and SIGCONT: its kernel acknowledges the call, and the reply comes after the hold.
   - T03.defaults.16 asks grpc-go for a reply of 2 MB through a router that drops each long segment. The give-up of the server sends no reset, thus nothing at the client ends the call.
   - T01.defaults.170 waits for a fact of etcd: a Check commits nothing, thus no time comes between a commit and its reply.
   - T01.defaults.167 and .204 wait, because the harness has no restart of a target with its address.
+    - That restart needs a new network namespace with the same address, while the client keeps its socket. A kill and a start in the same namespace send a FIN, thus they are the fault `fin`.
 - The fix of both findings (kind 0.2.3). A run observes until each predicted window can close, and until each request that started in it ended (`observationEnd`).
   - For a window, that is its latest end reference, plus the end of its band, the timeout of the workload and δ. With `each`, it is the latest deletion. Each other prediction keeps its observation.
   - Thus a run of the rolling update in IPVS observes 5.846 s after the second deletion. Before, it ended approximately 2 s after it.
