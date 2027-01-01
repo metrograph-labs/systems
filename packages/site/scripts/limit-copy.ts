@@ -45,11 +45,15 @@ const LATER_TERMS: readonly string[] = ["the sleep that memory.pressure does not
 export const sealOf = ({ ranAt, commit, kernel, hz, cells }: Pick<QueueCopy, "ranAt" | "commit" | "kernel" | "hz" | "cells">): string =>
   canonicalHash({ ranAt, commit: commit ?? null, kernel, hz, cells });
 
-/** This function tells the verdict of a cell: each counted run follows the law, or the first finding of a run. */
+/**
+ * This function tells the verdict of a cell: each counted run follows the law, or the first finding of a run. A detection can
+ * also miss its prediction on the interval of its median, with no run outside. Then the text gives the reason of the harness.
+ */
 const whyOf = ({ verdict }: Reading, follows: LimitCell["follows"]): string => {
   const first = verdict.outside[0];
   if (first !== undefined) return `${new Set(verdict.outside.map((each) => each.run)).size} of the ${verdict.counted} counted runs have a finding. The first one: ${first.why}.`;
-  return verdict.counted === 0 ? "No run counted." : follows(verdict.counted);
+  if (verdict.counted === 0) return "No run counted.";
+  return verdict.decision === "holds" ? follows(verdict.counted) : `No counted run is outside its band, but the interval of the median is not inside the prediction: ${verdict.why}.`;
 };
 
 const resultOf = (each: LimitCell, entry: Found<CellRecord, Summary>, hz: number): QueueResult => {

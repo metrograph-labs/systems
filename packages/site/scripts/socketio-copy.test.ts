@@ -3,7 +3,9 @@
  * is not the value of the record. The first part makes records that follow the predictions, and it puts them through
  * the exporter to the page. The second part holds the newest copy of the site to the same rules.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { quantity } from "@mark1russell7/quantity";
 import { createElement } from "react";
@@ -15,6 +17,7 @@ import { runUrl, type QueueCopy } from "../src/lib/cell-copy.ts";
 import { newestName } from "../src/lib/newest-copy.ts";
 import { withRuns } from "./copies.ts";
 import { copyProblems, limitCopyOf, type LimitCell } from "./limit-copy.ts";
+import { copyOfFolders } from "./limit-export.ts";
 import { foundOf, rowOf } from "./limit-records.ts";
 import { stringify } from "./records.ts";
 import { socketIoRun } from "./socketio-records.ts";
@@ -90,6 +93,33 @@ describe("the page of Socket.IO shows the records of a run", () => {
     const lossy = copyOf((cell, index) => socketIoRun(cell, index, HZ, { lost: 1 }), [cellOf("SIO.U2")]);
     expect(lossy.cells.find((cell) => cell.id === "SIO.U2")!.result).toMatchObject({ decision: "fails" });
     expect(shownValue(lossy, "SIO.U2", "the events that the receiver lost")).toBe(1);
+  });
+
+  it("gives the reason of a cell that fails on its median, with no run outside its band", () => {
+    // the prediction of the FIN cell is 0 to 1 ms: a run at 2.5 ms is inside the noise, and the median is not inside the prediction
+    const slow = copyOf((cell, index) => socketIoRun(cell, index, HZ, { late: 2_000_000 }), [cellOf("SIO.4")]).cells.find((cell) => cell.id === "SIO.4")!.result!;
+    expect(slow.decision).toBe("fails");
+    expect(slow.why).toContain("No counted run is outside its band, but the interval of the median is not inside the prediction: 11 of 11 runs inside");
+    expect(slow.why).not.toContain("is inside each band of the prediction");
+  });
+
+  it("reads the same copy from the folder of a shard, and takes only its own cells", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "socketio-"));
+    vi.stubEnv("CELLS_HZ", String(HZ));
+    try {
+      const found = foundOf(CELLS, (cell, index) => socketIoRun(cell, index, HZ));
+      [...found.values()].forEach(({ record }, index) => writeFileSync(join(folder, `${index}.json`), JSON.stringify(record)));
+      writeFileSync(join(folder, "summary.ndjson"), [...found.values()].map(({ summary }) => JSON.stringify(summary)).join("\n"));
+      writeFileSync(join(folder, "runner.txt"), `kernel: 7.0.0-1007-azure\nCONFIG_HZ: CONFIG_HZ=${HZ}\n`);
+      const read = await copyOfFolders([folder], () => Promise.resolve(STUDY));
+      expect(stringify(read)).toBe(stringify(limitCopyOf(STUDY, found, { kernel: "7.0.0", hz: HZ }, [])));
+      const own = STUDY.slice(1);
+      const part = await copyOfFolders([folder], () => Promise.resolve(own));
+      expect(part.cells.map((cell) => cell.id)).toEqual(own.map((each) => each.id));
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("finds a number that is not the one of the records, and a copy with no run of CI", () => {
