@@ -30,6 +30,37 @@ The test `packages/service/src/service-contract.test.ts` has two directions:
 
 The test uses a fake clock, thus it is exact and fast. It does not start a process.
 
+## The suite for a process
+
+A program in any language is a subject of the suite when it keeps the rules of [`service-process.json`](../packages/service/contract/service-process.json). The rules give the variables of the program, the lines of its output and its input, and the answer to a vector.
+
+The suite is [`process-suite.ts`](../packages/service/test/contract/process-suite.ts). It starts a fresh process for each scenario, and it uses HTTP, signals and OTLP only. It gives each difference as a sentence. It examines three parts:
+
+- **The vectors.** The program answers each vector of the backoff, the spans and the cooperative abort.
+- **The lives.** The suite gives the steps of each scenario to the process, and it compares the parts, the phases, the answers, the probes and the exit.
+- **The telemetry.** The suite sends one request with a trace. It then reads the span and the metric that the program exported before its exit.
+
+A clock of a real computer can start a timer late. Thus the suite permits 1 s above each upper bound, and no time below a lower bound.
+
+There are two subjects. Each one has eight faults that the variable `SERVICE_BREAK` selects. A test holds that the suite finds each fault.
+
+| Subject | Source |
+| --- | --- |
+| Node.js, the runtime of this package | [`test/contract/node-service.ts`](../packages/service/test/contract/node-service.ts) |
+| Rust, the pilot | [`pilot/`](../packages/service/pilot/src/main.rs) |
+
+`src/process-it.test.ts` starts the two subjects. It runs in the workflow `process.yml`, on Linux.
+
+## The pilot
+
+The pilot is the reference service, with each function of its declaration. It uses the threads of the standard library and two crates, `libc` and `serde_json`. It has no async runtime. One thread serves one connection.
+
+The pilot is a program of the repository only. The npm package does not contain it. These limits are known:
+
+- It writes an error to stderr. It has no log records over OTLP.
+- It sends OTLP as JSON over plain HTTP only. It has no TLS.
+- A check cannot cut a step that hangs. It counts a late step as a failure after the step ends.
+
 ## What the contract does not hold
 
 - The clients of Redis, PostgreSQL, MongoDB, RabbitMQ and gRPC. Each language has its own drivers.
@@ -37,10 +68,36 @@ The test uses a fake clock, thus it is exact and fast. It does not start a proce
 - The body of the report probe below the field `verdict`. Only its first level is in the contract.
 - The tolerance of a real clock. The scenarios are exact on a fake clock. The limits for a real process come from runs in CI.
 
-## The next slices
+## Where the memory of a Node.js service goes
 
-1. **The suite for a process.** A driver starts any program that serves the reference declaration. It sends the steps of each scenario over HTTP and signals, and it reads the metrics over OTLP. The Node.js implementation is its first subject.
-2. **The pilot.** One small service in Rust, with each function of the reference declaration, passes the same suite.
-3. **The comparison.** CI measures the resident memory, the start time and the CPU time of the two programs at three loads. The decision and its numbers go in this document.
+This split is of one larger service on this runtime. The service holds its records in memory. The first two rows are from one computer on 2027-01-01, with three runs each. The other rows are from one CI run of 2026-12-31, with one run each and with the CPU profiler on. Thus the difference between the two groups is an estimate.
 
-The pilot starts only after the suite passes on Node.js and fails on a broken copy of it. Without that proof, a pass of the pilot shows nothing.
+| State of the process | Resident MiB | Heap MiB |
+| --- | --- | --- |
+| Node.js 26 with no program | 47 | 4 |
+| The code of the service is loaded, and nothing started | 225 | 60 |
+| The service runs with no records | 251 | 72 |
+| 1,000 records | 314 | 81 |
+| 4,000 records | 364 | 105 |
+| 4,000 records, and ten times the readers | 562 | 107 |
+
+- **The runtime** is approximately 47 MiB. Copies on one computer share most of it.
+- **The code** is the largest fixed part, at approximately 180 MiB. The modules ran from their TypeScript source, thus a build can make this part smaller.
+- **The data** is 8 kB to 9 kB of heap for each record. The resident memory grows by more than the heap, because the collector keeps free pages.
+
+A different language removes most of the first two parts. Fewer modules in the process also make the second part smaller, with no new language.
+
+## The comparison and the decision
+
+The same test file builds the two programs and runs them at 0, 100 and 1,000 requests a second. Each run is a fresh process. Each load has three rounds of 8 s, and the sequence of the programs turns at each round. The Node.js program is a bundle of JavaScript, because a published service has no types to strip. The two programs export no telemetry in these runs.
+
+The table goes to the summary of the job `process`. It gives the resident memory, the start time and the CPU time, as a median with its range.
+
+**There is no decision yet.** The first CI run of the pilot gives the numbers. These rules were written before the numbers, thus the numbers cannot change them. A service moves to Rust only when all four are true:
+
+1. The pilot passes the suite, and the suite finds each of its faults.
+2. At each load, the resident memory of the pilot is at most one quarter of that of Node.js.
+3. At each load with requests, the pilot does not use more CPU time than Node.js.
+4. The service needs no driver from the list "What the contract does not hold". Its memory also sets the number of copies that a computer can hold.
+
+When one of them is false, the services stay with Node.js. The work then goes to the code part of the table above. The decision, its numbers and the named services go in this section.

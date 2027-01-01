@@ -1,0 +1,46 @@
+{
+  "format": "mark1russell7.service-process/1",
+  "about": "How a program serves the reference declaration of service-contract.json as a real process. The suite test/contract/process-suite.ts starts any program that keeps these rules. docs/SERVICE-CONTRACT.md tells how to read this file.",
+  "environment": {
+    "PORT": "the port of the transport http. 0 selects a free port",
+    "HEALTH_PORT": "the port of the health server. 0 selects a free port",
+    "SERVICE_GIVEN": "the field given of a scenario as JSON, or not set",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "the base URL of the OTLP receiver. Without it, nothing leaves the process. With it, the program declares one more phase, flush the output, with the cap 1 s: a service with no such phase exits before its last records leave",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "the suite gives http/json"
+  },
+  "output": {
+    "rule": "one JSON object on each line of stdout, with no buffer between the event and its line",
+    "lines": {
+      "part": "the use of a part, with a text of scenarios.parts. The parts listen health and start http also have the field port",
+      "phase": "the start of a phase of the shutdown, with a name of lifecycle.stages",
+      "check": "the answer to a line of the input, with the same fields"
+    }
+  },
+  "input": {
+    "rule": "one JSON object on each line of stdin. The end of stdin has no effect",
+    "lines": { "check": "the name of a dependency, with the field becomes: ok or error. Each later round of its check gives that result" }
+  },
+  "requests": {
+    "bind": "127.0.0.1",
+    "holdHeader": "x-hold",
+    "hold": "a request with this header never ends by itself. It ignores the cooperative abort, and the cut at the end of the drain gives its answer",
+    "done": 200,
+    "refused": "after the intake stops, a new connection is refused, or its request gets 503. In the two cases the work did not start",
+    "retryAfter": "each 503 has the header Retry-After"
+  },
+  "vectors": {
+    "argument": "vectors",
+    "rule": "the program starts no service. It answers each line of stdin with one line of stdout, and it exits with the code 0 at the end of stdin",
+    "lines": {
+      "delay": { "input": ["policy", "attempt", "random"], "output": ["delay", "band"] },
+      "refuse": { "input": ["policy"], "output": ["refused"] },
+      "spans": { "input": ["timing", "poll", "by"], "output": ["fail", "recover"] },
+      "abort": { "input": ["capMs", "window", "floor"], "output": ["atMs"] }
+    }
+  },
+  "tolerance": {
+    "unit": "ms",
+    "late": 1000,
+    "reason": "a real clock and a shared computer start a timer late, and never early. The suite permits this time above each upper bound"
+  }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "service-pilot"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The reference service of the service contract in Rust: a pilot behind the same conformance suite as the Node.js runtime"
+
+[dependencies]
+# the signals of a process. The standard library has no wait for a signal
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
