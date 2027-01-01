@@ -41,6 +41,7 @@ import { PORT_RANGE_CELLS } from "./port-range.ts";
 import { PROCEDURES } from "./subjects.ts";
 import { T12_CAL, T12_CELLS } from "./t12.ts";
 import { LEASE_CELLS } from "./etcd-lease.ts";
+import { PAIR_CELLS } from "./eventlog-pair.ts";
 import { READ_CELLS } from "./etcd-reads.ts";
 import { WATCH_CELLS } from "./etcd-watch.ts";
 import { COUNT_CELLS } from "./retries.ts";
@@ -119,6 +120,7 @@ export const catalogs = (given: Partial<Subjects> = {}): readonly Cell[] => {
     ...COUNT_CELLS,
     ...WATCH_CELLS,
     ...LEASE_CELLS,
+    ...PAIR_CELLS,
     ...READ_CELLS,
     ...RECOVERY_CELLS,
     ...RECOVERY_SIZE_CELLS,
