@@ -22,7 +22,8 @@ import { HZ, s } from "./catalog.ts";
  * the sources of Linux v7.0.
  *
  * - The throttle. The client grows in steps of one batch of 64 pages, from below `memory.high` to
- *   above the cap of the sleep. Each step charges one batch. When the charge leaves the usage above
+ *   above the cap of the sleep. Each step charges one batch. It charges one more when another cgroup empties
+ *   the stock of the CPU in the sleep (`chargesOf` of the harness). When the charge leaves the usage above
  *   the high, the task pays a debt of that batch before it goes back to user space. A step near the
  *   high adds one event `high` and no sleep. A step after the start of the sleep reclaims 17 times,
  *   and it sleeps for the delay of its overage, up to 2 s. The client locks its own pages and the
@@ -32,6 +33,10 @@ import { HZ, s } from "./catalog.ts";
  *   The OOM killer takes the task with the most points: its resident pages and its page tables, plus
  *   `oom_score_adj` times a thousandth of `memory.max`. It does not take a task at −1000. When it
  *   takes one task, the other tasks fit.
+ *
+ * On Linux v7.0 a second kill can come. `css_task_iter_advance` of `kernel/cgroup/cgroup.c` hides a task that exits from the
+ * scan of the OOM killer. The pages of that task go back after that point, in `exit_mm` of `kernel/exit.c`. Linux v6.19 has no
+ * such rule.
  */
 
 /** This image is the stock base of the image of the harness, for the record. */

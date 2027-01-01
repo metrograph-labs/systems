@@ -281,6 +281,7 @@ type MemoryOomTask: .#MemoryOomTask
 type MemoryPrediction: .#MemoryPrediction
 type MemoryReading: .#MemoryReading
 type MemoryStep: .#MemoryStep
+type MemoryStepLaw: .#MemoryStepLaw
 type MemoryStepReading: .#MemoryStepReading
 type MemoryTaskReading: .#MemoryTaskReading
 type MemoryThrottlePrediction: .#MemoryThrottlePrediction
@@ -552,6 +553,7 @@ cargoVersions: .#cargoVersions
 cgroupKeyed: .#cgroupKeyed
 cgroupLimit: .#cgroupLimit
 cgroupNumber: .#cgroupNumber
+chargesOf: .#chargesOf
 clientOf: .#clientOf
 clockOffsetOf: .#clockOffsetOf
 closeOrExit: .#closeOrExit
@@ -3273,6 +3275,15 @@ interface MemoryStep {
   readonly high: number;
 }
 
+### .#MemoryStepLaw
+interface MemoryStepLaw {
+  readonly band: QueueBand;
+  readonly high: {
+    readonly low: number;
+    readonly high: number;
+  };
+}
+
 ### .#MemoryStepReading
 interface MemoryStepReading {
   readonly usage: number;
@@ -5304,6 +5315,9 @@ declare const cgroupLimit: (text: string) => number | "max" | null;
 ### .#cgroupNumber
 declare const cgroupNumber: (text: string) => number | null;
 
+### .#chargesOf
+export declare const chargesOf: (expected: MemoryThrottlePrediction, step: MemoryStepReading) => number;
+
 ### .#clientOf
 declare const clientOf: (kind: Client | ClientImage) => Promise<{
   clientImage: string;
@@ -6347,13 +6361,7 @@ export declare const statusViewOf: (set: ReplicaSet, ips: Readonly<Record<string
 declare const stealShare: (before: CpuTime, after: CpuTime) => number | null;
 
 ### .#stepBand
-export declare const stepBand: (expected: MemoryThrottlePrediction, usage: number) => {
-  readonly band: QueueBand;
-  readonly high: {
-    readonly low: number;
-    readonly high: number;
-  };
-};
+export declare const stepBand: (expected: MemoryThrottlePrediction, usage: number, charges?: number) => MemoryStepLaw;
 
 ### .#stopScript
 export declare const stopScript: (terminate: boolean) => string;
