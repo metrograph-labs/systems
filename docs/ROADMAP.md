@@ -2834,14 +2834,15 @@ The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the p
 - **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. The cause in the sources is the stock of charged pages of a CPU. It has 7 slots (`NR_MEMCG_STOCK`), and a charge of one more cgroup empties a slot (`refill_stock` and `drain_stock` of `mm/memcontrol.c`). In a sleep, 63 pages go back. The next page then charges 64 pages, and the task sleeps again. Thus the usage of such a step rises by 65 pages, not by 64.
 - **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. The cause in the sources is the exit of the first task. In `do_exit`, the count of its live threads goes to 0 before `exit_mm` frees its pages. From that point, `css_task_iter_advance` of `kernel/cgroup/cgroup.c` hides the task from the scan of the OOM killer. The scan then does not stop at the first victim, and it takes the next task. Linux 7.0 and 7.1 have this rule, and 6.19 does not have it. Thus this cause predicts one kill on 6.19. A wait of `c` cannot prevent the second kill, because `c` is in one charge in the kernel for that time.
 
-**The first cause is in the judge (2027-01-01).** The function `chargesOf` of the harness reads a step of two charges from two signs: one page more, and two times the events `high`. The time of the step must then be the time of two sleeps. A step with one sign only fails as before. The record agrees:
+**The first cause is in the judge (2027-01-01).** The function `chargesOf` of the harness reads the count of charges of a step from its events `high`. The time of the step must then be the time of that count of sleeps. In all such steps of a run, the usage must rise by one page more for each more charge, inside the drift. The record agrees:
 
 - The four steps that the record names with a time outside the law have the time of two sleeps. A test holds the four times.
 - The three steps of `MEM.1` end at 28,185, 29,274 and 29,723 pages. Between two of them, the usage rises by a multiple of 64 pages and one page more.
+- One run of `MEM.2` has two such steps, at 13,008 and 15,050 pages. The usage between them rises by 32 batches less 6 pages. Thus the usage also drifts, and the judge does not ask for an exact rise of one step.
 
 What is left:
 
-- **`MEM.1` and `MEM.2`:** the next record of round 3 decides them. An export of the run 52823109874 with the new judge gives the same answer earlier. GitHub keeps its raw records until 2027-01-29.
+- **`MEM.1` and `MEM.2`:** the next record of round 3 decides them. An export of the run 52823109874 cannot do that. The exporter stops when its verdict is not the verdict in `summary.ndjson` of the run.
 - **`MEM.3` to `MEM.5`:** the cells need a law with the second kill. Its bands change, thus the copy of the page must come from a new export in the same change. A run on a kernel before 7.0 is the control: it must give one kill.
 
 ### SYS-124 · The NIC: a lens, its law and its cells

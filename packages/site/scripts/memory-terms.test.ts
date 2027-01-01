@@ -54,14 +54,16 @@ describe("the terms of the memory cells", () => {
   it("gives a step of two charges the two sleeps of its law", () => {
     const law = throttle(FIRST);
     const reading = growth(law, 0.001);
-    const twice = (rise: number) => {
-      const steps = reading.steps.map((step, index, all) => (index === all.length - 1 ? { ...step, usage: step.usage + 1, time: s(4.002), high: 2 * step.high, rise } : step));
+    const twice = (rise: number, charges = 2) => {
+      const steps = reading.steps.map((step, index, all) => (index === all.length - 1 ? { ...step, usage: step.usage + 1, time: s(4.002), high: charges * step.high, rise } : step));
       return memoryTermsOf(law, [{ ...reading, steps, stall: s(1000) }]);
     };
     expect(twice(65).filter((term) => term.inside !== true)).toEqual([]);
     expect(twice(65)[2]!.values).toEqual([2.001]);
-    // with no page more, the same time is outside
-    expect(twice(64).filter((term) => term.inside === false).map((term) => term.term)).toEqual([
+    // the usage can also move by the drift
+    expect(twice(64).filter((term) => term.inside !== true)).toEqual([]);
+    // with the events of one charge, the same time is outside
+    expect(twice(65, 1).filter((term) => term.inside === false).map((term) => term.term)).toEqual([
       "the steps with a time outside the law",
       "the longest step at the cap of the sleep",
       "the most slack that a step uses",
