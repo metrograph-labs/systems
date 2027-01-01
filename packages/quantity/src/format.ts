@@ -1,12 +1,28 @@
+import { pluralOf } from "@mark1russell7/text/plural";
 import type { Component } from "./parse.ts";
 import { convertExact, parseUnit, whyNotConvertible } from "./parse.ts";
 import type { Extent, Quantity, Unknown } from "./quantity.ts";
 import { MAX_PLACES, checkCount, convert, roundExact } from "./quantity.ts";
 import * as q from "@mark1russell7/rational";
 import type { Rational } from "@mark1russell7/rational";
-import { UnitError } from "./parse.ts";
+import type { MeasuredOn, Unit } from "./system.ts";
+import { UnitError } from "./system.ts";
+import { joinFactors, keep, powerText, shownText } from "./unit-text.ts";
+import { SAID, SAME_FOR_MANY, SPOKEN } from "./words.ts";
 
-export interface FormatOptions {
+/** The plural form of each name of a counted thing that the rules of English do not give: `{ "large": "large" }`. */
+export type Plurals = Readonly<Record<string, string>>;
+
+/** These are the options of a text on a scale. The scale itself gives the digits. */
+export interface ShowOptions {
+  /** This option shows a + on a positive amount, for changes. */
+  readonly signed?: boolean;
+  /** This record gives the plural form of a name in braces, for a name whose form is not the usual one: 2 `{large}` reads "2 large". */
+  readonly plurals?: Plurals;
+}
+
+/** These are the options of the text of an amount. */
+export interface FormatOptions extends ShowOptions {
   /**
    * This number is the most decimal places to show, from 0 to 100 (the default is 2). Money shows exactly this
    * many when it is given. Otherwise money shows its cents only when it has cents: $400, $42.49. An amount of money
@@ -19,64 +35,134 @@ export interface FormatOptions {
    * `digits` too, the text has at most `digits` decimal places.
    */
   readonly significant?: number;
-  /** This option shows a + on a positive amount, for changes. */
-  readonly signed?: boolean;
 }
 
-/** The units of the calendar read as words: 6 days, a week, 3 months, 2 years. */
-const SPOKEN: Readonly<Record<string, string>> = { d: "day", wk: "week", mo: "month", yr: "year" };
+/**
+ * One part of the text of an amount, as `formatToParts` of `Intl.NumberFormat` gives it. The values of the parts, joined, are the text.
+ *
+ * - `minusSign` and `plusSign` are the sign.
+ * - `number` is the digits with their commas and their point, or `∞`.
+ * - `currency` is the symbol of a currency in front of the number.
+ * - `unit` is the unit after the number.
+ * - `literal` is a space, or the text of an unknown value.
+ */
+export interface AmountPart {
+  /** This word tells what the part is. */
+  readonly type: "minusSign" | "plusSign" | "currency" | "number" | "unit" | "literal";
+  /** This text is the part. */
+  readonly value: string;
+}
 
-/** These words of a count read the same for many: five large (eggs), two each. */
-const INVARIANT = new Set(["each", "whole", "large", "medium", "small", "extra large", "jumbo"]);
+/** An amount as written, with no sign: the symbol in front, the number, the gap and the unit. */
+interface Written {
+  readonly lead: string;
+  readonly shown: string;
+  readonly gap: "" | " ";
+  readonly unit: string;
+}
 
-/** This function makes the name of a counted thing plural for an amount that is not one: 12 reps, 1 rep. */
-const plural = (name: string, many: boolean): string =>
-  !many || INVARIANT.has(name) || !/^[a-z][a-z ]*$/.test(name) || name.endsWith("s")
-    ? name
-    : `${name}s`;
-
-const showComponent = (component: Component, many: boolean): string => {
-  const power = Math.abs(component.exponent);
-  const atom = component.atom;
-  const name =
-    atom === undefined
-      ? plural(component.annotation ?? "", many)
-      : `${atom.display ?? atom.symbol}${
-          component.annotation === undefined
-            ? ""
-            : atom.percent === true
-              ? ` of ${component.annotation}`
-              : ` ${component.annotation}`
-        }`;
-  return power === 1 ? name : `${name}^${power}`;
+/**
+ * This function makes the name of a counted thing plural for an amount that is not one: 12 reps, 1 rep. A name that is plural already
+ * stays, and so does a name with a digit or a capital letter.
+ */
+const plural = (name: string, many: boolean, plurals: Plurals | undefined): string => {
+  if (!many) return name;
+  if (plurals !== undefined && Object.hasOwn(plurals, name)) return plurals[name] as string;
+  return SAME_FOR_MANY.has(name) || !/^[a-z][a-z ]*$/.test(name) || /[^isu]s$/.test(name) ? name : pluralOf(name);
 };
 
-/** People know these compounds by another name: a wind speed reads "mph", not "mi/h". */
-const SAID: Readonly<Record<string, string>> = { "mi/h": "mph" };
+const showComponent = ({ atom, annotation, exponent }: Component, many: boolean, plurals: Plurals | undefined): string => {
+  const counted = annotation === undefined ? "" : atom?.share === true ? ` of ${annotation}` : ` ${annotation}`;
+  return powerText(atom === undefined ? plural(annotation ?? "", many, plurals) : `${atom.display ?? atom.symbol}${counted}`, Math.abs(exponent));
+};
 
 /** The text of each unit that was shown, keyed by its count (1 or many) and its spelling. */
 const unitTexts = new Map<string, string>();
 
-/** This function gives how a unit reads next to an amount: "kcal/(h·kg)", "sets/wk", "% of 1RM", "mph". */
-export const formatUnit = (unit: string, many = true): string => {
+/**
+ * This function gives how a unit reads next to an amount: "kcal/(h·kg)", "sets/wk", "% of 1RM", "mph".
+ *
+ * @param unit - The unit, in any spelling
+ * @param many - False for an amount of one: "set/wk"
+ * @param plurals - The plural form of each name that the rules of English do not give
+ */
+export const formatUnit = (unit: string, many = true, plurals?: Plurals): string => {
+  if (plurals !== undefined) return unitText(parseUnit(unit), many, plurals);
   const key = `${many ? "n" : "1"}${unit}`;
-  const hit = unitTexts.get(key);
-  if (hit !== undefined) return hit;
-  const text = unitText(unit, many);
-  unitTexts.set(key, text);
-  return text;
+  return unitTexts.get(key) ?? keep(unitTexts, key, unitText(parseUnit(unit), many, plurals));
 };
 
-const unitText = (unit: string, many: boolean): string => {
+const unitText = ({ symbol, components }: Unit, many: boolean, plurals: Plurals | undefined): string =>
+  (Object.hasOwn(SAID, symbol) ? SAID[symbol] : undefined) ??
+  joinFactors(
+    components.filter((c) => c.exponent > 0).map((c, index) => showComponent(c, many && index === 0, plurals)),
+    components.filter((c) => c.exponent < 0).map((c) => showComponent(c, false, plurals)),
+  );
+
+/**
+ * This function gives the currency that a unit is a price in: the one factor above the slash, with the exponent 1. Money then leads with its
+ * symbol, whatever it is per: $500/mo, $42.49, €1.85/L. Each other unit gives undefined.
+ */
+const currencyOf = ({ components }: Unit): Component["atom"] => {
+  const [lead, ...rest] = components;
+  const isPrice = lead?.exponent === 1 && lead.atom?.vector.money === 1 && Object.keys(lead.atom.vector).length === 1;
+  return isPrice && rest.every((c) => c.exponent < 0) ? lead.atom : undefined;
+};
+
+/**
+ * This function puts a unit next to a shown number. It is the one place with the rules of a text: `format`, each step of a scale and each
+ * part of a compound use it. Thus one amount has one form in each of them.
+ */
+const write = (shown: string, unit: string, plurals?: Plurals): Written => {
   const parsed = parseUnit(unit);
-  const said = Object.hasOwn(SAID, parsed.symbol) ? SAID[parsed.symbol] : undefined;
-  if (said !== undefined) return said;
-  const top = parsed.components.filter((c) => c.exponent > 0);
-  const bottom = parsed.components.filter((c) => c.exponent < 0);
-  const numerator = top.map((c, i) => showComponent(c, many && i === 0)).join("·");
-  if (bottom.length === 0) return numerator;
-  const denominator = bottom.map((c) => showComponent(c, false)).join("·");
-  return `${numerator}/${bottom.length > 1 ? `(${denominator})` : denominator}`;
+  // the word agrees with the shown number: 1.001 d is "1 day"
+  const one = shown === "1";
+  // a bare count is just its number: 15 retries is "15", what it counts is the field's to say. A plain ratio has no
+  // unit to show: a detour of 1.32 is "1.32"
+  if (parsed.symbol === "count" || parsed.symbol === "ratio") return { lead: "", shown, gap: "", unit: "" };
+  const spoken = Object.hasOwn(SPOKEN, parsed.symbol) ? SPOKEN[parsed.symbol] : undefined;
+  if (spoken !== undefined) return { lead: "", shown, gap: " ", unit: spoken[one ? 0 : 1] };
+  const text = formatUnit(unit, !one, plurals);
+  // a currency without a symbol follows the number with its code: 12.50 CHF, 85 SEK/MWh
+  const currency = currencyOf(parsed)?.display;
+  // what the money is for, and what it is per, follow the number: "$1,234.50 tax", "$500/mo"
+  if (currency !== undefined) return { lead: currency, shown, gap: "", unit: text.slice(currency.length) };
+  // a percentage and a temperature scale sit against the number: 34.5%, 72°F. Other ratios do not: 410 ppm. A unit
+  // with no factor above the slash follows the number: 120/min
+  const [lead] = parsed.components;
+  const tight = (parsed.components.length === 1 && (lead?.atom?.symbol === "%" || parsed.offset !== undefined)) || text.startsWith("/");
+  return { lead: "", shown, gap: tight ? "" : " ", unit: text };
+};
+
+const textOf = ({ lead, shown, gap, unit }: Written): string => `${lead}${shown}${gap}${unit}`;
+
+/** A text of an amount before its parts are joined: the sign, and one written amount or each part of a compound. */
+interface Text {
+  readonly sign: "" | "-" | "+";
+  readonly parts: readonly Written[];
+}
+
+const joined = ({ sign, parts }: Text): string => `${sign}${parts.length === 1 ? textOf(parts[0] as Written) : parts.map(textOf).join(" ")}`;
+
+const partsOf = ({ sign, parts }: Text): AmountPart[] => {
+  const all: AmountPart[] = sign === "" ? [] : [{ type: sign === "-" ? "minusSign" : "plusSign", value: sign }];
+  for (const [index, { lead, shown, gap, unit }] of parts.entries()) {
+    if (index > 0) all.push({ type: "literal", value: " " });
+    if (lead !== "") all.push({ type: "currency", value: lead });
+    all.push({ type: "number", value: shown });
+    if (gap !== "") all.push({ type: "literal", value: gap });
+    if (unit !== "") all.push({ type: "unit", value: unit });
+  }
+  return all;
+};
+
+/** This function gives the sign of a text. A shown number of 0 has no sign: -0.001 s is "0 s", not "-0 s". */
+const signOf = (isZero: boolean, negative: boolean, signed: boolean | undefined): "" | "-" | "+" =>
+  isZero ? "" : negative ? "-" : signed === true ? "+" : "";
+
+/** This function refuses a value that is no amount: a text or a record from data can have one. */
+const checkFinite = ({ value, unit }: Quantity): void => {
+  if (!Number.isFinite(value)) throw new RangeError(`not a finite amount: ${String(value)} ${shownText(unit)}`);
 };
 
 /** These are the formats of numbers, one for each pair of the least and the most decimal places. */
@@ -88,11 +174,7 @@ const formats = new Map<string, Intl.NumberFormat>();
  */
 const number = (value: number, least: number, most: number): string => {
   const key = `${least}:${most}`;
-  let format = formats.get(key);
-  if (format === undefined) {
-    format = new Intl.NumberFormat("en-US", { minimumFractionDigits: least, maximumFractionDigits: most });
-    formats.set(key, format);
-  }
+  const format = formats.get(key) ?? keep(formats, key, new Intl.NumberFormat("en-US", { minimumFractionDigits: least, maximumFractionDigits: most }));
   return format.format(value);
 };
 
@@ -135,54 +217,39 @@ const shownNumber = (
   return magnitude === 0 || showsAny(shown) ? shown : magnitude.toExponential(1);
 };
 
-/** This function prints an amount: "$1,234.56", "$500/mo", "7,875 s", "34.5%", "72°F", "12 reps", "∞ s", and a ratio as "1.32". */
+const textFor = (amount: Extent, options: FormatOptions): Text => {
+  const parsed = parseUnit(amount.unit);
+  if (amount.value === "infinite") return { sign: signOf(false, false, options.signed), parts: [write("∞", amount.unit, options.plurals)] };
+  checkFinite(amount);
+  const currency = currencyOf(parsed);
+  const shown = shownNumber(Math.abs(amount.value), options, (parsed.vector.money ?? 0) > 0, currency === undefined ? undefined : (currency.decimals ?? 2));
+  return { sign: signOf(!showsAny(shown), amount.value < 0, options.signed), parts: [write(shown, amount.unit, options.plurals)] };
+};
+
+/**
+ * This function prints an amount: "$1,234.56", "$500/mo", "7,875 s", "34.5%", "72°F", "12 reps", "120/min", "∞ s", and a ratio as "1.32".
+ * An amount with no limit has the form of a number, with the sign ∞. A value that is not finite gives a `RangeError`.
+ */
 export const format = (amount: Extent | Unknown, options: FormatOptions = {}): string => {
   checkDigits(options.digits, options.significant);
-  if ("unknown" in amount) return `unknown: ${amount.unknown}`;
-  const parsed = parseUnit(amount.unit);
-  if (amount.value === "infinite") return parsed.symbol === "ratio" ? "∞" : `∞ ${formatUnit(amount.unit)}`;
-  // A shown number of 0 has no sign, as in formatOnScale: -0.001 s is "0 s", not "-0 s".
-  const signOf = (shown: string): string =>
-    !showsAny(shown) ? "" : amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
-  const magnitude = Math.abs(amount.value);
-  const lead = parsed.components[0];
-  // money leads with its symbol, whatever it is per: $500/mo, $42.49, €1.85/L. A currency without a symbol
-  // follows the number with its code: 12.50 CHF, 85 SEK/MWh.
-  const priced =
-    parsed.components.filter((c) => c.exponent > 0).length === 1 &&
-    lead?.exponent === 1 &&
-    lead.annotation === undefined &&
-    lead.atom?.vector.money === 1 &&
-    Object.keys(lead.atom.vector).length === 1;
-  if (priced) {
-    const shownMoney = shownNumber(magnitude, options, true, lead?.atom?.decimals ?? 2);
-    const sign = signOf(shownMoney);
-    if (lead?.atom?.display === undefined) return `${sign}${shownMoney} ${formatUnit(amount.unit)}`;
-    const per = formatUnit(amount.unit).split("/")[1];
-    return `${sign}${lead.atom.display}${shownMoney}${per === undefined ? "" : `/${per}`}`;
-  }
-  const shown = shownNumber(magnitude, options, (parsed.vector.money ?? 0) > 0);
-  const sign = signOf(shown);
-  // a bare count is just its number: 15 retries is "15", what it counts is the field's to say. A plain ratio has no
-  // unit to show: a detour of 1.32 is "1.32"
-  if (parsed.symbol === "count" || parsed.symbol === "ratio") return `${sign}${shown}`;
-  const spoken =
-    parsed.components.length === 1 && Object.hasOwn(SPOKEN, parsed.symbol)
-      ? SPOKEN[parsed.symbol]
-      : undefined;
-  // the word agrees with the shown number: 1.001 d is "1 day"
-  const one = shown === "1";
-  if (spoken !== undefined) return `${sign}${shown} ${one ? spoken : `${spoken}s`}`;
-  // a percentage and a temperature scale sit against the number: 34.5%, 72°F. Other ratios do not: 410 ppm.
-  const tight =
-    parsed.components.length === 1 &&
-    (lead?.atom?.symbol === "%" || lead?.atom?.offset !== undefined);
-  return `${sign}${shown}${tight ? "" : " "}${formatUnit(amount.unit, !one)}`;
+  return "unknown" in amount ? `unknown: ${amount.unknown}` : joined(textFor(amount, options));
+};
+
+/**
+ * This function gives the text of `format` in parts: the sign, the number and the unit. Thus a page can style the number and the unit apart,
+ * with no cut of a text.
+ */
+export const formatToParts = (amount: Extent | Unknown, options: FormatOptions = {}): readonly AmountPart[] => {
+  checkDigits(options.digits, options.significant);
+  return "unknown" in amount ? [{ type: "literal", value: `unknown: ${amount.unknown}` }] : partsOf(textFor(amount, options));
 };
 
 /** One step of a scale: a unit of quantity, and the decimal places of an amount in it. */
 export interface ScaleStep {
-  /** The unit of the step. The text shows its symbol, so the text reads back as the same amount. */
+  /**
+   * The unit of the step. The text shows its symbol, thus the unit reads back from the text. Two things do not read back: the digits that
+   * the rounding takes away, and a name in braces, which shows with no braces.
+   */
   readonly unit: string;
   /** This number is the most decimal places, from 0 to 100 (the default is 2). */
   readonly digits?: number;
@@ -191,15 +258,18 @@ export interface ScaleStep {
    * `digits`: with 2, the text is "0.42", "3.5" and "120".
    */
   readonly significant?: number;
-  /** This option always shows `digits` decimal places: "1.0", not "1". */
+  /**
+   * This option always shows the decimal places that `digits` and `significant` leave: "1.0", not "1". With `digits: 2` and
+   * `significant: 2`, the text is "0.50", "3.0" and "120".
+   */
   readonly fixed?: boolean;
 }
 
 /** The whole units of a compound, for example "2 h 5 min". */
 export interface ScaleCompound {
-  /** The units of the compound, from the largest to the smallest. */
+  /** The units of the compound, from the largest to the smallest. Each other order gives a `RangeError`. */
   readonly units: readonly string[];
-  /** This number is the most units that the text names (the default is all). The smallest of them is rounded. */
+  /** This number is the most units that the text names, 1 or more (the default is all). The smallest of them is rounded. */
   readonly parts?: number;
 }
 
@@ -226,58 +296,111 @@ const exactIn = (amount: Quantity, unit: string): Rational => convertExact(q.fro
 /** This function gives the size of one `unit` in `of`, exactly. */
 const sizeIn = (unit: string, of: string): Rational => convertExact(q.ONE, unit, of);
 
+/**
+ * This function gives the unit above a step: the next step, or the smallest unit of the compound that is larger than the step. The last step
+ * of a scale with no compound has none.
+ */
+const nextAbove = ({ steps, compound }: Scale, index: number): string | undefined => {
+  const { unit } = steps[index] as ScaleStep;
+  return steps[index + 1]?.unit ?? [...(compound?.units ?? [])].reverse().find((larger) => q.compare(sizeIn(larger, unit), q.ONE) > 0);
+};
+
+/** This function refuses a compound with a wrong count of parts, or with units that do not go from the largest to the smallest. */
+const checkCompound = ({ units, parts }: ScaleCompound): void => {
+  const smallest = units.at(-1);
+  if (smallest === undefined) throw new RangeError("a compound of a scale needs one unit or more");
+  if (parts !== undefined && !(Number.isInteger(parts) && parts >= 1)) {
+    throw new RangeError(`the parts of a compound (${String(parts)}) must be a whole number of 1 or more`);
+  }
+  for (const [index, unit] of units.entries()) {
+    const above = units[index - 1];
+    if (above !== undefined && q.compare(sizeIn(above, smallest), sizeIn(unit, smallest)) <= 0) {
+      throw new RangeError(`the units of a compound go from the largest to the smallest, and ${above} comes before ${unit}`);
+    }
+  }
+};
+
 /** This function refuses a scale with a unit that cannot show the amount, or with a count of digits that is not correct. */
 const checkScale = (amount: Quantity, { steps, compound }: Scale): void => {
   for (const step of steps) checkDigits(step.digits, step.significant);
   const whole = compound?.units ?? [];
   for (const unit of [...steps.map((step) => step.unit), ...whole]) {
     const why = whyNotConvertible(amount.unit, unit);
-    if (why !== undefined) throw new UnitError(`cannot show ${amount.unit} on a scale with ${unit}: ${why}`);
+    if (why !== undefined) throw new UnitError(`cannot show ${shownText(amount.unit)} on a scale with ${unit}: ${why}`, "not-convertible");
   }
   const point = whole.length > 1 ? whole.find((unit) => parseUnit(unit).offset !== undefined) : undefined;
-  if (point !== undefined) throw new UnitError(`a compound cannot have ${point}: an absolute temperature has no whole parts`);
+  if (point !== undefined) throw new UnitError(`a compound cannot have ${point}: an absolute temperature has no whole parts`, "offset");
+  if (compound !== undefined) checkCompound(compound);
 };
 
 /** The text of a whole number of a unit of a compound: "2 h", "1 day", "3 days". */
-const wholeText = (whole: number, unit: string): string => {
-  const word = Object.hasOwn(SPOKEN, unit) ? SPOKEN[unit] : undefined;
-  return `${whole} ${word === undefined ? formatUnit(unit, whole !== 1) : whole === 1 ? word : `${word}s`}`;
+const writeWhole = (whole: number, unit: string, plurals: Plurals | undefined): Written => write(number(whole, 0, 0), unit, plurals);
+
+/**
+ * This function gives the parts of a compound from the whole numbers of its units. The lists end with the last unit that the text names. A
+ * part that is 0 has no text, and a compound of 0 shows its smallest unit.
+ */
+const writeCompound = (wholes: readonly number[], units: readonly string[], plurals: Plurals | undefined): readonly Written[] => {
+  const named = wholes.flatMap((whole, index) => (whole > 0 ? [writeWhole(whole, units[index] as string, plurals)] : []));
+  return named.length > 0 ? named : [writeWhole(0, units.at(-1) as string, plurals)];
 };
 
-/** The text of a compound for an amount, with its sign. */
-const compoundText = (amount: Quantity, compound: ScaleCompound): string => {
-  const smallestUnit = compound.units.at(-1);
-  if (smallestUnit === undefined) throw new RangeError("a compound of a scale needs one unit or more");
-  const spans = compound.units.map((unit) => [unit, sizeIn(unit, smallestUnit)] as const);
-  const parts = compound.parts ?? spans.length;
-  const spansFor = (value: Rational) => {
-    const start = Math.max(0, spans.findIndex(([, size]) => q.compare(value, size) >= 0));
-    return spans.slice(start, start + parts);
-  };
+/** This function gives the first unit that a compound names: the largest unit that the amount fills, or the start of the last `parts` units. */
+const startOf = (filled: number, count: number, parts: number): number => (filled >= 0 ? filled : Math.max(0, count - parts));
+
+/**
+ * The text of a compound for an amount, with its sign. Each whole part comes from the exact amount, and only the last part is rounded. Thus
+ * 2 `yr` is "2 years", although a year is no whole number of months and days. A last part that fills the unit above goes into that unit:
+ * 59 min 59.6 s is 1 h, never 59 min 60 s.
+ */
+const compoundText = (amount: Quantity, compound: ScaleCompound, options: ShowOptions): Text => {
+  const { units } = compound;
+  const smallestUnit = units.at(-1) as string;
+  const sizes = units.map((unit) => sizeIn(unit, smallestUnit));
+  const parts = compound.parts ?? units.length;
   const signed = exactIn(amount, smallestUnit);
-  const value = q.abs(signed);
-  const smallest = spansFor(value).at(-1)?.[1] ?? q.ONE;
-  // round first, then name the parts: 59 min 59.6 s is 1 h, never 59 min 60 s. The rounding is exact, thus
-  // 1 min 2.5 s with whole seconds gives 1 min 3 s
-  let rest = q.mul(roundExact(q.div(value, smallest), 0), smallest);
-  const named: string[] = [];
-  for (const [unit, size] of spansFor(rest)) {
-    const whole = q.floor(q.div(rest, size));
+  let rest = q.abs(signed);
+  const start = startOf(
+    sizes.findIndex((size) => q.compare(rest, size) >= 0),
+    sizes.length,
+    parts,
+  );
+  const last = Math.min(start + parts, sizes.length) - 1;
+  const wholes: Rational[] = sizes.slice(0, last + 1).map(() => q.ZERO);
+  for (let index = start; index <= last; index++) {
+    const size = sizes[index] as Rational;
+    const whole = index === last ? roundExact(q.div(rest, size), 0) : q.floor(q.div(rest, size));
+    wholes[index] = whole;
     rest = q.sub(rest, q.mul(whole, size));
-    if (q.sign(whole) > 0) named.push(wholeText(q.toNumber(whole), unit));
   }
-  return `${q.sign(signed) < 0 ? "-" : ""}${named.length === 0 ? wholeText(0, smallestUnit) : named.join(" ")}`;
+  for (let index = last; index > 0; index--) {
+    if (q.compare(q.mul(wholes[index] as Rational, sizes[index] as Rational), sizes[index - 1] as Rational) < 0) break;
+    wholes[index - 1] = q.add(wholes[index - 1] as Rational, q.ONE);
+    wholes[index] = q.ZERO;
+  }
+  const isZero = wholes.every((whole) => q.sign(whole) === 0);
+  return {
+    sign: signOf(isZero, q.sign(signed) < 0, options.signed),
+    parts: writeCompound(wholes.map(q.toNumber), isZero ? units : units.slice(0, last + 1), options.plurals),
+  };
 };
+
+const textOnScale = (amount: Quantity, scale: Scale, options: ShowOptions): Text =>
+  fastOnScale(amount, scale, options) ?? exactOnScale(amount, scale, options);
 
 /**
  * This function prints an amount on a scale: "512 B", "1.5 KiB", "3.5 ms", "1.25 s", "2 min 5 s". It rounds the
  * amount in a step before it compares the amount with the next step. Thus 1,048,575 B gives "1 MiB", not "1,024 KiB".
+ * The unit has the same place as in the text of `format`.
  *
  * The text is the text of the exact rational work. A fast path with doubles gives most texts, and the exact work runs
  * only when the doubles cannot decide a rounding or a comparison.
  */
-export const formatOnScale = (amount: Quantity, scale: Scale): string =>
-  formatOnScaleFast(amount, scale) ?? formatOnScaleExact(amount, scale);
+export const formatOnScale = (amount: Quantity, scale: Scale, options: ShowOptions = {}): string => joined(textOnScale(amount, scale, options));
+
+/** This function gives the text of `formatOnScale` in parts, as `formatToParts` does for `format`. A compound has a number and a unit for each part. */
+export const formatOnScaleToParts = (amount: Quantity, scale: Scale, options: ShowOptions = {}): readonly AmountPart[] =>
+  partsOf(textOnScale(amount, scale, options));
 
 /** The largest double below which each integer is exact. */
 const SAFE = 2 ** 53;
@@ -296,7 +419,7 @@ interface Near {
   readonly d?: number;
 }
 
-/** The plan of a step for amounts in one unit. */
+/** The plan of a step for amounts in one unit. It is a copy of the step, thus a later change of the scale does not change half of a plan. */
 interface StepPlan {
   readonly step: ScaleStep;
   /** One unit of the amount is `p / q` of the step unit. */
@@ -309,7 +432,7 @@ interface StepPlan {
 /** The plan of a compound for amounts in one unit. */
 interface CompoundPlan {
   readonly units: readonly string[];
-  /** The size of each unit in the smallest unit: integers. */
+  /** The size of each unit in the smallest unit: integers, each a whole multiple of the next one. */
   readonly sizes: readonly number[];
   readonly parts: number;
   /** One unit of the amount is `p / q` of the smallest unit. */
@@ -337,28 +460,26 @@ const ratioOf = (from: string, to: string): readonly [number, number] | undefine
 const planOf = (unit: string, scale: Scale): Plan | null => {
   const { steps, compound } = scale;
   const stepPlans: StepPlan[] = [];
-  for (let index = 0; index < steps.length; index++) {
-    const step = steps[index] as ScaleStep;
+  for (const [index, step] of steps.entries()) {
     const ratio = ratioOf(unit, step.unit);
     if (ratio === undefined) return null;
-    const next =
-      steps[index + 1]?.unit ??
-      [...(compound?.units ?? [])].reverse().find((u) => q.compare(sizeIn(u, step.unit), q.ONE) > 0);
-    stepPlans.push({ step, p: ratio[0], q: ratio[1], next: next === undefined ? undefined : sizeIn(next, step.unit) });
+    const next = nextAbove(scale, index);
+    stepPlans.push({ step: { ...step }, p: ratio[0], q: ratio[1], next: next === undefined ? undefined : sizeIn(next, step.unit) });
   }
   if (compound === undefined) return { steps: stepPlans, compound: undefined };
-  const smallestUnit = compound.units.at(-1);
-  if (smallestUnit === undefined) return null;
+  const smallestUnit = compound.units.at(-1) as string;
   const sizes: number[] = [];
   for (const u of compound.units) {
     const size = sizeIn(u, smallestUnit);
-    if (size.d !== 1n || size.n <= 0n || size.n > BigInt(SAFE)) return null;
-    sizes.push(Number(size.n));
+    if (size.d !== 1n || size.n > BigInt(SAFE)) return null;
+    const whole = Number(size.n);
+    // a year is no whole number of days: the doubles cannot round first and then name the parts
+    if ((sizes.at(-1) ?? 0) % whole !== 0) return null;
+    sizes.push(whole);
   }
   const ratio = ratioOf(unit, smallestUnit);
   if (ratio === undefined) return null;
-  const parts = compound.parts ?? sizes.length;
-  return { steps: stepPlans, compound: { units: compound.units, sizes, parts, p: ratio[0], q: ratio[1] } };
+  return { steps: stepPlans, compound: { units: [...compound.units], sizes, parts: compound.parts ?? sizes.length, p: ratio[0], q: ratio[1] } };
 };
 
 const planFor = (amount: Quantity, scale: Scale): Plan | null => {
@@ -371,7 +492,7 @@ const planFor = (amount: Quantity, scale: Scale): Plan | null => {
   if (plan === undefined) {
     checkScale(amount, scale);
     plan = planOf(amount.unit, scale);
-    byUnit.set(amount.unit, plan);
+    keep(byUnit, amount.unit, plan);
   }
   return plan;
 };
@@ -422,35 +543,85 @@ const placesNear = (step: ScaleStep, near: Near): number | undefined => {
 /** The powers of 10 as bigints, for the comparison of a rounded amount with the next step. */
 const TENS = Array.from({ length: 16 }, (_, k) => 10n ** BigInt(k));
 
-/** The text of a compound by the fast path, or undefined. It is `compoundText` with integers of the smallest unit. */
-const compoundNear = (magnitude: number, plan: CompoundPlan): string | undefined => {
-  const value = nearOf(magnitude, plan.p, plan.q);
-  const startOf = (near: Near): number | undefined => {
-    for (let index = 0; index < plan.sizes.length; index++) {
-      const hit = atLeast(near, plan.sizes[index] as number);
+/** The parts of a compound by the fast path, or undefined. They are the parts of `compoundText`, with integers of the smallest unit. */
+const compoundNear = (magnitude: number, { sizes, units, parts, p, q }: CompoundPlan, plurals: Plurals | undefined): readonly Written[] | undefined => {
+  const value = nearOf(magnitude, p, q);
+  const firstOf = (near: Near): number | undefined => {
+    for (let index = 0; index < sizes.length; index++) {
+      const hit = atLeast(near, sizes[index] as number);
       if (hit === undefined) return undefined;
       if (hit) return index;
     }
-    return 0;
+    return startOf(-1, sizes.length, parts);
   };
-  const start = startOf(value);
+  const start = firstOf(value);
   if (start === undefined) return undefined;
-  const smallest = plan.sizes[Math.min(start + plan.parts, plan.sizes.length) - 1] ?? 1;
+  const smallest = sizes[Math.min(start + parts, sizes.length) - 1] as number;
   const count = roundNear(
     value.n !== undefined && value.d !== undefined ? { x: value.x / smallest, n: value.n, d: value.d * smallest } : { x: value.x / smallest },
     0,
   );
   if (count === undefined || count * smallest > SAFE) return undefined;
   let rest = count * smallest;
-  const from = startOf({ x: rest, n: rest, d: 1 }) as number;
-  const named: string[] = [];
-  for (let index = from; index < Math.min(from + plan.parts, plan.sizes.length); index++) {
-    const size = plan.sizes[index] as number;
+  const wholes = sizes.map((size) => {
     const whole = quotient(rest, size);
     rest -= whole * size;
-    if (whole > 0) named.push(wholeText(whole, plan.units[index] as string));
+    return whole;
+  });
+  return writeCompound(wholes, units, plurals);
+};
+
+/** This function is the fast path of a text on a scale. It gives undefined when the doubles cannot decide a rounding or a comparison. */
+const fastOnScale = (amount: Quantity, scale: Scale, { signed, plurals }: ShowOptions): Text | undefined => {
+  if (!Number.isFinite(amount.value)) return undefined;
+  if (scale.steps.length === 0 && scale.compound === undefined) return undefined;
+  const plan = planFor(amount, scale);
+  if (plan === null) return undefined;
+  const negative = amount.value < 0;
+  const magnitude = Math.abs(amount.value);
+  for (const { step, p, q, next } of plan.steps) {
+    const near = nearOf(magnitude, p, q);
+    const places = placesNear(step, near);
+    if (places === undefined) return undefined;
+    const rounded = roundNear(near, places);
+    if (rounded === undefined) return undefined;
+    if (next === undefined || BigInt(rounded) * next.d < next.n * (TENS[places] as bigint)) {
+      const shown = number(rounded / 10 ** places, step.fixed === true ? places : 0, places);
+      return { sign: signOf(rounded === 0, negative, signed), parts: [write(shown, step.unit, plurals)] };
+    }
   }
-  return named.length === 0 ? wholeText(0, plan.units.at(-1) as string) : named.join(" ");
+  if (plan.compound === undefined) return undefined;
+  const parts = compoundNear(magnitude, plan.compound, plurals);
+  return parts === undefined ? undefined : { sign: signOf(parts.every(({ shown }) => shown === "0"), negative, signed), parts };
+};
+
+/** This function tells if a rounded value of a step, with its sign, is one or more of a unit. The sign has no effect. */
+const fills = (rounded: Rational, step: string, unit: string): boolean =>
+  q.compare(q.abs(convertExact(rounded, step, unit)), q.ONE) >= 0;
+
+/**
+ * This function is the text on a scale with exact rational work only. It converts the amount with its sign,
+ * and then takes the sign off: -5 `degC` is 23 `degF`, and 5 `degC` is 41 `degF`.
+ */
+const exactOnScale = (amount: Quantity, scale: Scale, options: ShowOptions): Text => {
+  checkFinite(amount);
+  const { steps, compound } = scale;
+  if (steps.length === 0 && compound === undefined) throw new RangeError("a scale needs a step or a compound");
+  checkScale(amount, scale);
+  for (const [index, step] of steps.entries()) {
+    const signed = exactIn(amount, step.unit);
+    const negative = q.sign(signed) < 0;
+    const value = q.abs(signed);
+    const places = placesOf(step, q.toNumber(value));
+    // the rounding is of the exact value: 9995 ms is 9.995 s and shows "10 s", where the double 9.995 * 100 rounds down
+    const rounded = roundExact(value, places);
+    const next = nextAbove(scale, index);
+    if (next === undefined || !fills(negative ? q.neg(rounded) : rounded, step.unit, next)) {
+      const shown = number(q.toNumber(rounded), step.fixed === true ? places : 0, places);
+      return { sign: signOf(q.sign(rounded) === 0, negative, options.signed), parts: [write(shown, step.unit, options.plurals)] };
+    }
+  }
+  return compoundText(amount, compound as ScaleCompound, options);
 };
 
 /**
@@ -459,63 +630,12 @@ const compoundNear = (magnitude: number, plan: CompoundPlan): string | undefined
  * does not export it.
  */
 export const formatOnScaleFast = (amount: Quantity, scale: Scale): string | undefined => {
-  if (!Number.isFinite(amount.value)) return undefined;
-  if (scale.steps.length === 0 && scale.compound === undefined) return undefined;
-  const plan = planFor(amount, scale);
-  if (plan === null) return undefined;
-  const sign = amount.value < 0 ? "-" : "";
-  const magnitude = Math.abs(amount.value);
-  for (const stepPlan of plan.steps) {
-    const near = nearOf(magnitude, stepPlan.p, stepPlan.q);
-    const places = placesNear(stepPlan.step, near);
-    if (places === undefined) return undefined;
-    const rounded = roundNear(near, places);
-    if (rounded === undefined) return undefined;
-    const next = stepPlan.next;
-    if (next === undefined || BigInt(rounded) * next.d < next.n * (TENS[places] as bigint)) {
-      const shown = rounded / 10 ** places;
-      const text = `${number(shown, stepPlan.step.fixed === true ? places : 0, places)} ${formatUnit(stepPlan.step.unit, shown !== 1)}`;
-      return `${shown === 0 ? "" : sign}${text}`;
-    }
-  }
-  if (plan.compound === undefined) return undefined;
-  const text = compoundNear(magnitude, plan.compound);
-  return text === undefined ? undefined : `${sign}${text}`;
+  const text = fastOnScale(amount, scale, {});
+  return text === undefined ? undefined : joined(text);
 };
 
-/** This function tells if a rounded value of a step, with its sign, is one or more of a unit. The sign has no effect. */
-const fills = (rounded: Rational, step: string, unit: string): boolean =>
-  q.compare(q.abs(convertExact(rounded, step, unit)), q.ONE) >= 0;
-
-/**
- * This function is `formatOnScale` with exact rational work only. The entry does not export it. It converts the amount with its sign,
- * and then takes the sign off: -5 `degC` is 23 `degF`, and 5 `degC` is 41 `degF`.
- */
-export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => {
-  if (!Number.isFinite(amount.value)) throw new RangeError(`not a finite amount: ${String(amount.value)} ${amount.unit}`);
-  const { steps, compound } = scale;
-  if (steps.length === 0 && compound === undefined) throw new RangeError("a scale needs a step or a compound");
-  checkScale(amount, scale);
-  for (let index = 0; index < steps.length; index++) {
-    const step = steps[index] as ScaleStep;
-    const signed = exactIn(amount, step.unit);
-    const negative = q.sign(signed) < 0;
-    const value = q.abs(signed);
-    const places = placesOf(step, q.toNumber(value));
-    // the rounding is of the exact value: 9995 ms is 9.995 s and shows "10 s", where the double 9.995 * 100 rounds down
-    const rounded = roundExact(value, places);
-    const shown = q.toNumber(rounded);
-    // the next step: the next unit of the scale, or the smallest unit of the compound above this step
-    const next =
-      steps[index + 1]?.unit ??
-      [...(compound?.units ?? [])].reverse().find((unit) => q.compare(sizeIn(unit, step.unit), q.ONE) > 0);
-    if (next === undefined || !fills(negative ? q.neg(rounded) : rounded, step.unit, next)) {
-      // an amount that rounds to 0 has no sign: "0 ms", not "-0 ms"
-      return `${shown === 0 || !negative ? "" : "-"}${number(shown, step.fixed === true ? places : 0, places)} ${formatUnit(step.unit, shown !== 1)}`;
-    }
-  }
-  return compoundText(amount, compound as ScaleCompound);
-};
+/** This function is `formatOnScale` with exact rational work only. The entry does not export it. */
+export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => joined(exactOnScale(amount, scale, {}));
 
 /** The scale of bytes with steps of 1024: B, KiB, MiB, GiB and TiB, with at most 1 decimal place. */
 export const BYTES_1024: Scale = { steps: ["B", "KiB", "MiB", "GiB", "TiB"].map((unit) => ({ unit, digits: 1 })) };
@@ -536,12 +656,27 @@ export const DURATION_MS: Scale = {
 };
 
 /**
- * This function prints a time as people say it: "2 h 11 min 15 s", "45 min", "2 days 3 h". A
- * time of less than a second keeps its own unit ("250 ms"). The `parts` option sets the most
- * units that it names, and it rounds the smallest. It is `formatOnScale` with a compound of days,
- * hours, minutes and seconds.
+ * The scale of a duration with at most `parts` whole units, and with the small units below 1 s. A scale of its own for each count
+ * keeps its plans, thus a second call does not make them again.
  */
-export const formatDuration = (amount: Quantity, parts = 3): string => {
-  if (Math.abs(convert(amount, "s").value) < 1) return format(amount);
-  return formatOnScale(amount, { steps: [], compound: { units: ["d", "h", "min", "s"], parts } });
+const durations = new Map<number, Scale>();
+const durationScale = (parts: number): Scale =>
+  durations.get(parts) ??
+  keep(durations, parts, { steps: [{ unit: "ns" }, { unit: "us" }, { unit: "ms" }], compound: { units: ["d", "h", "min", "s"], parts } });
+
+/**
+ * This function prints a time as people say it: "2 h 11 min 15 s", "45 min", "2 days 3 h". A time of less than a second shows in `ms`,
+ * `us` or `ns`, with at most 2 decimal places: "250 ms", "1.5 µs". Thus only a time of 0 shows as 0, in its own unit. It is `formatOnScale`
+ * with a compound of days, hours, minutes and seconds.
+ *
+ * @param amount - The time
+ * @param parts - The most units that the text names, 1 or more. The smallest of them is rounded.
+ * @param on - The facts of the measured system. A time in jiffies needs the HZ of the kernel.
+ */
+export const formatDuration = (amount: Quantity, parts = 3, on?: MeasuredOn): string => {
+  const time = parseUnit(amount.unit).param === undefined ? amount : convert(amount, "s", on);
+  const scale = durationScale(parts);
+  // the check of the scale comes first, thus a time of 0 refuses the same counts and units as each other time
+  const text = formatOnScale(time, scale);
+  return time.value === 0 ? format(time) : text;
 };

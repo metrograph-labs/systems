@@ -6,12 +6,16 @@ import { parseUnit } from "./parse.ts";
 import type { Quantity } from "./quantity.ts";
 import { quantity } from "./quantity.ts";
 import type { MeasuredOn, Unit } from "./system.ts";
-import { UnitError, factorOn } from "./system.ts";
+import { SHARE, UnitError, factorOn } from "./system.ts";
+import { MAX_EXPONENTS, MAX_UNIT_TEXT, isAnnotation, joinFactors, powerText, shownText } from "./unit-text.ts";
 import { ATOMS } from "./units.ts";
 
 /**
  * A dimension is the text of the normal unit of an amount. It is `m/s^2` for an acceleration, `{request}/s` for a rate of requests, and
  * `ratio` for a plain number. Two units convert to each other exactly when they have the same dimension.
+ *
+ * A dimension is the text of a unit, thus it has the limits of a unit: its exponents add to 99 at most, each without its sign, and its text
+ * has 256 characters at most. A product above a limit has no dimension, and it gives a `UnitError` with the code `limit`.
  */
 export type Dimension = string;
 
@@ -47,24 +51,30 @@ type Factors = ReadonlyMap<string, bigint>;
 
 const SHARE_OF = "ratio{";
 
-/** A unit keeps `%{1RM}` as the count `of 1RM`. Its normal factor is `ratio{1RM}`, and the factor of another count is `{rep}`. */
-const countFactor = (name: string): string => (/^of [A-Za-z0-9%]/.test(name) ? `${SHARE_OF}${name.slice(3)}}` : `{${name}}`);
+/** A unit keeps `%{1RM}` as the count `of:1RM`. Its normal factor is `ratio{1RM}`, and the factor of another count is `{rep}`. */
+const countFactor = (name: string): string => (name.startsWith(SHARE) ? `${SHARE_OF}${name.slice(SHARE.length)}}` : `{${name}}`);
 
 /** This number gives the group of a factor: the atoms are first, then the shares, then the counts. */
 const rankOf = (factor: string): number => RANKS.get(factor) ?? (factor.startsWith(SHARE_OF) ? SYMBOLS.length : SYMBOLS.length + 1);
 
 const inOrder = ([a]: readonly [string, bigint], [b]: readonly [string, bigint]): number => rankOf(a) - rankOf(b) || (a < b ? -1 : 1);
 
-const spell = ([factor, power]: readonly [string, bigint]): string => (power === 1n ? factor : `${factor}^${power}`);
+/** This function tells if the exponents and the text of a dimension are in the limits of a unit. */
+const isInLimits = (factors: Factors, text: string): boolean =>
+  text.length <= MAX_UNIT_TEXT && [...factors.values()].reduce((sum, power) => sum + (power < 0n ? -power : power), 0n) <= MAX_EXPONENTS;
 
 /** This function writes the factors in the one order. Thus equal dimensions have equal texts. */
 const write = (factors: Factors): Dimension => {
   const sorted = [...factors].sort(inOrder);
   if (sorted.length === 0) return "ratio";
-  const above = sorted.filter(([, power]) => power > 0n).map(spell);
-  const below = sorted.filter(([, power]) => power < 0n).map(([factor, power]) => spell([factor, -power]));
-  if (below.length === 0) return above.join("·");
-  return `${above.join("·")}/${below.length > 1 ? `(${below.join("·")})` : below.join("")}`;
+  const text = joinFactors(
+    sorted.filter(([, power]) => power > 0n).map(([factor, power]) => powerText(factor, power)),
+    sorted.filter(([, power]) => power < 0n).map(([factor, power]) => powerText(factor, -power)),
+  );
+  if (!isInLimits(factors, text)) {
+    throw new UnitError(`the dimension ${shownText(text)} is above the limit of ${MAX_EXPONENTS} exponents or ${MAX_UNIT_TEXT} characters`, "limit");
+  }
+  return text;
 };
 
 /** This function adds the exponents of `more` times `sign`, and drops each factor with the exponent 0. */
@@ -78,15 +88,18 @@ const merge = (factors: Factors, more: Iterable<readonly [string, bigint]>, sign
   return merged;
 };
 
-const COUNT = /^(?:ratio)?\{[A-Za-z0-9%](?:[A-Za-z0-9 _.%-]*[A-Za-z0-9_.%-])?\}$/;
-
-const isFactor = (text: string): boolean => RANKS.has(text) || (COUNT.test(text) && (text.startsWith(SHARE_OF) || countFactor(text.slice(1, -1)) === text));
+const isFactor = (text: string): boolean => {
+  if (RANKS.has(text)) return true;
+  const [, name] = /^(?:ratio)?\{([^{}]*)\}$/.exec(text) ?? [];
+  return name !== undefined && isAnnotation(name);
+};
 
 /** This function reads one side of the slash, or gives undefined when a factor is not normal. */
 const readSide = (text: string, sign: 1n | -1n): ReadonlyArray<readonly [string, bigint]> | undefined => {
   if (text === "") return [];
   const side = text.split("·").map((token): readonly [string, bigint] | undefined => {
-    const [, factor = "", power = "1"] = /^(.+?)(?:\^(\d+))?$/.exec(token) ?? [];
+    // two digits are enough for each power in the limit, thus a long power costs no work
+    const [, factor = "", power = "1"] = /^(.+?)(?:\^(\d{1,2}))?$/.exec(token) ?? [];
     return isFactor(factor) ? [factor, sign * BigInt(power)] : undefined;
   });
   return side.every((factor) => factor !== undefined) ? side : undefined;
@@ -95,12 +108,13 @@ const readSide = (text: string, sign: 1n | -1n): ReadonlyArray<readonly [string,
 /** This function reads the text of a dimension. It gives undefined for each text that `write` does not give. */
 const read = (text: string): Factors | undefined => {
   if (text === "ratio") return new Map();
+  if (text.length > MAX_UNIT_TEXT) return undefined;
   const [above = "", below = "", ...rest] = text.split("/");
   const numerator = readSide(above, 1n);
   const divisor = readSide(/^\(.*\)$/.test(below) ? below.slice(1, -1) : below, -1n);
   if (rest.length > 0 || numerator === undefined || divisor === undefined) return undefined;
   const factors = merge(new Map(), [...numerator, ...divisor]);
-  return write(factors) === text ? factors : undefined;
+  return isInLimits(factors, text) && write(factors) === text ? factors : undefined;
 };
 
 /** This function tells if a value from data is the text of a dimension. Only the normal unit is correct: `s` is, and `min` is not. */
@@ -108,12 +122,12 @@ export const isDimension = (value: unknown): value is Dimension => typeof value 
 
 const factorsOf = (dimension: Dimension): Factors => {
   const factors = read(dimension);
-  if (factors === undefined) throw new UnitError(`${dimension} is not a normal unit; write normalUnit(${JSON.stringify(dimension)})`);
+  if (factors === undefined) throw new UnitError(`${shownText(dimension)} is not a normal unit: normalUnit gives the normal unit of a unit`, "not-canonical");
   return factors;
 };
 
 const normalOf = (unit: Unit): Dimension => {
-  if (unit.log) throw new UnitError(`${unit.symbol} is a level, and a level has no exact amount`);
+  if (unit.log) throw new UnitError(`${unit.symbol} is a level, and a level has no exact amount`, "level");
   let factors: Factors = new Map();
   const vector = new Map(BASES.map((base) => [base, BigInt(unit.vector[base] ?? 0)]));
   for (const [name, count] of Object.entries(unit.apart ?? {})) {
@@ -158,7 +172,7 @@ export const amountOf = ({ value, unit }: Quantity, on?: MeasuredOn): Amount => 
 };
 
 const refuse = (what: string, a: Dimension, b: Dimension): void => {
-  if (a !== b) throw new UnitError(`cannot ${what} ${a} and ${b}: they are two dimensions`);
+  if (a !== b) throw new UnitError(`cannot ${what} ${a} and ${b}: they are two dimensions`, "not-convertible");
 };
 
 /** This function gives an amount as a quantity in a unit. The value is the nearest double. A unit of a different dimension gives a `UnitError`. */
@@ -192,5 +206,8 @@ export const scaleAmount = (by: Rational, amount: Amount): Amount => ({ value: m
 /** This function tells if two amounts are the same amount. Two dimensions give false, also at zero: 0 s is not 0 m. */
 export const equalAmounts = (a: Amount, b: Amount): boolean => a.unit === b.unit && equals(a.value, b.value);
 
-/** This function tells if a rational is in lowest terms. Each function of `rational` gives such a value. */
+/**
+ * This function tells if a rational is in lowest terms. Each function of `rational` gives such a value, thus only the guard of a value from
+ * outside needs it. The package `rational` has no such check, and this one is only a call of its constructor.
+ */
 export const isLowest = (value: Rational): boolean => value.d > 0n && equals(rational(value.n, value.d), value);

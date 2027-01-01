@@ -86,7 +86,7 @@ describe("the order of two amounts", () => {
   });
 
   it("is not there for amounts of two dimensions", () => {
-    expect(() => compare(quantity(1, "kg"), quantity(1, "s"))).toThrow(/^cannot compare kg with s: kg is a mass and s is a time$/);
+    expect(() => compare(quantity(1, "kg"), quantity(1, "s"))).toThrow(/^cannot compare kg with s: kg measures mass and s measures time$/);
     expect(() => max(quantity(1, "EUR"), quantity(1, "USD"))).toThrow(UnitError);
     expect(() => compare(unbounded("kg"), unbounded("s"))).toThrow(UnitError);
   });

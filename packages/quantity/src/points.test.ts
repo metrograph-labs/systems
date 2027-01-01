@@ -126,12 +126,12 @@ describe("the sign of an amount on a scale", () => {
   const on = (amount: Quantity, unit: string, more: object = {}): string => formatOnScale(amount, { steps: [{ unit, ...more }] });
 
   it("converts the amount with its sign", () => {
-    expect(on(quantity(-5, "degC"), "degF")).toBe("23 °F");
+    expect(on(quantity(-5, "degC"), "degF")).toBe("23°F");
     expect(on(quantity(-5, "degC"), "K")).toBe("268.15 K");
-    expect(on(quantity(-40, "degF"), "degC")).toBe("-40 °C");
-    expect(on(quantity(5, "degF"), "degC", { significant: 2 })).toBe("-15 °C");
-    expect(on(quantity(263.15, "K"), "degC")).toBe("-10 °C");
-    expect(on(quantity(-0.001, "degC"), "degC")).toBe("0 °C");
+    expect(on(quantity(-40, "degF"), "degC")).toBe("-40°C");
+    expect(on(quantity(5, "degF"), "degC", { significant: 2 })).toBe("-15°C");
+    expect(on(quantity(263.15, "K"), "degC")).toBe("-10°C");
+    expect(on(quantity(-0.001, "degC"), "degC")).toBe("0°C");
     expect(on(quantity(-5, "s"), "ms")).toBe("-5,000 ms");
   });
 
@@ -142,7 +142,8 @@ describe("the sign of an amount on a scale", () => {
         fc.property(fc.integer({ min: 1, max: 5000 }), fc.constantFrom(1, -1), (size, sign) => {
           const amount = quantity(sign * size, from);
           const text = on(amount, to, { digits: 6 });
-          const shown = Number((/^-?[\d,.]+/.exec(text)?.[0] ?? "").replaceAll(",", ""));
+          // a currency leads its number: -$1,234.5
+          const shown = Number((/^-?[\d,.]+/.exec(text.replace(/[$€£¥]/, ""))?.[0] ?? "").replaceAll(",", ""));
           const truth = convert(amount, to).value;
           return Math.abs(shown - truth) <= 5.01e-7 + Math.abs(truth) * 1e-12;
         }),
@@ -154,8 +155,8 @@ describe("the sign of an amount on a scale", () => {
   it("takes the next step by the size of the converted amount", () => {
     // -5 degC is 23 degF, and a step is full from 1 of the next unit: 1 degC is 33.8 degF
     const steps = [{ unit: "degF" }, { unit: "degC" }];
-    expect(formatOnScale(quantity(-5, "degC"), { steps })).toBe("-5 °C");
-    expect(formatOnScale(quantity(0.5, "degC"), { steps })).toBe("32.9 °F");
+    expect(formatOnScale(quantity(-5, "degC"), { steps })).toBe("-5°C");
+    expect(formatOnScale(quantity(0.5, "degC"), { steps })).toBe("32.9°F");
     expect(formatOnScale(quantity(263.15, "K"), { steps: [{ unit: "K" }] })).toBe("263.15 K");
   });
 

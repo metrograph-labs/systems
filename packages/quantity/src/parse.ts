@@ -5,12 +5,15 @@ import { sameVector } from "./system.ts";
 import { UNITS } from "./units.ts";
 
 export type { Component, Unit } from "./system.ts";
-export { UnitError, sameVector } from "./system.ts";
+export type { UnitErrorCode } from "./system.ts";
+export { UnitError, sameVector, unitErrorCode } from "./system.ts";
 
 /**
  * This function resolves a unit from its spelling. The spelling has symbols or their aliases,
- * factors joined by `·` or `*`, and one `/` at most. All that follows the slash divides: "kcal/h·kg"
- * is per hour per kilogram. A factor can have a power (`m^2`) and say what it counts (`{rep}`).
+ * factors joined by `·`, `*` or `.`, and slashes. All that follows the first slash divides: "kcal/h·kg" and "kcal/h/kg" are
+ * per hour per kilogram. A factor can have a power (`m^2`, or `m2` as UCUM writes it) and say what it counts (`{rep}`).
+ *
+ * A text with a large exponent or with more than 256 characters gives a `UnitError`, thus a text from a user cannot stop the process.
  */
 export const parseUnit: (spelling: string) => Unit = UNITS.parseUnit;
 
@@ -20,8 +23,17 @@ export const tryParseUnit: (spelling: string) => Unit | undefined = UNITS.tryPar
 /** This function tells if stored data can have this spelling. Only the canonical spelling is correct. */
 export const isCanonicalUnit: (spelling: string) => boolean = UNITS.isCanonicalUnit;
 
-/** This function gives the canonical spelling of a unit, for data from another system: "hr" is "h". */
+/**
+ * This function gives the canonical spelling of a unit, for data from another system: "hr" is "h". It keeps the order of the factors, thus
+ * `kW·h` and `h·kW` are one unit with two canonical spellings. Use `unitKey` to compare units.
+ */
 export const canonicalUnit: (spelling: string) => string = UNITS.canonicalUnit;
+
+/**
+ * This function gives one text for each unit, whatever the order of its factors: `kW·h` and `h·kW` have the same key. Use it as the key of a
+ * map. A different unit of the same size has a different key: `J` is not `W·s`.
+ */
+export const unitKey: (spelling: string) => string = UNITS.unitKey;
 
 /**
  * This function gives the kind of a unit from its dimensions only. It ignores what a factor counts:
@@ -32,7 +44,7 @@ export const kindOf: (spelling: string) => Kind | "derived" = UNITS.kindOf;
 
 /**
  * This function gives the reason that `from` cannot become `to`, or undefined when it can. A spelling that names no unit
- * gives a reason, not an error: `whyNotConvertible("can", "kg")` is "can names no unit".
+ * gives a reason, not an error: `whyNotConvertible("can", "kg")` is "can names no unit: unknown unit can".
  */
 export const whyNotConvertible: (from: string, to: string) => string | undefined =
   UNITS.whyNotConvertible;
@@ -57,7 +69,7 @@ export const convertExact: (
 /**
  * This function gives the canonical spelling of the product of two units. The exponents of one
  * factor add, and a factor with the exponent 0 cancels: `{request}/s` times `{core}·ms/{request}`
- * is `{core}·ms/s`. A factor does not cancel a different atom: `ms/s` stays.
+ * is `{core}·ms/s`. A factor does not cancel a different atom: `ms/s` stays. When each factor cancels, the result is `ratio`.
  */
 export const multiplyUnits: (a: string, b: string) => string = UNITS.multiplyUnits;
 

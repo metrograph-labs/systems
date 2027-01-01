@@ -36,7 +36,9 @@ describe("a unit text with a large exponent is no unit", () => {
 
   it("gives a reason and not an exception for a conversion", () => {
     expect(convertible("km^1000000000", "m^1000000000")).toBe(false);
-    expect(UNITS.whyNotConvertible("km", "km^1000000000")).toBe("km^1000000000 names no unit");
+    expect(UNITS.whyNotConvertible("km", "km^1000000000")).toBe(
+      "km^1000000000 names no unit: unit km^1000000000: its exponents add to 1000000000, and the limit is 99",
+    );
     expect(() => convert(quantity(1, "km"), "km^1000000000")).toThrow(/the limit is 99/);
   });
 
