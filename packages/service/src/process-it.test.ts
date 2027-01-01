@@ -7,7 +7,7 @@ import { build } from "tsdown";
 import { beforeAll, describe, expect, it } from "vitest";
 import { compare, ruleDifferences, tableOf } from "../test/contract/compare.ts";
 import type { ServiceContract } from "../test/contract/contract.ts";
-import { BREAKS, type Break, differencesOf, exportDifferences, type Fault, live, type Subject, telemetryDifferences, vectorDifferences } from "../test/contract/process-suite.ts";
+import { BREAKS, type Break, differencesOf, exportDifferences, failedStartDifferences, type Fault, live, type Subject, telemetryDifferences, vectorDifferences } from "../test/contract/process-suite.ts";
 
 /**
  * SYS-21, A14, SYS-126 and SYS-134: child processes on the process of Node, opt-in with PROCESS_IT=1.
@@ -154,6 +154,7 @@ const REFUSED = 400;
 const partOf = async (subject: Subject, part: Fault["part"]): Promise<readonly string[]> => {
   if (part === "vectors") return vectorDifferences(subject, contract);
   if (part === "telemetry") return telemetryDifferences(subject, contract);
+  if (part === "start") return failedStartDifferences(subject);
   if (part === "export") return exportDifferences(subject, contract, REFUSED);
   const scenario = contract.scenarios[part]!;
   return differencesOf(scenario, await live(subject, scenario, contract));
@@ -174,6 +175,10 @@ for (const subject of [NODE, RUST])
 
     it("exports the spans and the metrics of a request and of a loop", async () => {
       expect(await telemetryDifferences(subject, contract)).toEqual([]);
+    }, 30_000);
+
+    it("exports the span of a startup that failed, with its error", async () => {
+      expect(await failedStartDifferences(subject)).toEqual([]);
     }, 30_000);
 
     it.each([REFUSED, ...contract.telemetry.export.retried.slice(-1)])("drops or sends again the spans of an export with the status %i, and keeps the later spans", async (status) => {

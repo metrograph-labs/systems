@@ -35,7 +35,7 @@ export type VectorLine =
 /** A fault of a broken copy, with what the suite must find. */
 export interface Fault {
   /** The part of the suite that finds it: the number of a scenario, or one of the other parts. */
-  readonly part: number | "vectors" | "telemetry" | "export";
+  readonly part: number | "vectors" | "telemetry" | "export" | "start";
   /** One of the differences matches this text. Another difference does not show that the suite found the fault. */
   readonly shows: RegExp;
   /** The subject with this fault. Without it, each subject has the fault. */
@@ -57,6 +57,8 @@ export const BREAKS = {
   "round timeout": { part: "telemetry", shows: /^the metric loop\.failures: / },
   // the exporter of OpenTelemetry has no such fault to select
   resend: { part: "export", shows: /^after the status 400: the span GET \/things came again/, only: "Rust" },
+  // the package of Node.js makes this span itself, thus a program cannot select the fault
+  "start error": { part: "start", shows: /^the span of the startup, its attributes: /, only: "Rust" },
 } as const satisfies Readonly<Record<string, Fault>>;
 export type Break = keyof typeof BREAKS;
 
@@ -315,6 +317,7 @@ interface OtlpSpan {
   readonly endTimeUnixNano: string;
   readonly links?: readonly { readonly traceId: string; readonly spanId: string }[];
   readonly attributes?: readonly OtlpAttribute[];
+  readonly status?: { readonly code?: number | string };
 }
 interface OtlpPoint {
   readonly attributes?: readonly OtlpAttribute[];
@@ -349,6 +352,23 @@ const attributesOf = (attributes: readonly OtlpAttribute[] = []): Readonly<Recor
   Object.fromEntries(attributes.map(({ key, value }) => [key, value["stringValue"] ?? Number(value["intValue"] ?? value["doubleValue"])]));
 const jsonText = (value: unknown): string => JSON.stringify(value) ?? "nothing";
 
+/** This function tells each difference of the span of the startup. A startup that failed has the status ERROR and `error.type`. */
+const startDifferences = (spans: readonly OtlpSpan[], failed: boolean): readonly string[] => {
+  const starts = spans.filter(({ name }) => name === "svc start");
+  const [span] = starts;
+  if (span === undefined || starts.length > 1) return [`the spans of the startup: ${starts.length}, and the contract has 1`];
+  const found: string[] = [];
+  const same = (what: string, expected: unknown, actual: unknown): void => {
+    if (jsonText(expected) !== jsonText(actual)) found.push(`the span of the startup, its ${what}: ${jsonText(actual)}, and the contract has ${jsonText(expected)}`);
+  };
+  same("kind", true, span.kind === 1 || span.kind === "SPAN_KIND_INTERNAL");
+  same("parent", "", span.parentSpanId ?? "");
+  // the class of the error is a name of the language, thus the suite compares the names of the attributes only
+  same("attributes", failed ? ["error.type"] : [], (span.attributes ?? []).map(({ key }) => key));
+  same("status ERROR", failed, span.status?.code === 2 || span.status?.code === "STATUS_CODE_ERROR");
+  return found;
+};
+
 /** This function tells each difference of the spans and of the metrics of the loop. */
 const loopDifferences = (contract: ServiceContract, spans: readonly OtlpSpan[], metrics: readonly OtlpMetric[]): readonly string[] => {
   const found: string[] = [];
@@ -359,7 +379,7 @@ const loopDifferences = (contract: ServiceContract, spans: readonly OtlpSpan[], 
   const rounds = spans.filter(({ name }) => name === `${LOOP.name} round`).sort((left, right) => Number(BigInt(left.startTimeUnixNano) - BigInt(right.startTimeUnixNano)));
   if (rounds.length < LAST_ROUND) return [`the spans of the loop: ${rounds.length}, and the suite saw ${LAST_ROUND} rounds or more`];
   const starts = spans.filter(({ name }) => name === "svc start");
-  same("the spans of the startup", 1, starts.length);
+  found.push(...startDifferences(spans, false));
   for (const [at, span] of rounds.entries()) {
     const round = at + 1;
     const name = `the span of the round ${round}`;
@@ -473,6 +493,21 @@ export const telemetryDifferences = async (subject: Subject, contract: ServiceCo
     const known = new Set(contract.telemetry.metrics.map(({ name }) => name));
     for (const { name } of metrics.flatMap((each) => each.metrics)) if (!known.has(name)) found.push(`the metric ${name} is not in the contract`);
     return found;
+  } finally {
+    running.child.kill("SIGKILL");
+    await receiver.close();
+  }
+};
+
+/** This function tells each difference of the span of a startup that failed: a dependency of the subject refuses its connection. */
+export const failedStartDifferences = async (subject: Subject): Promise<readonly string[]> => {
+  const receiver = await startReceiver();
+  const running = startSubject(subject, { ...exportsTo(receiver.url), SERVICE_GIVEN: JSON.stringify({ connectFails: "cache" }) });
+  try {
+    // no line matches, thus the wait ends with the program
+    await running.until(() => false);
+    const spans = receiver.requests.flatMap(({ body }) => (JSON.parse(body) as OtlpBody).resourceSpans ?? []).flatMap((each) => each.scopeSpans.flatMap((scope) => scope.spans));
+    return startDifferences(spans, true);
   } finally {
     running.child.kill("SIGKILL");
     await receiver.close();

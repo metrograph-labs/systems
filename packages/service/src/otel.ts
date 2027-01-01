@@ -77,7 +77,7 @@ import type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, C
 import { roundTraces } from "./diagnosis-telemetry.ts";
 import type { TraceIds } from "./logger.ts";
 import type { Round, RoundContext } from "./loop.ts";
-import { errorTypeOf, isTimeout, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
+import { errorTypeOf, isPastBound, isTimeout, type LoopMetrics, loopInstruments } from "./loop-metrics.ts";
 import { type Scope, timeoutHeaders } from "./scope.ts";
 
 export type { CallContext, ClientCallFacts, ClientCallOutcome, ClientRpcFacts, ClientRpcOutcome, ClientRpcSpan, ClientSpan, IncomingHeaders, ServerCallFacts, ServerSpan, WorkFacts, WorkOutcome } from "./call-context.ts";
@@ -305,7 +305,7 @@ const endWork = (span: Span | undefined, facts: WorkFacts, outcome: WorkOutcome)
   if (facts.kind === "job") span?.setAttribute("pool.job.outcome", outcome.kind);
   if (span === undefined || outcome.kind === "done" || outcome.kind === "cut") return;
   if (outcome.kind === "refused") failSpan(span, "refused");
-  else failSpan(span, isTimeout(outcome.error) ? "timeout" : errorTypeOf(outcome.error), outcome.error instanceof Error ? outcome.error.message : undefined);
+  else failSpan(span, isPastBound(outcome.error) ? "timeout" : errorTypeOf(outcome.error), outcome.error instanceof Error ? outcome.error.message : undefined);
 };
 
 /**
@@ -498,7 +498,7 @@ export const tracedRound = (name: string, round: Round, options: TracedRoundOpti
           return value;
         };
         const fail = (error: unknown): never => {
-          if (span !== undefined) span.setAttribute("error.type", isTimeout(error) ? "timeout" : errorTypeOf(error));
+          if (span !== undefined) span.setAttribute("error.type", rc.signal.aborted && isTimeout(rc.signal.reason) ? "timeout" : errorTypeOf(error));
           throw error;
         };
         let result: ReturnType<Round>;

@@ -222,7 +222,7 @@ fn serve() -> Result<i32, String> {
     if let Some(cause) = &failure {
         eprintln!("svc: the startup failed: {cause}");
         if let Some(telemetry) = &telemetry {
-            telemetry.service_started(began, starting.elapsed(), true);
+            telemetry.service_started(began, starting.elapsed(), !broken("start error"));
         }
         failed = true;
     } else {

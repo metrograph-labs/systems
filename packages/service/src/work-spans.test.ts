@@ -103,6 +103,14 @@ describe("the span of each round of a worker", () => {
     expect(steps.map((step) => step.parentSpanContext?.spanId)).toEqual(rounds.map((round) => round.spanContext().spanId));
   });
 
+  it("has the class of the error for a call that passed its own timeout in a round that did not", async () => {
+    await service((r) => worker(r, () => {
+      throw new DOMException("The call is late.", "TimeoutError");
+    }), 1);
+    const [round] = await named("sweep round");
+    expect([round?.status.code, round?.attributes["error.type"]]).toEqual([SpanStatusCode.ERROR, "DOMException"]);
+  });
+
   it("has the status ERROR with the class of the error, or `timeout` after its bound", async () => {
     let round = 0;
     await service((r) => worker(r, (scope) => {

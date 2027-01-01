@@ -43,7 +43,7 @@ The suite is [`process-suite.ts`](../packages/service/test/contract/process-suit
 
 A clock of a real computer can start a timer late. Thus the suite permits 1 s above each upper bound, and no time below a lower bound.
 
-There are two subjects. Each one has ten faults that the variable `SERVICE_BREAK` selects, and the pilot has one more for the export. Each fault has the text of its difference. A test holds that the suite gives that difference, because another difference shows nothing about the fault.
+There are two subjects. Each one has ten faults that the variable `SERVICE_BREAK` selects. The pilot has two more: one for the export, and one for the span of a startup that failed. Each fault has the text of its difference. A test holds that the suite gives that difference, because another difference shows nothing about the fault.
 
 | Subject | Source |
 | --- | --- |
