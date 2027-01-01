@@ -44,7 +44,8 @@ const cellOf = (id: string): Cell => STUDY.find((each) => each.id === id)!.cell;
 const copyOf = (run: (cell: Cell, index: number) => Run = (cell, index) => socketIoRun(cell, index, HZ), cells = CELLS): QueueCopy =>
   JSON.parse(withRuns(stringify(limitCopyOf(STUDY, foundOf(cells, run), { kernel: "7.0.0", hz: HZ }, [])), [RUN])) as QueueCopy;
 
-const medianOf = (copy: QueueCopy, id: string, name: string): number | null | undefined => copy.cells.find((cell) => cell.id === id)?.result?.terms.find((term) => term.term === name)?.median;
+/** This function reads the value that the page shows for one term of a cell. It calculates nothing. */
+const shownValue = (copy: QueueCopy, id: string, name: string): number | null | undefined => copy.cells.find((cell) => cell.id === id)?.result?.terms.find((term) => term.term === name)?.median;
 
 describe("the page of Socket.IO shows the records of a run", () => {
   const copy = copyOf();
@@ -68,27 +69,27 @@ describe("the page of Socket.IO shows the records of a run", () => {
   });
 
   it("shows the detection, each wait of the reconnect and the delivery", () => {
-    expect(medianOf(copy, "SIO.1", "the time to the detection")).toBeCloseTo(3.00225, 6);
+    expect(shownValue(copy, "SIO.1", "the time to the detection")).toBeCloseTo(3.00225, 6);
     // the FIN cell refuses three tries: 0.5 s, then 1 s and 2 s
-    expect([1, 2, 3].map((n) => Math.round(medianOf(copy, "SIO.4", `the wait before try ${n}`)! * 10) / 10)).toEqual([0.5, 1, 2]);
+    expect([1, 2, 3].map((n) => Math.round(shownValue(copy, "SIO.4", `the wait before try ${n}`)! * 10) / 10)).toEqual([0.5, 1, 2]);
     // no recovery loses the events of the outage, and a recovery of 30 s loses none
-    expect(medianOf(copy, "SIO.D1", "the events that the receiver lost")).toBe(62);
-    expect(medianOf(copy, "SIO.D1", "the sessions that the server restored")).toBe(0);
-    expect(medianOf(copy, "SIO.D2", "the events that the receiver lost")).toBe(0);
-    expect(medianOf(copy, "SIO.D2", "the sessions that the server restored")).toBe(1);
+    expect(shownValue(copy, "SIO.D1", "the events that the receiver lost")).toBe(62);
+    expect(shownValue(copy, "SIO.D1", "the sessions that the server restored")).toBe(0);
+    expect(shownValue(copy, "SIO.D2", "the events that the receiver lost")).toBe(0);
+    expect(shownValue(copy, "SIO.D2", "the sessions that the server restored")).toBe(1);
     // 2 retries lose the event in flight, and 3 retries keep it
-    expect(medianOf(copy, "SIO.U3", "the events that the receiver lost")).toBe(1);
-    expect(medianOf(copy, "SIO.U2", "the events that the receiver lost")).toBe(0);
+    expect(shownValue(copy, "SIO.U3", "the events that the receiver lost")).toBe(1);
+    expect(shownValue(copy, "SIO.U2", "the events that the receiver lost")).toBe(0);
   });
 
   it("moves with a record that changes, and says when the change is outside the prediction", () => {
     const late = copyOf((cell, index) => socketIoRun(cell, index, HZ, { late: 50_000_000 }), [cellOf("SIO.1")]);
-    expect(medianOf(late, "SIO.1", "the time to the detection")).toBeCloseTo(3.05225, 6);
+    expect(shownValue(late, "SIO.1", "the time to the detection")).toBeCloseTo(3.05225, 6);
     expect(late.cells[0]!.result).toMatchObject({ decision: "fails", why: expect.stringContaining("11 of the 11 counted runs have a finding") });
     expect(late.cells[0]!.result!.terms[0]!.inside).toBe(false);
     const lossy = copyOf((cell, index) => socketIoRun(cell, index, HZ, { lost: 1 }), [cellOf("SIO.U2")]);
     expect(lossy.cells.find((cell) => cell.id === "SIO.U2")!.result).toMatchObject({ decision: "fails" });
-    expect(medianOf(lossy, "SIO.U2", "the events that the receiver lost")).toBe(1);
+    expect(shownValue(lossy, "SIO.U2", "the events that the receiver lost")).toBe(1);
   });
 
   it("finds a number that is not the one of the records, and a copy with no run of CI", () => {
