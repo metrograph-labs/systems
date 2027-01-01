@@ -2145,7 +2145,15 @@ The PING frames of HTTP/2, the keepalive of gRPC and the enforcement policy of a
   - Calls failed in 9 of 11 runs, and each failed call was refused. Each failing client lost 50 or 51 calls, from 2 ms to 1.008 s after the stop.
   - The next sync of the kubelet made the pod not ready 0.125 s to 0.176 s after the stop. Its readiness probe passed 16 ms to 41 ms later, and in 2 runs 0.994 s and 10.007 s later.
   - The rules of each node dropped the pod 0.150 s to 0.238 s after the stop. Thus the next connect of each failing client, after the first backoff, went to the other pod.
-  - 4 cells of T07 over gRPC wait, because the lab has no Cilium.
+  - 4 cells of T07 over gRPC waited, because the lab had no Cilium. The next item starts two of them.
+- Five more gRPC cells start. No run has measured them yet, thus each one is a prediction only.
+  - T07.defaults.17 is a crash of grpc-go in the dataplane `cilium`. T07.defaults.20 is a pod deletion while the agent of Cilium pauses 5 s on one node. In Cilium, the lab pauses `cilium-agent` and not kube-proxy.
+  - T07.array.17 and .20 still wait: this catalog has no record of their practice profiles.
+  - A rolling update with SIGTERM before the propagation has a window in iptables and nftables too. Conntrack keeps the NAT of a SYN to an old pod that is gone. Thus that connect ends only at the give-up of the kernel, 131 s after its first SYN at the defaults.
+  - T01.defaults.207 kills grpc-go while it holds the reply of a call. T01.defaults.169 holds etcd for 5 s with SIGSTOP and SIGCONT: its kernel acknowledges the call, and the reply comes after the hold.
+  - T03.defaults.16 asks grpc-go for a reply of 2 MB through a router that drops each long segment. The give-up of the server sends no reset, thus nothing at the client ends the call.
+  - T01.defaults.170 waits for a fact of etcd: a Check commits nothing, thus no time comes between a commit and its reply.
+  - T01.defaults.167 and .204 wait, because the harness has no restart of a target with its address.
 - The fix of both findings (kind 0.2.3). A run observes until each predicted window can close, and until each request that started in it ended (`observationEnd`).
   - For a window, that is its latest end reference, plus the end of its band, the timeout of the workload and δ. With `each`, it is the latest deletion. Each other prediction keeps its observation.
   - Thus a run of the rolling update in IPVS observes 5.846 s after the second deletion. Before, it ended approximately 2 s after it.
@@ -2199,7 +2207,7 @@ The PING frames of HTTP/2, the keepalive of gRPC and the enforcement policy of a
     - T15.border-off.78 and .91 wait with their reasons, in `T15_GRPC_WAITING`. Thus the plan has 14 cells that start, 6 aliases and 2 cells that wait.
     - Kind run 40220699919: T15.border-off.92 holds in 11 of 11 runs. The raw record gives each leaf certificate a validity of 720 s: the TTL of 600 s and a backdate of 120 s.
     - The page [gRPC through Istio](https://metrograph-labs.github.io/systems/results/mesh/) gives the 16 cells of the three kind runs. 14 cells hold and 2 are calibrations, with 176 counted runs and no void run.
-    - The judge does not read the certificates of the record yet. A later check can compare each validity with the TTL of the cell.
+    - The judge compares the validity of each leaf with the TTL of the cell and the backdate. A run with another lifetime fails. The 11 runs of 53028186926, judged again, hold.
 - The decisions of the plan of T15. None needs Mark, because no money, account or key is in them.
   - The plan has pairs with no constraint by mesh mode. T15.defaults.14 and T15.array.14 run as a control, because the borders of O10 already restart ztunnel under ambient.
   - O17 moves through `tcp_retries2` of the client pod. The PING of ztunnel is a constant, and the middlebox half of O17 is the line of O03.

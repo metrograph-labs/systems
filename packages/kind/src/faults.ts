@@ -3,6 +3,7 @@ import { valueIn } from "@mark1russell7/quantity";
 import type { Flap, KindCell } from "./cell.ts";
 import { CLIENT, REDIS, SERVER } from "./names.ts";
 import { HBONE_PORT } from "./observe.ts";
+import type { Dataplane } from "./scenario.ts";
 
 /**
  * This module maps each trigger of a cell to the acts of the lab, as data. The runner finds each
@@ -16,6 +17,7 @@ import { HBONE_PORT } from "./observe.ts";
  *   its network namespace only, with each client pod as a peer: the partition of one replica.
  * - `redis` is the Redis pod.
  * - `kube-proxy` is kube-proxy on the first worker.
+ * - `cilium-agent` is the agent of Cilium on the first worker. It writes the services of its node in the dataplane `cilium`.
  * - `speaker` is the speaker of MetalLB on the owner of the VIP (SYS-57). Only a signal takes it.
  * - `broker` is the JVM of the Pulsar broker that owns the topic of the cell (`KindCell.pulsar`).
  * - `servers` is each replica of the service. Only the injector, a middlebox and a sysctl take it.
@@ -25,7 +27,18 @@ import { HBONE_PORT } from "./observe.ts";
  * - `clients` is the process of each client pod. Only a signal, a sysctl and a drop of DNS take it.
  *   They are the gap of `idle`, a sysctl of the namespace of each client pod, and `dns-blackhole`.
  */
-export type Target = "server" | "redis" | "kube-proxy" | "broker" | "servers" | "clients" | "speaker";
+export type Target = "server" | "redis" | "kube-proxy" | "cilium-agent" | "broker" | "servers" | "clients" | "speaker";
+
+/**
+ * This function gives the pod and the container of the program that writes the rules of a node. A
+ * pause of that program keeps the old rules on its node. It is kube-proxy in each mode of kube-proxy,
+ * and the agent of Cilium in the dataplane `cilium`. A target of the other dataplane is an error: the
+ * cluster has no such program.
+ */
+export const rulesWriterOf = (target: "kube-proxy" | "cilium-agent", dataplane: Dataplane, cell: string): { readonly label: string; readonly container: string } => {
+  if ((target === "cilium-agent") !== (dataplane === "cilium")) throw new Error(`${cell}: the dataplane ${dataplane} has no ${target}`);
+  return target === "cilium-agent" ? { label: "k8s-app=cilium", container: "cilium-agent" } : { label: "k8s-app=kube-proxy", container: "kube-proxy" };
+};
 
 /** A step is one act of a fault, in the sequence of the plan. */
 export type Step =
@@ -427,7 +440,7 @@ const stepsOf = (cell: KindCell): FaultPlan => {
       if (cell.template === "T07") {
         return {
           inject: [
-            { do: "pause", target: "kube-proxy", time: needs(trigger.hold, "a hold") },
+            { do: "pause", target: cell.mode === "cilium" ? "cilium-agent" : "kube-proxy", time: needs(trigger.hold, "a hold") },
             { do: "wait", time: needs(trigger.lead, "a lead") },
             { do: "kubectl", args: [...ns, "delete", "pod", POD, "--wait=false"] },
           ],

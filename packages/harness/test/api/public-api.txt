@@ -1108,6 +1108,7 @@ interface Cell {
     } | {
       readonly name: "grpc";
       readonly hold?: Quantity;
+      readonly replyBytes?: number;
       readonly op?: "check" | "watch";
     };
     readonly http?: HttpProbe;

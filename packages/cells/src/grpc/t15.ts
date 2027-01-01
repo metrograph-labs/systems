@@ -1,6 +1,6 @@
 import { timerOf, timerUnder } from "@mark1russell7/algebra";
 import type { KindCell, Mesh, Prediction, Propagation } from "@mark1russell7/kind";
-import { CHANNEL_USE, EDS_EVERY, LAST_SLACK } from "@mark1russell7/kind";
+import { CA_BACKDATE, CHANNEL_USE, EDS_EVERY, LAST_SLACK } from "@mark1russell7/kind";
 import { ENVOY_HTTP2, GRPC_JS, GRPC_GO_SERVER, LINUX_TCP, ZTUNNEL_HBONE } from "@mark1russell7/machines";
 import type { Quantity } from "@mark1russell7/quantity";
 import { valueIn } from "@mark1russell7/quantity";
@@ -667,14 +667,11 @@ const CONTROL_WHY = [
 /** This lifetime is the workload certificate of T15.border-off.92: SECRET_TTL of ztunnel, in place of its default of 24 h. */
 export const CERT_LIFETIME: Quantity = s(600);
 
-/** This time is how far the CA of istiod backdates a certificate: ClockSkewGracePeriod. */
-const CLOCK_SKEW: Quantity = s(120);
-
 /**
  * This time is from the issue of a certificate to its renewal by ztunnel. The renewal comes at the
  * middle of the validity, and the validity starts at the backdate.
  */
-export const RENEWAL: Quantity = s((valueIn(CERT_LIFETIME, "s") + valueIn(CLOCK_SKEW, "s")) / 2 - valueIn(CLOCK_SKEW, "s"));
+export const RENEWAL: Quantity = s((valueIn(CERT_LIFETIME, "s") + valueIn(CA_BACKDATE, "s")) / 2 - valueIn(CA_BACKDATE, "s"));
 
 /** This hold is past the lifetime of each certificate in use at the fault: 30 s more than the lifetime. */
 export const EXPIRY_HOLD: Quantity = sum(CERT_LIFETIME, s(30));
@@ -686,7 +683,7 @@ export const certificateMesh = (lifetime: Quantity): Mesh => ({ ...AMBIENT, ztun
 const EXPIRY_WHY = [
   `The cell sets SECRET_TTL of ztunnel to ${say(CERT_LIFETIME)}. Each CSR of ztunnel asks for that lifetime (config.rs of ztunnel 1.31.3, lines 59, 104 and 868, and caclient.rs, line 148).`,
   "The CA of istiod signs the lifetime of the request. Only a lifetime above 90 days fails, and no minimum exists (server.go of Istio 1.31.3, lines 113–118, and ca.go, lines 460–469).",
-  `The CA backdates each certificate by ${say(CLOCK_SKEW)} (generate_cert.go, lines 285 and 339–351).`,
+  `The CA backdates each certificate by ${say(CA_BACKDATE)} (generate_cert.go, lines 285 and 339–351).`,
   `The renewal of ztunnel comes at the middle of the validity, ${say(RENEWAL)} after the issue (certificate.rs, lines 402–408).`,
   `Thus the certificate of each tunnel expires at most ${say(CERT_LIFETIME)} after the start of the tunnel. Each tunnel starts before the fault.`,
   "A new connection of the pool takes the current certificate, and the peer reads it only at the handshake (pool.rs, line 86, and inbound.rs, lines 768–774).",

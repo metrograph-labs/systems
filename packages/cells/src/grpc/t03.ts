@@ -16,6 +16,15 @@ import { grpcCell } from "./t01.ts";
 /** These are the cells of T03 over grpc-js-1.14 and grpc-go-server that this catalog starts. */
 export const T03_GRPC_SPECS: readonly GrpcSpec[] = [
   {
+    plan: "T03.defaults.16",
+    server: "grpc-go",
+    name: "mtu-blackhole at the router, a long reply in flight: nothing at the client detects it, AWS NAT form",
+    fault: "mtu-blackhole",
+    mode: "inflight",
+    router: PRESETS.aws,
+    toward: "target",
+  },
+  {
     plan: "T03.defaults.17",
     server: "grpc-go",
     name: "unreachable-host at the router, a call in flight, tcp_retries2 = 3, Azure NAT form",
@@ -79,6 +88,7 @@ export const T03_GRPC_ARRAY_SPECS: readonly GrpcSpec[] = [
 /** These are the cells of the plan over these systems that are another cell of the catalogs. */
 export const T03_GRPC_ALIASES: readonly Alias[] = [
   { plan: "T03.defaults.26", is: "T03.defaults.49", why: "its client is any client of T01 with the keepalive on or off: grpc-js has it off" },
+  { plan: "T03.array.16", is: "T03.defaults.16", why: "DP08 sets a keepalive of the upstream of nginx: it names no system of this cell" },
   { plan: "T03.array.17", is: "T03.defaults.17", why: "DP07 sets ingress-nginx in front of Node: it names no system of this cell" },
   {
     plan: "T03.array.18",
@@ -100,18 +110,7 @@ export const T03_GRPC_ALIASES: readonly Alias[] = [
 ];
 
 /** These are the cells of the plan over these systems that this catalog does not start, each with its reason. */
-export const T03_GRPC_WAITING: readonly Waiting[] = [
-  {
-    plan: "T03.defaults.16",
-    trigger: "mtu-blackhole",
-    why: "the health service of gRPC has no long reply: a reply of many long segments needs a method of the server of the harness",
-  },
-  {
-    plan: "T03.array.16",
-    trigger: "mtu-blackhole",
-    why: "as T03.defaults.16, under DP08: the health service of gRPC has no long reply: a reply of many long segments needs a method of the server of the harness",
-  },
-];
+export const T03_GRPC_WAITING: readonly Waiting[] = [];
 
 /** These are the gRPC cells of T03 for the harness. */
 export const T03_GRPC: readonly Cell[] = [...T03_GRPC_SPECS, ...T03_GRPC_ARRAY_SPECS].map(grpcCell);

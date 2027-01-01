@@ -116,12 +116,21 @@ export const GRPC_LATENCY: number = GRPC_RTT_MS / 1000 + (GRPC_GO_SERVER.knobs["
 /** This time is the hold of the reply of an app-stall: the server of the harness holds the call in flight 5 s. */
 export const GRPC_HOLD = 5;
 
+/** This time is the latest lift of a stop after its hold, in seconds: the bound `INJECT` of the harness. A later lift makes the run void. */
+export const INJECT_LATE = 0.004;
+
+/** This length is the long reply of a cell with an MTU black hole, in bytes: below the 4 MiB that grpc-js accepts in one message. */
+export const GRPC_LONG_REPLY = 2_000_000;
+
+/** This length is the longest IP packet that passes an MTU black hole of this catalog, in bytes. */
+export const GRPC_MTU = 1200;
+
 /** A spec is one cell of the catalog: its cell of the plan, its server, its fault and the mode of the client. */
 export interface GrpcSpec {
   readonly plan: string;
   readonly name: string;
   readonly server: GrpcServer;
-  readonly fault: "blackhole" | "rst" | "fin" | "unreachable" | "freeze-process" | "stall" | "none" | "app-stall" | "middlebox-forget" | "simplex";
+  readonly fault: "blackhole" | "rst" | "fin" | "unreachable" | "freeze-process" | "stall" | "none" | "app-stall" | "middlebox-forget" | "simplex" | "mtu-blackhole";
   readonly mode: "idle" | "inflight";
   /** This side is the observer: the client, or the socket of the server for the connection of the client. */
   readonly observer?: "server";
@@ -482,6 +491,12 @@ const forgetAfterAbort = (spec: GrpcSpec, window: number): MiddleboxExpectation 
   return { forgets: { low: s(forget.lo), high: s(forget.hi) } };
 };
 
+/**
+ * This function tells if the hold of a cell is a stop of the process of the server. The server of the
+ * harness holds a reply by itself. etcd has no such hold, thus SIGSTOP and SIGCONT give it one. A Watch stays open by itself.
+ */
+const stopsProcess = (spec: GrpcSpec): boolean => spec.fault === "app-stall" && spec.server === "etcd" && spec.stream === undefined;
+
 /** This function gives the prediction of a cell of the catalog. */
 export const grpcPrediction = (spec: GrpcSpec): Prediction => {
   if (spec.observer === "server") return serverPrediction(spec);
@@ -524,8 +539,30 @@ export const grpcPrediction = (spec: GrpcSpec): Prediction => {
     serverKeeps(spec, window);
     return { detects: false, window: s(window), driver: { socket: "connection", quiet: [...QUIET] } };
   }
+  // an MTU black hole at the router takes each long segment of the reply, and the short ones pass: for
+  // the call, the server holds its reply, as a frozen process does. TCP_USER_TIMEOUT ends the socket of
+  // the server at a retransmission, and that end sends no reset (tcp_write_err of Linux TCP). The client
+  // has nothing to send, thus it does not learn of that end
+  if (spec.fault === "mtu-blackhole") {
+    if (spec.server !== "grpc-go" || spec.router === undefined || spec.toward !== "target") throw new Error(`${spec.plan}: a long reply needs the server of the harness, and its segments drop at a router`);
+    const held = firstOn("waiting", MANIFESTATIONS["freeze-process"], driver, linux);
+    if (held.kind === "delivered" || (held.kind === "timer" && held.band.lo <= SILENT_WINDOW)) throw new Error(`${spec.plan}: a detector ends a call that the MTU stops`);
+    return { detects: false, window: s(SILENT_WINDOW), driver: { socket: "connection", quiet: [{ ev: "ack", where: { n: 2 } }, ...QUIET] } };
+  }
   // the server holds the reply. A deadline of the call shorter than the hold ends the call first
   if (spec.fault === "app-stall") {
+    if (stopsProcess(spec)) {
+      // etcd holds no reply by itself. SIGSTOP stops its process, its kernel acknowledges the call, and
+      // CONT comes one hold after the stop. The reply then goes out: it counts from the stop
+      const stopped = firstOn("waiting", MANIFESTATIONS["freeze-process"], driver, linux);
+      if (stopped.kind === "delivered" || (stopped.kind === "timer" && stopped.band.lo <= 6 * GRPC_HOLD)) throw new Error(`${spec.plan}: a detector can end the call in the hold`);
+      return {
+        detects: false,
+        window: s(6 * GRPC_HOLD),
+        replies: { low: s(GRPC_HOLD), high: s(GRPC_HOLD + INJECT_LATE + GRPC_LATENCY + 2 * slack) },
+        driver: { socket: "connection", reply: { from: "fault", ends: { ev: "ack", where: { n: 2 } } }, quiet: [...QUIET] },
+      };
+    }
     if (spec.server !== "grpc-go") throw new Error(`${spec.plan}: only the server of the harness holds a reply`);
     const first = firstOn("waiting", MANIFESTATIONS["freeze-process"], driver, linux);
     if (first.kind === "timer" && first.layer === "driver" && first.timer === "deadline" && first.band.hi < GRPC_HOLD) {
@@ -587,6 +624,13 @@ export const T01_GRPC_SPECS: readonly GrpcSpec[] = [
   { plan: "T01.defaults.198", server: "grpc-go", name: "rst, a call in flight", fault: "rst", mode: "inflight" },
   { plan: "T01.defaults.199", server: "grpc-go", name: "fin, idle: the killed server ends the connection with a FIN", fault: "fin", mode: "idle" },
   { plan: "T01.defaults.200", server: "grpc-go", name: "unreachable-host, a call in flight, tcp_retries2 = 3", fault: "unreachable", mode: "inflight", icmp: "host", linux: { tcp_retries2: count(3) } },
+  {
+    plan: "T01.defaults.207",
+    server: "grpc-go",
+    name: "timed:mid-commit, the kill of the server while it holds the reply of a call in flight: a FIN ends the call",
+    fault: "fin",
+    mode: "inflight",
+  },
   { plan: "T01.defaults.201", server: "grpc-go", name: "freeze-process, a call in flight: no timer of grpc-js ends the call", fault: "freeze-process", mode: "inflight" },
   { plan: "T01.defaults.202", server: "grpc-go", name: "a 1 s stall, a call in flight", fault: "stall", mode: "inflight", stall: 1 },
   { plan: "T01.defaults.203", server: "grpc-go", name: "event:idle, no fault, idle for 300 s: nothing ends the connection", fault: "none", mode: "idle", hold: 300 },
@@ -600,6 +644,7 @@ export const T01_GRPC_SPECS: readonly GrpcSpec[] = [
   { plan: "T01.defaults.164", server: "etcd", name: "freeze-process, a call in flight: no timer of grpc-js ends the call", fault: "freeze-process", mode: "inflight" },
   { plan: "T01.defaults.165", server: "etcd", name: "a 1 s stall, a call in flight", fault: "stall", mode: "inflight", stall: 1 },
   { plan: "T01.defaults.166", server: "etcd", name: "event:idle, no fault, idle for 300 s: nothing ends the connection", fault: "none", mode: "idle", hold: 300 },
+  { plan: "T01.defaults.169", server: "etcd", name: `app-stall, SIGSTOP holds the process of etcd and its reply ${GRPC_HOLD} s: no timer of grpc-js ends the call`, fault: "app-stall", mode: "inflight" },
   { plan: "T01.defaults.168", server: "etcd", name: "rst at the connect: the server refuses before the client starts", fault: "rst", mode: "inflight", before: true },
 ];
 
@@ -612,9 +657,7 @@ export const T01_GRPC_WAITING: readonly Waiting[] = [
   },
   { plan: "T01.defaults.167", trigger: "event:server-restart-same-ip", why: "the harness has no restart of a target with its address" },
   { plan: "T01.defaults.204", trigger: "event:server-restart-same-ip", why: "the harness has no restart of a target with its address" },
-  { plan: "T01.defaults.169", trigger: "app-stall", why: "etcd holds no reply of a call by itself. Its hold needs a fault timed to the request, for example a lost quorum of a cluster" },
-  { plan: "T01.defaults.170", trigger: "timed:mid-commit", why: "the harness has no injector that times a fault to a reply" },
-  { plan: "T01.defaults.207", trigger: "timed:mid-commit", why: "the harness has no injector that times a fault to a reply" },
+  { plan: "T01.defaults.170", trigger: "timed:mid-commit", why: "etcd answers Check at once from its memory and commits nothing for it. Thus the call of these cells has no time between a commit and its reply, and no kill can come in it" },
   { plan: "T01.defaults.171", trigger: "in-process:event-loop", why: "no document gives how late the timers of Node are after a block of its event loop" },
   { plan: "T01.defaults.208", trigger: "in-process:event-loop", why: "no document gives how late the timers of Node are after a block of its event loop" },
   {
@@ -676,6 +719,7 @@ export const T01_GRPC_ARRAY_ALIASES: readonly Alias[] = [
     why: "DP40 sets a keepalive of 60 s to 300 s and a deadline on each call. With no call in flight, grpc-js sends no PING (permit_without_calls false), and no call runs: nothing changes",
   },
   { plan: "T01.array.168", is: "T01.defaults.168", why: "DP44 gives the client a connect timeout of 5 s. The reset refuses the connect at once" },
+  { plan: "T01.array.169", is: "T01.defaults.169", why: "DP45 is the defaults of RabbitMQ 4.3: it sets no knob of these systems" },
   { plan: "T01.array.196", is: "T01.defaults.196", why: "DP21 sets the timers of a PostgreSQL server, and the keepalive of the kernel at its defaults. grpc-js sets no keepalive" },
   { plan: "T01.array.197", is: "T01.defaults.197", why: "DP21 sets the timers of a PostgreSQL server: it sets no knob of these systems" },
   { plan: "T01.array.198", is: "T01.defaults.198", why: "DP21 sets the timers of a PostgreSQL server: it sets no knob of these systems" },
@@ -692,6 +736,7 @@ export const T01_GRPC_ARRAY_ALIASES: readonly Alias[] = [
     why: "DP40 sets a keepalive of 60 s to 300 s and a deadline on each call. With no call in flight, grpc-js sends no PING (permit_without_calls false), and no call runs: nothing changes",
   },
   { plan: "T01.array.205", is: "T01.defaults.205", why: "DP21 sets the timers of a PostgreSQL server: it sets no knob of these systems" },
+  { plan: "T01.array.207", is: "T01.defaults.207", why: "DP45 is the defaults of RabbitMQ 4.3: it sets no knob of these systems" },
 ];
 
 /** These are the profiles of the array cells whose cell at the defaults waits, by the number of the cell. */
@@ -699,9 +744,7 @@ const ARRAY_PROFILES: Readonly<Record<string, string>> = {
   "39": "DP25",
   "167": "DP42",
   "204": "DP42",
-  "169": "DP45",
   "170": "DP25",
-  "207": "DP45",
   "171": "DP47",
   "208": "DP48",
   "13": "DP21",
@@ -848,11 +891,14 @@ const topologyOf = (spec: GrpcSpec): Pick<Cell, "topology"> => {
   return { topology: { name: spec.plan.split(".")[0]!, hops: [icmp ? { ...hop, sysctls: { "net.ipv4.icmp_ratelimit": "0" } } : hop] } };
 };
 
-/** This function gives the operation in flight of a spec: a held call, or a Watch. */
-const probeOf = (spec: GrpcSpec): { readonly hold?: { value: number; unit: string }; readonly op?: "watch" } => {
+/** This function gives the operation in flight of a spec: a held call, a call with a long reply, or a Watch. */
+const probeOf = (spec: GrpcSpec): { readonly hold?: { value: number; unit: string }; readonly replyBytes?: number; readonly op?: "watch" } => {
   if (spec.stream?.kind === "watch") return { op: "watch" };
   if (spec.stream?.kind === "held") return { hold: s(spec.stream.held) };
-  return spec.fault === "app-stall" ? { hold: s(GRPC_HOLD) } : {};
+  if (spec.fault === "mtu-blackhole") return { replyBytes: GRPC_LONG_REPLY };
+  // the kill of the server comes while it holds the reply
+  const held = (spec.fault === "app-stall" && !stopsProcess(spec)) || (spec.fault === "fin" && spec.mode === "inflight");
+  return held ? { hold: s(GRPC_HOLD) } : {};
 };
 
 /** This function gives the harness cell of a spec. */
@@ -863,8 +909,9 @@ export const grpcCell = (spec: GrpcSpec): Cell => {
     target: grpcTarget(spec.server, spec.settings),
     sysctls: sysctlsOf(linuxValues(spec.linux)),
     probe: { mode: spec.mode, keepalive: false, driver: { name: "grpc", ...probeOf(spec) } },
-    fault: spec.fault,
+    ...(stopsProcess(spec) ? { fault: "freeze-process" as const, hold: s(GRPC_HOLD) } : { fault: spec.fault }),
     prediction: grpcPrediction(spec),
+    ...(spec.fault === "mtu-blackhole" ? { mtu: GRPC_MTU } : {}),
     ...(spec.observer === "server" ? { observer: "server" as const } : {}),
     ...topologyOf(spec),
     ...(spec.router !== undefined && spec.toward !== undefined ? { faultAt: { hop: "nat", toward: spec.toward } } : {}),

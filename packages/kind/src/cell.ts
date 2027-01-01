@@ -49,7 +49,7 @@ export type Stack = "service" | "grpc";
  * - `pod-deletion`, `rolling-update`, `node-drain` and `scale-in` stop a pod with its grace.
  * - `crash` stops the process of the service with SIGKILL from the node.
  * - `liveness-restart` fails the liveness check of one replica, and the kubelet restarts it.
- * - `freeze-process` stops a process with SIGSTOP from the node: kube-proxy on one node (T07), or Redis (T18).
+ * - `freeze-process` stops a process with SIGSTOP from the node: kube-proxy or the agent of Cilium on one node (T07), or Redis (T18).
  * - `rst` and `blackhole` are the rules of the injector of the harness in the namespace of Redis. In
  *   T15 they are in the namespace of each replica. A black hole of T15 can stop the calls of the
  *   clients before the fault (`quiet`). It can also set `tcp_retries2` of each client pod (`retries`).
