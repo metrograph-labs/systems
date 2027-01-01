@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
-import { DERIVE, summaryOf } from "./open-refresh.ts";
+import { DERIVE, measureIn, secondsReportOf, summaryOf } from "./open-refresh.ts";
 import { moveCopies, pagesOf, reportOf, type Move } from "./moves.ts";
 import { dayOfTime, faultsOf, faultsOfSelection, readCopies, studiesOfCopies } from "./round.ts";
 
@@ -47,7 +47,8 @@ const main = (): number => {
     return 1;
   }
   const { moves } = adopted;
-  const text = reportOf(moves);
+  // the folder of a round also has the seconds of each cell that had only an estimate
+  const text = reportOf(moves) + secondsReportOf(() => measureIn(copies));
   if (report === undefined) process.stdout.write(text);
   else writeFileSync(report, text);
   // the atlas is written from the copies, thus it is written again in a process that reads the new files
