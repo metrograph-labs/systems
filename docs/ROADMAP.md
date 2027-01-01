@@ -17,7 +17,7 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. Its pull request brings the measured values of the page. The two causes are open.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
 - **SYS-75:** its cells wait for free CI slots.
 - **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
@@ -2805,11 +2805,11 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
-The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operated first on 2026-12-30, and #926 has the first copy. The page has the limit of 30 days. No person starts a workflow for it.
 
 The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
 
-The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
+The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first copy, no cell had a measured value.
 
 **The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
 
