@@ -19,7 +19,7 @@ const growth = (law: MemoryThrottlePrediction, late: number): MemoryReading => {
   const steps = [];
   for (let usage = 832; usage <= law.until; usage += law.batch) {
     const step = memcgThrottle([{ usage: usage - law.batch, high: law.limits.high! }], 1, HZ, law.batch);
-    steps.push({ usage, time: s(step.jiffies / HZ + late), high: step.high, rise: law.batch, read: true });
+    steps.push({ usage, time: s(step.jiffies / HZ + late), high: step.high, read: true });
   }
   return { ...EMPTY, steps, stall: s(steps.reduce((sum, step) => sum + valueIn(stepBand(law, step.usage).band.low, "s"), 0)) };
 };
@@ -54,16 +54,16 @@ describe("the terms of the memory cells", () => {
   it("gives a step of two charges the two sleeps of its law", () => {
     const law = throttle(FIRST);
     const reading = growth(law, 0.001);
-    const twice = (rise: number, charges = 2) => {
-      const steps = reading.steps.map((step, index, all) => (index === all.length - 1 ? { ...step, usage: step.usage + 1, time: s(4.002), high: charges * step.high, rise } : step));
+    const twice = (pages: number, charges = 2) => {
+      const steps = reading.steps.map((step, index, all) => (index === all.length - 1 ? { ...step, usage: step.usage + pages, time: s(4.002), high: charges * step.high } : step));
       return memoryTermsOf(law, [{ ...reading, steps, stall: s(1000) }]);
     };
-    expect(twice(65).filter((term) => term.inside !== true)).toEqual([]);
-    expect(twice(65)[2]!.values).toEqual([2.001]);
+    expect(twice(1).filter((term) => term.inside !== true)).toEqual([]);
+    expect(twice(1)[2]!.values).toEqual([2.001]);
     // the usage can also move by the drift
-    expect(twice(64).filter((term) => term.inside !== true)).toEqual([]);
+    expect(twice(7).filter((term) => term.inside !== true)).toEqual([]);
     // with the events of one charge, the same time is outside
-    expect(twice(65, 1).filter((term) => term.inside === false).map((term) => term.term)).toEqual([
+    expect(twice(1, 1).filter((term) => term.inside === false).map((term) => term.term)).toEqual([
       "the steps with a time outside the law",
       "the longest step at the cap of the sleep",
       "the most slack that a step uses",

@@ -3289,7 +3289,6 @@ interface MemoryStepReading {
   readonly usage: number;
   readonly time: Quantity;
   readonly high: number;
-  readonly rise: number;
   readonly read: boolean;
 }
 

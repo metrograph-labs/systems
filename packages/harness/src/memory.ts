@@ -11,8 +11,6 @@ export interface MemoryStepReading {
   readonly time: Quantity;
   /** This count is the rise of the event `high` in the step. */
   readonly high: number;
-  /** This count is the rise of the usage in the step, in pages. */
-  readonly rise: number;
   /** This choice says that the judge read the step: its usage rose by one batch. */
   readonly read: boolean;
 }
@@ -135,10 +133,14 @@ export const stepBand = (expected: MemoryThrottlePrediction, usage: number, char
  * The count comes from the events `high`: each charge adds the events of its own law. The result is the least count whose
  * law has the events of the step. With no such count the result is 1, and the judge then names the step. The rise of the
  * usage cannot give the count, because it can differ by the drift. The time of the step must agree with the count.
+ *
+ * Only a sleep gives the other cgroups the time. Thus a step below `sleepFrom` has one charge.
  */
 export const chargesOf = (expected: MemoryThrottlePrediction, step: MemoryStepReading): number => {
   // each more charge adds one page to the usage, thus the drift limits the count
   for (let charges = 1; charges <= expected.drift + 1; charges += 1) {
+    // the charge before the last one ended one page lower, and its sleep let the last one occur
+    if (charges > 1 && step.usage - charges + 1 < expected.sleepFrom) break;
     const { high } = stepBand(expected, step.usage, charges);
     if (step.high >= high.low && step.high <= high.high) return charges;
   }
@@ -159,7 +161,6 @@ const stepsOf = (events: readonly ProbeEvent[], start: number, startHigh: number
       usage: now,
       time: quantity(Math.round((numberOr(line, "ns") ?? 0) / 1e3) / 1e6, "s"),
       high: events - high,
-      rise,
       read: Math.abs(rise - batch) <= drift,
     });
     usage = now;
@@ -175,25 +176,22 @@ const throttleFindings = (read: MemoryReading, expected: MemoryThrottlePredictio
   const found: string[] = [];
   const off: string[] = [];
   let least = 0;
-  let more = 0;
-  let pages = 0;
+  let slept = 0;
+  let again = 0;
   for (const step of read.steps) {
     if (!step.read) continue;
     const charges = chargesOf(expected, step);
     const { band, high } = stepBand(expected, step.usage, charges);
-    if (charges > 1) {
-      more += charges - 1;
-      pages += step.rise - expected.batch;
-    }
+    if (step.usage >= expected.sleepFrom) slept += 1;
+    if (charges > 1) again += 1;
     if (!inside(step.time, band)) off.push(`the step to ${step.usage} pages took ${seconds(step.time)} s, outside ${bandWords(band)}`);
     if (step.high < high.low || step.high > high.high)
       off.push(`the step to ${step.usage} pages added ${step.high} events high, not ${high.low === high.high ? high.low : `${high.low} to ${high.high}`}`);
     least += seconds(band.low);
   }
   if (off.length > 0) found.push(`${off.length} terms of the steps are outside the law: ${off.slice(0, NAMED).join("; ")}`);
-  // one step can differ by the drift, but a kernel that charges two times for each batch gives no page more in all its steps
-  if (Math.abs(pages - more) > expected.drift)
-    found.push(`the steps of more than one charge have ${more} charges more, and their usage rose by ${pages} pages more, not by one page for each charge`);
+  // another cgroup takes the slot in some sleeps only, but a kernel that sleeps two times for each batch does it in each step
+  if (again > slept / 2) found.push(`${again} of the ${slept} steps with a sleep have more than one charge, more than one half`);
   // each sleep is a stall of the task, thus the pressure of the cgroup counts each one
   if (read.stall !== null && seconds(read.stall) < least)
     found.push(`memory.pressure counts a stall of ${seconds(read.stall)} s, less than the ${Math.round(least * 1e6) / 1e6} s of the sleeps`);
