@@ -3,7 +3,9 @@
   "topology": "T01",
   "ranAt": "2026-12-10",
   "commit": "655644d213f93539a404309ea1c1c86084ba5d18",
-  "workflowRuns": ["48460130497"],
+  "workflowRuns": [
+    "48460130497"
+  ],
   "units": "s",
   "noise": 0.004,
   "runs": 11,
@@ -59,6 +61,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.347764 s, its interval [11.206439, 11.554392] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 53,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -203,6 +213,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.395321 s, its interval [11.235814, 11.608788] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 55,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -347,6 +365,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.361098 s, its interval [11.225593, 11.531991] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 53,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -491,6 +517,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.390031 s, its interval [11.186562, 11.552429] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 54,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -635,6 +669,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.351567 s, its interval [11.24939, 11.566475] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 55,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -774,6 +816,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.399068 s, its interval [11.234867, 11.547557] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 52,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -913,6 +963,14 @@
         "why": "11 of 11 runs inside [10.995, 11.708] s; median 11.389093 s, its interval [11.236893, 11.642321] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 54,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1052,6 +1110,14 @@
         "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.000059 s, its interval [0.000046, 0.000069] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 11,
+        "onSlot": 10,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1195,6 +1261,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.183989 s, its interval [6.183973, 6.199989] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 85,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1343,6 +1417,14 @@
         "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.119991 s, its interval [3.119985, 3.119998] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 198,
+        "onSlot": 194,
+        "oneBehind": 4,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1491,6 +1573,14 @@
         "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.119991 s, its interval [3.119986, 3.119997] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 198,
+        "onSlot": 196,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1639,6 +1729,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.191991 s, its interval [6.167954, 6.199989] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 86,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1787,6 +1885,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.191989 s, its interval [6.152005, 6.200005] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 87,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -1930,6 +2036,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.15199 s, its interval [6.144044, 6.151997] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 85,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2073,6 +2187,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.176001 s, its interval [6.151981, 6.199951] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 85,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2216,6 +2338,14 @@
         "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.000047 s, its interval [0.000042, 0.000052] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 11,
+        "onSlot": 8,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2359,6 +2489,14 @@
         "why": "11 of 11 runs inside [12.596, 26.692] s; median 12.767977 s, its interval [12.616007, 12.97603] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 110,
+        "onSlot": 108,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2507,6 +2645,14 @@
         "why": "11 of 11 runs inside [12.596, 13.317] s; median 12.687987 s, its interval [12.687895, 12.688001] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 726,
+        "onSlot": 718,
+        "oneBehind": 8,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2650,6 +2796,14 @@
         "why": "11 of 11 runs inside [2.996, 6.74] s; median 3.159995 s, its interval [3.151999, 3.167991] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 66,
+        "onSlot": 65,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2798,6 +2952,14 @@
         "why": "11 of 11 runs inside [2.996, 3.345] s; median 3.135991 s, its interval [3.135986, 3.135998] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 187,
+        "onSlot": 180,
+        "oneBehind": 7,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -2941,6 +3103,14 @@
         "why": "11 of 11 runs inside [2.996, 8.524] s; median 4.264015 s, its interval [4.262994, 4.288001] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 73,
+        "onSlot": 70,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -3089,6 +3259,14 @@
         "why": "11 of 11 runs inside [2.996, 3.393] s; median 3.039993 s, its interval [3.039981, 3.04006] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 143,
+        "onSlot": 142,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -3229,6 +3407,14 @@
         "why": "nothing detected it in 11 runs of 20 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 99,
+        "onSlot": 99,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -3355,6 +3541,14 @@
         "why": "11 of 11 runs inside [1.6, 1.701] s; median 1.668028 s, its interval [1.658136, 1.673471] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 54,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -3481,6 +3675,14 @@
         "why": "11 of 11 runs inside [1.76, 1.881] s; median 1.817898 s, its interval [1.808282, 1.862537] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 55,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -3607,6 +3809,14 @@
         "why": "11 of 11 runs inside [1.197, 1.389] s; median 1.36664 s, its interval [1.314434, 1.374613] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 44,
+        "onSlot": 44,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -3733,6 +3943,14 @@
         "why": "11 of 11 runs inside [6.422, 6.653] s; median 6.588453 s, its interval [6.582134, 6.601137] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 77,
+        "onSlot": 76,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -3859,6 +4077,14 @@
         "why": "11 of 11 runs inside [4.807, 5.129] s; median 4.985106 s, its interval [4.971048, 4.996464] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 66,
+        "onSlot": 65,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -3994,6 +4220,14 @@
         "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.376173 s, its interval [8.156171, 8.571714] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 54,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4134,6 +4368,14 @@
         "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.25643 s, its interval [8.102466, 8.426468] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 54,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4269,6 +4511,14 @@
         "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.332342 s, its interval [8.125667, 8.540583] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 53,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4404,6 +4654,14 @@
         "why": "11 of 11 runs inside [7.995, 8.708] s; median 8.328686 s, its interval [8.131672, 8.554471] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 55,
+        "onSlot": 52,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4539,6 +4797,14 @@
         "why": "11 of 11 runs inside [-0.004, 0.005] s; median 0.00005 s, its interval [0.000044, 0.000061] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 11,
+        "onSlot": 11,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -4679,6 +4945,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.159995 s, its interval [6.151951, 6.191988] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 87,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4824,6 +5098,14 @@
         "why": "11 of 11 runs inside [2.996, 3.333] s; median 3.119989 s, its interval [3.119982, 3.119994] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 209,
+        "onSlot": 206,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -4964,6 +5246,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.168126 s, its interval [6.152018, 6.18404] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 86,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -5104,6 +5394,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.168 s, its interval [6.151997, 6.192011] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 84,
+        "oneBehind": 4,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -5236,6 +5534,14 @@
         "why": "nothing detected it in 11 runs of 20 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 77,
+        "onSlot": 77,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -5380,6 +5686,14 @@
         "why": "11 of 11 runs inside [2.996, 6.42] s; median 6.168032 s, its interval [6.144001, 6.199999] s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 88,
+        "onSlot": 85,
+        "oneBehind": 3,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -5503,6 +5817,14 @@
         "why": "11 runs, 1100 replies: median 0.000137 s, p99 0.217441 s, slowest 0.431255 s, 64 retransmissions, 0 connections ended. The estimate of the open loop puts back 1366 hidden sends, with no pause of the client: median 0.032 s, p99 0.351 s, slowest 0.431 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 79,
+        "onSlot": 77,
+        "oneBehind": 2,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -5681,6 +6003,14 @@
         "why": "11 runs, 1100 replies: median 0.00016 s, p99 0.434711 s, slowest 3.269693 s, 128 retransmissions, 0 connections ended. The estimate of the open loop puts back 5860 hidden sends, with no pause of the client: median 0.123 s, p99 2.580 s, slowest 3.270 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 178,
+        "onSlot": 174,
+        "oneBehind": 4,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -5859,6 +6189,14 @@
         "why": "11 runs, 1100 replies: median 0.000096 s, p99 0.216933 s, slowest 0.432346 s, 44 retransmissions, 0 connections ended. The estimate of the open loop puts back 984 hidden sends, with no pause of the client: median 0.000 s, p99 0.328 s, slowest 0.432 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 58,
+        "onSlot": 58,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -6037,6 +6375,14 @@
         "why": "11 runs, 1100 replies: median 0.020208 s, p99 0.029932 s, slowest 0.030204 s, 0 retransmissions, 0 connections ended. The estimate of the open loop puts back 1669 hidden sends, with no pause of the client: median 0.012 s, p99 0.030 s, slowest 0.030 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 11,
+        "onSlot": 11,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -6215,6 +6561,14 @@
         "why": "11 runs, 110 replies: median 0.091 s, p99 0.271968 s, slowest 0.28206 s, 0 retransmissions, 0 connections ended. Reordering: 402 arrivals out of order and 762 duplicate arrivals at the client, its kernel counted 806 segments out of order, the server held up to 90 segments SACKed, got 764 DSACKs, sent 707 fast retransmissions, saw 163 reorderings, and its reordering degree went to 180. The estimate of the open loop puts back 1062 hidden sends, with no pause of the client: median 0.053 s, p99 0.232 s, slowest 0.282 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 22,
+        "onSlot": 21,
+        "oneBehind": 1,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 1
+      },
       "runs": [
         {
           "environment": 0,
@@ -6393,6 +6747,14 @@
         "why": "11 runs, 110 replies: median 0.000829 s, p99 0.002137 s, slowest 0.002824 s, 0 retransmissions, 0 connections ended. Reordering: 0 arrivals out of order and 605 duplicate arrivals at the client, its kernel counted 0 segments out of order, the server held up to 0 segments SACKed, got 1120 DSACKs, sent 0 fast retransmissions, saw 0 reorderings, and its reordering degree went to 3. The estimate of the open loop puts back 0 hidden sends, with no pause of the client: median 0.001 s, p99 0.002 s, slowest 0.003 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 11,
+        "onSlot": 11,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -6571,6 +6933,14 @@
         "why": "11 runs, 110 replies: median 0.000528 s, p99 0.005624 s, slowest 0.208132 s, 0 retransmissions, 0 connections ended. Reordering: 1179 arrivals out of order and 7 duplicate arrivals at the client, its kernel counted 1434 segments out of order, the server held up to 121 segments SACKed, got 13 DSACKs, sent 207 fast retransmissions, saw 0 reorderings, and its reordering degree went to 3. The estimate of the open loop puts back 20 hidden sends, with no pause of the client: median 0.001 s, p99 0.198 s, slowest 0.208 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 12,
+        "onSlot": 12,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
@@ -6749,6 +7119,14 @@
         "why": "11 runs, 110 replies: median 0.000582 s, p99 0.004929 s, slowest 0.204088 s, 0 retransmissions, 0 connections ended. Reordering: 1956 arrivals out of order and 2 duplicate arrivals at the client, its kernel counted 2211 segments out of order, the server held up to 179 segments SACKed, got 0 DSACKs, sent 98 fast retransmissions, saw 0 reorderings, and its reordering degree went to 3. The estimate of the open loop puts back 20 hidden sends, with no pause of the client: median 0.001 s, p99 0.194 s, slowest 0.204 s"
       },
       "firstRun": null,
+      "timers": {
+        "firings": 12,
+        "onSlot": 12,
+        "oneBehind": 0,
+        "twoOrMore": 0,
+        "owned": 0,
+        "mostBehind": 0
+      },
       "runs": [
         {
           "environment": 0,
