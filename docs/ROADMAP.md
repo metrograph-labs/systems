@@ -8,7 +8,7 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
-1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
+1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The night of 2026-12-29 is the first green one with the locked p95 and p99 limits. A limit for each processor model and the step of the release workflow stay open.
 2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
 SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
@@ -17,8 +17,9 @@ SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 
 - **SYS-77:** the first fabric. It comes first of the later items: the routed worlds of a consumer need the layer E3, from 2026-11-16. Its cells wait for free CI slots.
 - **SYS-92:** a topology as a graph, after the first read of SYS-77. A routed world gives its nodes and links as data, and a fault takes one link.
 - **SYS-69:** the two cells `SB`. They wait for free CI slots.
-- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operates the five cells `MEM`, first on 2026-12-30. Its pull request brings the measured values of the page.
-- **SYS-75** and **SYS-87:** their cells wait for free CI slots.
+- **SYS-123:** parts 1 to 3 are complete: the law, the cells and the page `lab/memory`. Round 3 of the weekly refresh operated the five cells `MEM` on 2026-12-30, and each of them fails. The page shows the measured values since 2027-01-01 (#926). The two causes are open.
+- **SYS-75:** its cells wait for free CI slots.
+- **SYS-87:** round 1 of the refresh operates its cells, first on 2027-01-13.
   <!-- ste-disable-next latin-abbreviation -- VIZ is the ID of the item, not the Latin abbreviation -->
 - **VIZ:** it ends when SYS-119 to SYS-124 ship. SYS-119, SYS-120 and SYS-122 shipped.
 - **S3:** its items hold the work. S2 is done.
@@ -2804,11 +2805,18 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
-The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operates first on 2026-12-30, and its job `export` opens the pull request with the first copy. Then the page has the limit of 30 days. No person starts a workflow for it.
+The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operated first on 2026-12-30, and #926 has the first copy. The page has the limit of 30 days. No person starts a workflow for it.
 
 The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
 
-The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first run, no cell has a measured value.
+The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the page is not the value of the record. It also fails for a copy with no run, a wrong median or a band of another law. A copy from before 2027-01-01 has no seal, because the exporter of the first round can be older. Until the first copy, no cell had a measured value.
+
+**The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
+
+- **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The cause is not known.
+
+What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
 
 ### SYS-124 · The NIC: a lens, its law and its cells
 
@@ -3996,6 +4004,8 @@ The work has two slices:
 - **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. A dispatch of `^SIO` in CI holds each band.
 - **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. The repeats of a stall in one direction stay for later.
 
+The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
+
 ### SYS-88 · Loro: a merge after a long partition
 
 - **Status:** in progress
@@ -4174,7 +4184,7 @@ The next world of that consumer gives a home router with NAT and DHCP, and two p
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
 
-The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.2, its newest release (2026-12-24). Thus the type goes into the repository of that package first.
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.5, its newest release (2026-12-30). Thus the type goes into the repository of that package first.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
@@ -4510,13 +4520,14 @@ The limits hold the 29 nights by their rule, thus those nights are no proof of t
 
 **The chaos nights.** `CHAOS.100` held its bands on the nights of 2026-12-26, 2026-12-27 and 2026-12-28, for example in the run [52283048428](https://github.com/metrograph-labs/systems/actions/runs/52283048428). Each night had 11 counted runs and no void run.
 
-Three parts of the item stay open:
+**The first green nights with the locked limits (2026-12-29 to 2026-12-31).** Each of the 4 rungs was within its 3 budgets in the runs [52503991577](https://github.com/metrograph-labs/systems/actions/runs/52503991577), [52732093197](https://github.com/metrograph-labs/systems/actions/runs/52732093197) and [52949559050](https://github.com/metrograph-labs/systems/actions/runs/52949559050). In each run, each fault of the flip turned the ladder red.
 
-- the first green night with the locked limits
+Two parts of the item stay open:
+
 - a limit for each processor model
 - the step of the release workflow
 
-Since #885, the image of the service has an interceptor on each call. All 29 nights are older than that change, thus the next night is the first reading with it.
+Since #885, the image of the service has an interceptor on each call. The 29 nights of the limits are older than that change, thus these three nights are the first readings with it. They stay within the limits. At 1,000 tenants, the p95 of the night of 2026-12-30 was 600.1 ms on an EPYC 9V74. The highest earlier value of that model was 470.5 ms.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
@@ -5620,8 +5631,8 @@ The order of the work:
 
 | Round | Studies | Runner hours |
 | --- | --- | --- |
-| 0 | `results/mongodb`, `results/faults`, `results/calibration` | 16 |
-| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery` | 15 |
+| 0 | `results/mongodb`, `results/faults`, `results/calibration`, `lab/egress` | 16 |
+| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery`, `results/socketio` | 16 |
 | 2 | `results/pg` | 17 |
 | 3 | `results/grpc`, `lab/memory` | 19 |
 

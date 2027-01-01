@@ -81,7 +81,10 @@ afterAll(async () => {
   server?.close();
 });
 
-/** This function opens the page and waits for three reads. */
+/**
+ * This function opens the page and waits for the end of three reads. The page sends one read at a time, thus the fourth
+ * read comes after the end of the third one. A read on its way at the close has an open span, and the page does not send it.
+ */
 const openPage = async (context: BrowserContext, way: Way, search: string): Promise<Page> => {
   let page = await context.newPage();
   if (way === LEAVE) {
@@ -90,7 +93,7 @@ const openPage = async (context: BrowserContext, way: Way, search: string): Prom
     const [child] = await Promise.all([page.waitForEvent("popup"), page.evaluate((url) => void window.open(url), `${origin}/page${search}`)]);
     page = child;
   } else await page.goto(`${origin}/page${search}`);
-  await expect.poll(() => reads.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+  await expect.poll(() => reads.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(4);
   return page;
 };
 

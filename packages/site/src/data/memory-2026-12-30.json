@@ -1,0 +1,287 @@
+{
+  "source": "the raw records of the runners of GitHub, judged again by the harness. A re-run replaces the first run of its cell",
+  "ranAt": "2026-12-30",
+  "commit": "7fe8ae2f03b0a03f20d63105ffa91bd46bafc4f3",
+  "workflowRuns": [
+    "52823109874"
+  ],
+  "workflows": [],
+  "kernel": "7.0.0",
+  "hz": 1000,
+  "cells": [
+    {
+      "id": "MEM.1",
+      "name": "a growth above memory.high of 100 MiB sleeps for the square of its overage, up to 2 s for each batch",
+      "why": "each charge above the high is a debt, and the task pays it on its way back to user space: 17 reclaims, then a sleep of the delay of the overage",
+      "result": {
+        "decision": "fails",
+        "counted": 4,
+        "voided": 0,
+        "why": "4 of the 4 counted runs have a finding. The first one: 8 terms of the steps are outside the law: the step to 28185 pages took 1.407941 s, outside [0.639, 0.756] s; the step to 28185 pages added 34 events high, not 17; the step to 29274 pages took 2.687942 s, outside [1.299, 1.43] s; the step to 29274 pages added 34 events high, not 17; the step to 29723 pages took 3.327959 s, outside [1.638, 1.774] s.",
+        "voids": null,
+        "terms": [
+          {
+            "term": "the steps with a time outside the law",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [4, 2, 2, 2],
+            "median": 2,
+            "inside": false
+          },
+          {
+            "term": "the longest step below memory.high",
+            "unit": "s",
+            "low": 0,
+            "high": 0.02,
+            "values": [0.000217, 0.000217, 0.000214, 0.000299],
+            "median": 0.000217,
+            "inside": true
+          },
+          {
+            "term": "the longest step at the cap of the sleep",
+            "unit": "s",
+            "low": 1.999,
+            "high": 2.084,
+            "values": [4.095962, 2.04818, 2.047983, 4.096007],
+            "median": 3.072071,
+            "inside": false
+          },
+          {
+            "term": "the most slack that a step uses",
+            "unit": "s",
+            "low": 0,
+            "high": 0.02,
+            "values": [2.031962, 1.469928, 1.723938, 2.032007],
+            "median": 1.87795,
+            "inside": false
+          },
+          {
+            "term": "the sleep that memory.pressure does not count",
+            "unit": "s",
+            "low": 0,
+            "high": 0,
+            "values": [0, 0, 0, 0],
+            "median": 0,
+            "inside": true
+          }
+        ],
+        "first": null
+      }
+    },
+    {
+      "id": "MEM.2",
+      "name": "a growth above memory.high of 50 MiB keeps the same law at half the pages",
+      "why": "the overage is a share of the high, thus a lower high gives the same sleeps at a lower usage",
+      "result": {
+        "decision": "fails",
+        "counted": 4,
+        "voided": 0,
+        "why": "3 of the 4 counted runs have a finding. The first one: 3 terms of the steps are outside the law: the step to 13008 pages added 34 events high, not 17; the step to 15050 pages took 3.96794 s, outside [1.96, 2.084] s; the step to 15050 pages added 34 events high, not 17.",
+        "voids": null,
+        "terms": [
+          {
+            "term": "the steps with a time outside the law",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [1, 0, 2, 3],
+            "median": 1.5,
+            "inside": false
+          },
+          {
+            "term": "the longest step below memory.high",
+            "unit": "s",
+            "low": 0,
+            "high": 0.02,
+            "values": [0.000277, 0.00039, 0.000259, 0.000303],
+            "median": 0.00029,
+            "inside": true
+          },
+          {
+            "term": "the longest step at the cap of the sleep",
+            "unit": "s",
+            "low": 1.999,
+            "high": 2.084,
+            "values": [2.047977, 2.047978, 4.095939, 4.095977],
+            "median": 3.0719585,
+            "inside": false
+          },
+          {
+            "term": "the most slack that a step uses",
+            "unit": "s",
+            "low": 0,
+            "high": 0.02,
+            "values": [1.90394, 0.00039, 2.031939, 2.031977],
+            "median": 1.9679395,
+            "inside": false
+          },
+          {
+            "term": "the sleep that memory.pressure does not count",
+            "unit": "s",
+            "low": 0,
+            "high": 0,
+            "values": [0, 0, 0, 0],
+            "median": 0,
+            "inside": true
+          }
+        ],
+        "first": null
+      }
+    },
+    {
+      "id": "MEM.3",
+      "name": "the OOM killer of a cgroup at memory.max takes the task with the most resident pages",
+      "why": "the points of a task are its resident pages and its page tables, and the task with the most points goes",
+      "result": {
+        "decision": "fails",
+        "counted": 4,
+        "voided": 0,
+        "why": "3 of the 4 counted runs have a finding. The first one: the task c was killed, not held. the cgroup counts 2 OOM kills, not 1.",
+        "voids": null,
+        "terms": [
+          {
+            "term": "the kills of the OOM killer",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [1, 2, 2, 2],
+            "median": 2,
+            "inside": false
+          },
+          {
+            "term": "the kills of the task a",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [0, 0, 0, 0],
+            "median": 0,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task b",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [1, 1, 1, 1],
+            "median": 1,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task c",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [0, 1, 1, 1],
+            "median": 1,
+            "inside": false
+          }
+        ],
+        "first": null
+      }
+    },
+    {
+      "id": "MEM.4",
+      "name": "an oom_score_adj of -500 moves the choice of the OOM killer from the largest task to the next one",
+      "why": "the kernel adds the adj times a thousandth of memory.max to the points: -500 takes 25,500 points from the largest task",
+      "result": {
+        "decision": "fails",
+        "counted": 4,
+        "voided": 0,
+        "why": "4 of the 4 counted runs have a finding. The first one: the task c was killed, not held. the cgroup counts 2 OOM kills, not 1.",
+        "voids": null,
+        "terms": [
+          {
+            "term": "the kills of the OOM killer",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [2, 2, 2, 2],
+            "median": 2,
+            "inside": false
+          },
+          {
+            "term": "the kills of the task a",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [0, 0, 0, 0],
+            "median": 0,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task b",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [1, 1, 1, 1],
+            "median": 1,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task c",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [1, 1, 1, 1],
+            "median": 1,
+            "inside": false
+          }
+        ],
+        "first": null
+      }
+    },
+    {
+      "id": "MEM.5",
+      "name": "the OOM killer does not take a task at oom_score_adj -1000, even the largest",
+      "why": "a task at -1000 has no points, thus the OOM killer takes the largest of the others",
+      "result": {
+        "decision": "fails",
+        "counted": 4,
+        "voided": 0,
+        "why": "4 of the 4 counted runs have a finding. The first one: the task c was killed, not held. the cgroup counts 2 OOM kills, not 1.",
+        "voids": null,
+        "terms": [
+          {
+            "term": "the kills of the OOM killer",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [2, 2, 2, 2],
+            "median": 2,
+            "inside": false
+          },
+          {
+            "term": "the kills of the task a",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [0, 0, 0, 0],
+            "median": 0,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task b",
+            "unit": "count",
+            "low": 1,
+            "high": 1,
+            "values": [1, 1, 1, 1],
+            "median": 1,
+            "inside": true
+          },
+          {
+            "term": "the kills of the task c",
+            "unit": "count",
+            "low": 0,
+            "high": 0,
+            "values": [1, 1, 1, 1],
+            "median": 1,
+            "inside": false
+          }
+        ],
+        "first": null
+      }
+    }
+  ],
+  "seal": "9315a064e980275f076eb02134a448b01e0ce9ec7adeceb1188bdf93fbb6fcab"
+}
