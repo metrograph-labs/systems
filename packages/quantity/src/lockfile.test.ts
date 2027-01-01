@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+/**
+ * This file is the lockfile of the workspace. An image of a lab has an `npm-lock.json` of its own, which pins the system that the lab
+ * measures. Such an image can hold an old copy of this package, and this test does not read it.
+ */
 const LOCKFILE = new URL("../../../pnpm-lock.yaml", import.meta.url);
 
 /**
@@ -26,10 +30,10 @@ function usedForms(lockfile: string, name: string): readonly string[] {
   return [...forms].sort();
 }
 
-describe("the copies of this package in the lockfile", () => {
+describe("the copies of this package in the lockfile of the workspace", () => {
   const lockfile = readFileSync(LOCKFILE, "utf8");
 
-  it("has no copy from npm, thus each package gets the limits of this source", () => {
+  it("has no copy from npm, thus each package of the workspace gets the limits of this source", () => {
     expect(npmVersions(lockfile, "@mark1russell7/quantity")).toEqual([]);
     expect(usedForms(lockfile, "@mark1russell7/quantity")).toEqual(["workspace"]);
   });
