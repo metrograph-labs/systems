@@ -5512,8 +5512,10 @@ The plan and the law are in `packages/cells/src/recovery-shards.ts`. The functio
 
 **The record and its gate.** `packages/cells/src/shard-drill.ts` has the record of one drill and the gate that reads the records. A record holds the accepted writes of each shard and the writes that the new store has. It also holds the commit, the load, the count of tenants and the two readings. The gate computes the two readings again from the writes, thus a record cannot state a better one. It holds only for five drills of five, from one commit, with each of the three losses. It uses the verdict of the ladder of recovery. An RPO above 10 s or an RTO above 300 s fails it, and no record also fails it.
 
-- The gate refuses a drill whose writers are silent at the fault, because such a drill loses nothing.
-- The procedure `lab.shards.check` gives the read, with a span, the count of the drills and the two readings as metrics. The command line is `shard-drill-cli.ts <folder>`, and it exits with 1 when the drills do not hold the rung.
+- The gate refuses a drill with a silence above 1 s in the 15 s before the fault, because a loss in a silence has no age.
+- It refuses a copy of a drill, and it names a file that is not a record.
+- The procedure `lab.shards.check` gives the read, with a span, the count of the drills and the two readings as metrics. The command line is `shard-drill-cli.ts <folder>`, and it exits with 1 when the drills do not hold the rung. With `--flip`, it also puts a fault in each measure.
+- No workflow starts the gate yet. The step comes with the lab, because a gate with no record is always red.
 
 **The lab that makes the records.** No record exists, because a guest needs KVM and the workflow `k3s.yml` has no arm for shards. The arm has these parts:
 

@@ -7,12 +7,12 @@ import { captureTelemetry, type OwnSdkTelemetryCapture } from "@mark1russell7/ri
 import { checkLadder } from "@mark1russell7/rigor-bench";
 import { SpanStatusCode } from "@opentelemetry/api";
 import { invokePath, outputValue } from "@procedures/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FAULT_FACTOR } from "./held.ts";
 import { CHANGED, HOLES, RECOVERY_LADDER, RPO, RTO } from "./recovery.ts";
 import { SHARD_LOSSES, SHARD_RUNG, type ShardLoss } from "./recovery-shards.ts";
 import { shardDrillRegistry } from "./shard-drill-procedures.ts";
-import { holesOf, SHARD_DRILLS, SHARD_LADDER, shardDrill, type ShardDrill, shardDrillFlip, type ShardDrillFacts, shardDrillProblems, shardDrillRead, shardReadings, type ShardWrites } from "./shard-drill.ts";
+import { holesOf, SHARD_DRILLS, NO_SERVICE, SHARD_LADDER, shardDrill, type ShardDrill, shardDrillFlip, type ShardDrillFacts, shardDrillProblems, shardDrillRead, shardReadings, type ShardWrites } from "./shard-drill.ts";
 
 const NOW = "2027-01-01T12:00:00.000Z";
 const SHARDS = 10;
@@ -126,7 +126,8 @@ describe("the gate of the rung of 10,000 tenants", () => {
     ["the loss of a node that stopped one shard less than all", (drill) => ({ ...drill, loss: "each-disk" }), /the loss each-disk stopped 1 of 10 shards/],
     ["a loss that stopped nothing", (drill) => withShard(drill, { stopped: false }), /the loss shard stopped 0 of 10 shards/],
     ["a shard with no write", (drill) => withShard(drill, { accepted: [] }), /shard-0 accepted no write/],
-    ["a writer that is silent at the fault", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.slice(0, 285) }), /shard-0 had no write for 1.6 s/],
+    ["a writer that is silent at the fault", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.slice(0, 285) }), /shard-0 had no write for 1.6 s in the 15 s before the fault/],
+    ["a writer that is silent between two writes", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.filter(([seq]) => seq < 100 || seq > 294) }), /shard-0 had no write for 14.5 s/],
     ["writes that start just before the fault", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.slice(160) }), /started 14 s before the fault, and 15 s/],
     ["a load that the writes do not show", (drill) => ({ ...drill, load: 1_000 }), /the load is 1000 writes each second, and the record shows 100/],
     ["no load", (drill) => ({ ...drill, load: 0 }), /the load is 0 writes/],
@@ -141,6 +142,8 @@ describe("the gate of the rung of 10,000 tenants", () => {
   });
 
   it("needs a drill of each loss, from one commit", () => {
+    const copy = five();
+    expect(shardDrillRead([...copy.slice(0, 3), copy[0]!, copy[0]!], NOW)).toMatchObject({ held: false, problems: ["two drills have the time 2027-01-01T10:00:00.000Z, thus one is a copy"] });
     const same = LOSSES.map((_, minute) => drillOf({ minute }));
     expect(shardDrillRead(same, NOW)).toMatchObject({ held: false, problems: ["no drill has the loss node", "no drill has the loss each-disk"] });
     const [first, ...others] = five();
@@ -173,17 +176,41 @@ describe("the procedure and the command of the gate", () => {
       expect(points.filter((point) => point.name === metric).map((point) => point.attributes["lab.shards.loss"]).toSorted()).toEqual([...SHARD_LOSSES].toSorted());
   });
 
+  it("gives the readings of the writes, and a drill with no service a time above each budget", async () => {
+    const capture = captureTelemetry();
+    captures.push(capture);
+    const meter = capture.meterProvider.getMeter("test");
+    const recorded: (readonly [string, number])[] = [];
+    vi.spyOn(meter, "createHistogram").mockImplementation((name) => ({ record: (value: number) => void recorded.push([name, value]) }));
+    const registry = shardDrillRegistry({ meter, tracer: capture.tracerProvider.getTracer("test") });
+    const [first] = five();
+    const dead = { ...withShard(first!, { served: null }), readings: { rpo: 1, rto: 1 } };
+    const answer = await outputValue(await invokePath(["lab", "shards", "check"], { drills: JSON.parse(JSON.stringify([dead])) as unknown, now: NOW }, { registry }));
+    expect(answer).toMatchObject({ held: false, readings: [{ rpo: 6, rto: null }] });
+    expect(recorded).toEqual([["lab.shards.rpo", 6], ["lab.shards.rto", NO_SERVICE]]);
+  });
+
   it("exits with 1 for a folder whose drills do not hold the rung, and with 0 for one that does", async () => {
     const folder = mkdtempSync(join(tmpdir(), "shard-drill-"));
     const write = (drills: readonly ShardDrill[]): void => drills.forEach((drill, index) => writeFileSync(join(folder, `${index}.json`), JSON.stringify(drill)));
     const run = () =>
       new Promise<readonly [unknown, string]>((done) => {
-        execFile(process.execPath, ["--import", "tsx", fileURLToPath(new URL("shard-drill-cli.ts", import.meta.url)), folder], (error, out) => done([error?.code ?? 0, out]));
+        execFile(process.execPath, ["--import", "tsx", fileURLToPath(new URL("shard-drill-cli.ts", import.meta.url)), "--flip", folder], (error, out) => done([error?.code ?? 0, out]));
       });
     try {
       expect(await run()).toEqual([1, expect.stringContaining("The drills do not hold the rung.")]);
       write(five());
-      expect(await run()).toEqual([0, expect.stringContaining("The drills hold the rung.")]);
+      const [exit, out] = await run();
+      expect([exit, out]).toEqual([0, expect.stringContaining("The drills hold the rung.")]);
+      expect(out.match(/the rung is beyond/g)).toHaveLength(4);
+      writeFileSync(join(folder, "cut.json"), '{"format": "shard');
+      writeFileSync(join(folder, "wrong.json"), "{}");
+      const [refused, text] = await run();
+      expect(refused).toBe(1);
+      expect(text).toContain("cut.json is not JSON");
+      expect(text).toContain("wrong.json is not a record: format");
+      expect(text.match(/RPO 6 s, RTO 90 s/g)).toHaveLength(5);
+      for (const name of ["cut.json", "wrong.json"]) rmSync(join(folder, name));
       write(five({ rto: 400 }));
       expect(await run()).toEqual([1, expect.stringContaining("RTO 400 s")]);
     } finally {

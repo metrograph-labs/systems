@@ -182,6 +182,7 @@ describe("the memory of a cgroup", () => {
     const warning = (settings: MemorySettings, id: string) => lanes(settings).find((lane) => lane.id === id)?.warning;
     expect(warning(MEMORY_DEFAULTS, "cache")).toBeNull();
     expect(warning({ ...MEMORY_DEFAULTS, pageCache: MiB(300) }, "cache")).toContain("does not fit");
+    expect(warning({ ...MEMORY_DEFAULTS, tmpfs: MiB(400) }, "cache")).toMatch(/^A tmpfs of 400 MiB does not fit .* A page cache of 60 MiB does not fit/);
     expect(warning(MEMORY_DEFAULTS, "oom")).toBeNull();
     expect(warning({ ...MEMORY_DEFAULTS, memoryMax: MiB(0) }, "oom")).toContain("fills the host");
   });

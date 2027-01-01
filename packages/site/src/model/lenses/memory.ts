@@ -395,9 +395,15 @@ const cacheLane = (settings: MemorySettings): Lane<"cache"> => {
     { label: "The reclaim cannot free", value: pagesText(model.points[0]!.tmpfs) },
   ];
   const asked = pagesOf(settings.pageCache);
-  const warning = start < asked ? `A page cache of ${pagesText(asked)} does not fit under the limit. The page starts with ${pagesText(start)}.` : null;
+  const tmpfs = model.points[0]!.tmpfs;
+  const askedFiles = pagesOf(settings.tmpfs);
+  const cut = [
+    ...(tmpfs < askedFiles ? [`A tmpfs of ${pagesText(askedFiles)} does not fit under the limit. The page starts with ${pagesText(tmpfs)}.`] : []),
+    ...(start < asked ? [`A page cache of ${pagesText(asked)} does not fit under the limit. The page starts with ${pagesText(start)}.`] : []),
+  ];
+  const warning = cut.length === 0 ? null : cut.join(" ");
   const base = { id: "cache" as const, facts, measured: [], warning };
-  const held = model.points[0]!.tmpfs === 0 ? "" : ` It cannot free the ${pagesText(model.points[0]!.tmpfs)} of the tmpfs, because no swap is there.`;
+  const held = tmpfs === 0 ? "" : ` It cannot free the ${pagesText(tmpfs)} of the tmpfs, because no swap is there.`;
   if (model.reclaim === null) {
     const summary = start === 0 ? `The cgroup holds no clean page cache, thus a reclaim finds nothing to free.${held}` : "The usage stays below each limit, thus the cgroup keeps its page cache.";
     return { ...base, verdict: "silent", band: null, summary, marks: [] };

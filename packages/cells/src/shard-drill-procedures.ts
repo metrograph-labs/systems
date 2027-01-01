@@ -3,7 +3,7 @@ import { metrics, trace } from "@opentelemetry/api";
 import { ProcedureRegistry, defineProcedure } from "@procedures/client";
 import { z } from "zod";
 import { labSpans } from "./lab-span.ts";
-import { SHARD_DRILL_FORMAT, shardDrillRead } from "./shard-drill.ts";
+import { NO_SERVICE, SHARD_DRILL_FORMAT, shardDrillFlip, shardDrillRead, shardReadings } from "./shard-drill.ts";
 import { SHARD_LOSSES } from "./recovery-shards.ts";
 
 const count = z.number().int().nonnegative();
@@ -42,11 +42,14 @@ export interface ShardDrillOptions {
 }
 
 /**
- * This function gives the procedure of the gate of the drills on shards.
+ * This function gives the procedures of the gate of the drills on shards.
  *
  * `lab.shards.check` reads the records of the drills, and it tells if they hold the rung of 10,000 tenants. The counter
  * `lab.shards.drills` counts the drills by `lab.shards.loss`. The histograms `lab.shards.rpo` and `lab.shards.rto` have the
- * two readings of each drill in s. A check that does not hold has a span with the status of an error.
+ * two readings of each drill in s, as its writes give them. A drill with no service has an RTO of `NO_SERVICE`. A check
+ * that does not hold has a span with the status of an error.
+ *
+ * `lab.shards.flip` puts a fault above the limit in each measure of the drills. It names each measure that stays green.
  */
 export const shardDrillProcedures = (options: ShardDrillOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");
@@ -76,8 +79,9 @@ export const shardDrillProcedures = (options: ShardDrillOptions = {}) => {
           for (const drill of drills) {
             const which = { "lab.shards.loss": drill.loss };
             counted.add(1, which);
-            rpo.record(drill.readings.rpo, which);
-            if (drill.readings.rto !== null) rto.record(drill.readings.rto, which);
+            const readings = shardReadings(drill);
+            rpo.record(readings.rpo, which);
+            rto.record(readings.rto ?? NO_SERVICE, which);
           }
           span.setAttributes({ "lab.shards.drills": drills.length, "lab.shards.held": read.held });
           return {
@@ -85,17 +89,31 @@ export const shardDrillProcedures = (options: ShardDrillOptions = {}) => {
               held: read.held,
               problems: [...read.problems],
               budgets,
-              readings: drills.map(({ loss, at, load, tenants, readings }) => ({ loss, at, load, tenants, ...readings })),
+              readings: drills.map((drill) => ({ loss: drill.loss, at: drill.at, load: drill.load, tenants: drill.tenants, ...shardReadings(drill) })),
             },
             // a ladder with no record has no budget, and it does not hold
             counts: { record: read.problems.length, budget: drills.length === 0 ? 1 : budgets.filter((budget) => budget.outcome !== "within").length },
           };
         }),
     }),
+    defineProcedure({
+      path: ["lab", "shards", "flip"],
+      input: z.object({ drills: z.array(shardDrillSchema).max(100), now: z.iso.datetime() }),
+      output: z.object({ flips: z.array(z.object({ measure: z.string(), red: z.boolean() })) }),
+      metadata: {
+        description: "This procedure puts a fault above the limit in each measure of the drills, and it tells if the gate turns red for it.",
+        effects: { reads: [], writes: [], idempotent: true },
+      },
+      handler: async ({ drills, now }) =>
+        spanned("lab.shards.flip", () => {
+          const flips = shardDrillFlip(drills, now).map(({ measure, stayed }) => ({ measure, red: stayed.length === 0 }));
+          return { answer: { flips }, counts: { record: 0, budget: flips.filter((flip) => !flip.red).length } };
+        }),
+    }),
   ];
 };
 
-/** This function gives a registry with the procedure of the gate, for a host or for a call in process. */
+/** This function gives a registry with the procedures of the gate, for a host or for a call in process. */
 export const shardDrillRegistry = (options: ShardDrillOptions = {}): ProcedureRegistry => {
   const registry = new ProcedureRegistry();
   registry.registerAll(shardDrillProcedures(options));

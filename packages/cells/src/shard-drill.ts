@@ -64,7 +64,7 @@ export interface ShardReadings {
 /** The facts of a drill before its readings. */
 export type ShardDrillFacts = Omit<ShardDrill, "format" | "readings">;
 
-/** This time in s is the longest silence of a writer before the fault. A silent writer loses nothing, and its drill proves nothing. */
+/** This time in s is the longest silence of a writer in the window before the fault. A loss in a silence has no write that shows its age. */
 export const LONGEST_SILENCE = 1;
 /** This share of the stated load is the least that the accepted writes must show. */
 const LOAD_SHARE = 0.5;
@@ -107,12 +107,13 @@ const stoppedProblems = ({ loss, shards }: ShardDrill): string[] => {
 const loadProblems = ({ fault, load, shards }: ShardDrill): string[] => {
   const quiet = shards.flatMap(({ shard, accepted }) => {
     const first = accepted[0]?.[1];
-    const last = accepted.at(-1)?.[1];
-    if (first === undefined || last === undefined) return [`the shard ${shard} accepted no write before the fault`];
-    const silence = (fault - last) / 1_000;
+    if (first === undefined) return [`the shard ${shard} accepted no write before the fault`];
+    // the silences of the window: from its start, between its writes, and to the fault
+    const times = [fault - WINDOW * RPO_LIMIT * 1_000, ...accepted.map(([, at]) => at).filter((at) => at > fault - WINDOW * RPO_LIMIT * 1_000), fault];
+    const silence = times.slice(1).reduce((most, at, index) => Math.max(most, at - times[index]!), 0) / 1_000;
     const before = (fault - first) / 1_000;
     return [
-      ...(silence > LONGEST_SILENCE ? [`the shard ${shard} had no write for ${silence} s before the fault`] : []),
+      ...(silence > LONGEST_SILENCE ? [`the shard ${shard} had no write for ${silence} s in the ${WINDOW * RPO_LIMIT} s before the fault`] : []),
       ...(before < WINDOW * RPO_LIMIT ? [`the writes of the shard ${shard} started ${before} s before the fault, and ${WINDOW * RPO_LIMIT} s is necessary`] : []),
     ];
   });
@@ -161,7 +162,7 @@ export const SHARD_LADDER: Ladder = {
 };
 
 /** This time in s is the RTO of a drill in which a shard gives no service. A value must be finite, thus it is a day. */
-const NO_SERVICE = 86_400;
+export const NO_SERVICE = 86_400;
 
 /** This function gives the records of the rung from its drills: one record, or none for no drill. */
 export const shardRungRecords = (drills: readonly ShardDrill[]): RungRecord[] => {
@@ -195,14 +196,17 @@ export interface ShardDrillRead {
 }
 
 /**
- * This function is the gate of the rung of 10,000 tenants. It holds when each drill is a record, each loss has a drill, one
- * commit made all drills, and the ladder verdict holds the rung. `now` is the time of the verdict in ISO 8601.
+ * This function is the gate of the rung of 10,000 tenants. Each drill is a record with a time of its own,
+ * and each loss has a drill. One commit made all drills, and the ladder verdict holds the rung.
+ * The time `now` of the verdict is in ISO 8601.
  */
 export const shardDrillRead = (drills: readonly ShardDrill[], now: string): ShardDrillRead => {
   const commits = new Set(drills.map((drill) => drill.commit));
+  const copies = new Set(drills.map((drill) => drill.at).filter((at, index, all) => all.indexOf(at) !== index));
   const problems = [
     ...drills.flatMap((drill, index) => shardDrillProblems(drill).map((problem) => `drill ${index + 1}: ${problem}`)),
     ...SHARD_LOSSES.filter((loss) => !drills.some((drill) => drill.loss === loss)).map((loss) => `no drill has the loss ${loss}`),
+    ...[...copies].map((at) => `two drills have the time ${at}, thus one is a copy`),
     ...(commits.size > 1 ? [`the drills are from ${commits.size} commits`] : []),
   ];
   const verdict = ladderVerdict(SHARD_LADDER, shardRungRecords(drills), { now });
