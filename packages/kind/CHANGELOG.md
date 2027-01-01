@@ -1,5 +1,20 @@
 # @mark1russell7/kind
 
+## 0.15.15
+
+### Patch Changes
+
+- 29bf910: The judge compares the lifetime of each leaf certificate of a run with the TTL of its cell and the backdate of istiod (`CA_BACKDATE`), and a run with another lifetime fails. A pod deletion behind a paused program of rules (`freeze-process` in T07) also runs in the dataplane `cilium`. The lab then pauses the agent of Cilium on one node, because that cluster has no kube-proxy.
+- Updated dependencies [d54a451]
+- Updated dependencies [29bf910]
+- Updated dependencies [29bf910]
+- Updated dependencies [ddff476]
+- Updated dependencies [d54a451]
+- Updated dependencies [9251d33]
+  - @mark1russell7/quantity@0.9.0
+  - @mark1russell7/service@0.15.13
+  - @mark1russell7/harness@0.17.5
+
 ## 0.15.14
 
 ### Patch Changes

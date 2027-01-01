@@ -1,5 +1,17 @@
 # @mark1russell7/harness
 
+## 0.17.5
+
+### Patch Changes
+
+- 29bf910: The harness finds the end of file at each place that waits for it. A program that reads a last message can close before the FIN of its peer. The judge of an observer and the wait of a run now find that end too, as the judge of a driver did.
+- 29bf910: A gRPC probe has the option `replyBytes`. The call in flight then asks the gRPC server of the harness for a reply with so many bytes more, for example behind an MTU black hole. The server answers a check of the service `long:<bytes>` with them, in a field that each client skips.
+- ddff476: The judge of a throttle cell reads a step that charged two batches. In the sleep of a task, another cgroup can empty the stock of the CPU, and then the next page charges one more batch. The new function `chargesOf` gives the count of the charges of a step from its events `high`. The judge compares that count with the time of the step, and a run fails when more than one half of its steps with a sleep have more than one charge. `stepBand` takes the count of the charges. PATCH: a repair and a new feature before 1.0.0.
+- Updated dependencies [d54a451]
+- Updated dependencies [9251d33]
+  - @mark1russell7/quantity@0.9.0
+  - @mark1russell7/prober@0.3.11
+
 ## 0.17.4
 
 ### Patch Changes

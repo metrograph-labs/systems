@@ -1,5 +1,15 @@
 # @mark1russell7/machines
 
+## 0.4.18
+
+### Patch Changes
+
+- bfd91a2: The timer `reconnect` of `SOCKETIO_CLIENT` holds its jitter below the cap. The backoff of socket.io-client applies `reconnectionDelayMax` after the jitter. Thus a wait at the defaults is never longer than 5 s, and the fifth wait has no random part. Before, the bounds of that wait were -3 s and 13 s.
+- Updated dependencies [d54a451]
+- Updated dependencies [9251d33]
+  - @mark1russell7/quantity@0.9.0
+  - @mark1russell7/algebra@0.9.29
+
 ## 0.4.17
 
 ### Patch Changes
