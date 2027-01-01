@@ -29,6 +29,14 @@ The reason is the work of the platform:
 
 Thus the case did not examine this package. With a planted loss in each start and each cancel of `clock.ts`, it read 1.23 times the base, from 0.97 to 1.60. The gate does not see that loss.
 
-The gate has the case `start 20000 timers on a still platform, and cancel or fire each`. The platform of this case only counts, thus the time is the time of `clock.ts`. The same planted loss reads 2.70 times the base, from 2.29 to 3.06, and the gate blocks it. These two reads and the profile are from one computer with other work, not from CI. Thus they show the direction, and they are not a proof. The CI reads of the new case decide if its spread is small on each processor.
+The gate has the case `start 20000 timers on a still platform, and cancel or fire each`. The platform of this case only counts, thus the time is the time of `clock.ts`. The same planted loss reads 2.70 times the base, from 2.29 to 3.06, and the gate blocks it. These two reads and the profile are from one computer with other work, not from CI. Thus they show the direction, and they are not a proof.
+
+The first CI run of the new case is 53062326356, on an AMD EPYC 9V74. The case had an outcome in the first read:
+
+- The head reads 0.998 times the base, from 0.972 to 1.021. The code of the package is the same on the two sides.
+- The slower base reads 2.013 times the base, from 1.963 to 2.051. In the table, the best interval of the old case starts at 1.78.
+- The spread of the base is 0.10, because of one sample of 1.93 ms. The other 15 samples are from 1.37 to 1.47 ms. One such sample does not move the interval.
+
+This is one run on one processor. A no read of this case in a later run is a reason to examine the case again.
 
 The case of the platform stays as a record. After the gate, `speed-gate.ts` prints its times as a line with the name `record-pair`. The record has no limit, and it does not change the result of the gate. The limit of 1.5 and the slower base of 2 did not change.

@@ -102,7 +102,7 @@ quantitySchema("time").parse({ value: 5, unit: "hr" }); // fails: write h, not h
 
 ## Which version a change gets
 
-Before 1.0.0, the range `^0.7.0` accepts each 0.7.x and not 0.8.0. Thus each MINOR cuts off all callers until they change their range. Only a break gets a MINOR.
+Before 1.0.0, the range `^0.8.0` accepts each 0.8.x and not 0.9.0. Thus each MINOR cuts off all callers until they change their range. Only a break gets a MINOR.
 
 | Change | Level |
 | --- | --- |
