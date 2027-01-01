@@ -18,16 +18,17 @@
  * `sendChance` gives the chance that at least `k` copies send within `T` seconds. A copy is a set of
  * parts: its causes, the causes that contain them, and its own host and delay. The copy sends when
  * each part works. Then `setsReliability` of `@mark1russell7/rigor-statistics` gives the chance that
- * `k` or more sets work, when the sets share parts.
+ * `k` or more sets work, when the sets share parts. Copies that share no cause in part use the
+ * Poisson binomial law of the same package.
  *
  * A chance can be an interval. The system is coherent: a smaller chance of failure does not make
  * the result smaller. Thus the low end of the result comes from the high chances of failure and
  * the low chances of the delays. The high end comes from the other ends.
  *
  * With `k` = 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the
- * path sets of a graph. The two functions use the same core, `setsReliability`.
+ * path sets of a graph.
  */
-import { type SetsReliabilityRing, setsReliability } from "@mark1russell7/rigor-statistics";
+import { type SetsReliabilityRing, poissonBinomialTest, setsReliability } from "@mark1russell7/rigor-statistics";
 
 /** An interval of chances, from `lo` to `hi`. */
 export interface ChanceInterval {
@@ -183,10 +184,20 @@ const NUMBERS: SetsReliabilityRing<number> = {
  * a unit is a set of parts, and `setsReliability` gives the chance that `k` or more sets work.
  *
  * A unit that cannot send and an event that cannot occur do not go to the core, because they only
- * add steps.
+ * add steps. When no event is in two or more units but not in all, the units are independent once
+ * the common events are known. Then the Poisson binomial law gives the same chance in one pass.
  */
 const atLeastOf = (units: readonly Unit[], k: number, q: readonly number[]): number => {
   const live = units.filter((unit) => unit.p > 0 && unit.events.every((event) => q[event] !== 1));
+  if (live.length < k) return 0;
+  const counts = new Map<number, number>();
+  for (const unit of live) for (const event of unit.events) counts.set(event, (counts.get(event) ?? 0) + 1);
+  if ([...counts].every(([event, count]) => count === 1 || count === live.length || q[event] === 0)) {
+    const without = (start: number, events: readonly number[]): number => events.reduce((p, event) => p * (1 - (q[event] ?? 0)), start);
+    const common = [...counts].filter(([, count]) => count === live.length).map(([event]) => event);
+    const own = live.map((unit) => without(unit.p, unit.events.filter((event) => !common.includes(event))));
+    return without(poissonBinomialTest(k, own, "greater"), common);
+  }
   const sets = live.map((unit, index) => [...unit.events.filter((event) => q[event] !== 0), q.length + index]);
   const chances = [...q.map((chance) => 1 - chance), ...live.map((unit) => unit.p)];
   const result = setsReliability(sets, chances, NUMBERS, { atLeast: k, maxSteps: Number.POSITIVE_INFINITY });

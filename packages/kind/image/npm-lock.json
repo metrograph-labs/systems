@@ -12,7 +12,7 @@
         "@mark1russell7/optional": "1.9.0",
         "@mark1russell7/rational": "0.1.0",
         "@mark1russell7/rigor-generators": "0.1.0",
-        "@mark1russell7/rigor-statistics": "0.2.11",
+        "@mark1russell7/rigor-statistics": "0.2.51",
         "@mark1russell7/text": "0.0.2",
         "ioredis": "6.0.0",
         "zod": "4.6.6"
@@ -114,21 +114,22 @@
       }
     },
     "node_modules/@mark1russell7/rigor-statistics": {
-      "version": "0.2.11",
-      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-statistics/-/rigor-statistics-0.2.11.tgz",
-      "integrity": "sha512-heKnYcMqfQNyPa0F6chPeO0jMGuPpw9ol62Z1tO7kYXDMOcQxdEGunCkWRh2vEDMtNE5MxhSCElKS8YehGINJg==",
+      "version": "0.2.51",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-statistics/-/rigor-statistics-0.2.51.tgz",
+      "integrity": "sha512-r4GUeWjrgCrLCpJatzMXXdRjYutxbXUn0FeW6zWQIVcNvjLNxZzqFImnIor7IjyHCN/GFUdb5U1q0/CxTc4qRA==",
       "license": "MIT",
       "dependencies": {
-        "@mark1russell7/rigor-generators": "^0.2.0"
+        "@mark1russell7/optional": "^1.6.0",
+        "@mark1russell7/rigor-generators": "^0.2.13"
       },
       "engines": {
         "node": ">=22"
       }
     },
     "node_modules/@mark1russell7/rigor-statistics/node_modules/@mark1russell7/rigor-generators": {
-      "version": "0.2.0",
-      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-generators/-/rigor-generators-0.2.0.tgz",
-      "integrity": "sha512-eTyJhK4Nowx1KQ3QrsQqLiAlhFoL+8m1OT6He+X0Lf0G/0f9OyQC8ponQLViQKRkP/ef10B6oACFjtjnKErobg==",
+      "version": "0.2.13",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-generators/-/rigor-generators-0.2.13.tgz",
+      "integrity": "sha512-X6C3JyB5rLbHlFy8rWfAHAqBny2xswvcNf2jtEEgQ5MBads1Wpf/GRxfTkwk+LsvsBaJn6kJD8tOWmNuFhQYYQ==",
       "license": "MIT",
       "engines": {
         "node": ">=22"

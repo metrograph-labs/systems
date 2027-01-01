@@ -405,13 +405,13 @@ The entry `@mark1russell7/algebra/availability` gives the chance that copies of 
 - **Causes in order.** A placement has a list of causes and a list of copies. A cause can be in other causes: a region is in its provider. Each cause names only causes before it, thus the causes have no cycle.
 - **Shared failure.** A copy needs causes. When a cause fails, each cause in it and each copy that needs it fail too. Each cause and each copy also fails on its own, independently of the others.
 - **Time.** A copy waits for its rank, then it sends after a delay. The points of a CDF give the distribution of the delay. Between two points, the model uses the chance of the lower point. Thus the result is a lower bound.
-- **At least k copies.** `sendChance(placement, { atLeast, within })` gives the chance that `atLeast` copies or more send within `within` seconds. Each copy is a set of parts: its causes, its host and its delay. `setsReliability` of [`@mark1russell7/rigor-statistics`](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) gives the chance that `atLeast` sets or more work.
+- **At least k copies.** `sendChance(placement, { atLeast, within })` gives the chance that `atLeast` copies or more send within `within` seconds. Each copy is a set of parts: its causes, its host and its delay. `setsReliability` of [`@mark1russell7/rigor-statistics`](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) gives the chance that `atLeast` sets or more work. Copies that share no cause in part use the Poisson binomial law of the same package.
 - **Intervals.** A chance can be an interval `{ lo, hi }`, for example a Wilson interval of a measured rate. The result is then an interval. The model is coherent: a smaller chance of failure does not make the result smaller.
 - **The limit of more copies.** `neverDownChances` gives the chance when one cause or one copy does not fail on its own. A shared cause with a large gap limits the gain of more copies.
 - **Problems.** `placementProblems` gives each problem of a placement. `sendChance` refuses a placement with a problem.
-- **One shared core.** With `atLeast` 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the path sets of a graph. The two functions use the same core: `setsReliability` of `@mark1russell7/rigor-statistics`.
+- **Graphs.** With `atLeast` 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the path sets of a graph.
 
-The model has no shared cause of delay: the delays are independent when the state of each cause is known. The time grows with 2 to the count of the causes that two or more copies share in part. A cause that each copy shares costs one step. With no shared cause, the count of the steps grows as the count of the copies times `atLeast`.
+The model has no shared cause of delay: the delays are independent when the state of each cause is known. The time grows with 2 to the count of the causes that two or more copies share in part. A cause that each copy shares costs one step. With `atLeast` 2 or more and causes that copies share in part, a query over 200 copies can take some tenths of a second.
 
 ```ts
 import { neverDownChances, sendChance } from "@mark1russell7/algebra/availability";
@@ -439,7 +439,7 @@ neverDownChances(placement, { within: 60 })[3]; // the cause push: { lo: 0.9986,
 pnpm add @mark1russell7/algebra zod
 ```
 
-The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount. The entry of the availability uses `@mark1russell7/rigor-statistics` for the Poisson binomial law.
+The package uses [`@mark1russell7/quantity`](https://www.npmjs.com/package/@mark1russell7/quantity) for each amount. The entry of the availability uses `@mark1russell7/rigor-statistics` for the chance that sets of parts work.
 
 The root entry has the machine types, the consistency checks and the algebra. It does not import `zod`.
 

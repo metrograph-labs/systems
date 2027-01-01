@@ -1,4 +1,4 @@
-import { setsReliability } from "@mark1russell7/rigor-statistics";
+import { poissonBinomialTest, setsReliability } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it, vi } from "vitest";
 import { type Cause, type Copy, type Placement, neverDownChances, placementProblems, sendChance } from "./availability.ts";
 
@@ -172,19 +172,21 @@ describe("the chance that copies send", () => {
       copies: [
         { id: "a", needs: ["region"], down: 0.125 },
         { id: "b", needs: ["provider"], down: 0.5 },
+        { id: "c", needs: [], down: 0.5 },
       ],
     };
-    const chance = point(placement, 2);
+    const chance = point(placement, 3);
     expect(core).toHaveBeenCalledTimes(1);
     const [sets, chances, , options] = core.mock.calls[0] ?? [];
     expect(sets).toEqual([
       [0, 1, 2],
       [0, 3],
+      [4],
     ]);
-    expect(chances).toEqual([0.75, 0.5, 0.875, 0.5]);
-    expect(options?.atLeast).toBe(2);
+    expect(chances).toEqual([0.75, 0.5, 0.875, 0.5, 0.5]);
+    expect(options?.atLeast).toBe(3);
     expect(core.mock.results[0]?.value).toMatchObject({ tag: "ok", value: { value: chance } });
-    expect(chance).toBe(0.75 * 0.5 * 0.875 * 0.5);
+    expect(chance).toBe(0.75 * 0.5 * 0.875 * 0.5 * 0.5);
   });
 
   it("gives the shared core no copy that cannot send and no cause that cannot fail", () => {
@@ -199,11 +201,23 @@ describe("the chance that copies send", () => {
       copies: [
         { id: "late", needs: ["region"], down: 0, wait: 60 },
         { id: "dead", needs: ["always"], down: 0 },
-        { id: "live", needs: ["never", "region"], down: 0.25 },
+        { id: "a", needs: ["never", "region"], down: 0.25 },
+        { id: "b", needs: ["region"], down: 0.5 },
+        { id: "c", needs: [], down: 0.5 },
       ],
     };
-    expect(point(placement, 1, 30)).toBe(0.375);
-    expect(core.mock.calls[0]?.[0]).toEqual([[2, 3]]);
+    expect(point(placement, 3, 30)).toBe(0.5 * 0.75 * 0.5 * 0.5);
+    expect(core.mock.calls[0]?.[0]).toEqual([[2, 3], [2, 4], [5]]);
+  });
+
+  it("solves 200 copies with a common channel by the Poisson binomial law, with no step of the core", () => {
+    const core = vi.mocked(setsReliability);
+    core.mockClear();
+    const regions: Cause[] = Array.from({ length: 200 }, (_, index) => ({ id: `r${String(index)}`, down: 0.01 }));
+    const copies: Copy[] = regions.map((region, index) => ({ id: `k${String(index)}`, needs: ["push", region.id], down: 0.5 }));
+    const law = poissonBinomialTest(100, regions.map(() => 0.99 * 0.5), "greater");
+    expect(point({ causes: [{ id: "push", down: 0.25 }, ...regions], copies }, 100)).toBeCloseTo(0.75 * law, 12);
+    expect(core).not.toHaveBeenCalled();
   });
 
   it("solves 40 causes that each copy shares in one step for each cause", () => {
