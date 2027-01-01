@@ -2641,6 +2641,7 @@ Each step is an item, in this order:
 - A catalog of the layers and of the parts of a network has a gauge of its coverage.
 - Each lens shows the computed band, the measured values of the cells and the facts of a network diagnosis.
 - SYS-120 to SYS-124 use the contract of today until the move.
+- **Done on 2027-01-01:** `packages/site/src/model/lens.ts` has no code of its own. It gives the names of `@mark1russell7/visuals/lens`, and `lens-home.test.ts` fails when a copy comes back.
 
 The next steps: SYS-120 part 2 (#567), SYS-121 part 2 (#566), SYS-122 (#569) and SYS-123 part 2 (#571) shipped on 2026-11-16. SYS-124 has the laws of the egress queue and of the transmit ring, and its page. Its cells have no record. The measured values of the accept queue shipped on 2026-11-16 (#581). The measured values of the port range and the memory come next.
 
