@@ -4,6 +4,11 @@ import { planOf } from "@mark1russell7/harness";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { WORKSPACE_PACKAGES, labImage, labSource, stageLabImage } from "./image.ts";
 
+interface Manifest {
+  readonly dependencies?: Record<string, string>;
+  readonly packages?: Record<string, { readonly version?: string }>;
+}
+
 type Done = (error: Error | null, stdout: string, stderr: string) => void;
 
 // no pnpm and no Docker: the stage packs nothing, and the build of the resolver is a mock
@@ -72,6 +77,23 @@ describe("the lab image", () => {
     const needed = WORKSPACE_PACKAGES.flatMap((name) => Object.keys(read(`../../${name}/package.json`).dependencies ?? {}));
     const missing = needed.filter((name) => !WORKSPACE_PACKAGES.some((each) => name === `@mark1russell7/${each}`) && image[name] === undefined);
     expect(missing).toEqual([]);
+  });
+
+  it("installs a version of each dependency of quantity that is not below the range of quantity", () => {
+    // the unpack checks no range, and a server with an older @mark1russell7/text stops at start: it has no entry ./plural
+    const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as Manifest;
+    const installed = read("../image/npm-lock.json").packages ?? {};
+    const numbers = (version: string) => version.replace(/^\D*/, "").split(".").map(Number);
+    const below = (version: string, lowest: string) => {
+      const [a, b] = [numbers(version), numbers(lowest)];
+      const at = a.findIndex((part, index) => part !== b[index]);
+      return at >= 0 && (a[at] as number) < (b[at] as number);
+    };
+    expect([below("0.0.28", "^0.2.0"), below("0.2.0", "^0.2.0"), below("0.10.0", "^0.9.1")]).toEqual([true, false, false]);
+    const old = Object.entries(read("../../quantity/package.json").dependencies ?? {}).filter(
+      ([name, range]) => below(installed[`node_modules/${name}`]?.version ?? "0.0.0", range),
+    );
+    expect(old).toEqual([]);
   });
 
   it("builds through the CLI of Docker, tries again after each wait, and builds again after a build that failed each try", async () => {

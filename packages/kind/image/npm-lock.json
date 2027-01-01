@@ -10,10 +10,10 @@
         "@mark1russell7/collections": "0.7.0",
         "@mark1russell7/files": "0.0.3",
         "@mark1russell7/optional": "1.9.0",
-        "@mark1russell7/rational": "0.1.0",
+        "@mark1russell7/rational": "0.1.8",
         "@mark1russell7/rigor-generators": "0.1.0",
         "@mark1russell7/rigor-statistics": "0.2.51",
-        "@mark1russell7/text": "0.0.2",
+        "@mark1russell7/text": "0.2.0",
         "ioredis": "6.0.0",
         "zod": "4.6.6"
       }
@@ -86,6 +86,15 @@
         "node": ">=22"
       }
     },
+    "node_modules/@mark1russell7/integer": {
+      "version": "0.1.4",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/integer/-/integer-0.1.4.tgz",
+      "integrity": "sha512-Z/trlH7R+OTOzufQJTlStXAu8zIHOouHIpEak1YVzERCdcLv5MjwQ6KIP+5AiUXYEMShstTGqsOBb7URNVHDIQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      }
+    },
     "node_modules/@mark1russell7/optional": {
       "version": "1.9.0",
       "resolved": "https://registry.npmjs.org/@mark1russell7/optional/-/optional-1.9.0.tgz",
@@ -96,10 +105,13 @@
       }
     },
     "node_modules/@mark1russell7/rational": {
-      "version": "0.1.0",
-      "resolved": "https://registry.npmjs.org/@mark1russell7/rational/-/rational-0.1.0.tgz",
-      "integrity": "sha512-kYUuKI9STA4mlCpJCx/FpUSe8sokryDJzSuyd/Abev9Len7lotztPEOPH4A8WoxLvEsKEwHA33kg7lbLVjGZWw==",
+      "version": "0.1.8",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rational/-/rational-0.1.8.tgz",
+      "integrity": "sha512-8WAZnyyGL7dKw6lrnUvS6JfZVi2DwAcmMvxodHeVNTxHYFM7LYVOjXx0dUwpCoiG5OIfaml5ePN6WbQ5kHFXXw==",
       "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/integer": "0.1.4"
+      },
       "engines": {
         "node": ">=22"
       }
@@ -136,9 +148,9 @@
       }
     },
     "node_modules/@mark1russell7/text": {
-      "version": "0.0.2",
-      "resolved": "https://registry.npmjs.org/@mark1russell7/text/-/text-0.0.2.tgz",
-      "integrity": "sha512-m1aIB8X+PDekktzr1fYOp1/7gvlh9iL/2M7ktj/GnmPmVrWin0rTADgTm00dKFdWFRzXraCUYkjyCl3jQZHEVg==",
+      "version": "0.2.0",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/text/-/text-0.2.0.tgz",
+      "integrity": "sha512-RwATyhH9VchY4BdPh46isz+Zi7ebZwF89JcvKnZ+Cr4ie/FAPZSpfZu50ziHxtnLCzAxgNddit0CuYDPZs5TEQ==",
       "license": "MIT",
       "engines": {
         "node": ">=22.12"

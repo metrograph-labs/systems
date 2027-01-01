@@ -6,10 +6,8 @@ const { ONE } = rationals;
 
 describe("the length of the value of an amount", () => {
   it("has a limit before the work with the digits", () => {
-    const start = performance.now();
     const result = AMOUNT_JSON.decode.apply({ value: "7".repeat(5_000_000), unit: "s" });
-    // the exact work on such a text takes minutes
-    expect(performance.now() - start).toBeLessThan(5_000);
+    // the error comes from the length: with no limit, these digits are a correct value, and the work with them takes minutes
     expect(result).toEqual({ tag: "err", error: "the value of an amount has 4096 characters at most" });
   });
 

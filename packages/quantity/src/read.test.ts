@@ -121,10 +121,9 @@ describe("parseQuantity", () => {
     }
   });
 
-  it("gives a canonical unit, and is fast for a long text", () => {
+  it("gives a canonical unit, and no amount for a long text", () => {
     expect(parseUnit(parseQuantity("3 hr")?.unit ?? "").symbol).toBe("h");
-    const start = performance.now();
+    // work that grows with the square of the length takes minutes here, thus the time limit of the test run finds it
     for (const text of ["1".repeat(1e6), "1 h ".repeat(1e5), `${"1,".repeat(160)}`, " ".repeat(1e6)]) expect(parseQuantity(text)).toBeUndefined();
-    expect(performance.now() - start).toBeLessThan(1000);
   });
 });

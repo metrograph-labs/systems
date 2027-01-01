@@ -8,7 +8,7 @@ import type { Rational } from "@mark1russell7/rational";
 import type { MeasuredOn, Unit } from "./system.ts";
 import { UnitError } from "./system.ts";
 import { joinFactors, keep, powerText, shownText } from "./unit-text.ts";
-import { SAID, SAME_FOR_MANY, SPOKEN } from "./words.ts";
+import { ONE_IN_S, SAID, SAME_FOR_MANY, SPOKEN } from "./words.ts";
 
 /** The plural form of each name of a counted thing that the rules of English do not give: `{ "large": "large" }`. */
 export type Plurals = Readonly<Record<string, string>>;
@@ -62,13 +62,13 @@ interface Written {
 }
 
 /**
- * This function makes the name of a counted thing plural for an amount that is not one: 12 reps, 1 rep. A name that is plural already
- * stays, and so does a name with a digit or a capital letter.
+ * This function makes the name of a counted thing plural for an amount that is not one: 12 reps, 1 rep. A name that ends in s is
+ * plural already and stays, if the words do not know it as one thing: 4 cpus, 4 statuses. A name with a digit or a capital letter stays too.
  */
 const plural = (name: string, many: boolean, plurals: Plurals | undefined): string => {
   if (!many) return name;
   if (plurals !== undefined && Object.hasOwn(plurals, name)) return plurals[name] as string;
-  return SAME_FOR_MANY.has(name) || !/^[a-z][a-z ]*$/.test(name) || /[^isu]s$/.test(name) ? name : pluralOf(name);
+  return SAME_FOR_MANY.has(name) || !/^[a-z][a-z ]*$/.test(name) || (name.endsWith("s") && !ONE_IN_S.test(name)) ? name : pluralOf(name);
 };
 
 const showComponent = ({ atom, annotation, exponent }: Component, many: boolean, plurals: Plurals | undefined): string => {
@@ -674,8 +674,8 @@ const durationScale = (parts: number): Scale =>
 
 /**
  * This function prints a time as people say it: "2 h 11 min 15 s", "45 min", "2 days 3 h". A time of less than a second shows in `ms`,
- * `us` or `ns`, with at most 2 decimal places: "250 ms", "1.5 µs". Thus only a time of 0 shows as 0, in its own unit. It is `formatOnScale`
- * with a compound of days, hours, minutes and seconds.
+ * `us` or `ns`, with at most 2 decimal places: "250 ms", "1.5 µs". A time of 0 shows in its own unit, and a time below 0.005 ns
+ * shows as `0 ns`. It is `formatOnScale` with a compound of days, hours, minutes and seconds.
  *
  * @param amount - The time
  * @param parts - The most units that the text names, 1 or more. The smallest of them is rounded.

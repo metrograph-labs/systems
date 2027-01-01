@@ -55,12 +55,14 @@ describe("a compound with a count of parts", () => {
 });
 
 describe("a duration", () => {
-  it("shows as 0 only for a time of 0", () => {
+  it("shows as 0 only for a time below 0.005 ns", () => {
     expect(formatDuration(quantity(0.001, "s"))).toBe("1 ms");
     expect(formatDuration(quantity(0.0015, "ms"))).toBe("1.5 µs");
     expect(formatDuration(quantity(3e-9, "s"))).toBe("3 ns");
     expect(formatDuration(quantity(0.001, "h"))).toBe("4 s");
     expect(formatDuration(quantity(-0.25, "s"))).toBe("-250 ms");
+    expect(formatDuration(quantity(0.006, "ns"))).toBe("0.01 ns");
+    expect(formatDuration(quantity(1e-12, "s"))).toBe("0 ns");
     expect(formatDuration(quantity(0, "min"))).toBe("0 min");
   });
 
@@ -118,6 +120,14 @@ describe("the plural of a name", () => {
     ["{1RM}", "1RM"],
     ["{large}", "large"],
     ["{process}", "processes"],
+    ["{analysis}", "analyses"],
+    ["{exit status}", "exit statuses"],
+    ["{bus}", "buses"],
+    // plural already, with the same last letters
+    ["{cpus}", "cpus"],
+    ["{gpus}", "gpus"],
+    ["{menus}", "menus"],
+    ["{taxis}", "taxis"],
   ])("%s", (unit, many) => {
     expect(formatUnit(unit)).toBe(many);
   });
