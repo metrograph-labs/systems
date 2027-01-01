@@ -53,6 +53,8 @@ export const TERMS = {
   "memory.max": "The hard limit of a cgroup. A charge that does not fit calls the OOM killer when a reclaim frees no page.",
   "memory.pressure": "The pressure stall information (PSI) of a cgroup: the time in which its tasks wait for memory, in total and in windows of 10 s, 60 s and 300 s.",
   "OOM killer": "The out-of-memory killer of the kernel. It sends SIGKILL to the task with the most points.",
+  "pressure trigger": "A program writes a stall and a window to the file memory.pressure, for example some 150000 1000000. Then poll() tells it when the stall in the window reaches that time. The kernel reads the stall ten times in each window.",
+  "memory.oom.group": "A file of a cgroup. With the value 1, the OOM killer ends each task of the cgroup, and not only the task with the most points. Kubernetes sets it for each container on cgroup v2, from version 1.28.",
   oom_score_adj: "A value of a process from −1000 to 1000. The kernel adds it, times a thousandth of the limit, to the points. −1000 protects the process.",
   ip_local_port_range: "A sysctl: the local ports that a connect can take. The default is 32768 to 60999, thus 28232 ports.",
   EADDRNOTAVAIL: "The error of a connect when no local port is free for its destination. No SYN leaves.",

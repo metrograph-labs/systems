@@ -276,8 +276,11 @@ export const RECOVERY_LADDER: Ladder = {
 /** This function gives the verdict of the ladder of recovery, with `now` as the time of the verdict in ISO 8601. */
 export const recoveryVerdict = (records: readonly RungRecord[], now: string): LadderVerdict => ladderVerdict(RECOVERY_LADDER, records, { now });
 
+/** This function gives the measures of the budgets of a ladder, each one time. */
+const measuresOf = (ladder: Ladder): string[] => [...new Set(ladder.rungs.flatMap((rung) => rung.budgets.map((budget) => budget.measure)))];
+
 /** These are the measures of the budgets of the ladder, each one time. */
-export const RECOVERY_MEASURES: readonly string[] = [...new Set(RECOVERY_LADDER.rungs.flatMap((rung) => rung.budgets.map((budget) => budget.measure)))];
+export const RECOVERY_MEASURES: readonly string[] = measuresOf(RECOVERY_LADDER);
 
 /** This function gives the value of the injected fault of a budget: `FAULT_FACTOR` times its limit, or 1 above a limit of 0. */
 const faultOf = (limit: number): number => (limit === 0 ? 1 : limit * FAULT_FACTOR);
@@ -287,9 +290,9 @@ const faultOf = (limit: number): number => (limit === 0 ? 1 : limit * FAULT_FACT
  * value of the measure reads `FAULT_FACTOR` times the limit of its budget, or 1 above a limit of 0.
  * The values of the other measures stay as they are.
  */
-export const faultedRecords = (records: readonly RungRecord[], measure: string): RungRecord[] =>
+export const faultedRecords = (records: readonly RungRecord[], measure: string, ladder: Ladder = RECOVERY_LADDER): RungRecord[] =>
   records.map((record) => {
-    const budget = RECOVERY_LADDER.rungs.find((rung) => rung.name === record.rung)?.budgets.find((each) => each.measure === measure);
+    const budget = ladder.rungs.find((rung) => rung.name === record.rung)?.budgets.find((each) => each.measure === measure);
     if (budget === undefined) return record;
     const over = faultOf(budget.limit);
     return {
@@ -305,13 +308,13 @@ export interface RungFlip {
 }
 
 /**
- * This function gives the flip of each measure of the ladder of recovery (SYS-99). Under the fault
+ * This function gives the flip of each measure of a ladder (SYS-99). The default is the ladder of recovery. Under the fault
  * of a measure, the budget of that measure of each locked rung must be `beyond`. A rung with fewer
  * drills than its budget needs stays `cannot decide`, thus the flip names it.
  */
-export const recoveryFlip = (records: readonly RungRecord[], now: string): RungFlip[] =>
-  RECOVERY_MEASURES.map((measure) => {
-    const verdict = recoveryVerdict(faultedRecords(records, measure), now);
+export const recoveryFlip = (records: readonly RungRecord[], now: string, ladder: Ladder = RECOVERY_LADDER): RungFlip[] =>
+  measuresOf(ladder).map((measure) => {
+    const verdict = ladderVerdict(ladder, faultedRecords(records, measure, ladder), { now });
     const stayed = verdict.rungs
       .filter((rung) => rung.locked && rung.budgets.find((budget) => budget.measure === measure)?.outcome !== "beyond")
       .map((rung) => rung.rung);
