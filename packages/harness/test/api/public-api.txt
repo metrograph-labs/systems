@@ -6202,7 +6202,7 @@ export declare const restamped: (line: NodeLine, events: readonly ProbeEvent[]) 
 declare function rigTermsOf(cell: RigTermCell): readonly RigTerm[];
 
 ### .#roomNeeded
-export declare const roomNeeded: (drill: Drill, members: number, disk: Quantity) => Quantity;
+export declare const roomNeeded: (drill: Drill, members: number, disk: Extent) => Quantity;
 
 ### .#roomVoidOf
 export declare const roomVoidOf: (room: DrillRoom | undefined) => string | null;

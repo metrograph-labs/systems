@@ -17,6 +17,7 @@ Each unit, each result and each text follows one rule, also for a rare input. Th
 **Breaking, the results**
 
 - A result past the largest double is a `RangeError`, not `Infinity`. `scale` by a factor that is not finite is a `RangeError` too, not a `UnitError`.
+- `convert` and `valueIn` refuse an amount that is not finite in its own unit too. Before, they gave it back. An amount with no limit is `unbounded("B")`.
 - `round` takes a half away from 0, as `format` does: -1.005 is -1.01. It keeps each digit of a price for one thing. Before, it gave 0 for 0.000003 `USD/{token}`.
 - `37 degC{body}` is `98.6 degF{body}`. Before, the name in braces removed the offset.
 - The mean of one level is that level, and the mean of high levels is not `Infinity`.

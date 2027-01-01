@@ -1,5 +1,5 @@
-import type { Quantity } from "@mark1russell7/quantity";
-import { valueIn } from "@mark1russell7/quantity";
+import type { Extent, Quantity } from "@mark1russell7/quantity";
+import { isUnbounded, valueIn } from "@mark1russell7/quantity";
 import type { Drill, DrillRoom, ProbeEvent, ReplicaSet, Run } from "./cell.ts";
 import type { MemberLine } from "./replset.ts";
 import type { Writes } from "./timeline.ts";
@@ -48,11 +48,11 @@ const OPLOG_CEILING = 50 * 1_073_741_824;
  * This function gives the most disk that a drill needs, from the disk that it can use. The peak comes
  * before the fault. Then each member holds the data and its oplog, and the backup host holds the
  * dump. The seed goes through the oplog, thus each oplog holds the data up to its own size. The
- * slices are small: the writes of one client in a few seconds.
+ * slices are small: the writes of one client in a few seconds. A disk with no limit is `unbounded("B")`.
  */
-export const roomNeeded = (drill: Drill, members: number, disk: Quantity): Quantity => {
+export const roomNeeded = (drill: Drill, members: number, disk: Extent): Quantity => {
   const data = drill.tenants * valueIn(drill.perTenant, "B");
-  const oplog = Math.min(OPLOG_CEILING, Math.max(OPLOG_FLOOR, OPLOG_SHARE * valueIn(disk, "B")));
+  const oplog = isUnbounded(disk) ? OPLOG_CEILING : Math.min(OPLOG_CEILING, Math.max(OPLOG_FLOOR, OPLOG_SHARE * valueIn(disk, "B")));
   return { value: Math.ceil((members + 1) * data + members * Math.min(data, oplog)), unit: "B" };
 };
 
