@@ -124,7 +124,7 @@ const reachAll = (entry: string, from = here): string[] => {
 
 describe("zod is an optional peer: no entry of the service loads it (SYS-12)", () => {
   it("reaches no zod from any entry, through quantity and the replay of the algebra too", () => {
-    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts", "file-log.ts", "read-keep.ts"])
+    for (const entry of ["index.ts", "testing.ts", "redis.ts", "pg.ts", "mongodb.ts", "rabbitmq.ts", "http-client.ts", "http-folder.ts", "websocket.ts", "grpc.ts", "clock.ts", "channel.ts", "throttle.ts", "heartbeat.ts", "backoff.ts", "limiter.ts", "rules.ts", "host.ts", "otel.ts", "scope.ts", "loop.ts", "schedule.ts", "diagnosis.ts", "fallback.ts", "handover.ts", "authority.ts", "authority-sqlite.ts", "elected.ts", "elected-sqlite.ts", "admission.ts", "graph-live.ts", "thread.ts", "liveness.ts", "file-log.ts", "day-log.ts", "read-keep.ts"])
       expect(reachAll(entry), entry).not.toContain("zod");
     // the root loads no other package and no node: module at run time
     expect(reachAll("index.ts")).toEqual([]);
@@ -633,9 +633,9 @@ describe("the rules entry: the drain rules as data, without kind and its Testcon
 });
 
 describe("the host entry: Node only, and its effects go through ports (SYS-36)", () => {
-  it("loads only node: built-ins, quantity, the clock, the layers of collections and the escape of text, and no fakes of its tests", () => {
+  it("loads only node: built-ins, quantity, the clock, the layers of collections, the atomic write of files and the escape of text, and no fakes of its tests", () => {
     const { files, packages } = reach("host.ts");
-    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
+    expect(packages).toEqual(["@mark1russell7/algebra/clock", "@mark1russell7/collections/dag", "@mark1russell7/collections/graph", "@mark1russell7/files/atomic", "@mark1russell7/quantity", "@mark1russell7/text", "node:child_process", "node:fs/promises", "node:net", "node:os", "node:path"]);
     expect(files.filter((file) => file.includes("fake"))).toEqual([]);
   });
 
@@ -1100,6 +1100,15 @@ describe("the liveness entry: Node only, a check that ends a process that hangs"
     const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
     expect(manifest.exports["./file-log"]).toBe("./src/file-log.ts");
     expect(manifest.publishConfig.exports["./file-log"]).toEqual({ types: "./build/file-log.d.ts", default: "./build/file-log.js" });
+  });
+
+  it("has a day log entry that loads only node:fs and node:path", () => {
+    expect(reach("day-log.ts")).toEqual({ files: ["day-log.ts"], packages: ["@mark1russell7/algebra/clock", "node:fs", "node:path"] });
+    expect(reachAll("day-log.ts")).toEqual(["node:fs", "node:path"]);
+    expect(readFileSync(join(here, "..", "tsdown.config.ts"), "utf8")).toContain('"src/day-log.ts"');
+    const manifest = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")) as { exports: Record<string, string>; publishConfig: { exports: Record<string, unknown> } };
+    expect(manifest.exports["./day-log"]).toBe("./src/day-log.ts");
+    expect(manifest.publishConfig.exports["./day-log"]).toEqual({ types: "./build/day-log.d.ts", default: "./build/day-log.js" });
   });
 
   it("gives its functions, and the root does not give them", () => {

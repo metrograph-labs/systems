@@ -1732,6 +1732,11 @@ FileLog: ./file-log#FileLog
 FileLogOptions: ./file-log#FileLogOptions
 fileLog: ./file-log#fileLog
 
+## ./day-log (build/day-log.d.ts): names
+
+DayLog: ./day-log#DayLog
+readOrEmpty: ./day-log#readOrEmpty
+
 ## ./read-keep (build/read-keep.d.ts): names
 
 KeptFrom: ./read-keep#KeptFrom
@@ -4397,6 +4402,19 @@ export declare const within: <T>(work: WithinWork<T>, ms: number, clock?: Clock)
 ### ./channel#workerPool
 export declare const workerPool: <T, R>(jobs: Channel<T>, worker: (job: T) => Promise<R>, options?: WorkerPoolOptions<T>) => Channel<R>;
 
+### ./day-log#DayLog
+export declare class DayLog<T extends {
+  readonly at: string;
+}> {
+  readonly folder: string;
+  constructor(folder: string, parse: (text: string) => readonly T[], days: number);
+  append(records: readonly T[]): void;
+  read(from: number, to: number): T[];
+}
+
+### ./day-log#readOrEmpty
+export declare function readOrEmpty(file: string): string;
+
 ### ./diagnosis#Action
 export type Action = {
   readonly kind: "retry";
@@ -6004,6 +6022,7 @@ export interface CleanStop {
 export interface CommandOptions {
   readonly cwd?: string | undefined;
   readonly timeout?: number | undefined;
+  readonly env?: Readonly<Record<string, string>> | undefined;
 }
 
 ### ./host#CommandPort
@@ -6121,6 +6140,7 @@ export interface HostPorts {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly homeDir: string;
   readonly user: () => string;
+  readonly uid?: (() => number | null) | undefined;
   readonly logger?: Logger | undefined;
 }
 
@@ -9167,6 +9187,7 @@ export interface FakeHostOptions {
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   readonly homeDir?: string | undefined;
   readonly user?: string | undefined;
+  readonly uid?: number | undefined;
   readonly self?: ProcessMark | undefined;
   readonly wallStart?: number | undefined;
   readonly files?: Readonly<Record<string, string | Uint8Array>> | undefined;

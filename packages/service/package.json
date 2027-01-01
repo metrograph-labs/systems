@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/service",
-  "version": "0.15.7",
+  "version": "0.15.12",
   "description": "A service declared as data before it starts, and its runtime: checks on jittered loops, a latch for each policy, probes from the cache, the startup in its sequence, and a staged, capped drain. The timer-ordering law checks the declaration. Its clock, heartbeat and backoff also work alone, in a browser too.",
   "keywords": [
     "service",
@@ -73,6 +73,7 @@
     "./thread": "./src/thread.ts",
     "./liveness": "./src/liveness.ts",
     "./file-log": "./src/file-log.ts",
+    "./day-log": "./src/day-log.ts",
     "./read-keep": "./src/read-keep.ts",
     "./package.json": "./package.json"
   },
@@ -95,7 +96,7 @@
   "dependencies": {
     "@mark1russell7/algebra": "workspace:^",
     "@mark1russell7/collections": "0.12.5",
-    "@mark1russell7/files": "^0.0.3",
+    "@mark1russell7/files": "^0.0.18",
     "@mark1russell7/optional": "^1.9.0",
     "@mark1russell7/quantity": "workspace:^",
     "@mark1russell7/rational": "^0.1.2",
@@ -153,7 +154,7 @@
   },
   "devDependencies": {
     "@grpc/grpc-js": "1.14.7",
-    "@mark1russell7/cue": "^8.0.0",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/harness": "workspace:^",
     "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-bench": "^0.2.10",
@@ -360,6 +361,10 @@
       "./file-log": {
         "types": "./build/file-log.d.ts",
         "default": "./build/file-log.js"
+      },
+      "./day-log": {
+        "types": "./build/day-log.d.ts",
+        "default": "./build/day-log.js"
       },
       "./read-keep": {
         "types": "./build/read-keep.d.ts",

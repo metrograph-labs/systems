@@ -1,5 +1,19 @@
 # @mark1russell7/prober
 
+## 0.3.10
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+
+## 0.3.9
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+
 ## 0.3.8
 
 ### Patch Changes

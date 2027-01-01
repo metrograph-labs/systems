@@ -132,6 +132,7 @@ type FabricTcpError: .#FabricTcpError
 type FabricTcpRecord: .#FabricTcpRecord
 type FabricTierLab: .#FabricTierLab
 type Fault: .#Fault
+type FaultEdge: .#FaultEdge
 type FaultOptions: .#FaultOptions
 type FaultPlace: .#FaultPlace
 type FaultPulse: .#FaultPulse
@@ -155,6 +156,9 @@ type GroupVerdict: .#GroupVerdict
 type GroupView: .#GroupView
 HASH_SCRIPT: .#HASH_SCRIPT
 HEALTHY_MS: .#HEALTHY_MS
+HOST_CLIENT: .#HOST_CLIENT
+HOST_TOPOLOGIES: .#HOST_TOPOLOGIES
+HOST_TOPOLOGY_NAMES: .#HOST_TOPOLOGY_NAMES
 type HistoryLine: .#HistoryLine
 type HistoryMeasured: .#HistoryMeasured
 type HistoryVerdict: .#HistoryVerdict
@@ -165,15 +169,23 @@ type HopPlace: .#HopPlace
 type HopSignal: .#HopSignal
 type HopWrite: .#HopWrite
 type Host: .#Host
+type HostActs: .#HostActs
+type HostFault: .#HostFault
+type HostFaultKind: .#HostFaultKind
 type HostLimits: .#HostLimits
+type HostParts: .#HostParts
+type HostPlaces: .#HostPlaces
 type HostSetting: .#HostSetting
 type HostSysctl: .#HostSysctl
+type HostTopologyName: .#HostTopologyName
 type HttpProbe: .#HttpProbe
 INJECT: .#INJECT
 INSERT: .#INSERT
+IPV6_FAULTS: .#IPV6_FAULTS
 type ImagePlan: .#ImagePlan
 type ImageSource: .#ImageSource
 type Interval: .#Interval
+type Ipv6Fault: .#Ipv6Fault
 type Jitter: .#Jitter
 K3S_TIER_FAULTS: .#K3S_TIER_FAULTS
 type K3sBoot: .#K3sBoot
@@ -202,6 +214,7 @@ LAN_ROUTER: .#LAN_ROUTER
 LAYERS: .#LAYERS
 LAYER_FACTS: .#LAYER_FACTS
 LAYER_RIG_ENV: .#LAYER_RIG_ENV
+LEASE_FAULTS: .#LEASE_FAULTS
 LIMITS: .#LIMITS
 LINGER_MS: .#LINGER_MS
 LINK_FAULTS: .#LINK_FAULTS
@@ -232,6 +245,9 @@ type LayerFacts: .#LayerFacts
 type LayerState: .#LayerState
 type LeafSessions: .#LeafSessions
 type LeafViews: .#LeafViews
+type Lease: .#Lease
+type LeaseFault: .#LeaseFault
+type LeaseServer: .#LeaseServer
 type Limit: .#Limit
 type LineCount: .#LineCount
 type LineMatch: .#LineMatch
@@ -293,6 +309,7 @@ NETWORK_CASE_FORMAT: .#NETWORK_CASE_FORMAT
 NETWORK_DAEMONS: .#NETWORK_DAEMONS
 NETWORK_DNS_SCRIPT: .#NETWORK_DNS_SCRIPT
 NETWORK_DOMAIN: .#NETWORK_DOMAIN
+NETWORK_FAULTS: .#NETWORK_FAULTS
 NETWORK_FILES: .#NETWORK_FILES
 NETWORK_FORMAT: .#NETWORK_FORMAT
 NETWORK_HTTPS_SCRIPT: .#NETWORK_HTTPS_SCRIPT
@@ -350,6 +367,7 @@ type PausePrediction: .#PausePrediction
 type PauseReading: .#PauseReading
 type Pinnable: .#Pinnable
 type PinnedImage: .#PinnedImage
+type PlayedEdge: .#PlayedEdge
 type PortsPrediction: .#PortsPrediction
 type PortsReading: .#PortsReading
 type Prediction: .#Prediction
@@ -366,14 +384,22 @@ type QueueConnectionReading: .#QueueConnectionReading
 type QueueEnd: .#QueueEnd
 type QueuePrediction: .#QueuePrediction
 type QueueReading: .#QueueReading
+RADIO_ADDRESS: .#RADIO_ADDRESS
+RADIO_DEVICE: .#RADIO_DEVICE
 RELATIVE: .#RELATIVE
 REPLICA_SET_STAGES: .#REPLICA_SET_STAGES
 REPOSITORY: .#REPOSITORY
+RESOLVER_ANSWER: .#RESOLVER_ANSWER
+RESOLVER_NAME: .#RESOLVER_NAME
 RESOURCES_EVENT: .#RESOURCES_EVENT
 RESOURCES_PROGRAM: .#RESOURCES_PROGRAM
 RESTART: .#RESTART
 RIG_TERMS: .#RIG_TERMS
 ROUTERS: .#ROUTERS
+type RadioFault: .#RadioFault
+type RadioPart: .#RadioPart
+type RadioPlace: .#RadioPlace
+type RadioState: .#RadioState
 type ReaderSidecar: .#ReaderSidecar
 type ReconnectReading: .#ReconnectReading
 type ReconnectVerdict: .#ReconnectVerdict
@@ -444,6 +470,10 @@ type SentinelStage: .#SentinelStage
 type Shipped: .#Shipped
 type ShippedImage: .#ShippedImage
 type Sibling: .#Sibling
+type SiblingAct: .#SiblingAct
+type SiblingOptions: .#SiblingOptions
+type SiblingPart: .#SiblingPart
+type SiblingPlace: .#SiblingPlace
 type SilenceDrops: .#SilenceDrops
 type Site: .#Site
 type SiteWrite: .#SiteWrite
@@ -470,6 +500,7 @@ type SubstrateSource: .#SubstrateSource
 TOXIC_RIG_TERMS: .#TOXIC_RIG_TERMS
 type Target: .#Target
 type TimeFromFault: .#TimeFromFault
+type TimedFault: .#TimedFault
 type Topology: .#Topology
 type Toxic: .#Toxic
 VM_GUEST_FAULTS: .#VM_GUEST_FAULTS
@@ -584,6 +615,7 @@ fabricFaultProblems: .#fabricFaultProblems
 fabricRecordProblems: .#fabricRecordProblems
 fabricStreamOf: .#fabricStreamOf
 faultArgs: .#faultArgs
+faultEdges: .#faultEdges
 fieldOf: .#fieldOf
 fieldsOf: .#fieldsOf
 firstUnanswered: .#firstUnanswered
@@ -609,9 +641,12 @@ historyText: .#historyText
 hitBy: .#hitBy
 hitShare: .#hitShare
 host: .#host
+hostActs: .#hostActs
 hostAddresses: .#hostAddresses
 hostCommands: .#hostCommands
+hostFaultProblems: .#hostFaultProblems
 hostLimitsOf: .#hostLimitsOf
+hostProblems: .#hostProblems
 hzOf: .#hzOf
 idleFault: .#idleFault
 imageOf: .#imageOf
@@ -622,6 +657,7 @@ infoOf: .#infoOf
 initiateScript: .#initiateScript
 isFenceLine: .#isFenceLine
 isHopPlace: .#isHopPlace
+isSiblingPlace: .#isSiblingPlace
 jarVersions: .#jarVersions
 jitterOf: .#jitterOf
 jitterOfLines: .#jitterOfLines
@@ -753,6 +789,7 @@ pgClientImage: .#pgClientImage
 pingsOf: .#pingsOf
 plainOf: .#plainOf
 planOf: .#planOf
+playFaults: .#playFaults
 pongsOf: .#pongsOf
 poolOf: .#poolOf
 prefixOf: .#prefixOf
@@ -762,6 +799,7 @@ pulsesProblems: .#pulsesProblems
 pulsesVoid: .#pulsesVoid
 quantileOf: .#quantileOf
 quoteLongIntegers: .#quoteLongIntegers
+radioState: .#radioState
 reachOver: .#reachOver
 readCpu: .#readCpu
 readCpus: .#readCpus
@@ -808,6 +846,7 @@ seedScript: .#seedScript
 sentinelConfig: .#sentinelConfig
 serviceCommand: .#serviceCommand
 serviceProblems: .#serviceProblems
+servicesImage: .#servicesImage
 sessionsOf: .#sessionsOf
 settledAt: .#settledAt
 shippedClientRecord: .#shippedClientRecord
@@ -1915,6 +1954,13 @@ interface FabricTierLab {
 ### .#Fault
 type Fault = "blackhole" | "freeze-process" | "rst" | "stall" | "fin" | "unreachable" | "simplex" | "mtu-blackhole" | "netem" | "fin-ack" | "middlebox-forget" | "proxy-idle" | "toxic" | "server-close" | "partition" | "planned-failover" | "app-stall" | "step-down" | "drain" | "hop-event" | "pulses" | "silence" | "none";
 
+### .#FaultEdge
+interface FaultEdge {
+  readonly at: number;
+  readonly state: "on" | "off";
+  readonly fault: HostFault;
+}
+
 ### .#FaultOptions
 interface FaultOptions {
   readonly direction?: "in" | "out";
@@ -1926,7 +1972,7 @@ interface FaultOptions {
 }
 
 ### .#FaultPlace
-type FaultPlace = "target" | "client" | HopPlace | GroupPlace;
+type FaultPlace = "target" | "client" | HopPlace | GroupPlace | SiblingPlace;
 
 ### .#FaultPulse
 interface FaultPulse extends FaultWindow {
@@ -2142,6 +2188,15 @@ export declare const HASH_SCRIPT: string;
 ### .#HEALTHY_MS
 export declare const HEALTHY_MS = 1e3;
 
+### .#HOST_CLIENT
+export declare const HOST_CLIENT: ClientImage;
+
+### .#HOST_TOPOLOGIES
+export declare const HOST_TOPOLOGIES: Readonly<Record<HostTopologyName, Topology>>;
+
+### .#HOST_TOPOLOGY_NAMES
+export declare const HOST_TOPOLOGY_NAMES: readonly ["link", "address", "resolver", "lease", "ipv6", "clock", "radio"];
+
 ### .#HistoryLine
 interface HistoryLine {
   readonly client: number;
@@ -2239,12 +2294,79 @@ interface Host {
   readonly image: string | null;
 }
 
+### .#HostActs
+interface HostActs {
+  applyFault(fault: HostFault): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  liftFault(fault: HostFault): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+}
+
+### .#HostFault
+type HostFault = {
+  readonly kind: "link-down";
+} | {
+  readonly kind: "address-conflict";
+  readonly sibling: string;
+} | {
+  readonly kind: "sibling";
+  readonly sibling: string;
+  readonly fault: NetworkFault;
+  readonly options?: FaultOptions;
+} | {
+  readonly kind: "sibling-netem";
+  readonly sibling: string;
+  readonly netem: string;
+} | {
+  readonly kind: "lease";
+  readonly form: LeaseFault;
+} | {
+  readonly kind: "ipv6";
+  readonly form: Ipv6Fault;
+} | {
+  readonly kind: "clock";
+  readonly offset: Quantity;
+} | {
+  readonly kind: "radio";
+  readonly fault: RadioFault;
+};
+
+### .#HostFaultKind
+type HostFaultKind = HostFault["kind"];
+
 ### .#HostLimits
 interface HostLimits {
   NanoCpus?: number;
   CpusetCpus?: string;
   Memory?: number;
   MemorySwap?: number;
+}
+
+### .#HostParts
+interface HostParts {
+  readonly siblings?: readonly SiblingPart[];
+  readonly dhcp?: {
+    readonly lease: Quantity;
+  };
+  readonly ipv6?: true;
+  readonly clock?: true;
+  readonly radio?: RadioPart;
+}
+
+### .#HostPlaces
+interface HostPlaces {
+  readonly clientIp: string;
+  readonly sibling: (name: string) => Promise<SiblingAct>;
+  readonly services?: Exec;
+  readonly dhcp?: LeaseServer;
+  readonly notices?: Exec;
+  readonly route6?: readonly string[];
+  readonly clock?: (offset: bigint) => Promise<void>;
+  readonly radio?: RadioPlace;
 }
 
 ### .#HostSetting
@@ -2265,6 +2387,9 @@ interface HostSysctl {
   };
 }
 
+### .#HostTopologyName
+type HostTopologyName = (typeof HOST_TOPOLOGY_NAMES)[number];
+
 ### .#HttpProbe
 interface HttpProbe {
   readonly method: "GET" | "POST";
@@ -2279,6 +2404,9 @@ export declare const INJECT: Quantity;
 
 ### .#INSERT
 export declare const INSERT: string;
+
+### .#IPV6_FAULTS
+declare const IPV6_FAULTS: readonly ["no-route", "false-router"];
 
 ### .#ImagePlan
 type ImagePlan = {
@@ -2303,6 +2431,9 @@ interface Interval {
   readonly low: Quantity;
   readonly high: Quantity;
 }
+
+### .#Ipv6Fault
+type Ipv6Fault = (typeof IPV6_FAULTS)[number];
 
 ### .#Jitter
 interface Jitter {
@@ -2500,6 +2631,9 @@ declare const LAYER_FACTS: Readonly<Record<Layer, LayerFacts>>;
 ### .#LAYER_RIG_ENV
 declare const LAYER_RIG_ENV: Readonly<Record<Layer, string | undefined>>;
 
+### .#LEASE_FAULTS
+declare const LEASE_FAULTS: readonly ["silent", "no-router", "dead-router"];
+
 ### .#LIMITS
 declare const LIMITS: readonly ["queue", "ports", "conntrack", "memory", "egress"];
 
@@ -2549,7 +2683,20 @@ interface Lab {
   agent(image: string, command: readonly string[], options?: {
     readonly pid?: boolean;
   }): Promise<Agent>;
-  sibling(image: string, command: readonly string[], ready: string): Promise<Sibling>;
+  sibling(image: string, command: readonly string[], ready: string, options?: SiblingOptions): Promise<Sibling>;
+  readonly siblings: Readonly<Record<string, Sibling>>;
+  readonly ipv6?: {
+    readonly client: string;
+    readonly target: string;
+  };
+  applyFault(fault: HostFault): Promise<{
+    t0: number;
+    t1: number;
+  }>;
+  liftFault(fault: HostFault): Promise<{
+    t0: number;
+    t1: number;
+  }>;
   exec(argv: readonly string[]): Promise<string>;
   readonly kernel: readonly KernelRecord[];
   sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
@@ -2571,7 +2718,7 @@ interface Lab {
   kill(): Promise<void>;
   warm(): Promise<void>;
   setup(commands: ReadonlyArray<readonly string[]>): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{
     t0: number;
     t1: number;
   }>;
@@ -2598,7 +2745,7 @@ interface Lab {
 }
 
 ### .#LabActs
-interface LabActs {
+interface LabActs extends HostActs {
   sysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
   configure(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
   targetSysctl(values: Readonly<Record<string, string>>): Promise<Record<string, string>>;
@@ -2612,7 +2759,7 @@ interface LabActs {
     t1: number;
   }>;
   lift(kind: NetworkFault, at?: FaultPlace, options?: FaultOptions): Promise<void>;
-  heal(at: FaultPlace, when: number): Promise<{
+  heal(at: FaultPlace, when: number, options?: Pick<FaultOptions, "direction">): Promise<{
     t0: number;
     t1: number;
   }>;
@@ -2644,6 +2791,7 @@ interface LabParts {
     readonly target: string;
   };
   readonly hops: readonly HopParts[];
+  readonly host?: HostPlaces;
 }
 
 ### .#Lan
@@ -2760,6 +2908,24 @@ interface LeafViews {
   readonly paths: string;
   readonly bfd: string | null;
   readonly equalCost?: boolean;
+}
+
+### .#Lease
+interface Lease {
+  readonly ip: string;
+  readonly mask: number;
+  readonly router: string | null;
+}
+
+### .#LeaseFault
+type LeaseFault = (typeof LEASE_FAULTS)[number];
+
+### .#LeaseServer
+interface LeaseServer {
+  readonly exec: Exec;
+  readonly router: string;
+  readonly dead: string;
+  readonly lease: number;
 }
 
 ### .#Limit
@@ -3315,6 +3481,9 @@ export declare const NETWORK_DNS_SCRIPT: string;
 ### .#NETWORK_DOMAIN
 export declare const NETWORK_DOMAIN = "test";
 
+### .#NETWORK_FAULTS
+declare const NETWORK_FAULTS: readonly ["blackhole", "rst", "reject", "mtu", "fin-ack", "silence"];
+
 ### .#NETWORK_FILES
 export declare const NETWORK_FILES = "/opt/network";
 
@@ -3399,7 +3568,7 @@ interface NetworkEnd {
 }
 
 ### .#NetworkFault
-type NetworkFault = "blackhole" | "rst" | "reject" | "mtu" | "fin-ack" | "silence";
+type NetworkFault = (typeof NETWORK_FAULTS)[number];
 
 ### .#NetworkFiles
 interface NetworkFiles {
@@ -3716,6 +3885,12 @@ interface PinnedImage {
   readonly image: string;
 }
 
+### .#PlayedEdge
+interface PlayedEdge extends FaultEdge {
+  readonly t0: number;
+  readonly t1: number;
+}
+
 ### .#PortsPrediction
 interface PortsPrediction {
   readonly low: number;
@@ -3804,6 +3979,7 @@ interface Probe {
   go(): Promise<void>;
   freeze(): Promise<void>;
   thaw(): Promise<void>;
+  exec(argv: readonly string[]): Promise<string>;
   kill(): Promise<void>;
   readonly events: readonly ProbeEvent[];
   resources(options?: ResourceOptions): Promise<ResourceReader>;
@@ -3937,6 +4113,15 @@ interface QueueReading {
   readonly connections: readonly QueueConnectionReading[];
 }
 
+### .#RADIO_ADDRESS
+declare const RADIO_ADDRESS: {
+  readonly client: "198.18.0.2";
+  readonly ap: "198.18.0.1";
+};
+
+### .#RADIO_DEVICE
+declare const RADIO_DEVICE = "wlan0";
+
 ### .#RELATIVE
 export declare const RELATIVE = .05;
 
@@ -3945,6 +4130,12 @@ export declare const REPLICA_SET_STAGES: readonly ReplicaSetStage[];
 
 ### .#REPOSITORY
 declare const REPOSITORY: RegExp;
+
+### .#RESOLVER_ANSWER
+export declare const RESOLVER_ANSWER = "192.0.2.1";
+
+### .#RESOLVER_NAME
+export declare const RESOLVER_NAME = "lab.test";
 
 ### .#RESOURCES_EVENT
 declare const RESOURCES_EVENT = "resources";
@@ -3960,6 +4151,39 @@ declare const RIG_TERMS: Readonly<Record<string, readonly RigTerm[]>>;
 
 ### .#ROUTERS
 declare const ROUTERS: readonly Router[];
+
+### .#RadioFault
+type RadioFault = {
+  readonly form: "weak";
+  readonly signal: number;
+} | {
+  readonly form: "busy";
+  readonly use: number;
+} | {
+  readonly form: "refused";
+};
+
+### .#RadioPart
+interface RadioPart {
+  readonly ssid: string;
+  readonly passphrase: string;
+  readonly signal: number;
+}
+
+### .#RadioPlace
+interface RadioPlace {
+  readonly ap: Exec;
+  readonly part: RadioPart;
+  readonly signal: (dbm: number) => Promise<void>;
+}
+
+### .#RadioState
+interface RadioState {
+  readonly joined: boolean;
+  readonly signal: number | null;
+  readonly heard: boolean;
+  readonly use: number | null;
+}
 
 ### .#ReaderSidecar
 interface ReaderSidecar {
@@ -4496,7 +4720,7 @@ interface SentinelEvent {
 type SentinelStage = "+sdown" | "+odown" | "+try-failover" | "+elected-leader" | "+selected-slave" | "+promoted-slave" | "+switch-master" | "+convert-to-slave";
 
 ### .#Shipped
-type Shipped = "harness" | "node" | "go-http" | "node-http" | "mongo" | "pg" | "hikari" | "amqp" | "kafka" | "grpc" | "grpc-go" | "etcd" | "router" | "pgbouncer" | "pgpool" | "docker-proxy" | "lazyfs";
+type Shipped = "harness" | "node" | "go-http" | "node-http" | "mongo" | "pg" | "hikari" | "amqp" | "kafka" | "grpc" | "grpc-go" | "etcd" | "router" | "pgbouncer" | "pgpool" | "docker-proxy" | "services" | "lazyfs";
 
 ### .#ShippedImage
 interface ShippedImage {
@@ -4507,8 +4731,36 @@ interface ShippedImage {
 ### .#Sibling
 interface Sibling {
   readonly ip: string;
+  readonly ipv6?: string;
   readonly netns: number;
   exec(argv: readonly string[]): Promise<string>;
+}
+
+### .#SiblingAct
+interface SiblingAct {
+  readonly exec: Exec;
+  readonly device: string;
+  readonly peer: string;
+}
+
+### .#SiblingOptions
+interface SiblingOptions {
+  readonly name?: string;
+  readonly side?: "client" | "target";
+}
+
+### .#SiblingPart
+interface SiblingPart {
+  readonly name: string;
+  readonly side: "client" | "target";
+  readonly image: string | ImageSource;
+  readonly command: readonly string[];
+  readonly ready: string;
+}
+
+### .#SiblingPlace
+interface SiblingPlace {
+  readonly sibling: string;
 }
 
 ### .#SilenceDrops
@@ -4704,11 +4956,20 @@ interface TimeFromFault {
   readonly high: Quantity;
 }
 
+### .#TimedFault
+interface TimedFault {
+  readonly fault: HostFault;
+  readonly start: Quantity;
+  readonly end: Quantity;
+}
+
 ### .#Topology
 interface Topology {
   readonly name: string;
   readonly hops: readonly Hop[];
   readonly fabric?: Fabric;
+  readonly host?: HostParts;
+  readonly faults?: readonly TimedFault[];
 }
 
 ### .#Toxic
@@ -5252,6 +5513,9 @@ export declare const fabricStreamOf: (arrivals: readonly FabricArrival[], from: 
 ### .#faultArgs
 declare const faultArgs: (kind: NetworkFault, at: FaultPlace, peer: string, via: readonly string[], options?: FaultOptions, lift?: boolean) => string[];
 
+### .#faultEdges
+declare const faultEdges: (faults: readonly TimedFault[]) => FaultEdge[];
+
 ### .#fieldOf
 export declare const fieldOf: (line: unknown, path: string) => unknown;
 
@@ -5330,14 +5594,23 @@ export declare const hitShare: (paths: number, seeds: PathSeeds, same: boolean) 
 ### .#host
 declare const host: (program: string, args: readonly string[]) => Promise<string>;
 
+### .#hostActs
+declare const hostActs: (client: Exec, device: string, places: HostPlaces | undefined, network: NetworkActs) => HostActs;
+
 ### .#hostAddresses
 export declare const hostAddresses: (network: Network) => Readonly<Record<string, string>>;
 
 ### .#hostCommands
 export declare const hostCommands: (network: Network, name: string) => string[][];
 
+### .#hostFaultProblems
+declare const hostFaultProblems: (fault: HostFault, topology: Topology) => string[];
+
 ### .#hostLimitsOf
 declare const hostLimitsOf: (limits: ContainerLimits) => HostLimits;
+
+### .#hostProblems
+declare const hostProblems: (topology: Topology) => string[];
 
 ### .#hzOf
 declare const hzOf: (first: {
@@ -5374,6 +5647,9 @@ export declare const isFenceLine: (line: string) => boolean;
 
 ### .#isHopPlace
 declare const isHopPlace: (place: FaultPlace | undefined) => place is HopPlace;
+
+### .#isSiblingPlace
+declare const isSiblingPlace: (place: FaultPlace | undefined) => place is SiblingPlace;
 
 ### .#jarVersions
 export declare const jarVersions: (list: string) => Record<string, string>;
@@ -5807,6 +6083,9 @@ export declare const plainOf: (text: string) => string;
 ### .#planOf
 declare const planOf: (source: string | ImageSource) => ImagePlan;
 
+### .#playFaults
+declare const playFaults: (lab: HostActs, faults: readonly TimedFault[], onEdge?: (edge: PlayedEdge) => Promise<void>) => Promise<PlayedEdge[]>;
+
 ### .#pongsOf
 export declare const pongsOf: (lines: readonly ProbeEvent[], socket: readonly KernelRecord[], local: unknown, delta?: Quantity) => ProgramEvent[];
 
@@ -5835,6 +6114,9 @@ export declare const quantileOf: (sorted: readonly number[], p: number) => numbe
 
 ### .#quoteLongIntegers
 export declare const quoteLongIntegers: (text: string) => string;
+
+### .#radioState
+declare const radioState: (link: string, scan: string, ssid: string) => RadioState;
 
 ### .#reachOver
 export declare const reachOver: (network: Network, tool: NetworkLab["tool"]) => NetworkLab["reach"];
@@ -5996,6 +6278,9 @@ export declare const serviceCommand: (network: Network, name: string, service: N
 
 ### .#serviceProblems
 export declare const serviceProblems: (network: Network, services: Readonly<Record<string, NetworkService>>) => string[];
+
+### .#servicesImage
+declare const servicesImage: () => Promise<string>;
 
 ### .#sessionsOf
 declare const sessionsOf: (json: string) => LeafSessions;

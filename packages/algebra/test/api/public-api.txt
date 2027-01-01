@@ -312,6 +312,53 @@ runMachine: .#runMachine
 
 machineSchema: ./schema#machineSchema
 
+## ./structure (build/structure.d.ts): names
+
+CALENDAR_INSTANTS: ./structure#CALENDAR_INSTANTS
+DAYS: ./structure#DAYS
+DAY_LATTICE: ./structure#DAY_LATTICE
+DAY_MAX: ./structure#DAY_MAX
+DAY_MIN: ./structure#DAY_MIN
+DAY_TEXT: ./structure#DAY_TEXT
+DURATIONS: ./structure#DURATIONS
+DURATION_ADD: ./structure#DURATION_ADD
+DURATION_LATTICE: ./structure#DURATION_LATTICE
+DURATION_MAX: ./structure#DURATION_MAX
+DURATION_MIN: ./structure#DURATION_MIN
+DURATION_TEXT: ./structure#DURATION_TEXT
+DURATION_TO_AMOUNT: ./structure#DURATION_TO_AMOUNT
+DURATION_TO_AMOUNT_ORDER: ./structure#DURATION_TO_AMOUNT_ORDER
+DayStarts: ./structure#DayStarts
+type Duration: ./structure#Duration
+INSTANTS: ./structure#INSTANTS
+INSTANT_LATTICE: ./structure#INSTANT_LATTICE
+INSTANT_MAX: ./structure#INSTANT_MAX
+INSTANT_MIN: ./structure#INSTANT_MIN
+INSTANT_RFC3339: ./structure#INSTANT_RFC3339
+INSTANT_SHIFT: ./structure#INSTANT_SHIFT
+INSTANT_TEXT: ./structure#INSTANT_TEXT
+type Instant: ./structure#Instant
+TIME_INTERSECTION: ./structure#TIME_INTERSECTION
+TIME_INTERVALS: ./structure#TIME_INTERVALS
+TIME_INTERVALS_JSON: ./structure#TIME_INTERVALS_JSON
+TIME_INTERVALS_LATTICE: ./structure#TIME_INTERVALS_LATTICE
+TIME_INTERVALS_SHIFT: ./structure#TIME_INTERVALS_SHIFT
+TIME_UNION: ./structure#TIME_UNION
+TYPES: ./structure#TYPES
+type TimeInterval: ./structure#TimeInterval
+type TimeIntervals: ./structure#TimeIntervals
+dayIntervals: ./structure#dayIntervals
+dayOf: ./structure#dayOf
+dayStart: ./structure#dayStart
+dayStartsIn: ./structure#dayStartsIn
+durationBetween: ./structure#durationBetween
+equalIntervals: ./structure#equalIntervals
+intersectionOf: ./structure#intersectionOf
+isTimeIntervals: ./structure#isTimeIntervals
+shiftInstant: ./structure#shiftInstant
+shiftIntervals: ./structure#shiftIntervals
+unionOf: ./structure#unionOf
+
 ## Declarations
 
 ### .#Band
@@ -1798,3 +1845,722 @@ export declare function parseOpeningHours(text: string, zone: string): OpeningHo
 
 ### ./schema#machineSchema
 export declare const machineSchema: z.ZodType<Machine>;
+
+### ./structure#CALENDAR_INSTANTS
+export declare const CALENDAR_INSTANTS: {
+  readonly name: "Instant of the calendar";
+  readonly description: "the instants of the years 1 to 9999 in UTC";
+  readonly exact: true;
+  readonly equals: (a: Instant, b: Instant) => boolean;
+  readonly contains: (value: Instant) => boolean;
+  readonly sample: (random: Draw) => Instant;
+  readonly show: (instant: Instant) => string;
+};
+
+### ./structure#DAYS
+export declare const DAYS: {
+  readonly name: "Day";
+  readonly description: "the days of the calendar from 0001-01-01 to 9999-12-31, with no time and no zone";
+  readonly exact: true;
+  readonly equals: (a: CivilDate, b: CivilDate) => boolean;
+  readonly contains: (value: CivilDate) => boolean;
+  readonly sample: (random: Draw) => CivilDate;
+  readonly show: (day: CivilDate) => string;
+};
+
+### ./structure#DAY_LATTICE
+export declare const DAY_LATTICE: {
+  readonly level: "bounded-lattice";
+  readonly name: "Day (earlier, later)";
+  readonly carrier: typeof DAYS;
+  readonly leq: {
+    readonly name: "not after";
+    readonly symbol: "≤";
+    readonly arity: 2;
+    readonly apply: (a: CivilDate, b: CivilDate) => boolean;
+  };
+  readonly meet: typeof DAY_MIN;
+  readonly join: typeof DAY_MAX;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly total: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#DAY_MAX
+export declare const DAY_MAX: {
+  readonly level: "monoid";
+  readonly name: "Day (later)";
+  readonly carrier: typeof DAYS;
+  readonly op: {
+    readonly name: "later";
+    readonly symbol: "∨";
+    readonly arity: 2;
+    readonly apply: (a: CivilDate, b: CivilDate) => CivilDate;
+  };
+  readonly identity: {
+    readonly name: "first day";
+    readonly symbol: "⊥";
+    readonly arity: 0;
+    readonly value: CivilDate;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#DAY_MIN
+export declare const DAY_MIN: {
+  readonly level: "monoid";
+  readonly name: "Day (earlier)";
+  readonly carrier: typeof DAYS;
+  readonly op: {
+    readonly name: "earlier";
+    readonly symbol: "∧";
+    readonly arity: 2;
+    readonly apply: (a: CivilDate, b: CivilDate) => CivilDate;
+  };
+  readonly identity: {
+    readonly name: "last day";
+    readonly symbol: "⊤";
+    readonly arity: 0;
+    readonly value: CivilDate;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#DAY_TEXT
+export declare const DAY_TEXT: {
+  readonly level: "codec";
+  readonly name: "Day as text";
+  readonly carrier: typeof DAYS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (day: CivilDate) => CivilDate;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<CivilDate>;
+  };
+  readonly foreign: readonly ["", "2026-2-3", "2026-02-29", "2026-13-01", "0000-12-31", "10000-01-01", "2026-12-03T00:00:00Z", " 2026-12-03", 20261203, null];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#DURATIONS
+export declare const DURATIONS: {
+  readonly name: "Duration";
+  readonly description: "the durations, each as a whole count of nanoseconds with a sign";
+  readonly exact: true;
+  readonly equals: (a: Duration, b: Duration) => boolean;
+  readonly contains: (value: Duration) => boolean;
+  readonly sample: (random: Draw) => Duration;
+  readonly show: (duration: Duration) => string;
+};
+
+### ./structure#DURATION_ADD
+export declare const DURATION_ADD: {
+  readonly level: "group";
+  readonly name: "Duration (+)";
+  readonly carrier: typeof DURATIONS;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Duration, b: Duration) => Duration;
+  };
+  readonly identity: {
+    readonly name: "zero";
+    readonly symbol: "0";
+    readonly arity: 0;
+    readonly value: Duration;
+  };
+  readonly inverse: {
+    readonly name: "negate";
+    readonly symbol: "-";
+    readonly arity: 1;
+    readonly apply: (a: Duration) => Duration;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+    readonly inverseClosed: true;
+    readonly leftInverse: true;
+    readonly rightInverse: true;
+  };
+};
+
+### ./structure#DURATION_LATTICE
+export declare const DURATION_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "Duration (min, max)";
+  readonly carrier: typeof DURATIONS;
+  readonly leq: {
+    readonly name: "leq";
+    readonly symbol: "≤";
+    readonly arity: 2;
+    readonly apply: (a: Duration, b: Duration) => boolean;
+  };
+  readonly meet: typeof DURATION_MIN;
+  readonly join: typeof DURATION_MAX;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly total: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#DURATION_MAX
+export declare const DURATION_MAX: {
+  readonly level: "semigroup";
+  readonly name: "Duration (max)";
+  readonly carrier: typeof DURATIONS;
+  readonly op: {
+    readonly name: "max";
+    readonly symbol: "∨";
+    readonly arity: 2;
+    readonly apply: (a: Duration, b: Duration) => Duration;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#DURATION_MIN
+export declare const DURATION_MIN: {
+  readonly level: "semigroup";
+  readonly name: "Duration (min)";
+  readonly carrier: typeof DURATIONS;
+  readonly op: {
+    readonly name: "min";
+    readonly symbol: "∧";
+    readonly arity: 2;
+    readonly apply: (a: Duration, b: Duration) => Duration;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#DURATION_TEXT
+export declare const DURATION_TEXT: {
+  readonly level: "codec";
+  readonly name: "Duration as text";
+  readonly carrier: typeof DURATIONS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (duration: Duration) => string;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Duration>;
+  };
+  readonly foreign: typeof FOREIGN_COUNTS;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#DURATION_TO_AMOUNT
+export declare const DURATION_TO_AMOUNT: {
+  readonly level: "homomorphism";
+  readonly name: "Duration → time in s";
+  readonly carrier: typeof DURATIONS;
+  readonly source: typeof DURATION_ADD;
+  readonly target: AmountGroup;
+  readonly map: {
+    readonly name: "amount";
+    readonly symbol: "·ns";
+    readonly arity: 1;
+    readonly apply: (duration: Duration) => Amount;
+  };
+  readonly back: {
+    readonly name: "nanoseconds";
+    readonly symbol: "/ns";
+    readonly arity: 1;
+    readonly apply: (amount: Amount) => Duration | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+    readonly keepsInverses: true;
+    readonly injective: true;
+  };
+};
+
+### ./structure#DURATION_TO_AMOUNT_ORDER
+export declare const DURATION_TO_AMOUNT_ORDER: {
+  readonly level: "homomorphism";
+  readonly name: "Duration (≤) → time in s (≤)";
+  readonly carrier: typeof DURATIONS;
+  readonly source: typeof DURATION_LATTICE;
+  readonly target: AmountLattice;
+  readonly map: {
+    readonly name: "amount";
+    readonly symbol: "·ns";
+    readonly arity: 1;
+    readonly apply: (duration: Duration) => Amount;
+  };
+  readonly back: {
+    readonly name: "nanoseconds";
+    readonly symbol: "/ns";
+    readonly arity: 1;
+    readonly apply: (amount: Amount) => Duration | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsOrder: true;
+    readonly injective: true;
+  };
+};
+
+### ./structure#DayStarts
+export interface DayStarts {
+  readonly level: "homomorphism";
+  readonly name: string;
+  readonly carrier: typeof DAYS;
+  readonly source: typeof DAY_LATTICE;
+  readonly target: typeof INSTANT_LATTICE;
+  readonly map: {
+    readonly name: string;
+    readonly symbol: string;
+    readonly arity: 1;
+    readonly apply: (day: CivilDate) => Instant;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsOrder: true;
+  };
+}
+
+### ./structure#Duration
+type Duration = bigint;
+
+### ./structure#INSTANTS
+export declare const INSTANTS: {
+  readonly name: "Instant";
+  readonly description: "the instants, each as the count of nanoseconds from 1970-01-01T00:00:00Z with no leap seconds";
+  readonly exact: true;
+  readonly equals: (a: Instant, b: Instant) => boolean;
+  readonly contains: (value: Instant) => boolean;
+  readonly sample: (random: Draw) => Instant;
+  readonly show: (instant: Instant) => string;
+};
+
+### ./structure#INSTANT_LATTICE
+export declare const INSTANT_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "Instant (earlier, later)";
+  readonly carrier: typeof INSTANTS;
+  readonly leq: {
+    readonly name: "not after";
+    readonly symbol: "≤";
+    readonly arity: 2;
+    readonly apply: (a: Instant, b: Instant) => boolean;
+  };
+  readonly meet: typeof INSTANT_MIN;
+  readonly join: typeof INSTANT_MAX;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly total: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#INSTANT_MAX
+export declare const INSTANT_MAX: {
+  readonly level: "semigroup";
+  readonly name: "Instant (later)";
+  readonly carrier: typeof INSTANTS;
+  readonly op: {
+    readonly name: "later";
+    readonly symbol: "∨";
+    readonly arity: 2;
+    readonly apply: (a: Instant, b: Instant) => Instant;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#INSTANT_MIN
+export declare const INSTANT_MIN: {
+  readonly level: "semigroup";
+  readonly name: "Instant (earlier)";
+  readonly carrier: typeof INSTANTS;
+  readonly op: {
+    readonly name: "earlier";
+    readonly symbol: "∧";
+    readonly arity: 2;
+    readonly apply: (a: Instant, b: Instant) => Instant;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#INSTANT_RFC3339
+export declare const INSTANT_RFC3339: {
+  readonly level: "codec";
+  readonly name: "Instant as RFC 3339";
+  readonly carrier: typeof CALENDAR_INSTANTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (instant: Instant) => string;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Instant>;
+  };
+  readonly foreign: readonly ["", "2026-12-03", "2026-12-03T10:04:05", "2026-12-03T10:04:05+00:00", "2026-12-03T10:04:05.0Z", "2026-02-29T00:00:00Z", "2026-12-31T23:59:60Z", "0000-12-31T23:59:59Z", 1764756245, null];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#INSTANT_SHIFT
+export declare const INSTANT_SHIFT: {
+  readonly level: "action";
+  readonly name: "Duration (+) on Instant";
+  readonly carrier: typeof INSTANTS;
+  readonly actor: typeof DURATION_ADD;
+  readonly act: {
+    readonly name: "shift";
+    readonly symbol: "•";
+    readonly arity: 2;
+    readonly apply: typeof shiftInstant;
+  };
+  readonly claims: {
+    readonly actionClosed: true;
+    readonly actionIdentity: true;
+    readonly actionAssociative: true;
+  };
+};
+
+### ./structure#INSTANT_TEXT
+export declare const INSTANT_TEXT: {
+  readonly level: "codec";
+  readonly name: "Instant as text";
+  readonly carrier: typeof INSTANTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (instant: Instant) => string;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Instant>;
+  };
+  readonly foreign: typeof FOREIGN_COUNTS;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#Instant
+type Instant = bigint;
+
+### ./structure#TIME_INTERSECTION
+export declare const TIME_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "TimeIntervals (∩)";
+  readonly carrier: typeof TIME_INTERVALS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: typeof intersectionOf;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#TIME_INTERVALS
+export declare const TIME_INTERVALS: {
+  readonly name: "TimeIntervals";
+  readonly description: "the finite unions of intervals of time, each interval with its start and without its end";
+  readonly exact: true;
+  readonly equals: typeof equalIntervals;
+  readonly contains: (value: TimeIntervals) => boolean;
+  readonly sample: (random: Draw) => TimeIntervals;
+  readonly show: (intervals: TimeIntervals) => string;
+};
+
+### ./structure#TIME_INTERVALS_JSON
+export declare const TIME_INTERVALS_JSON: {
+  readonly level: "codec";
+  readonly name: "TimeIntervals as JSON";
+  readonly carrier: typeof TIME_INTERVALS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (intervals: TimeIntervals) => ReadonlyArray<{
+      readonly from: string;
+      readonly to: string;
+    }>;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<TimeIntervals>;
+  };
+  readonly foreign: readonly [null, {}, readonly [null], readonly [{
+    readonly from: "0";
+  }], readonly [{
+    readonly from: 0;
+    readonly to: 1;
+  }], readonly [{
+    readonly from: "0";
+    readonly to: "0";
+  }], readonly [{
+    readonly from: "1";
+    readonly to: "0";
+  }], readonly [{
+    readonly from: "0";
+    readonly to: "1";
+    readonly note: "";
+  }], readonly [{
+    readonly from: "0";
+    readonly to: "1";
+  }, {
+    readonly from: "1";
+    readonly to: "2";
+  }], readonly [{
+    readonly from: "5";
+    readonly to: "6";
+  }, {
+    readonly from: "0";
+    readonly to: "1";
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#TIME_INTERVALS_LATTICE
+export declare const TIME_INTERVALS_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "TimeIntervals (∩, ∪)";
+  readonly carrier: typeof TIME_INTERVALS;
+  readonly leq: {
+    readonly name: "subset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: TimeIntervals, b: TimeIntervals) => boolean;
+  };
+  readonly meet: typeof TIME_INTERSECTION;
+  readonly join: typeof TIME_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "total";
+    readonly arguments: readonly [TimeIntervals, TimeIntervals];
+    readonly note: "two intervals that touch: neither is in the other";
+  }];
+};
+
+### ./structure#TIME_INTERVALS_SHIFT
+export declare const TIME_INTERVALS_SHIFT: {
+  readonly level: "action";
+  readonly name: "Duration (+) on TimeIntervals";
+  readonly carrier: typeof TIME_INTERVALS;
+  readonly actor: typeof DURATION_ADD;
+  readonly act: {
+    readonly name: "shift";
+    readonly symbol: "•";
+    readonly arity: 2;
+    readonly apply: typeof shiftIntervals;
+  };
+  readonly over: typeof TIME_UNION;
+  readonly claims: {
+    readonly actionClosed: true;
+    readonly actionIdentity: true;
+    readonly actionAssociative: true;
+    readonly actionDistributive: true;
+  };
+};
+
+### ./structure#TIME_UNION
+export declare const TIME_UNION: {
+  readonly level: "monoid";
+  readonly name: "TimeIntervals (∪)";
+  readonly carrier: typeof TIME_INTERVALS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: typeof unionOf;
+  };
+  readonly identity: {
+    readonly name: "empty set";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: TimeIntervals;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#TYPES
+export declare const TYPES: readonly [{
+  readonly name: "Duration";
+  readonly domain: typeof DURATIONS;
+  readonly codecs: readonly [typeof DURATION_TEXT];
+  readonly structures: readonly [typeof DURATION_ADD, typeof DURATION_LATTICE];
+  readonly maps: readonly [typeof DURATION_TO_AMOUNT, typeof DURATION_TO_AMOUNT_ORDER];
+}, {
+  readonly name: "Instant";
+  readonly domain: typeof INSTANTS;
+  readonly codecs: readonly [typeof INSTANT_TEXT, typeof INSTANT_RFC3339];
+  readonly structures: readonly [typeof INSTANT_LATTICE, typeof INSTANT_SHIFT];
+  readonly maps: readonly [];
+}, {
+  readonly name: "Day";
+  readonly domain: typeof DAYS;
+  readonly codecs: readonly [typeof DAY_TEXT];
+  readonly structures: readonly [typeof DAY_LATTICE];
+  readonly maps: readonly [DayStarts, DayStarts, DayStarts, DayStarts];
+}, {
+  readonly name: "TimeIntervals";
+  readonly domain: typeof TIME_INTERVALS;
+  readonly codecs: readonly [typeof TIME_INTERVALS_JSON];
+  readonly structures: readonly [typeof TIME_INTERVALS_LATTICE, typeof TIME_INTERVALS_SHIFT];
+  readonly maps: readonly [];
+}];
+
+### ./structure#TimeInterval
+interface TimeInterval {
+  readonly from: Instant;
+  readonly to: Instant;
+}
+
+### ./structure#TimeIntervals
+type TimeIntervals = readonly TimeInterval[];
+
+### ./structure#dayIntervals
+export declare const dayIntervals: (day: CivilDate, zone: string) => TimeIntervals | undefined;
+
+### ./structure#dayOf
+export declare const dayOf: (instant: Instant, zone: string) => CivilDate | undefined;
+
+### ./structure#dayStart
+export declare const dayStart: (day: CivilDate, zone: string) => Instant | undefined;
+
+### ./structure#dayStartsIn
+export declare const dayStartsIn: (zone: string) => DayStarts;
+
+### ./structure#durationBetween
+export declare const durationBetween: (from: Instant, to: Instant) => Duration;
+
+### ./structure#equalIntervals
+export declare const equalIntervals: (a: TimeIntervals, b: TimeIntervals) => boolean;
+
+### ./structure#intersectionOf
+export declare const intersectionOf: (a: TimeIntervals, b: TimeIntervals) => TimeIntervals;
+
+### ./structure#isTimeIntervals
+export declare const isTimeIntervals: (intervals: TimeIntervals) => boolean;
+
+### ./structure#shiftInstant
+export declare const shiftInstant: (by: Duration, instant: Instant) => Instant;
+
+### ./structure#shiftIntervals
+export declare const shiftIntervals: (by: Duration, intervals: TimeIntervals) => TimeIntervals;
+
+### ./structure#unionOf
+export declare const unionOf: (a: TimeIntervals, b: TimeIntervals) => TimeIntervals;

@@ -34,7 +34,9 @@ jobs:
     # (queue.yml, SYS-118), its job pull finds the pull request of the branch. Then check:conventions
     # examines the change of the pull request against the newest main (template#350). The release
     # build keeps the pin of release.yml.
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+    secrets:
+      CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
     permissions:
       contents: read
     with:
@@ -55,7 +57,7 @@ jobs:
   # this job runs only in a run of CI itself: two jobs of one run cannot upload the artifact "release".
   pack:
     if: github.workflow == 'CI'
-    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+    uses: mark1russell7/template/.github/workflows/reusable-release-build.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
     permissions:
       contents: read
     with:
@@ -73,12 +75,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - run: pnpm --filter @systems/site run build
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
@@ -161,13 +163,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
-      - uses: mark1russell7/template/.github/actions/setup-playwright@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/setup-playwright@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           browsers: chromium
           command: pnpm --filter @mark1russell7/service exec playwright
@@ -205,7 +207,7 @@ jobs:
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site-check:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
     permissions:
       contents: read
 
@@ -219,7 +221,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           needs: ${{ toJSON(needs) }}
           # The jobs that their own if can skip. Each other job must pass.

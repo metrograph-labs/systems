@@ -538,7 +538,7 @@
   }
  },
  "planned": {
-  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup. For a cell of the memory: the window of each run with HZ 1000, 2 runs in sequence in each environment, plus 60 s for the setup",
+  "rule": "an upper estimate for a cell that no round has operated: 21 s for each run of the keepalive and 4 s for each reset, with the warmups, divided by the environments at the same time, plus the setup. For a cell of the memory or of the egress queue: the window of each run with HZ 1000, 2 runs in sequence in each environment, plus 60 s for the setup. For a cell of Socket.IO: 240 s, because 6 delivery cells took 19 min in one shard of the run 42663578929. D3 has 7 runs in sequence in each environment with a lull of 70 s, thus 800 s. The two cells with the default ping have up to 25 s before the fault and up to 45 s to the drop in each of 7 runs, thus 800 s. The five default waits are up to 16 s longer than three short waits in each of 13 runs, thus 450 s. A slow link with no drop has a window of 20 s in each of 7 runs, thus 320 s",
   "seconds": {
    "CAL stage 0, reset on the next send ×1": 130,
    "CAL stage 0, reset on the next send ×4": 60,
@@ -546,11 +546,37 @@
    "CAL stage 0, scaled keepalive ×1": 750,
    "CAL stage 0, scaled keepalive ×4": 300,
    "CAL stage 0, scaled keepalive ×8": 200,
+   "EQ.1 netem at 1 Mbit/s sends one full frame each 12.112 ms": 120,
+   "EQ.2 netem with a limit of 10 drops each frame of a burst after the tenth": 120,
+   "EQ.3 a delay of 100 ms in netem counts in its limit: the second burst sends 4 frames and drops 4": 120,
+   "EQ.4 netem with no delay sends each frame of two bursts 30 ms apart, the control of EQ.3": 120,
+   "EQ.5 tbf with a burst of 3000 bytes sends 3 frames of 1000 bytes at once, then one each 8 ms": 120,
+   "EQ.6 tbf with a limit of 5000 bytes sends 8 frames of a burst of 20 and drops 12": 120,
+   "EQ.7 tbf with a burst of 1500 bytes drops a frame of 1501 bytes and sends the frames of 1500 bytes around it": 120,
    "MEM.1 a growth above memory.high of 100 MiB sleeps for the square of its overage, up to 2 s for each batch": 270,
    "MEM.2 a growth above memory.high of 50 MiB keeps the same law at half the pages": 210,
    "MEM.3 the OOM killer of a cgroup at memory.max takes the task with the most resident pages": 180,
    "MEM.4 an oom_score_adj of -500 moves the choice of the OOM killer from the largest task to the next one": 180,
-   "MEM.5 the OOM killer does not take a task at oom_score_adj -1000, even the largest": 180
+   "MEM.5 the OOM killer does not take a task at oom_score_adj -1000, even the largest": 180,
+   "SIO client idle, blackhole, ping 2 s and 1 s": 240,
+   "SIO client, a call in flight, blackhole, ping 2 s and 1 s": 240,
+   "SIO client idle, freeze-process of the server, ping 2 s and 1 s": 240,
+   "SIO client idle, fin of the server, three tries refused": 240,
+   "SIO server idle, blackhole, ping 2 s and 1 s": 240,
+   "SIO client idle, blackhole, the default ping and reconnect": 800,
+   "SIO server idle, blackhole, the default ping": 800,
+   "SIO client idle, fin of the server, the default reconnect, five tries refused": 450,
+   "SIO client idle, a slow link of 0.5 s, ping 2 s and 1 s": 320,
+   "SIO client idle, a slow link of 1.5 s, ping 2 s and 1 s": 240,
+   "SIO D1 the server streams, no recovery, stall 5.6 s": 240,
+   "SIO D2 the server streams, recovery 30 s, stall 5.6 s": 240,
+   "SIO D3 the server streams, recovery 10 s, a lull of 70 s, stall 5.6 s": 800,
+   "SIO D4 the server streams, recovery 2 s, stall 5.6 s": 240,
+   "SIO U1 the client streams, no retries, stall 5.6 s": 240,
+   "SIO U2 the client streams, 3 retries, stall 5.6 s": 240,
+   "SIO U3 the client streams, 2 retries, stall 5.6 s": 240,
+   "SIO U4 the client streams, 3 retries, stall 5.6 s toward the client": 240,
+   "SIO U5 the client streams, 2 retries, stall 5.6 s toward the client": 240
   }
  }
 }

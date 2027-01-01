@@ -18,6 +18,8 @@ type Band: .#Band
 type BandMs: .#BandMs
 type BandV1: .#BandV1
 type BgpAnnouncer: .#BgpAnnouncer
+type BgpCheck: .#BgpCheck
+type BgpHop: .#BgpHop
 type BgpLab: .#BgpLab
 type BgpLink: .#BgpLink
 type BgpRecord: .#BgpRecord
@@ -700,6 +702,24 @@ type BandV1 = Band<number>;
 ### .#BgpAnnouncer
 type BgpAnnouncer = "metallb" | "kube-vip";
 
+### .#BgpCheck
+interface BgpCheck {
+  readonly stale: Readonly<Record<string, number>>;
+  readonly connections: number;
+  readonly lost: number;
+}
+
+### .#BgpHop
+interface BgpHop {
+  readonly t: number;
+  readonly place: string;
+  readonly device: string;
+  readonly way: "in" | "out";
+  readonly from: string;
+  readonly to: string;
+  readonly kind: "SYN" | "SYN-ACK" | "RST";
+}
+
 ### .#BgpLab
 interface BgpLab {
   run(plan: DrainPlan): Promise<BgpRecord>;
@@ -727,6 +747,9 @@ interface BgpRecord {
   readonly holdMs?: number | undefined;
   readonly drained: string;
   readonly withdrawn: number | null;
+  readonly check?: BgpCheck | undefined;
+  readonly stallMs?: number | undefined;
+  readonly counters?: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined;
   readonly requests: readonly BgpRequest[];
   readonly streams: readonly BgpStream[];
 }
@@ -739,6 +762,8 @@ interface BgpRequest {
   readonly message: string | null;
   readonly connected?: number | null | undefined;
   readonly answered?: number | null | undefined;
+  readonly port?: number | null | undefined;
+  readonly hops?: readonly BgpHop[] | undefined;
 }
 
 ### .#BgpStream
@@ -747,6 +772,8 @@ interface BgpStream {
   readonly ok: boolean;
   readonly pod: string | null;
   readonly message: string | null;
+  readonly port?: number | null | undefined;
+  readonly hops?: readonly BgpHop[] | undefined;
 }
 
 ### .#Broker

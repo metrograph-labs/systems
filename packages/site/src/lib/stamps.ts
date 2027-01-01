@@ -103,18 +103,31 @@ const calibrationOf = (folder: string): Study => {
 /** This function gives the study of the timers. It is the copy of the network failures when that copy has the firings, else the runs of the lab machine. */
 const timersOf = (folder: string): Study => (hasTiming(read(folder, FAULTS)) ? study(OWN_CODE, file(FAULTS)) : study(TIMERS, LAB_RUNS));
 
-/**
- * This function gives the study of the memory: the newest copy of its cells. Before the first copy, the page shows no
- * measured value and has no study. The first copy gives the page its limit, with no change of this file.
- */
-const memoryOf = (folder: string): Readonly<Record<string, Study>> => {
-  const newest = newestOf(folder, "memory");
-  return newest === null ? {} : { "lab/memory": study(KERNEL, file(newest)) };
+/** The versions of the Socket.IO subject. The file `packages/cells/targets/socketio/package.json` pins them, and a test holds the two together. */
+export const SOCKETIO_ENGINES = { "socket.io": "4.8.4", "socket.io-client": "4.8.4" } as const;
+
+/** The pages whose cells get their first copy from a round, with the series and the limit of each copy. */
+const FIRST_COPIES: Readonly<Record<string, { readonly series: string; readonly limit: DataLimit; readonly engines?: Readonly<Record<string, string>> }>> = {
+  "lab/memory": { series: "memory", limit: KERNEL },
+  "lab/egress": { series: "egress", limit: KERNEL },
+  "results/socketio": { series: "socketio", limit: PINNED, engines: SOCKETIO_ENGINES },
 };
+
+/**
+ * This function gives the study of each page of `FIRST_COPIES`: the newest copy of the cells. Before its first copy, a
+ * page shows no measured value and has no study. The first copy gives the page its limit, with no change of this file.
+ */
+const firstCopiesOf = (folder: string): Readonly<Record<string, Study>> =>
+  Object.fromEntries(
+    Object.entries(FIRST_COPIES).flatMap(([id, { series, limit, engines }]) => {
+      const newest = newestOf(folder, series);
+      return newest === null ? [] : [[id, study(limit, { ...file(newest), ...(engines === undefined ? {} : { engines }) })]];
+    }),
+  );
 
 /** This function gives the data files of each page with a fixed study, by the id of the page. */
 const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
-  ...memoryOf(folder),
+  ...firstCopiesOf(folder),
   "lab/detection": study(OWN_CODE, file(FAULTS)),
   "results/harness": study(HISTORY, lab("harness-2026-10-08.json")),
   "results/calibration": calibrationOf(folder),
@@ -128,20 +141,21 @@ const studiesOf = (folder: string): Readonly<Record<string, Study>> => ({
   "results/mongodb": study(PINNED, file("mongodb-2026-12-10.json")),
   "results/pg": study(PINNED, file("pg-2026-12-26.json")),
   "results/rabbitmq": study(PINNED, file("rabbitmq-2026-12-26.json")),
-  "results/grpc": study(PINNED, file("grpc-2026-12-07.json")),
-  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2026-12-18.json")),
+  "results/grpc": study(PINNED, file("grpc-2026-12-31.json")),
+  "results/mesh": study({ ...PINNED, workflow: OWN_WORKFLOW }, file("t15-2027-01-01.json")),
   "results/recovery": study(PINNED, file("recovery-2026-12-23.json")),
   "results/port-range": study(KERNEL, file("port-range-2026-12-26.json")),
 });
 
 /**
  * This function gives the pages that wait for the first copy of their study from a runner. A page of results shows the
- * runs of the lab machine until then, and the page of the memory shows no measured value.
+ * runs of the lab machine until then. The pages of `FIRST_COPIES` show no measured value.
  */
 export const waitingPages = (folder: string): readonly string[] => {
   const ages = Object.entries({ "results/calibration": calibrationOf(folder), "results/timers": timersOf(folder) });
   const lab = ages.flatMap(([id, { age }]) => ("noLimit" in age ? [`${id}/index.html`] : []));
-  return "lab/memory" in memoryOf(folder) ? lab : [...lab, "lab/memory/index.html"];
+  const pages = firstCopiesOf(folder);
+  return [...lab, ...Object.keys(FIRST_COPIES).flatMap((id) => (id in pages ? [] : [`${id}/index.html`]))];
 };
 
 /**

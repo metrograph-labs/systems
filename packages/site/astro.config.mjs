@@ -34,9 +34,7 @@ export default defineConfig({
     starlight({
       title: "systems",
       description: "How long until a client knows that its peer is gone, computed and then measured.",
-      logo: { src: "./src/assets/mark.svg", replacesTitle: false },
       favicon: "/favicon.svg",
-      social: [{ icon: "github", label: "GitHub", href: "https://github.com/metrograph-labs/systems" }],
       editLink: { baseUrl: "https://github.com/metrograph-labs/systems/edit/main/packages/site/" },
       // IBM Plex Sans and IBM Plex Mono: the files of Google Fonts, from Fontsource, served by the site itself
       customCss: [
@@ -55,10 +53,12 @@ export default defineConfig({
       components: {
         Hero: "./src/components/Hero.astro",
         PageTitle: "./src/components/PageTitle.astro",
+        Search: "./src/components/Search.astro",
+        SiteTitle: "./src/components/SiteTitle.astro",
       },
       sidebar: [
         { label: "Thesis", items: ["thesis"] },
-        { label: "Lab", items: ["lab/request", "lab/detection", "lab/ports", "lab/queue", "lab/egress", "lab/memory", "lab/path", "lab/quota"] },
+        { label: "Lab", items: ["lab/request", "lab/detection", "lab/ports", "lab/queue", "lab/egress", "lab/memory", "lab/path", "lab/quota", "lab/page"] },
         { label: "Atlas", items: ["atlas/parts", "atlas/wire", "atlas/host", "atlas/kernel", "atlas/virtual", "atlas/cells", "atlas/real"] },
         {
           label: "Results",
@@ -77,6 +77,7 @@ export default defineConfig({
             "results/mesh",
             "results/kind",
             "results/r3",
+            "results/socketio",
             "results/port-range",
             "results/timers",
             "results/harness",
@@ -85,14 +86,6 @@ export default defineConfig({
           ],
         },
         { label: "About", items: ["about"] },
-        // the pages of @mark1russell7/site-pages: the Pages workflow writes them at deploy time
-        {
-          label: "Project",
-          items: [
-            { label: "Releases", link: "https://metrograph-labs.github.io/systems/releases/" },
-            { label: "Status", link: "https://metrograph-labs.github.io/systems/status/" },
-          ],
-        },
       ],
     }),
     react(),

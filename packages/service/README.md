@@ -1138,6 +1138,29 @@ const logger = consoleLogger({ console: log });
 - **The size.** At 1 MiB the file moves to `<file>.1`. Change the limit with `limitBytes`, and the count of old files with `keep`.
 - **The faults.** A disk that is full does not stop the program. `onFault` gets the first fault of a sequence, and `dropped` counts the lines that went away.
 
+## The day log
+
+`@mark1russell7/service/day-log` keeps the records of a program in a folder, with one file for each UTC day. The entry loads only `node:fs`, `node:path` and the clock of the algebra. The root of the package does not give its functions.
+
+```ts
+import { DayLog } from "@mark1russell7/service/day-log";
+
+interface Order {
+  readonly at: string;
+  readonly item: string;
+}
+
+const parse = (text: string): Order[] => text.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+const orders = new DayLog<Order>("/var/lib/shop/orders", parse, 30);
+orders.append([{ at: new Date().toISOString(), item: "tea" }]);
+const lastHour = orders.read(Date.now() - 3_600_000, Date.now());
+```
+
+- **The files.** `append` writes each record as a JSON line in the file of its own day, `YYYY-MM-DD.jsonl`, with one write for each day.
+- **The end of a file.** At the first record of each day, the log deletes the files that are older than its count of days.
+- **The parser.** Your parser gets the text of one file. It decides what a broken line gives.
+- **The faults.** An error of the disk throws from `append` and from `read`. A missing file gives no records.
+
 ## The shared reads
 
 `@mark1russell7/service/read-keep` shares one read between the calls with the same key. A good answer serves the later calls for a short time. The entry imports only the clock. Thus a page can use it. The root of the package does not give its function.
@@ -1476,7 +1499,7 @@ http.mount(folderHandler(fileURLToPath(new URL("./web/", import.meta.url))));
 
 ## The host
 
-`@mark1russell7/service/host` keeps programs alive on one computer, without a container platform. It installs a Windows scheduled task or a systemd user unit. A group supervisor then starts each program in sequence and starts it again after it stops. Of the modules of Node, the entry imports only `node:child_process`, `node:fs/promises`, `node:net`, `node:os` and `node:path`. The root of the package does not import it.
+`@mark1russell7/service/host` keeps programs alive on one computer, without a container platform. It installs a Windows scheduled task or a systemd user unit. A group supervisor then starts each program in sequence and starts it again after it stops. Of the modules of Node, the entry imports only `node:child_process`, `node:fs/promises`, `node:net`, `node:os` and `node:path`. It replaces a file with `@mark1russell7/files/atomic`. On Windows, a reader of the file can refuse the rename, and the host then tries again for 2 seconds. The root of the package does not import it.
 
 Each effect goes through a port (`HostPorts`): the commands, the files, the processes, the network and the clock. `nodeHostPorts()` gives the ports of Node. A test gives `fakeHost()` from the testing subpath, thus it starts no process and installs no task.
 
@@ -1502,7 +1525,7 @@ Each effect goes through a port (`HostPorts`): the commands, the files, the proc
 - **The children that stay on Linux.** `keepsChildren: true` stops only the program (`KillMode=process`). Thus the jobs of a broker live across its restart.
 - **The clean stop.** Windows has no signal that a program can catch. With `cleanStop: { ask, wait }`, `stopService` and `uninstallService` first call `ask` with the discovery record, for example to send an HTTP request. They wait for the end of the instance, 10 seconds by default. An instance that stays gets the stop by force. On Linux, systemd sends SIGTERM first, thus the host asks only an instance that stays.
 - **The start at boot.** `start: "boot"` starts the program when the computer starts, before a logon. Thus a program starts again after a power cut, and it does not wait for the user. A boot start is in the background.
-- **The background.** `background: true` runs the program when the user is not logged on. On Windows, the task gets an S4U logon, and Windows keeps no password. Thus the task has no access to a network share that needs the credentials of the user. On Linux, the install starts `loginctl enable-linger`. Thus the user manager of systemd starts at boot and stays after the logout. The removal keeps the linger, because other units can need it.
+- **The background.** `background: true` runs the program when the user is not logged on. On Windows, the task gets an S4U logon, and Windows keeps no password. Thus the task has no access to a network share that needs the credentials of the user. On Linux, the install reads if the linger of the user is on, and it starts `loginctl enable-linger` only when it is off. In a shell with no login session, `systemctl` gets the runtime folder of the user (`/run/user/<uid>`). Thus an install in such a shell finishes when the linger is on. With the linger, the user manager of systemd starts at boot and stays after the logout. The removal keeps the linger, because other units can need it. When a command fails, the problem names the command that repairs it, for example `sudo loginctl enable-linger <user>`.
 - **The elevation.** Task Scheduler refuses a boot trigger and an S4U logon from a shell that is not elevated (`Access is denied`). Thus the owner of the computer starts the install of a task in the background one time, in a shell of an administrator. The problem of the outcome tells so.
 - **The outcomes.** Each operation gives data, not a throw: `done`, `failed` with each command and its output, `refused` with the problems of the spec, or `unsupported`.
 - **The lock.** The lock file has the process ID and its start time. Thus a new process with the same ID does not hold the lock. A lock whose process stopped is stale, and the next take removes it.
@@ -1759,7 +1782,7 @@ A query over the imports tells which entries a browser can load. A test holds th
 
 - **They operate as they are:** `.`, `/admission`, `/authority`, `/authority-sqlite`, `/backoff`, `/canary`, `/channel`, `/clock`, `/diagnosis`, `/elected`, `/elected-sqlite`, `/fallback`, `/graph`, `/graph-live`, `/graph-runner`. Also `/heartbeat`, `/limiter`, `/loop`, `/otel`, `/read-keep`, `/removal`, `/rollout`, `/rules`, `/schedule`, `/scope`, `/slices`, `/throttle`.
 - **They load, and a client loads its driver at the connect:** `/browser`, `/http-client`, `/mongodb`, `/pg`, `/rabbitmq`, `/redis`, `/websocket`.
-- **They do not load, because they need a module or a global of Node:** `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
+- **They do not load, because they need a module or a global of Node:** `/day-log`, `/file-log`, `/grpc`, `/handover`, `/host`, `/http`, `/http-folder`, `/liveness`, `/node-types`, `/testing`, `/thread`.
 
 A browser has none of the drivers of the second list. The clients of `/browser` use `fetch` and the WebSocket of the browser, thus they load no driver.
 

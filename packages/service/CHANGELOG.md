@@ -1,5 +1,47 @@
 # @mark1russell7/service
 
+## 0.15.12
+
+### Patch Changes
+
+- Updated dependencies [bcaef7e]
+  - @mark1russell7/quantity@0.8.0
+  - @mark1russell7/algebra@0.9.27
+
+## 0.15.11
+
+### Patch Changes
+
+- Updated dependencies [74e05e8]
+  - @mark1russell7/quantity@0.7.0
+  - @mark1russell7/algebra@0.9.26
+
+## 0.15.10
+
+### Patch Changes
+
+- 4438667: An install on Linux in a shell with no login session finishes when the linger of the user is on.
+  
+  - `installService` reads the file of systemd-logind for the linger, and starts `loginctl enable-linger` only when the linger is off.
+  - Each `systemctl --user` in such a shell gets `XDG_RUNTIME_DIR=/run/user/<uid>`. The new optional `uid` of `HostPorts` and `env` of `CommandOptions` give it.
+  - The problem of a failed command on Linux names the command that repairs it.
+
+## 0.15.9
+
+### Patch Changes
+
+- c5245a3: The host replaces a file with `@mark1russell7/files/atomic`. On Windows, a rename fails while another process reads the target, and the host now tries it again for 2 seconds. Before this change, the first refusal stopped a start. A file that exists keeps its mode, and the data is on the disk before the rename. PATCH: the public API does not change.
+- Updated dependencies [c5245a3]
+- Updated dependencies [c5245a3]
+  - @mark1russell7/algebra@0.9.25
+  - @mark1russell7/quantity@0.6.3
+
+## 0.15.8
+
+### Patch Changes
+
+- 0165dfd: New entry `/day-log`: `DayLog` keeps the records of a program in a folder, with one file of JSON lines for each UTC day. It deletes the files that are older than its count of days, and `read` gives the records of a span of time. PATCH: a new feature before 1.0.0.
+
 ## 0.15.7
 
 ### Patch Changes

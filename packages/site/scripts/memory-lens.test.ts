@@ -91,6 +91,9 @@ describe("the memory of a cgroup", () => {
       programs: fc.array(fc.record({ name: fc.constant("p"), size: fc.integer({ min: 1, max: 120 }).map(MiB), adj: fc.integer({ min: -1000, max: 1000 }) }), { minLength: 1, maxLength: 3 }),
       pace: fc.constant(quantity(100, "MiB/s")),
       pageCache: fc.integer({ min: 0, max: 80 }).map(MiB),
+      tmpfs: fc.integer({ min: 0, max: 80 }).map(MiB),
+      oomGroup: fc.boolean(),
+      psiTrigger: fc.integer({ min: 0, max: 1000 }).map((value) => quantity(value, "ms")),
       memoryHigh: fc.constantFrom(0, 40, 90).map(MiB),
       memoryMax: fc.constantFrom(0, 60, 100).map(MiB),
       hz: fc.constantFrom(100, 250, 1000),
@@ -135,10 +138,51 @@ describe("the memory of a cgroup", () => {
     expect(headlineOf({ ...MEMORY_DEFAULTS, programs })).toContain("the parent of the container");
   });
 
+  it("keeps the files of a tmpfs, thus a program fits with page cache and not with a tmpfs of the same size", () => {
+    const { settings } = MEMORY_PRESETS.find((p) => p.id === "tmpfs")!;
+    const model = memoryModel(settings);
+    expect(model.kills).toHaveLength(1);
+    expect([model.freed, model.reclaim]).toEqual([0, null]);
+    expect(model.points.every((point) => point.tmpfs === pages(settings.tmpfs))).toBe(true);
+    expect(memoryModel({ ...settings, pageCache: settings.tmpfs, tmpfs: MiB(0) }).kills).toEqual([]);
+    expect(lanes(settings).find((lane) => lane.id === "cache")).toMatchObject({ verdict: "silent", summary: expect.stringContaining("cannot free the 60 MiB of the tmpfs") });
+    // the files of the tmpfs fit under the limit, as the page cache does
+    expect(memoryModel({ ...settings, tmpfs: MiB(400) }).peak).toBeLessThanOrEqual(pages(settings.memoryMax));
+  });
+
+  it("ends one task, or each task of the cgroup with memory.oom.group", () => {
+    const { settings } = MEMORY_PRESETS.find((p) => p.id === "group")!;
+    const group = memoryModel(settings);
+    const one = memoryModel({ ...settings, oomGroup: false });
+    expect(one.outcomes).toEqual(["killed", "held"]);
+    expect(group.outcomes).toEqual(["killed", "killed"]);
+    expect([group.kills[0]!.t, group.kills[0]!.victim, group.kills[0]!.whole]).toEqual([one.kills[0]!.t, one.kills[0]!.victim, true]);
+    expect(headlineOf(settings)).toContain("takes app and each other task of the cgroup");
+  });
+
+  it("tells the monitor when the stall of 1 s reaches its trigger, and not with a trigger that is off or too large", () => {
+    const soft = story("soft");
+    const triggered = (limit: number) => memoryModel({ ...soft, psiTrigger: quantity(limit, "ms") }).triggered;
+    const { sleeps, kills } = memoryModel(soft);
+    const stallBefore = (at: number): number => sleeps.reduce((total, sleep) => total + Math.max(0, Math.min(at, sleep.t + sleep.length) - Math.max(at - 1, sleep.t)), 0);
+    for (const limit of [10, 150, 500, 900]) {
+      const at = triggered(limit)!;
+      expect(stallBefore(at)).toBeCloseTo(limit / 1_000, 6);
+      // no earlier time has the stall
+      expect(Math.max(...sleeps.filter((sleep) => sleep.t + sleep.length < at).map((sleep) => stallBefore(sleep.t + sleep.length)), 0)).toBeLessThan(limit / 1_000 + 1e-9);
+      expect(at).toBeLessThan(kills[0]!.t);
+    }
+    expect(triggered(0)).toBeNull();
+    expect(memoryModel(MEMORY_DEFAULTS).triggered).toBeNull();
+    const marks = lanes(soft).find((lane) => lane.id === "pressure")!.marks.map((mark) => mark.label);
+    expect(marks).toEqual(["The first stall in memory.pressure", "The trigger of the monitor is true"]);
+  });
+
   it("warns when the page cache does not fit, and when memory.max is off", () => {
     const warning = (settings: MemorySettings, id: string) => lanes(settings).find((lane) => lane.id === id)?.warning;
     expect(warning(MEMORY_DEFAULTS, "cache")).toBeNull();
     expect(warning({ ...MEMORY_DEFAULTS, pageCache: MiB(300) }, "cache")).toContain("does not fit");
+    expect(warning({ ...MEMORY_DEFAULTS, tmpfs: MiB(400) }, "cache")).toMatch(/^A tmpfs of 400 MiB does not fit .* A page cache of 60 MiB does not fit/);
     expect(warning(MEMORY_DEFAULTS, "oom")).toBeNull();
     expect(warning({ ...MEMORY_DEFAULTS, memoryMax: MiB(0) }, "oom")).toContain("fills the host");
   });

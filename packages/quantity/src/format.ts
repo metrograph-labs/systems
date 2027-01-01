@@ -1,17 +1,24 @@
 import type { Component } from "./parse.ts";
 import { convertExact, parseUnit, whyNotConvertible } from "./parse.ts";
 import type { Extent, Quantity, Unknown } from "./quantity.ts";
-import { convert, roundExact } from "./quantity.ts";
+import { MAX_PLACES, checkCount, convert, roundExact } from "./quantity.ts";
 import * as q from "@mark1russell7/rational";
 import type { Rational } from "@mark1russell7/rational";
 import { UnitError } from "./parse.ts";
 
 export interface FormatOptions {
   /**
-   * This number is the most decimal places to show (the default is 2). Money shows exactly this
-   * many when it is given. Otherwise money shows its cents only when it has cents: $400, $42.49.
+   * This number is the most decimal places to show, from 0 to 100 (the default is 2). Money shows exactly this
+   * many when it is given. Otherwise money shows its cents only when it has cents: $400, $42.49. An amount of money
+   * below the smallest coin then shows 2 significant digits: $0.000003/token. Thus only an amount of 0 shows as $0.
    */
   readonly digits?: number;
+  /**
+   * This number is the significant digits to show, from 1 to 100. A small number gets the decimal places that it needs: with 3, the
+   * text is "0.0336", "3.36" and "336". The whole part always shows in full, and money keeps its cents: $1,234.50. With
+   * `digits` too, the text has at most `digits` decimal places.
+   */
+  readonly significant?: number;
   /** This option shows a + on a positive amount, for changes. */
   readonly signed?: boolean;
 }
@@ -72,31 +79,71 @@ const unitText = (unit: string, many: boolean): string => {
   return `${numerator}/${bottom.length > 1 ? `(${denominator})` : denominator}`;
 };
 
-/** These are the formats of numbers, one for each count of digits, fixed or not. */
+/** These are the formats of numbers, one for each pair of the least and the most decimal places. */
 const formats = new Map<string, Intl.NumberFormat>();
 
 /**
  * This function prints a number in the format of en-US. A call of `toLocaleString` with options makes a new
  * format each time. That is most of the time of a call, thus this function makes each format one time.
  */
-const number = (value: number, digits: number, fixed: boolean): string => {
-  const key = `${digits}:${fixed}`;
+const number = (value: number, least: number, most: number): string => {
+  const key = `${least}:${most}`;
   let format = formats.get(key);
   if (format === undefined) {
-    format = new Intl.NumberFormat("en-US", { minimumFractionDigits: fixed ? digits : 0, maximumFractionDigits: digits });
+    format = new Intl.NumberFormat("en-US", { minimumFractionDigits: least, maximumFractionDigits: most });
     formats.set(key, format);
   }
   return format.format(value);
 };
 
+const checkDigits = (digits: number | undefined, significant: number | undefined): void => {
+  if (digits !== undefined) checkCount(digits, "the count of decimal places");
+  if (significant !== undefined) checkCount(significant, "the count of significant digits", 1);
+};
+
+/** The decimal places that show the significant digits of a value of 0 or more. */
+const significantPlaces = (significant: number, value: number): number =>
+  value === 0 ? 0 : Math.min(MAX_PLACES, Math.max(0, significant - 1 - Math.floor(Math.log10(value))));
+
+/** This function tells if a shown number is not 0. */
+const showsAny = (shown: string): boolean => /[1-9]/.test(shown);
+
+/**
+ * The shown number of an amount with no sign. The number `coin` is the decimal places of the smallest coin of a currency that leads
+ * the text, and undefined for each other unit. Money with no `digits` shows as 0 only for an amount of 0.
+ */
+const shownNumber = (
+  magnitude: number,
+  { digits, significant }: FormatOptions,
+  money: boolean,
+  coin?: number,
+): string => {
+  const upTo = (most: number): string => {
+    if (coin === undefined) return number(magnitude, 0, most);
+    // money has all of its cents, or none: $42.50 and $400
+    return number(magnitude, q.isInteger(roundExact(q.fromNumber(magnitude), most)) ? 0 : Math.min(coin, most), most);
+  };
+  if (digits !== undefined) {
+    if (significant === undefined) return number(magnitude, coin === undefined ? 0 : digits, digits);
+    return upTo(Math.min(digits, Math.max(coin ?? 0, significantPlaces(significant, magnitude))));
+  }
+  if (!money) return upTo(significant === undefined ? 2 : significantPlaces(significant, magnitude));
+  const cents = coin ?? 2;
+  const kept = significant ?? (magnitude < 10 ** -cents ? 2 : 1);
+  const shown = upTo(Math.max(cents, significantPlaces(kept, magnitude)));
+  // no text with 100 decimal places shows a price below 1e-100
+  return magnitude === 0 || showsAny(shown) ? shown : magnitude.toExponential(1);
+};
+
 /** This function prints an amount: "$1,234.56", "$500/mo", "7,875 s", "34.5%", "72°F", "12 reps", "∞ s", and a ratio as "1.32". */
 export const format = (amount: Extent | Unknown, options: FormatOptions = {}): string => {
+  checkDigits(options.digits, options.significant);
   if ("unknown" in amount) return `unknown: ${amount.unknown}`;
   const parsed = parseUnit(amount.unit);
   if (amount.value === "infinite") return parsed.symbol === "ratio" ? "∞" : `∞ ${formatUnit(amount.unit)}`;
-  // A shown number of 0 has no sign, as in formatOnScale: -0.001 USD is "$0.00", not "-$0.00".
+  // A shown number of 0 has no sign, as in formatOnScale: -0.001 s is "0 s", not "-0 s".
   const signOf = (shown: string): string =>
-    !/[1-9]/.test(shown) ? "" : amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
+    !showsAny(shown) ? "" : amount.value < 0 ? "-" : options.signed === true && amount.value > 0 ? "+" : "";
   const magnitude = Math.abs(amount.value);
   const lead = parsed.components[0];
   // money leads with its symbol, whatever it is per: $500/mo, $42.49, €1.85/L. A currency without a symbol
@@ -108,16 +155,13 @@ export const format = (amount: Extent | Unknown, options: FormatOptions = {}): s
     lead.atom?.vector.money === 1 &&
     Object.keys(lead.atom.vector).length === 1;
   if (priced) {
-    const cents = lead?.atom?.decimals ?? 2;
-    const whole = q.isInteger(roundExact(q.fromNumber(magnitude), cents));
-    const digits = options.digits ?? (whole ? 0 : cents);
-    const shownMoney = number(magnitude, digits, true);
+    const shownMoney = shownNumber(magnitude, options, true, lead?.atom?.decimals ?? 2);
     const sign = signOf(shownMoney);
     if (lead?.atom?.display === undefined) return `${sign}${shownMoney} ${formatUnit(amount.unit)}`;
     const per = formatUnit(amount.unit).split("/")[1];
     return `${sign}${lead.atom.display}${shownMoney}${per === undefined ? "" : `/${per}`}`;
   }
-  const shown = number(magnitude, options.digits ?? 2, false);
+  const shown = shownNumber(magnitude, options, (parsed.vector.money ?? 0) > 0);
   const sign = signOf(shown);
   // a bare count is just its number: 15 retries is "15", what it counts is the field's to say. A plain ratio has no
   // unit to show: a detour of 1.32 is "1.32"
@@ -126,22 +170,24 @@ export const format = (amount: Extent | Unknown, options: FormatOptions = {}): s
     parsed.components.length === 1 && Object.hasOwn(SPOKEN, parsed.symbol)
       ? SPOKEN[parsed.symbol]
       : undefined;
-  if (spoken !== undefined) return `${sign}${shown} ${magnitude === 1 ? spoken : `${spoken}s`}`;
+  // the word agrees with the shown number: 1.001 d is "1 day"
+  const one = shown === "1";
+  if (spoken !== undefined) return `${sign}${shown} ${one ? spoken : `${spoken}s`}`;
   // a percentage and a temperature scale sit against the number: 34.5%, 72°F. Other ratios do not: 410 ppm.
   const tight =
     parsed.components.length === 1 &&
     (lead?.atom?.symbol === "%" || lead?.atom?.offset !== undefined);
-  return `${sign}${shown}${tight ? "" : " "}${formatUnit(amount.unit, magnitude !== 1)}`;
+  return `${sign}${shown}${tight ? "" : " "}${formatUnit(amount.unit, !one)}`;
 };
 
 /** One step of a scale: a unit of quantity, and the decimal places of an amount in it. */
 export interface ScaleStep {
   /** The unit of the step. The text shows its symbol, so the text reads back as the same amount. */
   readonly unit: string;
-  /** This number is the most decimal places (the default is 2). */
+  /** This number is the most decimal places, from 0 to 100 (the default is 2). */
   readonly digits?: number;
   /**
-   * This number is the significant digits. The decimal places then shrink as the number grows, but stay at most
+   * This number is the significant digits, from 1 to 100. The decimal places then shrink as the number grows, but stay at most
    * `digits`: with 2, the text is "0.42", "3.5" and "120".
    */
   readonly significant?: number;
@@ -167,11 +213,11 @@ export interface Scale {
   readonly compound?: ScaleCompound;
 }
 
-/** The decimal places of a value of a step. */
+/** The decimal places of a value of 0 or more in a step. */
 const placesOf = (step: ScaleStep, value: number): number => {
   const digits = step.digits ?? 2;
   if (step.significant === undefined || value === 0) return digits;
-  return Math.min(digits, Math.max(0, step.significant - 1 - Math.floor(Math.log10(value))));
+  return Math.min(digits, significantPlaces(step.significant, value));
 };
 
 /** This function gives an amount in a unit, exactly: 9995 ms is 1999/200 s, not the double 9.995. */
@@ -180,11 +226,16 @@ const exactIn = (amount: Quantity, unit: string): Rational => convertExact(q.fro
 /** This function gives the size of one `unit` in `of`, exactly. */
 const sizeIn = (unit: string, of: string): Rational => convertExact(q.ONE, unit, of);
 
-const checkUnits = (amount: Quantity, units: readonly string[]): void => {
-  for (const unit of units) {
+/** This function refuses a scale with a unit that cannot show the amount, or with a count of digits that is not correct. */
+const checkScale = (amount: Quantity, { steps, compound }: Scale): void => {
+  for (const step of steps) checkDigits(step.digits, step.significant);
+  const whole = compound?.units ?? [];
+  for (const unit of [...steps.map((step) => step.unit), ...whole]) {
     const why = whyNotConvertible(amount.unit, unit);
     if (why !== undefined) throw new UnitError(`cannot show ${amount.unit} on a scale with ${unit}: ${why}`);
   }
+  const point = whole.length > 1 ? whole.find((unit) => parseUnit(unit).offset !== undefined) : undefined;
+  if (point !== undefined) throw new UnitError(`a compound cannot have ${point}: an absolute temperature has no whole parts`);
 };
 
 /** The text of a whole number of a unit of a compound: "2 h", "1 day", "3 days". */
@@ -193,8 +244,8 @@ const wholeText = (whole: number, unit: string): string => {
   return `${whole} ${word === undefined ? formatUnit(unit, whole !== 1) : whole === 1 ? word : `${word}s`}`;
 };
 
-/** The text of a compound for a magnitude of 0 or more, with no sign. */
-const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
+/** The text of a compound for an amount, with its sign. */
+const compoundText = (amount: Quantity, compound: ScaleCompound): string => {
   const smallestUnit = compound.units.at(-1);
   if (smallestUnit === undefined) throw new RangeError("a compound of a scale needs one unit or more");
   const spans = compound.units.map((unit) => [unit, sizeIn(unit, smallestUnit)] as const);
@@ -203,7 +254,8 @@ const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
     const start = Math.max(0, spans.findIndex(([, size]) => q.compare(value, size) >= 0));
     return spans.slice(start, start + parts);
   };
-  const value = exactIn(magnitude, smallestUnit);
+  const signed = exactIn(amount, smallestUnit);
+  const value = q.abs(signed);
   const smallest = spansFor(value).at(-1)?.[1] ?? q.ONE;
   // round first, then name the parts: 59 min 59.6 s is 1 h, never 59 min 60 s. The rounding is exact, thus
   // 1 min 2.5 s with whole seconds gives 1 min 3 s
@@ -214,7 +266,7 @@ const compoundText = (magnitude: Quantity, compound: ScaleCompound): string => {
     rest = q.sub(rest, q.mul(whole, size));
     if (q.sign(whole) > 0) named.push(wholeText(q.toNumber(whole), unit));
   }
-  return named.length === 0 ? wholeText(0, smallestUnit) : named.join(" ");
+  return `${q.sign(signed) < 0 ? "-" : ""}${named.length === 0 ? wholeText(0, smallestUnit) : named.join(" ")}`;
 };
 
 /**
@@ -317,7 +369,7 @@ const planFor = (amount: Quantity, scale: Scale): Plan | null => {
   }
   let plan = byUnit.get(amount.unit);
   if (plan === undefined) {
-    checkUnits(amount, [...scale.steps.map((step) => step.unit), ...(scale.compound?.units ?? [])]);
+    checkScale(amount, scale);
     plan = planOf(amount.unit, scale);
     byUnit.set(amount.unit, plan);
   }
@@ -422,7 +474,7 @@ export const formatOnScaleFast = (amount: Quantity, scale: Scale): string | unde
     const next = stepPlan.next;
     if (next === undefined || BigInt(rounded) * next.d < next.n * (TENS[places] as bigint)) {
       const shown = rounded / 10 ** places;
-      const text = `${number(shown, places, stepPlan.step.fixed === true)} ${formatUnit(stepPlan.step.unit, shown !== 1)}`;
+      const text = `${number(shown, stepPlan.step.fixed === true ? places : 0, places)} ${formatUnit(stepPlan.step.unit, shown !== 1)}`;
       return `${shown === 0 ? "" : sign}${text}`;
     }
   }
@@ -431,17 +483,24 @@ export const formatOnScaleFast = (amount: Quantity, scale: Scale): string | unde
   return text === undefined ? undefined : `${sign}${text}`;
 };
 
-/** This function is `formatOnScale` with exact rational work only. The entry does not export it. */
+/** This function tells if a rounded value of a step, with its sign, is one or more of a unit. The sign has no effect. */
+const fills = (rounded: Rational, step: string, unit: string): boolean =>
+  q.compare(q.abs(convertExact(rounded, step, unit)), q.ONE) >= 0;
+
+/**
+ * This function is `formatOnScale` with exact rational work only. The entry does not export it. It converts the amount with its sign,
+ * and then takes the sign off: -5 `degC` is 23 `degF`, and 5 `degC` is 41 `degF`.
+ */
 export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => {
   if (!Number.isFinite(amount.value)) throw new RangeError(`not a finite amount: ${String(amount.value)} ${amount.unit}`);
   const { steps, compound } = scale;
   if (steps.length === 0 && compound === undefined) throw new RangeError("a scale needs a step or a compound");
-  checkUnits(amount, [...steps.map((step) => step.unit), ...(compound?.units ?? [])]);
-  const sign = amount.value < 0 ? "-" : "";
-  const magnitude = { value: Math.abs(amount.value), unit: amount.unit };
+  checkScale(amount, scale);
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index] as ScaleStep;
-    const value = exactIn(magnitude, step.unit);
+    const signed = exactIn(amount, step.unit);
+    const negative = q.sign(signed) < 0;
+    const value = q.abs(signed);
     const places = placesOf(step, q.toNumber(value));
     // the rounding is of the exact value: 9995 ms is 9.995 s and shows "10 s", where the double 9.995 * 100 rounds down
     const rounded = roundExact(value, places);
@@ -450,12 +509,12 @@ export const formatOnScaleExact = (amount: Quantity, scale: Scale): string => {
     const next =
       steps[index + 1]?.unit ??
       [...(compound?.units ?? [])].reverse().find((unit) => q.compare(sizeIn(unit, step.unit), q.ONE) > 0);
-    if (next === undefined || q.compare(rounded, sizeIn(next, step.unit)) < 0) {
+    if (next === undefined || !fills(negative ? q.neg(rounded) : rounded, step.unit, next)) {
       // an amount that rounds to 0 has no sign: "0 ms", not "-0 ms"
-      return `${shown === 0 ? "" : sign}${number(shown, places, step.fixed === true)} ${formatUnit(step.unit, shown !== 1)}`;
+      return `${shown === 0 || !negative ? "" : "-"}${number(shown, step.fixed === true ? places : 0, places)} ${formatUnit(step.unit, shown !== 1)}`;
     }
   }
-  return `${sign}${compoundText(magnitude, compound as ScaleCompound)}`;
+  return compoundText(amount, compound as ScaleCompound);
 };
 
 /** The scale of bytes with steps of 1024: B, KiB, MiB, GiB and TiB, with at most 1 decimal place. */

@@ -6,6 +6,8 @@ export interface CommandOptions {
   readonly cwd?: string | undefined;
   /** This time is the most that the command can take, in milliseconds. After it, the command stops, and its code is 124. */
   readonly timeout?: number | undefined;
+  /** These variables go to the command with the environment of the host. A variable here replaces the one of the host. */
+  readonly env?: Readonly<Record<string, string>> | undefined;
 }
 
 /** A command result is the exit code of a command and the text that it wrote to its output and its error output. */
@@ -36,7 +38,10 @@ export interface WriteOptions {
 export interface FilePort {
   /** This method gives the text of a file in UTF-8, or null when the file does not exist. */
   read(path: string): Promise<string | null>;
-  /** This method writes a file. It makes the folders of the path, and it replaces the file in one step. */
+  /**
+   * This method writes a file. It makes the folders of the path, and it replaces the file in one step. A file that exists
+   * keeps its mode, unless `private` is true.
+   */
   write(path: string, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
   /** This method makes a file only when no file has the path, and tells if it made it. It makes the folders of the path. */
   create(path: string, data: string): Promise<boolean>;
@@ -147,6 +152,11 @@ export interface HostPorts {
   readonly homeDir: string;
   /** This function gives the user that a Windows task runs as, for example `HOST\name`. */
   readonly user: () => string;
+  /**
+   * This function gives the ID of the user on Linux, or null on a different platform. With it, a `systemctl --user` finds the user
+   * manager in a shell with no login session. It is optional for the ports that callers wrote before it. `nodeHostPorts` has it.
+   */
+  readonly uid?: (() => number | null) | undefined;
   /** This logger gets the log entries of the host. Without it, the host writes no log. */
   readonly logger?: Logger | undefined;
 }

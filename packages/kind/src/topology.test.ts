@@ -149,6 +149,10 @@ describe("the world of a topology in a cluster", () => {
       "a fabric needs the tier of Docker, or a network of links (openKindNetwork)",
       "the limits of the target need the tier of Docker",
     ]);
+    const docker = ["the host parts and the host faults of a topology need the tier of Docker"];
+    expect(kindTopologyProblems(TARGET, { ...ONE, host: { clock: true } })).toEqual(docker);
+    const time = { value: 1, unit: "s" } as const;
+    expect(kindTopologyProblems(TARGET, { ...ONE, faults: [{ fault: { kind: "link-down" }, start: time, end: { ...time, value: 2 } }] })).toEqual(docker);
   });
 
   it("keeps the entry point of the target, and mounts each file at its path", () => {

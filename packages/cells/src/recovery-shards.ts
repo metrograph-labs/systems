@@ -13,7 +13,7 @@ import { TENANT } from "./recovery.ts";
  *
  * - The toleration that Kubernetes gives to each pod is 300 s. It is the whole budget of this rung.
  * - The restores on one node share its disk. More shards do not make the loss of a node shorter. More nodes do.
- * - A shard of 1,000 tenants has the size of the largest drill with a record. A larger shard is outside of the records.
+ * - The largest drill with a record has 8,000 tenants. More data than that on one disk is outside of the records.
  *
  * The plan is not a rung of the ladder. A rung counts only with a record from its own place, and this place has none.
  */
@@ -30,14 +30,18 @@ export interface RestoreLaw {
   readonly perGb: number;
 }
 
-/** The two fits of the drills of 2026-11-04. The forecast of a plan is the longest time of the two, because no record decides between them. */
+/**
+ * The two lines through the medians of the three sizes of three members, from the run 51321103240 of 2026-12-23. The
+ * forecast of a plan is the longest time of the two. Thus it goes through each of the three medians, and a store above 8 GB
+ * keeps the growth of the second line. The restore grows faster above 1 GB: 12.7 s for each GB against 6.2 s.
+ */
 export const RESTORE_LAWS: readonly RestoreLaw[] = [
-  { name: "the two sizes of three members", fixed: s(14.5), perGb: 7.09 },
-  { name: "all three sizes", fixed: s(7.9), perGb: 13.9 },
+  { name: "from 100 MB to 1 GB", fixed: s(15.21), perGb: 6.152 },
+  { name: "from 1 GB to 8 GB", fixed: s(8.38), perGb: 12.664 },
 ];
 
-/** The count of tenants of the largest drill with a record. The two laws have no evidence for a larger store. */
-export const LARGEST_DRILL = 1_000;
+/** The count of tenants of the largest drill with a record. The two lines have no evidence for more data on one disk. */
+export const LARGEST_DRILL = 8_000;
 
 /** Kubernetes gives this toleration of an unreachable node to a pod with no toleration of its own (`DefaultTolerationSeconds`). */
 export const DEFAULT_TOLERATION: Quantity = s(300);
@@ -153,8 +157,9 @@ const seconds = (value: number): string => (Number.isFinite(value) ? `${Math.rou
 /** This function gives each reason why a plan does not hold the budgets of the rung, by the law. An empty list says that a drill can start. It is not evidence that the rung holds. */
 export const shardPlanProblems = (plan: ShardPlan, laws: readonly RestoreLaw[] = RESTORE_LAWS): string[] => {
   const problems: string[] = [];
-  const size = tenantsOfShard(plan);
-  if (size > LARGEST_DRILL) problems.push(`a shard has ${size} tenants, and the largest drill with a record has ${LARGEST_DRILL}`);
+  const together = Math.max(...SHARD_LOSSES.map((loss) => recoveryOf(plan, loss, laws).together).filter(Number.isFinite));
+  const size = together * tenantsOfShard(plan);
+  if (size > LARGEST_DRILL) problems.push(`the restores on one disk have ${size} tenants, and the largest drill with a record has ${LARGEST_DRILL}`);
   const rpo = rpoOf(plan);
   if (rpo > valueIn(SHARD_RUNG.rpo, "s")) problems.push(`the RPO is ${seconds(rpo)}, above the budget of ${seconds(valueIn(SHARD_RUNG.rpo, "s"))}`);
   // two slices at the same time read the same writes, and the second one ends later at each interval

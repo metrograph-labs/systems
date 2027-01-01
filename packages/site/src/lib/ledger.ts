@@ -6,7 +6,7 @@
  * The first harness cells are not in the ledger, because the S1 cells replace them.
  */
 import faults from "../data/faults-2026-12-10.json";
-import grpc from "../data/grpc-2026-12-07.json";
+import grpc from "../data/grpc-2026-12-31.json";
 import harness from "../data/harness-2026-10-13.json";
 import http from "../data/http-2026-12-25.json";
 import kind from "../data/kind-2026-12-18.json";
@@ -16,7 +16,7 @@ import portRange from "../data/port-range-2026-12-26.json";
 import r3 from "../data/r3-2026-12-18.json";
 import rabbitmq from "../data/rabbitmq-2026-12-26.json";
 import sentinel from "../data/sentinel-2026-12-25.json";
-import t15 from "../data/t15-2026-12-18.json";
+import t15 from "../data/t15-2027-01-01.json";
 import topologies from "../data/topologies-2026-12-25.json";
 import { STAGE_0 } from "./stage0.ts";
 

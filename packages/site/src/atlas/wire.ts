@@ -4,7 +4,7 @@
  * `@mark1russell7/algebra`. The time in a PHY is not in the story, because each chip has its own value.
  */
 import { LINE_CODES, ethernetWireTime, frameErrorChance, frameSymbols, negotiateLink, propagationTime, type LineCodeName, type LinkEnd, type LinkMode } from "@mark1russell7/algebra";
-import { quantity } from "@mark1russell7/quantity";
+import { convert, format, quantity } from "@mark1russell7/quantity";
 import type { PartFact } from "./part.ts";
 import { withFault, type Scene, type SceneLink, type SceneNode } from "./scene.ts";
 import { inSequence, type Hop, type Step, type Story } from "./story.ts";
@@ -109,7 +109,7 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 5 });
 /** This function gives the symbols of one second, for example `125 MBd`. */
 export const sayBaud = (rate: number): string => (rate >= 1e9 ? `${number.format(rate / 1e9)} GBd` : `${number.format(rate / 1e6)} MBd`);
 
-const chance = (value: number): string => (value === 0 ? "0" : value >= 0.001 ? `${number.format(Number((value * 100).toPrecision(2)))}%` : `1 in ${number.format(Number((1 / value).toPrecision(2)))}`);
+const chance = (value: number): string => (value === 0 ? "0" : value >= 0.001 ? format(convert(quantity(value, "ratio"), "%"), { significant: 2 }) : `1 in ${number.format(Number((1 / value).toPrecision(2)))}`);
 
 /** This function gives the story and the scene of one frame. */
 export const wireOf = (settings: WireSettings): { readonly scene: Scene; readonly story: Story; readonly link: WireLink } => {

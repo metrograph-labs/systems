@@ -76,7 +76,7 @@ const at = (time: number, band: Band | null): Band => band ?? bandOf(s(time));
 /** The exit of the memory: the programs of the cgroup have their memory, or the OOM killer takes the client. A kill of a different program does not end the story. */
 export const memoryExit = (settings: WholeSettings): Exit => {
   const { kills, sleeps, end } = memoryModel(settings);
-  const kill = kills.find((each) => each.victim === null || each.victim === 0);
+  const kill = kills.find((each) => each.whole || each.victim === 0);
   if (kill !== undefined) return { kind: "end", at: bandOf(memoryTime(kill.t)), label: "The OOM killer takes the client" };
   return { kind: "pass", at: bandOf(memoryTime(end)), label: sleeps.length === 0 ? "The client has its memory" : "The client has its memory after its sleeps" };
 };

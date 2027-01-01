@@ -85,19 +85,6 @@ export const spansOf = (story: Story, pace: Pace): ReadonlyArray<readonly [numbe
   return story.hops.map((_, index) => [place.get(index)! / story.hops.length, (place.get(index)! + 1) / story.hops.length]);
 };
 
-/** A token on its hop: the hop, and the share of the hop that is done. */
-export interface TokenAt {
-  readonly hop: Hop;
-  readonly index: number;
-  readonly share: number;
-}
-
-/** This function gives the tokens that move at a progress of the player. At the end, no token moves. */
-export const tokensAt = (story: Story, pace: Pace, progress: number): TokenAt[] => {
-  if (progress >= 1) return [];
-  return spansOf(story, pace).flatMap(([start, end], index) => (progress >= start && progress < end ? [{ hop: story.hops[index]!, index, share: (progress - start) / (end - start) }] : []));
-};
-
 /** The totals of a story: its time, the bytes that it copies, and its moves between two NUMA nodes. */
 export const totalsOf = (story: Story): { readonly time: Quantity; readonly copies: number; readonly copied: number; readonly crosses: number } => ({
   time: ns(endOf(story)),

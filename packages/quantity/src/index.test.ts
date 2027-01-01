@@ -168,7 +168,7 @@ describe("arithmetic", () => {
   it("averages a level by its energy, and refuses to add one", () => {
     // 60 and 70 dBA together are 67.4 dBA, not 65
     expect(mean([quantity(60, "dBA"), quantity(70, "dBA")]).value).toBeCloseTo(67.4, 1);
-    expect(() => add(quantity(60, "dBA"), quantity(60, "dBA"))).toThrow(/use meanLevel/);
+    expect(() => add(quantity(60, "dBA"), quantity(60, "dBA"))).toThrow(/use mean/);
     expect(mean([quantity(60, "min"), quantity(2, "h")], "min").value).toBe(90);
   });
 

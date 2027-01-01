@@ -5,7 +5,7 @@
  * write the file again with `npx vitest run scripts/atlas-cells.test.ts -u`.
  */
 import { valueIn, type Quantity } from "@mark1russell7/quantity";
-import type { Cell } from "../../harness/src/cell.ts";
+import { isSiblingPlace, type Cell } from "../../harness/src/cell.ts";
 import { limitsOf } from "../../harness/src/layers.ts";
 import type { KindCell } from "../../kind/src/cell.ts";
 import type { AtlasCell, AtlasCells } from "../src/atlas/cells.ts";
@@ -49,7 +49,7 @@ export const shapeOf = (cell: Cell): LabShape => {
   const event = cell.fault === "hop-event" ? cell.event?.hop : undefined;
   const limits = limitsOf(cell);
   const isGroup = [cell.group, cell.replicaSet, cell.cluster, cell.kafka, cell.etcd].some((group) => group !== undefined);
-  const place = typeof at === "object" && "hop" in at ? { at: at.hop, toward: at.toward } : typeof at === "object" ? { role: at.role as "primary" | "replica", cuts: at.cuts as Cuts | undefined } : { at: at ?? event ?? (observer === "server" ? "client" : undefined) };
+  const place = typeof at === "object" && "hop" in at ? { at: at.hop, toward: at.toward } : isSiblingPlace(at) ? { at: at.sibling } : typeof at === "object" ? { role: at.role as "primary" | "replica", cuts: at.cuts as Cuts | undefined } : { at: at ?? event ?? (observer === "server" ? "client" : undefined) };
   const hops = cell.topology?.hops.map((hop) => compact<{ name: string; kind: "router" | "proxy"; form?: string }>({ name: hop.name, kind: hop.kind, form: hop.kind === "router" ? hop.form : undefined })) ?? [];
   return compact<LabShape>({
     lab: cell.topology?.fabric !== undefined ? "fabric" : isGroup ? "group" : "pair",

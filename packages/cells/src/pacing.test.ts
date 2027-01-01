@@ -16,11 +16,11 @@ describe("the pacing of each cell", () => {
   it("keeps the counts of the table of SYS-91", () => {
     expect(pacingCounts(ALL, KIND_CATALOG), TABLE).toEqual({
       "one request": 378,
-      "one gap": 64,
+      "one gap": 68,
       "closed loop, reply times": 18,
       "closed loop, first write": 75,
       "closed loop, history": 4,
-      timer: 231,
+      timer: 233,
       "open loop": 15,
     });
   });
