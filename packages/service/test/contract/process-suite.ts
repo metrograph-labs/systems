@@ -229,13 +229,13 @@ export const live = async (subject: Subject, scenario: Scenario, contract: Servi
     const late = setTimeout(() => running.child.kill("SIGKILL"), PATIENCE_MS);
     const end = await running.exited;
     clearTimeout(late);
-    const textOf = (name: string): string[] => running.lines.flatMap((line) => (typeof line[name] === "string" ? [line[name]] : []));
+    const valuesOfField = (name: string): string[] => running.lines.flatMap((line) => (typeof line[name] === "string" ? [line[name]] : []));
     return {
       code: end.code,
       signal: end.signal,
       afterMs: signalAt === null ? null : end.at - signalAt,
-      parts: textOf("part"),
-      phases: textOf("phase"),
+      parts: valuesOfField("part"),
+      phases: valuesOfField("phase"),
       answers: await Promise.all(answers),
       probes,
     };
