@@ -107,10 +107,11 @@ describe("the failover cells", () => {
 });
 
 // These runs use the real log, real processes and real signals, with no container. The time of a shared computer has no
-// upper bound, thus the upper end of the band is open here. The cells judge it in their own job.
+// upper bound, thus the upper end of the band is open here. A slow call at the fault can also be the first miss, thus the
+// lower end is one period less. The cells judge the full band in their own job.
 describe("the program of the target", () => {
   it.each(PAIR_SPECS)("gives each line of the law: $plan", { timeout: 60_000 }, async ({ scenario }) => {
-    const lines = await operate(scenario, { ...pairBandOf(scenario), high: Number.MAX_SAFE_INTEGER });
+    const lines = await operate(scenario, { low: pairBandOf(scenario).low - scenario.period, high: Number.MAX_SAFE_INTEGER });
     const off = pairCountsOf(scenario).filter(({ match, count }) => countIn(lines, match) !== count);
     expect(off, lines.map((line) => JSON.stringify(line)).join("\n")).toEqual([]);
   });

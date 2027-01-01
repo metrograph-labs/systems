@@ -130,6 +130,8 @@ describe("the gate of the rung of 10,000 tenants", () => {
     ["a writer that is silent between two writes", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.filter(([seq]) => seq < 100 || seq > 294) }), /shard-0 had no write for 14.5 s/],
     ["writes that start just before the fault", (drill) => withShard(drill, { accepted: drill.shards[0]!.accepted.slice(160) }), /started 14 s before the fault, and 15 s/],
     ["a load that the writes do not show", (drill) => ({ ...drill, load: 1_000 }), /the load is 1000 writes each second, and the record shows 100/],
+    ["a load that falls to a tenth before the fault", (drill) => shardDrill({ ...drill, shards: drill.shards.map((shard) => ({ ...shard, accepted: shard.accepted.filter(([seq]) => seq < 140 || seq % 10 === 0) })) }), /the load is 100 writes each second, and the record shows 10/],
+    ["the same shard two times", (drill) => withShard(drill, { shard: "shard-1" }), /two shards of the drill have one name/],
     ["no load", (drill) => ({ ...drill, load: 0 }), /the load is 0 writes/],
     ["a service before the fault", (drill) => withShard(drill, { served: 29_000 }), /a time before it/],
     ["an RPO that its writes do not give", (drill) => ({ ...drill, readings: { ...drill.readings, rpo: 1 } }), /states an RPO of 1 s, and its writes give 6 s/],
@@ -204,6 +206,8 @@ describe("the procedure and the command of the gate", () => {
       ["lab.shards.flip", SpanStatusCode.UNSET],
       ["lab.shards.flip", SpanStatusCode.ERROR],
     ]);
+    const counted = (await capture.metricPoints()).filter((point) => point.name === "lab.shards.flips").map((point) => point.attributes["lab.shards.red"]);
+    expect(counted.toSorted()).toEqual([false, false, false, false, true, true, true, true]);
   });
 
   it("exits with 1 for a folder whose drills do not hold the rung, and with 0 for one that does", async () => {

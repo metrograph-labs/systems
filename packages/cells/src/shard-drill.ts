@@ -103,13 +103,15 @@ const stoppedProblems = ({ loss, shards }: ShardDrill): string[] => {
   return right ? [] : [`the loss ${loss} stopped ${stopped} of ${shards.length} shards`];
 };
 
-/** This function gives each reason why the writes of a drill do not show its load at the fault. */
+/** This function gives each reason why the writes of a drill do not show its load in the window before the fault. */
 const loadProblems = ({ fault, load, shards }: ShardDrill): string[] => {
+  const start = fault - WINDOW * RPO_LIMIT * 1_000;
+  const inWindow = (accepted: readonly AcceptedWrite[]): number[] => accepted.map(([, at]) => at).filter((at) => at >= start);
   const quiet = shards.flatMap(({ shard, accepted }) => {
     const first = accepted[0]?.[1];
     if (first === undefined) return [`the shard ${shard} accepted no write before the fault`];
     // the silences of the window: from its start, between its writes, and to the fault
-    const times = [fault - WINDOW * RPO_LIMIT * 1_000, ...accepted.map(([, at]) => at).filter((at) => at > fault - WINDOW * RPO_LIMIT * 1_000), fault];
+    const times = [start, ...inWindow(accepted), fault];
     const silence = times.slice(1).reduce((most, at, index) => Math.max(most, at - times[index]!), 0) / 1_000;
     const before = (fault - first) / 1_000;
     return [
@@ -117,9 +119,7 @@ const loadProblems = ({ fault, load, shards }: ShardDrill): string[] => {
       ...(before < WINDOW * RPO_LIMIT ? [`the writes of the shard ${shard} started ${before} s before the fault, and ${WINDOW * RPO_LIMIT} s is necessary`] : []),
     ];
   });
-  const writes = shards.flatMap((shard) => shard.accepted.map(([, at]) => at));
-  const seconds = (fault - writes.reduce((least, at) => Math.min(least, at), fault)) / 1_000;
-  const rate = seconds === 0 ? 0 : writes.length / seconds;
+  const rate = shards.reduce((sum, { accepted }) => sum + inWindow(accepted).length, 0) / (WINDOW * RPO_LIMIT);
   return [...quiet, ...(rate < LOAD_SHARE * load || load <= 0 ? [`the load is ${load} writes each second, and the record shows ${Math.round(rate)}`] : [])];
 };
 
@@ -132,6 +132,7 @@ export const shardDrillProblems = (drill: ShardDrill): string[] => {
     ...(Number.isNaN(Date.parse(drill.at)) ? [`the time "${drill.at}" is not a time`] : []),
     ...(drill.tenants >= SHARD_RUNG.tenants ? [] : [`the drill has ${drill.tenants} tenants, and the rung has ${SHARD_RUNG.tenants}`]),
     ...(held === drill.tenants ? [] : [`the shards hold ${held} tenants, and the record states ${drill.tenants}`]),
+    ...(new Set(drill.shards.map(({ shard }) => shard)).size === drill.shards.length ? [] : ["two shards of the drill have one name, thus one is a copy"]),
     ...stoppedProblems(drill),
     ...drill.shards.filter((shard) => shard.served !== null && shard.served < drill.fault).map(({ shard }) => `the shard ${shard} states a service after the fault at a time before it`),
     ...loadProblems(drill),

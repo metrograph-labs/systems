@@ -55,6 +55,7 @@ export const shardDrillProcedures = (options: ShardDrillOptions = {}) => {
   const meter = options.meter ?? metrics.getMeter("@systems/cells");
   const tracer = options.tracer ?? trace.getTracer("@systems/cells");
   const counted = meter.createCounter("lab.shards.drills", { unit: "{drill}", description: "The drills that the gate of the shards read." });
+  const flipped = meter.createCounter("lab.shards.flips", { unit: "{flip}", description: "The faults that the flip put in a measure, with the colour of the gate." });
   const rpo = meter.createHistogram("lab.shards.rpo", { unit: "s", description: "The age of the oldest lost write of a drill." });
   const rto = meter.createHistogram("lab.shards.rto", { unit: "s", description: "The time to service of the last shard of a drill." });
   const spanned = labSpans(tracer, "lab.shards", DRILL_CHECKS, "the drills do not hold the rung");
@@ -107,6 +108,7 @@ export const shardDrillProcedures = (options: ShardDrillOptions = {}) => {
       handler: async ({ drills, now }) =>
         spanned("lab.shards.flip", () => {
           const flips = shardDrillFlip(drills, now).map(({ measure, stayed }) => ({ measure, red: stayed.length === 0 }));
+          for (const flip of flips) flipped.add(1, { "lab.shards.measure": flip.measure, "lab.shards.red": flip.red });
           return { answer: { flips }, counts: { record: 0, budget: flips.filter((flip) => !flip.red).length } };
         }),
     }),
