@@ -118,7 +118,7 @@ const resultOf = (value: number, unit: string): Quantity => {
 
 /**
  * This function gives an amount in a different unit. The work is exact, and the result is the nearest double. Two units that do not convert
- * give a `UnitError`. An amount in its own unit comes back as it is, also with a value that is not finite: thus a check of the caller can
+ * give a `UnitError`. An amount in its own unit comes back as it is, also with a value that is not finite. Thus a check of the caller can
  * read that value and name its field.
  *
  * @param on - The facts of the measured system. A jiffy needs the HZ of its kernel: `{ hz: 250 }`.
