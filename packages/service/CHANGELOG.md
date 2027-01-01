@@ -1,5 +1,16 @@
 # @mark1russell7/service
 
+## 0.15.13
+
+### Patch Changes
+
+- d54a451: The entry `/time` of quantity now has `valueIn`, `convert` and `factorOf` over its own table, and a test holds the size of its bundle. The two entries have the new function `limitIn`, which gives the number of an extent and `Infinity` for no limit. New scales: `DURATION_NS` from nanoseconds, `BITS_1000` for bits and `BITS_PER_SECOND_1000` for the rate of a link. `formatOnScale` and `formatOnScaleToParts` show an amount with no limit as `∞ s`. The service and the algebra use these functions and have no copy of them. PATCH: new exports, and each old call gives its old result.
+- d54a451: The metrics `loop.failures` and `loop.round.duration` of a worker loop have the `error.type` `timeout` for a round past its `unit_processing_time`. Before, they had `DOMException`, and the span of the same round had `timeout` already. A call in the work that passes its own timeout is not such a round. Its error gives the name of its class, in the metrics and now also in the span. PATCH: a bug fix, and the service contract has the value `timeout`.
+- Updated dependencies [d54a451]
+- Updated dependencies [9251d33]
+  - @mark1russell7/quantity@0.9.0
+  - @mark1russell7/algebra@0.9.29
+
 ## 0.15.12
 
 ### Patch Changes
