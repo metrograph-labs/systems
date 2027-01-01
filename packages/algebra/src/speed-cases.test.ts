@@ -1,4 +1,6 @@
+import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { canonicalJson, sha256Hex } from "@mark1russell7/rigor-generators";
 import { SPEED_ROUNDS } from "@mark1russell7/rigor-bench/speed-gate";
 import { describe, expect, it } from "vitest";
@@ -70,4 +72,12 @@ describe("the cases of the speed gate", () => {
     expect(new Set(asked)).toEqual(new Set(record));
     expect(records.every((r) => r.a === 3)).toBe(true);
   });
+
+  // The script of the gate writes an error of the record to stderr only. Thus this test starts the real child one time.
+  it("have a child that knows the case of the record", async () => {
+    const [node = "", ...args] = SPEED_GATE.command;
+    const [id = ""] = Object.keys(RECORD_CASES);
+    const { stdout } = await promisify(execFile)(node, [...args, "--case", id], { cwd: fileURLToPath(new URL("../../..", import.meta.url)) });
+    expect(JSON.parse(stdout)).toMatchObject({ ms: expect.any(Number), hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  }, 30_000);
 });
