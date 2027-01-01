@@ -15,20 +15,20 @@
  * - The delays are independent when the state of each cause is known. The model has no shared
  *   cause of delay.
  *
- * `sendChance` gives the chance that at least `k` copies send within `T` seconds. It conditions on
- * each cause that two or more live copies share, and it puts each other cause into the chance of
- * its copy. When the state of each shared cause is known, the copies are independent. Then the
- * Poisson binomial law of `@mark1russell7/rigor-statistics` gives the chance of `k` or more.
+ * `sendChance` gives the chance that at least `k` copies send within `T` seconds. A copy is a set of
+ * parts: its causes, the causes that contain them, and its own host and delay. The copy sends when
+ * each part works. Then `setsReliability` of `@mark1russell7/rigor-statistics` gives the chance that
+ * `k` or more sets work, when the sets share parts. Copies that share no cause in part use the
+ * Poisson binomial law of the same package.
  *
  * A chance can be an interval. The system is coherent: a smaller chance of failure does not make
  * the result smaller. Thus the low end of the result comes from the high chances of failure and
  * the low chances of the delays. The high end comes from the other ends.
  *
  * With `k` = 1, `pathSetReliability` of `@mark1russell7/collections` gives the same chance over the
- * path sets of a graph. The probability core of the two functions moves to
- * `@mark1russell7/rigor-statistics`. Then each package uses that core, and its tests stay the same.
+ * path sets of a graph.
  */
-import { poissonBinomialTest } from "@mark1russell7/rigor-statistics";
+import { type SetsReliabilityRing, poissonBinomialTest, setsReliability } from "@mark1russell7/rigor-statistics";
 
 /** An interval of chances, from `lo` to `hi`. */
 export interface ChanceInterval {
@@ -161,39 +161,49 @@ const queryProblems = (query: SendQuery): string[] => {
   return problems;
 };
 
-/** A copy in the solver: its chance to send when no event of `events` occurs, and those events. */
+/** A copy for the core: its chance to send when no event of `events` occurs, and those events. */
 interface Unit {
   readonly p: number;
   readonly events: readonly number[];
 }
 
+/** The arithmetic of the chances for the core: the JavaScript numbers. */
+const NUMBERS: SetsReliabilityRing<number> = {
+  zero: 0,
+  one: 1,
+  add: (a, b) => a + b,
+  sub: (a, b) => a - b,
+  mul: (a, b) => a * b,
+  compare: (a, b) => a - b,
+};
+
 /**
  * This function gives the chance that `k` or more units send. The event `e` occurs with the chance
- * `q[e]`, and it stops each unit that has it. An event of one unit goes into the chance of that
- * unit. The function conditions on the event that the most units share. An event that all units
- * share costs one step, because its other branch has no unit.
+ * `q[e]`, and it stops each unit that has it. Each event is a part that works when the event does
+ * not occur. Each unit has one more part of its own, which works with the chance of the unit. Thus
+ * a unit is a set of parts, and `setsReliability` gives the chance that `k` or more sets work.
+ *
+ * A unit that cannot send and an event that cannot occur do not go to the core, because they only
+ * add steps. When no event is in two or more units but not in all, the units are independent once
+ * the common events are known. Then the Poisson binomial law gives the same chance in one pass.
  */
 const atLeastOf = (units: readonly Unit[], k: number, q: readonly number[]): number => {
-  const live = units.filter((unit) => unit.p > 0);
+  const live = units.filter((unit) => unit.p > 0 && unit.events.every((event) => q[event] !== 1));
   if (live.length < k) return 0;
   const counts = new Map<number, number>();
   for (const unit of live) for (const event of unit.events) counts.set(event, (counts.get(event) ?? 0) + 1);
-  const folded = live.map((unit) => {
-    let p = unit.p;
-    const events: number[] = [];
-    for (const event of unit.events) {
-      if (counts.get(event) === 1) p *= 1 - (q[event] ?? 0);
-      else events.push(event);
-    }
-    return { p, events };
-  });
-  let [shared, most] = [-1, 1];
-  for (const [event, count] of counts) if (count > most) [shared, most] = [event, count];
-  if (shared < 0) return poissonBinomialTest(k, folded.map((unit) => unit.p), "greater");
-  const chance = q[shared] ?? 0;
-  const up = chance < 1 ? atLeastOf(folded.map((unit) => ({ p: unit.p, events: unit.events.filter((event) => event !== shared) })), k, q) : 0;
-  const down = chance > 0 ? atLeastOf(folded.filter((unit) => !unit.events.includes(shared)), k, q) : 0;
-  return (1 - chance) * up + chance * down;
+  if ([...counts].every(([event, count]) => count === 1 || count === live.length || q[event] === 0)) {
+    const without = (start: number, events: readonly number[]): number => events.reduce((p, event) => p * (1 - (q[event] ?? 0)), start);
+    const common = [...counts].filter(([, count]) => count === live.length).map(([event]) => event);
+    const own = live.map((unit) => without(unit.p, unit.events.filter((event) => !common.includes(event))));
+    return without(poissonBinomialTest(k, own, "greater"), common);
+  }
+  const sets = live.map((unit, index) => [...unit.events.filter((event) => q[event] !== 0), q.length + index]);
+  const chances = [...q.map((chance) => 1 - chance), ...live.map((unit) => unit.p)];
+  const result = setsReliability(sets, chances, NUMBERS, { atLeast: k, maxSteps: Number.POSITIVE_INFINITY });
+  // with no limit of the steps, the result is always exact
+  if (result.tag === "err") throw new RangeError("sendChance: the core stopped before the end");
+  return result.value.value;
 };
 
 /** The chance that a copy sends within `t` seconds of its wait, from its delay points. A missing table means a delay of 0. */
