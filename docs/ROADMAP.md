@@ -4020,10 +4020,10 @@ Socket.IO is a target on E1, and it needs no new layer. Its documents give a pin
 
 The work has two slices:
 
-- **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. A dispatch of `^SIO` in CI holds each band.
-- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The cells `SIO U4` and `SIO U5` test the repeats: a stall toward the client only, where the first try arrives and its ack dies. The ACKs of TCP die too, thus TCP holds each later try. The law gives 1 repeat with 3 retries. With 2 retries, the client drops the event as lost, but the server has it one time. They have no record. Round 1 of the refresh operates the three cells, first on 2027-01-13.
+- **Slice 1: detection and the reconnect.** The documents `socketio-client` and `socketio-server` of the machines package, from the tarballs of socket.io 4.8.4, socket.io-client 4.8.4, engine.io 6.6.11, engine.io-client 6.6.7 and ws 8.21.3. The subject image of `packages/cells/targets/socketio`. The 5 cells `SIO` of `packages/cells/src/socketio.ts`: a black hole (idle, and with a call in flight), a frozen server, a FIN, and the ping timeout of the server. The FIN cell has three tries of the reconnect. Five more cells have no record: three at the default times of the documents, and two on a slow link. `docs/S7.md` gives the prediction of each one before its run.
+- **Slice 2: recovery and delivery.** The connection state recovery of the server, and the delivery of each mode. The modes are at most once, and at least once with an acknowledgement and a retry. The harness counts the lost and the repeated events (#475). The 6 cells `SIO D1` to `SIO U3` cross a stall of 5.6 s, and `deliveryOf` derives their bands from the documents (`docs/S7.md`). The dispatch [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of `^SIO [DU]` holds each band in 11 of 11 runs of each cell. The cell `SIO D3` adds a lull of 70 s before the fault. At the new connection, its session is alive. But the timer of the adapter removed the last event that the client got (the document `socketio-session`). Thus the session does not recover. That cell has no record. The cells `SIO U4` and `SIO U5` test the repeats: a stall toward the client only, where the first try arrives and its ack dies. The ACKs of TCP die too, thus TCP holds each later try. The law gives 1 repeat with 3 retries. With 2 retries, the client drops the event as lost, but the server has it one time. They have no record. Round 1 of the refresh operates them, first on 2027-01-13.
 
-**What is left.** The read of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
+**What is left.** The read of the five cells of slice 1 with no record, and of the three cells `SIO D3`, `SIO U4` and `SIO U5`.
 
 The page [`results/socketio`](../packages/site/src/content/docs/results/socketio.mdx) shows the two slices. The cells `SIO` are in round 1 of the refresh of the studies, with the exporter `packages/site/scripts/socketio.ts`. The round operates them first on 2027-01-13, and its job `export` opens the pull request with the first copy. That copy is the first record of slice 1 and of `SIO D3`, `SIO U4` and `SIO U5`. No person starts a workflow for it. The test `packages/site/scripts/socketio-copy.test.ts` fails when a value of the page is not the value of the record. Until the first copy, the page tells that the cells have no record.
 
@@ -4122,7 +4122,7 @@ The list is code. `pacingOf` in `packages/cells/src/pacing.ts` reads the pacing 
 
 | Pacing | Cells | What the cell gives | Effect of the pacing |
 | --- | --- | --- | --- |
-| One request | 376 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
+| One request | 381 | The time of one request, or of no request | None. No load exists, thus no send can be late. |
 | One gap | 68 | A share or a count. The gap is the input. | None. The pacing is the input of the cell. |
 | Closed loop, reply times | 18 | A distribution, with no band and no gate | A stall hides sends. A quantile is a lower bound on a latency under load. |
 | Closed loop, first write | 75 | A time to the first accepted write after a fault | An upper bound on the recovery of the service. |
@@ -5501,7 +5501,7 @@ The band of each drill is a tenth of the RTO of the rung: 0 to 360 s. The Sunday
 
 - **The law at 10 MB.** `RD.10.restore` lost 1,161 or 1,162 writes in each run, each one after the last backup. `RD.10.control` lost no write. No restore left a hole, and no restore changed the data of a tenant.
 - **One drill fails.** `RD.100.restore` holds in 3 of 4 runs. In one run the finding is "the client wrote to m1, where it should stay on m2". The cause is in the measure: `m1` won the first election of the restored set, at term 1. [SYS-148](#sys-148--the-first-election-of-a-restored-replica-set-is-not-a-failover) removed the failover finding for this case, and it left this second finding. Each budget of rung 100 is within in that run too. The client was correct, and the harness got a rule for this case after the run.
-- **The new rule.** The raw records of this run hold in 4 of 4 runs of each drill with it. The Sunday runs of the drills use it, first on 2026-12-27.
+- **The run with the new rule.** The raw records of this run hold in 4 of 4 runs of each drill with the new rule. The Sunday run [52134077816](https://github.com/metrograph-labs/systems/actions/runs/52134077816) of 2026-12-27, at commit b9acc206, holds each drill in 4 of 4 runs. `RD.100.restore` is one of them. The time to the first write of `RD.10.restore` was 2.81 s to 2.85 s, and that of `RD.10.control` was 2.70 s to 2.78 s. Each of the 4 locked rungs is within its budgets. These values come from the log of the job. The recovery page of the site still shows the records of the run of 2026-12-23.
 
 The item was one item with rung 10,000 until 2026-11-14. The two rungs have different costs and different dates, thus rung 10,000 is SYS-113.
 
@@ -5677,7 +5677,7 @@ The order of the work:
 | Round | Studies | Runner hours |
 | --- | --- | --- |
 | 0 | `results/mongodb`, `results/faults`, `results/calibration`, `lab/egress` | 16 |
-| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery`, `results/socketio` | 16 |
+| 1 | `results/rabbitmq`, `results/sentinel`, `results/topologies`, `results/http`, `results/port-range`, `results/recovery`, `results/socketio` | 17 |
 | 2 | `results/pg` | 17 |
 | 3 | `results/grpc`, `lab/memory` | 19 |
 

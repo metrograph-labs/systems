@@ -15,7 +15,7 @@ describe("the pacing of each cell", () => {
 
   it("keeps the counts of the table of SYS-91", () => {
     expect(pacingCounts(ALL, KIND_CATALOG), TABLE).toEqual({
-      "one request": 376,
+      "one request": 381,
       "one gap": 68,
       "closed loop, reply times": 18,
       "closed loop, first write": 75,

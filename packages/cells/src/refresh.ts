@@ -59,7 +59,7 @@ export const REFRESH_SHARDS = 8;
 
 /**
  * These are the studies that the rounds operate. The file refresh-cost.json gives the measured seconds of each cell.
- * Round 0 takes approximately 16 runner hours, round 1 16, round 2 17 and round 3 19. Stage 0 and the cells
+ * Round 0 takes approximately 16 runner hours, round 1 17, round 2 17 and round 3 19. Stage 0 and the cells
  * of the memory, of the egress queue and of Socket.IO have planned seconds until their first run in a round.
  */
 export const REFRESHES: readonly Refresh[] = [
