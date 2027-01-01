@@ -5,10 +5,22 @@
  *
  * A no read gets one second read of the open cases, with two times the rounds.
  *
+ * After the gate, the run times the cases that are a record only and prints them. They do not change the exit code.
+ *
  * Each run also times a base that is 2 times slower, and the gate must read it as a block. Run the gate in CI only: a time from a
  * shared computer tells nothing.
  */
 import { speedGateCli } from "@mark1russell7/rigor-bench/speed-gate";
-import { SPEED_GATE } from "./speed-options.ts";
+import { SPEED_GATE, speedRecord } from "./speed-options.ts";
 
-process.exitCode = await speedGateCli(process.argv.slice(2), SPEED_GATE);
+const argv = process.argv.slice(2);
+process.exitCode = await speedGateCli(argv, SPEED_GATE);
+
+// A run of chosen cases, the help text and an error have no record.
+if (process.exitCode !== 2 && !argv.some((word) => /^--(?:help|case)\b/.test(word))) {
+  try {
+    process.stdout.write(`${await speedRecord()}\n`);
+  } catch (error) {
+    process.stderr.write(`The record of the speed gate has no times: ${error instanceof Error ? error.message : String(error)}\n`);
+  }
+}
