@@ -260,7 +260,7 @@ export const LEVEL_VISUALS: readonly LevelVisual[] = [
     lens: lensOf("host", ["memoryHigh", "pace", "hz"], (settings) => MEMORY_LENSES.throttle.lanes(settings)[0]!),
     view: "host",
     event: "A program starts to touch new memory.",
-    record: `memcgThrottle of ${ALGEBRA}. The settings are those of the cell MEM.1, but the clock is the 250 Hz of the cell Q2. The cell MEM.1 has no record yet.`,
+    record: `memcgThrottle of ${ALGEBRA}. The settings are those of the cell MEM.1, but the clock is the 250 Hz of the cell Q2. The first record of MEM.1 fails, and its cause is not known.`,
     sources: [{ text: "Linux v7.0, mm/memcontrol.c" }, kernelDoc("admin-guide/cgroup-v2")],
     page: { text: "The memory of a cgroup", href: "lab/memory/" },
   },

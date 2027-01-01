@@ -173,7 +173,7 @@ export const HOST_PARTS: readonly Part[] = [
       { id: "throttled", label: "at cpu.max: the tasks wait for the next period", tone: "warning" },
     ],
     facts: [{ label: "The files of the limits", value: "memory.high, memory.max and cpu.max", source: kernelDoc("admin-guide/cgroup-v2") }],
-    terms: ["cgroup", "reclaim", "memory.high", "memory.max", "memory.pressure", "OOM killer", "oom_score_adj"],
+    terms: ["cgroup", "reclaim", "memory.high", "memory.max", "memory.pressure", "pressure trigger", "OOM killer", "oom_score_adj", "memory.oom.group"],
   },
   {
     id: "page-cache",

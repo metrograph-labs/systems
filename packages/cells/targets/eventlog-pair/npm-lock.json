@@ -1,0 +1,573 @@
+{
+  "name": "systems-cells-eventlog-pair",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "systems-cells-eventlog-pair",
+      "dependencies": {
+        "@mark1russell7/sqlite": "0.10.8",
+        "@procedures/eventlog": "0.77.0"
+      }
+    },
+    "node_modules/@mark1russell7/algebra": {
+      "version": "0.9.24",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/algebra/-/algebra-0.9.24.tgz",
+      "integrity": "sha512-88BOnLxZ05RdlGsi0+IBlqrke4zgwepr/vjLELUiwC5ALJ0Lqky5VyAqsx6V5ReYPd4xYb9uERj/HDxZCJHT9g==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/quantity": "^0.6.1",
+        "@mark1russell7/rigor-statistics": "^0.2.11"
+      },
+      "engines": {
+        "node": ">=22.19"
+      },
+      "peerDependencies": {
+        "zod": "^4.1.0"
+      },
+      "peerDependenciesMeta": {
+        "zod": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/coeval": {
+      "version": "0.38.3",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/coeval/-/coeval-0.38.3.tgz",
+      "integrity": "sha512-m81ApYCVR2FPxQ1rdfHYOvLyL+rfgE3HpIVVUfj3pqJKGRTr52MaUQV0jEzLRecNSsM3CRz3v4xI775g0fV6+Q==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/collections": "^0.11.0",
+        "@mark1russell7/rigor-generators": "^0.2.0"
+      }
+    },
+    "node_modules/@mark1russell7/coeval/node_modules/@mark1russell7/algebra": {
+      "version": "0.8.10",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/algebra/-/algebra-0.8.10.tgz",
+      "integrity": "sha512-+BrWHJHSMF/BTOegejCY14W2/3B4gmNhrSwLxitgQF0OYb7NcaovLILnDrDjNtTFgxuuA5Gd2jtlLJprTUO5Yw==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/quantity": "^0.4.0"
+      },
+      "engines": {
+        "node": ">=22.19"
+      },
+      "peerDependencies": {
+        "zod": "^4.1.0"
+      },
+      "peerDependenciesMeta": {
+        "zod": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/coeval/node_modules/@mark1russell7/collections": {
+      "version": "0.11.6",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/collections/-/collections-0.11.6.tgz",
+      "integrity": "sha512-7vYnlTkNTuPia5GXimxVildlFreRrbpZBqNEq92sNzd9e4pNRQ1r+BbAAH8x/uLzBLA3nr5oNJNp64tDs5zA8A==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.8.3",
+        "@mark1russell7/optional": "^1.2.0",
+        "@mark1russell7/rigor-statistics": "^0.2.0"
+      },
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/coeval/node_modules/@mark1russell7/quantity": {
+      "version": "0.4.8",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/quantity/-/quantity-0.4.8.tgz",
+      "integrity": "sha512-E0R4RoDMdNN+oqSCGsWXVIUo/RCGJozvumrBSoBlWcooJ7ALgW3+OxJ3B2PyrMkvBDNSBBEL7jTZ5I53xkaOrQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/rational": "^0.1.2"
+      },
+      "engines": {
+        "node": ">=22.19"
+      },
+      "peerDependencies": {
+        "zod": "^4.1.0"
+      },
+      "peerDependenciesMeta": {
+        "zod": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/collections": {
+      "version": "0.13.11",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/collections/-/collections-0.13.11.tgz",
+      "integrity": "sha512-PiBtBGVMKMSJ7hYEAIUz+Eol6clE25VtDN3Ucs3hsCXCmAs7LO0Emkk1v07GdsEflkcQ711cwYAWk9GDwn+FWw==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.9.12",
+        "@mark1russell7/optional": "^1.4.0",
+        "@mark1russell7/otel-ts": "^0.16.1",
+        "@mark1russell7/rigor-statistics": "^0.2.0"
+      },
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/files": {
+      "version": "0.0.3",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/files/-/files-0.0.3.tgz",
+      "integrity": "sha512-FiiKK/sAbp39ypGv+2XzYRc+s911pdCtu97UQ4LiKmQKHjqPiyocGO48r2YObucxUkQhnm9mCdkiQxW6rFjiAg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/integer": {
+      "version": "0.1.4",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/integer/-/integer-0.1.4.tgz",
+      "integrity": "sha512-Z/trlH7R+OTOzufQJTlStXAu8zIHOouHIpEak1YVzERCdcLv5MjwQ6KIP+5AiUXYEMShstTGqsOBb7URNVHDIQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/optional": {
+      "version": "1.12.0",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/optional/-/optional-1.12.0.tgz",
+      "integrity": "sha512-YbmkL+FKFcujqrhm7UDFrLJXcc5SWp9vXVLFM25XNzxjR1CalMb+HD93wvNmMoPOJtNhwayHP++J0IbZSb1wwA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/otel-ts": {
+      "version": "0.16.9",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/otel-ts/-/otel-ts-0.16.9.tgz",
+      "integrity": "sha512-131bc3hscP36k8dhO2v+7g9Cb0Mt9/vSZPlBRCluRMSJcsPysTqu5dblzjjP2yLz2VDENMMmCeTn8G5vyVZYhQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/text": "^0.0.30",
+        "@opentelemetry/api": "^1.10.0"
+      },
+      "engines": {
+        "node": ">=22.15.0"
+      },
+      "peerDependencies": {
+        "@grafana/faro-web-sdk": "^2.13.0",
+        "@mark1russell7/lag": ">=0.4.2 <0.6.0",
+        "@opentelemetry/auto-instrumentations-web": "^0.70.1",
+        "@opentelemetry/context-async-hooks": "^3.1.1",
+        "@opentelemetry/context-zone": "^3.1.1",
+        "@opentelemetry/core": "^3.1.1",
+        "@opentelemetry/exporter-logs-otlp-http": "^0.301.2",
+        "@opentelemetry/exporter-logs-otlp-proto": "^0.301.2",
+        "@opentelemetry/exporter-metrics-otlp-http": "^0.301.2",
+        "@opentelemetry/exporter-metrics-otlp-proto": "^0.301.2",
+        "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+        "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
+        "@opentelemetry/instrumentation": "^0.301.2",
+        "@opentelemetry/instrumentation-long-task": "^0.69.0",
+        "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
+        "@opentelemetry/resources": "^3.1.1",
+        "@opentelemetry/sdk-logs": "^3.1.1",
+        "@opentelemetry/sdk-metrics": "^3.1.1",
+        "@opentelemetry/sdk-node": ">=0.300.0 <0.400.0",
+        "@opentelemetry/sdk-trace": "^3.1.1",
+        "@opentelemetry/semantic-conventions": "^1.40.0",
+        "async-browser-context": "^0.3.0",
+        "page-lifecycle-tracker": "^0.1.3"
+      },
+      "peerDependenciesMeta": {
+        "@grafana/faro-web-sdk": {
+          "optional": true
+        },
+        "@mark1russell7/lag": {
+          "optional": true
+        },
+        "@opentelemetry/auto-instrumentations-web": {
+          "optional": true
+        },
+        "@opentelemetry/context-async-hooks": {
+          "optional": true
+        },
+        "@opentelemetry/context-zone": {
+          "optional": true
+        },
+        "@opentelemetry/core": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-logs-otlp-http": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-logs-otlp-proto": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-metrics-otlp-http": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-metrics-otlp-proto": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-trace-otlp-http": {
+          "optional": true
+        },
+        "@opentelemetry/exporter-trace-otlp-proto": {
+          "optional": true
+        },
+        "@opentelemetry/instrumentation": {
+          "optional": true
+        },
+        "@opentelemetry/instrumentation-long-task": {
+          "optional": true
+        },
+        "@opentelemetry/instrumentation-runtime-node": {
+          "optional": true
+        },
+        "@opentelemetry/resources": {
+          "optional": true
+        },
+        "@opentelemetry/sdk-logs": {
+          "optional": true
+        },
+        "@opentelemetry/sdk-metrics": {
+          "optional": true
+        },
+        "@opentelemetry/sdk-node": {
+          "optional": true
+        },
+        "@opentelemetry/sdk-trace": {
+          "optional": true
+        },
+        "@opentelemetry/semantic-conventions": {
+          "optional": true
+        },
+        "async-browser-context": {
+          "optional": true
+        },
+        "page-lifecycle-tracker": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/otel-ts/node_modules/@mark1russell7/text": {
+      "version": "0.0.30",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/text/-/text-0.0.30.tgz",
+      "integrity": "sha512-QGryxFTutzBexpnOS/rZFs0fDpTH3XB+Vv+DbN6p87ftvnfNU4NZ/SPY0FXKUYRnoXtvq1mxgYiaCZ7faQaJgA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/quantity": {
+      "version": "0.6.2",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/quantity/-/quantity-0.6.2.tgz",
+      "integrity": "sha512-9haQFEfFst68abZIsJulIuTbknJp0hnfLNkPJGQaK2JbaqrSU4UxQySXTZnOjREjvlT/dnHgjE6niaLORz3S6g==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/rational": "^0.1.2"
+      },
+      "engines": {
+        "node": ">=22.19"
+      },
+      "peerDependencies": {
+        "zod": "^4.1.0"
+      },
+      "peerDependenciesMeta": {
+        "zod": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/rational": {
+      "version": "0.1.8",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rational/-/rational-0.1.8.tgz",
+      "integrity": "sha512-8WAZnyyGL7dKw6lrnUvS6JfZVi2DwAcmMvxodHeVNTxHYFM7LYVOjXx0dUwpCoiG5OIfaml5ePN6WbQ5kHFXXw==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/integer": "0.1.4"
+      },
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/rigor-generators": {
+      "version": "0.2.14",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-generators/-/rigor-generators-0.2.14.tgz",
+      "integrity": "sha512-/eR5xu/G/H3HRUs1tWYo8gOXwtLSOe5CEQ50rZ3jXxmJRLvPW2ocV/8c+Ry9ITuyK0Yyp1GAreEVxB/yTjJvKQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/rigor-statistics": {
+      "version": "0.2.51",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-statistics/-/rigor-statistics-0.2.51.tgz",
+      "integrity": "sha512-r4GUeWjrgCrLCpJatzMXXdRjYutxbXUn0FeW6zWQIVcNvjLNxZzqFImnIor7IjyHCN/GFUdb5U1q0/CxTc4qRA==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/optional": "^1.6.0",
+        "@mark1russell7/rigor-generators": "^0.2.13"
+      },
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/service": {
+      "version": "0.15.8",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/service/-/service-0.15.8.tgz",
+      "integrity": "sha512-0we1Fq0kwDb7APJvFflI9j3mbfAGjPkCguSegKl0N8KAr44wybXGHL+RnbZrme2BEdYaRADd2tauCIhswGHAdQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.9.24",
+        "@mark1russell7/collections": "0.12.5",
+        "@mark1russell7/files": "^0.0.3",
+        "@mark1russell7/optional": "^1.9.0",
+        "@mark1russell7/quantity": "^0.6.2",
+        "@mark1russell7/rational": "^0.1.2",
+        "@mark1russell7/rigor-generators": "^0.1.19",
+        "@mark1russell7/rigor-statistics": "^0.2.11",
+        "@mark1russell7/text": "^0.0.6"
+      },
+      "engines": {
+        "node": ">=22.19"
+      },
+      "peerDependencies": {
+        "@grpc/grpc-js": "^1.14.6",
+        "@mark1russell7/otel-ts": ">=0.16.9 <0.22.0",
+        "@mark1russell7/sqlite": "^0.10.8",
+        "@opentelemetry/api": "^1.9.0",
+        "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
+        "amqplib": "^2.2.0",
+        "ioredis": "^6.0.0",
+        "mongodb": "^7.7.0",
+        "pg": "^8.23.1",
+        "ws": "^8.22.0",
+        "zod": "^4.1.0"
+      },
+      "peerDependenciesMeta": {
+        "@grpc/grpc-js": {
+          "optional": true
+        },
+        "@mark1russell7/otel-ts": {
+          "optional": true
+        },
+        "@mark1russell7/sqlite": {
+          "optional": true
+        },
+        "@opentelemetry/api": {
+          "optional": true
+        },
+        "@opentelemetry/instrumentation-runtime-node": {
+          "optional": true
+        },
+        "amqplib": {
+          "optional": true
+        },
+        "ioredis": {
+          "optional": true
+        },
+        "mongodb": {
+          "optional": true
+        },
+        "pg": {
+          "optional": true
+        },
+        "ws": {
+          "optional": true
+        },
+        "zod": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/service/node_modules/@mark1russell7/collections": {
+      "version": "0.12.5",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/collections/-/collections-0.12.5.tgz",
+      "integrity": "sha512-2ppARE+EX+IpgP8/pePW4aALhUIpPhgs1BlyzxCvLl3xtMUghINvlFX6UT5qXdRBn5LxOkPjCxGxFqa7z7dS3A==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.9.12",
+        "@mark1russell7/optional": "^1.2.0",
+        "@mark1russell7/rigor-statistics": "^0.2.0"
+      },
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/service/node_modules/@mark1russell7/rigor-generators": {
+      "version": "0.1.19",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/rigor-generators/-/rigor-generators-0.1.19.tgz",
+      "integrity": "sha512-WIo/zJhj8RRRdNCz8JKEXOMZ4iPSh1h3igFGiWgRoAZGgETPuW7bP2oBgKVbMKEHn66c+hoXuCnwrIjguBaByA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/service/node_modules/@mark1russell7/text": {
+      "version": "0.0.6",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/text/-/text-0.0.6.tgz",
+      "integrity": "sha512-IwKQHx9U+k5AbEzZ8q4CxImQCuYXSFhvzMOSgy5UGYrZRIBO9RES7SYrXDrKqQFtMl5qD2QbibffevUPsrUW+A==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@mark1russell7/sqlite": {
+      "version": "0.10.8",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/sqlite/-/sqlite-0.10.8.tgz",
+      "integrity": "sha512-L/i00z08ugGZqxOrpxznsPCfe0CDyS7pFG475omt4UpuojxkK0pR4LUAFTucQBRWrEjpxwECk8ATG2S3EJsIXA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22.13"
+      },
+      "peerDependencies": {
+        "@mark1russell7/otel-ts": ">=0.16.9 <0.22.0",
+        "@opentelemetry/api": "^1.9.0"
+      },
+      "peerDependenciesMeta": {
+        "@mark1russell7/otel-ts": {
+          "optional": true
+        },
+        "@opentelemetry/api": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@mark1russell7/strategy-space": {
+      "version": "0.1.3",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/strategy-space/-/strategy-space-0.1.3.tgz",
+      "integrity": "sha512-d4CjXn9fVxMqTJXcuk5C8rVc8B/fPbZkeL9nsZTyLGLnuzaXl4mUHMJXxzV1zkhQKZnMnvY27WDSOO0mAPtdFQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/rigor-generators": "^0.2.0",
+        "@mark1russell7/rigor-statistics": "^0.2.0"
+      },
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@mark1russell7/text": {
+      "version": "0.0.49",
+      "resolved": "https://registry.npmjs.org/@mark1russell7/text/-/text-0.0.49.tgz",
+      "integrity": "sha512-bSJUWM2fm7aY2WY00yisaV1zHezZCTqlHJG6tNooBeQ4AEroqbcrj6nBckpNkTwjCvyKC82pE9iOzb+LBioQDg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22.12"
+      }
+    },
+    "node_modules/@opentelemetry/api": {
+      "version": "1.10.0",
+      "resolved": "https://registry.npmjs.org/@opentelemetry/api/-/api-1.10.0.tgz",
+      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==",
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=8.0.0"
+      }
+    },
+    "node_modules/@procedures/client": {
+      "version": "0.77.5",
+      "resolved": "https://registry.npmjs.org/@procedures/client/-/client-0.77.5.tgz",
+      "integrity": "sha512-dk3hFRDZ+fFFcZJIUvvbFJgk50z/rEv7MxvtUznrphNEo/llQJieseWsb2WMKsTndInoLbVsJ1Hk02BWftOV7w==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.9.6",
+        "@mark1russell7/coeval": "^0.38.1",
+        "@mark1russell7/collections": "^0.13.3",
+        "@mark1russell7/optional": "^1.10.1",
+        "@mark1russell7/quantity": "^0.6.0",
+        "@mark1russell7/rigor-generators": "^0.2.0",
+        "@mark1russell7/service": "^0.15.8",
+        "@mark1russell7/text": "^0.0.49",
+        "@opentelemetry/api": "^1.9.0",
+        "@types/ws": "^8.18.1",
+        "ws": "^8.18.3",
+        "zod": "^4.6.5"
+      },
+      "engines": {
+        "node": ">=22"
+      },
+      "peerDependencies": {
+        "express": "^4.0.0 || ^5.0.0"
+      },
+      "peerDependenciesMeta": {
+        "express": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@procedures/eventlog": {
+      "version": "0.77.0",
+      "resolved": "https://registry.npmjs.org/@procedures/eventlog/-/eventlog-0.77.0.tgz",
+      "integrity": "sha512-76G+BJkOvLKsRXk2JP0Ys2WflL3nNSRBGkzkpaOdMpHeR760nwetWLGMqSQhvFfwsQOICy2di+k+NBa29npQjw==",
+      "license": "MIT",
+      "dependencies": {
+        "@mark1russell7/algebra": "^0.9.16",
+        "@mark1russell7/collections": "^0.13.3",
+        "@mark1russell7/optional": "^1.10.1",
+        "@mark1russell7/quantity": "^0.6.0",
+        "@mark1russell7/rigor-generators": "^0.2.9",
+        "@mark1russell7/service": "^0.15.1",
+        "@mark1russell7/sqlite": "^0.10.8",
+        "@mark1russell7/strategy-space": "^0.1.2",
+        "@mark1russell7/text": "^0.0.49",
+        "@opentelemetry/api": "^1.10.0",
+        "@procedures/client": "^0.77.0",
+        "zod": "^4.6.5"
+      },
+      "engines": {
+        "node": ">=22"
+      }
+    },
+    "node_modules/@types/node": {
+      "version": "26.6.12",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
+      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
+      "license": "MIT",
+      "dependencies": {
+        "undici-types": "~8.9.0"
+      }
+    },
+    "node_modules/@types/ws": {
+      "version": "8.18.2",
+      "resolved": "https://registry.npmjs.org/@types/ws/-/ws-8.18.2.tgz",
+      "integrity": "sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==",
+      "license": "MIT",
+      "dependencies": {
+        "@types/node": "*"
+      }
+    },
+    "node_modules/undici-types": {
+      "version": "8.9.0",
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+      "license": "MIT"
+    },
+    "node_modules/ws": {
+      "version": "8.23.1",
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=10.0.0"
+      },
+      "peerDependencies": {
+        "bufferutil": "^4.0.1",
+        "utf-8-validate": ">=5.0.2"
+      },
+      "peerDependenciesMeta": {
+        "bufferutil": {
+          "optional": true
+        },
+        "utf-8-validate": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/zod": {
+      "version": "4.6.7",
+      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/colinhacks"
+      }
+    }
+  }
+}
