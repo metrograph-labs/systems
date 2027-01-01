@@ -4183,7 +4183,7 @@ The next world of that consumer gives a home router with NAT and DHCP, and two p
 
 The first fabric joins only the client and one server to the leaves, and its one fault is the silence of a spine. In the new format, each sibling of a lab is a host node on a leaf. A target, a reference and a resolver can sit behind the same leaf. Each fault of a plan goes on a port of a leaf or a spine, with the same `NetworkFault` kinds as a chain.
 
-The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.2, its newest release (2026-12-24). Thus the type goes into the repository of that package first.
+The graph, its law and its lab are in `network.ts` and `network-lab.ts` of the harness. The terms of route convergence are in `route-convergence.ts` of the algebra, and the fabric cells use them. One part is open: the type of a link fault is in the harness. It moves to `@mark1russell7/rigor-chaos`. That package has no such type in 0.5.5, its newest release (2026-12-30). Thus the type goes into the repository of that package first.
 
 ### SYS-136 · A run of any command in the guest of the VM tier
 
