@@ -22,10 +22,9 @@ import {
   multiplyAmounts,
   multiplyDimensions,
   negateAmount,
-  normalUnit,
   scaleAmount,
 } from "./amount.ts";
-import { convertExact, tryParseUnit } from "./parse.ts";
+import { convertExact, convertible, tryParseUnit } from "./parse.ts";
 import { UnitError } from "./system.ts";
 import { shownText } from "./unit-text.ts";
 import { TIME_ATOMS } from "./units.ts";
@@ -440,7 +439,7 @@ const WRITTEN_TIME_UNITS: readonly string[] = TIME_ATOMS.filter((a) => a.param =
 /** The size of a jiffy changes with the kernel, thus a time in jiffies is not an exact amount. */
 const isTimeUnit = (unit: string): boolean => {
   const parsed = tryParseUnit(unit);
-  return parsed?.symbol === unit && parsed.param === undefined && !parsed.log && normalUnit(unit) === "s";
+  return parsed?.symbol === unit && parsed.param === undefined && !parsed.log && convertible(unit, "s");
 };
 
 const isWrittenTime = ({ value, unit }: Amount): boolean => isLowest(value) && isTimeUnit(unit);

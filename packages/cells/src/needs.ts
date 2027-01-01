@@ -6,7 +6,7 @@
 import type { Cell } from "@mark1russell7/harness";
 import { roomNeeded } from "@mark1russell7/harness";
 import type { Quantity } from "@mark1russell7/quantity";
-import { unbounded, valueIn } from "@mark1russell7/quantity";
+import { valueIn } from "@mark1russell7/quantity";
 import { needsContainerlab, selectedOf, selectionOf, sourceOf } from "./all.ts";
 
 /** The needs of one shard: containerlab or not, its cells on a fabric, and the most disk of one of its drills. */
@@ -24,7 +24,7 @@ const NO_DISK: Quantity = { value: 0, unit: "B" };
  * an upper bound of the need that the drill reads on its runner (`roomNeeded`).
  */
 export const diskOf = (cell: Cell): Quantity =>
-  cell.drill === undefined ? NO_DISK : roomNeeded(cell.drill, cell.replicaSet?.members.length ?? 1, unbounded("B"));
+  cell.drill === undefined ? NO_DISK : roomNeeded(cell.drill, cell.replicaSet?.members.length ?? 1, { value: Infinity, unit: "B" });
 
 /**
  * This function gives the needs of a shard from the variables of the runner (run.test.ts):

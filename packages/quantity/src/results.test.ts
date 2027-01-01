@@ -20,6 +20,7 @@ import {
   sub,
   sum,
   unitErrorCode,
+  valueIn,
 } from "./index.ts";
 import { quantitySchema } from "./schema.ts";
 
@@ -37,6 +38,12 @@ describe("a result past the largest double", () => {
   ])("is a RangeError of %s", (_, call) => {
     expect(call).toThrow(RangeError);
     expect(call).toThrow(/past the largest double/);
+  });
+
+  it("leaves a value that is not finite in its own unit, thus a check of the caller can name its field", () => {
+    expect(valueIn({ value: Number.NaN, unit: "ms" }, "ms")).toBeNaN();
+    expect(convert({ value: Number.POSITIVE_INFINITY, unit: "B" }, "B")).toEqual({ value: Number.POSITIVE_INFINITY, unit: "B" });
+    expect(() => valueIn({ value: Number.NaN, unit: "ms" }, "s")).toThrow(RangeError);
   });
 
   it("does not stop the mean of two such amounts", () => {
@@ -79,7 +86,7 @@ describe("the four doors of an amount", () => {
     const make = (): Quantity => quantity(value, unit);
     if (good) expect(make()).toEqual({ value, unit });
     else expect(make).toThrow();
-    if (!Number.isFinite(value)) for (const call of [() => convert({ value, unit }, "s"), () => add({ value, unit }, { value, unit }), () => format({ value, unit })]) expect(call).toThrow(RangeError);
+    if (!Number.isFinite(value)) for (const call of [() => convert({ value, unit }, "ms"), () => add({ value, unit }, { value, unit }), () => format({ value, unit })]) expect(call).toThrow(RangeError);
   });
 });
 

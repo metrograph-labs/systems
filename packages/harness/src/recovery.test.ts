@@ -1,4 +1,3 @@
-import { unbounded } from "@mark1russell7/quantity";
 import { describe, expect, it } from "vitest";
 import type { Cell, Drill, ProbeEvent, ReplicaSet, Run, RunDrill } from "./cell.ts";
 import {
@@ -123,7 +122,7 @@ describe("the room of a drill on its runner", () => {
     expect(roomNeeded(DRILL, 1, { value: GB, unit: "B" })).toEqual({ value: 2 * 262_144 + 262_144, unit: "B" });
     expect(roomNeeded(big, 3, { value: 10 * GB, unit: "B" })).toEqual({ value: 4 * data + 3 * 990 * MB, unit: "B" });
     // with no limit on the disk, each oplog holds the whole data: the bound of the needs of a shard
-    expect(roomNeeded(big, 3, unbounded("B"))).toEqual({ value: 7 * data, unit: "B" });
+    expect(roomNeeded(big, 3, { value: Infinity, unit: "B" })).toEqual({ value: 7 * data, unit: "B" });
   });
 
   it("reads MemAvailable from /proc/meminfo, and refuses a text with no such line", () => {

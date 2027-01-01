@@ -20,10 +20,10 @@ export interface FirstLoadLimit {
 
 /**
  * The limits of the site. The atlas had 276,660 bytes before the marks of `@mark1russell7/visuals`, and 281,288 with
- * them. The rules of `@mark1russell7/quantity` for rare units and texts added 2,300 bytes, and the sum is 291,066. The later load is
- * the stage of the stacked view, 189,620 bytes. A stage in the first load thus breaks the limit.
+ * them. On 2027-01-01 it had 288,071 bytes, and the rules of `@mark1russell7/quantity` for rare units and texts
+ * made that 291,066. The later load is the stage of the stacked view, 189,620 bytes. A stage in the first load thus breaks the limit.
  */
-export const FIRST_LOAD_LIMITS: readonly FirstLoadLimit[] = [{ page: "atlas/parts", bytes: 295_000, later: ["stack."] }];
+export const FIRST_LOAD_LIMITS: readonly FirstLoadLimit[] = [{ page: "atlas/parts", bytes: 293_000, later: ["stack."] }];
 
 const ENTRIES = /(?:component-url|renderer-url|before-hydration-url|src)="[^"]*\/_astro\/([^"/]+\.js)"/g;
 const STATIC = /(?:\bfrom|\bimport)\s*["'`]\.\/([^"'`]+\.js)["'`]/g;

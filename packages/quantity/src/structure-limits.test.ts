@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rationals, tryParseUnit, unitErrorCode } from "./index.ts";
-import { AMOUNT_JSON, WRITTEN_TIME_JSON, isDimension, multiplyAmounts, multiplyDimensions, normalUnit, quantityOf } from "./structure.ts";
+import { AMOUNT_JSON, WRITTEN_TIMES, WRITTEN_TIME_JSON, isDimension, multiplyAmounts, multiplyDimensions, normalUnit, quantityOf } from "./structure.ts";
 
 const { ONE } = rationals;
 
@@ -32,6 +32,12 @@ describe("a dimension", () => {
     }
     expect(code).toBe("limit");
     expect(() => multiplyAmounts({ value: ONE, unit: near }, { value: ONE, unit: near })).toThrow(/above the limit/);
+  });
+
+  it("above a limit is no time, and the decoder of the times gives an error", () => {
+    // J^30 is a unit, and its normal unit has too many exponents
+    expect(WRITTEN_TIME_JSON.decode.apply({ value: "1", unit: "J^30" })).toMatchObject({ tag: "err" });
+    expect(WRITTEN_TIMES.contains({ value: ONE, unit: "J^30" })).toBe(false);
   });
 
   it("above a limit is refused by the decoder", () => {

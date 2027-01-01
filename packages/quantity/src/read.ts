@@ -45,7 +45,7 @@ const compound = (text: string): Quantity | undefined => {
   let last: string | undefined;
   for (let at = 0; at < text.length; at = PART_UNIT.lastIndex) {
     const digits = numberAt(text, at);
-    if (digits === undefined) return undefined;
+    if (digits === undefined || !Number.isFinite(digits.value)) return undefined;
     PART_UNIT.lastIndex = digits.end;
     const spelling = PART_UNIT.exec(text)?.[1];
     const unit = spelling === undefined ? undefined : tryParseUnit(spelling);

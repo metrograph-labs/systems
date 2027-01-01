@@ -68,6 +68,9 @@ describe("parseQuantity", () => {
     "1.2.3 s",
     "5 1",
     "1e999 s",
+    // the same number in a compound
+    "1e999 h 5 min",
+    `${"9".repeat(310)} h 5 m`,
     "NaN s",
     "∞ s",
     "unknown: no meter",
