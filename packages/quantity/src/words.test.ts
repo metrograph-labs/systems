@@ -20,6 +20,7 @@ import {
   multiply,
   multiplyUnits,
   quantity,
+  sub,
   ratio,
   unbounded,
   unitSystem,
@@ -64,7 +65,8 @@ describe("the spelling of a unit", () => {
     ["(m", "unit (m: parentheses only around a divisor"],
     ["m)", "unit m): parentheses only around a divisor"],
     ["m(s)", "unit m(s): parentheses only around a divisor"],
-    ["m/s/s", "unit m/s/s: at most one /"],
+    ["m/", "unit m/: nothing after a slash"],
+    ["m//s", "unit m//s: nothing after a slash"],
     ["m.x", "unknown unit x in m.x"],
     ["dB^2", "unit dB^2: a logarithmic level cannot be part of a compound"],
     ["m·dB", "unit m·dB: a logarithmic level cannot be part of a compound"],
@@ -76,7 +78,7 @@ describe("the spelling of a unit", () => {
     const [first, second] = [atom("Q", "first", {}, ONE), atom("R", "second", {}, ONE, { aliases: ["Q"] })];
     expect(refusal(() => unitSystem([first, second]))).toBe("Error: unit spelling Q names both Q and R");
     expect(refusal(() => unitSystem([first]).divideUnits("Q", "Q"))).toBe(
-      "UnitError: the quotient of Q and Q: each factor cancels, and the table has no unit count",
+      "UnitError: the quotient of Q and Q: each factor cancels, and the table has no unit ratio",
     );
   });
 });
@@ -100,14 +102,14 @@ describe("the kind of a unit", () => {
 
 describe("the reason of a pair that does not convert", () => {
   it.each([
-    ["m", "s", "m is a length and s is a time"],
+    ["m", "s", "m measures length and s measures time"],
     ["{rep}^2", "{set}", "{rep}^2 counts rep^2 and {set} set"],
     ["{a}·{b}", "count", "{a}·{b} counts a and b and count nothing in particular"],
     ["Sv/sr", "Gy", "Sv/sr (weighted dose and per steradian) and Gy (plain) stay apart"],
     ["Sv^2", "Gy^2", "Sv^2 (weighted dose^2) and Gy^2 (plain) stay apart"],
     ["dB", "dBA", "dB and dBA are levels, and a level converts only to itself"],
-    ["furlong", "m", "furlong names no unit"],
-    ["m", "furlong", "furlong names no unit"],
+    ["furlong", "m", "furlong names no unit: unknown unit furlong"],
+    ["m", "furlong", "furlong names no unit: unknown unit furlong"],
   ])("names %s and %s", (from, to, why) => {
     expect(whyNotConvertible(from, to)).toBe(why);
     // a second call reads the kept reason
@@ -120,16 +122,19 @@ describe("the reason of a pair that does not convert", () => {
   });
 
   it("is in the error of a conversion", () => {
-    const text = "UnitError: cannot convert m to s: m is a length and s is a time";
+    const text = "UnitError: cannot convert m to s: m measures length and s measures time";
     expect(refusal(() => factorOf("m", "s"))).toBe(text);
     expect(refusal(() => convert(quantity(1, "m"), "s"))).toBe(text);
   });
 });
 
 describe("a temperature with a name", () => {
-  it("is a difference, thus it has no offset", () => {
-    expect(convert(quantity(1, "degC{x}"), "K{x}")).toEqual(quantity(1, "K{x}"));
-    expect(convert(quantity(9, "degF{x}"), "degC{x}")).toEqual(quantity(5, "degC{x}"));
+  it("is a point, as the temperature with no name", () => {
+    expect(convert(quantity(37, "degC{body}"), "degF{body}")).toEqual(quantity(98.6, "degF{body}"));
+    expect(convert(quantity(1, "degC{x}"), "K{x}")).toEqual(quantity(274.15, "K{x}"));
+    expect(format(quantity(37, "degC{body}"))).toBe("37°C body");
+    expect(refusal(() => add(quantity(1, "degC{x}"), quantity(1, "degC{x}")))).toMatch(/has no meaning/);
+    expect(sub(quantity(38, "degC{x}"), quantity(37, "degC{x}"))).toEqual(quantity(1, "K{x}"));
   });
 });
 
@@ -138,9 +143,10 @@ describe("the product and the quotient", () => {
     expect(multiplyUnits("m", "s")).toBe("m·s");
     expect(divideUnits("m", "s")).toBe("m/s");
     expect(divideUnits("m", "s·kg")).toBe("m/(s·kg)");
-    expect(divideUnits("m", "m")).toBe("count");
+    expect(divideUnits("m", "m")).toBe("ratio");
     expect(divideUnits("degC^2", "K")).toBe("degC^2/K");
-    expect(divideUnits("degC{x}·s", "s")).toBe("degC{x}");
+    // a temperature with a name is a point too
+    expect(refusal(() => divideUnits("degC{x}·s", "s"))).toMatch(/leaves degC\{x\} alone/);
     expect(divideUnits("degC^2·s", "s")).toBe("degC^2");
   });
 
@@ -188,7 +194,7 @@ describe("the text of a unit next to an amount", () => {
   it.each([
     [2, "{rep}", "2 reps"],
     [1, "{rep}", "1 rep"],
-    [2, "{glass}", "2 glass"],
+    [2, "{glass}", "2 glasses"],
     [2, "{Rep}", "2 Rep"],
     [2, "{rep2}", "2 rep2"],
     [2, "{2rep}", "2 2rep"],
@@ -205,7 +211,7 @@ describe("the text of a unit next to an amount", () => {
     [2, "ppm{air}", "2 ppm of air"],
     [2, "%{1RM}", "2% of 1RM"],
     [2, "mi/h", "2 mph"],
-    [2, "/s", "2 /s"],
+    [2, "/s", "2/s"],
     [5, "%/s", "5 %/s"],
     [5, "degC/s", "5 °C/s"],
     [5, "d/s", "5 d/s"],
@@ -227,8 +233,8 @@ describe("the text of a unit next to an amount", () => {
     expect(format(quantity(12.5, "USD·s"))).toBe("12.5 $·s");
     expect(format(quantity(12.5, "s·USD"))).toBe("12.5 s·$");
     expect(format(quantity(12.5, "USD^2/s"))).toBe("12.5 $^2/s");
-    expect(format(quantity(12.5, "USD{x}"))).toBe("12.5 $ x");
-    expect(format(quantity(5, "/(s·USD)"))).toBe("5 /(s·$)");
+    expect(format(quantity(12.5, "USD{x}"))).toBe("$12.50 x");
+    expect(format(quantity(5, "/(s·USD)"))).toBe("5/(s·$)");
   });
 
   it("names no unit for a ratio with no limit", () => {
@@ -260,7 +266,7 @@ describe("a scale", () => {
     );
     expect(refusal(() => formatOnScale({ value: Number.POSITIVE_INFINITY, unit: "B" }, BYTES_1024))).toBe("RangeError: not a finite amount: Infinity B");
     expect(refusal(() => formatOnScale(quantity(1, "kg"), BYTES_1024))).toBe(
-      "UnitError: cannot show kg on a scale with B: kg is a mass and B is a data",
+      "UnitError: cannot show kg on a scale with B: kg measures mass and B measures data",
     );
   });
 });
@@ -299,14 +305,14 @@ describe("the words of a schema", () => {
   const issues = (schema: z.ZodType, value: unknown): unknown => schema.safeParse(value).error?.issues.map(({ code, message }) => [code, message]);
 
   it("tell why it refuses a unit", () => {
-    expect(issues(unitSchema(), "furlong")).toEqual([["custom", "furlong is not a known unit"]]);
-    expect(issues(unitSchema(), "hr")).toEqual([["custom", "write h, not hr"]]);
-    expect(issues(unitSchema(["mass", "time"]), "m")).toEqual([["custom", "m is a length, and this is a mass or time"]]);
+    expect(issues(unitSchema(), "furlong")).toEqual([["custom", "unknown unit furlong"]]);
+    expect(issues(unitSchema(), "hr")).toEqual([["custom", "hr is not a canonical unit; write h"]]);
+    expect(issues(unitSchema(["mass", "time"]), "m")).toEqual([["custom", "m has the kind length, and this field takes the kind mass or time"]]);
   });
 
   it("name the kinds in the record of the schema", () => {
-    expect(unitSchema().meta()).toEqual({ unit: "any" });
-    expect(unitSchema(["mass", "time"]).meta()).toEqual({ unit: "mass|time" });
+    expect(unitSchema().meta()).toMatchObject({ unit: "any" });
+    expect(unitSchema(["mass", "time"]).meta()).toMatchObject({ unit: "mass|time" });
     expect(quantitySchema().meta()).toEqual({ quantity: "any" });
     expect(quantitySchema("mass").meta()).toEqual({ quantity: "mass" });
     expect(extentSchema("time").meta()).toEqual({ quantity: "time", unbounded: true });

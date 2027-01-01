@@ -113,7 +113,7 @@ describe("the units of the feeds of public data", () => {
     expect(whyNotConvertible("Bq", "Hz")).toBe("Bq counts decay and Hz nothing in particular");
     expect(whyNotConvertible("EUR", "USD")).toBe("EUR (euro) and USD (US dollar) stay apart");
     expect(whyNotConvertible("EUR/MWh", "USD/kWh")).toBe("EUR/MWh (euro) and USD/kWh (US dollar) stay apart");
-    expect(whyNotConvertible("dB", "%")).toBe("dB and % are levels, and a level converts only to itself");
+    expect(whyNotConvertible("dB", "%")).toBe("dB is a level, and a level converts only to itself");
     expect(whyNotConvertible("dB", "dBA")).toBe("dB and dBA are levels, and a level converts only to itself");
     expect(whyNotConvertible("nW/(cm^2·sr)", "W/m^2")).toBe("nW/(cm^2·sr) (per steradian) and W/m^2 (plain) stay apart");
     expect(whyNotConvertible("sr", "%")).toBe("sr (steradian) and % (plain) stay apart");
@@ -131,7 +131,8 @@ describe("the units of the feeds of public data", () => {
     expect(kindOf("Bq")).toBe("frequency");
     expect(kindOf("mHz")).toBe("frequency");
     expect(kindOf("ppm")).toBe("ratio");
-    expect(kindOf("sr")).toBe("ratio");
+    // a steradian stays apart from a plain number, thus it is no ratio
+    expect(kindOf("sr")).toBe("derived");
     expect(kindOf("dB")).toBe("level");
     expect(kindOf("Gy")).toBe("derived");
     // a gray per second is a watt per kilogram, thus a dose rate has the kind of a power per mass, but a weighted

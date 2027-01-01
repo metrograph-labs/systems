@@ -77,7 +77,7 @@ describe("units", () => {
     // 8 GT/s is not 8 GHz, and bits are not transfers
     expect(whyNotConvertible("GT/s", "GHz")).toMatch(/counts transfer and GHz nothing/);
     expect(whyNotConvertible("GT/s", "Gbit/s")).toMatch(
-      /is a transfer-rate and Gbit\/s is a data-rate/,
+      /^GT\/s measures transfer rate and Gbit\/s measures data rate$/,
     );
   });
 
@@ -105,20 +105,20 @@ describe("units", () => {
     expect(canonicalUnit("Ω")).toBe("ohm");
     expect(isCanonicalUnit("volts")).toBe(false);
     // a current is not a charge, and a volt is not a watt
-    expect(whyNotConvertible("A", "Ah")).toMatch(/is a current and Ah is a charge/);
-    expect(whyNotConvertible("V", "W")).toMatch(/is a voltage and W is a power/);
+    expect(whyNotConvertible("A", "Ah")).toMatch(/^A measures current and Ah measures charge$/);
+    expect(whyNotConvertible("V", "W")).toMatch(/^V measures voltage and W measures power$/);
   });
 
   it("converts only between what counts the same thing", () => {
     expect(whyNotConvertible("bpm", "Hz")).toMatch(/counts beat/);
     expect(whyNotConvertible("{rep}", "count")).toMatch(/counts rep/);
     expect(whyNotConvertible("%{1RM}", "%")).toMatch(/of 1RM/);
-    expect(whyNotConvertible("kg", "s")).toBe("kg is a mass and s is a time");
+    expect(whyNotConvertible("kg", "s")).toBe("kg measures mass and s measures time");
   });
 
   it("gives a reason, not an error, for a spelling that names no unit", () => {
-    expect(whyNotConvertible("can", "kg")).toBe("can names no unit");
-    expect(whyNotConvertible("kg", "can")).toBe("can names no unit");
+    expect(whyNotConvertible("can", "kg")).toBe("can names no unit: unknown unit can");
+    expect(whyNotConvertible("kg", "can")).toBe("can names no unit: unknown unit can");
     expect(convertible("can", "lb")).toBe(false);
     expect(convertible("lb", "can")).toBe(false);
     expect(convertible("lb", "kg")).toBe(true);
@@ -139,7 +139,8 @@ describe("units", () => {
     expect(isCanonicalUnit("hr")).toBe(false);
     expect(isCanonicalUnit("h")).toBe(true);
     expect(() => canonicalUnit("furlong")).toThrow(/unknown unit furlong/);
-    expect(() => canonicalUnit("m/s/s")).toThrow(/at most one \//);
+    // each slash divides, as in UCUM
+    expect(canonicalUnit("m/s/s")).toBe("m/(s·s)");
   });
 
   it("gives every spelling one meaning", () => {
@@ -157,9 +158,9 @@ describe("arithmetic", () => {
     expect(sum([], "USD")).toEqual({ value: 0, unit: "USD" });
     expect(add(quantity(1, "h"), quantity(30, "min"))).toEqual({ value: 1.5, unit: "h" });
     expect(round(quantity(10 / 3, "USD"))).toEqual({ value: 3.33, unit: "USD" });
-    // the exact half goes up: the double 1.005 * 100 is 100.49999999999999, and a rounding of it gave 1
+    // the exact half goes away from 0: the double 1.005 * 100 is 100.49999999999999, and a rounding of it gave 1
     expect(round(quantity(1.005, "USD"))).toEqual({ value: 1.01, unit: "USD" });
-    expect(round(quantity(-1.005, "USD"))).toEqual({ value: -1, unit: "USD" });
+    expect(round(quantity(-1.005, "USD"))).toEqual({ value: -1.01, unit: "USD" });
     expect(round(quantity(2.675, "s"), 2)).toEqual({ value: 2.68, unit: "s" });
     expect(format(quantity(1.005, "USD"))).toBe("$1.01");
     expect(() => add(quantity(1, "kg"), quantity(1, "s"))).toThrow(/cannot convert s to kg/);
@@ -253,10 +254,10 @@ describe("schemas", () => {
     expect(time.parse({ value: 45, unit: "min" })).toEqual({ value: 45, unit: "min" });
     const issues = (input: unknown): string[] =>
       time.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
-    expect(issues({ value: 45, unit: "hr" })).toEqual(["write h, not hr"]);
-    expect(issues({ value: 45, unit: "kg" })).toEqual(["kg is a mass, and this is a time"]);
+    expect(issues({ value: 45, unit: "hr" })).toEqual(["hr is not a canonical unit; write h"]);
+    expect(issues({ value: 45, unit: "kg" })).toEqual(["kg has the kind mass, and this field takes the kind time"]);
     expect(issues({ value: 45, unit: "fortnight" })).toEqual([
-      "fortnight is not a known unit",
+      "unknown unit fortnight",
     ]);
     expect(time.safeParse({ value: Number.POSITIVE_INFINITY, unit: "s" }).success).toBe(false);
     expect(time.safeParse({ value: 1, unit: "s", note: "x" }).success).toBe(false);

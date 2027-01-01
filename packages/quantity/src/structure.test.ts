@@ -199,7 +199,7 @@ describe("the normal unit", () => {
     );
   });
 
-  it("has the product of the units as the product of the dimensions, with no limit of the exponents", () => {
+  it("has the product of the units as the product of the dimensions, in the limits of a unit", () => {
     fc.assert(
       fc.property(fc.constantFrom(...PLAIN), fc.constantFrom(...PLAIN), (a, b) => {
         const product = multiply(quantity(3, a), quantity(5, b));
@@ -207,14 +207,16 @@ describe("the normal unit", () => {
       }),
       seeds("product"),
     );
-    expect(multiplyDimensions("s^99", "s^99")).toBe("s^198");
-    expect(isDimension("s^198")).toBe(true);
+    expect(multiplyDimensions("s^50", "s^49")).toBe("s^99");
+    // above the limit, a dimension would be no unit, thus no function could make a quantity of the amount
+    expect(() => multiplyDimensions("s^99", "s^99")).toThrow("the dimension s^198 is above the limit of 99 exponents or 256 characters");
+    expect([isDimension("s^99"), isDimension("s^198"), isDimension(`s^${"9".repeat(100_000)}`)]).toEqual([true, false, false]);
   });
 
   it("refuses a level, and a unit that is not normal", () => {
     expect(() => normalUnit("dBA")).toThrow("a level has no exact amount");
     expect(() => amountsOf("min")).toThrow("min is not a normal unit");
-    expect(() => multiplyDimensions("min", "s")).toThrow('min is not a normal unit; write normalUnit("min")');
+    expect(() => multiplyDimensions("min", "s")).toThrow("min is not a normal unit: normalUnit gives the normal unit of a unit");
     expect(() => invertDimension("m·s")).toThrow("is not a normal unit");
   });
 });
@@ -226,9 +228,20 @@ describe("the sum and the order of one dimension", () => {
     expect(() => compareAmounts(time, length)).toThrow("cannot compare s and m: they are two dimensions");
     expect(() => quantityOf(time, "km")).toThrow("cannot convert s and m: they are two dimensions");
     expect(() => addAmounts(amountOf(quantity(1, "USD")), amountOf(quantity(1, "EUR")))).toThrow("two dimensions");
-    const [group, lattice] = amountsOf("s").structures;
-    expect(() => group.op.apply(time, length)).toThrow("two dimensions");
-    expect(() => lattice.leq.apply(length, time)).toThrow("two dimensions");
+    const [group, lattice, action] = amountsOf("s").structures;
+    // two lengths are of one dimension, and the group of the times refuses them too
+    const outside = "an amount in m is not in the domain amount in s";
+    for (const call of [
+      () => group.op.apply(time, length),
+      () => group.op.apply(length, length),
+      () => group.inverse.apply(length),
+      () => lattice.leq.apply(length, length),
+      () => lattice.meet.op.apply(length, length),
+      () => lattice.join.op.apply(length, time),
+      () => action.act.apply(rational(2n), length),
+    ]) {
+      expect(call).toThrow(outside);
+    }
     fc.assert(
       fc.property(dimensions, dimensions, (a, b) => {
         const sum = (): Amount => addAmounts(amount(1n, 1n, a), amount(1n, 1n, b));
