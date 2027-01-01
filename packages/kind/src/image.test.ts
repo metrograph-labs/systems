@@ -1,6 +1,6 @@
 import { readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { planOf } from "@mark1russell7/harness";
+import { npmDrift, planOf } from "@mark1russell7/harness";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { WORKSPACE_PACKAGES, labImage, labSource, stageLabImage } from "./image.ts";
 
@@ -72,6 +72,13 @@ describe("the lab image", () => {
     const needed = WORKSPACE_PACKAGES.flatMap((name) => Object.keys(read(`../../${name}/package.json`).dependencies ?? {}));
     const missing = needed.filter((name) => !WORKSPACE_PACKAGES.some((each) => name === `@mark1russell7/${each}`) && image[name] === undefined);
     expect(missing).toEqual([]);
+  });
+
+  it("installs a version of each dependency of quantity that is in the range of quantity", () => {
+    // the unpack checks no range, and a server with an older @mark1russell7/text stops at start: it has no entry ./plural
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+    const { dependencies } = JSON.parse(read("../../quantity/package.json")) as { dependencies: Record<string, string> };
+    expect(npmDrift(JSON.stringify({ dependencies }), read("../image/npm-lock.json"))).toEqual([]);
   });
 
   it("builds through the CLI of Docker, tries again after each wait, and builds again after a build that failed each try", async () => {

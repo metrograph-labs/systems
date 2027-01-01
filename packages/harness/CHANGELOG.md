@@ -1,5 +1,13 @@
 # @mark1russell7/harness
 
+## 0.17.4
+
+### Patch Changes
+
+- 4d1cb6d: A `stall` takes `Cell.drops`: it then drops the segments in one direction only, and `Lab.heal` has an optional `direction` that removes the same rules. PATCH: a new feature before 1.0.0.
+- Updated dependencies [d9feea0]
+  - @mark1russell7/quantity@0.8.1
+
 ## 0.17.3
 
 ### Patch Changes

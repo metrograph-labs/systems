@@ -1,5 +1,11 @@
 # @mark1russell7/quantity
 
+## 0.8.1
+
+### Patch Changes
+
+- d9feea0: The README tells which change is a MINOR before 1.0.0 and which change is a PATCH. A changed class of one error gets no MINOR of its own, thus it cuts off no caller. PATCH: the code does not change.
+
 ## 0.8.0
 
 ### Minor Changes
@@ -68,3 +74,58 @@
 
 - 250ce04: Each field of a result has a doc comment. A tool that reads the types can show this text. The values and the types do not
   change.
+
+## 0.5.4
+
+- An amount that shows as 0 has no sign. Before, -0.001 USD was `-$0.00`.
+
+## 0.5.3
+
+- The unit `micromort` is a chance of one in a million of a death. It converts to `{death}`.
+
+## 0.5.2
+
+- The units `cwt`, `acre` and `ha`.
+
+## 0.5.1
+
+- The table reads the UCUM code of each customary unit, for example `[lb_av]` and `[degF]`.
+
+## 0.5.0
+
+- **Breaking:** `whyNotConvertible` gives a reason for a spelling that names no unit, and `convertible` gives false. Before, each of them threw a `UnitError`. `convert`, `convertExact` and `factorOf` still throw it.
+
+## 0.4.8
+
+- The units `BTU` (the international unit) and `MJ`. Version 0.4.7 had only the new address of the repository.
+
+## 0.4.6
+
+- `factorOf(from, to)` gives the factor of a pair of units as a double, and the unit system keeps it.
+
+## 0.4.5
+
+- `atomAbove(unit, base)` gives the one atom above the slash of a unit.
+
+## 0.4.4
+
+- A spelling that each object inherits, for example `toString`, is no unit. Before, `parseUnit` threw a `TypeError` for it.
+
+## 0.4.3
+
+- `multiplyUnits`, `divideUnits`, `multiply` and `divide` give the product and the quotient of two units and of two amounts.
+
+## 0.4.2
+
+- The units of feeds of public data, for example `Sv`, `hPa`, `ppm` and `nT`, and the currencies `EUR`, `GBP`, `CHF`, `SEK` and `JPY`.
+- The field `apart` of an atom keeps units of one vector apart: a currency does not convert to a different currency.
+
+## 0.4.1
+
+- The entry `/time` has the times, the frequencies and the units with no dimension. `unitSystem(atoms, spellings)` makes the functions of a table.
+
+## 0.4.0
+
+- **Breaking:** the electric current is a seventh base. The new kinds are `current`, `voltage`, `charge`, `resistance` and `energy-price`.
+
+The commits of the repository tell about the versions before 0.4.0.

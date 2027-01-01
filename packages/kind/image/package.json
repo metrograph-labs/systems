@@ -7,10 +7,10 @@
     "@mark1russell7/collections": "0.7.0",
     "@mark1russell7/files": "0.0.3",
     "@mark1russell7/optional": "1.9.0",
-    "@mark1russell7/rational": "0.1.0",
+    "@mark1russell7/rational": "0.1.8",
     "@mark1russell7/rigor-generators": "0.1.0",
-    "@mark1russell7/rigor-statistics": "0.2.11",
-    "@mark1russell7/text": "0.0.2",
+    "@mark1russell7/rigor-statistics": "0.2.51",
+    "@mark1russell7/text": "0.2.0",
     "ioredis": "6.0.0",
     "zod": "4.6.6"
   }

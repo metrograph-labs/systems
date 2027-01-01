@@ -22,11 +22,11 @@ import {
   multiplyAmounts,
   multiplyDimensions,
   negateAmount,
-  normalUnit,
   scaleAmount,
 } from "./amount.ts";
-import { convertExact, tryParseUnit } from "./parse.ts";
+import { convertExact, convertible, tryParseUnit } from "./parse.ts";
 import { UnitError } from "./system.ts";
+import { shownText } from "./unit-text.ts";
 import { TIME_ATOMS } from "./units.ts";
 
 export type { Amount, Dimension } from "./amount.ts";
@@ -47,6 +47,11 @@ export {
 
 /** The seeded draws that a sampler reads. A `Random` of `@mark1russell7/rigor-generators` has these methods. */
 export type Draw = Parameters<typeof RATIONALS.sample>[0];
+
+// The types Draw, Decoded, Operation, Constant and Domain copy the types of `@mark1russell7/structures/catalog`. That package
+// depends on no package at run time here: an import of its types puts it in the declarations, and each user must then install it. The
+// test structure-types.test.ts fails when a copy and its original differ. The copies go when structures is a dependency of a
+// second entry of this package, or when its types move into rational, which this package has already.
 
 /** The result of a decoder: a value, or the reason of a refusal. */
 export type Decoded<T> = { readonly tag: "ok"; readonly value: T } | { readonly tag: "err"; readonly error: string };
@@ -164,8 +169,18 @@ export interface AmountType {
   readonly maps: readonly [];
 }
 
-/** This function makes the JSON codec of a domain of amounts. */
-const jsonOf = (carrier: Domain<Amount>, foreign: readonly unknown[]): AmountJson => ({
+/**
+ * This number is the most characters of the value of an amount in JSON. A text of a million digits costs seconds in the work with `bigint`,
+ * thus the decoder refuses it before that work. The exact value of a double has fewer than 400 characters. An exact product of many factors can
+ * have more, and its text then does not read back.
+ */
+const MAX_VALUE_TEXT = 4_096;
+
+/**
+ * This function makes the JSON codec of a domain of amounts. The decoder of the value gives lowest terms already, thus only the dimension
+ * needs a check after it.
+ */
+const jsonOf = (carrier: Domain<Amount>, hasUnit: (unit: string) => boolean, foreign: readonly unknown[]): AmountJson => ({
   level: "codec",
   name: `${carrier.name} as JSON`,
   carrier,
@@ -178,10 +193,13 @@ const jsonOf = (carrier: Domain<Amount>, foreign: readonly unknown[]): AmountJso
       const error = "an amount has the field value, a text n/d in lowest terms, the field unit, and no other field";
       if (typeof json !== "object" || json === null || Object.keys(json).length !== 2) return { tag: "err", error };
       const { value: text, unit } = json as { value?: unknown; unit?: unknown };
+      if (typeof text !== "string" || typeof unit !== "string") return { tag: "err", error };
+      if (text.length > MAX_VALUE_TEXT) return { tag: "err", error: `the value of an amount has ${MAX_VALUE_TEXT} characters at most` };
       const value = RATIONAL_TEXT.decode.apply(text);
-      if (value.tag === "err" || typeof unit !== "string") return { tag: "err", error };
-      const amount = { value: value.value, unit };
-      return carrier.contains(amount) ? { tag: "ok", value: amount } : { tag: "err", error: `${unit} is not a unit of the domain ${carrier.name}` };
+      if (value.tag === "err") return { tag: "err", error };
+      return hasUnit(unit)
+        ? { tag: "ok", value: { value: value.value, unit } }
+        : { tag: "err", error: `${shownText(unit)} is not a unit of the domain ${carrier.name}` };
     },
   },
   foreign: [null, "7/2 s", [], {}, ...foreign],
@@ -192,13 +210,14 @@ const showAmount = ({ value, unit }: Amount): string => `${toString(value)} ${un
 
 /**
  * This function gives the type of the amounts of one dimension. The type has the domain, the JSON, the group of the sum, the total order
- * and the action of the exact numbers. An amount of a different dimension is not in the domain, and the sum and the order give a `UnitError` for it.
+ * and the action of the exact numbers. An amount of a different dimension is not in the domain. The sum, the inverse, the order and the action
+ * give a `UnitError` for it, also when the two amounts of a sum have one dimension.
  *
  * @param dimension - The normal unit. A unit that is not normal gives a `UnitError`: `s` is a dimension, and `min` is not.
  * @param title - The name of the dimension in words.
  */
 export const amountsOf = (dimension: Dimension, title: string = "amount"): AmountType => {
-  if (!isDimension(dimension)) throw new UnitError(`${String(dimension)} is not a normal unit: normalUnit gives the normal unit of a unit`);
+  if (!isDimension(dimension)) throw new UnitError(`${shownText(String(dimension))} is not a normal unit: normalUnit gives the normal unit of a unit`, "not-canonical");
   const name = `${title} in ${dimension}`;
   const carrier: Domain<Amount> = {
     name,
@@ -209,13 +228,18 @@ export const amountsOf = (dimension: Dimension, title: string = "amount"): Amoun
     sample: (random) => ({ value: RATIONALS.sample(random), unit: dimension }),
     show: showAmount,
   };
+  // the operations of amount.ts work on each dimension: here each argument has the dimension of the structure
+  const inside = (amount: Amount): Amount => {
+    if (amount.unit === dimension) return amount;
+    throw new UnitError(`an amount in ${shownText(amount.unit)} is not in the domain ${name}`, "not-convertible");
+  };
   const group: AmountGroup = {
     level: "group",
     name: `${name} (+)`,
     carrier,
-    op: { name: "add", symbol: "+", arity: 2, apply: addAmounts },
+    op: { name: "add", symbol: "+", arity: 2, apply: (a, b) => addAmounts(inside(a), inside(b)) },
     identity: { name: "zero", symbol: "0", arity: 0, value: { value: ZERO, unit: dimension } },
-    inverse: { name: "negate", symbol: "-", arity: 1, apply: negateAmount },
+    inverse: { name: "negate", symbol: "-", arity: 1, apply: (a) => negateAmount(inside(a)) },
     claims: {
       closed: true,
       associative: true,
@@ -231,14 +255,14 @@ export const amountsOf = (dimension: Dimension, title: string = "amount"): Amoun
     level: "semigroup",
     name: `${name} (${word})`,
     carrier,
-    op: { name: word, symbol, arity: 2, apply: (a, b) => (sign * compareAmounts(a, b) <= 0 ? a : b) },
+    op: { name: word, symbol, arity: 2, apply: (a, b) => (sign * compareAmounts(inside(a), inside(b)) <= 0 ? a : b) },
     claims: { closed: true, associative: true, commutative: true, idempotent: true },
   });
   const lattice: AmountLattice = {
     level: "lattice",
     name: `${name} (min, max)`,
     carrier,
-    leq: { name: "leq", symbol: "≤", arity: 2, apply: (a, b) => compareAmounts(a, b) <= 0 },
+    leq: { name: "leq", symbol: "≤", arity: 2, apply: (a, b) => compareAmounts(inside(a), inside(b)) <= 0 },
     meet: choice("min", "∧", 1),
     join: choice("max", "∨", -1),
     claims: {
@@ -258,11 +282,11 @@ export const amountsOf = (dimension: Dimension, title: string = "amount"): Amoun
     name: `Q (×) on ${name}`,
     carrier,
     actor: RATIONAL_MUL,
-    act: { name: "scale", symbol: "•", arity: 2, apply: scaleAmount },
+    act: { name: "scale", symbol: "•", arity: 2, apply: (by, amount) => scaleAmount(by, inside(amount)) },
     over: group,
     claims: { actionClosed: true, actionIdentity: true, actionAssociative: true, actionDistributive: true },
   };
-  const json = jsonOf(carrier, [
+  const json = jsonOf(carrier, (unit) => unit === dimension, [
     { value: 3.5, unit: dimension },
     { value: "2/4", unit: dimension },
     { value: "1" },
@@ -344,7 +368,7 @@ export const DIMENSION_TEXT = {
     apply: (json: unknown): Decoded<Dimension> =>
       isDimension(json) ? { tag: "ok", value: json } : { tag: "err", error: "a dimension is the text of a normal unit" },
   },
-  foreign: ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{of 1RM}", "dB", "degC", "toString", 1, null],
+  foreign: ["", "min", "m·s", "s^1", "s^0", "s^-1", "s·s", "m/m", "/s/s", "/(s)", "ratio/s", "s·ratio", " s", "{}", "dB", "degC", "toString", 1, null],
   claims: { encodesToJson: true, decodesBack: true, refusesForeign: true },
 } as const;
 
@@ -380,7 +404,7 @@ export const AMOUNTS = {
 } as const;
 
 /** The amounts of all dimensions as JSON. */
-export const AMOUNT_JSON: AmountJson = jsonOf(AMOUNTS, [
+export const AMOUNT_JSON: AmountJson = jsonOf(AMOUNTS, isDimension, [
   { value: 3.5, unit: "s" },
   { value: "2/4", unit: "s" },
   { value: "1" },
@@ -413,10 +437,12 @@ export const AMOUNT_TO_DIMENSION = {
 const WRITTEN_TIME_UNITS: readonly string[] = TIME_ATOMS.filter((a) => a.param === undefined).map((a) => a.symbol);
 
 /** The size of a jiffy changes with the kernel, thus a time in jiffies is not an exact amount. */
-const isWrittenTime = ({ value, unit }: Amount): boolean => {
+const isTimeUnit = (unit: string): boolean => {
   const parsed = tryParseUnit(unit);
-  return isLowest(value) && parsed?.symbol === unit && parsed.param === undefined && !parsed.log && normalUnit(unit) === "s";
+  return parsed?.symbol === unit && parsed.param === undefined && !parsed.log && convertible(unit, "s");
 };
+
+const isWrittenTime = ({ value, unit }: Amount): boolean => isLowest(value) && isTimeUnit(unit);
 
 /**
  * The domain of the times as a person writes them: 90 min and 3/2 h are two documents of one amount. The unit is a canonical unit of the
@@ -433,7 +459,7 @@ export const WRITTEN_TIMES = {
 } as const;
 
 /** The written times as JSON. */
-export const WRITTEN_TIME_JSON: AmountJson = jsonOf(WRITTEN_TIMES, [
+export const WRITTEN_TIME_JSON: AmountJson = jsonOf(WRITTEN_TIMES, isTimeUnit, [
   { value: 3.5, unit: "min" },
   { value: "1", unit: "minutes" },
   { value: "1", unit: "m" },
