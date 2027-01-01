@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { setsReliability } from "@mark1russell7/rigor-statistics";
+import { describe, expect, it, vi } from "vitest";
 import { type Cause, type Copy, type Placement, neverDownChances, placementProblems, sendChance } from "./availability.ts";
+
+// each call of the core goes through to the real function, and the mock keeps its arguments
+vi.mock("@mark1russell7/rigor-statistics", async (load) => {
+  const real = await load<typeof import("@mark1russell7/rigor-statistics")>();
+  return { ...real, setsReliability: vi.fn(real.setsReliability) };
+});
 
 /** The chance of the query by the sum over each state of the causes and the copies. Each chance is a number. */
 const byStates = (placement: Placement, atLeast: number, within = Number.POSITIVE_INFINITY): number => {
@@ -152,6 +159,51 @@ describe("the chance that copies send", () => {
     expect(point(placement, 2)).toBeCloseTo(3 * p ** 2 * (1 - p) + p ** 3, 15);
     expect(point(placement, 3)).toBeCloseTo(p ** 3, 15);
     expect(point(placement, 4)).toBe(0);
+  });
+
+  it("gives each copy to the shared core as a set of parts: its causes, then its own part", () => {
+    const core = vi.mocked(setsReliability);
+    core.mockClear();
+    const placement: Placement = {
+      causes: [
+        { id: "provider", down: 0.25 },
+        { id: "region", down: 0.5, within: ["provider"] },
+      ],
+      copies: [
+        { id: "a", needs: ["region"], down: 0.125 },
+        { id: "b", needs: ["provider"], down: 0.5 },
+      ],
+    };
+    const chance = point(placement, 2);
+    expect(core).toHaveBeenCalledTimes(1);
+    const [sets, chances, , options] = core.mock.calls[0] ?? [];
+    expect(sets).toEqual([
+      [0, 1, 2],
+      [0, 3],
+    ]);
+    expect(chances).toEqual([0.75, 0.5, 0.875, 0.5]);
+    expect(options?.atLeast).toBe(2);
+    expect(core.mock.results[0]?.value).toMatchObject({ tag: "ok", value: { value: chance } });
+    expect(chance).toBe(0.75 * 0.5 * 0.875 * 0.5);
+  });
+
+  it("gives the shared core no copy that cannot send and no cause that cannot fail", () => {
+    const core = vi.mocked(setsReliability);
+    core.mockClear();
+    const placement: Placement = {
+      causes: [
+        { id: "never", down: 0 },
+        { id: "always", down: 1 },
+        { id: "region", down: 0.5 },
+      ],
+      copies: [
+        { id: "late", needs: ["region"], down: 0, wait: 60 },
+        { id: "dead", needs: ["always"], down: 0 },
+        { id: "live", needs: ["never", "region"], down: 0.25 },
+      ],
+    };
+    expect(point(placement, 1, 30)).toBe(0.375);
+    expect(core.mock.calls[0]?.[0]).toEqual([[2, 3]]);
   });
 
   it("solves 40 causes that each copy shares in one step for each cause", () => {

@@ -235,8 +235,8 @@ importers:
         specifier: workspace:^
         version: link:../quantity
       '@mark1russell7/rigor-statistics':
-        specifier: ^0.2.11
-        version: 0.2.11
+        specifier: ^0.2.46
+        version: 0.2.51
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^9.0.0
@@ -2401,10 +2401,6 @@ packages:
 
   '@mark1russell7/rigor-statistics@0.1.29':
     resolution: {integrity: sha512-Wh91NJIwxIRN3+a5V2bqUkMhdPcjHI+gVZBCnohf12ZegdSTNqGlpqS2WXYmrRVjasF9EBgm1lC8GQNYpBSg7Q==}
-    engines: {node: '>=22'}
-
-  '@mark1russell7/rigor-statistics@0.2.11':
-    resolution: {integrity: sha512-heKnYcMqfQNyPa0F6chPeO0jMGuPpw9ol62Z1tO7kYXDMOcQxdEGunCkWRh2vEDMtNE5MxhSCElKS8YehGINJg==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-statistics@0.2.2':
@@ -7260,10 +7256,6 @@ snapshots:
   '@mark1russell7/rigor-statistics@0.1.29':
     dependencies:
       '@mark1russell7/rigor-generators': 0.1.19
-
-  '@mark1russell7/rigor-statistics@0.2.11':
-    dependencies:
-      '@mark1russell7/rigor-generators': 0.2.13
 
   '@mark1russell7/rigor-statistics@0.2.2':
     dependencies:

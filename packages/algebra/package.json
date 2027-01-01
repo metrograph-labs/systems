@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "@mark1russell7/quantity": "workspace:^",
-    "@mark1russell7/rigor-statistics": "^0.2.11"
+    "@mark1russell7/rigor-statistics": "^0.2.46"
   },
   "peerDependencies": {
     "zod": "^4.1.0"
