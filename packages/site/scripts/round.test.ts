@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { OWN_REFRESHES } from "../../cells/src/own-refresh.ts";
 import { EGRESS_CELLS, EGRESS_SPECS } from "../../cells/src/egress.ts";
 import { MEMORY_CELLS, MEMORY_SPECS } from "../../cells/src/memory.ts";
+import { SOCKETIO_CELLS, SOCKETIO_SPECS } from "../../cells/src/socketio.ts";
 import { REFRESHES } from "../../cells/src/refresh.ts";
 import { STAGE_0_CELLS } from "../../cells/src/stage0.ts";
 import { datedName, newestName } from "../src/lib/newest-copy.ts";
@@ -13,6 +14,7 @@ import { LIMIT_DAYS } from "../src/lib/stamps.ts";
 import { adopt } from "./adopt.ts";
 import { start, type Host } from "./open-refresh.ts";
 import { dayOfTime, faultsOf, faultsOfSelection, studiesOf, studiesOfCopies, type PlannedStudy } from "./round.ts";
+import { socketIoStudy } from "./socketio-study.ts";
 
 const DATA = fileURLToPath(new URL("../src/data", import.meta.url));
 const copyTextOf = (name: string): string => readFileSync(join(DATA, name), "utf8");
@@ -30,7 +32,10 @@ const TODAY = "2026-12-26";
  * These are the faults that the plan of today finds in the two recorded rounds. Each one comes from a change of a catalog
  * after the round. Does a new cell make this test fail? Then add its line here. For a different line, the check is wrong.
  */
-const CHANGED_SINCE: readonly string[] = [];
+const CHANGED_SINCE: readonly string[] = [
+  // the study of Socket.IO joined round 1 on 2027-01-01, thus the recorded round has no copy of it
+  `socketio: no copy, thus each of its ${SOCKETIO_CELLS.length} cells is missing: ${SOCKETIO_CELLS.map((cell) => `"${cell.name}"`).join(", ")}`,
+];
 
 /** This is a copy as a test changes it. */
 interface Raw {
@@ -95,7 +100,7 @@ describe("the check of a round", () => {
     let examined = 0;
     for (const { series, cells } of studies) {
       const name = newestName(names, series);
-      // stage 0, the memory and the egress queue have no copy before their first round: the next test has their names
+      // stage 0, the memory, the egress queue and Socket.IO have no copy before their first round: the next test has their names
       if (name === null) continue;
       const { copy, ...plan } = planAt({ series, cells }, name);
       const study = [plan];
@@ -110,13 +115,14 @@ describe("the check of a round", () => {
     expect(examined).toBeGreaterThanOrEqual(14);
   });
 
-  it("knows the names of the first copies of stage 0, of the memory and of the egress queue", () => {
+  it("knows the names of the first copies of stage 0, of the memory, of the egress queue and of Socket.IO", () => {
     const head = { ranAt: "2027-01-06", commit: "a".repeat(40), workflowRuns: ["1"], kernel: "7.0.0", hz: 1000 };
     const verdictOf = (runs: number) => ({ decision: "holds", counted: runs, voided: 0 });
     const round = (series: string, cells: readonly unknown[]): ReadonlyMap<string, string> => new Map([[`${series}-2027-01-06.json`, JSON.stringify({ ...head, cells })]]);
     const stage0 = STAGE_0_CELLS.map((cell) => ({ name: cell.name.replace("CAL stage 0, ", ""), verdict: verdictOf(cell.runs) }));
     const memory = MEMORY_CELLS.map((cell, at) => ({ id: MEMORY_SPECS[at]?.plan, name: MEMORY_SPECS[at]?.name, result: verdictOf(cell.runs) }));
     const egress = EGRESS_CELLS.map((cell, at) => ({ id: EGRESS_SPECS[at]?.plan, name: EGRESS_SPECS[at]?.name, result: verdictOf(cell.runs) }));
+    const socketio = socketIoStudy({ SOCKETIO_CELLS, SOCKETIO_SPECS }).map(({ id, name, cell }) => ({ id, name, result: verdictOf(cell.runs) }));
     const check = (series: string, cells: readonly unknown[]): readonly string[] => {
       const copies = round(series, cells);
       return faultsOf(studiesOfCopies(copies.keys()), copies, "2027-01-06");
@@ -124,6 +130,8 @@ describe("the check of a round", () => {
     expect(check("calibration", stage0)).toEqual([]);
     expect(check("memory", memory)).toEqual([]);
     expect(check("egress", egress)).toEqual([]);
+    expect(check("socketio", socketio)).toEqual([]);
+    expect(check("socketio", socketio.slice(1))).toEqual([`socketio-2027-01-06.json: the cell "${SOCKETIO_CELLS[0]?.name}" is missing`]);
     expect(check("egress", egress.slice(0, -1))).toEqual([`egress-2027-01-06.json: the cell "${EGRESS_CELLS.at(-1)?.name}" is missing`]);
     // the exporter of the memory writes a cell with no record as a null
     expect(check("memory", memory.with(1, { ...memory[1]!, result: null as never }))).toEqual([`memory-2027-01-06.json: the cell "${MEMORY_CELLS[1]?.name}" is missing`]);

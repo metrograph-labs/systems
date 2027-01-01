@@ -11,35 +11,11 @@
 // The page of the egress queue takes the newest file src/data/egress-<date>.json. Thus a new copy needs no change
 // of the page.
 
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { egressStudy } from "./egress-study.ts";
-import type { CellRecord, Summary } from "./judged.ts";
-import { limitCopyOf } from "./limit-copy.ts";
-import { ofCatalog, readFolders, runnerOf, stringify } from "./records.ts";
-import { workflowsOf } from "./terms.ts";
+import { exportLimits } from "./limit-export.ts";
 
-const folders = process.argv.slice(2);
-if (folders.length === 0) {
-  process.stderr.write("usage: pnpm exec tsx packages/site/scripts/egress.ts <folder>...\n");
-  process.exit(2);
-}
-
-// the catalogs read the HZ of the kernel when they load, thus they load after the HZ of the runner is known
-const runner = runnerOf(folders);
-process.env["CELLS_HZ"] = String(runner.hz);
-const study = egressStudy(await import("../../cells/src/egress.ts"));
-const { ALL } = await import("../../cells/src/all.ts");
-
-// a full run of the catalogs holds the cells of each catalog: this export takes its own
-const found = ofCatalog(
-  readFolders<CellRecord, Summary>(folders),
-  study.map(({ cell }) => cell.name),
-  ALL.map((cell) => cell.name),
+await exportLimits(
+  "egress",
+  async () => egressStudy(await import("../../cells/src/egress.ts")),
+  (date) => new URL(`../src/data/egress-${date}.json`, import.meta.url),
 );
-const copy = limitCopyOf(study, found, runner, workflowsOf(folders));
-const date = copy.ranAt;
-const out = fileURLToPath(new URL(`../src/data/egress-${date}.json`, import.meta.url));
-writeFileSync(out, stringify(copy));
-const judged = copy.cells.flatMap((cell) => (cell.result === null ? [] : [cell.result]));
-process.stdout.write(`${judged.length} of ${copy.cells.length} cells, ${judged.filter((result) => result.decision === "holds").length} hold: ${out}\n`);
