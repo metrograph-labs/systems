@@ -8,7 +8,7 @@ Each item has an id, a status, an area, the items that it needs, its dates and i
 
 At most three items are in progress at one time. A score puts the items in order: the priority, times one plus the count of items that each unblocks, over the size.
 
-1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The nightly records set the p95 and p99 budgets.
+1. **SYS-93** (P1): the night holds the ladder since #609 merged on 2026-11-18. Slice 4 has the script of the gates, and the job `tenants` of `cells.yml` starts it each night. The night of 2026-12-29 is the first green one with the locked p95 and p99 limits. A limit for each processor model and the step of the release workflow stay open.
 2. **SYS-138** (P1): one loop core, with the schedule as data. Its design passed review on 2026-11-18 (#614). Part 1 (#620) has the core and the laws 1 to 7, for service `0.11.1`. Part 2 has the metrics of the loops (#622) and the five loops on the core. Part 3 is the rule `no-raw-loop` of the conventions. Part 4 is the move of the loops of the other repositories.
 
 SYS-101 shipped on 2026-12-24: the gate of the pages refuses a study older than 30 days, and each study has a round. SYS-134 shipped on 2026-12-24: one scope for each request, job and loop round, also in the client (#604, #606). SYS-145 shipped on 2026-12-22: `vm-run.yml` finds its own commit (#817). SYS-155 shipped on 2026-12-02: a gate on the VM tier, with a blackhole and a stall in the guest of QEMU (`vm.yml`). SYS-146 shipped on 2026-11-19: the harness image builds in the guest of the VM tier (#631). SYS-142 shipped on 2026-11-22: a measured ready window for each program of a group, in service `0.11.8` (#650). SYS-136 shipped on 2026-11-18: a consumer operates one command of its own in the guest of the VM tier, through `vm-run.yml` (#612). SYS-121 shipped on 2026-11-17: a read of 40 runs measures the loss of `PR.7` (#593). SYS-120 shipped on 2026-11-16: the page of the accept queue shows the measured values of the ten cells. SYS-99 shipped on 2026-11-16: each drill of the Sunday gets the read of the night (#383). SYS-130 shipped on 2026-11-17: the layers of S7 are data, with the faults and the limits of each layer (#586). The other open items are `later`, in the order of the score:
@@ -4510,13 +4510,14 @@ The limits hold the 29 nights by their rule, thus those nights are no proof of t
 
 **The chaos nights.** `CHAOS.100` held its bands on the nights of 2026-12-26, 2026-12-27 and 2026-12-28, for example in the run [52283048428](https://github.com/metrograph-labs/systems/actions/runs/52283048428). Each night had 11 counted runs and no void run.
 
-Three parts of the item stay open:
+**The first green nights with the locked limits (2026-12-29 to 2026-12-31).** Each of the 4 rungs was within its 3 budgets in the runs [52503991577](https://github.com/metrograph-labs/systems/actions/runs/52503991577), [52732093197](https://github.com/metrograph-labs/systems/actions/runs/52732093197) and [52949559050](https://github.com/metrograph-labs/systems/actions/runs/52949559050). In each run, each fault of the flip turned the ladder red.
 
-- the first green night with the locked limits
+Two parts of the item stay open:
+
 - a limit for each processor model
 - the step of the release workflow
 
-Since #885, the image of the service has an interceptor on each call. All 29 nights are older than that change, thus the next night is the first reading with it.
+Since #885, the image of the service has an interceptor on each call. The 29 nights of the limits are older than that change, thus these three nights are the first readings with it. They stay within the limits. At 1,000 tenants, the p95 of the night of 2026-12-30 was 600.1 ms on an EPYC 9V74. The highest earlier value of that model was 470.5 ms.
 
 ### SYS-104 · Remove the override of the service when the client release ships
 
