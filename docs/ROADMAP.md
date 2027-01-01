@@ -2805,6 +2805,15 @@ Part 1 is the law in `@mark1russell7/algebra` 0.9.4. The function `memcgThrottle
 
 Part 3 is the lens and its page `lab/memory`. The page has five lanes: the programs, the page cache, the throttle, the pressure and the OOM killer. A chart shows what the cgroup holds, and the sleep of each charge. Each cell has a preset, and the tests hold each preset to the law of its cell. The script `packages/site/scripts/memory.ts` makes the copy of the measured values from the CI records. The page tells that the cells have no record until that copy exists.
 
+The page has four named controls of the kernel:
+
+- **The page cache** at the start of the growth.
+- **The reclaim:** the files of a tmpfs, which it cannot free.
+- **The pressure stall** in 1 s that tells a monitor.
+- **The OOM killer:** it takes one task or the whole cgroup, by `memory.oom.group`.
+
+A test fails when the page has no control with one of these names. No cell measures the last three controls.
+
 The five cells are in round 3 of the refresh of the studies, with `lab/memory` as their page. The round operated first on 2026-12-30, and #926 has the first copy. The page has the limit of 30 days. No person starts a workflow for it.
 
 The cards of the lens take the measured medians from the copy, at the settings of a cell only. The table of each cell links the run of CI. The exporter writes a seal: the hash of the values that it read from the records.
@@ -2814,7 +2823,7 @@ The test `packages/site/scripts/memory-copy.test.ts` fails when a value of the p
 **The first record.** The round of 2026-12-30 operated the five cells: the run [52823109874](https://github.com/metrograph-labs/systems/actions/runs/52823109874), at commit 7fe8ae2f, on kernel 7.0.0 with HZ 1000. Each of the five cells fails. No band gets wider, and the law stays as it is until the causes are known.
 
 - **`MEM.1` and `MEM.2`.** `MEM.1` fails in 4 of 4 runs, and `MEM.2` in 3 of 4. Some steps add 34 events `high`, where the law gives 17, and the task sleeps two times. At the cap, such a step takes 4.096 s, and its band ends at 2.084 s. A possible cause is the stock of charged pages of a CPU. When the kernel empties that stock in the sleep, the next page charges a second batch. No record shows this cause yet.
-- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The cause is not known.
+- **`MEM.3` to `MEM.5`.** `MEM.3` fails in 3 of 4 runs, and the two others in 4 of 4. The OOM killer takes two tasks, where the law gives one. The second task is `c` in each of the 11 runs, and `c` is the task that grows. A possible cause is the exit of the first task. The scan of the OOM killer does not see a task that exits, and the pages of that task go back over some time. Then `c` meets the limit again before the pages are back. This cause predicts one kill when `c` waits after the first kill. No record shows this cause yet.
 
 What is left: the two causes, each with a cell or a trace that shows it. Then the law or the cells change, with a new record.
 

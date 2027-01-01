@@ -28,7 +28,7 @@ import {
   type MemorySettings,
   type Program,
 } from "../model/lenses/memory.ts";
-import { AmountKnob, CountKnob, LensKnobs, OptionalAmountKnob, hzKnob, type KnobRegistry } from "./Knobs.tsx";
+import { AmountKnob, Choice, CountKnob, LensKnobs, OptionalAmountKnob, OptionalTimeKnob, hzKnob, type KnobRegistry } from "./Knobs.tsx";
 import { EventsTable, LaneCard, PlayerBar, Timeline, TimelineLegend, axisOf, isLit, usePlayer, type Axis, type Scale } from "./Lens.tsx";
 import { useWidth } from "./Strip.tsx";
 import { MEMORY_COPY } from "./MemoryResults.tsx";
@@ -68,8 +68,22 @@ export const MEMORY_KNOBS: KnobRegistry<MemorySettings> = {
   programs: (value, set) => <ProgramsControl value={value} onChange={set} />,
   pace: (value, set) => <AmountKnob label="How fast a program touches memory" value={value} unit="MiB/s" min={1} max={1000} onChange={set} />,
   pageCache: (value, set) => <OptionalAmountKnob label={<Term name="page cache">Page cache at the start</Term>} name="Page cache at the start" value={value} unit="MiB" min={1} max={400} onValue={60} print={sizeText} onChange={set} />,
+  tmpfs: (value, set) => <OptionalAmountKnob label={<Term name="reclaim">Files of a tmpfs, which the reclaim cannot free</Term>} name="Files that the reclaim cannot free" value={value} unit="MiB" min={1} max={400} onValue={60} print={sizeText} onChange={set} />,
   memoryHigh: (value, set) => <OptionalAmountKnob label={<Term name="memory.high" />} name="memory.high" value={value} unit="MiB" min={20} max={1000} onValue={180} print={sizeText} onChange={set} />,
   memoryMax: (value, set) => <OptionalAmountKnob label={<Term name="memory.max" />} name="memory.max" value={value} unit="MiB" min={20} max={1000} onValue={200} print={sizeText} onChange={set} />,
+  oomGroup: (value, set) => (
+    <Choice
+      label={<Term name="memory.oom.group">What the OOM killer takes</Term>}
+      name="What the OOM killer takes"
+      options={[
+        { id: "task", label: "One task" },
+        { id: "cgroup", label: "The whole cgroup" },
+      ]}
+      value={value ? "cgroup" : "task"}
+      onChange={(next) => set(next === "cgroup")}
+    />
+  ),
+  psiTrigger: (value, set) => <OptionalTimeKnob label={<Term name="pressure trigger">Pressure stall in 1 s that tells a monitor</Term>} name="Pressure stall that tells a monitor" value={value} unit="ms" min={10} max={1000} onValue={150} onChange={set} />,
   hz: hzKnob,
 };
 
@@ -108,12 +122,13 @@ const drawn = (points: readonly MemoryPoint[], X: (t: number) => number): Memory
 /** One layer of the stack: its name, its class, and its pages at a point. */
 interface Layer {
   readonly name: string;
-  readonly kind: "other" | "program" | "cache";
+  readonly kind: "other" | "program" | "cache" | "tmpfs";
   readonly pages: (point: MemoryPoint) => number;
 }
 
 const layersOf = (settings: MemorySettings): Layer[] => [
   { name: "other pages", kind: "other", pages: () => OTHER_PAGES },
+  ...(valueIn(settings.tmpfs, "B") === 0 ? [] : [{ name: "tmpfs", kind: "tmpfs" as const, pages: (point: MemoryPoint) => point.tmpfs }]),
   ...settings.programs.map((program, index): Layer => ({ name: program.name, kind: "program", pages: (point) => point.rss[index]! })),
   { name: "page cache", kind: "cache", pages: (point) => point.cache },
 ];
@@ -257,6 +272,11 @@ function MemoryChart(props: { readonly settings: MemorySettings; readonly axis: 
         <li>
           <span className="eq-key mg-key mg-other" /> other pages
         </li>
+        {layers.some((layer) => layer.kind === "tmpfs") ? (
+          <li>
+            <span className="eq-key mg-key mg-tmpfs" /> files of a tmpfs
+          </li>
+        ) : null}
         {limits.map((limit) => (
           <li key={limit.name}>
             <span className={`eq-key mg-key-limit ${limit.className}`} /> {shown.includes(limit) ? limit.name : `${limit.name}: ${pagesText(limit.pages)}, above the chart`}
@@ -313,6 +333,7 @@ function GrowthTables(props: { readonly settings: MemorySettings; readonly model
                 </th>
               ))}
               <th scope="col">Page cache</th>
+              <th scope="col">tmpfs</th>
             </tr>
           </thead>
           <tbody>
@@ -324,6 +345,7 @@ function GrowthTables(props: { readonly settings: MemorySettings; readonly model
                   <td key={index}>{pagesText(pages)}</td>
                 ))}
                 <td>{pagesText(point.cache)}</td>
+                <td>{pagesText(point.tmpfs)}</td>
               </tr>
             ))}
           </tbody>

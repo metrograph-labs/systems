@@ -32,6 +32,16 @@ describe("the page of the memory", () => {
     expect(html).not.toContain("NaN");
   });
 
+  it("has a named control for the page cache, the reclaim, the pressure stall and the OOM killer", () => {
+    const html = renderToStaticMarkup(<MemoryGrowth />);
+    for (const name of ["Page cache at the start", "Files that the reclaim cannot free", "Pressure stall that tells a monitor", "What the OOM killer takes"]) expect(html).toContain(`aria-label="${name}"`);
+  });
+
+  it("draws the files of a tmpfs only when the cgroup has them", () => {
+    expect(renderToStaticMarkup(<MemoryGrowth />)).not.toContain("mg-tmpfs");
+    expect(renderToStaticMarkup(<MemoryGrowth start="tmpfs" />)).toContain("mg-layer mg-tmpfs");
+  });
+
   it("shows the newest copy, or says that the cells have no record", () => {
     expect(newestCopy({})).toBeNull();
     expect(newestCopy({ "../data/memory-2027-01-02.json": copy("2027-01-02"), "../data/memory-2026-12-30.json": copy("2026-12-30") })?.ranAt).toBe("2027-01-02");
