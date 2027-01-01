@@ -189,8 +189,8 @@ export type { Crossings, Measured, Outcome, Reordering, RequestReading, SocketPl
 export { crossingsOf, jitterOf, measure, reorderingOf, requestOf, socketOf } from "./observe.ts";
 export type { ConntrackReading, StallReading } from "./conntrack.ts";
 export { measureConntrack } from "./conntrack.ts";
-export type { MemoryReading, MemoryStepReading, MemoryTaskReading } from "./memory.ts";
-export { measureMemory, stepBand } from "./memory.ts";
+export type { MemoryReading, MemoryStepLaw, MemoryStepReading, MemoryTaskReading } from "./memory.ts";
+export { chargesOf, measureMemory, stepBand } from "./memory.ts";
 export type { EgressPacketReading, EgressReading } from "./egress.ts";
 export { measureEgress } from "./egress.ts";
 export type { PortsReading, StackChange } from "./ports.ts";

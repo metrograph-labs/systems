@@ -359,6 +359,24 @@ shiftInstant: ./structure#shiftInstant
 shiftIntervals: ./structure#shiftIntervals
 unionOf: ./structure#unionOf
 
+## Names: form 2
+
+Amount: @mark1russell7/quantity/structure#Amount
+AmountGroup: @mark1russell7/quantity/structure#AmountGroup
+AmountLattice: @mark1russell7/quantity/structure#AmountLattice
+Decoded: @mark1russell7/quantity/structure#Decoded
+Draw: @mark1russell7/quantity/structure#Draw
+Extent: @mark1russell7/quantity#Extent
+Quantity: @mark1russell7/quantity#Quantity
+Rational: @mark1russell7/quantity#Rational
+Unknown: @mark1russell7/quantity#Unknown
+z: zod#z
+
+## Private declarations
+
+### ~#FOREIGN_COUNTS
+declare const FOREIGN_COUNTS: readonly ["", "-0", "+1", "01", "1.5", "1n", " 1", "1e9", "PT1S", 1, null];
+
 ## Declarations
 
 ### .#Band

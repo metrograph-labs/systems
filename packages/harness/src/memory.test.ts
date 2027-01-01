@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cell, KernelRecord, MemoryOomPrediction, MemoryPrediction, MemoryThrottlePrediction, ProbeEvent, Run } from "./cell.ts";
-import { stepBand } from "./memory.ts";
+import { chargesOf, stepBand } from "./memory.ts";
 import { measure } from "./observe.ts";
 import { verdictOf } from "./verdict.ts";
 
@@ -105,6 +105,41 @@ describe("the band of a step of growth", () => {
   it("keeps the cap above the last entry", () => {
     expect(stepBand(THROTTLE, 1400)).toEqual({ band: band(2, 2.03), high: { low: 17, high: 17 } });
   });
+
+  it("adds the sleeps of a step of two charges, with the slack of one step", () => {
+    // the first charge ends at 1152, the second one at 1153
+    expect(stepBand(THROTTLE, 1153, 2)).toEqual({ band: band(0.1, 0.38), high: { low: 34, high: 34 } });
+    expect(stepBand(THROTTLE, 1401, 2)).toEqual({ band: band(4, 4.04), high: { low: 34, high: 34 } });
+  });
+});
+
+describe("the charges of a step", () => {
+  const step = (usage: number, high: number) => ({ usage, time: s(0.12), high, read: true });
+
+  it("is two when the sleep emptied the stock of the CPU: 63 pages back, and one more batch", () => {
+    expect(chargesOf(THROTTLE, step(1153, 34))).toBe(2);
+    expect(chargesOf(THROTTLE, step(1154, 51))).toBe(3);
+  });
+
+  it("does not follow the drift of the usage", () => {
+    for (const usage of [1138, 1152, 1154, 1168]) expect(chargesOf(THROTTLE, step(usage, 34))).toBe(2);
+    expect(chargesOf(THROTTLE, step(1168, 17))).toBe(1);
+  });
+
+  it("stays one when no count of charges gives the events high", () => {
+    expect(chargesOf(THROTTLE, step(1153, 30))).toBe(1);
+    expect(chargesOf(THROTTLE, step(1400, 17 * 18))).toBe(1);
+    expect(chargesOf(THROTTLE, step(960, 5))).toBe(1);
+  });
+
+  it("stays one below the start of the sleep, where no sleep gives another cgroup the time", () => {
+    // from 1000 to 1100 pages, one charge has one event high and no sleep
+    const late: MemoryThrottlePrediction = { ...THROTTLE, sleepFrom: 1100, steps: THROTTLE.steps.map((entry) => (entry.usage <= 1088 ? { ...entry, band: band(0, 0.02), high: 1 } : entry)) };
+    expect(stepBand(late, 1060).high).toEqual({ low: 1, high: 1 });
+    for (const high of [2, 17]) expect(chargesOf(late, step(1060, high))).toBe(1);
+    const retried = GROWTH.map(([usage, time, high]) => [usage, time, usage < 1088 ? high : usage === 1088 ? 6 : high - 12] as const);
+    expect(measure(cellOf({ ...late, drift: 0 }), growthRun(retried)).finding).toMatch(/the step to 1088 pages added 5 events high, not 1/);
+  });
 });
 
 describe("the reading of a throttle cell", () => {
@@ -125,6 +160,49 @@ describe("the reading of a throttle cell", () => {
     expect(measure(cellOf(THROTTLE), growthRun(slow)).finding).toMatch(/1 terms of the steps are outside the law: the step to 1152 pages took 0.3 s, outside \[0.05, 0.2\] s/);
     const more = GROWTH.map((step) => (step[0] >= 1152 ? ([step[0], step[1], step[2] + 4] as const) : step));
     expect(measure(cellOf(THROTTLE), growthRun(more)).finding).toMatch(/the step to 1152 pages added 21 events high, not 17/);
+  });
+
+  // the step to 1153 charges two batches: another cgroup took the slot of this one in the stock of the CPU
+  const DRAINED: readonly (readonly [number, number, number])[] = [
+    ...GROWTH.slice(0, 4),
+    [1153, 0.12, 52],
+    [1217, 0.17, 69],
+    [1281, 0.42, 86],
+    [1345, 2.01, 103],
+  ];
+
+  it("reads a step of two charges: one page more, two times the events high, and two sleeps", () => {
+    const read = measure(cellOf(THROTTLE), growthRun(DRAINED));
+    expect(read.void).toBeNull();
+    expect(read.finding).toBeNull();
+    expect(read.memory?.steps[4]).toMatchObject({ usage: 1153, high: 34, read: true });
+  });
+
+  it("names a step that has only a part of the signs of two charges", () => {
+    const change = (usage: number, time: number, high: number) => DRAINED.map((step) => (step[0] === 1153 ? ([usage, time, high] as const) : step));
+    // one sleep, where the two charges give two
+    expect(measure(cellOf(THROTTLE), growthRun(change(1153, 0.06, 52))).finding).toMatch(/the step to 1153 pages took 0.06 s, outside \[0.1, 0.38\] s/);
+    // the events of no whole charge
+    expect(measure(cellOf(THROTTLE), growthRun(change(1153, 0.12, 48))).finding).toMatch(/the step to 1153 pages added 30 events high, not 17/);
+    // the stall of the second sleep counts too: 0.01 + 2 * 0.05 + 0.15 + 0.4 + 2
+    expect(measure(cellOf(THROTTLE), growthRun(DRAINED, 2_650_000)).finding).toMatch(/less than the 2.66 s of the sleeps/);
+  });
+
+  it("reads a step of two charges whose usage also moved by the drift", () => {
+    for (const usage of [1152, 1154]) {
+      const drifted = DRAINED.map(([at, time, high]) => [at === 1153 ? usage : at, time, high] as const);
+      const read = measure(cellOf(THROTTLE), growthRun(drifted));
+      expect(read.void).toBeNull();
+      expect(read.finding).toBeNull();
+    }
+  });
+
+  it("names a kernel that sleeps two times in more than one half of the steps", () => {
+    // the growth has 6 steps with a sleep, and each step after it has two sleeps
+    const twice = (steps: number) => Array.from({ length: steps }, (_, n) => [1344 + (n + 1) * 60, 4.02, 86 + (n + 1) * 34] as const);
+    expect(measure(cellOf(THROTTLE), growthRun([...GROWTH, ...twice(7)], 80_000_000)).finding).toBe("7 of the 13 steps with a sleep have more than one charge, more than one half");
+    // 60 pages in each step: the drift of each step is its own
+    expect(measure(cellOf(THROTTLE), growthRun([...GROWTH, ...twice(6)], 80_000_000)).finding).toBeNull();
   });
 
   it("names a pressure that counts less stall than the sleeps", () => {

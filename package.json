@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
-    "@mark1russell7/api-report": "^0.7.3",
+    "@mark1russell7/api-report": "^0.8.4",
     "@mark1russell7/conventions": "^0.74.20",
     "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-mutation": "^0.4.7",

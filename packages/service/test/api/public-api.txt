@@ -1747,6 +1747,192 @@ ReadKeepOptions: ./read-keep#ReadKeepOptions
 ReadKeepTelemetry: ./read-keep#ReadKeepTelemetry
 readKeep: ./read-keep#readKeep
 
+## Names: form 2
+
+AddressInfo: node:net#AddressInfo
+Admission in ./admission#openAdmission: ./admission#Admission
+Admission in ./admission#runAdmitted: ./admission#Admission
+Admission in ./graph-runner#NodeContext: ./graph-runner#Admission
+Admission in ./http#HttpAdmission: ./admission#Admission
+Admission in ./otel#AdmissionMetrics: ./admission#Admission
+Admission in ./otel#tracedAdmission: ./admission#Admission
+Clock: @mark1russell7/algebra/clock#Clock
+Clock$1: @mark1russell7/algebra/clock#Clock
+Context: @opentelemetry/api#Context
+Extent: @mark1russell7/quantity#Extent
+FakeClock: @mark1russell7/algebra/clock#FakeClock
+GraphTelemetry in ./graph-runner#RunGraphOptions: ./graph-runner#GraphTelemetry
+GraphTelemetry in ./otel#graphRunnerTelemetry: ./graph-runner#GraphTelemetry
+GraphTelemetry in ./otel#graphTelemetry: ./otel#GraphTelemetry
+Http2Server: node:http2#Http2Server
+IncomingMessage: node:http#IncomingMessage
+JsonSchema: @mark1russell7/optional/schema#JsonSchema
+Lease in .#Allowed: .#Lease
+Lease in .#ReleaseRequest: .#Lease
+Lease in .#releaseLease: .#Lease
+Lease in ./authority#AuthorityOptions: ./authority#Lease
+Lease in ./authority#Placed: ./authority#Lease
+Lease in ./authority#arbiterOf: ./authority#Lease
+Lease in ./authority#defaultArbiter: ./authority#Lease
+Lease in ./authority#domainOf: ./authority#Lease
+Lease in ./authority#leaseProblems: ./authority#Lease
+Lease in ./authority#splitterOf: ./authority#Lease
+Lease in ./authority#walkLeases: ./authority#Lease
+LinkSource: @mark1russell7/otel-ts/spans#LinkSource
+ListenOptions: node:net#ListenOptions
+Machine: @mark1russell7/algebra#Machine
+Meter: @opentelemetry/api#Meter
+NodeType in ./graph-live#LiveGraphOptions: ./graph-live#NodeType
+NodeType in ./graph-runner#BuiltGraph: ./graph-runner#NodeType
+NodeType in ./graph-runner#GraphBuilder: ./graph-runner#NodeType
+NodeType in ./graph-runner#NodePlace: ./graph-runner#NodeType
+NodeType in ./graph-runner#RunGraphOptions: ./graph-runner#NodeType
+NodeType in ./graph-runner#TypeRegistry: ./graph-runner#NodeType
+NodeType in ./graph-runner#defineType: ./graph-runner#NodeType
+NodeType in ./graph-runner#typeRecord: ./graph-runner#NodeType
+NodeType in ./graph-runner#typeRegistry: ./graph-runner#NodeType
+NodeType in ./node-types#ClientNodeType: ./graph-runner#NodeType
+NodeType in ./node-types#authorityLeaseType: ./graph-runner#NodeType
+NodeType in ./node-types#builtInTypes: ./graph-runner#NodeType
+NodeType in ./node-types#graphHealthType: ./graph-runner#NodeType
+NodeType in ./node-types#httpRouteType: ./graph-runner#NodeType
+NodeType in ./node-types#httpServerType: ./graph-runner#NodeType
+NodeType in ./node-types#rabbitConsumerType: ./graph-runner#NodeType
+NodeType in ./node-types#scheduleType: ./graph-runner#NodeType
+Quantity: @mark1russell7/quantity#Quantity
+SchemaChecker: @mark1russell7/optional/schema#SchemaChecker
+Server: node:http#Server
+ServerEventMap: node:http#ServerEventMap
+ServerResponse: node:http#ServerResponse
+Socket: node:net#Socket
+SqlConnection: @mark1russell7/sqlite/portable#SqlConnection
+Tracer: @opentelemetry/api#Tracer
+Transition: @mark1russell7/algebra/replay#Transition
+Verdict in .#Change: .#Verdict
+Verdict in .#Finding: .#Verdict
+Verdict in .#verdictOf: .#Verdict
+Verdict in ./diagnosis#DiagnosisEvent: ./diagnosis#Verdict
+Verdict in ./diagnosis#DiagnosisPort: ./diagnosis#Verdict
+Verdict in ./diagnosis#DiagnosisRecord: ./diagnosis#Verdict
+WallClock: @mark1russell7/algebra/clock#WallClock
+Worker: node:worker_threads#Worker
+
+## Private declarations
+
+### ~#DependencyPart
+export interface DependencyPart {
+  readonly name: string;
+  readonly callContext?: CallContext | undefined;
+}
+
+### ~#DialPath
+export interface DialPath {
+  readonly id: number;
+  readonly lookup: PathLookup;
+}
+
+### ~#EdgeOf
+type EdgeOf<Slots extends SlotMap, Name, Dependency> = Dependency extends {
+  readonly edge: "soft";
+} ? "soft" : Name extends SlotNames<Slots> ? Slots[Name] extends {
+  readonly edge: "soft";
+} ? "soft" : "hard" : "hard";
+
+### ~#FrameBase
+interface FrameBase {
+  readonly group: string;
+  readonly seed: string;
+  readonly from: string;
+  readonly term: number;
+}
+
+### ~#GrpcDriver
+interface GrpcDriver {
+  readonly Client: new (target: string, credentials: unknown, options: GrpcChannelOptions) => GrpcDriverClient;
+  readonly credentials: {
+    createInsecure(): unknown;
+  };
+  readonly Metadata: new () => {
+    add(key: string, value: string): void;
+  };
+}
+
+### ~#GrpcDriverClient
+interface GrpcDriverClient {
+  getChannel(): {
+    getConnectivityState(connect: boolean): number;
+    watchConnectivityState(current: number, deadline: number, callback: (error?: Error) => void): void;
+  };
+  makeUnaryRequest(method: string, serialize: (value: Buffer) => Buffer, deserialize: (bytes: Buffer) => Buffer, argument: Buffer, metadata: unknown, options: {
+    readonly deadline: number;
+  }, callback: (error: {
+    readonly code?: number;
+    readonly details?: string;
+    readonly message?: string;
+  } | null, value?: Buffer) => void): GrpcCallHandle;
+  close(): void;
+}
+
+### ~#HasFree
+type HasFree<Slots extends SlotMap> = "*" extends keyof Slots ? (string extends SlotNames<Slots> ? false : true) : false;
+
+### ~#LeaseArbiter
+export interface LeaseArbiter {
+  epoch(): number | undefined;
+  state(): {
+    readonly epoch: number;
+  };
+  start(): {
+    readonly ok: true;
+  } | {
+    readonly ok: false;
+    readonly refusal: {
+      readonly kind: string;
+    };
+  } | undefined;
+  stop?(): void;
+}
+
+### ~#OnlySlots
+type OnlySlots<Slots extends SlotMap, Dependencies> = HasFree<Slots> extends true ? unknown : { readonly [Name in Exclude<keyof Dependencies, SlotNames<Slots>>]: never; };
+
+### ~#PartsArgument
+type PartsArgument<Nodes extends NodeValues, Slots extends SlotMap, Event, Dependencies> = Record<never, never> extends NodeParts<Nodes, Slots, Event, Dependencies> ? [parts?: NodeParts<Nodes, Slots, Event, Dependencies>] : [parts: NodeParts<Nodes, Slots, Event, Dependencies>];
+
+### ~#PathLookup
+export type PathLookup = (host: string, options: {
+  readonly all?: boolean | undefined;
+}, callback: (error: Error | null, address?: string | readonly PathAddress[], family?: number) => void) => void;
+
+### ~#RefOf
+type RefOf<Dependency> = Dependency extends {
+  readonly ref: infer Ref;
+} ? Ref : Dependency;
+
+### ~#TakenBy
+type TakenBy<Spec extends SlotSpec> = SlotValue<Spec> extends (infer Value) ? (Spec extends {
+  readonly edge: "soft";
+} ? (Value extends SoftDependency<infer Inner> ? Inner : unknown) : Exclude<Value, undefined>) : never;
+
+### ~#Trace
+export type Trace = (from: string, to: string, on: string) => void;
+
+### ~#UpgradeArgs
+type UpgradeArgs = ServerEventMap["upgrade"];
+
+### ~#VALUE
+declare const VALUE: unique symbol;
+
+### ~#WsDriver
+interface WsDriver {
+  on(event: string, listener: (...args: never[]) => void): unknown;
+  send(data: string | Uint8Array, callback: (error?: Error | null) => void): void;
+  ping(data: Uint8Array): void;
+  close(code: number, reason: string): void;
+  terminate(): void;
+  readonly protocol: string;
+}
+
 ## Declarations
 
 ### .#Allowed
