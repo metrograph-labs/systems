@@ -15,7 +15,7 @@ The predictions come from three machine documents of `@mark1russell7/machines`: 
 
 - **The detection.** A black hole, a frozen server and a FIN end the connection for an idle client. One more cell has a call in flight, and one cell observes the server. Each cell measures the time until the program drops the connection.
 - **The reconnect.** The client waits 0.5 s before its first try. After each refused try, the wait doubles. The cell with the FIN measures three waits.
-- **The delivery.** A stream of numbered events crosses a stall of 5.6 s. In D1 to D4 the server sends the events, and in U1 to U3 the client sends them. Each cell counts the events that the receiver lost, and the events that it got again.
+- **The delivery.** A stream of numbered events crosses a stall of 5.6 s. In D1 to D4 the server sends the events, and in U1 to U5 the client sends them. The stall of U4 and U5 drops only the segments to the client. Each cell counts the events that the receiver lost, and the events that it got again.
 
 The delivery depends on two settings:
 
@@ -28,6 +28,8 @@ The delivery depends on two settings:
 | U1 | no retries | The server loses the events that the client sent before its drop. |
 | U2 | 3 retries | The server gets each event one time. |
 | U3 | 2 retries | The server loses the event in flight. |
+| U4 | 3 retries, a stall toward the client only | The first try arrives, and its ack dies. The server gets the event in flight one time more. |
+| U5 | 2 retries, a stall toward the client only | The client drops the event as lost, but the server has it one time. |
 
 ## The measured values
 
@@ -37,4 +39,4 @@ The band of a time has the noise of the harness, 4 ms, at each side. A count has
 
 ## The first read of the delivery
 
-The run [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of 2026-11-09 operated six of the delivery cells at commit 7c76848, before this page was there. Each cell was inside its bands in 11 of 11 runs. The document [S7.md](https://github.com/metrograph-labs/systems/blob/main/docs/S7.md) has its table. The cell D3 and the cells of the detection were not a part of that run.
+The run [42663578929](https://github.com/metrograph-labs/systems/actions/runs/42663578929) of 2026-11-09 operated six of the delivery cells at commit 7c76848, before this page was there. Each cell was inside its bands in 11 of 11 runs. The document [S7.md](https://github.com/metrograph-labs/systems/blob/main/docs/S7.md) has its table. The cells D3, U4 and U5 and the cells of the detection were not a part of that run.

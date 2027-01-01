@@ -60,7 +60,8 @@ export const KIND_SELECTIONS: ReadonlyMap<string, readonly KindCell[]> = new Map
 
 /** This is the start of a workflow that operates a study: the file of the workflow, and the inputs of its dispatch. */
 export interface Start {
-  readonly workflow: OwnRefresh["workflow"];
+  /** The first reads also start the workflow VM (first-reads.ts). */
+  readonly workflow: OwnRefresh["workflow"] | "vm.yml";
   readonly inputs: Readonly<Record<string, string>>;
 }
 

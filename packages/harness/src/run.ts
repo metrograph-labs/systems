@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { valueIn } from "@mark1russell7/quantity";
 import { schedule } from "@mark1russell7/rigor-chaos";
 import type { Cell, FaultPlace, KernelRecord, LineCount, ProbeEvent, Run } from "./cell.ts";
+import { dropDirection } from "./acts.ts";
 import { environmentProblems, isHopPlace, latestEndOf, requestFirst } from "./cell.ts";
 import { streamEnded, streamOf } from "./delivery.ts";
 import { drillOnce } from "./drill.ts";
@@ -503,18 +504,10 @@ const once = async (
         await sleep(QUIET_MS);
       }
       const faultAt: FaultPlace = cell.faultAt ?? (server ? "client" : "target");
-      // the direction of a simplex drop, relative to the namespace of the rule: in the target, or at
-      // a proxy toward the client, the segments to the server come in; in the client, they go out
-      const towardServerComesIn =
-        faultAt === "target" || (isHopPlace(faultAt) && faultAt.toward === "client");
-      const direction: FaultOptions["direction"] =
-        cell.drops === undefined
-          ? undefined
-          : (cell.drops === "to-server") === towardServerComesIn
-            ? "in"
-            : "out";
+      const direction = dropDirection(cell.drops, faultAt);
+      const oneWay: FaultOptions = direction === undefined ? {} : { direction };
       const options: FaultOptions = {
-        ...(direction === undefined ? {} : { direction }),
+        ...oneWay,
         ...(cell.icmp === undefined ? {} : { code: cell.icmp }),
         ...(cell.mtu === undefined ? {} : { above: cell.mtu }),
       };
@@ -594,8 +587,8 @@ const once = async (
             return stamp;
           }
           default:
-            // a stall is a black hole that stops by itself
-            return lab.fault("blackhole", faultAt);
+            // a stall is a black hole that stops by itself, in the two directions or in one
+            return lab.fault("blackhole", faultAt, oneWay);
         }
       };
       const lift = async (): Promise<void> => {
@@ -648,7 +641,7 @@ const once = async (
             await fabricOf().clear();
             return undefined;
           default:
-            return heal === null ? lab.lift("blackhole", faultAt) : undefined;
+            return heal === null ? lab.lift("blackhole", faultAt, oneWay) : undefined;
         }
       };
       fault = await apply();
@@ -687,7 +680,7 @@ const once = async (
             cell.probe.mode === "idle"
               ? await pingSent(probe, fault?.t1 ?? 0, window * 1_000)
               : await requestSent(probe, 5_000);
-          heal = await lab.heal(faultAt, sent.t + valueIn(cell.stall, "s") * 1e9);
+          heal = await lab.heal(faultAt, sent.t + valueIn(cell.stall, "s") * 1e9, oneWay);
           await probe.until(["data", "error", "eof", "drop"], window * 1_000).catch(() => undefined);
         } else if (cell.fault === "silence") {
           // the routers end this stall: the later move of the two leaves is its end. The verdict of a
