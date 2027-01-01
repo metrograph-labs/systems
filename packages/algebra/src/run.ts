@@ -3,7 +3,7 @@
 // does not import zod or a `node:` module. Thus a client in a browser can run its own machines.
 
 import type { Extent, Unknown } from "@mark1russell7/quantity";
-import { convertExact, isUnbounded, quantity, rationals as r } from "@mark1russell7/quantity";
+import { isUnbounded, quantity, valueIn } from "@mark1russell7/quantity";
 import type { KnobValues } from "./algebra.ts";
 import { timerOf, transitionOn } from "./algebra.ts";
 import type { Cancel, Clock } from "./clock.ts";
@@ -109,7 +109,7 @@ export const runMachine = (doc: Machine, options: RunMachineOptions): MachineRun
     const duration: Extent | Unknown = timerOf(doc, timer.name, values, timer.def.backoff === undefined ? undefined : timer.fired).duration;
     if ("unknown" in duration) throw new Error(`${doc.title}'s ${timer.name} has no known duration: ${duration.unknown}`);
     if (isUnbounded(duration)) return undefined;
-    return r.toNumber(convertExact(r.fromNumber(duration.value), duration.unit, "ms"));
+    return valueIn(duration, "ms");
   };
   const halt = (timer: Live): void => {
     timer.cancel?.();

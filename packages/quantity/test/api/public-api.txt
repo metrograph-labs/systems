@@ -9,12 +9,15 @@
 ATOMS: .#ATOMS
 type Atom: .#Atom
 BASES: .#BASES
+BITS_1000: .#BITS_1000
+BITS_PER_SECOND_1000: .#BITS_PER_SECOND_1000
 BYTES_1000: .#BYTES_1000
 BYTES_1024: .#BYTES_1024
 type Base: .#Base
 type Component: .#Component
 DIMENSIONLESS_ATOMS: .#DIMENSIONLESS_ATOMS
 DURATION_MS: .#DURATION_MS
+DURATION_NS: .#DURATION_NS
 type Extent: .#Extent
 FREQUENCY_ATOMS: .#FREQUENCY_ATOMS
 type FormatOptions: .#FormatOptions
@@ -59,6 +62,7 @@ isQuantity: .#isQuantity
 isUnbounded: .#isUnbounded
 kindOf: .#kindOf
 kindOfQuantity: .#kindOfQuantity
+limitIn: .#limitIn
 lookupAtom: .#lookupAtom
 max: .#max
 mean: .#mean
@@ -144,6 +148,7 @@ type Atom: .#Atom
 type Base: .#Base
 type Component: .#Component
 DIMENSIONLESS_ATOMS: .#DIMENSIONLESS_ATOMS
+type Extent: .#Extent
 FREQUENCY_ATOMS: .#FREQUENCY_ATOMS
 type Kind: .#Kind
 type MeasuredOn: .#MeasuredOn
@@ -152,22 +157,27 @@ type Rational: @mark1russell7/rational#Rational (external)
 TIME_ATOMS: .#TIME_ATOMS
 TIME_SPELLINGS: ./time#TIME_SPELLINGS
 TIME_UNITS: ./time#TIME_UNITS
+type Unbounded: .#Unbounded
 type Unit: .#Unit
 UnitError: .#UnitError
 type UnitSystem: .#UnitSystem
 type Vector: .#Vector
 canonicalUnit: ./time#canonicalUnit
+convert: ./time#convert
 convertExact: ./time#convertExact
 convertible: ./time#convertible
 divideUnits: ./time#divideUnits
+factorOf: ./time#factorOf
 isCanonicalUnit: ./time#isCanonicalUnit
 kindOf: ./time#kindOf
+limitIn: ./time#limitIn
 multiplyUnits: ./time#multiplyUnits
 parseUnit: ./time#parseUnit
 rationals: @mark1russell7/rational#* (external)
 sameVector: .#sameVector
 tryParseUnit: ./time#tryParseUnit
 unitSystem: .#unitSystem
+valueIn: ./time#valueIn
 whyNotConvertible: ./time#whyNotConvertible
 
 ## Declarations
@@ -195,6 +205,12 @@ export interface Atom {
 ### .#BASES
 export declare const BASES: readonly ["time", "length", "mass", "temperature", "data", "money", "current"];
 
+### .#BITS_1000
+export declare const BITS_1000: Scale;
+
+### .#BITS_PER_SECOND_1000
+export declare const BITS_PER_SECOND_1000: Scale;
+
 ### .#BYTES_1000
 export declare const BYTES_1000: Scale;
 
@@ -216,6 +232,9 @@ export declare const DIMENSIONLESS_ATOMS: readonly Atom[];
 
 ### .#DURATION_MS
 export declare const DURATION_MS: Scale;
+
+### .#DURATION_NS
+export declare const DURATION_NS: Scale;
 
 ### .#Extent
 export type Extent = Quantity | Unbounded;
@@ -374,7 +393,7 @@ export declare const format: (amount: Extent | Unknown, options?: FormatOptions)
 export declare const formatDuration: (amount: Quantity, parts?: number) => string;
 
 ### .#formatOnScale
-export declare const formatOnScale: (amount: Quantity, scale: Scale) => string;
+export declare const formatOnScale: (amount: Extent, scale: Scale) => string;
 
 ### .#formatUnit
 export declare const formatUnit: (unit: string, many?: boolean) => string;
@@ -396,6 +415,9 @@ export declare const kindOf: (spelling: string) => Kind | "derived";
 
 ### .#kindOfQuantity
 export declare const kindOfQuantity: (amount: Quantity | Unbounded) => Kind | "derived";
+
+### .#limitIn
+export declare const limitIn: (extent: Extent, unit: string, on?: MeasuredOn) => number;
 
 ### .#lookupAtom
 export declare const lookupAtom: (spelling: string) => Atom | undefined;
@@ -899,6 +921,9 @@ export declare const TIME_UNITS: UnitSystem;
 ### ./time#canonicalUnit
 export declare const canonicalUnit: (spelling: string) => string;
 
+### ./time#convert
+export declare const convert: (amount: Quantity, to: string, on?: MeasuredOn) => Quantity;
+
 ### ./time#convertExact
 export declare const convertExact: (value: Rational$1, from: string, to: string, on?: MeasuredOn) => Rational$1;
 
@@ -908,11 +933,17 @@ export declare const convertible: (from: string, to: string) => boolean;
 ### ./time#divideUnits
 export declare const divideUnits: (a: string, b: string) => string;
 
+### ./time#factorOf
+export declare const factorOf: (from: string, to: string) => number;
+
 ### ./time#isCanonicalUnit
 export declare const isCanonicalUnit: (spelling: string) => boolean;
 
 ### ./time#kindOf
 export declare const kindOf: (spelling: string) => Kind | "derived";
+
+### ./time#limitIn
+export declare const limitIn: (extent: Extent, unit: string, on?: MeasuredOn) => number;
 
 ### ./time#multiplyUnits
 export declare const multiplyUnits: (a: string, b: string) => string;
@@ -922,6 +953,9 @@ export declare const parseUnit: (spelling: string) => Unit;
 
 ### ./time#tryParseUnit
 export declare const tryParseUnit: (spelling: string) => Unit | undefined;
+
+### ./time#valueIn
+export declare const valueIn: (amount: Quantity, unit: string, on?: MeasuredOn) => number;
 
 ### ./time#whyNotConvertible
 export declare const whyNotConvertible: (from: string, to: string) => string | undefined;

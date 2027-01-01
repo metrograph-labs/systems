@@ -227,7 +227,7 @@ const exactIn = (amount: Quantity, unit: string): Rational => convertExact(q.fro
 const sizeIn = (unit: string, of: string): Rational => convertExact(q.ONE, unit, of);
 
 /** This function refuses a scale with a unit that cannot show the amount, or with a count of digits that is not correct. */
-const checkScale = (amount: Quantity, { steps, compound }: Scale): void => {
+const checkScale = (amount: Extent, { steps, compound }: Scale): void => {
   for (const step of steps) checkDigits(step.digits, step.significant);
   const whole = compound?.units ?? [];
   for (const unit of [...steps.map((step) => step.unit), ...whole]) {
@@ -275,9 +275,16 @@ const compoundText = (amount: Quantity, compound: ScaleCompound): string => {
  *
  * The text is the text of the exact rational work. A fast path with doubles gives most texts, and the exact work runs
  * only when the doubles cannot decide a rounding or a comparison.
+ *
+ * An extent with no limit fits no step, thus it shows in its own unit, as `format` shows it: "∞ s".
  */
-export const formatOnScale = (amount: Quantity, scale: Scale): string =>
-  formatOnScaleFast(amount, scale) ?? formatOnScaleExact(amount, scale);
+export const formatOnScale = (amount: Extent, scale: Scale): string => {
+  if (amount.value === "infinite") {
+    checkScale(amount, scale);
+    return format(amount);
+  }
+  return formatOnScaleFast(amount, scale) ?? formatOnScaleExact(amount, scale);
+};
 
 /** The largest double below which each integer is exact. */
 const SAFE = 2 ** 53;
@@ -523,6 +530,12 @@ export const BYTES_1024: Scale = { steps: ["B", "KiB", "MiB", "GiB", "TiB"].map(
 /** The scale of bytes with steps of 1000: B, kB, MB, GB and TB, with at most 1 decimal place. */
 export const BYTES_1000: Scale = { steps: ["B", "kB", "MB", "GB", "TB"].map((unit) => ({ unit, digits: 1 })) };
 
+/** The scale of bits with steps of 1000: bit, kbit, Mbit, Gbit and Tbit, with at most 1 decimal place. */
+export const BITS_1000: Scale = { steps: ["bit", "kbit", "Mbit", "Gbit", "Tbit"].map((unit) => ({ unit, digits: 1 })) };
+
+/** The scale of the rate of a link with steps of 1000: bit/s, kbit/s, Mbit/s, Gbit/s and Tbit/s, with at most 1 decimal place. */
+export const BITS_PER_SECOND_1000: Scale = { steps: BITS_1000.steps.map((step) => ({ ...step, unit: `${step.unit}/s` })) };
+
 /**
  * The scale of a short time: "0.42 ms", "3.5 ms", "120 ms", "1.25 s", then 2 whole units from 1 min: "2 min 5 s",
  * "2 h 5 min".
@@ -530,6 +543,20 @@ export const BYTES_1000: Scale = { steps: ["B", "kB", "MB", "GB", "TB"].map((uni
 export const DURATION_MS: Scale = {
   steps: [
     { unit: "ms", digits: 2, significant: 2 },
+    { unit: "s", digits: 2 },
+  ],
+  compound: { units: ["d", "h", "min", "s"], parts: 2 },
+};
+
+/**
+ * The scale of a time from nanoseconds, for a span or a step of a program: "3 ns", "4.2 µs", "420 ms". From 1 s its texts
+ * are the texts of `DURATION_MS`. That scale starts at milliseconds, thus it shows 3 ns as "0 ms".
+ */
+export const DURATION_NS: Scale = {
+  steps: [
+    { unit: "ns", digits: 1, significant: 2 },
+    { unit: "us", digits: 1, significant: 2 },
+    { unit: "ms", digits: 1, significant: 2 },
     { unit: "s", digits: 2 },
   ],
   compound: { units: ["d", "h", "min", "s"], parts: 2 },

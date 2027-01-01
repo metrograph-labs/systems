@@ -11,6 +11,8 @@ import type { Rational } from "@mark1russell7/rational";
 import * as q from "@mark1russell7/rational";
 import type { MeasuredOn } from "./system.ts";
 import type { Kind } from "./units.ts";
+import { UNITS } from "./units.ts";
+import { convertOver, limitOver } from "./values.ts";
 
 export type { MeasuredOn } from "./system.ts";
 
@@ -88,18 +90,17 @@ export const unbounded = (unit: string): Unbounded => ({
   unit: parseUnit(unit).symbol,
 });
 
-export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity => {
-  const unit = parseUnit(to).symbol;
-  if (amount.unit === unit) return amount;
-  return {
-    value: q.toNumber(convertExact(q.fromNumber(amount.value), amount.unit, unit, on)),
-    unit,
-  };
-};
+export const convert = (amount: Quantity, to: string, on?: MeasuredOn): Quantity => convertOver(UNITS, amount, to, on);
 
 /** This function gives the number that a quantity is in a unit. */
 export const valueIn = (amount: Quantity, unit: string, on?: MeasuredOn): number =>
   convert(amount, unit, on).value;
+
+/**
+ * This function gives the number that an extent is in a unit, and `Infinity` for an extent with no limit. A timer, a cap and a
+ * comparison take this number as it is. A unit that the extent does not convert to gives a `UnitError`, also with no limit.
+ */
+export const limitIn = (extent: Extent, unit: string, on?: MeasuredOn): number => limitOver(UNITS, extent, unit, on);
 
 /** This function gives the reason that an amount in `from` has no value in `to`, or undefined when it has one. It does not throw. */
 export const whyNoValueIn = (from: string, to: string, on?: MeasuredOn): string | undefined => {

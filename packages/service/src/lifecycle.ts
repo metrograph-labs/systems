@@ -1,5 +1,5 @@
 import type { Extent } from "@mark1russell7/quantity";
-import { valueIn } from "@mark1russell7/quantity";
+import { limitIn, valueIn } from "@mark1russell7/quantity";
 import type { CallContext } from "./call-context.ts";
 import type { Cancel } from "./clock.ts";
 import { realClock } from "./clock.ts";
@@ -134,7 +134,7 @@ const ABORT_AFTER = stageRank("stop the poller");
  * and a window without a bound gives half the cap. With the floor `none`, it is not less than 0.
  */
 export const cooperativeAbortAt = (cap: number, window: Extent, floor: CooperativeFloor = "half"): number => {
-  const before = window.value === "infinite" ? Number.POSITIVE_INFINITY : valueIn(window, "ms");
+  const before = limitIn(window, "ms");
   return Math.max(cap - before, floor === "none" ? 0 : cap / 2);
 };
 

@@ -1,5 +1,5 @@
 import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { convertExact, convertible, rationals as r } from "@mark1russell7/quantity";
+import { convertible, limitIn, valueIn } from "@mark1russell7/quantity";
 import { backoffBand } from "./backoff.ts";
 import type { Check, Dependency, ServiceDescription, Transport } from "./description.ts";
 import type { Binding, Bound, Change, Evaluated, Rule, TimerMarks, Verdict } from "./law.ts";
@@ -154,8 +154,7 @@ export const LIMITER_RULES: readonly Rule[] = [
 ];
 
 /** This function gives a finite amount in seconds. */
-const secondsOf = (amount: Quantity): number =>
-  r.toNumber(convertExact(r.fromNumber(amount.value), amount.unit, "s"));
+const secondsOf = (amount: Quantity): number => valueIn(amount, "s");
 /** This function gives an amount, or no bound, as the law binds it. */
 const boundOf = (amount: Extent): Bound =>
   amount.value === "infinite" ? "inf" : secondsOf(amount);
@@ -470,7 +469,7 @@ const gapsOf = (svc: ServiceDescription, loop: string): Gap[] => {
     const knob = (name: string): number | undefined => {
       const amount = worker.knobs[name];
       if (amount === undefined || !isTime(amount.unit)) return undefined;
-      return amount.value === "infinite" ? Infinity : secondsOf(amount as Quantity);
+      return limitIn(amount, "s");
     };
     const unbound = WORKER_GAP_KNOBS.filter((name) => knob(name) === undefined).map((name) => `${loop}.${name}`);
     if (unbound.length > 0) {

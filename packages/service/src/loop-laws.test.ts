@@ -3,6 +3,7 @@
 // 7 the replay on LOOP_MACHINE and 10 the hold. Laws 8 and 9 come with the five loops on the core (part 2).
 
 import { replay } from "@mark1russell7/algebra/replay";
+import { limitIn } from "@mark1russell7/quantity";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { backoffBand } from "./backoff.ts";
@@ -17,7 +18,7 @@ const RUNS = Number(process.env["LOOP_LAW_RUNS"] ?? 100);
 /** The fake clock is exact, but the jitter is a product of floats: each band comparison lets times differ by this much. */
 const EPSILON = 1e-6;
 
-const valueOf = (amount: Schedule["period"]): number => (amount.value === "infinite" ? Number.POSITIVE_INFINITY : (amount.value as number));
+const valueOf = (amount: Schedule["period"]): number => limitIn(amount, amount.unit);
 
 /** This function operates a case to its stop, then past it, and gives the rig. */
 const operate = async (each: Case) => {

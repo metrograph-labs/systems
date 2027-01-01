@@ -6,7 +6,7 @@
 // The section "Unified or separate" of docs/S6.md gives each part, and the reason for each part that stays in a driver.
 
 import type { Extent, Quantity } from "@mark1russell7/quantity";
-import { quantity, valueIn } from "@mark1russell7/quantity";
+import { limitIn, quantity, valueIn } from "@mark1russell7/quantity";
 import type { Backoff } from "../backoff.ts";
 import { retrierOn } from "../retrier.ts";
 import type { ServiceBuilder } from "../builder.ts";
@@ -78,8 +78,7 @@ export interface StepCheck {
 }
 
 /** This function gives an amount in milliseconds. "infinite" is `Infinity`. */
-export const ms = (amount: Extent): number =>
-  amount.value === "infinite" ? Number.POSITIVE_INFINITY : valueIn(amount as Quantity, "ms");
+export const ms = (amount: Extent): number => limitIn(amount, "ms");
 
 /** This function gives an amount in milliseconds, or undefined for "infinite". Each driver then writes its own form of "no timer". */
 export const finiteMs = (amount: Extent): number | undefined => {

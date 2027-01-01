@@ -15,4 +15,12 @@ describe("the entry of the times", () => {
     expect(time.canonicalUnit("minutes")).toBe("min");
     expect("ATOMS" in time).toBe(false);
   });
+
+  it("converts an amount without the full table", async () => {
+    const time = await import("./time.ts");
+    expect(time.factorOf("h", "s")).toBe(3600);
+    expect(time.convert({ value: 90, unit: "s" }, "min")).toEqual({ value: 1.5, unit: "min" });
+    expect(time.valueIn({ value: 0.3, unit: "s" }, "ms")).toBe(300);
+    expect(time.limitIn({ value: "infinite", unit: "s" }, "ms")).toBe(Number.POSITIVE_INFINITY);
+  });
 });
