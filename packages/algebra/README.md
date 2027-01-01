@@ -487,6 +487,8 @@ intersectionOf(day, [{ from: noon, to: noon + 48n * hour }]); // from noon to th
 
 `dayOf` gives the day that the clock shows. A clock can go back across 00:00, for example in `America/St_Johns` on 2010-11-07. It then shows the day before again for a short time. `dayIntervals` counts that time to the new day.
 
+`INSTANT_RFC3339` has the texts of the years 1 to 9999. Its `encode` gives a `RangeError` for each other instant.
+
 `TYPES` lists each type for a tool that examines the laws. The days have the maps of UTC, New York, Berlin and Sydney there.
 
 ## Example
@@ -517,7 +519,7 @@ The replay tests use a machine with its own names, and they hold the entry of th
 
 The tests of the availability compare `sendChance` with the sum over each state. They do this for each structure of 3 causes and 3 copies, and for 5 causes and 5 copies with waits and delays.
 
-The tests of the structures examine each claimed law on random values. They also give a wrong operation for each law, and the law then fails. The laws of the days use the two days of the clock change in New York, Berlin and Sydney.
+The tests of the structures give each type to `checkPackage` of `@mark1russell7/structures/catalog`, which examines each claimed law on random values. They also give `checkClaims` a wrong operation for each law, and the law then fails. The laws of the days use the two days of the clock change in New York, Berlin and Sydney.
 
 The tests of the algebra on the real documents are in `@mark1russell7/machines`.
 

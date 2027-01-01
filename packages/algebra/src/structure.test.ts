@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import { quantity } from "@mark1russell7/quantity";
 import { amountOf } from "@mark1russell7/quantity/structure";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
 import { equivariant, invariant, relationProperty } from "@mark1russell7/rigor-testkit/metamorphic";
+import type { AnyStructure } from "@mark1russell7/structures/catalog";
+import { checkClaims, checkPackage } from "@mark1russell7/structures/catalog";
+import { lawFailures } from "@mark1russell7/structures/laws";
 import fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { brokenLaws, brokenLawsOfType, brokenNames } from "../../quantity/test/laws.ts";
 import type { CivilDate } from "./clock.ts";
 import { addDays, dateOf, instantNanos, localTime, offsetChanges } from "./clock.ts";
 import type { Duration, Instant, TimeInterval, TimeIntervals } from "./structure.ts";
@@ -42,6 +45,11 @@ import {
 } from "./structure.ts";
 
 const SEED = 20261229;
+/** The run of the law checks of `@mark1russell7/structures`. Each law gets its own seed from this seed, its path and its name. */
+const LAW_RUN = { seed: SEED, samples: 200 };
+const MANIFEST = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as Parameters<typeof checkPackage>[0];
+/** This function gives the names of the claimed laws that fail, in a structure and in its parts. */
+const failedLaws = (structure: AnyStructure): readonly string[] => lawFailures(checkClaims(structure, LAW_RUN)).map(({ law }) => law);
 const seeds = (label: string): { seed: number; numRuns: number } => ({ seed: deriveSeed(SEED, label), numRuns: 300 });
 const drawn = <T>(domain: { readonly sample: (draw: ReturnType<typeof random>) => T }): fc.Arbitrary<T> => fc.integer({ min: 0 }).map((seed) => domain.sample(random(seed)));
 const [durations, instants, days, sets] = [drawn(DURATIONS), drawn(INSTANTS), drawn(DAYS), drawn(TIME_INTERVALS)];
@@ -50,11 +58,14 @@ const HOUR = 3_600_000_000_000n;
 
 describe("the laws of the entry /structure", () => {
   it.each(TYPES.map((type) => [type.name, type] as const))("%s has each law that it claims", (_, type) => {
-    expect(brokenLawsOfType(type)).toEqual([]);
+    expect(checkPackage(MANIFEST, { TYPES: [type] }, LAW_RUN).problems).toEqual([]);
   });
 
   it("has the laws of a domain for the instants of the calendar, and each of them is an instant", () => {
-    expect(brokenLaws({ name: "calendar", carrier: CALENDAR_INSTANTS, claims: { sampleIsMember: true, equalsItself: true, showAgrees: true } })).toEqual([]);
+    const on = <S extends object>(structure: S): S => ({ ...structure, carrier: CALENDAR_INSTANTS });
+    const lattice = { ...on(INSTANT_LATTICE), meet: on(INSTANT_LATTICE.meet), join: on(INSTANT_LATTICE.join) };
+    const calendar = { name: "calendar", domain: CALENDAR_INSTANTS, codecs: [INSTANT_RFC3339], structures: [lattice], maps: [] };
+    expect(checkPackage(MANIFEST, { TYPES: [calendar] }, LAW_RUN).problems).toEqual([]);
     expect([at("0001-01-01T00:00:00Z"), at("9999-12-31T23:59:59.999999999Z")].map(CALENDAR_INSTANTS.contains)).toEqual([true, true]);
     expect([at("0001-01-01T00:00:00Z") - 1n, at("9999-12-31T23:59:59.999999999Z") + 1n].map(CALENDAR_INSTANTS.contains)).toEqual([false, false]);
   });
@@ -83,7 +94,7 @@ describe("a wrong operation breaks its law", () => {
     ["inverseClosed", "an inverse as a number", { ...DURATION_ADD, inverse: { ...DURATION_ADD.inverse, apply: (a: Duration) => -Number(a) } }],
     ["leftInverse", "an inverse that keeps the sign", { ...DURATION_ADD, inverse: { ...DURATION_ADD.inverse, apply: (a: Duration) => a } }],
     ["rightInverse", "an inverse that keeps the sign", { ...DURATION_ADD, inverse: { ...DURATION_ADD.inverse, apply: (a: Duration) => a } }],
-    ["antisymmetric", "an order of the sizes of the durations", withLeq(DURATION_LATTICE, (a: bigint, b: bigint) => size(a) <= size(b))],
+    ["antisymmetric", "an order of the signs of the durations", withLeq(DURATION_LATTICE, (a: bigint, b: bigint) => a <= 0n || b > 0n)],
     ["meetAgrees", "the longer duration as the shorter one", { ...DURATION_LATTICE, meet: DURATION_LATTICE.join }],
     ["reflexive", "a strict order of the instants", withLeq(INSTANT_LATTICE, (a: bigint, b: bigint) => a < b)],
     ["transitive", "an order of the instants with a tolerance", withLeq(INSTANT_LATTICE, (a: bigint, b: bigint) => (a % 7n) - (b % 7n) < 2n)],
@@ -102,7 +113,7 @@ describe("a wrong operation breaks its law", () => {
     ["mapClosed", "an amount in minutes", withMap(DURATION_TO_AMOUNT, (a: Duration) => ({ ...amounts(a), unit: "min" }))],
     ["keepsOrder", "an amount with the other sign", withMap(DURATION_TO_AMOUNT_ORDER, (a: Duration) => amounts(-a))],
     ["total", "an order of the days of one year", withLeq(DAY_LATTICE, (a: string, b: string) => a.slice(0, 4) === b.slice(0, 4) && a <= b)],
-    ["antisymmetric", "an order of the years", withLeq(DAY_LATTICE, (a: string, b: string) => a.slice(0, 4) <= b.slice(0, 4))],
+    ["antisymmetric", "an order of the centuries", withLeq(DAY_LATTICE, (a: string, b: string) => a.slice(0, 2) <= b.slice(0, 2))],
     ["leftIdentity", "a last day in 2026", { ...DAY_LATTICE, meet: { ...DAY_LATTICE.meet, identity: { ...DAY_LATTICE.meet.identity, value: "2026-12-31" } } }],
     ["keepsOrder", "the days from the end of the calendar", withMap(berlin, (day: CivilDate) => -berlin.map.apply(day))],
     ["keepsOperations", "the days from the end of the calendar", withMap(berlin, (day: CivilDate) => -berlin.map.apply(day))],
@@ -121,7 +132,7 @@ describe("a wrong operation breaks its law", () => {
   ];
 
   it.each(cases)("%s: %s", (law, _, structure) => {
-    expect(brokenNames(structure)).toContain(law);
+    expect(failedLaws(structure as AnyStructure)).toContain(law);
   });
 
   it("names each claimed law of the entry in the cases above", () => {
@@ -170,6 +181,11 @@ describe("a duration and an instant", () => {
   it("show an instant that has no text of the calendar as its count", () => {
     expect(INSTANTS.show(0n)).toBe("1970-01-01T00:00:00Z");
     expect(INSTANTS.show(10n ** 30n)).toBe(`${10n ** 30n} ns from 1970`);
+  });
+
+  it("give no RFC 3339 text for an instant out of the calendar", () => {
+    expect(INSTANT_RFC3339.encode.apply(at("9999-12-31T23:59:59Z"))).toBe("9999-12-31T23:59:59Z");
+    expect(() => INSTANT_RFC3339.encode.apply(at("9999-12-31T23:59:59Z") + 1_000_000_000n)).toThrow(new RangeError("the instant 253402300800000000000 ns from 1970 is out of the years 1 to 9999: it has no RFC 3339 text"));
   });
 });
 
@@ -299,7 +315,7 @@ describe("a day and an instant", () => {
   it("give no instant for the day that Samoa skipped, and the map of that zone keeps its laws", () => {
     expect(dayIntervals("2011-12-30", "Pacific/Apia")).toEqual([]);
     expect(dayStart("2011-12-30", "Pacific/Apia")).toBe(dayStart("2011-12-31", "Pacific/Apia"));
-    expect(brokenLaws(dayStartsIn("Pacific/Apia"))).toEqual([]);
+    expect(failedLaws(dayStartsIn("Pacific/Apia"))).toEqual([]);
   });
 
   it("can show the day before again after the start of a day", () => {

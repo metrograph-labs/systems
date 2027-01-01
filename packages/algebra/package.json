@@ -72,6 +72,7 @@
     "@mark1russell7/rigor-bench": "^0.5.9",
     "@mark1russell7/rigor-generators": "^0.2.13",
     "@mark1russell7/rigor-testkit": "^0.2.0",
+    "@mark1russell7/structures": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "fast-check": "^4.10.2",
