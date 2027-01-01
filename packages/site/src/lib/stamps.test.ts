@@ -122,6 +122,13 @@ describe("the stamps of the site", () => {
     }
   });
 
+  it("gives the page of the timers the limit of the network failures, because the copy of the site has the firings", () => {
+    // without the firings, the page goes back to the runs of the lab machine, which have no limit
+    const stamp = stamps.pages.find((page) => page.page === "results/timers/index.html");
+    expect(stamp).toMatchObject({ runs: [{ id: HOME_LAB_FILE }], limit: { days: 30 } });
+    expect(waitingPages(DATA)).not.toContain("results/timers/index.html");
+  });
+
   it("gives the page of Socket.IO the versions that the subject pins", () => {
     const { dependencies } = JSON.parse(readFileSync(new URL("../../../cells/targets/socketio/package.json", import.meta.url), "utf8")) as { dependencies: Record<string, string> };
     expect(dependencies).toMatchObject(SOCKETIO_ENGINES);

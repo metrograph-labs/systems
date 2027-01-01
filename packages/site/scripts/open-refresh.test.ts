@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { moveCopies, type Move } from "./moves.ts";
-import { annotationOf, bodyOf, branchOf, DERIVE, MOVED, openRefresh, summaryOf, titleOf, type OpenInputs } from "./open-refresh.ts";
+import { COST } from "./measured-seconds.ts";
+import { annotationOf, bodyOf, branchOf, DERIVE, measureIn, MOVED, openRefresh, PATHS, summaryOf, titleOf, type OpenInputs } from "./open-refresh.ts";
 
 const INPUTS: OpenInputs = { selection: "refresh-2", repository: "owner/name", runId: "77", appSlug: "robot" };
 const MOVES: readonly Move[] = [
@@ -20,7 +21,7 @@ const MOVES: readonly Move[] = [
 ];
 
 /** These tools record each start of a program, and they give the text that git and gh give. */
-const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "", faults = [] as readonly string[] } = {}) => {
+const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "", faults = [] as readonly string[], measured = [] as readonly string[] } = {}) => {
   const calls: string[] = [];
   return {
     calls,
@@ -43,6 +44,10 @@ const toolsOf = ({ changed = " M packages/site/src/lib/stamps.ts\n", open = "", 
       return MOVES;
     },
     derive: (): void => void calls.push("derive"),
+    measure: (): readonly string[] => {
+      calls.push("measure");
+      return measured;
+    },
   };
 };
 
@@ -56,11 +61,12 @@ describe("the pull request of a refresh", () => {
       "git switch --discard-changes -C refresh/refresh-2-77 FETCH_HEAD",
       "move",
       "derive",
-      `git status --porcelain -- ${MOVED}`,
+      "measure",
+      `git status --porcelain -- ${PATHS.join(" ")}`,
       "gh api users/robot[bot]",
       "git config user.name robot[bot]",
       "git config user.email 42+robot[bot]@users.noreply.github.com",
-      `git add -- ${MOVED}`,
+      `git add -- ${PATHS.join(" ")}`,
       "git commit -m data(site): fresh runs of pg",
       "gh auth setup-git",
       "git push --force origin HEAD:refs/heads/refresh/refresh-2-77",
@@ -87,6 +93,7 @@ describe("the pull request of a refresh", () => {
       };
       write(person, ".github/workflows/cells.yml", "old\n");
       write(person, `${MOVED}/page.ts`, "pg-2026-12-07.json\n");
+      write(person, COST, "an estimate\n");
       commit("first");
       gitIn(folder)(["clone", "--quiet", "--depth", "1", `file://${origin}`, runner]);
       write(person, ".github/workflows/cells.yml", "new\n");
@@ -96,14 +103,18 @@ describe("the pull request of a refresh", () => {
       write(runner, `${MOVED}/page.ts`, "a text of the old main\n");
 
       const { check, gh, derive } = toolsOf();
+      const measure = (): readonly string[] => {
+        write(runner, COST, "the seconds of the round\n");
+        return [];
+      };
       const move = (): readonly Move[] => {
         expect(readFileSync(join(runner, MOVED, "page.ts"), "utf8")).toBe("pg-2026-12-07.json\n");
         write(runner, `${MOVED}/page.ts`, "pg-2026-12-24.json\n");
         return MOVES;
       };
-      expect(openRefresh(INPUTS, { check, git: gitIn(runner), gh, move, derive }).action).toBe("opened");
+      expect(openRefresh(INPUTS, { check, git: gitIn(runner), gh, move, derive, measure }).action).toBe("opened");
       const changed = gitIn(origin)(["diff", "--name-only", "main", branchOf(INPUTS)]).trim().split("\n");
-      expect(changed).toEqual([`${MOVED}/data/pg-2026-12-24.json`, `${MOVED}/page.ts`]);
+      expect(changed).toEqual([COST, `${MOVED}/data/pg-2026-12-24.json`, `${MOVED}/page.ts`]);
       expect(gitIn(origin)(["rev-parse", `${branchOf(INPUTS)}^`])).toBe(gitIn(origin)(["rev-parse", "main"]));
     } finally {
       rmSync(folder, { recursive: true, force: true });
@@ -118,6 +129,43 @@ describe("the pull request of a refresh", () => {
       const out = join(folder, "cells.json");
       execFileSync("pnpm", ["exec", "tsx", DERIVE, out], { cwd: root, stdio: "pipe" });
       expect(readFileSync(out, "utf8") === readFileSync(join(root, MOVED, "atlas/cells.json"), "utf8")).toBe(true);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("names each cell that the round measured for the first time in the text of the request", () => {
+    const line = "CAL stage 0, scaled keepalive ×1: 612 s (the estimate was 750 s)";
+    const bodies: string[] = [];
+    const tools = toolsOf({ measured: [line] });
+    const gh = (args: readonly string[]): string => {
+      if (args[1] === "create") bodies.push(args.at(-1) ?? "");
+      return tools.gh(args);
+    };
+    openRefresh(INPUTS, { ...tools, gh });
+    expect(bodies[0]).toContain(`This round measured them:\n\n- ${line}\n`);
+    expect(bodyOf(INPUTS, MOVES)).not.toContain("This round measured them");
+  });
+
+  it("opens the pull request of good copies when the seconds do not move, and its text names the failure", () => {
+    const bodies: string[] = [];
+    const tools = toolsOf();
+    const gh = (args: readonly string[]): string => {
+      if (args[1] === "create") bodies.push(args.at(-1) ?? "");
+      return tools.gh(args);
+    };
+    const measure = (): never => {
+      throw new Error("the page has no row\nat a line");
+    };
+    expect(openRefresh(INPUTS, { ...tools, gh, measure }).action).toBe("opened");
+    expect(bodies[0]).toContain("keep their estimates: the page has no row. The log of the job");
+  });
+
+  it("starts the real script of the seconds, which changes nothing for copies with no seconds", () => {
+    const folder = mkdtempSync(join(tmpdir(), "no-seconds-"));
+    try {
+      // a wrong word for the step exits with 2, and then the start throws
+      expect(measureIn(folder)).toEqual([]);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

@@ -26,7 +26,7 @@ The workflow `cells.yml` operates one round each Wednesday at 12:06 UTC. There a
 | 2 | [pg](../pg/) | 17 |
 | 3 | [grpc](../grpc/), [memory](../../lab/memory/) | 19 |
 
-The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. For the cells of stage 0, on the page of the calibration, it has an upper estimate. For the cells of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/), it has an estimate from the window of each run. For the cells of [Socket.IO](../socketio/), the run of 2026-11-09 gives the estimate of six delivery cells. The estimate of the cell D3 and of the detection cells is a calculation, because that run did not have them.
+The runner hours come from the original runs of each study. The file `packages/cells/src/refresh-cost.json` gives the seconds of each cell and the runs that it read. A cell that no round has operated has an estimate there. For stage 0, on the page of the calibration, the estimate is an upper one. For the cells of the [memory](../../lab/memory/) and of the [egress queue](../../lab/egress/), it comes from the window of each run. For the cells of [Socket.IO](../socketio/), the run of 2026-11-09 gives the estimate of six delivery cells. The estimate of the cell D3 and of the detection cells is a calculation, because that run did not have them. The pull request of a round replaces each estimate with the seconds of its records. It also writes the runner hours of this table again.
 
 The study of the network failures shows on more pages than its own. The [detection lab](../../lab/detection/) and the home page show the runs of four of its cells. The page of the [timers](../timers/) counts the firings of the timers in all its cells. Thus one round refreshes these pages together.
 
@@ -55,6 +55,6 @@ A round that fails gives no copy, and its next turn comes 28 days later. A round
 
 The pages [harness](../harness/) and [cells](../cells/) are records of history from one lab machine. No current run can reproduce them, and they claim nothing about the current code.
 
-The pages [calibration](../calibration/) and [timers](../timers/) show runs of the same lab machine until their first copy from a runner of GitHub. Round 0 writes these copies. Until then, the stamp of each page gives the age of its runs, and it says what the page claims nothing about. The first copy gives its page the limit of 30 days, with no change of the site.
+The page [calibration](../calibration/) shows runs of the same lab machine until its first copy from a runner of GitHub. Round 0 writes this copy. Until then, the stamp of the page gives the age of its runs, and it says what the page claims nothing about. The first copy gives the page the limit of 30 days, with no change of the site. The page [timers](../timers/) has this limit since the copy of 2026-12-10 has the firings of its timers.
 
 The pages of the [memory](../../lab/memory/), of the [egress queue](../../lab/egress/) and of [Socket.IO](../socketio/) show no measured value until the first copy of their cells. Round 3 writes the copy of the memory, round 0 writes the copy of the egress queue, and round 1 writes the copy of Socket.IO. Then each page has the same limit.

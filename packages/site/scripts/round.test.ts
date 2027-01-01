@@ -198,7 +198,7 @@ describe("the scripts that take the copies of a round", () => {
     calls.push(`${name} ${args[0]}`);
     return "";
   };
-  const host: Host = { git: program("git"), gh: program("gh"), derive: () => void calls.push("derive"), move: () => (calls.push("move"), []) };
+  const host: Host = { git: program("git"), gh: program("gh"), derive: () => void calls.push("derive"), move: () => (calls.push("move"), []), measure: () => (calls.push("measure"), []) };
   const ENV = { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "owner/name", GITHUB_RUN_ID: "77", APP_SLUG: "robot" };
   const MISSING = /pg-2026-12-26\.json: the cell "T01\.defaults\.9 .*" is missing/;
 
