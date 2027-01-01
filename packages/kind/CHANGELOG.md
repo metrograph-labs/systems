@@ -1,5 +1,15 @@
 # @mark1russell7/kind
 
+## 0.15.14
+
+### Patch Changes
+
+- 2680202: The lab image installs `@mark1russell7/rigor-statistics` 0.2.51 in place of 0.2.11, because `@mark1russell7/algebra` now needs 0.2.46 or later. PATCH: no change of the public API.
+- Updated dependencies [d9feea0]
+- Updated dependencies [4d1cb6d]
+  - @mark1russell7/quantity@0.8.1
+  - @mark1russell7/harness@0.17.4
+
 ## 0.15.13
 
 ### Patch Changes
