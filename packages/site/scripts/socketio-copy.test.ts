@@ -68,7 +68,9 @@ describe("the page of Socket.IO shows the records of a run", () => {
     for (const { result } of judged) for (const term of result!.terms) expect(html).toContain(rowOf(term));
     expect(html).toContain(`<a href="${runUrl(RUN)}">${RUN}</a>`);
     // the FIN cell, the cell of the server and a delivery cell each tell what they test
-    for (const words of ["The kernel tells the client of the FIN at once.", "Only the timer of the server for a pong", "A stall of the network crosses a stream"]) expect(html).toContain(words);
+    for (const words of ["The kernel tells the client of the FIN at once.", "Only the timer of the server for a pong", "A stall of the network crosses a stream", "The client drops a connection whose server is alive."]) expect(html).toContain(words);
+    // a slow link in time has no detection: its text says that the connection stays
+    expect(STUDY.filter(({ cell }) => cell.fault === "netem").map(({ cell, why }) => [cell.prediction.detects, why.includes("the connection stays")])).toEqual([[false, true], [true, false]]);
   });
 
   it("shows the detection, each wait of the reconnect and the delivery", () => {

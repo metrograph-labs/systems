@@ -7,8 +7,12 @@ import { ALL, SCHEDULED_CELLS } from "./all.ts";
 import { HZ, count } from "./catalog.ts";
 import { NODE_IMAGE } from "./http/cells.ts";
 import {
+  DEFAULT_CLIENT,
+  DEFAULT_PING,
+  DEFAULT_SPECS,
   DELIVERY_SPECS,
   PING,
+  SLOW_SPECS,
   SOCKETIO,
   SOCKETIO_CELLS,
   SOCKETIO_SPECS,
@@ -16,6 +20,7 @@ import {
   STAYING_CLIENT,
   clientValues,
   predictSocketIoAt,
+  slowLinkOf,
 } from "./socketio.ts";
 
 const round = (value: number) => Math.round(value * 1e9) / 1e9;
@@ -131,6 +136,82 @@ describe("the Socket.IO catalog", () => {
     if (p.detects !== true) throw new Error("detects");
     expect(p.timer).not.toBe("ping");
     expect(p.high.value).toBeLessThan(120);
+  });
+});
+
+describe("the Socket.IO cells at the defaults of the documents", () => {
+  const CLIENT_CUT = "client idle, blackhole, the default ping and reconnect";
+  const SERVER_CUT = "server idle, blackhole, the default ping";
+  const FIN = "client idle, fin of the server, the default reconnect, five tries refused";
+  /** the band of a wait of the reconnect from `low` to `high` seconds, with the bounds of its Node timer */
+  const between = (low: number, high: number) => [nodeBand(low)[0], nodeBand(high)[1]];
+
+  it("takes the default times from the documents: 25 s and 20 s, and 1 s to 5 s with a jitter of a half", () => {
+    expect(DEFAULT_PING).toEqual({ pingInterval: 25_000, pingTimeout: 20_000, recovery: null });
+    expect(DEFAULT_CLIENT).toMatchObject({ reconnect: { initialDelay: 1000, maxDelay: 5000, jitter: 0.5 }, connectionTimeout: 20_000 });
+    expect(DEFAULT_SPECS).toHaveLength(3);
+  });
+
+  it("predicts the drop by the client 45 s after its last pong, and the drop by the server 20 s after its ping", () => {
+    const [low, high] = dropBand(45);
+    expect(band(CLIENT_CUT)).toEqual({ timer: "ping", errno: "DROPPED", from: "pong-sent", low, high, drop: "frame" });
+    expect(waits(CLIENT_CUT)).toEqual([between(0.5, 1.5)]);
+    const [least, most] = dropBand(20);
+    expect(band(SERVER_CUT)).toEqual({ timer: "pong", errno: "DROPPED", from: "ping-sent", low: least, high: most, drop: "frame" });
+    if (HZ === 250) expect([low, high, least, most]).toEqual([44.999, 45.0475, 19.999, 20.0225]);
+  });
+
+  it("predicts each wait of the reconnect with the jitter before the cap: the fifth wait has no random part", () => {
+    expect(band(FIN)).toMatchObject({ from: "peer-closed", low: 0, high: 0.001 });
+    expect(waits(FIN)).toEqual([between(0.5, 1.5), between(1, 3), between(2, 5), between(4, 5), between(5, 5)]);
+  });
+
+  it("gives the harness the time to the first ping, 25 s after the start", () => {
+    for (const name of [CLIENT_CUT, SERVER_CUT]) {
+      const lull = valueIn(cell(name).probe.ws!.lull!, "s");
+      // the harness waits 15 s and the lull for `ready`, and the lull ends before the ping
+      expect(lull, name).toBeLessThan(25);
+      expect(15 + lull, name).toBeGreaterThan(30);
+    }
+  });
+});
+
+describe("the Socket.IO cells of a slow link", () => {
+  const IN_TIME = "client idle, a slow link of 0.5 s, ping 2 s and 1 s";
+  const TOO_LATE = "client idle, a slow link of 1.5 s, ping 2 s and 1 s";
+  const [slow] = SLOW_SPECS;
+
+  it("puts the delay on the egress of the server at the fault", () => {
+    expect(SLOW_SPECS).toHaveLength(2);
+    expect(cell(IN_TIME)).toMatchObject({ fault: "netem", netem: "delay 500ms" });
+    expect(cell(TOO_LATE)).toMatchObject({ fault: "netem", netem: "delay 1500ms" });
+  });
+
+  it("predicts silence below pingTimeout, and above it the drop of a server that is alive", () => {
+    expect(cell(IN_TIME).prediction).toMatchObject({ detects: false });
+    // the ping of a slow link of 1.5 s comes 3.5 s after the last pong: the client is gone at 3 s
+    const [low, high] = dropBand(3);
+    expect(band(TOO_LATE)).toEqual({ timer: "ping", errno: "DROPPED", from: "pong-sent", low, high, drop: "frame" });
+    expect(waits(TOO_LATE)).toEqual([nodeBand(0.5)]);
+  });
+
+  it("moves the edge with pingTimeout, not with pingInterval", () => {
+    const at = (delay: number, pingInterval: number, pingTimeout: number) =>
+      slowLinkOf({ ...slow!, delay, server: { pingInterval, pingTimeout, recovery: null } }, 0.001);
+    expect(at(900, 2000, 1000)).toBe("in time");
+    expect(at(1100, 2000, 1000)).toBe("too late");
+    expect(at(1100, 8000, 1000)).toBe("too late");
+    expect(at(1100, 2000, 1500)).toBe("in time");
+    // at the defaults, the link must be slower than 20 s
+    expect(at(19_000, DEFAULT_PING.pingInterval, DEFAULT_PING.pingTimeout)).toBe("in time");
+    expect(at(21_000, DEFAULT_PING.pingInterval, DEFAULT_PING.pingTimeout)).toBe("too late");
+  });
+
+  it("refuses a delay on the edge, a server as the observer, and a cell with no delay", () => {
+    expect(() => slowLinkOf({ ...slow!, delay: 1000 }, 0.001)).toThrow(/on each side of the drop/);
+    expect(() => slowLinkOf({ ...slow!, observer: "server" }, 0.001)).toThrow(/an idle client only/);
+    const { delay: _, ...none } = slow!;
+    expect(() => slowLinkOf(none, 0.001)).toThrow(/needs a delay/);
   });
 });
 

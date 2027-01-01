@@ -1,0 +1,3194 @@
+{
+  "format": "mark1russell7.service-contract/1",
+  "about": "The contract of a service, for an implementation in any language. The machines give the states, the vectors give inputs with their answers, and the scenarios give whole lives of the reference service. docs/SERVICE-CONTRACT.md tells how to read this file.",
+  "declaration": {
+    "format": "mark1russell7.service/1",
+    "reference": {
+      "format": "mark1russell7.service/1",
+      "name": "svc",
+      "partial": false,
+      "transports": [
+        {
+          "name": "http",
+          "kind": "server",
+          "knobs": {}
+        }
+      ],
+      "dependencies": [
+        {
+          "name": "db",
+          "system": null,
+          "knobs": {},
+          "operations": {
+            "SELECT": {
+              "idempotent": true
+            },
+            "INSERT": {
+              "idempotent": false
+            }
+          }
+        },
+        {
+          "name": "cache",
+          "system": null,
+          "knobs": {},
+          "operations": {
+            "GET": {
+              "idempotent": true
+            }
+          }
+        }
+      ],
+      "controllers": [
+        {
+          "name": "api",
+          "requires": [
+            "db"
+          ],
+          "routes": {
+            "GET /things": {
+              "idempotent": true
+            },
+            "POST /things": {
+              "idempotent": false
+            },
+            "POST /charges": {
+              "idempotent": {
+                "key": "Idempotency-Key",
+                "window": {
+                  "value": 1,
+                  "unit": "s"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "stats",
+          "requires": [
+            "cache"
+          ],
+          "routes": {
+            "GET /stats": {
+              "idempotent": true
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "db.round-trip",
+          "dependency": "db",
+          "step": "round-trip",
+          "ownConnection": true,
+          "gates": "readiness",
+          "poll": {
+            "interval": {
+              "value": 1,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 0.4,
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "name": "cache.round-trip",
+          "dependency": "cache",
+          "step": "round-trip",
+          "ownConnection": true,
+          "gates": "readiness",
+          "poll": {
+            "interval": {
+              "value": 1,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 0.4,
+              "unit": "s"
+            }
+          }
+        }
+      ],
+      "policies": {
+        "readiness": {
+          "type": "debounce",
+          "interval": {
+            "value": 1,
+            "unit": "s"
+          },
+          "failAfter": 3,
+          "recoverAfter": 1
+        },
+        "liveness": {
+          "type": "window",
+          "failAfter": {
+            "value": 5,
+            "unit": "s"
+          }
+        },
+        "startup": {
+          "value": 10,
+          "unit": "s"
+        }
+      },
+      "couplings": [],
+      "shutdown": {
+        "phases": [
+          {
+            "name": "fail readiness",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "stop intake",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "drain",
+            "cap": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "close transports",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "stop the poller",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "tear down dependencies",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          },
+          {
+            "name": "close the health server",
+            "cap": {
+              "value": 1,
+              "unit": "s"
+            }
+          }
+        ],
+        "cooperativeWindow": {
+          "value": 1,
+          "unit": "s"
+        },
+        "onRepeatSignal": "ignore"
+      }
+    }
+  },
+  "lifecycle": {
+    "states": [
+      "starting",
+      "running",
+      "draining",
+      "exited"
+    ],
+    "startup": [
+      "the health server",
+      "each dependency, in its sequence",
+      "each transport, in its sequence",
+      "one warm-up sweep of each check",
+      "the startup gate opens"
+    ],
+    "stages": [
+      "fail readiness",
+      "stop intake",
+      "drain",
+      "close transports",
+      "stop the poller",
+      "tear down dependencies",
+      "close the health server",
+      "flush the output"
+    ],
+    "holds": [
+      "fail readiness"
+    ],
+    "needs": [
+      {
+        "part": "a transport or a controller",
+        "stages": [
+          "stop intake",
+          "drain"
+        ]
+      },
+      {
+        "part": "a transport",
+        "stages": [
+          "close transports"
+        ]
+      },
+      {
+        "part": "a check",
+        "stages": [
+          "stop the poller"
+        ]
+      },
+      {
+        "part": "a dependency with a connection",
+        "stages": [
+          "tear down dependencies"
+        ]
+      },
+      {
+        "part": "a health server",
+        "stages": [
+          "close the health server"
+        ]
+      }
+    ],
+    "dependenciesClose": "in the reverse sequence of their connection",
+    "serviceSignalAbortsAfter": "stop the poller",
+    "cooperativeAbort": {
+      "rule": "max(cap - window, floor), with floor = cap / 2 for half and 0 for none",
+      "vectors": [
+        {
+          "capMs": 4000,
+          "window": {
+            "value": 1,
+            "unit": "s"
+          },
+          "floor": "half",
+          "atMs": 3000
+        },
+        {
+          "capMs": 4000,
+          "window": {
+            "value": 3,
+            "unit": "s"
+          },
+          "floor": "half",
+          "atMs": 2000
+        },
+        {
+          "capMs": 4000,
+          "window": {
+            "value": 3,
+            "unit": "s"
+          },
+          "floor": "none",
+          "atMs": 1000
+        },
+        {
+          "capMs": 4000,
+          "window": {
+            "value": "infinite",
+            "unit": "s"
+          },
+          "floor": "half",
+          "atMs": 2000
+        },
+        {
+          "capMs": 4000,
+          "window": {
+            "value": "infinite",
+            "unit": "s"
+          },
+          "floor": "none",
+          "atMs": 0
+        }
+      ]
+    },
+    "triggers": {
+      "signals": [
+        "SIGINT",
+        "SIGTERM",
+        "SIGQUIT"
+      ],
+      "optIn": [
+        "stdin-close",
+        "ipc-close",
+        "ipc-message",
+        "parent-exit"
+      ],
+      "parentPollMs": 1000
+    },
+    "triggerInStartup": "the shutdown starts after the startup ends",
+    "repeatSignal": {
+      "ignore": "no effect",
+      "exit": "the process exits at once with the code 1"
+    },
+    "exitCode": [
+      "the code of the first exit request that gives one, when it is not 0",
+      "1 after an error, a failed startup or a phase that did not end in its cap",
+      "0"
+    ],
+    "requests": {
+      "starting": {
+        "refused": 503,
+        "retryable": true
+      },
+      "intakeStopped": {
+        "refused": 503,
+        "retryable": true
+      },
+      "cutBeforeTheFirstItem": {
+        "idempotent": 503,
+        "other": 500
+      },
+      "cutAfterTheFirstItem": "in-band, as the last item of the stream"
+    }
+  },
+  "checks": {
+    "steps": [
+      "dial",
+      "local-state",
+      "round-trip",
+      "checkout",
+      "progress",
+      "topology",
+      "latency"
+    ],
+    "gates": [
+      "readiness",
+      "liveness"
+    ],
+    "latchStarts": {
+      "readiness": "tripped",
+      "liveness": "released"
+    },
+    "probes": {
+      "kinds": [
+        "startup",
+        "readiness",
+        "liveness",
+        "report"
+      ],
+      "paths": [
+        "/startup",
+        "/readiness",
+        "/liveness",
+        "/report"
+      ],
+      "controllerPath": "/readiness/<controller>",
+      "contentType": "application/health+json",
+      "pass": 200,
+      "fail": 503,
+      "reportIsAlways": 200,
+      "body": [
+        "status",
+        "service",
+        "probe",
+        "controller",
+        "verdict"
+      ],
+      "startsNoCheck": true
+    },
+    "spans": {
+      "unit": "s",
+      "vectors": [
+        {
+          "timing": {
+            "type": "debounce",
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "failAfter": 3,
+            "recoverAfter": 1
+          },
+          "poll": {
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "by": "error",
+          "fail": [
+            8,
+            18
+          ],
+          "recover": [
+            0,
+            6
+          ]
+        },
+        {
+          "timing": {
+            "type": "debounce",
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "failAfter": 3,
+            "recoverAfter": 1
+          },
+          "poll": {
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "by": "timeout",
+          "fail": [
+            12,
+            22
+          ],
+          "recover": [
+            0,
+            6
+          ]
+        },
+        {
+          "timing": {
+            "type": "debounce",
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "failAfter": 3,
+            "recoverAfter": 1
+          },
+          "poll": {
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "by": "hang",
+          "fail": [
+            8,
+            18
+          ],
+          "recover": [
+            0,
+            6
+          ]
+        },
+        {
+          "timing": {
+            "type": "debounce",
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "failAfter": 1,
+            "recoverAfter": 2
+          },
+          "poll": {
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "by": "error",
+          "fail": [
+            0,
+            6
+          ],
+          "recover": [
+            4,
+            12
+          ]
+        },
+        {
+          "timing": {
+            "type": "debounce",
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "failAfter": 1,
+            "recoverAfter": 2
+          },
+          "poll": {
+            "interval": {
+              "value": 5,
+              "unit": "s"
+            },
+            "jitter": 0.2,
+            "timeout": {
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "by": "hang",
+          "fail": [
+            4,
+            10
+          ],
+          "recover": [
+            4,
+            12
+          ]
+        },
+        {
+          "timing": {
+            "type": "window",
+            "failAfter": {
+              "value": 30,
+              "unit": "s"
+            }
+          },
+          "poll": {
+            "interval": {
+              "value": 10,
+              "unit": "s"
+            },
+            "jitter": 0.5,
+            "timeout": {
+              "value": 2,
+              "unit": "s"
+            }
+          },
+          "by": "error",
+          "fail": [
+            30,
+            45
+          ],
+          "recover": [
+            0,
+            15
+          ]
+        },
+        {
+          "timing": {
+            "type": "window",
+            "failAfter": {
+              "value": 30,
+              "unit": "s"
+            }
+          },
+          "poll": {
+            "interval": {
+              "value": 10,
+              "unit": "s"
+            },
+            "jitter": 0.5,
+            "timeout": {
+              "value": 2,
+              "unit": "s"
+            }
+          },
+          "by": "hang",
+          "fail": [
+            32,
+            47
+          ],
+          "recover": [
+            0,
+            15
+          ]
+        },
+        {
+          "timing": {
+            "type": "window",
+            "failAfter": {
+              "value": 30,
+              "unit": "s"
+            },
+            "recoverAfter": {
+              "value": 20,
+              "unit": "s"
+            }
+          },
+          "poll": {
+            "interval": {
+              "value": 10,
+              "unit": "s"
+            },
+            "jitter": 0.5,
+            "timeout": {
+              "value": 2,
+              "unit": "s"
+            }
+          },
+          "by": "timeout",
+          "fail": [
+            32,
+            47
+          ],
+          "recover": [
+            20,
+            35
+          ]
+        }
+      ]
+    },
+    "durations": {
+      "fractionsOfTheTimeout": [
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        0.75,
+        1
+      ],
+      "episodesKept": 8
+    }
+  },
+  "loops": {
+    "lateness": "the real start of a round minus its planned start, and not less than 0",
+    "oneMachineFor": "each lane of a loop"
+  },
+  "backoff": {
+    "unit": "ms",
+    "firstAttempt": 1,
+    "rule": "backoff = min(base * factor^(attempt - 1), cap)",
+    "defaults": {
+      "factor": 2,
+      "cap": "infinite",
+      "jitter": "none"
+    },
+    "jitter": {
+      "none": "backoff",
+      "subtract": "backoff * (1 - fraction * random)",
+      "add": "backoff + amount * random"
+    },
+    "random": "a number from 0 up to 1, and 1 is not in the range",
+    "vectors": [
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "cap": 1000
+        },
+        "attempt": 1,
+        "random": 0.5,
+        "delay": 100,
+        "band": [
+          100,
+          100
+        ]
+      },
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "cap": 1000
+        },
+        "attempt": 4,
+        "random": 0.5,
+        "delay": 800,
+        "band": [
+          800,
+          800
+        ]
+      },
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "cap": 1000
+        },
+        "attempt": 5,
+        "random": 0.5,
+        "delay": 1000,
+        "band": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "policy": {
+          "base": 500,
+          "factor": 1
+        },
+        "attempt": 7,
+        "random": 0,
+        "delay": 500,
+        "band": [
+          500,
+          500
+        ]
+      },
+      {
+        "policy": {
+          "base": 50
+        },
+        "attempt": 3,
+        "random": 0,
+        "delay": 200,
+        "band": [
+          200,
+          200
+        ]
+      },
+      {
+        "policy": {
+          "base": 0
+        },
+        "attempt": 9,
+        "random": 0.5,
+        "delay": 0,
+        "band": [
+          0,
+          0
+        ]
+      },
+      {
+        "policy": {
+          "base": 200,
+          "factor": 2,
+          "cap": 5000,
+          "jitter": {
+            "kind": "subtract",
+            "fraction": 0.5
+          }
+        },
+        "attempt": 3,
+        "random": 0,
+        "delay": 800,
+        "band": [
+          400,
+          800
+        ]
+      },
+      {
+        "policy": {
+          "base": 200,
+          "factor": 2,
+          "cap": 5000,
+          "jitter": {
+            "kind": "subtract",
+            "fraction": 0.5
+          }
+        },
+        "attempt": 3,
+        "random": 0.5,
+        "delay": 600,
+        "band": [
+          400,
+          800
+        ]
+      },
+      {
+        "policy": {
+          "base": 200,
+          "factor": 2,
+          "cap": 5000,
+          "jitter": {
+            "kind": "subtract",
+            "fraction": 0.5
+          }
+        },
+        "attempt": 6,
+        "random": 0.5,
+        "delay": 3750,
+        "band": [
+          2500,
+          5000
+        ]
+      },
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "jitter": {
+            "kind": "subtract",
+            "fraction": 1
+          }
+        },
+        "attempt": 2,
+        "random": 0.25,
+        "delay": 150,
+        "band": [
+          0,
+          200
+        ]
+      },
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "cap": 2000,
+          "jitter": {
+            "kind": "add",
+            "amount": 100
+          }
+        },
+        "attempt": 1,
+        "random": 0.5,
+        "delay": 150,
+        "band": [
+          100,
+          200
+        ]
+      },
+      {
+        "policy": {
+          "base": 100,
+          "factor": 2,
+          "cap": 2000,
+          "jitter": {
+            "kind": "add",
+            "amount": 100
+          }
+        },
+        "attempt": 6,
+        "random": 0.25,
+        "delay": 2025,
+        "band": [
+          2000,
+          2100
+        ]
+      }
+    ],
+    "refused": [
+      {
+        "base": -1
+      },
+      {
+        "base": 100,
+        "factor": 0.5
+      },
+      {
+        "base": 100,
+        "cap": 50
+      },
+      {
+        "base": 100,
+        "jitter": {
+          "kind": "subtract",
+          "fraction": 1.5
+        }
+      },
+      {
+        "base": 100,
+        "jitter": {
+          "kind": "add",
+          "amount": -1
+        }
+      }
+    ]
+  },
+  "telemetry": {
+    "scope": {
+      "tracer": "@mark1russell7/service",
+      "meter": "@mark1russell7/service"
+    },
+    "metrics": [
+      {
+        "name": "loop.rounds",
+        "kind": "counter",
+        "unit": "{round}",
+        "attributes": [
+          "loop.name",
+          "loop.lane"
+        ]
+      },
+      {
+        "name": "loop.failures",
+        "kind": "counter",
+        "unit": "{round}",
+        "attributes": [
+          "loop.name",
+          "loop.lane",
+          "error.type"
+        ]
+      },
+      {
+        "name": "loop.skipped",
+        "kind": "counter",
+        "unit": "{round}",
+        "attributes": [
+          "loop.name",
+          "loop.lane",
+          "loop.skip.cause"
+        ]
+      },
+      {
+        "name": "loop.deferred",
+        "kind": "counter",
+        "unit": "{round}",
+        "attributes": [
+          "loop.name",
+          "loop.lane"
+        ]
+      },
+      {
+        "name": "loop.lateness",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.001,
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.25,
+          0.5,
+          1,
+          2.5,
+          5,
+          10
+        ],
+        "attributes": [
+          "loop.name",
+          "loop.lane"
+        ]
+      },
+      {
+        "name": "loop.round.duration",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.25,
+          0.5,
+          1,
+          2.5,
+          5,
+          10,
+          30,
+          60,
+          300,
+          1800
+        ],
+        "attributes": [
+          "loop.name",
+          "loop.lane",
+          "error.type"
+        ]
+      },
+      {
+        "name": "loop.inflight",
+        "kind": "up-down counter",
+        "unit": "{round}",
+        "attributes": [
+          "loop.name",
+          "loop.lane"
+        ]
+      },
+      {
+        "name": "pool.wait.duration",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.001,
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.25,
+          0.5,
+          1,
+          2.5,
+          5,
+          10,
+          30,
+          60,
+          300
+        ],
+        "attributes": [
+          "pool.name"
+        ]
+      },
+      {
+        "name": "pool.job.duration",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.001,
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.25,
+          0.5,
+          1,
+          2.5,
+          5,
+          10,
+          30,
+          60,
+          300
+        ],
+        "attributes": [
+          "pool.name",
+          "pool.job.outcome",
+          "error.type"
+        ]
+      },
+      {
+        "name": "service.part.restarts",
+        "kind": "counter",
+        "unit": "{restart}",
+        "attributes": [
+          "service.part.group",
+          "service.part.name",
+          "service.part.restart.cause"
+        ]
+      },
+      {
+        "name": "pool.queue.length",
+        "kind": "gauge",
+        "unit": "{job}",
+        "attributes": [
+          "pool.name"
+        ]
+      },
+      {
+        "name": "pool.jobs.active",
+        "kind": "gauge",
+        "unit": "{job}",
+        "attributes": [
+          "pool.name"
+        ]
+      },
+      {
+        "name": "pool.size",
+        "kind": "gauge",
+        "unit": "{job}",
+        "attributes": [
+          "pool.name"
+        ]
+      },
+      {
+        "name": "http.server.request.duration",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.075,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          1,
+          2.5,
+          5,
+          7.5,
+          10
+        ],
+        "attributes": [
+          "http.request.method",
+          "http.response.status_code",
+          "url.scheme",
+          "error.type",
+          "http.route",
+          "network.protocol.version"
+        ]
+      },
+      {
+        "name": "http.client.request.duration",
+        "kind": "histogram",
+        "unit": "s",
+        "bounds": [
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.075,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          1,
+          2.5,
+          5,
+          7.5,
+          10
+        ],
+        "attributes": [
+          "http.request.method",
+          "http.response.status_code",
+          "url.scheme",
+          "error.type",
+          "server.address",
+          "server.port"
+        ]
+      }
+    ],
+    "spans": [
+      {
+        "of": "a request that the server answers",
+        "name": "<method> <route>, or <method> without a route",
+        "kind": "SERVER",
+        "parent": "the trace of the caller",
+        "attributes": [
+          "http.request.method",
+          "url.path",
+          "url.scheme",
+          "network.protocol.version",
+          "http.route",
+          "http.response.status_code",
+          "error.type"
+        ]
+      },
+      {
+        "of": "a round of a loop",
+        "name": "<loop> round",
+        "kind": "INTERNAL",
+        "parent": "none: a new trace with a link to its cause",
+        "attributes": [
+          "loop.name",
+          "loop.lane",
+          "loop.round",
+          "error.type"
+        ]
+      }
+    ],
+    "errorType": {
+      "timeout": "a round past its timeout",
+      "blocked": "a round that did not start, because its lane was busy",
+      "unproved": "a round with no proof",
+      "_OTHER": "a failure with no class of its own"
+    },
+    "export": {
+      "protocol": "OTLP",
+      "variable": "OTEL_EXPORTER_OTLP_ENDPOINT",
+      "without": "nothing leaves the process"
+    }
+  },
+  "machines": {
+    "gate": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.gate",
+      "title": "The startup gate",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "closed": {
+          "initial": true
+        },
+        "starting": {
+          "note": "the health server, then the dependencies, then the transports"
+        },
+        "sweeping": {
+          "note": "one bounded warm-up sweep of each check"
+        },
+        "open": {
+          "final": true
+        },
+        "failed": {
+          "final": true
+        }
+      },
+      "events": {
+        "startup.begin": {
+          "kind": "local"
+        },
+        "component.started": {
+          "kind": "local"
+        },
+        "mark-ready": {
+          "kind": "local"
+        },
+        "sweep.done": {
+          "kind": "local"
+        },
+        "startup.fail": {
+          "kind": "local"
+        },
+        "startup.over-budget": {
+          "kind": "timer"
+        }
+      },
+      "knobs": {
+        "startup": {
+          "key": "policies.startup",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "startup_budget": {
+          "duration": {
+            "knob": "startup",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:closed"
+          ],
+          "cancels": [
+            "sweep.done",
+            "startup.fail"
+          ],
+          "fires": "startup.over-budget",
+          "note": "the gate says that it is over its budget, and the startup probe of the platform acts on it"
+        }
+      },
+      "transitions": [
+        {
+          "id": "begin",
+          "from": "closed",
+          "on": "startup.begin",
+          "to": "starting"
+        },
+        {
+          "id": "component",
+          "from": "starting",
+          "on": "component.started",
+          "to": "starting"
+        },
+        {
+          "id": "mark-ready",
+          "from": [
+            "closed",
+            "starting"
+          ],
+          "on": "mark-ready",
+          "to": "sweeping"
+        },
+        {
+          "id": "open",
+          "from": "sweeping",
+          "on": "sweep.done",
+          "to": "open"
+        },
+        {
+          "id": "fail",
+          "from": [
+            "closed",
+            "starting",
+            "sweeping"
+          ],
+          "on": "startup.fail",
+          "to": "failed"
+        },
+        {
+          "id": "over-budget-closed",
+          "from": "closed",
+          "on": "startup.over-budget",
+          "to": "closed",
+          "timer": "startup_budget"
+        },
+        {
+          "id": "over-budget-starting",
+          "from": "starting",
+          "on": "startup.over-budget",
+          "to": "starting",
+          "timer": "startup_budget"
+        },
+        {
+          "id": "over-budget-sweeping",
+          "from": "sweeping",
+          "on": "startup.over-budget",
+          "to": "sweeping",
+          "timer": "startup_budget"
+        }
+      ]
+    },
+    "latch": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.latch",
+      "title": "The latch of a policy, as a debounce",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "tripped": {
+          "initial": true,
+          "note": "a readiness latch starts here; a liveness latch starts released"
+        },
+        "released": {}
+      },
+      "events": {
+        "poll.ok": {
+          "kind": "local"
+        },
+        "poll.fail": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "fail_after": {
+          "key": "policies.<gate>.failAfter",
+          "scope": "check",
+          "unit": "count",
+          "default": null
+        },
+        "recover_after": {
+          "key": "policies.<gate>.recoverAfter",
+          "scope": "check",
+          "unit": "count",
+          "default": null
+        }
+      },
+      "timers": {},
+      "transitions": [
+        {
+          "id": "pass",
+          "from": "released",
+          "on": "poll.ok",
+          "to": "released"
+        },
+        {
+          "id": "fail-count",
+          "from": "released",
+          "on": "poll.fail",
+          "to": "released",
+          "guard": "failures in sequence < fail_after"
+        },
+        {
+          "id": "trip",
+          "from": "released",
+          "on": "poll.fail",
+          "to": "tripped",
+          "guard": "failures in sequence >= fail_after"
+        },
+        {
+          "id": "fail",
+          "from": "tripped",
+          "on": "poll.fail",
+          "to": "tripped"
+        },
+        {
+          "id": "pass-count",
+          "from": "tripped",
+          "on": "poll.ok",
+          "to": "tripped",
+          "guard": "passes in sequence < recover_after"
+        },
+        {
+          "id": "release",
+          "from": "tripped",
+          "on": "poll.ok",
+          "to": "released",
+          "guard": "passes in sequence >= recover_after"
+        }
+      ]
+    },
+    "window": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.window",
+      "title": "The latch of a policy, as a window",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "released": {
+          "initial": true,
+          "note": "a liveness latch starts here; a readiness latch starts tripped"
+        },
+        "failing": {
+          "note": "the fail window runs"
+        },
+        "tripped": {},
+        "recovering": {
+          "note": "the recover window runs"
+        }
+      },
+      "events": {
+        "poll.ok": {
+          "kind": "local"
+        },
+        "poll.fail": {
+          "kind": "local"
+        },
+        "window.failed": {
+          "kind": "timer"
+        },
+        "window.recovered": {
+          "kind": "timer"
+        }
+      },
+      "knobs": {
+        "fail_after": {
+          "key": "policies.<gate>.failAfter",
+          "scope": "check",
+          "unit": "s",
+          "default": null
+        },
+        "recover_after": {
+          "key": "policies.<gate>.recoverAfter",
+          "scope": "check",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "fail_window": {
+          "duration": {
+            "knob": "fail_after",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:failing"
+          ],
+          "cancels": [
+            "poll.ok"
+          ],
+          "fires": "window.failed"
+        },
+        "recover_window": {
+          "duration": {
+            "knob": "recover_after",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:recovering"
+          ],
+          "cancels": [
+            "poll.fail"
+          ],
+          "fires": "window.recovered"
+        }
+      },
+      "transitions": [
+        {
+          "id": "pass",
+          "from": "released",
+          "on": "poll.ok",
+          "to": "released"
+        },
+        {
+          "id": "start-failing",
+          "from": "released",
+          "on": "poll.fail",
+          "to": "failing",
+          "guard": "fail_after > 0"
+        },
+        {
+          "id": "trip-at-once",
+          "from": "released",
+          "on": "poll.fail",
+          "to": "tripped",
+          "guard": "fail_after = 0"
+        },
+        {
+          "id": "still-failing",
+          "from": "failing",
+          "on": "poll.fail",
+          "to": "failing"
+        },
+        {
+          "id": "stop-failing",
+          "from": "failing",
+          "on": "poll.ok",
+          "to": "released"
+        },
+        {
+          "id": "trip",
+          "from": "failing",
+          "on": "window.failed",
+          "to": "tripped",
+          "timer": "fail_window"
+        },
+        {
+          "id": "fail",
+          "from": "tripped",
+          "on": "poll.fail",
+          "to": "tripped"
+        },
+        {
+          "id": "release-at-once",
+          "from": "tripped",
+          "on": "poll.ok",
+          "to": "released",
+          "guard": "recover_after is absent or 0"
+        },
+        {
+          "id": "start-recovering",
+          "from": "tripped",
+          "on": "poll.ok",
+          "to": "recovering",
+          "guard": "recover_after > 0"
+        },
+        {
+          "id": "still-recovering",
+          "from": "recovering",
+          "on": "poll.ok",
+          "to": "recovering"
+        },
+        {
+          "id": "stop-recovering",
+          "from": "recovering",
+          "on": "poll.fail",
+          "to": "tripped"
+        },
+        {
+          "id": "release",
+          "from": "recovering",
+          "on": "window.recovered",
+          "to": "released",
+          "timer": "recover_window"
+        }
+      ]
+    },
+    "poller": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.poller",
+      "title": "The poller of a check",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "idle": {
+          "initial": true,
+          "note": "before the loop starts"
+        },
+        "waiting": {
+          "note": "the loop timer runs, and no call is pending"
+        },
+        "calling": {
+          "note": "a call runs, in its timeout"
+        },
+        "hung": {
+          "note": "a call outlived its timeout, and it is still pending"
+        },
+        "stopped": {
+          "final": true
+        }
+      },
+      "events": {
+        "start": {
+          "kind": "local"
+        },
+        "sweep": {
+          "kind": "local"
+        },
+        "tick": {
+          "kind": "timer"
+        },
+        "answer": {
+          "kind": "local"
+        },
+        "timeout": {
+          "kind": "timer"
+        },
+        "late-answer": {
+          "kind": "local"
+        },
+        "stop": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "interval": {
+          "key": "checks.<name>.poll.interval",
+          "scope": "check",
+          "unit": "s",
+          "default": null
+        },
+        "timeout": {
+          "key": "checks.<name>.poll.timeout",
+          "scope": "check",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "loop": {
+          "duration": {
+            "knob": "interval",
+            "unit": "s"
+          },
+          "arms": [
+            "start",
+            "tick"
+          ],
+          "cancels": [
+            "stop"
+          ],
+          "fires": "tick",
+          "note": "the interval, with its jitter: a fixed delay from the planned start of each poll"
+        },
+        "poll_timeout": {
+          "duration": {
+            "knob": "timeout",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:calling"
+          ],
+          "cancels": [
+            "answer",
+            "stop"
+          ],
+          "fires": "timeout"
+        }
+      },
+      "transitions": [
+        {
+          "id": "sweep",
+          "from": "idle",
+          "on": "sweep",
+          "to": "calling"
+        },
+        {
+          "id": "start",
+          "from": "idle",
+          "on": "start",
+          "to": "waiting"
+        },
+        {
+          "id": "start-while-calling",
+          "from": "calling",
+          "on": "start",
+          "to": "calling",
+          "note": "a late check polls at once, then starts its loop"
+        },
+        {
+          "id": "start-while-hung",
+          "from": "hung",
+          "on": "start",
+          "to": "hung"
+        },
+        {
+          "id": "tick",
+          "from": "waiting",
+          "on": "tick",
+          "to": "calling",
+          "guard": "the force-fail list does not name the check"
+        },
+        {
+          "id": "tick-forced",
+          "from": "waiting",
+          "on": "tick",
+          "to": "waiting",
+          "guard": "the force-fail list names the check"
+        },
+        {
+          "id": "tick-pending",
+          "from": "calling",
+          "on": "tick",
+          "to": "calling",
+          "note": "the poll fails at once: its call is pending"
+        },
+        {
+          "id": "tick-hung",
+          "from": "hung",
+          "on": "tick",
+          "to": "hung",
+          "note": "the poll fails at once: its call is pending"
+        },
+        {
+          "id": "answer-loop",
+          "from": "calling",
+          "on": "answer",
+          "to": "waiting",
+          "guard": "the loop runs"
+        },
+        {
+          "id": "answer-sweep",
+          "from": "calling",
+          "on": "answer",
+          "to": "idle",
+          "guard": "the loop has not started"
+        },
+        {
+          "id": "timeout",
+          "from": "calling",
+          "on": "timeout",
+          "to": "hung",
+          "timer": "poll_timeout"
+        },
+        {
+          "id": "late-answer-loop",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "waiting",
+          "guard": "the loop runs"
+        },
+        {
+          "id": "late-answer-sweep",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "idle",
+          "guard": "the loop has not started"
+        },
+        {
+          "id": "stop",
+          "from": [
+            "idle",
+            "waiting",
+            "calling",
+            "hung"
+          ],
+          "on": "stop",
+          "to": "stopped"
+        },
+        {
+          "id": "settle-after-stop",
+          "from": "stopped",
+          "on": [
+            "answer",
+            "late-answer",
+            "timeout"
+          ],
+          "to": "stopped"
+        }
+      ]
+    },
+    "exit": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.exit",
+      "title": "The exit manager",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "running": {
+          "initial": true
+        },
+        "stopping": {},
+        "exited": {
+          "final": true
+        }
+      },
+      "events": {
+        "exit.request": {
+          "kind": "app",
+          "note": "SIGINT, SIGTERM, SIGQUIT, a declared process trigger or shutdown()"
+        },
+        "exit.repeat": {
+          "kind": "app",
+          "note": "a trigger or shutdown() while the shutdown runs"
+        },
+        "startup.fail": {
+          "kind": "local"
+        },
+        "error": {
+          "kind": "local"
+        },
+        "shutdown.done": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "on_repeat_signal": {
+          "key": "shutdown.onRepeatSignal",
+          "scope": "service",
+          "unit": null,
+          "default": null
+        }
+      },
+      "timers": {},
+      "transitions": [
+        {
+          "id": "request",
+          "from": "running",
+          "on": "exit.request",
+          "to": "stopping"
+        },
+        {
+          "id": "startup-fail",
+          "from": "running",
+          "on": "startup.fail",
+          "to": "stopping"
+        },
+        {
+          "id": "error-running",
+          "from": "running",
+          "on": "error",
+          "to": "running"
+        },
+        {
+          "id": "repeat",
+          "from": "stopping",
+          "on": "exit.repeat",
+          "to": "stopping",
+          "guard": "a process trigger or shutdown() repeats, or a signal repeats and on_repeat_signal is not exit"
+        },
+        {
+          "id": "repeat-exit",
+          "from": "stopping",
+          "on": "exit.repeat",
+          "to": "exited",
+          "guard": "a signal repeats and on_repeat_signal is exit",
+          "note": "the process exits at once with the code 1"
+        },
+        {
+          "id": "startup-fail-stopping",
+          "from": "stopping",
+          "on": "startup.fail",
+          "to": "stopping"
+        },
+        {
+          "id": "error",
+          "from": "stopping",
+          "on": "error",
+          "to": "stopping"
+        },
+        {
+          "id": "exit",
+          "from": "stopping",
+          "on": "shutdown.done",
+          "to": "exited",
+          "note": "the exit code is the code of the exit request, else 1 after an error, else 0"
+        }
+      ]
+    },
+    "watchdog": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.watchdog",
+      "title": "The watchdog of the event loop",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "watching": {
+          "initial": true
+        },
+        "blocked": {},
+        "stopped": {
+          "final": true
+        }
+      },
+      "events": {
+        "tick": {
+          "kind": "timer"
+        },
+        "stop": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "tick": {
+          "key": "watchdog.tick",
+          "scope": "process",
+          "unit": "s",
+          "default": null
+        },
+        "threshold": {
+          "key": "watchdog.threshold",
+          "scope": "process",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "tick": {
+          "duration": {
+            "knob": "tick",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:watching",
+            "tick"
+          ],
+          "cancels": [
+            "stop"
+          ],
+          "fires": "tick"
+        }
+      },
+      "transitions": [
+        {
+          "id": "on-time",
+          "from": "watching",
+          "on": "tick",
+          "to": "watching",
+          "guard": "lateness <= threshold"
+        },
+        {
+          "id": "block",
+          "from": "watching",
+          "on": "tick",
+          "to": "blocked",
+          "guard": "lateness > threshold"
+        },
+        {
+          "id": "still-blocked",
+          "from": "blocked",
+          "on": "tick",
+          "to": "blocked",
+          "guard": "lateness > threshold"
+        },
+        {
+          "id": "unblock",
+          "from": "blocked",
+          "on": "tick",
+          "to": "watching",
+          "guard": "lateness <= threshold"
+        },
+        {
+          "id": "stop",
+          "from": [
+            "watching",
+            "blocked"
+          ],
+          "on": "stop",
+          "to": "stopped"
+        }
+      ]
+    },
+    "loop": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.loop",
+      "title": "A lane of a loop",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "idle": {
+          "initial": true,
+          "note": "before the start of the loop"
+        },
+        "waiting": {
+          "note": "no round is in flight, and the timer of the next round runs"
+        },
+        "calling": {
+          "note": "a round is in flight, in its timeout"
+        },
+        "hung": {
+          "note": "a round is past its timeout, and it is still in flight"
+        },
+        "backoff": {
+          "note": "no round is in flight, and the backoff after a failure runs"
+        },
+        "deferred": {
+          "note": "a round is due, and it waits for the window of the budget"
+        },
+        "parked": {
+          "note": "no round is in flight, and the lane waits for a recovery or for the bound of its park"
+        },
+        "stopped": {
+          "final": true
+        }
+      },
+      "events": {
+        "start": {
+          "kind": "local"
+        },
+        "tick": {
+          "kind": "timer"
+        },
+        "retry": {
+          "kind": "timer"
+        },
+        "window": {
+          "kind": "timer"
+        },
+        "wake": {
+          "kind": "local"
+        },
+        "answer": {
+          "kind": "local"
+        },
+        "more": {
+          "kind": "local"
+        },
+        "fail": {
+          "kind": "local"
+        },
+        "timeout": {
+          "kind": "timer"
+        },
+        "late-answer": {
+          "kind": "local"
+        },
+        "park": {
+          "kind": "local",
+          "note": "an action of a diagnosis: wait for the network, or stop the source"
+        },
+        "unpark": {
+          "kind": "timer"
+        },
+        "resume": {
+          "kind": "local",
+          "note": "the network of the key of the park is back"
+        },
+        "stop": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "period": {
+          "key": "schedule.period",
+          "scope": "loop",
+          "unit": "s",
+          "default": null
+        },
+        "first": {
+          "key": "schedule.first",
+          "scope": "loop",
+          "unit": "s",
+          "default": null
+        },
+        "timeout": {
+          "key": "schedule.timeout",
+          "scope": "loop",
+          "unit": "s",
+          "default": null
+        },
+        "backoff": {
+          "key": "schedule.backoff",
+          "scope": "loop",
+          "unit": "s",
+          "default": null
+        },
+        "window": {
+          "key": "schedule.budget.per",
+          "scope": "loop",
+          "unit": "s",
+          "default": null
+        },
+        "park": {
+          "key": "diagnosis.park",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "first": {
+          "duration": {
+            "knob": "first",
+            "unit": "s"
+          },
+          "arms": [
+            "start"
+          ],
+          "cancels": [
+            "wake",
+            "stop"
+          ],
+          "fires": "tick",
+          "note": "the delay of the first round after the start of the loop"
+        },
+        "next": {
+          "duration": {
+            "knob": "period",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:waiting"
+          ],
+          "cancels": [
+            "wake",
+            "stop"
+          ],
+          "fires": "tick",
+          "note": "the period with its jitter: after the planned start of the last round (from start), or after its end (from end)"
+        },
+        "round_timeout": {
+          "duration": {
+            "knob": "timeout",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:calling"
+          ],
+          "cancels": [
+            "answer",
+            "more",
+            "fail",
+            "stop"
+          ],
+          "fires": "timeout",
+          "note": "the deadline of the scope of the round"
+        },
+        "backoff": {
+          "duration": {
+            "knob": "backoff",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:backoff"
+          ],
+          "cancels": [
+            "park",
+            "stop"
+          ],
+          "fires": "retry",
+          "note": "the delay of the backoff policy for the count of failures in sequence"
+        },
+        "window": {
+          "duration": {
+            "knob": "window",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:deferred"
+          ],
+          "cancels": [
+            "stop"
+          ],
+          "fires": "window",
+          "note": "at most this window, until the first start of the budget leaves it"
+        },
+        "park": {
+          "duration": {
+            "knob": "park",
+            "unit": "s"
+          },
+          "arms": [
+            "park"
+          ],
+          "cancels": [
+            "resume",
+            "stop"
+          ],
+          "fires": "unpark",
+          "note": "at most this time: the verdict and its action can give an earlier end"
+        }
+      },
+      "transitions": [
+        {
+          "id": "start",
+          "from": "idle",
+          "on": "start",
+          "to": "waiting"
+        },
+        {
+          "id": "due",
+          "from": "waiting",
+          "on": [
+            "tick",
+            "wake"
+          ],
+          "to": "calling",
+          "guard": "the budget has a start in its window"
+        },
+        {
+          "id": "due-deferred",
+          "from": "waiting",
+          "on": [
+            "tick",
+            "wake"
+          ],
+          "to": "deferred",
+          "guard": "the budget has no start in its window"
+        },
+        {
+          "id": "due-skipped",
+          "from": "waiting",
+          "on": [
+            "tick",
+            "wake"
+          ],
+          "to": "waiting",
+          "guard": "the gate is closed, or the loop missed the start and the schedule starts none"
+        },
+        {
+          "id": "retry-skipped",
+          "from": "backoff",
+          "on": "retry",
+          "to": "waiting",
+          "guard": "the gate is closed"
+        },
+        {
+          "id": "window-skipped",
+          "from": "deferred",
+          "on": "window",
+          "to": "waiting",
+          "guard": "the gate is closed"
+        },
+        {
+          "id": "retry",
+          "from": "backoff",
+          "on": "retry",
+          "to": "calling",
+          "guard": "the budget has a start in its window"
+        },
+        {
+          "id": "retry-deferred",
+          "from": "backoff",
+          "on": "retry",
+          "to": "deferred",
+          "guard": "the budget has no start in its window"
+        },
+        {
+          "id": "window",
+          "from": "deferred",
+          "on": "window",
+          "to": "calling",
+          "guard": "the budget has a start in its window"
+        },
+        {
+          "id": "window-again",
+          "from": "deferred",
+          "on": "window",
+          "to": "deferred",
+          "guard": "another lane took the start"
+        },
+        {
+          "id": "due-busy",
+          "from": "calling",
+          "on": [
+            "tick",
+            "wake",
+            "retry",
+            "window"
+          ],
+          "to": "calling",
+          "note": "the overlap of the schedule"
+        },
+        {
+          "id": "due-hung",
+          "from": "hung",
+          "on": [
+            "tick",
+            "wake",
+            "retry",
+            "window"
+          ],
+          "to": "hung",
+          "note": "the overlap of the schedule"
+        },
+        {
+          "id": "answer",
+          "from": "calling",
+          "on": [
+            "answer",
+            "more"
+          ],
+          "to": "waiting"
+        },
+        {
+          "id": "answer-backoff",
+          "from": "calling",
+          "on": "answer",
+          "to": "backoff",
+          "guard": "a round that failed at once armed a backoff"
+        },
+        {
+          "id": "answer-deferred",
+          "from": "calling",
+          "on": "answer",
+          "to": "deferred",
+          "guard": "a round of the lane waits for the window"
+        },
+        {
+          "id": "answer-busy",
+          "from": "calling",
+          "on": [
+            "answer",
+            "more"
+          ],
+          "to": "calling",
+          "guard": "another round of the lane is in flight, or a start that waited begins"
+        },
+        {
+          "id": "answer-hung",
+          "from": "hung",
+          "on": [
+            "answer",
+            "more"
+          ],
+          "to": "hung",
+          "guard": "another round of the lane is past its timeout"
+        },
+        {
+          "id": "fail",
+          "from": "calling",
+          "on": "fail",
+          "to": "waiting",
+          "guard": "the schedule has no backoff"
+        },
+        {
+          "id": "fail-backoff",
+          "from": "calling",
+          "on": "fail",
+          "to": "backoff",
+          "guard": "the schedule has a backoff"
+        },
+        {
+          "id": "fail-deferred",
+          "from": "calling",
+          "on": "fail",
+          "to": "deferred",
+          "guard": "a round of the lane waits for the window"
+        },
+        {
+          "id": "fail-busy",
+          "from": "calling",
+          "on": "fail",
+          "to": "calling",
+          "guard": "another round of the lane is in flight, or a start that waited begins"
+        },
+        {
+          "id": "fail-hung",
+          "from": "hung",
+          "on": "fail",
+          "to": "hung",
+          "guard": "another round of the lane is past its timeout"
+        },
+        {
+          "id": "timeout",
+          "from": [
+            "calling",
+            "hung"
+          ],
+          "on": "timeout",
+          "to": "hung"
+        },
+        {
+          "id": "late-answer",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "waiting",
+          "guard": "no other round is in flight, and no backoff"
+        },
+        {
+          "id": "late-answer-backoff",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "backoff",
+          "guard": "no other round is in flight, and a backoff"
+        },
+        {
+          "id": "late-answer-deferred",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "deferred",
+          "guard": "a round of the lane waits for the window"
+        },
+        {
+          "id": "late-answer-busy",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "calling",
+          "guard": "another round of the lane is in flight, or a start that waited begins"
+        },
+        {
+          "id": "late-answer-hung",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "hung",
+          "guard": "another round of the lane is past its timeout"
+        },
+        {
+          "id": "park",
+          "from": "backoff",
+          "on": "park",
+          "to": "parked"
+        },
+        {
+          "id": "park-hung",
+          "from": "hung",
+          "on": "park",
+          "to": "hung",
+          "guard": "a round past its timeout is in flight"
+        },
+        {
+          "id": "late-answer-parked",
+          "from": "hung",
+          "on": "late-answer",
+          "to": "parked",
+          "guard": "no other round is in flight, and a park"
+        },
+        {
+          "id": "unpark",
+          "from": "parked",
+          "on": "unpark",
+          "to": "backoff",
+          "timer": "park"
+        },
+        {
+          "id": "resume",
+          "from": "parked",
+          "on": "resume",
+          "to": "backoff",
+          "note": "the backoff is then a jittered delay of the recovery"
+        },
+        {
+          "id": "park-ends-hung",
+          "from": "hung",
+          "on": [
+            "unpark",
+            "resume"
+          ],
+          "to": "hung",
+          "guard": "a round past its timeout is in flight"
+        },
+        {
+          "id": "stop",
+          "from": [
+            "idle",
+            "waiting",
+            "calling",
+            "hung",
+            "backoff",
+            "deferred",
+            "parked"
+          ],
+          "on": "stop",
+          "to": "stopped"
+        }
+      ]
+    },
+    "drain": {
+      "format": "mark1russell7.machine/1",
+      "id": "service.machine.drain",
+      "title": "The drain of svc",
+      "layer": "self",
+      "version": "0.2.0",
+      "sources": [
+        {
+          "ref": "packages/service/src (the runtime implements this document)",
+          "rung": "implemented"
+        }
+      ],
+      "states": {
+        "running": {
+          "initial": true
+        },
+        "fail readiness": {},
+        "stop intake": {},
+        "drain": {},
+        "close transports": {},
+        "stop the poller": {},
+        "tear down dependencies": {},
+        "close the health server": {},
+        "done": {
+          "final": true
+        }
+      },
+      "events": {
+        "exit.request": {
+          "kind": "app"
+        },
+        "phase.done": {
+          "kind": "local"
+        },
+        "phase.cap": {
+          "kind": "timer"
+        },
+        "drain.cooperative-abort": {
+          "kind": "timer"
+        },
+        "signal.abort": {
+          "kind": "local"
+        }
+      },
+      "knobs": {
+        "fail_readiness_cap": {
+          "key": "shutdown.phases.fail readiness.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "stop_intake_cap": {
+          "key": "shutdown.phases.stop intake.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "drain_cap": {
+          "key": "shutdown.phases.drain.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "close_transports_cap": {
+          "key": "shutdown.phases.close transports.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "stop_the_poller_cap": {
+          "key": "shutdown.phases.stop the poller.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "tear_down_dependencies_cap": {
+          "key": "shutdown.phases.tear down dependencies.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "close_the_health_server_cap": {
+          "key": "shutdown.phases.close the health server.cap",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        },
+        "cooperative_window": {
+          "key": "shutdown.cooperativeWindow",
+          "scope": "service",
+          "unit": "s",
+          "default": null
+        }
+      },
+      "timers": {
+        "fail_readiness_cap_timer": {
+          "duration": {
+            "knob": "fail_readiness_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:fail readiness"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "stop_intake_cap_timer": {
+          "duration": {
+            "knob": "stop_intake_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:stop intake"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "drain_cap_timer": {
+          "duration": {
+            "knob": "drain_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:drain"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "close_transports_cap_timer": {
+          "duration": {
+            "knob": "close_transports_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:close transports"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "stop_the_poller_cap_timer": {
+          "duration": {
+            "knob": "stop_the_poller_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:stop the poller"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "tear_down_dependencies_cap_timer": {
+          "duration": {
+            "knob": "tear_down_dependencies_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:tear down dependencies"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "close_the_health_server_cap_timer": {
+          "duration": {
+            "knob": "close_the_health_server_cap",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:close the health server"
+          ],
+          "cancels": [
+            "phase.done"
+          ],
+          "fires": "phase.cap"
+        },
+        "cooperative_abort": {
+          "duration": {
+            "expr": "max(drain_cap - cooperative_window, drain_cap / 2)",
+            "unit": "s"
+          },
+          "arms": [
+            "enter:drain"
+          ],
+          "cancels": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "fires": "drain.cooperative-abort"
+        }
+      },
+      "transitions": [
+        {
+          "id": "begin",
+          "from": "running",
+          "on": "exit.request",
+          "to": "fail readiness"
+        },
+        {
+          "id": "after-fail readiness",
+          "from": "fail readiness",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "stop intake",
+          "timer": "fail_readiness_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-stop intake",
+          "from": "stop intake",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "drain",
+          "timer": "stop_intake_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-drain",
+          "from": "drain",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "close transports",
+          "timer": "drain_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-close transports",
+          "from": "close transports",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "stop the poller",
+          "timer": "close_transports_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-stop the poller",
+          "from": "stop the poller",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "tear down dependencies",
+          "timer": "stop_the_poller_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-tear down dependencies",
+          "from": "tear down dependencies",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "close the health server",
+          "timer": "tear_down_dependencies_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "after-close the health server",
+          "from": "close the health server",
+          "on": [
+            "phase.done",
+            "phase.cap"
+          ],
+          "to": "done",
+          "timer": "close_the_health_server_cap_timer",
+          "note": "phase.cap: the work of the phase did not end in its cap, and the exit code is 1"
+        },
+        {
+          "id": "cooperative-abort",
+          "from": "drain",
+          "on": "drain.cooperative-abort",
+          "to": "drain",
+          "timer": "cooperative_abort"
+        },
+        {
+          "id": "signal-abort-fail readiness",
+          "from": "fail readiness",
+          "on": "signal.abort",
+          "to": "fail readiness"
+        },
+        {
+          "id": "signal-abort-stop intake",
+          "from": "stop intake",
+          "on": "signal.abort",
+          "to": "stop intake"
+        },
+        {
+          "id": "signal-abort-drain",
+          "from": "drain",
+          "on": "signal.abort",
+          "to": "drain"
+        },
+        {
+          "id": "signal-abort-close transports",
+          "from": "close transports",
+          "on": "signal.abort",
+          "to": "close transports"
+        },
+        {
+          "id": "signal-abort-stop the poller",
+          "from": "stop the poller",
+          "on": "signal.abort",
+          "to": "stop the poller"
+        },
+        {
+          "id": "signal-abort-tear down dependencies",
+          "from": "tear down dependencies",
+          "on": "signal.abort",
+          "to": "tear down dependencies"
+        },
+        {
+          "id": "signal-abort-close the health server",
+          "from": "close the health server",
+          "on": "signal.abort",
+          "to": "close the health server"
+        },
+        {
+          "id": "signal-abort-done",
+          "from": "done",
+          "on": "signal.abort",
+          "to": "done"
+        }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "name": "a clean life: SIGTERM stops each part in the reverse sequence, and the exit code is 0",
+      "steps": [
+        {
+          "probe": "startup",
+          "status": 200
+        },
+        {
+          "probe": "readiness",
+          "status": 200
+        },
+        {
+          "probe": "liveness",
+          "status": 200
+        },
+        {
+          "signal": "SIGTERM"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "probe": "readiness",
+          "status": 503
+        },
+        {
+          "probe": "liveness",
+          "status": 200
+        },
+        {
+          "probe": "report",
+          "status": 200
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 0,
+        "afterMs": [
+          1000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a dependency that refuses its connection: only the parts that started stop, and the exit code is 1",
+      "given": {
+        "connectFails": "cache"
+      },
+      "steps": [],
+      "parts": [
+        "listen health",
+        "connect db",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 1,
+        "afterMs": null
+      }
+    },
+    {
+      "name": "a dependency that fails and recovers: its controller only, in the spans of the checks, and the service stays alive",
+      "steps": [
+        {
+          "check": "db",
+          "becomes": "error"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "probe": "readiness",
+          "status": 200
+        },
+        {
+          "wait": 2200
+        },
+        {
+          "probe": "readiness",
+          "status": 503
+        },
+        {
+          "probe": "readiness",
+          "controller": "api",
+          "status": 503
+        },
+        {
+          "probe": "readiness",
+          "controller": "stats",
+          "status": 200
+        },
+        {
+          "probe": "liveness",
+          "status": 200
+        },
+        {
+          "check": "db",
+          "becomes": "ok"
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "probe": "readiness",
+          "status": 200
+        },
+        {
+          "probe": "readiness",
+          "controller": "api",
+          "status": 200
+        },
+        {
+          "signal": "SIGTERM"
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 0,
+        "afterMs": [
+          1000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "requests at the shutdown: served before the intake stops, refused after it, and cut at the end of the drain",
+      "steps": [
+        {
+          "request": "api",
+          "route": "GET /things",
+          "holds": true
+        },
+        {
+          "request": "api",
+          "route": "POST /things",
+          "holds": true
+        },
+        {
+          "signal": "SIGTERM"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "request": "api",
+          "route": "GET /things",
+          "holds": false
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "request": "api",
+          "route": "GET /things",
+          "holds": false
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [
+        503,
+        500,
+        "done",
+        503
+      ],
+      "exit": {
+        "code": 0,
+        "afterMs": [
+          5000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a second signal with the policy ignore: the shutdown continues, and the exit code is 0",
+      "steps": [
+        {
+          "signal": "SIGTERM"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "signal": "SIGINT"
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 0,
+        "afterMs": [
+          1000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a second signal with the policy exit: the process ends at once, and the exit code is 1",
+      "given": {
+        "onRepeatSignal": "exit"
+      },
+      "steps": [
+        {
+          "signal": "SIGTERM"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "signal": "SIGTERM"
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http"
+      ],
+      "phases": [
+        "fail readiness"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 1,
+        "afterMs": [
+          500,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a declared exit code of a trigger: the first trigger gives the code",
+      "given": {
+        "exitCodes": {
+          "SIGINT": 130
+        }
+      },
+      "steps": [
+        {
+          "signal": "SIGINT"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "signal": "SIGTERM"
+        }
+      ],
+      "parts": [
+        "listen health",
+        "connect db",
+        "connect cache",
+        "start http",
+        "stop intake http",
+        "drain http",
+        "close http",
+        "close cache",
+        "close db",
+        "close health"
+      ],
+      "phases": [
+        "fail readiness",
+        "stop intake",
+        "drain",
+        "close transports",
+        "stop the poller",
+        "tear down dependencies",
+        "close the health server"
+      ],
+      "answers": [],
+      "exit": {
+        "code": 130,
+        "afterMs": [
+          1000,
+          10000
+        ]
+      }
+    }
+  ]
+}
