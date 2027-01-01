@@ -96,11 +96,41 @@ The same test file builds the two programs and runs them at 0, 100 and 1,000 req
 
 The table goes to the summary of the job `process`. It gives the resident memory, the start time and the CPU time, as a median with its range.
 
-**There is no decision yet.** The first CI run of the pilot gives the numbers. These rules were written before the numbers, thus the numbers cannot change them. A service moves to Rust only when all four are true:
+These rules were written before the numbers, thus the numbers cannot change them. A service moves to Rust only when all four are true:
 
 1. The pilot passes the suite, and the suite finds each of its faults.
 2. At each load, the resident memory of the pilot is at most one quarter of that of Node.js.
 3. At each load with requests, the pilot does not use more CPU time than Node.js.
 4. The service needs no driver from the list "What the contract does not hold". Its memory also sets the number of copies that a computer can hold.
 
-When one of them is false, the services stay with Node.js. The work then goes to the code part of the table above. The decision, its numbers and the named services go in this section.
+When one of them is false, the service stays with Node.js.
+
+### The numbers
+
+These numbers are from [the run 53108419014](https://github.com/metrograph-labs/systems/actions/runs/53108419014) of 2027-01-01. The computer has 4 processors (AMD EPYC 9V74), and it runs Node.js 26.13.1. Each number is the median of three runs.
+
+| Requests a second | Program | Resident MiB | Start ms | CPU ms each second of load | p99 ms |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Node.js | 112.5 | 210 | 2.5 | none |
+| 0 | Rust | 2.7 | 5 | 0.0 | none |
+| 100 | Node.js | 125.0 | 205 | 45.0 | 1.6 |
+| 100 | Rust | 2.8 | 4 | 3.8 | 1.1 |
+| 1,000 | Node.js | 188.7 | 210 | 183.8 | 1.8 |
+| 1,000 | Rust | 3.2 | 4 | 20.0 | 1.4 |
+
+- **Rule 1 is true.** The two programs pass the suite, and the suite finds the eight faults of each one.
+- **Rule 2 is true.** The pilot uses 1/41, 1/45 and 1/59 of the resident memory of Node.js.
+- **Rule 3 is true.** The pilot uses 1/12 of the CPU time at 100 requests a second, and 1/9 at 1,000.
+
+One computer and three runs gave these numbers. The differences are much larger than the ranges of the runs. The pilot has small answers and no data, thus the numbers show the cost of the service layer only.
+
+### The decision
+
+**The services of today stay with Node.js.** Rust passes the first three rules, but no service of this table passes the fourth one.
+
+| Service | Rule 4 | Decision |
+| --- | --- | --- |
+| `packages/reference` | False: it needs the MongoDB driver | Node.js |
+| The larger service of the memory table | Not shown: this document has no count of its copies for each computer | Node.js. Its loaded code is the first part to make smaller |
+
+A new service that passes rule 4 can start from the pilot. An agent with one copy on each computer is an example. Add that service to the table first, with its count of copies.
