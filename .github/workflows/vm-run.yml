@@ -227,7 +227,7 @@ jobs:
           fi
       - name: The tools of the host
         if: steps.kvm.outputs.present == 'true'
-        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+        uses: mark1russell7/template/.github/actions/apt-install@7a8e9470b1db32c76773fb594dd023c3927456cf # main
         with:
           packages: qemu-system-x86 qemu-utils flex bison bc libelf-dev libssl-dev dwarves
           update: "true"
