@@ -527,9 +527,12 @@ type VmLeaseCase: .#VmLeaseCase
 type VmLeaseSystem: .#VmLeaseSystem
 type VmLoss: .#VmLoss
 type VmLossCase: .#VmLossCase
+type VmNicLink: .#VmNicLink
 type VmNicPhase: .#VmNicPhase
 type VmNicPhaseName: .#VmNicPhaseName
 type VmNicRun: .#VmNicRun
+type VmPortFault: .#VmPortFault
+type VmPortMove: .#VmPortMove
 type VmPowerOff: .#VmPowerOff
 type VmServiceSubject: .#VmServiceSubject
 type VmSharedFault: .#VmSharedFault
@@ -5288,7 +5291,7 @@ interface VmHost {
 }
 
 ### .#VmHostCase
-type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostStreamCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
+type VmHostCase = VmHostPathCase | VmHostGapCase | VmHostLinkCase | VmHostStreamCase | VmHostSwitchCase | VmHostLossCase | VmHostOutageCase | VmHostSharedCase;
 
 ### .#VmHostFaultKind
 type VmHostFaultKind = "disk-slow" | "node-loss";
@@ -5337,6 +5340,12 @@ interface VmLossCase {
   readonly lastAckMaxMs?: number;
 }
 
+### .#VmNicLink
+interface VmNicLink {
+  readonly noLinkMs: number;
+  readonly afterMs: number | null;
+}
+
 ### .#VmNicPhase
 interface VmNicPhase {
   readonly name: VmNicPhaseName;
@@ -5353,11 +5362,30 @@ interface VmNicRun {
   readonly index: number;
   readonly phases: readonly VmNicPhase[];
   readonly gapsMs: Readonly<Record<"control" | "gone" | "back", number>>;
+  readonly link?: VmNicLink;
   readonly stream: {
     readonly sent: number;
     readonly echoed: number;
     readonly error: string | null;
   };
+  readonly moves?: readonly VmPortMove[];
+  readonly faults?: readonly VmPortFault[];
+}
+
+### .#VmPortFault
+interface VmPortFault {
+  readonly port: string;
+  readonly why: string;
+  readonly frames: number;
+  readonly at: number;
+}
+
+### .#VmPortMove
+interface VmPortMove {
+  readonly mac: string;
+  readonly from: string;
+  readonly to: string;
+  readonly at: number;
 }
 
 ### .#VmPowerOff
