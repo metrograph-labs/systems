@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/rigor-generators": "^0.1.19",
     "@mark1russell7/site-pages": "^0.14.2",
     "@types/node": "^26.6.4",

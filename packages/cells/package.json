@@ -27,7 +27,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/otel-ts": "^0.16.9",
     "@mark1russell7/rigor-testkit": "^0.2.0",
     "@mark1russell7/sqlite": "0.10.8",

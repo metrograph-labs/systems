@@ -68,7 +68,7 @@
     }
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/rigor-bench": "^0.5.9",
     "@mark1russell7/rigor-generators": "^0.2.13",
     "@mark1russell7/rigor-testkit": "^0.2.0",

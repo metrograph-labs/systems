@@ -144,7 +144,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/rigor-generators": "^0.2.10",
     "@types/node": "^26.6.4",
     "@types/semver": "^7.8.0",
